@@ -1,0 +1,103 @@
+# Whitelist for NoInlineJavaSourceTest.
+#
+# Lists test classes that currently contain inline Java fixture source (Java
+# code embedded as string literals inside *Test.java). As the migration to
+# resource-based fixtures (src/test/resources/.../inputs/<topic>/snippets/)
+# progresses, entries are removed from this file. When the whitelist contains
+# only the permanent exemptions below, the migration is complete and
+# NoInlineJavaSourceTest enforces resource-only fixtures globally.
+#
+# Format: one bare test class name per line (no package, no #method).
+# Lines beginning with '#' are comments. Inline '#' comments are also
+# stripped before the class name is read.
+# See docs/testing.md for the rationale.
+
+# --- permanent exemptions (test infrastructure) ---
+BaseCheckTest                        # test harness, not a fixture
+FullPipelineRunner                   # test harness, not a fixture
+FullPipelineRunnerTest               # tests the strip-marker helper with inline marker strings
+TestResources                        # loader for fixtures
+NoInlineJavaSourceTest               # this validator itself
+ViolationMarkersInsideSlicesTest     # validates // violation: marker placement; string constants trip heuristics
+
+# --- permanent exemptions (utility/infrastructure tests) ---
+AnnotationFixerUtilTest              # tests string-level annotation helpers
+ArgLayoutClassifierTest              # direct-AST tests for the argument-layout classifier
+BaseCheckTestTest                    # tests the BaseCheckTest harness (inline source for property-forwarding assertion)
+CheckstyleFixUtilTest                # tests hint computation, mock AuditEvents
+CheckstylePluginMinSdkTest           # gradle end-to-end project files
+CheckstylePluginTest                 # gradle end-to-end project files
+ConstructorAssignmentOrderFixerTest  # direct fixer calls on bodies the check never reports (already ordered, fewer than two assignments), which no violation slice can carry
+FixContextTest                       # tests ThreadLocal context utility
+ExplicitInitializationFixerTest      # direct fixer calls on multi-statement lines, C-style arrays, trailing whitespace, initializers the check never reports (non-default, array or parenthesized, already removed, a local), synthetic columns (a code-point column past supplementary characters, one past the name) and earlier-write shapes (an initializer block above a field, which ClassStructureOrder rejects; a field initializer that reads or writes a later field, which FieldSorting's dependency order rejects; a `this.`-qualified call or member, which NoUnnecessaryThis rejects; a nested supertype named through its outer class, which PreferImport rejects; a unicode-escaped name), which no lint-clean slice can carry
+FinalLocalVariableFixerTest          # direct fixer-call tests for the declaration-start column scan (final-before-type on multi-statement lines); the scenarios are inherently multi-statement lines that can't live in a lint-clean slice
+FieldConsolidationFixerTest          # stale-event, column, long-run and interleaved-fold tests need parseable class-wrapped buffers no slice can hold (an already merged run, a column a sibling fixer moved, one fix() call folding several runs)
+FieldInitializersTest                # classifies one initializer per row and compares field orders of before/after bodies; the rows are one-line declarations naming undeclared helpers and an interface with an explicit static field, which no lint-clean slice can carry
+FieldRewriteVerifierTest             # tests the field-rewrite re-parse check; each case is a parseable before/after buffer pair
+FieldSortingFixerTest                # pins the not-fixable result on a buffer starting with a byte-order mark, which a slice file cannot start with, and the sort of an interface field with an explicit static among implicit ones, which no lint-clean slice can carry
+FixerAstTest                         # tests the shared parse firewall; needs a minimal parseable buffer
+FixerInputRobustnessTest             # drives fixers at positions their check never reports (a qualified `outer.super()`, a `this()` delegation, a `super(1)`), which a violation slice cannot carry because no violation exists there; the regression shape pairs a qualified and a bare call on one line, which OneStatementPerLine keeps out of a lint-clean fixture
+FixerTestUtilTest                    # tests imports-directive helpers with inline import-line strings
+FqnResolverTest                      # tests the line-mask and comment-stripper helpers with inline line-fragment strings, and import resolution over malformed import lines, which no parseable fixture can hold
+FragmentCaseReferencesTest           # tests orphan-case detection on inline source strings
+FragmentMigrationGuardTest           # unit-tests the fragment-migration detector with inline classify() body strings
+ImportLineTest                       # tests the shared import-line parser with inline import-line strings
+InsertMissingImportsTest             # tests import-insertion utility
+JavaArgListReformatterTest           # direct-AST tests for the arg-list reformatter's defensive guards
+JavaPostDelayedReformatterTest       # direct-AST tests for the postDelayed reformatter's one-line/fallback branches
+JavaSourceUtilTest                   # tests source-walker and comment-stripper helpers
+JavaSpanReindenterTest               # tests the span re-indenter with inline line-fragment strings
+JavaTernaryReformatterTest           # direct-AST tests for the ternary reformatter's defensive guards
+LambdaCallParserTest                 # tests parser utility helpers
+LineDeletionTest                     # tests deleteRange utility
+LineLengthTest                       # tests tab-expanded length utility
+MultilineCallFormattingFixerTest     # pins the fixer's defensive STALE-reason mapping via a direct call
+NoBlankLineBetweenSingleCasesFixerTest # stale buffers whose only blank line is inside a block comment (the check never reports them) and whitespace-only lines inside a comment, which NoTrailingWhitespace bars from slices
+PreferMathMethodFixerTest            # the fixer dispatches on the check's classifier, so every position test needs a parseable class-wrapped buffer; the shapes being addressed are ones a lint-clean slice cannot carry (multi-statement lines, a one-line if for cross-shape precedence, a statement trailing the if on its line, supplementary characters, a non-ASCII identifier, a zero-indented continuation, a long-zero literal RedundantNumericSuffixCheck strips, form-feed/vertical-tab token separators, and a switch case declaring a local unbraced, which NoCaseBraces forbids and which bracing would turn into its own scope)
+PreferStandardCharsetsFixerTest      # the fixer dispatches on the violation key, so a key paired with text the check never reports it on (a stale buffer) needs a direct call with a chosen key, which no slice can express
+RecordFormattingFixerTest            # direct fixer calls on records the check never reports (a canonical header, a body brace with content beside it) and on a position the check never reports (the record keyword), which neither a violation slice nor a targeted fragment can carry
+SpanReformatTest                     # tests the span helpers' lexer seeding and first-line indent with inline line-fragment strings
+TestResourcesTest                    # tests translateImportsDirectives with inline import-line strings
+
+# --- permanent exemptions (AST/fuzz/regex check tests) ---
+# These tests use inline strings because their patterns either (a) trip
+# sibling checks if placed in resource files, (b) are fuzz/generated inputs
+# (e.g. 2000-element chains), or (c) are regex/messages constants that
+# incidentally match the validator's heuristics.
+AnnotationOwnLineCheckTest           # direct AST mutation for Math.min clamp boundary test
+AstDisplayTest                       # direct AST inspection on inline snippets
+AstIndentTest                        # direct-AST tests on inline snippets: braced single-statement bodies, brace-only cases and colon switches that ControlFlowBraces/NoCaseBraces/UseEnhancedSwitch bar from fixtures, plus space-indented and misindented buffers no linted file can hold, and a generated deep-nesting input
+AstTestSupportTest                   # tests the shared parse/navigate harness on inline snippets
+AstQueryTest                         # direct AST inspection on inline snippets
+AstQueryScalingTest                  # generates an N-method class per size, so the input cannot be a fixed resource
+AstResolveScalingTest                # generates an N-link var copy chain per size, so the input cannot be a fixed resource
+AstResolveTest                       # direct AST inspection on inline snippets
+AstTextTest                          # direct AST inspection on inline snippets
+DocCommentsTest                      # direct AST inspection on inline snippets
+SourceCommentsTest                   # direct AST inspection on inline snippets: which comments lead one declarator
+ControlFlowBracesCheckTierTest       # direct AST inspection on inline snippets
+FieldConsolidationCheckTest          # an interface field with explicit modifiers is a RedundantModifier violation, so it cannot be a slice; the scaling and pin-oracle tests generate their input
+JitInefficiencyCheckScalingTest      # generates an N-method class per size, so the input cannot be a fixed resource
+JsonObjectPutCollapseTest          # braceless control bodies are ControlFlowBraces violations, so they cannot be slices
+MessagesFileSortedTest               # validates messages.properties content
+MultilineCallMovesTest               # direct AST inspection on inline snippet (closingParenMove guard)
+NoBlankLineBetweenSingleCasesCheckTest # whitespace-only lines inside and outside a block comment, which NoTrailingWhitespace bars from slices
+NoUnnecessaryThisCheckTest           # a read of a later field is a FieldSorting violation, and a member or nested class above a field is a ClassStructureOrder violation, so neither can be a slice
+PreferBulkOperationCheckTest         # a single-type import of java.lang.System beside a sibling System.java, which RedundantImport bars from a lint-clean resource, and an unbraced case-group local NoCaseBraces bars from fixtures
+PreferDoWhileCheckTest               # direct AST inspection on inline snippets
+PreferExactAssertionCheckTest        # direct AST inspection on inline snippets: a two-boolean-argument assertTrue no real JUnit declares, a WITH_COMMENTS parse (the shared parse drops comments, so no fixture can carry one), and import sets a resource fixture would have to spell as directives
+PreferImportCheckTest                # generated fuzz input (2000-element name) and over-ceiling dotted names, a reflection-call-count assertion, a JDK static member type qualified through a parameterised owner, a star import the full lint bars, typed lambda, local, for-each and try-with-resources declarations of parameterised-qualifier types that LambdaParameterType and PreferVar bar from fixtures, unbraced case-group locals NoCaseBraces bars from fixtures, default-package files no slice can spell, and unloadable supertypes whose skip and fix sites no single slice can hold
+PreferLambdaCheckTest                # a single-type import of java.lang.Runnable beside a sibling Runnable.java, which RedundantImport bars from a lint-clean resource
+PreferPrefixIncrementCheckTest       # direct AST inspection on inline snippets
+PreferStandardCharsetsCheckTest      # unbraced case-group locals NoCaseBraces bars from fixtures, and default-package files whose binder is out of reach, which no slice can spell
+PreferSpecificApiCheckTest           # an unbraced case-group local hiding a field in a later group, which NoCaseBraces bars from fixtures
+PreferSpecificApiFixerScalingTest    # generates an N-assertion file per size, so the input cannot be a fixed resource
+PreferSpecificApiFixerTest           # an assertion whose other argument sits on the next line, which MultilineCallFormatting bars from slices
+PreferStaticImportConstantCheckTest  # fuzz inputs (2000-element dot chain)
+PreferVarCheckTest                   # a single-type import of java.lang.Math beside a sibling Math.java, which RedundantImport bars from a lint-clean resource
+ProvenTypesScalingTest               # generates an N-link local chain per size and a 24-deep class nest per supertype clause, so the input cannot be a fixed resource
+ProvenTypesTest                      # direct AST inspection on inline snippets: each row needs its own class hierarchy (a Base/P pair, generic, raw, unresolvable), and one asserts the answer for `extends com.nonexistent.Base`, which no lint-clean fixture can spell
+RecordFormattingCheckTest            # direct AST inspection on inline snippets: the header locator's answer at positions the check never logs
+RedundantArrayCreationLocatorTest    # a single-type import of java.lang.ProcessBuilder beside a sibling ProcessBuilder.java, which RedundantImport bars from a lint-clean resource
+RedundantNumericSuffixCheckTest      # a qualified type name (java.lang.Long) is a PreferImport violation, so the qualified-target shapes cannot be slices
+RegexRulesTest                       # regex patterns trip Java-fixture heuristics

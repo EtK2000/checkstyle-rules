@@ -1,840 +1,356 @@
 package com.etk2000.checkstyle;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.puppycrawl.tools.checkstyle.api.SeverityLevel;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
+
+import javax.annotation.Nonnull;
 
 public class PreferSpecificApiCheckTest {
-	private static final String DIR = "specificapi/";
-
-	@Test
-	public void testAssertViolation() throws Exception {
-		final var violations = BaseCheckTest.runCheck(PreferSpecificApiCheck.class, DIR + "InputSpecificApiAssertViolation.java");
-		assertEquals(41, violations.size());
-
-		var i = 0;
-
-		assertEquals(10, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertFalse' instead of 'assertEquals' with a 'false' literal.", violations.get(i++).getMessage());
-		assertEquals(14, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertFalse' instead of 'assertEquals' with a 'false' literal.", violations.get(i++).getMessage());
-		assertEquals(18, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertNull' instead of 'assertEquals' with a 'null' literal.", violations.get(i++).getMessage());
-		assertEquals(22, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertNull' instead of 'assertEquals' with a 'null' literal.", violations.get(i++).getMessage());
-		assertEquals(26, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertTrue' instead of 'assertEquals' with a 'true' literal.", violations.get(i++).getMessage());
-		assertEquals(30, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertTrue' instead of 'assertEquals' with a 'true' literal.", violations.get(i++).getMessage());
-
-		assertEquals(34, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertFalse' instead of 'assertEquals' with a 'false' literal.", violations.get(i++).getMessage());
-		assertEquals(38, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertFalse' instead of 'assertEquals' with a 'false' literal.", violations.get(i++).getMessage());
-		assertEquals(42, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertNull' instead of 'assertEquals' with a 'null' literal.", violations.get(i++).getMessage());
-		assertEquals(46, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertNull' instead of 'assertEquals' with a 'null' literal.", violations.get(i++).getMessage());
-		assertEquals(50, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertTrue' instead of 'assertEquals' with a 'true' literal.", violations.get(i++).getMessage());
-		assertEquals(54, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertTrue' instead of 'assertEquals' with a 'true' literal.", violations.get(i++).getMessage());
-
-		assertEquals(58, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertFalse' instead of 'assertEquals' with a 'false' literal.", violations.get(i++).getMessage());
-		assertEquals(62, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertNull' instead of 'assertEquals' with a 'null' literal.", violations.get(i++).getMessage());
-		assertEquals(66, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertTrue' instead of 'assertEquals' with a 'true' literal.", violations.get(i++).getMessage());
-
-		assertEquals(70, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertTrue' instead of 'assertNotEquals' with a 'false' literal.", violations.get(i++).getMessage());
-		assertEquals(74, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertTrue' instead of 'assertNotEquals' with a 'false' literal.", violations.get(i++).getMessage());
-		assertEquals(78, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertNotNull' instead of 'assertNotEquals' with a 'null' literal.", violations.get(i++).getMessage());
-		assertEquals(82, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertNotNull' instead of 'assertNotEquals' with a 'null' literal.", violations.get(i++).getMessage());
-		assertEquals(86, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertFalse' instead of 'assertNotEquals' with a 'true' literal.", violations.get(i++).getMessage());
-		assertEquals(90, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertFalse' instead of 'assertNotEquals' with a 'true' literal.", violations.get(i++).getMessage());
-
-		assertEquals(94, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertTrue' instead of 'assertNotEquals' with a 'false' literal.", violations.get(i++).getMessage());
-		assertEquals(98, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertTrue' instead of 'assertNotEquals' with a 'false' literal.", violations.get(i++).getMessage());
-		assertEquals(102, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertNotNull' instead of 'assertNotEquals' with a 'null' literal.", violations.get(i++).getMessage());
-		assertEquals(106, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertNotNull' instead of 'assertNotEquals' with a 'null' literal.", violations.get(i++).getMessage());
-		assertEquals(110, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertFalse' instead of 'assertNotEquals' with a 'true' literal.", violations.get(i++).getMessage());
-		assertEquals(114, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertFalse' instead of 'assertNotEquals' with a 'true' literal.", violations.get(i++).getMessage());
-
-		assertEquals(118, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertTrue' instead of 'assertNotEquals' with a 'false' literal.", violations.get(i++).getMessage());
-		assertEquals(122, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertNotNull' instead of 'assertNotEquals' with a 'null' literal.", violations.get(i++).getMessage());
-		assertEquals(126, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertFalse' instead of 'assertNotEquals' with a 'true' literal.", violations.get(i++).getMessage());
-
-		assertEquals(130, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertNotNull' instead of 'assertNotSame' with a 'null' literal.", violations.get(i++).getMessage());
-		assertEquals(134, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertNotNull' instead of 'assertNotSame' with a 'null' literal.", violations.get(i++).getMessage());
-		assertEquals(138, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertNotNull' instead of 'assertNotSame' with a 'null' literal.", violations.get(i++).getMessage());
-		assertEquals(142, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertNotNull' instead of 'assertNotSame' with a 'null' literal.", violations.get(i++).getMessage());
-		assertEquals(146, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertNotNull' instead of 'assertNotSame' with a 'null' literal.", violations.get(i++).getMessage());
-
-		assertEquals(150, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertNull' instead of 'assertSame' with a 'null' literal.", violations.get(i++).getMessage());
-		assertEquals(154, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertNull' instead of 'assertSame' with a 'null' literal.", violations.get(i++).getMessage());
-		assertEquals(158, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertNull' instead of 'assertSame' with a 'null' literal.", violations.get(i++).getMessage());
-		assertEquals(162, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertNull' instead of 'assertSame' with a 'null' literal.", violations.get(i++).getMessage());
-		assertEquals(166, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertNull' instead of 'assertSame' with a 'null' literal.", violations.get(i++).getMessage());
-
-		assertEquals(170, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'assertTrue' instead of 'assertEquals' with a 'true' literal.", violations.get(i++).getMessage());
+	/** Each event of the check over {@code file}, as {@code line:severity:message}. */
+	@Nonnull
+	private static List<String> eventsOf(@Nonnull String file) throws Exception {
+		return BaseCheckTest.runCheck(PreferSpecificApiCheck.class, file, "minSdk", "35").stream()
+				.map(event -> event.getLine() + ":" + event.getSeverityLevel() + ":" + event.getMessage())
+				.toList();
 	}
 
-	@Test
-	public void testCleanApiUsage() throws Exception {
-		assertTrue(BaseCheckTest.runCheck(PreferSpecificApiCheck.class, DIR + "InputSpecificApiClean.java").isEmpty());
-	}
-
-	@Test
-	public void testCollectionsCopyOfNoDoubleFireWithArraysAsList() throws Exception {
-		final var violations = BaseCheckTest.runCheck(PreferSpecificApiCheck.class, DIR + "InputSpecificApiCopyOfViolation.java");
-		// must be exactly 4 copyOf violations, no extra Arrays.asList violation
-		for (var v : violations)
-			assertEquals(SeverityLevel.ERROR, v.getSeverityLevel());
-		assertEquals(4, violations.size());
-	}
-
-	@Test
-	public void testCollectionsCopyOfViolation() throws Exception {
-		final var violations = BaseCheckTest.runCheck(PreferSpecificApiCheck.class, DIR + "InputSpecificApiCopyOfViolation.java");
-		assertEquals(4, violations.size());
-
-		var i = 0;
-		assertEquals(11, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'List.of(...)' instead of 'Collections.unmodifiableList(...)'.", violations.get(i++).getMessage());
-		assertEquals(15, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'List.copyOf(...)' instead of 'Collections.unmodifiableList(...)'.", violations.get(i++).getMessage());
-		assertEquals(19, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'Map.copyOf(...)' instead of 'Collections.unmodifiableMap(...)'.", violations.get(i++).getMessage());
-		assertEquals(23, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'Set.copyOf(...)' instead of 'Collections.unmodifiableSet(...)'.", violations.get(i++).getMessage());
-	}
-
-	@Test
-	public void testCollectionsFactoryViolation() throws Exception {
-		final var violations = BaseCheckTest.runCheck(PreferSpecificApiCheck.class, DIR + "InputSpecificApiCollectionsEmptyViolation.java");
-		assertEquals(6, violations.size());
-
-		var i = 0;
-		assertEquals(10, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'List.of()' instead of 'Collections.emptyList()'.", violations.get(i++).getMessage());
-		assertEquals(14, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'Map.of()' instead of 'Collections.emptyMap()'.", violations.get(i++).getMessage());
-		assertEquals(18, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'Set.of()' instead of 'Collections.emptySet()'.", violations.get(i++).getMessage());
-		assertEquals(22, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'Set.of(...)' instead of 'Collections.singleton(...)'.", violations.get(i++).getMessage());
-		assertEquals(26, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'List.of(...)' instead of 'Collections.singletonList(...)'.", violations.get(i++).getMessage());
-		assertEquals(30, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'Map.of(...)' instead of 'Collections.singletonMap(...)'.", violations.get(i++).getMessage());
-	}
-
-	@Test
-	public void testCollectionsSortViolation() throws Exception {
-		final var violations = BaseCheckTest.runCheck(PreferSpecificApiCheck.class, DIR + "InputSpecificApiCollectionsSortViolation.java");
-		assertEquals(2, violations.size());
-
-		assertEquals(9, violations.get(0).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(0).getSeverityLevel());
-		assertEquals("Use '.sort(...)' instead of 'Collections.sort(...)'.", violations.get(0).getMessage());
-		assertEquals(13, violations.get(1).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(1).getSeverityLevel());
-		assertEquals("Use '.sort(...)' instead of 'Collections.sort(...)'.", violations.get(1).getMessage());
-	}
-
-	@Test
-	public void testCollectToListViolation() throws Exception {
-		final var violations = BaseCheckTest.runCheck(PreferSpecificApiCheck.class, DIR + "InputSpecificApiToListViolation.java");
-		assertEquals(2, violations.size());
-
-		assertEquals(10, violations.get(0).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(0).getSeverityLevel());
-		assertEquals("Use '.toList()' instead of '.collect(Collectors.toList())'.", violations.get(0).getMessage());
-		assertEquals(16, violations.get(1).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(1).getSeverityLevel());
-		assertEquals("Use '.toList()' instead of '.collect(Collectors.toUnmodifiableList())'.", violations.get(1).getMessage());
-	}
-
-	@Test
-	public void testGetFirstAndGetLastViolations() throws Exception {
-		final var violations = BaseCheckTest.runCheck(PreferSpecificApiCheck.class, DIR + "InputSpecificApiViolation.java");
-		assertEquals(2, violations.size());
-
-		assertEquals(7, violations.getFirst().getLine());
-		assertEquals(SeverityLevel.ERROR, violations.getFirst().getSeverityLevel());
-		assertEquals("Use '.getLast()' instead of '.get(size() - 1)'.", violations.getFirst().getMessage());
-
-		assertEquals(11, violations.get(1).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(1).getSeverityLevel());
-		assertEquals("Use '.getFirst()' instead of '.get(0)'.", violations.get(1).getMessage());
-	}
-
-	@Test
-	public void testIndexOfCharViolation() throws Exception {
-		final var violations = BaseCheckTest.runCheck(PreferSpecificApiCheck.class, DIR + "InputSpecificApiIndexOfCharViolation.java");
-		assertEquals(7, violations.size());
-		var i = 0;
-		assertEquals(26, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'indexOf('\"')' instead of 'indexOf(\"\\\"\")'.", violations.get(i++).getMessage());
-		assertEquals(31, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'indexOf('\\\\')' instead of 'indexOf(\"\\\\\")'.", violations.get(i++).getMessage());
-		assertEquals(36, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'indexOf('\\n')' instead of 'indexOf(\"\\n\")'.", violations.get(i++).getMessage());
-		assertEquals(41, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'indexOf('x')' instead of 'indexOf(\"x\")'.", violations.get(i++).getMessage());
-		assertEquals(46, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'indexOf('x')' instead of 'indexOf(\"x\")'.", violations.get(i++).getMessage());
-		assertEquals(51, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'lastIndexOf('/')' instead of 'lastIndexOf(\"/\")'.", violations.get(i++).getMessage());
-		assertEquals(56, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'indexOf('\\'')' instead of 'indexOf(\"'\")'.", violations.get(i++).getMessage());
-	}
-
-	@Test
-	public void testIndexOfContainsViolation() throws Exception {
-		final var violations = BaseCheckTest.runCheck(PreferSpecificApiCheck.class, DIR + "InputSpecificApiIndexOfViolation.java");
-		assertEquals(12, violations.size());
-
-		var i = 0;
-		assertEquals(5, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '!.contains(...)' instead of '.indexOf(...) == -1'.", violations.get(i++).getMessage());
-		assertEquals(10, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '.contains(...)' instead of '.indexOf(...) >= 0'.", violations.get(i++).getMessage());
-		assertEquals(15, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '.contains(...)' instead of '.indexOf(...) > -1'.", violations.get(i++).getMessage());
-		assertEquals(20, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '!.contains(...)' instead of '.indexOf(...) <= -1'.", violations.get(i++).getMessage());
-		assertEquals(25, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '!.contains(...)' instead of '.indexOf(...) < 0'.", violations.get(i++).getMessage());
-		assertEquals(30, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '.contains(...)' instead of '.indexOf(...) != -1'.", violations.get(i++).getMessage());
-		assertEquals(35, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '!.contains(...)' instead of '-1 == .indexOf(...)'.", violations.get(i++).getMessage());
-		assertEquals(40, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '!.contains(...)' instead of '-1 >= .indexOf(...)'.", violations.get(i++).getMessage());
-		assertEquals(45, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '.contains(...)' instead of '-1 < .indexOf(...)'.", violations.get(i++).getMessage());
-		assertEquals(50, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '.contains(...)' instead of '-1 != .indexOf(...)'.", violations.get(i++).getMessage());
-		assertEquals(55, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '!.contains(...)' instead of '0 > .indexOf(...)'.", violations.get(i++).getMessage());
-		assertEquals(60, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '.contains(...)' instead of '0 <= .indexOf(...)'.", violations.get(i++).getMessage());
-	}
-
-	@Test
-	public void testIsEmptyViolation() throws Exception {
-		final var violations = BaseCheckTest.runCheck(PreferSpecificApiCheck.class, DIR + "InputSpecificApiIsEmptyViolation.java");
-		assertEquals(15, violations.size());
-
-		var i = 0;
-		assertEquals(7, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '.isEmpty()' instead of '.length() == 0'.", violations.get(i++).getMessage());
-		assertEquals(12, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '.isEmpty()' instead of '.length() == 0'.", violations.get(i++).getMessage());
-		assertEquals(17, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '.!isEmpty()' instead of '.length() > 0'.", violations.get(i++).getMessage());
-		assertEquals(22, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '.isEmpty()' instead of '1 > .size()'.", violations.get(i++).getMessage());
-		assertEquals(27, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '.!isEmpty()' instead of '1 <= .size()'.", violations.get(i++).getMessage());
-		assertEquals(32, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '.isEmpty()' instead of '.size() == 0'.", violations.get(i++).getMessage());
-		assertEquals(37, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '.!isEmpty()' instead of '.size() >= 1'.", violations.get(i++).getMessage());
-		assertEquals(42, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '.!isEmpty()' instead of '.size() > 0'.", violations.get(i++).getMessage());
-		assertEquals(47, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '.isEmpty()' instead of '.size() < 1'.", violations.get(i++).getMessage());
-		assertEquals(52, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '.isEmpty()' instead of '.size() <= 0'.", violations.get(i++).getMessage());
-		assertEquals(57, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '.!isEmpty()' instead of '.size() != 0'.", violations.get(i++).getMessage());
-		assertEquals(62, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '.isEmpty()' instead of '0 == .size()'.", violations.get(i++).getMessage());
-		assertEquals(67, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '.isEmpty()' instead of '0 >= .size()'.", violations.get(i++).getMessage());
-		assertEquals(72, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '.!isEmpty()' instead of '0 < .size()'.", violations.get(i++).getMessage());
-		assertEquals(77, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '.!isEmpty()' instead of '0 != .size()'.", violations.get(i++).getMessage());
-	}
-
-	@Test
-	public void testIsEmptyViolationMinSdk24SkipsCharSequence() throws Exception {
-		final var violations = BaseCheckTest.runCheck(
-				PreferSpecificApiCheck.class, DIR + "InputSpecificApiIsEmptyViolation.java", "minSdk", "24"
+	@Nonnull
+	private static Stream<Arguments> importCollisionCases() {
+		return Stream.of(
+				Arguments.of(
+						"InputOnDemandImportOfAnotherMapAndSet.java",
+						List.of("14:error:Use 'List.of()' instead of 'Collections.emptyList()'.")
+				),
+				Arguments.of("InputOnDemandImportOfAwt.java", List.of("17:error:Use 'Map.of()' instead of 'Collections.emptyMap()'.")),
+				Arguments.of(
+						"InputSingleTypeImportBeatsAwtOnDemand.java",
+						List.of("13:error:Use 'List.of()' instead of 'Collections.emptyList()'.")
+				),
+				Arguments.of(
+						"InputSingleTypeImportOfAnotherMap.java",
+						List.of("17:error:Use 'List.of()' instead of 'Collections.emptyList()'.")
+				),
+				Arguments.of(
+						"InputSingleTypeImportOfAnotherSet.java",
+						List.of("17:error:Use 'List.of()' instead of 'Collections.emptyList()'.")
+				),
+				Arguments.of("InputSingleTypeImportOfAwtList.java", List.of("18:error:Use 'Map.of()' instead of 'Collections.emptyMap()'.")),
+				Arguments.of("InputStaticImportBesidePatternOfItsName.java", List.of()),
+				Arguments.of(
+						"InputStaticImportOfAFieldNamedList.java",
+						List.of("18:error:Use 'Map.of()' instead of 'Collections.emptyMap()'.")
+				)
 		);
-		assertEquals(14, violations.size());
-		assertEquals(12, violations.getFirst().getLine());
 	}
 
-	@Test
-	public void testMapChainViolation() throws Exception {
-		final var violations = BaseCheckTest.runCheck(PreferSpecificApiCheck.class, DIR + "InputSpecificApiMapChainViolation.java");
-		assertEquals(2, violations.size());
-
-		assertEquals(7, violations.get(0).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(0).getSeverityLevel());
-		assertEquals("Use '.containsKey(...)' instead of '.keySet().contains(...)'.", violations.get(0).getMessage());
-		assertEquals(12, violations.get(1).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(1).getSeverityLevel());
-		assertEquals("Use '.containsValue(...)' instead of '.values().contains(...)'.", violations.get(1).getMessage());
+	/**
+	 * The unicode escapes whose char literal javac destroys before it reads it, in the
+	 * one-or-more-{@code u} spelling JLS 3.3 allows and in both hex cases.
+	 *
+	 * <p>Only the apostrophe's escape is reachable from a fixture. A string literal holding
+	 * nothing but the backslash's own unicode escape is unterminated once JLS 3.3 has run, so
+	 * javac rejects the input before any of this applies and no compilable slice can carry it;
+	 * this seam is where those rows are driven from.
+	 */
+	@ParameterizedTest
+	@ValueSource(strings = {"\\u0027", "\\u005C", "\\u005c", "\\uu0027", "\\uuuu005C"})
+	public void breakingUnicodeEscapesAreRefused(@Nonnull String content) {
+		assertTrue(PreferSpecificApiCheck.unicodeEscapeBreaksCharLiteral(content));
 	}
 
+	/**
+	 * The index of the names a file declares is that file's own: one that declares no
+	 * {@code Assertions} must not answer for the obscuring file checked beside it, in either order.
+	 */
+	@ParameterizedTest
+	@ValueSource(booleans = {false, true})
+	public void declaredNamesDoNotLeakBetweenFiles(boolean obscuringFirst) throws Exception {
+		final var reporting = "preferspecificapi/cases.junit5.in.java";
+		final var obscuring = "preferspecificapi/InputDeclaredNamesObscuredAssertions.java";
+		final var expected = new ArrayList<String>();
+		final var lines = TestResources.readResourceLines("/com/etk2000/checkstyle/inputs/" + reporting);
+		// the fixture's markers are written for the minSdk its topic runs it at; the assertion rule has no floor
+		for (var marker : BaseCheckTest.parseViolationMarkers(lines, Map.of("minSdk", "35")))
+			expected.add(marker.line() + ":" + marker.message());
+		assertFalse(expected.isEmpty(), "the reporting file lost its markers, the assertion would be vacuous");
+
+		final var events = obscuringFirst
+				? BaseCheckTest.runCheckOnFiles(PreferSpecificApiCheck.class, obscuring, reporting)
+				: BaseCheckTest.runCheckOnFiles(PreferSpecificApiCheck.class, reporting, obscuring);
+		assertTrue(events.stream().allMatch(event -> event.getFileName().endsWith("cases.junit5.in.java")), events::toString);
+		assertEquals(expected, events.stream().map(event -> event.getLine() + ":" + event.getMessage()).toList());
+	}
+
+	/**
+	 * This lives outside the topic's own fixtures because the project style forbids an
+	 * explicitly typed for-each variable.
+	 */
 	@Test
-	public void testMinSdkAllowsArraysAsList() throws Exception {
-		final var violations = BaseCheckTest.runCheck(
-				PreferSpecificApiCheck.class, DIR + "InputSpecificApiArraysAsListViolation.java", "minSdk", "30"
+	public void explicitForEachStringReceiverIsProven() throws Exception {
+		final var events = BaseCheckTest.runCheck(
+				PreferSpecificApiCheck.class,
+				"prefervar/InputForEachStringReceiver.java",
+				"minSdk",
+				"35"
 		);
-		assertEquals(3, violations.size());
+		assertEquals(1, events.size(), "expected only the for-each receiver, got " + events);
+		final var event = events.getFirst();
+		assertEquals(8, event.getLine());
+		assertEquals(SeverityLevel.ERROR, event.getSeverityLevel());
+		assertEquals("Use '.isBlank()' instead of '.strip().isEmpty()'.", event.getMessage());
 	}
 
+	/**
+	 * The sibling-file tests live outside the topic's slices: a sibling source file takes its name in
+	 * every file of its directory, and a slice with an {@code // imports:} directive is checked from a
+	 * copy in another one.
+	 */
 	@Test
-	public void testMinSdkAllowsCollectionsCopyOf() throws Exception {
-		final var violations = BaseCheckTest.runCheck(
-				PreferSpecificApiCheck.class, DIR + "InputSpecificApiCopyOfViolation.java", "minSdk", "31"
+	public void explicitImportBeatsSiblingHomonym() throws Exception {
+		assertEquals(
+				List.of(
+						"17:error:Use '.isEmpty()' instead of '.length() == 0'.",
+						"21:error:Use '.contains(...)' instead of '.indexOf(...) >= 0'.",
+						"25:error:Use '.isEmpty()' instead of '.size() == 0'.",
+						"29:error:Use 'List.of()' instead of 'Collections.emptyList()'.",
+						"33:error:Use 'Map.of()' instead of 'Collections.emptyMap()'.",
+						"37:error:Use 'Set.of()' instead of 'Collections.emptySet()'.",
+						"41:error:Use '.getFirst()' instead of '.get(0)'.",
+						"45:error:Use '.getLast()' instead of '.get(size() - 1)'.",
+						"49:error:Use '.removeFirst()' instead of '.remove(0)'.",
+						"53:error:Use '.removeLast()' instead of '.remove(size() - 1)'."
+				),
+				eventsOf("preferspecificapi/siblinghomonym/InputExplicitImportBeatsSiblingHomonym.java")
 		);
-		assertEquals(4, violations.size());
-
-		var i = 0;
-		assertEquals(11, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'List.of(...)' instead of 'Collections.unmodifiableList(...)'.", violations.get(i++).getMessage());
-		assertEquals(15, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'List.copyOf(...)' instead of 'Collections.unmodifiableList(...)'.", violations.get(i++).getMessage());
-		assertEquals(19, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'Map.copyOf(...)' instead of 'Collections.unmodifiableMap(...)'.", violations.get(i++).getMessage());
-		assertEquals(23, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'Set.copyOf(...)' instead of 'Collections.unmodifiableSet(...)'.", violations.get(i++).getMessage());
 	}
 
 	@Test
-	public void testMinSdkAllowsCollectionsFactory() throws Exception {
-		final var violations = BaseCheckTest.runCheck(
-				PreferSpecificApiCheck.class, DIR + "InputSpecificApiCollectionsEmptyViolation.java", "minSdk", "30"
+	public void explicitImportBeatsSiblingShadow() throws Exception {
+		assertEquals(
+				List.of(
+						"18:error:Use 'assertNull' instead of 'assertEquals' with a 'null' literal.",
+						"22:error:Use '.toList()' instead of '.collect(Collectors.toList())'.",
+						"26:error:Use 'List.of()' instead of 'Collections.emptyList()'.",
+						"30:error:Use 'List.of(...)' instead of 'Arrays.asList(...)'.",
+						"34:error:Use '.sort(...)' instead of 'Collections.sort(...)'.",
+						"38:error:Use 'List.copyOf(...)' instead of 'Collections.unmodifiableList(...)'.",
+						"42:error:Use 'List.of(...)' instead of 'Collections.unmodifiableList(...)'."
+				),
+				eventsOf("preferspecificapi/siblingshadow/InputExplicitImportBeatsSibling.java")
 		);
-		assertEquals(6, violations.size());
+	}
 
-		var i = 0;
-		assertEquals(10, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'List.of()' instead of 'Collections.emptyList()'.", violations.get(i++).getMessage());
-		assertEquals(14, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'Map.of()' instead of 'Collections.emptyMap()'.", violations.get(i++).getMessage());
-		assertEquals(18, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'Set.of()' instead of 'Collections.emptySet()'.", violations.get(i++).getMessage());
-		assertEquals(22, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'Set.of(...)' instead of 'Collections.singleton(...)'.", violations.get(i++).getMessage());
-		assertEquals(26, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'List.of(...)' instead of 'Collections.singletonList(...)'.", violations.get(i++).getMessage());
-		assertEquals(30, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'Map.of(...)' instead of 'Collections.singletonMap(...)'.", violations.get(i++).getMessage());
+	/**
+	 * A file whose imports take a replacement's {@code List}, {@code Map} or {@code Set}: the
+	 * rewrite's inserted import would collide with or shadow them, so only the replacement through
+	 * a name still free is reported. Each file needs imports no slice of the topic's whole-file run
+	 * may share.
+	 */
+	@MethodSource("importCollisionCases")
+	@ParameterizedTest
+	public void importCollisionsTakeTheReplacementName(@Nonnull String file, @Nonnull List<String> expected) throws Exception {
+		assertEquals(expected, eventsOf("preferspecificapi/importcollisions/" + file));
 	}
 
 	@Test
-	public void testMinSdkAllowsCollectionsSort() throws Exception {
-		final var violations = BaseCheckTest.runCheck(
-				PreferSpecificApiCheck.class, DIR + "InputSpecificApiCollectionsSortViolation.java", "minSdk", "24"
+	public void inheritedMethodWalkDoesNotOverflow() throws Exception {
+		final var lines = SupertypeChain.build("prefervar/InputSupertypeChainInheritedText.java", SupertypeChain.DEEP, "String", "String");
+		final var content = String.join("\n", lines);
+		final var events = SupertypeChain.onSmallStack(() -> BaseCheckTest.runCheckInline(PreferSpecificApiCheck.class, content, "minSdk", "35"));
+		assertEquals(1, events.size(), "expected only the replaceAll call, got " + events);
+		final var event = events.getFirst();
+		assertEquals(SupertypeChain.lineContaining(lines, ".replaceAll(") + 1, event.getLine());
+		assertEquals(SeverityLevel.ERROR, event.getSeverityLevel());
+		assertEquals("Use '.replace(...)' instead of '.replaceAll(...)'.", event.getMessage());
+	}
+
+	/**
+	 * A local an unbraced case group declares stays in scope in the later groups, where it hides the
+	 * {@code List} field of its name, so {@code names.get(0)} there is the local's {@code Box.get}. The
+	 * field read in another method is the partner. The project's own {@code NoCaseBraces} keeps an
+	 * unbraced case-group local out of every linted fixture.
+	 */
+	@Test
+	public void localOfAnEarlierCaseGroupHidesAListField() throws Exception {
+		final var source = """
+				import java.util.ArrayList;
+				import java.util.List;
+
+				class T {
+					static final class Box {
+						Object get(int i) {
+							return null;
+						}
+					}
+
+					private final List<String> names = new ArrayList<>();
+
+					Object first(int kind) {
+						switch (kind) {
+							case 1:
+								Box names = new Box();
+								break;
+
+							case 2:
+								names = new Box();
+								return names.get(0);
+
+							default:
+								break;
+						}
+						return null;
+					}
+
+					Object field() {
+						return names.get(0);
+					}
+				}
+				""";
+		final var events = BaseCheckTest.runCheckInline(PreferSpecificApiCheck.class, source, "minSdk", "35");
+		assertEquals(
+				List.of("30:error:Use '.getFirst()' instead of '.get(0)'."),
+				events.stream().map(event -> event.getLine() + ":" + event.getSeverityLevel() + ":" + event.getMessage()).toList()
 		);
-		assertEquals(2, violations.size());
-
-		assertEquals(9, violations.get(0).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(0).getSeverityLevel());
-		assertEquals("Use '.sort(...)' instead of 'Collections.sort(...)'.", violations.get(0).getMessage());
-		assertEquals(13, violations.get(1).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(1).getSeverityLevel());
-		assertEquals("Use '.sort(...)' instead of 'Collections.sort(...)'.", violations.get(1).getMessage());
 	}
 
+	/**
+	 * This lives outside the topic's own fixtures because the project style forbids an
+	 * explicitly typed for-each variable.
+	 */
 	@Test
-	public void testMinSdkAllowsFormatted() throws Exception {
-		final var violations = BaseCheckTest.runCheck(
-				PreferSpecificApiCheck.class, DIR + "InputSpecificApiStringFormatViolation.java", "minSdk", "34"
+	public void loopVariableReceiverTypeIsResolved() throws Exception {
+		final var events = BaseCheckTest.runCheck(
+				PreferSpecificApiCheck.class,
+				"prefervar/InputForEachReceiverScope.java",
+				"minSdk",
+				"35"
 		);
-		assertEquals(6, violations.size());
+		assertEquals(List.of(), events.stream().map(e -> e.getLine() + ":" + e.getMessage()).toList());
 	}
 
+	/**
+	 * The boundary partners: a unicode escape for anything else, the octal escapes for the same two
+	 * characters (decoded with the token, not ahead of it, so they survive), the characters written
+	 * plainly, and the shapes that are not a unicode escape at all.
+	 */
+	@ParameterizedTest
+	@ValueSource(strings = {
+			"\\u0041", "\\u0022", "\\u0026", "\\u0028", "\\u005B", "\\u005D",
+			"\\47", "\\134", "\\\\", "\\'", "\\n", "a", "", "\\", "\\u", "\\u002",
+			"\\u00270", "u0027", "\\0027"
+	})
+	public void nonBreakingEscapesAreAccepted(@Nonnull String content) {
+		assertFalse(PreferSpecificApiCheck.unicodeEscapeBreaksCharLiteral(content));
+	}
+
+	/**
+	 * The positive partner of {@link #unreadableChainLinksAreNotReported}: every link's return type
+	 * is read, by reflection or as {@link ProvenTypes} proves it, so each call is reported.
+	 */
 	@Test
-	public void testMinSdkAllowsGeneratorToArray() throws Exception {
-		final var violations = BaseCheckTest.runCheck(
-				PreferSpecificApiCheck.class, DIR + "InputSpecificApiToArrayViolation.java", "minSdk", "33"
+	public void readableChainLinksAreReported() throws Exception {
+		assertEquals(
+				List.of(
+						"14:error:Use '.contains(...)' instead of '.indexOf(...) >= 0'.",
+						"18:error:Use '.getFirst()' instead of '.get(0)'.",
+						"26:error:Use '.getFirst()' instead of '.get(0)'.",
+						"30:error:Use '.getLast()' instead of '.get(size() - 1)'.",
+						"34:error:Use '.contains(...)' instead of '.indexOf(...) != -1'.",
+						"38:error:Use '.getFirst()' instead of '.get(0)'."
+				),
+				eventsOf("preferspecificapi/unreadablechain/InputReadableChains.java")
 		);
-		assertEquals(4, violations.size());
 	}
 
 	@Test
-	public void testMinSdkAllowsIsBlank() throws Exception {
-		final var violations = BaseCheckTest.runCheck(
-				PreferSpecificApiCheck.class, DIR + "InputSpecificApiTrimIsBlankViolation.java", "minSdk", "33"
+	public void siblingCollectionsWrapperReportsJdkArraysInside() throws Exception {
+		assertEquals(
+				List.of("13:error:Use 'List.of(...)' instead of 'Arrays.asList(...)'."),
+				eventsOf("preferspecificapi/siblingshadow/InputSiblingCollectionsWrapsJdkArrays.java")
 		);
-		assertEquals(13, violations.size());
-
-		var i = 0;
-		assertEquals(5, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '.isBlank()' instead of '1 > .trim().length()'.", violations.get(i++).getMessage());
-		assertEquals(10, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '!.isBlank()' instead of '1 <= .trim().length()'.", violations.get(i++).getMessage());
-		assertEquals(15, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '.isBlank()' instead of '.trim().isEmpty()'.", violations.get(i++).getMessage());
-		assertEquals(20, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '.isBlank()' instead of '.trim().length() == 0'.", violations.get(i++).getMessage());
-		assertEquals(25, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '!.isBlank()' instead of '.trim().length() >= 1'.", violations.get(i++).getMessage());
-		assertEquals(30, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '!.isBlank()' instead of '.trim().length() > 0'.", violations.get(i++).getMessage());
-		assertEquals(35, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '.isBlank()' instead of '.trim().length() <= 0'.", violations.get(i++).getMessage());
-		assertEquals(40, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '.isBlank()' instead of '.trim().length() < 1'.", violations.get(i++).getMessage());
-		assertEquals(45, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '!.isBlank()' instead of '.trim().length() != 0'.", violations.get(i++).getMessage());
-		assertEquals(50, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '.isBlank()' instead of '0 == .trim().length()'.", violations.get(i++).getMessage());
-		assertEquals(55, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '.isBlank()' instead of '0 >= .trim().length()'.", violations.get(i++).getMessage());
-		assertEquals(60, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '!.isBlank()' instead of '0 < .trim().length()'.", violations.get(i++).getMessage());
-		assertEquals(65, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '!.isBlank()' instead of '0 != .trim().length()'.", violations.get(i++).getMessage());
 	}
 
+	/**
+	 * The sibling {@code LinkedList.java} takes the receiver type's name ahead of {@code java.util.*}
+	 * (JLS 6.4.1), the sibling {@code Properties.java} the name a call chain's receiver type is
+	 * read through, and the sibling {@code List.java}, {@code Map.java} and {@code Set.java} the
+	 * names an inserted {@code java.util} import would shadow, so nothing here is the JDK's.
+	 */
 	@Test
-	public void testMinSdkAllowsStreamForEach() throws Exception {
-		final var violations = BaseCheckTest.runCheck(
-				PreferSpecificApiCheck.class, DIR + "InputSpecificApiStreamViolation.java", "minSdk", "24"
+	public void siblingHomonymCleanViaWildcard() throws Exception {
+		assertEquals(List.of(), eventsOf("preferspecificapi/siblinghomonym/cases.clean.java"));
+	}
+
+	/**
+	 * The sibling homonyms are looked for beside each file in turn: one checker run over the
+	 * sibling directory and then a file elsewhere must read that file's {@code LinkedList} as the
+	 * JDK's, not as the previous file's sibling.
+	 */
+	@Test
+	public void siblingHomonymsDoNotSurviveIntoTheNextFile() throws Exception {
+		final var events = BaseCheckTest.runCheckOnFiles(
+				PreferSpecificApiCheck.class,
+				"preferspecificapi/siblinghomonym/cases.clean.java",
+				"preferspecificapi/InputOnDemandLinkedListAfterSiblingHomonym.java"
 		);
-		assertEquals(3, violations.size());
-
-		assertEquals(7, violations.get(0).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(0).getSeverityLevel());
-		assertEquals("Use '.size()' instead of '.stream().count()'.", violations.get(0).getMessage());
-		assertEquals(11, violations.get(1).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(1).getSeverityLevel());
-		assertEquals("Use '!.isEmpty()' instead of '.stream().findFirst().isPresent()'.", violations.get(1).getMessage());
-		assertEquals(16, violations.get(2).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(2).getSeverityLevel());
-		assertEquals("Use '.forEach(...)' instead of '.stream().forEach(...)'.", violations.get(2).getMessage());
-	}
-
-	@Test
-	public void testMinSdkAllowsStripIsBlank() throws Exception {
-		final var violations = BaseCheckTest.runCheck(
-				PreferSpecificApiCheck.class, DIR + "InputSpecificApiStripIsBlankViolation.java", "minSdk", "33"
+		assertEquals(
+				List.of("InputOnDemandLinkedListAfterSiblingHomonym.java:8:error:Use '.getFirst()' instead of '.get(0)'."),
+				events.stream()
+						.map(event -> Path.of(event.getFileName()).getFileName() + ":" + event.getLine() + ":" + event.getSeverityLevel() + ":" + event.getMessage())
+						.toList()
 		);
-		assertEquals(13, violations.size());
-
-		var i = 0;
-		assertEquals(5, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '.isBlank()' instead of '1 > .strip().length()'.", violations.get(i++).getMessage());
-		assertEquals(10, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '!.isBlank()' instead of '1 <= .strip().length()'.", violations.get(i++).getMessage());
-		assertEquals(15, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '.isBlank()' instead of '.strip().isEmpty()'.", violations.get(i++).getMessage());
-		assertEquals(20, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '.isBlank()' instead of '.strip().length() == 0'.", violations.get(i++).getMessage());
-		assertEquals(25, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '!.isBlank()' instead of '.strip().length() >= 1'.", violations.get(i++).getMessage());
-		assertEquals(30, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '!.isBlank()' instead of '.strip().length() > 0'.", violations.get(i++).getMessage());
-		assertEquals(35, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '.isBlank()' instead of '.strip().length() <= 0'.", violations.get(i++).getMessage());
-		assertEquals(40, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '.isBlank()' instead of '.strip().length() < 1'.", violations.get(i++).getMessage());
-		assertEquals(45, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '!.isBlank()' instead of '.strip().length() != 0'.", violations.get(i++).getMessage());
-		assertEquals(50, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '.isBlank()' instead of '0 == .strip().length()'.", violations.get(i++).getMessage());
-		assertEquals(55, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '.isBlank()' instead of '0 >= .strip().length()'.", violations.get(i++).getMessage());
-		assertEquals(60, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '!.isBlank()' instead of '0 < .strip().length()'.", violations.get(i++).getMessage());
-		assertEquals(65, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '!.isBlank()' instead of '0 != .strip().length()'.", violations.get(i++).getMessage());
 	}
 
 	@Test
-	public void testMinSdkSuppressesArraysAsList() throws Exception {
-		final var violations = BaseCheckTest.runCheck(
-				PreferSpecificApiCheck.class, DIR + "InputSpecificApiArraysAsListViolation.java", "minSdk", "29"
+	public void siblingShadowCleanViaWildcard() throws Exception {
+		assertEquals(List.of(), eventsOf("preferspecificapi/siblingshadow/cases.clean.java"));
+	}
+
+	@Test
+	public void siblingStringShadowsJavaLang() throws Exception {
+		assertEquals(List.of(), eventsOf("preferspecificapi/siblingstring/cases.clean.java"));
+	}
+
+	/**
+	 * A bare-name receiver whose type nothing proves fails open as an implicitly typed lambda
+	 * parameter, bare or written {@code var}, or an inherited field, and closed as a {@code var}
+	 * local, whose initializer may be of any type.
+	 */
+	@Test
+	public void unprovenBareNamesFailOpenOnlyOffAVarLocal() throws Exception {
+		assertEquals(
+				List.of(
+						"10:error:Use '.getFirst()' instead of '.get(0)'.",
+						"14:error:Use '.getFirst()' instead of '.get(0)'.",
+						"18:error:Use '.getFirst()' instead of '.get(0)'."
+				),
+				eventsOf("preferspecificapi/unreadablechain/InputUnprovenBareNames.java")
 		);
-		assertTrue(violations.isEmpty());
 	}
 
+	/**
+	 * A call whose return type is a class beside the file, which is never on the checkstyle
+	 * classpath, a member type this file declares, or a type variable, read at its erasure
+	 * {@code Object}, carries no type the rewrite can rest on, so a {@code get(0)} or
+	 * {@code indexOf} on it is not reported.
+	 */
 	@Test
-	public void testMinSdkSuppressesCheck() throws Exception {
-		final var violations = BaseCheckTest.runCheck(
-				PreferSpecificApiCheck.class, DIR + "InputSpecificApiViolation.java", "minSdk", "34"
-		);
-		assertTrue(violations.isEmpty());
-	}
-
-	@Test
-	public void testMinSdkSuppressesCollectionsCopyOf() throws Exception {
-		final var violations = BaseCheckTest.runCheck(
-				PreferSpecificApiCheck.class, DIR + "InputSpecificApiCopyOfViolation.java", "minSdk", "30"
-		);
-		assertTrue(violations.isEmpty());
-	}
-
-	@Test
-	public void testMinSdkSuppressesCollectionsFactory() throws Exception {
-		final var violations = BaseCheckTest.runCheck(
-				PreferSpecificApiCheck.class, DIR + "InputSpecificApiCollectionsEmptyViolation.java", "minSdk", "29"
-		);
-		assertTrue(violations.isEmpty());
-	}
-
-	@Test
-	public void testMinSdkSuppressesCollectionsSort() throws Exception {
-		final var violations = BaseCheckTest.runCheck(
-				PreferSpecificApiCheck.class, DIR + "InputSpecificApiCollectionsSortViolation.java", "minSdk", "23"
-		);
-		assertTrue(violations.isEmpty());
-	}
-
-	@Test
-	public void testMinSdkSuppressesFormatted() throws Exception {
-		final var violations = BaseCheckTest.runCheck(
-				PreferSpecificApiCheck.class, DIR + "InputSpecificApiStringFormatViolation.java", "minSdk", "33"
-		);
-		assertTrue(violations.isEmpty());
-	}
-
-	@Test
-	public void testMinSdkSuppressesGeneratorToArray() throws Exception {
-		final var violations = BaseCheckTest.runCheck(
-				PreferSpecificApiCheck.class, DIR + "InputSpecificApiToArrayViolation.java", "minSdk", "32"
-		);
-		assertTrue(violations.isEmpty());
-	}
-
-	@Test
-	public void testMinSdkSuppressesIsBlank() throws Exception {
-		final var violations = BaseCheckTest.runCheck(
-				PreferSpecificApiCheck.class, DIR + "InputSpecificApiTrimIsBlankViolation.java", "minSdk", "32"
-		);
-		assertTrue(violations.isEmpty());
-	}
-
-	@Test
-	public void testMinSdkSuppressesRemoveCheck() throws Exception {
-		final var violations = BaseCheckTest.runCheck(
-				PreferSpecificApiCheck.class, DIR + "InputSpecificApiRemoveViolation.java", "minSdk", "34"
-		);
-		assertTrue(violations.isEmpty());
-	}
-
-	@Test
-	public void testMinSdkSuppressesStreamForEach() throws Exception {
-		final var violations = BaseCheckTest.runCheck(
-				PreferSpecificApiCheck.class, DIR + "InputSpecificApiStreamViolation.java", "minSdk", "23"
-		);
-		// stream().count() and stream().findFirst().isPresent() have no minSdk gate, only forEach does
-		assertEquals(2, violations.size());
-
-		assertEquals(7, violations.get(0).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(0).getSeverityLevel());
-		assertEquals("Use '.size()' instead of '.stream().count()'.", violations.get(0).getMessage());
-		assertEquals(11, violations.get(1).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(1).getSeverityLevel());
-		assertEquals("Use '!.isEmpty()' instead of '.stream().findFirst().isPresent()'.", violations.get(1).getMessage());
-	}
-
-	@Test
-	public void testMinSdkSuppressesStripIsBlank() throws Exception {
-		final var violations = BaseCheckTest.runCheck(
-				PreferSpecificApiCheck.class, DIR + "InputSpecificApiStripIsBlankViolation.java", "minSdk", "32"
-		);
-		assertTrue(violations.isEmpty());
-	}
-
-	@Test
-	public void testReflectionClean() throws Exception {
-		assertTrue(BaseCheckTest.runCheck(PreferSpecificApiCheck.class, DIR + "InputSpecificApiReflectionClean.java").isEmpty());
-	}
-
-	@Test
-	public void testReflectionViolation() throws Exception {
-		final var violations = BaseCheckTest.runCheck(PreferSpecificApiCheck.class, DIR + "InputSpecificApiReflectionViolation.java");
-		assertEquals(5, violations.size());
-
-		// bare chained call: receiver unresolvable, best-effort flags it
-		assertEquals(9, violations.getFirst().getLine());
-		assertEquals(SeverityLevel.ERROR, violations.getFirst().getSeverityLevel());
-		assertEquals("Use '.getFirst()' instead of '.get(0)'.", violations.getFirst().getMessage());
-
-		// chained call resolved via reflection: Collections.synchronizedList returns List
-		assertEquals(13, violations.get(1).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(1).getSeverityLevel());
-		assertEquals("Use '.getFirst()' instead of '.get(0)'.", violations.get(1).getMessage());
-
-		assertEquals(22, violations.get(2).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(2).getSeverityLevel());
-		assertEquals("Use '.getFirst()' instead of '.get(0)'.", violations.get(2).getMessage());
-
-		assertEquals(26, violations.get(3).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(3).getSeverityLevel());
-		assertEquals("Use '.getFirst()' instead of '.get(0)'.", violations.get(3).getMessage());
-
-		// var-typed local: unresolvable, best-effort flags getLast
-		assertEquals(31, violations.get(4).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(4).getSeverityLevel());
-		assertEquals("Use '.getLast()' instead of '.get(size() - 1)'.", violations.get(4).getMessage());
-	}
-
-	@Test
-	public void testRemoveFirstAndRemoveLastViolations() throws Exception {
-		final var violations = BaseCheckTest.runCheck(PreferSpecificApiCheck.class, DIR + "InputSpecificApiRemoveViolation.java");
-		assertEquals(2, violations.size());
-
-		assertEquals(7, violations.getFirst().getLine());
-		assertEquals(SeverityLevel.ERROR, violations.getFirst().getSeverityLevel());
-		assertEquals("Use '.removeFirst()' instead of '.remove(0)'.", violations.getFirst().getMessage());
-
-		assertEquals(11, violations.get(1).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(1).getSeverityLevel());
-		assertEquals("Use '.removeLast()' instead of '.remove(size() - 1)'.", violations.get(1).getMessage());
-	}
-
-	@Test
-	public void testStandaloneArraysAsListViolation() throws Exception {
-		final var violations = BaseCheckTest.runCheck(PreferSpecificApiCheck.class, DIR + "InputSpecificApiArraysAsListViolation.java");
-		assertEquals(3, violations.size());
-
-		var i = 0;
-		assertEquals(7, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'List.of(...)' instead of 'Arrays.asList(...)'.", violations.get(i++).getMessage());
-		assertEquals(11, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'List.of()' instead of 'Arrays.asList()'.", violations.get(i++).getMessage());
-		assertEquals(15, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'List.of(...)' instead of 'Arrays.asList(...)'.", violations.get(i++).getMessage());
-	}
-
-	@Test
-	public void testStreamViolation() throws Exception {
-		final var violations = BaseCheckTest.runCheck(PreferSpecificApiCheck.class, DIR + "InputSpecificApiStreamViolation.java");
-		assertEquals(3, violations.size());
-
-		assertEquals(7, violations.get(0).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(0).getSeverityLevel());
-		assertEquals("Use '.size()' instead of '.stream().count()'.", violations.get(0).getMessage());
-		assertEquals(11, violations.get(1).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(1).getSeverityLevel());
-		assertEquals("Use '!.isEmpty()' instead of '.stream().findFirst().isPresent()'.", violations.get(1).getMessage());
-		assertEquals(16, violations.get(2).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(2).getSeverityLevel());
-		assertEquals("Use '.forEach(...)' instead of '.stream().forEach(...)'.", violations.get(2).getMessage());
-	}
-
-	@Test
-	public void testStringFormatViolation() throws Exception {
-		final var violations = BaseCheckTest.runCheck(PreferSpecificApiCheck.class, DIR + "InputSpecificApiStringFormatViolation.java");
-		assertEquals(6, violations.size());
-
-		var i = 0;
-		assertEquals(5, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '.formatted(...)' instead of 'String.format(...)'.", violations.get(i++).getMessage());
-		assertEquals(9, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'the value directly' instead of 'String.format(value)'.", violations.get(i++).getMessage());
-		assertEquals(13, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'the value directly' instead of 'String.format(value)'.", violations.get(i++).getMessage());
-		assertEquals(17, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'the value directly' instead of 'String.format(value)'.", violations.get(i++).getMessage());
-		assertEquals(21, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'the value directly' instead of 'String.format(value)'.", violations.get(i++).getMessage());
-		assertEquals(25, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use '.formatted(...)' instead of 'String.format(...)'.", violations.get(i++).getMessage());
-	}
-
-	@Test
-	public void testStringMethodViolation() throws Exception {
-		final var violations = BaseCheckTest.runCheck(PreferSpecificApiCheck.class, DIR + "InputSpecificApiStringMethodViolation.java");
-		assertEquals(2, violations.size());
-
-		assertEquals(5, violations.get(0).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(0).getSeverityLevel());
-		assertEquals("Use '.isEmpty()' instead of '.equals(\"\")'.", violations.get(0).getMessage());
-		assertEquals(10, violations.get(1).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(1).getSeverityLevel());
-		assertEquals("Use '.replace(...)' instead of '.replaceAll(...)'.", violations.get(1).getMessage());
-	}
-
-	@Test
-	public void testToArrayNewZeroViolation() throws Exception {
-		final var violations = BaseCheckTest.runCheck(PreferSpecificApiCheck.class, DIR + "InputSpecificApiToArrayViolation.java");
-		assertEquals(4, violations.size());
-
-		var i = 0;
-		assertEquals(9, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'Integer[]::new' instead of 'new Integer[0]'.", violations.get(i++).getMessage());
-		assertEquals(13, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'String[]::new' instead of 'new String[0]'.", violations.get(i++).getMessage());
-		assertEquals(17, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'java.lang.String[]::new' instead of 'new java.lang.String[0]'.", violations.get(i++).getMessage());
-		assertEquals(21, violations.get(i).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(i).getSeverityLevel());
-		assertEquals("Use 'String[]::new' instead of 'new String[0]'.", violations.get(i++).getMessage());
+	public void unreadableChainLinksAreNotReported() throws Exception {
+		assertEquals(List.of(), eventsOf("preferspecificapi/unreadablechain/cases.clean.java"));
 	}
 }

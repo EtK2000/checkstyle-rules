@@ -4,68 +4,231 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+import com.etk2000.checkstyle.PreferStandardCharsetsCheck;
+import com.etk2000.checkstyle.TestResources;
+import com.puppycrawl.tools.checkstyle.api.Violation;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 
+import javax.annotation.CheckReturnValue;
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+
+/**
+ * Direct calls pairing a violation key with text the check never reports it on, the shape a stale
+ * buffer hands the fixer. The fixed pairings live in the topic's slices.
+ */
 public class PreferStandardCharsetsFixerTest {
+	private static final String TOPIC = "preferstandardcharsets";
+
+	@CheckReturnValue
+	@Nonnull
+	private static List<String> wrapped(@Nonnull String statement) {
+		return List.of("class T {", "\tObject m(String s) throws Exception {", statement, "\t}", "}");
+	}
+
 	private final CheckstyleFixer fixer = new PreferStandardCharsetsFixer();
 
-	@CsvSource({
-			"UTF-8,       UTF_8",
-			"utf-8,       UTF_8",
-			"UTF8,        UTF_8",
-			"utf8,        UTF_8",
-			"Utf-8,       UTF_8",
-			"ISO-8859-1,  ISO_8859_1",
-			"latin1,      ISO_8859_1",
-			"US-ASCII,    US_ASCII",
-			"ASCII,       US_ASCII",
-			"UTF-16,      UTF_16",
-			"UTF-16BE,    UTF_16BE",
-			"UTF-16LE,    UTF_16LE"
-	})
-	@ParameterizedTest
-	public void testCharsetReplacement(String charsetName, String constant) {
-		final var input = "\t\tfinal var bytes = s.getBytes(\"" + charsetName + "\");";
-		final var lines = new ArrayList<>(List.of(input));
-		final var column = input.indexOf('"');
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, column));
-		assertEquals(
-				"\t\tfinal var bytes = s.getBytes(StandardCharsets." + constant.strip() + ");",
-				result.replacement().getFirst()
+	private void assertSkip(@Nonnull String expectedReason, @Nullable FixAttempt attempt) {
+		assertEquals(expectedReason, assertInstanceOf(SkipResult.class, attempt).reason());
+	}
+
+	@Nullable
+	private FixAttempt fixUnderKey(@Nonnull String key, @Nonnull List<String> lines, int lineIndex, int column) {
+		FixContext.setViolation(new Violation(1, "bundle", key, new Object[0], null, getClass(), key));
+		try {
+			return fixer.fix(lines, lineIndex, column);
+		}
+		finally {
+			FixContext.clearViolation();
+		}
+	}
+
+	/** No lint-clean slice can leave a single-argument call's closing paren alone on the next line. */
+	@Test
+	public void testForNameKeyClosingParenOnTheNextLineSkipsMultiline() {
+		final var statement = "\t\treturn Charset.forName(\"UTF-8\"";
+		final var lines = List.of("class T {", "\tObject m() {", statement, "\t\t);", "\t}", "}");
+		assertSkip(
+				SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_FOR_NAME_MULTILINE,
+				fixUnderKey(PreferStandardCharsetsCheck.MSG_FOR_NAME, lines, 2, statement.indexOf('"'))
 		);
-		assertEquals(Set.of("java.nio.charset.StandardCharsets"), result.importsToAdd());
+	}
+
+	@ParameterizedTest
+	@ValueSource(ints = {-1, 9})
+	public void testForNameKeyColumnOffTheLineSkipsUnproven(int column) {
+		final var lines = List.of("class T {", "\tObject m() {", "\t\treturn Charset.forName(", "\"UTF-8\");", "\t}", "}");
+		assertEquals(9, lines.get(3).length());
+		assertSkip(
+				SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_UNPROVEN,
+				fixUnderKey(PreferStandardCharsetsCheck.MSG_FOR_NAME, lines, 3, column)
+		);
 	}
 
 	@Test
-	public void testColumnNotOnQuoteReturnsNull() {
-		final var lines = new ArrayList<>(List.of("\t\tfinal var bytes = s.getBytes(charset);"));
-		assertNull(fixer.fix(lines, 0, 31));
+	public void testForNameKeyColumnOnTheReceiverSkipsUnproven() {
+		final var statement = "\t\treturn Charset.forName(\"UTF-8\");";
+		assertSkip(
+				SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_UNPROVEN,
+				fixUnderKey(PreferStandardCharsetsCheck.MSG_FOR_NAME, wrapped(statement), 2, statement.indexOf('C'))
+		);
 	}
 
 	@Test
-	public void testColumnPastEndReturnsNull() {
-		final var lines = new ArrayList<>(List.of("\t\tshort"));
-		assertNull(fixer.fix(lines, 0, 100));
+	public void testForNameKeyLineIndexOffTheBufferSkipsUnproven() {
+		final var lines = wrapped("\t\treturn Charset.forName(\"UTF-8\");");
+		assertSkip(
+				SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_UNPROVEN,
+				fixUnderKey(PreferStandardCharsetsCheck.MSG_FOR_NAME, lines, lines.size(), 0)
+		);
 	}
 
 	@Test
-	public void testUnclosedQuoteReturnsNull() {
-		final var lines = new ArrayList<>(List.of("\t\ts.getBytes(\"UTF-8"));
-		final var column = lines.getFirst().indexOf('"');
-		assertNull(fixer.fix(lines, 0, column));
+	public void testForNameKeyNegativeLineIndexSkipsUnproven() {
+		assertSkip(
+				SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_UNPROVEN,
+				fixUnderKey(PreferStandardCharsetsCheck.MSG_FOR_NAME, wrapped("\t\treturn Charset.forName(\"UTF-8\");"), -1, 0)
+		);
 	}
 
 	@Test
-	public void testUnknownCharsetReturnsSkipResult() {
-		final var input = "\t\tfinal var bytes = s.getBytes(\"Windows-1252\");";
-		final var lines = new ArrayList<>(List.of(input));
-		final var result = assertInstanceOf(SkipResult.class, fixer.fix(lines, 0, input.indexOf('"')));
-		assertEquals(SkipMessages.PREFER_STANDARD_CHARSETS_SKIP, result.reason());
+	public void testForNameKeyOnALiteralOpeningItsLineSkipsMultiline() {
+		final var lines = List.of("class T {", "\tObject m() {", "\t\treturn Charset.forName(", "\"UTF-8\");", "\t}", "}");
+		assertSkip(
+				SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_FOR_NAME_MULTILINE,
+				fixUnderKey(PreferStandardCharsetsCheck.MSG_FOR_NAME, lines, 3, 0)
+		);
+	}
+
+	@Test
+	public void testForNameKeyOnALiteralOutsideAForNameCallSkipsUnproven() {
+		final var statement = "\t\treturn s.getBytes(\"UTF-8\");";
+		assertSkip(
+				SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_UNPROVEN,
+				fixUnderKey(PreferStandardCharsetsCheck.MSG_FOR_NAME, wrapped(statement), 2, statement.indexOf('"'))
+		);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"\t\treturn \"UTF-8\";", "\t\treturn Charset.forName(\"x\" + \"UTF-8\");"})
+	public void testForNameKeyOnALiteralThatIsNotAWholeArgumentSkipsUnproven(@Nonnull String statement) {
+		assertSkip(
+				SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_UNPROVEN,
+				fixUnderKey(PreferStandardCharsetsCheck.MSG_FOR_NAME, wrapped(statement), 2, statement.lastIndexOf("\"UTF-8\""))
+		);
+	}
+
+	@Test
+	public void testForNameKeyOnAnUnknownCharsetNameSkipsUnproven() {
+		final var statement = "\t\treturn Charset.forName(\"windows-1252\");";
+		assertSkip(
+				SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_UNPROVEN,
+				fixUnderKey(PreferStandardCharsetsCheck.MSG_FOR_NAME, wrapped(statement), 2, statement.indexOf('"'))
+		);
+	}
+
+	@Test
+	public void testForNameKeyOnAnUnparseableBufferSkipsUnproven() {
+		final var statement = "\t\treturn Charset.forName(\"UTF-8\";";
+		assertSkip(
+				SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_UNPROVEN,
+				fixUnderKey(PreferStandardCharsetsCheck.MSG_FOR_NAME, wrapped(statement), 2, statement.indexOf('"'))
+		);
+	}
+
+	@Test
+	public void testLiteralKeySkipsUnproven() {
+		final var statement = "\t\treturn s.equals(\"UTF-8\");";
+		assertSkip(
+				SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_UNPROVEN,
+				fixUnderKey(PreferStandardCharsetsCheck.MSG_LITERAL, wrapped(statement), 2, statement.indexOf('"'))
+		);
+	}
+
+	@Test
+	public void testNoKeyOnAForNameCallSkipsUnproven() {
+		final var statement = "\t\treturn Charset.forName(\"UTF-8\");";
+		assertSkip(SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_UNPROVEN, fixer.fix(wrapped(statement), 2, statement.indexOf('"')));
+	}
+
+	@ParameterizedTest
+	@ValueSource(ints = {-1, 29})
+	public void testSpecificKeyColumnOffTheLineReturnsNull(int column) {
+		final var statement = "\t\treturn s.getBytes(\"UTF-8\");";
+		assertEquals(29, statement.length());
+		assertNull(fixUnderKey(PreferStandardCharsetsCheck.MSG_SPECIFIC, wrapped(statement), 2, column));
+	}
+
+	@Test
+	public void testSpecificKeyOnAForNameArgumentSkipsUnproven() {
+		final var statement = "\t\treturn Charset.forName(\"UTF-8\");";
+		assertSkip(
+				SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_UNPROVEN,
+				fixUnderKey(PreferStandardCharsetsCheck.MSG_SPECIFIC, wrapped(statement), 2, statement.indexOf('"'))
+		);
+	}
+
+	@Test
+	public void testSpecificKeyOnAnEmptyCharsetNameSkips() {
+		final var statement = "\t\treturn s.getBytes(\"\");";
+		assertSkip(
+				SkipMessages.PREFER_STANDARD_CHARSETS_SKIP,
+				fixUnderKey(PreferStandardCharsetsCheck.MSG_SPECIFIC, wrapped(statement), 2, statement.indexOf('"'))
+		);
+	}
+
+	@Test
+	public void testSpecificKeyOnAnIdentifierSkipsUnproven() {
+		final var statement = "\t\treturn s.getBytes(name);";
+		assertSkip(
+				SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_UNPROVEN,
+				fixUnderKey(PreferStandardCharsetsCheck.MSG_SPECIFIC, wrapped(statement), 2, statement.indexOf("name"))
+		);
+	}
+
+	@Test
+	public void testSpecificKeyOnAnUnknownCharsetNameSkips() {
+		final var statement = "\t\treturn s.getBytes(\"windows-1252\");";
+		assertSkip(
+				SkipMessages.PREFER_STANDARD_CHARSETS_SKIP,
+				fixUnderKey(PreferStandardCharsetsCheck.MSG_SPECIFIC, wrapped(statement), 2, statement.indexOf('"'))
+		);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"\t\treturn s.getBytes(\"UTF-8\";", "\t\treturn s.getBytes(name); // \"UTF-8\""})
+	public void testSpecificKeyOnAQuoteOutsideAnyLiteralSkipsUnproven(@Nonnull String statement) {
+		assertSkip(
+				SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_UNPROVEN,
+				fixUnderKey(PreferStandardCharsetsCheck.MSG_SPECIFIC, wrapped(statement), 2, statement.indexOf('"'))
+		);
+	}
+
+	@Test
+	public void testSpecificKeyUnclosedQuoteReturnsNull() {
+		final var statement = "\t\treturn s.getBytes(\"UTF-8";
+		assertNull(fixUnderKey(PreferStandardCharsetsCheck.MSG_SPECIFIC, wrapped(statement), 2, statement.indexOf('"')));
+	}
+
+	@Test
+	public void testStringKeyOnALiteralSkipsVariable() {
+		final var statement = "\t\treturn s.getBytes(\"UTF-8\");";
+		assertSkip(
+				SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_VARIABLE,
+				fixUnderKey(PreferStandardCharsetsCheck.MSG_GENERIC, wrapped(statement), 2, statement.indexOf('"'))
+		);
+	}
+
+	@Test
+	public void testUnclosedQuoteWithoutAViolationKeySkipsUnproven() throws Exception {
+		final var fx = TestResources.loadSnippet(TOPIC, "unclosed_quote");
+		final var t = fx.firstTarget();
+		assertSkip(SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_UNPROVEN, fixer.fix(new ArrayList<>(fx.inputLines()), t.line(), t.column()));
 	}
 }

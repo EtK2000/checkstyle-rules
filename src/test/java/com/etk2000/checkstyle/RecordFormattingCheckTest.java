@@ -1,122 +1,89 @@
 package com.etk2000.checkstyle;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import com.etk2000.checkstyle.RecordFormattingCheck.RecordHeader;
+import com.puppycrawl.tools.checkstyle.JavaParser;
+import com.puppycrawl.tools.checkstyle.api.FileText;
 
-import com.puppycrawl.tools.checkstyle.api.SeverityLevel;
+import java.io.File;
+import java.util.List;
+
+import javax.annotation.CheckReturnValue;
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * The header locator the fixer shares, at positions the check logs and at ones it never does, plus
+ * a structural tripwire for the comment-node opt-in. The slices in {@code inputs/recordformatting/}
+ * already fail if the check opts out, but they report it as a pile of marker mismatches spread over
+ * the violation and clean files; {@link #testRequiresCommentNodes} names the cause directly.
+ */
 public class RecordFormattingCheckTest {
-	private static final String DIR = "recordformatting/";
-	private static final String MSG_BRACES_EMPTY_BODY_SPLIT = "Empty record body must be '{}' on one line.";
-	private static final String MSG_BRACES_NON_EMPTY_SAME_LINE = "Non-empty record body must place '}' on its own line.";
-	private static final String MSG_COMPONENT_MULTI_PER_LINE = "Each record component must be on its own line.";
-	private static final String MSG_COMPONENT_ON_CLOSING_PAREN = "Last record component must not share the line with the closing paren.";
-	private static final String MSG_COMPONENT_ON_OPENING_PAREN = "First record component must not share the line with the opening paren.";
-	private static final String MSG_OPEN_BRACE_BAD_SPACING = "Record opening brace must have exactly one space before it.";
-	private static final String MSG_OPEN_BRACE_NOT_ON_ANCHOR = "Record opening brace must be on the same line as the closing paren (or implements clause).";
+	private static final List<String> NESTED = List.of(
+			"class T {",
+			"\trecord Outer(int a,",
+			"\t\t\tint b) {",
+			"\t\trecord Inner(int c,",
+			"\t\t\t\tint d) {}",
+			"\t\tvoid m() { }",
+			"\t}",
+			"}"
+	);
 
-	@Test
-	public void testBracesViolations() throws Exception {
-		final var violations = BaseCheckTest.runCheck(
-				RecordFormattingCheck.class,
-				DIR + "InputRecordFormattingBracesViolation.java"
+	@CheckReturnValue
+	@Nullable
+	private static RecordHeader headerAt(@Nonnull List<String> lines, int line, int column) throws Exception {
+		return RecordFormattingCheck.headerAt(
+				JavaParser.parseFileText(new FileText(new File("Input.java"), lines), JavaParser.Options.WITHOUT_COMMENTS),
+				line,
+				column
 		);
-		assertEquals(11, violations.size());
-
-		assertEquals(6, violations.get(0).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(0).getSeverityLevel());
-		assertEquals(MSG_OPEN_BRACE_BAD_SPACING, violations.get(0).getMessage());
-
-		assertEquals(8, violations.get(1).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(1).getSeverityLevel());
-		assertEquals(MSG_OPEN_BRACE_BAD_SPACING, violations.get(1).getMessage());
-
-		assertEquals(10, violations.get(2).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(2).getSeverityLevel());
-		assertEquals(MSG_OPEN_BRACE_BAD_SPACING, violations.get(2).getMessage());
-
-		assertEquals(12, violations.get(3).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(3).getSeverityLevel());
-		assertEquals(MSG_OPEN_BRACE_BAD_SPACING, violations.get(3).getMessage());
-
-		assertEquals(17, violations.get(4).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(4).getSeverityLevel());
-		assertEquals(MSG_OPEN_BRACE_NOT_ON_ANCHOR, violations.get(4).getMessage());
-
-		assertEquals(20, violations.get(5).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(5).getSeverityLevel());
-		assertEquals(MSG_OPEN_BRACE_NOT_ON_ANCHOR, violations.get(5).getMessage());
-
-		assertEquals(25, violations.get(6).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(6).getSeverityLevel());
-		assertEquals(MSG_BRACES_EMPTY_BODY_SPLIT, violations.get(6).getMessage());
-
-		assertEquals(27, violations.get(7).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(7).getSeverityLevel());
-		assertEquals(MSG_BRACES_NON_EMPTY_SAME_LINE, violations.get(7).getMessage());
-
-		assertEquals(29, violations.get(8).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(8).getSeverityLevel());
-		assertEquals(MSG_OPEN_BRACE_BAD_SPACING, violations.get(8).getMessage());
-
-		assertEquals(32, violations.get(9).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(9).getSeverityLevel());
-		assertEquals(MSG_OPEN_BRACE_NOT_ON_ANCHOR, violations.get(9).getMessage());
-
-		assertEquals(36, violations.get(10).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(10).getSeverityLevel());
-		assertEquals(MSG_OPEN_BRACE_NOT_ON_ANCHOR, violations.get(10).getMessage());
 	}
 
 	@Test
-	public void testClean() throws Exception {
-		assertTrue(BaseCheckTest.runCheck(RecordFormattingCheck.class, DIR + "InputRecordFormattingClean.java").isEmpty());
+	public void testHeaderAtAcceptsComponentNamedRecord() throws Exception {
+		final var header = assertInstanceOf(RecordHeader.class, headerAt(List.of("class T {", "\trecord R(int a, int record) {}", "}"), 1, 17));
+		assertEquals(2, header.components().size());
 	}
 
 	@Test
-	public void testComponentsViolations() throws Exception {
-		final var violations = BaseCheckTest.runCheck(
-				RecordFormattingCheck.class,
-				DIR + "InputRecordFormattingComponentsViolation.java"
-		);
-		assertEquals(9, violations.size());
+	public void testHeaderAtFindsInnerRecordForInnerComponent() throws Exception {
+		assertEquals(4, assertInstanceOf(RecordHeader.class, headerAt(NESTED, 4, 4)).keyword().getLineNo());
+	}
 
-		assertEquals(4, violations.get(0).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(0).getSeverityLevel());
-		assertEquals(MSG_COMPONENT_ON_OPENING_PAREN, violations.get(0).getMessage());
+	@Test
+	public void testHeaderAtFindsOuterRecordForOuterComponent() throws Exception {
+		assertEquals(2, assertInstanceOf(RecordHeader.class, headerAt(NESTED, 2, 3)).keyword().getLineNo());
+	}
 
-		assertEquals(5, violations.get(1).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(1).getSeverityLevel());
-		assertEquals(MSG_COMPONENT_ON_CLOSING_PAREN, violations.get(1).getMessage());
+	@Test
+	public void testHeaderAtFindsRecordForItsBodyClosingBrace() throws Exception {
+		assertEquals(4, assertInstanceOf(RecordHeader.class, headerAt(NESTED, 4, 12)).keyword().getLineNo());
+	}
 
-		assertEquals(7, violations.get(2).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(2).getSeverityLevel());
-		assertEquals(MSG_COMPONENT_ON_OPENING_PAREN, violations.get(2).getMessage());
+	@Test
+	public void testHeaderAtReturnsNullForClassBodyClosingBrace() throws Exception {
+		assertNull(headerAt(NESTED, 7, 0));
+	}
 
-		assertEquals(15, violations.get(3).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(3).getSeverityLevel());
-		assertEquals(MSG_COMPONENT_ON_CLOSING_PAREN, violations.get(3).getMessage());
+	@Test
+	public void testHeaderAtReturnsNullForMethodBodyClosingBrace() throws Exception {
+		assertNull(headerAt(NESTED, 5, 13));
+	}
 
-		assertEquals(19, violations.get(4).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(4).getSeverityLevel());
-		assertEquals(MSG_COMPONENT_MULTI_PER_LINE, violations.get(4).getMessage());
+	@Test
+	public void testHeaderAtReturnsNullOnRecordKeyword() throws Exception {
+		assertNull(headerAt(NESTED, 1, 1));
+	}
 
-		assertEquals(24, violations.get(5).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(5).getSeverityLevel());
-		assertEquals(MSG_COMPONENT_MULTI_PER_LINE, violations.get(5).getMessage());
-
-		assertEquals(24, violations.get(6).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(6).getSeverityLevel());
-		assertEquals(MSG_COMPONENT_MULTI_PER_LINE, violations.get(6).getMessage());
-
-		assertEquals(27, violations.get(7).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(7).getSeverityLevel());
-		assertEquals(MSG_COMPONENT_ON_OPENING_PAREN, violations.get(7).getMessage());
-
-		assertEquals(28, violations.get(8).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(8).getSeverityLevel());
-		assertEquals(MSG_COMPONENT_ON_CLOSING_PAREN, violations.get(8).getMessage());
+	@Test
+	public void testRequiresCommentNodes() {
+		assertTrue(new RecordFormattingCheck().isCommentNodesRequired());
 	}
 }

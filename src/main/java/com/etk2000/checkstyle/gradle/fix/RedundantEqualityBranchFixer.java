@@ -1,181 +1,121 @@
 package com.etk2000.checkstyle.gradle.fix;
 
+import com.etk2000.checkstyle.JavaLineScanner;
+import com.etk2000.checkstyle.JavaLineScanner.LexerState;
+import com.etk2000.checkstyle.LineText;
+import com.etk2000.checkstyle.RedundantEqualityBranchCheck;
+
 import java.util.List;
-import java.util.regex.Pattern;
 
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
+/**
+ * Collapses a redundant equality if-else reported by {@code RedundantEqualityBranchCheck}. Reuses the
+ * check's {@link RedundantEqualityBranchCheck#classifyAt AST classifier} (so the collapse rule lives in
+ * one place) and rewrites the reported line span, keeping the code that shares its first line ahead
+ * of the collapse (an {@code else} or label it is the body of, a statement before it) on a line of
+ * its own and the code that shares its last line after it.
+ */
 class RedundantEqualityBranchFixer implements CheckstyleFixer {
-	private static final Pattern ASSIGN_BODY = Pattern.compile("^\\s*(.+?)\\s*=\\s*(.+?)\\s*;\\s*$");
-	private static final Pattern DECL_LINE = Pattern.compile("^\\s*(?:final\\s+)?\\S+\\s+(\\w+)\\s*;\\s*$");
-	private static final Pattern ELSE_LINE = Pattern.compile("^\\s*else\\s*$");
-	private static final Pattern IF_LINE = Pattern.compile(
-			"^(\\s*)if\\s*\\(\\s*(.+?)\\s*(==|!=)\\s*(.+?)\\s*\\)\\s*$"
-	);
-	private static final Pattern RETURN_BODY = Pattern.compile("^\\s*return\\s+(.+?)\\s*;\\s*$");
-	private static final Pattern RETURN_VAR_LINE = Pattern.compile("^\\s*return\\s+(\\w+)\\s*;\\s*$");
-
 	@CheckReturnValue
-	@Nullable
-	private static String hintValue(
-			@Nonnull String op,
-			@Nonnull String thenValue,
-			@Nonnull String elseValue,
-			@Nonnull String left,
-			@Nonnull String right
-	) {
-		if (!matchesOperand(thenValue, left, right) || !matchesOperand(elseValue, left, right))
-			return null;
-		return "==".equals(op) ? elseValue : thenValue;
+	private static boolean endsWithWord(@Nonnull String text, @Nonnull String word) {
+		return text.endsWith(word) && LineText.isWordAt(text, text.length() - word.length(), word);
 	}
 
+	/**
+	 * Whether the statement collapsed after {@code lead} is the body of what {@code lead} ends with
+	 * ({@code else}, {@code do}, a condition's closing parenthesis, a label's or case's colon, a
+	 * block's opening brace), rather than one more statement after it.
+	 */
 	@CheckReturnValue
-	private static boolean matchesOperand(@Nonnull String value, @Nonnull String left, @Nonnull String right) {
-		return left.equals(value) || right.equals(value);
+	private static boolean opensBody(@Nonnull String lead) {
+		return switch (lead.charAt(lead.length() - 1)) {
+			case ')', ':', '{' -> true;
+			default -> endsWithWord(lead, "do") || endsWithWord(lead, "else");
+		};
 	}
 
+	/**
+	 * Scans the collapse span {@code [start, end]} for code-level comments. Returns the text to append
+	 * to the collapsed statement: empty when the span has no comment, or a leading space plus the
+	 * if-line's trailing comment when exactly one comment occupies the rest of the if-line. Returns
+	 * {@code null} (refuse) when a comment sits on any other line, a second comment appears, code
+	 * follows the comment on the if-line, or a block comment spans lines: none of those can be
+	 * relocated without losing or misplacing the comment. The scan starts in the state the lines above
+	 * leave, so a span opening on a text block's closing line ({@code """; if (a == b) r = a; // keep})
+	 * is read as code and comment rather than as text.
+	 */
 	@CheckReturnValue
 	@Nullable
-	private static FixAttempt tryAssignShape(
-			@Nonnull List<String> lines,
-			int lineIndex,
-			@Nonnull String indent,
-			@Nonnull String leftOp,
-			@Nonnull String op,
-			@Nonnull String rightOp,
-			@Nonnull String thenTarget,
-			@Nonnull String thenValue
-	) {
-		if (lineIndex + 3 >= lines.size())
-			return null;
-		if (!ELSE_LINE.matcher(lines.get(lineIndex + 2)).matches())
-			return null;
-		final var elseBodyMatch = ASSIGN_BODY.matcher(lines.get(lineIndex + 3));
-		if (!elseBodyMatch.matches())
-			return null;
-		final var elseTarget = elseBodyMatch.group(1).strip();
-		final var elseValue = elseBodyMatch.group(2).strip();
-		if (!thenTarget.equals(elseTarget))
-			return null;
-
-		final var hint = hintValue(op, thenValue, elseValue, leftOp, rightOp);
-		if (hint == null)
-			return null;
-
-		final var declIndex = lineIndex - 1;
-		final var trailingReturnIndex = lineIndex + 4;
-		if (declIndex >= 0 && trailingReturnIndex < lines.size()) {
-			final var declMatch = DECL_LINE.matcher(lines.get(declIndex));
-			final var returnVarMatch = RETURN_VAR_LINE.matcher(lines.get(trailingReturnIndex));
-			if (declMatch.matches()
-					&& returnVarMatch.matches()
-					&& thenTarget.equals(declMatch.group(1))
-					&& thenTarget.equals(returnVarMatch.group(1))) {
-				return new FixResult(
-						declIndex,
-						trailingReturnIndex,
-						List.of(indent + "return " + hint + ";")
-				);
-			}
-		}
-
-		return new FixResult(
-				lineIndex,
-				lineIndex + 3,
-				List.of(indent + thenTarget + " = " + hint + ";")
-		);
-	}
-
-	@CheckReturnValue
-	@Nullable
-	private static FixAttempt tryReturnShape(
-			@Nonnull List<String> lines,
-			int lineIndex,
-			@Nonnull String indent,
-			@Nonnull String leftOp,
-			@Nonnull String op,
-			@Nonnull String rightOp,
-			@Nonnull String thenValue
-	) {
-		if (lineIndex + 3 < lines.size()
-				&& ELSE_LINE.matcher(lines.get(lineIndex + 2)).matches()) {
-			final var elseReturnMatch = RETURN_BODY.matcher(lines.get(lineIndex + 3));
-			if (elseReturnMatch.matches()) {
-				final var elseValue = elseReturnMatch.group(1).strip();
-				final var hint = hintValue(op, thenValue, elseValue, leftOp, rightOp);
-				if (hint == null)
+	private static String relocatableComment(@Nonnull List<String> lines, int start, int end, int ifLine) {
+		var state = LexerState.NONE;
+		for (var i = 0; i < start; ++i)
+			state = JavaLineScanner.stateAfter(lines.get(i), state);
+		var relocated = "";
+		for (var i = start; i <= end; ++i) {
+			final var line = lines.get(i);
+			if (state.inBlockComment())
+				return null;
+			final var marker = JavaLineScanner.firstCommentMarker(line, state);
+			if (marker >= 0) {
+				if (JavaLineScanner.stateAfter(line, state).inBlockComment())
 					return null;
-				return new FixResult(
-						lineIndex,
-						lineIndex + 3,
-						List.of(indent + "return " + hint + ";")
-				);
-			}
-		}
-
-		if (lineIndex + 2 < lines.size()) {
-			final var trailingReturnMatch = RETURN_BODY.matcher(lines.get(lineIndex + 2));
-			if (trailingReturnMatch.matches()) {
-				final var elseValue = trailingReturnMatch.group(1).strip();
-				final var hint = hintValue(op, thenValue, elseValue, leftOp, rightOp);
-				if (hint == null)
+				if (i != ifLine || !relocated.isEmpty())
 					return null;
-				return new FixResult(
-						lineIndex,
-						lineIndex + 2,
-						List.of(indent + "return " + hint + ";")
-				);
+				if (!JavaLineScanner.stripCommentsAndStrings(line, state).substring(marker).isBlank())
+					return null;
+				relocated = " " + line.substring(marker).stripTrailing();
 			}
+			state = JavaLineScanner.stateAfter(line, state);
 		}
-
-		return null;
+		return relocated;
 	}
 
-	@Nullable
+	@Nonnull
 	@Override
-	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int column) {
-		final var ifLine = lines.get(lineIndex);
-		final var ifMatch = IF_LINE.matcher(ifLine);
-		if (!ifMatch.matches())
-			return null;
+	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int charColumn) {
+		final var redundancy = FixerAst.locate(
+				lines,
+				lineIndex,
+				charColumn,
+				(root, line, column) -> RedundantEqualityBranchCheck.classifyAt(root, lines, line, column)
+		);
+		if (redundancy == null)
+			return FixerAst.noTarget(lines, lineIndex, charColumn);
 
-		final var indent = ifMatch.group(1);
-		final var leftOp = ifMatch.group(2);
-		final var op = ifMatch.group(3);
-		final var rightOp = ifMatch.group(4);
-
-		if (lineIndex + 1 >= lines.size())
-			return null;
-		final var thenLine = lines.get(lineIndex + 1);
-
-		final var thenAssign = ASSIGN_BODY.matcher(thenLine);
-		final var thenReturn = RETURN_BODY.matcher(thenLine);
-
-		if (thenAssign.matches()) {
-			return tryAssignShape(
-					lines,
-					lineIndex,
-					indent,
-					leftOp,
-					op,
-					rightOp,
-					thenAssign.group(1).strip(),
-					thenAssign.group(2).strip()
-			);
+		final int start;
+		final int end;
+		final String statement;
+		if (redundancy.declLine() >= 0) {
+			start = redundancy.declLine();
+			end = redundancy.collapseReturnLine();
+			statement = "return " + redundancy.hint() + ";";
 		}
-		if (thenReturn.matches()) {
-			return tryReturnShape(
-					lines,
-					lineIndex,
-					indent,
-					leftOp,
-					op,
-					rightOp,
-					thenReturn.group(1).strip()
-			);
+		else {
+			start = redundancy.startLine();
+			end = redundancy.endLine();
+			statement = redundancy.kind() == RedundantEqualityBranchCheck.BranchKind.ASSIGN
+					? redundancy.target() + " = " + redundancy.hint() + ";"
+					: "return " + redundancy.hint() + ";";
 		}
-		return null;
+		if (start < 0 || start > end || end >= lines.size())
+			return new SkipResult(SkipMessages.FIX_BOUNDS);
+
+		final var comment = relocatableComment(lines, start, end, redundancy.startLine());
+		if (comment == null)
+			return new SkipResult(SkipMessages.REDUNDANT_EQUALITY_SKIP_COMMENT);
+
+		final var firstLine = lines.get(start);
+		final var lastLine = lines.get(end);
+		final var lead = firstLine.substring(0, LineText.charIndexOfColumn(firstLine, redundancy.firstColumn())).stripTrailing();
+		// an if-line comment is the tail itself when the collapse ends on that line
+		final var tail = lastLine.substring(LineText.charIndexOfColumn(lastLine, redundancy.endColumn())).stripTrailing();
+		final var collapsed = statement + (tail.isEmpty() ? comment : end == redundancy.startLine() ? tail : tail + comment);
+		if (lead.isBlank())
+			return new FixResult(start, end, List.of(LineText.extractIndent(firstLine) + collapsed));
+		final var indent = LineText.extractIndent(lines.get(redundancy.leadLine()));
+		return new FixResult(start, end, List.of(lead, indent + (opensBody(lead) ? "\t" : "") + collapsed));
 	}
 }

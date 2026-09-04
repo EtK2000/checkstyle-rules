@@ -1,151 +1,109 @@
 package com.etk2000.checkstyle;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.puppycrawl.tools.checkstyle.api.SeverityLevel;
-
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import java.util.List;
 
 public class PreferLiteralSuffixCheckTest {
-	private static final String DIR = "literalsuffix/";
-
+	/**
+	 * A single-type import names the JDK interface outright (JLS 7.5.1), so the sibling
+	 * {@code List.java} does not take the name and the cast of its {@code int} size is reported.
+	 */
 	@Test
-	public void testCleanInput() throws Exception {
-		assertTrue(BaseCheckTest.runCheck(PreferLiteralSuffixCheck.class, DIR + "InputLiteralSuffixClean.java").isEmpty());
+	public void explicitImportBeatsSiblingHomonym() throws Exception {
+		assertEquals(
+				List.of("11:error:Use 'L' suffix on '100' instead of a cast."),
+				BaseCheckTest.runCheck(PreferLiteralSuffixCheck.class, "preferliteralsuffix/siblinghomonym/InputExplicitImportBeatsSiblingHomonym.java").stream()
+						.map(event -> event.getLine() + ":" + event.getSeverityLevel() + ":" + event.getMessage())
+						.toList()
+		);
 	}
 
 	@Test
-	public void testViolations() throws Exception {
-		final var violations = BaseCheckTest.runCheck(PreferLiteralSuffixCheck.class, DIR + "InputLiteralSuffixViolation.java");
-		assertEquals(32, violations.size());
+	public void hasNegativeIntValueWhenWidened_decimalNeverFlagged() {
+		assertFalse(PreferLiteralSuffixCheck.hasNegativeIntValueWhenWidened("4294967295"));
+	}
 
-		assertEquals(7, violations.get(0).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(0).getSeverityLevel());
-		assertEquals("Use 'd' suffix on '100' instead of a cast.", violations.get(0).getMessage());
+	@ParameterizedTest
+	@ValueSource(strings = {
+			"0x80000000",
+			"0X80000000",
+			"0xFFFFFFFF",
+			"0XFFFFFFFF",
+			"0x80_00_00_00",
+			"0b10000000_00000000_00000000_00000000",
+			"0B10000000_00000000_00000000_00000000",
+			"0b11111111111111111111111111111111",
+			"037777777777",
+			"020000000000",
+			"037_777_777_777"
+	})
+	public void hasNegativeIntValueWhenWidened_highBitSet_returnsTrue(String literal) {
+		assertTrue(PreferLiteralSuffixCheck.hasNegativeIntValueWhenWidened(literal));
+	}
 
-		assertEquals(13, violations.get(1).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(1).getSeverityLevel());
-		assertEquals("Use 'f' suffix on '100' instead of a cast.", violations.get(1).getMessage());
+	@ParameterizedTest
+	@ValueSource(strings = {
+			"0x",
+			"0X",
+			"0b",
+			"0B",
+			"0xZZ",
+			"0bZ",
+			"0xFFFFFFFFFF",
+			"0b1111111111111111111111111111111111111111",
+			"040000000000",
+			"0x100000000",
+			"08",
+			"0b2"
+	})
+	public void hasNegativeIntValueWhenWidened_malformedOrOversized_returnsFalse(String literal) {
+		assertFalse(PreferLiteralSuffixCheck.hasNegativeIntValueWhenWidened(literal));
+	}
 
-		assertEquals(19, violations.get(2).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(2).getSeverityLevel());
-		assertEquals("Use 'L' suffix on '100' instead of a cast.", violations.get(2).getMessage());
+	@ParameterizedTest
+	@ValueSource(strings = {
+			"100",
+			"0",
+			"2147483647",
+			"0xFF",
+			"0x7FFFFFFF",
+			"0X7FFFFFFF",
+			"0b1010",
+			"0B1010",
+			"017777777777",
+			"07",
+			"00",
+			"2147483648"
+	})
+	public void hasNegativeIntValueWhenWidened_positiveAndDecimal_returnsFalse(String literal) {
+		assertFalse(PreferLiteralSuffixCheck.hasNegativeIntValueWhenWidened(literal));
+	}
 
-		assertEquals(25, violations.get(3).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(3).getSeverityLevel());
-		assertEquals("Use 'L' suffix on '255' instead of a cast.", violations.get(3).getMessage());
+	@ParameterizedTest
+	@ValueSource(strings = {"", "_", "00", "0_0", "010", "0xFF", "0XFF", "0b1010", "0B1010", "1a", "1 0"})
+	public void isPlainDecimal_notPlainDecimal_returnsFalse(String literal) {
+		assertFalse(PreferLiteralSuffixCheck.isPlainDecimal(literal));
+	}
 
-		assertEquals(31, violations.get(4).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(4).getSeverityLevel());
-		assertEquals("Use 'L' suffix on '255' instead of a cast.", violations.get(4).getMessage());
+	@ParameterizedTest
+	@ValueSource(strings = {"0", "1", "100", "1_000", "2147483647"})
+	public void isPlainDecimal_plainDecimal_returnsTrue(String literal) {
+		assertTrue(PreferLiteralSuffixCheck.isPlainDecimal(literal));
+	}
 
-		assertEquals(37, violations.get(5).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(5).getSeverityLevel());
-		assertEquals("Use 'L' suffix on '255' instead of a cast.", violations.get(5).getMessage());
-
-		assertEquals(43, violations.get(6).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(6).getSeverityLevel());
-		assertEquals("Use 'L' suffix on '10' instead of a cast.", violations.get(6).getMessage());
-
-		assertEquals(49, violations.get(7).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(7).getSeverityLevel());
-		assertEquals("Use 'L' suffix on '100' instead of a cast.", violations.get(7).getMessage());
-
-		assertEquals(55, violations.get(8).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(8).getSeverityLevel());
-		assertEquals("Use 'L' suffix on '100' instead of a cast.", violations.get(8).getMessage());
-
-		assertEquals(61, violations.get(9).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(9).getSeverityLevel());
-		assertEquals("Use 'L' suffix on '7' instead of a cast.", violations.get(9).getMessage());
-
-		assertEquals(67, violations.get(10).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(10).getSeverityLevel());
-		assertEquals("Use 'L' suffix on '100' instead of a cast.", violations.get(10).getMessage());
-
-		assertEquals(73, violations.get(11).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(11).getSeverityLevel());
-		assertEquals("Use 'L' suffix on '32' instead of a cast.", violations.get(11).getMessage());
-
-		assertEquals(79, violations.get(12).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(12).getSeverityLevel());
-		assertEquals("Use 'L' suffix on '1' instead of a cast.", violations.get(12).getMessage());
-
-		assertEquals(85, violations.get(13).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(13).getSeverityLevel());
-		assertEquals("Use 'L' suffix on '50' instead of a cast.", violations.get(13).getMessage());
-
-		assertEquals(91, violations.get(14).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(14).getSeverityLevel());
-		assertEquals("Use 'L' suffix on '1' instead of a cast.", violations.get(14).getMessage());
-
-		assertEquals(97, violations.get(15).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(15).getSeverityLevel());
-		assertEquals("Use 'L' suffix on '0xFF' instead of a cast.", violations.get(15).getMessage());
-
-		assertEquals(103, violations.get(16).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(16).getSeverityLevel());
-		assertEquals("Use 'L' suffix on '100' instead of a cast.", violations.get(16).getMessage());
-
-		assertEquals(109, violations.get(17).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(17).getSeverityLevel());
-		assertEquals("Use 'L' suffix on '255' instead of a cast.", violations.get(17).getMessage());
-
-		assertEquals(115, violations.get(18).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(18).getSeverityLevel());
-		assertEquals("Use 'L' suffix on '100' instead of a cast.", violations.get(18).getMessage());
-
-		assertEquals(121, violations.get(19).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(19).getSeverityLevel());
-		assertEquals("Use 'd' suffix on '100' instead of a cast.", violations.get(19).getMessage());
-
-		assertEquals(127, violations.get(20).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(20).getSeverityLevel());
-		assertEquals("Use 'f' suffix on '100' instead of a cast.", violations.get(20).getMessage());
-
-		assertEquals(133, violations.get(21).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(21).getSeverityLevel());
-		assertEquals("Use 'L' suffix on '1' instead of a cast.", violations.get(21).getMessage());
-
-		assertEquals(139, violations.get(22).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(22).getSeverityLevel());
-		assertEquals("Use 'L' suffix on '-100' instead of a cast.", violations.get(22).getMessage());
-
-		assertEquals(145, violations.get(23).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(23).getSeverityLevel());
-		assertEquals("Use 'L' suffix on '-100' instead of a cast.", violations.get(23).getMessage());
-
-		assertEquals(151, violations.get(24).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(24).getSeverityLevel());
-		assertEquals("Use 'L' suffix on '+100' instead of a cast.", violations.get(24).getMessage());
-
-		assertEquals(157, violations.get(25).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(25).getSeverityLevel());
-		assertEquals("Use 'd' suffix on '0' instead of a cast.", violations.get(25).getMessage());
-
-		assertEquals(163, violations.get(26).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(26).getSeverityLevel());
-		assertEquals("Use 'f' suffix on '0' instead of a cast.", violations.get(26).getMessage());
-
-		assertEquals(169, violations.get(27).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(27).getSeverityLevel());
-		assertEquals("Use 'L' suffix on '0' instead of a cast.", violations.get(27).getMessage());
-
-		assertEquals(175, violations.get(28).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(28).getSeverityLevel());
-		assertEquals("Use 'd' suffix on '0' instead of a cast.", violations.get(28).getMessage());
-
-		assertEquals(181, violations.get(29).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(29).getSeverityLevel());
-		assertEquals("Use 'f' suffix on '0' instead of a cast.", violations.get(29).getMessage());
-
-		assertEquals(187, violations.get(30).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(30).getSeverityLevel());
-		assertEquals("Use 'L' suffix on '0' instead of a cast.", violations.get(30).getMessage());
-
-		assertEquals(193, violations.get(31).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(31).getSeverityLevel());
-		assertEquals("Use 'L' suffix on '-1' instead of a cast.", violations.get(31).getMessage());
+	/**
+	 * The sibling {@code List.java} takes the name ahead of {@code java.util.*} (JLS 6.4.1), and its
+	 * {@code size()} is a {@code double} the cast truncates, so the cast is not a widening one.
+	 */
+	@Test
+	public void siblingHomonymTakesTheReceiverType() throws Exception {
+		assertEquals(List.of(), BaseCheckTest.runCheck(PreferLiteralSuffixCheck.class, "preferliteralsuffix/siblinghomonym/cases.clean.java"));
 	}
 }

@@ -1,59 +1,67 @@
 package com.etk2000.checkstyle;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import com.puppycrawl.tools.checkstyle.api.SeverityLevel;
-
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 
+/**
+ * Cross-check sweeps for {@code PreferDirectBooleanReturnCheck}: the topics that write the same
+ * {@code if}-with-boolean-return shapes this check collapses, in both directions.
+ */
 public class PreferDirectBooleanReturnCheckTest {
-	private static final String DIR = "directbooleanreturn/";
-	private static final String EXPECTED_MESSAGE = "Redundant if returning a boolean literal, return the condition directly.";
+	private static final String TOPIC_CLEAN = "preferdirectbooleanreturn/cases.clean.java";
+	private static final String TOPIC_IN = "preferdirectbooleanreturn/cases.in.java";
 
 	@Test
-	public void testClean() throws Exception {
-		assertTrue(BaseCheckTest.runCheck(
+	public void testBraceOwnLineResourcesAreNotCollapsible() throws Exception {
+		BaseCheckTest.assertNoViolations(
 				PreferDirectBooleanReturnCheck.class,
-				DIR + "InputPreferDirectBooleanReturnClean.java"
-		).isEmpty());
+				"braceownline/cases.clean.java",
+				"braceownline/cases.in.java"
+		);
+	}
+
+	@Test
+	public void testControlFlowBracesResourcesAreNotCollapsible() throws Exception {
+		BaseCheckTest.assertNoViolations(
+				PreferDirectBooleanReturnCheck.class,
+				"controlflowbraces/cases.clean.java",
+				"controlflowbraces/cases.in.java"
+		);
+	}
+
+	@Test
+	public void testEmptyBodyResourcesAreNotCollapsible() throws Exception {
+		BaseCheckTest.assertNoViolations(
+				PreferDirectBooleanReturnCheck.class,
+				"emptybody/cases.clean.java",
+				"emptybody/cases.in.java"
+		);
+	}
+
+	@Test
+	public void testPreferDoWhileResourcesAreNotCollapsible() throws Exception {
+		BaseCheckTest.assertNoViolations(
+				PreferDirectBooleanReturnCheck.class,
+				"preferdowhile/cases.clean.java",
+				"preferdowhile/cases.in.java"
+		);
+	}
+
+	@Test
+	public void testPreferLambdaResourcesAreNotCollapsible() throws Exception {
+		BaseCheckTest.assertNoViolations(PreferDirectBooleanReturnCheck.class, "preferlambda/cases.clean.java");
 	}
 
 	@Test
 	public void testRedundantEqualityBranchCheckDoesNotFireOnDirectBooleanReturnResources() throws Exception {
-		assertTrue(BaseCheckTest.runCheck(
-				RedundantEqualityBranchCheck.class,
-				DIR + "InputPreferDirectBooleanReturnClean.java"
-		).isEmpty());
-		assertTrue(BaseCheckTest.runCheck(
-				RedundantEqualityBranchCheck.class,
-				DIR + "InputPreferDirectBooleanReturnViolation.java"
-		).isEmpty());
-	}
-
-	@ParameterizedTest
-	@ValueSource(ints = {5, 14, 21, 30, 36, 42, 48, 54, 60, 66, 72, 78, 85})
-	public void testViolations(int expectedLine) throws Exception {
-		final var violations = BaseCheckTest.runCheck(
-				PreferDirectBooleanReturnCheck.class,
-				DIR + "InputPreferDirectBooleanReturnViolation.java"
-		);
-		final var match = violations.stream()
-				.filter(v -> v.getLine() == expectedLine)
-				.findFirst()
-				.orElseThrow(() -> new AssertionError("No violation at line " + expectedLine));
-		assertEquals(SeverityLevel.ERROR, match.getSeverityLevel());
-		assertEquals(EXPECTED_MESSAGE, match.getMessage());
+		BaseCheckTest.assertNoViolations(RedundantEqualityBranchCheck.class, TOPIC_CLEAN, TOPIC_IN);
 	}
 
 	@Test
-	public void testViolationsCount() throws Exception {
-		final var violations = BaseCheckTest.runCheck(
+	public void testRedundantEqualityBranchResourcesAreNotCollapsible() throws Exception {
+		BaseCheckTest.assertNoViolations(
 				PreferDirectBooleanReturnCheck.class,
-				DIR + "InputPreferDirectBooleanReturnViolation.java"
+				"redundantequalitybranch/cases.clean.java",
+				"redundantequalitybranch/cases.in.java"
 		);
-		assertEquals(13, violations.size());
 	}
 }

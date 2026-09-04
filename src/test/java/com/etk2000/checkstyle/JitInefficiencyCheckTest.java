@@ -1,141 +1,201 @@
 package com.etk2000.checkstyle;
 
+import static java.util.Objects.requireNonNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.puppycrawl.tools.checkstyle.api.AuditEvent;
-import com.puppycrawl.tools.checkstyle.api.SeverityLevel;
+import com.puppycrawl.tools.checkstyle.JavaParser;
+import com.puppycrawl.tools.checkstyle.api.DetailAST;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
-import java.util.List;
+import java.io.File;
+import java.util.stream.Stream;
 
+import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
 
+/**
+ * Direct tests for {@link JitInefficiencyCheck#categorizeAt}, whose {@code null} return is
+ * unreachable from the fixer's own fixtures: every slice reports a real violation, and every
+ * fragment fails to parse before {@code categorizeAt} is called at all.
+ *
+ * <p>Also covers {@link JitInefficiencyCheck#splitLiteralTakesFastPath} char by char, for values a
+ * fixture cannot spell: a lone surrogate has no UTF-8 encoding, and a unicode escape cannot be
+ * authored into one. Unicode escapes are spelled {@code BS + "u002c"} here so javac does not
+ * translate them in this source first.
+ *
+ * <p>Also covers {@link JitInefficiencyCheck#finishTree}, whose release of the per-thread resolver
+ * no reported violation can observe.
+ */
 public class JitInefficiencyCheckTest {
-	private static final String DIR = "jitinefficiency/";
+	private static final String BS = "\\";
+	private static final String CLEAN_FIXTURE = "jitinefficiency/cases.clean.java";
+	private static final String POSITIONS_FIXTURE = "jitinefficiency/InputLocatorPositions.java";
+	private static final String VIOLATION_FIXTURE = "jitinefficiency/cases.in.java";
 
-	private static void assertViolation(@Nonnull List<AuditEvent> violations, int index, int line, @Nonnull String message) {
-		final var event = violations.get(index);
-		assertEquals(line, event.getLine(), "violation #" + index + " line");
-		assertEquals(SeverityLevel.ERROR, event.getSeverityLevel(), "violation #" + index + " severity");
-		assertEquals(message, event.getMessage(), "violation #" + index + " message");
+	/** Literal texts whose escapes decide the outcome: the raw spelling alone would classify them the other way. */
+	@Nonnull
+	private static Stream<Arguments> decodedSplitLiterals() {
+		return Stream.of(
+				Arguments.of("\"" + BS + "t\"", true),
+				Arguments.of("\"" + BS + BS + "t\"", false),
+				Arguments.of("\"" + BS + "54\"", true),
+				Arguments.of("\"" + BS + "174\"", false),
+				Arguments.of("\"" + BS + "u002c\"", true),
+				Arguments.of("\"" + BS + "u007c\"", false),
+				Arguments.of("\"" + BS + "u005c" + BS + "u005c.\"", true),
+				Arguments.of("\"" + BS + "uD7FF\"", true),
+				Arguments.of("\"" + BS + "uD800\"", false),
+				Arguments.of("\"" + BS + "uDFFF\"", false),
+				Arguments.of("\"" + BS + "uE000\"", true),
+				Arguments.of("\"" + BS + "u0022\"", false),
+				Arguments.of("\"" + BS + "q\"", false),
+				Arguments.of(",", false),
+				Arguments.of("\",", false)
+		);
+	}
+
+	@CheckReturnValue
+	@Nonnull
+	private static Stream<String> eachChar(@Nonnull String chars) {
+		return chars.chars().mapToObj(c -> String.valueOf((char) c));
+	}
+
+	/** Values every runtime splits on without a {@code Pattern}, including both edges of each excluded range. */
+	@Nonnull
+	private static Stream<String> fastSplitValues() {
+		final var nonAscii = Stream.of(
+				String.valueOf((char) 0x7F),
+				String.valueOf((char) 0xE9),
+				String.valueOf((char) (Character.MIN_HIGH_SURROGATE - 1)),
+				String.valueOf((char) (Character.MAX_LOW_SURROGATE + 1)),
+				String.valueOf(Character.MAX_VALUE)
+		);
+		final var escaped = eachChar("\\?*+[](){}^$.|").map(c -> BS + c);
+		return Stream.of(eachChar(",- \t\0\"'#!%&=<>_~/:@`09azAZ"), nonAscii, escaped).flatMap(values -> values);
+	}
+
+	/** {@code value} spelled as a string literal, escaping only what a literal cannot hold raw. */
+	@CheckReturnValue
+	@Nonnull
+	private static String literalOf(@Nonnull String value) {
+		return '"' + value.replace(BS, BS + BS).replace("\"", BS + "\"") + '"';
+	}
+
+	@CheckReturnValue
+	@Nonnull
+	private static DetailAST parseFixture(@Nonnull String name) throws Exception {
+		final var url = requireNonNull(
+				JitInefficiencyCheckTest.class.getResource("/com/etk2000/checkstyle/inputs/" + name),
+				"Test input file not found: " + name
+		);
+		return JavaParser.parseFile(new File(url.toURI()), JavaParser.Options.WITHOUT_COMMENTS);
+	}
+
+	/** Values at least one runtime compiles a {@code Pattern} for, each beside a fast neighbour above. */
+	@Nonnull
+	private static Stream<String> slowSplitValues() {
+		final var surrogates = Stream.of(
+				String.valueOf(Character.MIN_HIGH_SURROGATE),
+				String.valueOf(Character.MAX_HIGH_SURROGATE),
+				String.valueOf(Character.MIN_LOW_SURROGATE),
+				String.valueOf(Character.MAX_LOW_SURROGATE)
+		);
+		final var escaped = Stream.concat(
+				eachChar("09azAZd/:@`,- ~#\"t"),
+				Stream.of(String.valueOf((char) 0xE9), String.valueOf(Character.MIN_HIGH_SURROGATE))
+		).map(c -> BS + c);
+		final var otherLengths = Stream.of(
+				"",
+				"ab",
+				",,",
+				", ",
+				"." + BS,
+				"a" + BS,
+				"abc",
+				BS + ".x",
+				"x" + BS + ".",
+				BS + BS + BS,
+				Character.toString(0x1D49C)
+		);
+		return Stream.of(eachChar(".$|()[]{}^?*+\\"), surrogates, escaped, otherLengths).flatMap(values -> values);
+	}
+
+	/**
+	 * The positive control for {@link #categorizeAtReturnsNullWhereNoNodeIsDetectable}: without it a
+	 * {@code findNodeAt} regression that answered null everywhere would pass that test.
+	 */
+	@Test
+	public void categorizeAtFindsACategorySomewhereInTheViolationFixture() throws Exception {
+		final var root = parseFixture(VIOLATION_FIXTURE);
+		JitInefficiencyCategory found = null;
+		for (var line = 0; line < 200 && found == null; ++line) {
+			for (var column = 0; column < 120 && found == null; ++column)
+				found = JitInefficiencyCheck.categorizeAt(root, line, column);
+		}
+		assertNotNull(found);
+	}
+
+	/**
+	 * A sweep rather than one position: probing {@code (0, 0)} in a clean file lands on the
+	 * {@code package} line, which answers null for the same reason it does in a file full of
+	 * violations, so it would not distinguish the two fixtures at all.
+	 */
+	@Test
+	public void categorizeAtReturnsNullEverywhereOnACleanFixture() throws Exception {
+		final var root = parseFixture(CLEAN_FIXTURE);
+		for (var line = 0; line < 200; ++line) {
+			for (var column = 0; column < 120; ++column)
+				assertNull(JitInefficiencyCheck.categorizeAt(root, line, column));
+		}
 	}
 
 	@Test
-	public void testAllocationViolations() throws Exception {
-		final var violations = BaseCheckTest.runCheck(JitInefficiencyCheck.class, DIR + "InputJitInefficiencyAllocationViolation.java");
-		assertEquals(9, violations.size());
-		var i = 0;
-		assertViolation(violations, i++, 7, "Use chained '.append()' instead of string concatenation inside '.append(...)'.");
-		assertViolation(violations, i++, 8, "Use chained '.append()' instead of string concatenation inside '.append(...)'.");
-		assertViolation(violations, i++, 12, "Use 'String.valueOf(...)' instead of concatenating with the empty string.");
-		assertViolation(violations, i++, 13, "Use 'String.valueOf(...)' instead of concatenating with the empty string.");
-		assertViolation(violations, i++, 18, "Use the string literal directly instead of wrapping in 'new String(...)'.");
-		assertViolation(violations, i++, 19, "Use the String variable directly instead of wrapping in 'new String(...)'.");
-		assertViolation(violations, i++, 24, "Use 'StringBuilder' instead of 'StringBuffer' for non-shared local builders.");
-		assertViolation(violations, i++, 30, "'toArray(new String[non-zero])' is slower than 'toArray(new String[0])' on modern JVMs.");
-		assertViolation(violations, i++, 31, "'toArray(new String[non-zero])' is slower than 'toArray(new String[0])' on modern JVMs.");
+	public void categorizeAtReturnsNullWhereNoNodeIsDetectable() throws Exception {
+		assertNull(JitInefficiencyCheck.categorizeAt(parseFixture(VIOLATION_FIXTURE), 0, 0));
 	}
 
-	@Test
-	public void testBoxedConstructorViolations() throws Exception {
-		final var violations = BaseCheckTest.runCheck(JitInefficiencyCheck.class, DIR + "InputJitInefficiencyBoxedConstructorViolation.java");
-		assertEquals(9, violations.size());
-		final String[] types = {"Integer", "Long", "Boolean", "Boolean", "Double", "Float", "Short", "Byte", "Character"};
-		final int[] lines = {5, 6, 7, 8, 9, 10, 11, 12, 13};
-		for (var i = 0; i < types.length; ++i)
-			assertViolation(violations, i, lines[i], "Use '" + types[i] + ".valueOf(...)' instead of 'new " + types[i] + "(...)'.");
+	/**
+	 * The resolver {@link ProvenTypes#shadowedAt} builds holds the file's whole tree on this thread,
+	 * so finishing the file must drop it, whether or not Checkstyle hands the root back.
+	 */
+	@ParameterizedTest
+	@ValueSource(booleans = {false, true})
+	public void finishTreeReleasesTheProvenTypesRoot(boolean nullRoot) throws Exception {
+		final var root = parseFixture(POSITIONS_FIXTURE);
+		final var check = new JitInefficiencyCheck();
+		check.beginTree(root);
+		final var during = ProvenTypes.forRoot(root);
+		assertSame(during, ProvenTypes.forRoot(root), "the probe must see the held root");
+		check.finishTree(nullRoot ? null : root);
+		assertNotSame(during, ProvenTypes.forRoot(root));
 	}
 
-	@Test
-	public void testClean() throws Exception {
-		assertTrue(BaseCheckTest.runCheck(JitInefficiencyCheck.class, DIR + "InputJitInefficiencyClean.java").isEmpty());
+	@MethodSource("decodedSplitLiterals")
+	@ParameterizedTest
+	public void splitLiteralClassifiesTheDecodedValue(@Nonnull String literalText, boolean expected) {
+		assertEquals(expected, JitInefficiencyCheck.splitLiteralTakesFastPath(literalText));
 	}
 
-	@Test
-	public void testExplicitFormClean() throws Exception {
-		assertTrue(BaseCheckTest.runCheck(JitInefficiencyCheck.class, DIR + "InputJitInefficiencyExplicitFormClean.java").isEmpty());
+	@MethodSource("fastSplitValues")
+	@ParameterizedTest
+	public void splitLiteralTakesFastPathOnBothRuntimes(@Nonnull String value) {
+		assertTrue(JitInefficiencyCheck.splitLiteralTakesFastPath(literalOf(value)));
 	}
 
-	@Test
-	public void testExplicitFormViolations() throws Exception {
-		final var violations = BaseCheckTest.runCheck(JitInefficiencyCheck.class, DIR + "InputJitInefficiencyExplicitFormViolation.java");
-		assertEquals(24, violations.size());
-		final var msg = "String concatenation inside a loop allocates a new String per iteration; use a 'StringBuilder'.";
-		var i = 0;
-		assertViolation(violations, i++, 20, msg);
-		assertViolation(violations, i++, 26, msg);
-		assertViolation(violations, i++, 33, msg);
-		assertViolation(violations, i++, 39, msg);
-		assertViolation(violations, i++, 45, msg);
-		assertViolation(violations, i++, 51, msg);
-		assertViolation(violations, i++, 58, msg);
-		assertViolation(violations, i++, 65, msg);
-		assertViolation(violations, i++, 73, msg);
-		assertViolation(violations, i++, 80, msg);
-		assertViolation(violations, i++, 87, msg);
-		assertViolation(violations, i++, 94, msg);
-		assertViolation(violations, i++, 101, msg);
-		assertViolation(violations, i++, 110, msg);
-		assertViolation(violations, i++, 117, msg);
-		assertViolation(violations, i++, 123, msg);
-		assertViolation(violations, i++, 129, msg);
-		assertViolation(violations, i++, 137, msg);
-		assertViolation(violations, i++, 143, msg);
-		assertViolation(violations, i++, 149, msg);
-		assertViolation(violations, i++, 156, msg);
-		assertViolation(violations, i++, 163, msg);
-		assertViolation(violations, i++, 171, msg);
-		assertViolation(violations, i++, 179, msg);
-	}
-
-	@Test
-	public void testLoopViolations() throws Exception {
-		final var violations = BaseCheckTest.runCheck(JitInefficiencyCheck.class, DIR + "InputJitInefficiencyLoopViolation.java");
-		assertEquals(27, violations.size());
-		var i = 0;
-		assertViolation(violations, i++, 15, "Boxed accumulator 'sum' (type 'Long') is autoboxed in a loop, prefer the primitive type.");
-		assertViolation(violations, i++, 22, "Boxed accumulator 'count' (type 'Long') is autoboxed in a loop, prefer the primitive type.");
-		assertViolation(violations, i++, 29, "Boxed accumulator 'prod' (type 'Integer') is autoboxed in a loop, prefer the primitive type.");
-		assertViolation(violations, i++, 36, "Boxed accumulator 'n' (type 'Long') is autoboxed in a loop, prefer the primitive type.");
-		assertViolation(violations, i++, 43, "Boxed accumulator 'm' (type 'Long') is autoboxed in a loop, prefer the primitive type.");
-		assertViolation(violations, i++, 50, "Boxed accumulator 'count' (type 'Integer') is autoboxed in a loop, prefer the primitive type.");
-		assertViolation(violations, i++, 57, "Use 'Integer.valueOf(...)' instead of 'new Integer(...)'.");
-		assertViolation(violations, i++, 62, "'.matches(...)' compiles the regex on every call; hoist a 'Pattern.compile(...)' outside the loop.");
-		assertViolation(violations, i++, 67, "'.replaceAll(...)' compiles the regex on every call; hoist a 'Pattern.compile(...)' outside the loop.");
-		assertViolation(violations, i++, 72, "Boxed accumulator 'count' (type 'Integer') is autoboxed in a loop, prefer the primitive type.");
-		assertViolation(violations, i++, 81, "Boxed accumulator 'total' (type 'Double') is autoboxed in a loop, prefer the primitive type.");
-		assertViolation(violations, i++, 88, "Boxed accumulator 'fSum' (type 'Float') is autoboxed in a loop, prefer the primitive type.");
-		assertViolation(violations, i++, 97, "'Color.values()' allocates a new array each call; cache to a static final field outside the loop.");
-		assertViolation(violations, i++, 105, "'Color.values()' allocates a new array each call; cache to a static final field outside the loop.");
-		assertViolation(violations, i++, 113, "'.matches(...)' compiles the regex on every call; hoist a 'Pattern.compile(...)' outside the loop.");
-		assertViolation(violations, i++, 121, "'.split(...)' compiles the regex on every call; hoist a 'Pattern.compile(...)' outside the loop.");
-		assertViolation(violations, i++, 129, "String concatenation inside a loop allocates a new String per iteration; use a 'StringBuilder'.");
-		assertViolation(violations, i++, 135, "String concatenation inside a loop allocates a new String per iteration; use a 'StringBuilder'.");
-		assertViolation(violations, i++, 142, "'Color.values()' allocates a new array each call; cache to a static final field outside the loop.");
-		assertViolation(violations, i++, 149, "Use an enhanced 'for' loop instead of an explicit 'Iterator.hasNext()/next()' loop.");
-		assertViolation(violations, i++, 156, "Iterate '.entrySet()' instead of '.keySet()' + '.get(...)' (avoids double lookup).");
-		assertViolation(violations, i++, 164, "'.matches(...)' compiles the regex on every call; hoist a 'Pattern.compile(...)' outside the loop.");
-		assertViolation(violations, i++, 172, "'.replaceAll(...)' compiles the regex on every call; hoist a 'Pattern.compile(...)' outside the loop.");
-		assertViolation(violations, i++, 178, "Use an enhanced 'for' loop instead of an explicit 'Iterator.hasNext()/next()' loop.");
-		assertViolation(violations, i++, 180, "'.split(...)' compiles the regex on every call; hoist a 'Pattern.compile(...)' outside the loop.");
-		assertViolation(violations, i++, 188, "String concatenation inside a loop allocates a new String per iteration; use a 'StringBuilder'.");
-		assertViolation(violations, i++, 195, "String concatenation inside a loop allocates a new String per iteration; use a 'StringBuilder'.");
-	}
-
-	@Test
-	public void testStructuralViolations() throws Exception {
-		final var violations = BaseCheckTest.runCheck(JitInefficiencyCheck.class, DIR + "InputJitInefficiencyStructuralViolation.java");
-		assertEquals(8, violations.size());
-		var i = 0;
-		assertViolation(violations, i++, 15, "'Pattern.compile(...)' creates a reusable object on every call; hoist to a static final field.");
-		assertViolation(violations, i++, 21, "Avoid double-brace initialization, use a constructor or 'List.of()'/'Map.of()'/'Set.of()' instead.");
-		assertViolation(violations, i++, 29, "Avoid double-brace initialization, use a constructor or 'List.of()'/'Map.of()'/'Set.of()' instead.");
-		assertViolation(violations, i++, 36, "'DateTimeFormatter.ofPattern(...)' creates a reusable object on every call; hoist to a static final field.");
-		assertViolation(violations, i++, 41, "'Pattern.compile(...)' creates a reusable object on every call; hoist to a static final field.");
-		assertViolation(violations, i++, 46, "'new SimpleDateFormat(...)' creates a reusable object on every call; hoist to a static final field.");
-		assertViolation(violations, i++, 51, "'new DecimalFormat(...)' creates a reusable object on every call; hoist to a static final field.");
-		assertViolation(violations, i++, 56, "Avoid double-brace initialization, use a constructor or 'List.of()'/'Map.of()'/'Set.of()' instead.");
+	@MethodSource("slowSplitValues")
+	@ParameterizedTest
+	public void splitLiteralTakesNoFastPathOnSomeRuntime(@Nonnull String value) {
+		assertFalse(JitInefficiencyCheck.splitLiteralTakesFastPath(literalOf(value)));
 	}
 }

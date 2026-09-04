@@ -1,35 +1,39 @@
 package com.etk2000.checkstyle;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Properties;
 import java.util.Set;
-import java.util.stream.Stream;
+import java.util.TreeMap;
+import java.util.regex.Pattern;
 
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.MethodSource;
-import org.junit.jupiter.params.provider.ValueSource;
-
+import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 public class MessagesFileSortedTest {
 	private record MsgParseResult(int endIndex, @Nonnull String literal) {}
+
+	private static final Pattern SKIP_REASON = Pattern.compile("cannot [^:]+: \\S(?:.*[^.\\s])?");
 
 	@Nonnull
 	private static List<String> findMsgConstantLiterals(@Nonnull String source) {
@@ -73,7 +77,7 @@ public class MessagesFileSortedTest {
 
 	@Nonnull
 	private static List<String> findUnreferencedKeys(@Nonnull List<String> keys, @Nonnull List<String> sources) {
-		final var stripped = sources.stream().map(MessagesFileSortedTest::stripJavaComments).toList();
+		final var stripped = sources.stream().map(JavaSourceUtil::stripJavaComments).toList();
 		final var unused = new ArrayList<String>();
 		for (var key : keys) {
 			final var literal = '"' + key + '"';
@@ -87,7 +91,7 @@ public class MessagesFileSortedTest {
 	private static List<String> findUnresolvedMsgLiterals(@Nonnull Set<String> keys, @Nonnull List<String> sources) {
 		final var unresolved = new ArrayList<String>();
 		for (var src : sources) {
-			for (var literal : findMsgConstantLiterals(stripJavaComments(src))) {
+			for (var literal : findMsgConstantLiterals(JavaSourceUtil.stripJavaComments(src))) {
 				if (!keys.contains(literal))
 					unresolved.add(literal);
 			}
@@ -101,6 +105,26 @@ public class MessagesFileSortedTest {
 				return i;
 		}
 		return -1;
+	}
+
+	private static boolean isSkipKey(@Nonnull String key) {
+		return key.startsWith("fix.") || key.contains(".skip");
+	}
+
+	private static boolean isStandardSkipReason(@Nonnull String reason) {
+		return SKIP_REASON.matcher(reason).matches();
+	}
+
+	@Nonnull
+	private static Properties loadMessages() throws IOException {
+		final var messages = new Properties();
+		try (var reader = new InputStreamReader(
+				MessagesFileSortedTest.class.getResourceAsStream("/com/etk2000/checkstyle/messages.properties"),
+				StandardCharsets.UTF_8
+		)) {
+			messages.load(reader);
+		}
+		return messages;
 	}
 
 	@Nonnull
@@ -141,6 +165,34 @@ public class MessagesFileSortedTest {
 		return keys;
 	}
 
+	/** The text Checkstyle's MessageFormat renders from {@code messageFormat}, as a regex. */
+	@CheckReturnValue
+	@Nonnull
+	private static Pattern renderedMessagePattern(@Nonnull String messageFormat) {
+		final var regex = new StringBuilder();
+		var quoted = false;
+		for (var i = 0; i < messageFormat.length(); ++i) {
+			final var c = messageFormat.charAt(i);
+			if (c == '\'') {
+				if (i + 1 < messageFormat.length() && messageFormat.charAt(i + 1) == '\'') {
+					regex.append('\'');
+					++i;
+				}
+				else
+					quoted = !quoted;
+			}
+			else if (c == '{' && !quoted) {
+				i = messageFormat.indexOf('}', i);
+				if (i < 0)
+					throw new IllegalArgumentException("unclosed argument in message format: " + messageFormat);
+				regex.append(".+?");
+			}
+			else
+				regex.append(Pattern.quote(String.valueOf(c)));
+		}
+		return Pattern.compile(regex.toString());
+	}
+
 	private static int skipQuotedSequence(@Nonnull String source, int start, char quote) {
 		final var len = source.length();
 		var i = start + 1;
@@ -166,91 +218,6 @@ public class MessagesFileSortedTest {
 			++i;
 		}
 		return len;
-	}
-
-	@Nonnull
-	private static String stripJavaComments(@Nonnull String source) {
-		final var out = new StringBuilder(source.length());
-		final var len = source.length();
-		var i = 0;
-		while (i < len) {
-			final var c = source.charAt(i);
-			if (c == '"' && i + 2 < len && source.charAt(i + 1) == '"' && source.charAt(i + 2) == '"') {
-				out.append("\"\"\"");
-				i += 3;
-				while (i + 2 < len) {
-					if (source.charAt(i) == '"' && source.charAt(i + 1) == '"' && source.charAt(i + 2) == '"') {
-						out.append("\"\"\"");
-						i += 3;
-						break;
-					}
-					out.append(source.charAt(i));
-					++i;
-				}
-				continue;
-			}
-			if (c == '"' || c == '\'') {
-				out.append(c);
-				++i;
-				while (i < len) {
-					final var sc = source.charAt(i);
-					if (sc == '\\' && i + 1 < len) {
-						out.append(sc);
-						out.append(source.charAt(i + 1));
-						i += 2;
-						continue;
-					}
-					out.append(sc);
-					++i;
-					if (sc == c || sc == '\n')
-						break;
-				}
-				continue;
-			}
-			if (c == '/' && i + 1 < len && source.charAt(i + 1) == '/') {
-				i += 2;
-				while (i < len && source.charAt(i) != '\n')
-					++i;
-				continue;
-			}
-			if (c == '/' && i + 1 < len && source.charAt(i + 1) == '*') {
-				i += 2;
-				while (i + 1 < len && !(source.charAt(i) == '*' && source.charAt(i + 1) == '/'))
-					++i;
-				if (i + 1 < len)
-					i += 2;
-				else
-					i = len;
-				out.append(' ');
-				continue;
-			}
-			out.append(c);
-			++i;
-		}
-		return out.toString();
-	}
-
-	@Nonnull
-	private static Stream<Arguments> stripJavaCommentsCases() {
-		return Stream.of(
-				Arguments.of("foo // line\nbar", "foo \nbar"),
-				Arguments.of("a /* x */ b", "a   b"),
-				Arguments.of("\"// inside string\"", "\"// inside string\""),
-				Arguments.of("\"/* inside string */\"", "\"/* inside string */\""),
-				Arguments.of("'/'", "'/'"),
-				Arguments.of("// only comment", ""),
-				Arguments.of("/* unterminated", " "),
-				Arguments.of("a // b\nc /* d */ e", "a \nc   e"),
-				Arguments.of("\"\"\"\n// in text block\n\"\"\"", "\"\"\"\n// in text block\n\"\"\""),
-				Arguments.of("\"a\\\"b\"", "\"a\\\"b\""),
-				Arguments.of("\"a\\\\\"", "\"a\\\\\""),
-				Arguments.of("\"a\\", "\"a\\"),
-				Arguments.of("\"\"\"abc\"\"\"", "\"\"\"abc\"\"\""),
-				Arguments.of("'\\''", "'\\''"),
-				Arguments.of("'\\n'", "'\\n'"),
-				Arguments.of("/*/", " "),
-				Arguments.of("/* * */", " ")
-		);
 	}
 
 	@Nullable
@@ -302,23 +269,11 @@ public class MessagesFileSortedTest {
 		return new MsgParseResult(pos, combined.toString());
 	}
 
-	@Nonnull
-	private static List<String> walkJavaSources(@Nonnull Path root) throws IOException {
-		final var sources = new ArrayList<String>();
-		try (var paths = Files.walk(root)) {
-			for (var path : paths.filter(p -> p.toString().endsWith(".java")).toList())
-				sources.add(Files.readString(path, StandardCharsets.UTF_8));
-		}
-		if (sources.isEmpty())
-			throw new IllegalStateException("no Java sources found under " + root + " - check the test's working directory");
-		return sources;
-	}
-
 	@Test
 	public void testEveryMessageKeyIsReferenced() throws Exception {
 		final var unused = findUnreferencedKeys(
 				readMessageKeys(),
-				walkJavaSources(Path.of("src/main/java"))
+				JavaSourceUtil.walkJavaSources(Path.of("src/main/java"))
 		);
 		if (!unused.isEmpty())
 			fail("Unused message keys in messages.properties: " + unused);
@@ -328,10 +283,38 @@ public class MessagesFileSortedTest {
 	public void testEveryMsgConstantResolvesToAKey() throws Exception {
 		final var unresolved = findUnresolvedMsgLiterals(
 				new HashSet<>(readMessageKeys()),
-				walkJavaSources(Path.of("src/main/java"))
+				JavaSourceUtil.walkJavaSources(Path.of("src/main/java"))
 		);
 		if (!unresolved.isEmpty())
 			fail("MSG_* constants reference missing keys: " + unresolved);
+	}
+
+	@Test
+	public void testEverySkipReasonFollowsTheStandard() throws Exception {
+		final var messages = loadMessages();
+		final var offenders = new TreeMap<String, String>();
+		for (var key : messages.stringPropertyNames()) {
+			final var reason = messages.getProperty(key);
+			if (isSkipKey(key) && !isStandardSkipReason(reason))
+				offenders.put(key, reason);
+		}
+		assertEquals(Map.of(), offenders);
+	}
+
+	@Test
+	public void testEveryViolationMessageIsRenderedByATest() throws Exception {
+		final var corpus = new StringBuilder();
+		for (var root : List.of(Path.of("src/test/java"), Path.of("src/test/resources")))
+			JavaSourceUtil.walkJavaSources(root).forEach(source -> corpus.append(source).append('\n'));
+
+		final var messages = loadMessages();
+		final var unrendered = new TreeMap<String, String>();
+		for (var key : messages.stringPropertyNames()) {
+			final var messageFormat = messages.getProperty(key);
+			if (!isSkipKey(key) && !renderedMessagePattern(messageFormat).matcher(corpus).find())
+				unrendered.put(key, messageFormat);
+		}
+		assertEquals(Map.of(), unrendered);
 	}
 
 	@Test
@@ -494,6 +477,39 @@ public class MessagesFileSortedTest {
 		assertEquals(expected, findUnsortedKeyIndex(List.of(csvKeys.split(";"))));
 	}
 
+	@CsvSource({
+			"fix.bounds, true",
+			"prefer.var.skip, true",
+			"array.type.style.skip.text.block, true",
+			"switch.case.order, false",
+			"fixed.order, false",
+			"prefer.fix.order, false",
+			"skip.order, false"
+	})
+	@ParameterizedTest
+	public void testIsSkipKey(String key, boolean expected) {
+		assertEquals(expected, isSkipKey(key));
+	}
+
+	@CsvSource(delimiter = '|', quoteCharacter = '"', value = {
+			"cannot fix: the line is out of bounds|true",
+			"cannot use 'var': multi-variable declaration|true",
+			"cannot replace the alias: it clashes with a %s elsewhere (rename it manually)|true",
+			"cannot fix: x|true",
+			"Cannot fix: the line is out of bounds|false",
+			"cannot fix: the line is out of bounds.|false",
+			"\"cannot fix: the line is out of bounds \"|false",
+			"cannot fix the line|false",
+			"cannot fix:the line is out of bounds|false",
+			"\"cannot fix: \"|false",
+			"cannot: the line is out of bounds|false",
+			"multi-variable declaration|false"
+	})
+	@ParameterizedTest
+	public void testIsStandardSkipReason(String reason, boolean expected) {
+		assertEquals(expected, isStandardSkipReason(reason));
+	}
+
 	@Test
 	public void testMessagesAreSortedAlphabetically() throws Exception {
 		final var keys = readMessageKeys();
@@ -514,10 +530,7 @@ public class MessagesFileSortedTest {
 			"# a=1\n# b=2"
 	})
 	public void testReadMessageKeysIgnoresNonKeyLines(String input) throws Exception {
-		assertTrue(
-				readMessageKeys(new BufferedReader(new StringReader(input))).isEmpty(),
-				"expected no keys for: " + input
-		);
+		assertTrue(readMessageKeys(new BufferedReader(new StringReader(input))).isEmpty());
 	}
 
 	@Test
@@ -542,57 +555,32 @@ public class MessagesFileSortedTest {
 		);
 	}
 
-	@MethodSource("stripJavaCommentsCases")
+	@CsvSource(delimiter = '|', quoteCharacter = '"', value = {
+			"Put ''{0}'' after ''{1}''.|Put 'List' after 'ArrayList'.|true",
+			"Put ''{0}'' after ''{1}''.|Put List after ArrayList.|false",
+			"Put ''{0}'' after ''{1}''.|Put '' after 'ArrayList'.|false",
+			"Keep the body as '''{}''' here.|Keep the body as '{}' here.|true",
+			"Keep the body as '''{}''' here.|Keep the body as '' here.|false",
+			"Keep the body as '''{}''' here.|Keep the body as 'xy' here.|false",
+			"Write ''new T[]'{'...'}'''.|Write 'new T[]{...}'.|true",
+			"Write '{'{0}'}'.|Write {List}.|true",
+			"Write '{x}'|Write {x}|true",
+			"Drop the spare token.|Drop the spare token.|true",
+			"Drop the spare token.|Drop the spare token!|false",
+			"{0} ''{1}'' goes after ''{2}''.|Label 'b' goes after 'a'.|true"
+	})
 	@ParameterizedTest
-	public void testStripJavaComments(String input, String expected) {
-		assertEquals(expected, stripJavaComments(input));
+	public void testRenderedMessagePattern(String messageFormat, String rendered, boolean expected) {
+		assertEquals(expected, renderedMessagePattern(messageFormat).matcher(rendered).matches());
 	}
 
 	@Test
-	public void testWalkJavaSourcesFailsWhenEmpty() throws Exception {
-		final var tempDir = Files.createTempDirectory("empty-sources");
-		try {
-			assertThrows(IllegalStateException.class, () -> walkJavaSources(tempDir));
-		}
-		finally {
-			Files.deleteIfExists(tempDir);
-		}
+	public void testRenderedMessagePatternArgumentStaysOnOneLine() {
+		assertFalse(renderedMessagePattern("Put ''{0}'' here.").matcher("Put 'a\nb' here.").find());
 	}
 
 	@Test
-	public void testWalkJavaSourcesIgnoresNonJavaFiles() throws Exception {
-		final var tempDir = Files.createTempDirectory("walk-mixed");
-		final var javaFile = tempDir.resolve("Foo.java");
-		final var txtFile = tempDir.resolve("Bar.txt");
-		final var bakFile = tempDir.resolve("Baz.java.bak");
-		try {
-			Files.writeString(javaFile, "class Foo {}", StandardCharsets.UTF_8);
-			Files.writeString(txtFile, "ignored", StandardCharsets.UTF_8);
-			Files.writeString(bakFile, "ignored", StandardCharsets.UTF_8);
-			final var sources = walkJavaSources(tempDir);
-			assertEquals(1, sources.size());
-		}
-		finally {
-			Files.deleteIfExists(javaFile);
-			Files.deleteIfExists(txtFile);
-			Files.deleteIfExists(bakFile);
-			Files.deleteIfExists(tempDir);
-		}
-	}
-
-	@Test
-	public void testWalkJavaSourcesReadsFileContents() throws Exception {
-		final var tempDir = Files.createTempDirectory("walk-content");
-		final var javaFile = tempDir.resolve("Foo.java");
-		try {
-			Files.writeString(javaFile, "class Foo {}", StandardCharsets.UTF_8);
-			final var sources = walkJavaSources(tempDir);
-			assertEquals(1, sources.size());
-			assertEquals("class Foo {}", sources.getFirst());
-		}
-		finally {
-			Files.deleteIfExists(javaFile);
-			Files.deleteIfExists(tempDir);
-		}
+	public void testRenderedMessagePatternRejectsUnclosedArgument() {
+		assertThrows(IllegalArgumentException.class, () -> renderedMessagePattern("Put ''{0'' here."));
 	}
 }

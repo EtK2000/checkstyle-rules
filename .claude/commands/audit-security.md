@@ -8,7 +8,7 @@ Run the `security-auditor` agent to audit robustness / hostile-input safety for:
 
 Expand it into an explicit file set:
 - The source file(s) under audit (e.g. `src/main/java/com/etk2000/checkstyle/FooCheck.java`, `src/main/java/com/etk2000/checkstyle/gradle/fix/FooFixer.java`)
-- Any utilities the source calls into (e.g. `AstUtil.java`, `ReflectionUtil.java`) if relevant to the audit domain
+- Any utilities the source calls into (e.g. `ReflectionUtil.java`, `AnnotationFixerUtil.java`) if relevant to the audit domain
 - Any fixer the source pairs with (check → fixer, or fixer → check, since column mapping / cross-fixer interference spans both)
 
 If the user passed only a name or partial path, expand it. If you can't unambiguously resolve, ask before invoking.
@@ -25,9 +25,9 @@ a. Collect candidate files from THREE sources and UNION them:
 b. Filter the union to **this audit's scope** (production source only — tests and fixtures don't need security review):
    - `src/main/java/com/etk2000/checkstyle/*Check.java` — in scope
    - `src/main/java/com/etk2000/checkstyle/gradle/fix/*Fixer.java` — in scope (highest priority — fixers can corrupt user code)
-   - Shared production utils (`AstUtil.java`, `ReflectionUtil.java`, `CheckstyleFixTask.java`, `CheckstyleFixAction.java`, `CheckstyleFixer.java`, `AnnotationFixerUtil.java`, `FixResult.java`, `FixableCheckNames.java`) — in scope
+   - Shared production utils (`ReflectionUtil.java`, `CheckstyleFixTask.java`, `CheckstyleFixAction.java`, `CheckstyleFixer.java`, `AnnotationFixerUtil.java`, `FixResult.java`, `FixableCheckNames.java`) — in scope
    - Anything under `src/test/` — out of scope, drop it
-   - Test fixtures (`Input*.java`) — out of scope, drop it
+   - Test fixtures (anything under `src/test/resources/`) — out of scope, drop it
    - Anything else — out of scope
 
 c. Auto-expand each candidate to include its natural companions (check ↔ paired fixer; source file + utils it calls into) so the agent has full context.

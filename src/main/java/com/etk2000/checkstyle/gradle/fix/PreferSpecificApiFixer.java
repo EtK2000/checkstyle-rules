@@ -1,5 +1,35 @@
 package com.etk2000.checkstyle.gradle.fix;
 
+import static com.etk2000.checkstyle.gradle.fix.AstSplice.afterLparenOf;
+import static com.etk2000.checkstyle.gradle.fix.AstSplice.argumentsIn;
+import static com.etk2000.checkstyle.gradle.fix.AstSplice.argumentsOf;
+import static com.etk2000.checkstyle.gradle.fix.AstSplice.asReceiver;
+import static com.etk2000.checkstyle.gradle.fix.AstSplice.discardsAComment;
+import static com.etk2000.checkstyle.gradle.fix.AstSplice.firstCommaOf;
+import static com.etk2000.checkstyle.gradle.fix.AstSplice.parenthesizeIfNeeded;
+import static com.etk2000.checkstyle.gradle.fix.AstSplice.receiverOf;
+import static com.etk2000.checkstyle.gradle.fix.AstSplice.reemittableReceiverOf;
+import static com.etk2000.checkstyle.gradle.fix.AstSplice.rparenOf;
+import static com.etk2000.checkstyle.gradle.fix.AstSplice.spliceNegated;
+import static com.etk2000.checkstyle.gradle.fix.AstSplice.spliceNode;
+import static com.etk2000.checkstyle.gradle.fix.AstSplice.spliceSpan;
+import static com.etk2000.checkstyle.gradle.fix.AstSplice.spliceTail;
+import static com.etk2000.checkstyle.gradle.fix.AstSplice.spliceTailToLparen;
+import static com.etk2000.checkstyle.gradle.fix.AstSplice.textBetween;
+import static java.util.Objects.requireNonNull;
+
+import com.etk2000.checkstyle.AstSpan;
+import com.etk2000.checkstyle.AstSpan.TextPos;
+import com.etk2000.checkstyle.PreferSpecificApiCheck;
+import com.etk2000.checkstyle.PreferSpecificApiCheck.ApiRule;
+import com.etk2000.checkstyle.PreferSpecificApiCheck.ApiTarget;
+import com.etk2000.checkstyle.PreferSpecificApiCheck.AssertImport;
+import com.etk2000.checkstyle.ast.AstQuery;
+import com.etk2000.checkstyle.gradle.fix.AstSplice.Rewrite;
+import com.puppycrawl.tools.checkstyle.api.DetailAST;
+import com.puppycrawl.tools.checkstyle.api.TokenTypes;
+
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
@@ -8,922 +38,342 @@ import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
+/**
+ * Rewrites the one call the check reported, located through
+ * {@link PreferSpecificApiCheck#locateAt} rather than by matching the line's text.
+ *
+ * <p>Every rewrite is a splice of one or two spans on one line, except a {@code replaceAll} whose
+ * replacement literal is respelled on a later line, and the spans are anchored so
+ * that the parts the rewrite keeps are never re-generated from the tree. A tail rewrite starts
+ * at the {@code .} introducing the call's own name, so a receiver spanning several lines is left
+ * untouched instead of being flattened. Argument text that survives a rewrite is copied verbatim
+ * from the source rather than re-sliced per argument, so a comment between two arguments survives
+ * with it.
+ */
 class PreferSpecificApiFixer implements CheckstyleFixer {
-	private static final String[][] ASSERT_RULES = {
-			// {methodName, literal, replacement}
-			{"assertEquals", "false", "assertFalse"},
-			{"assertEquals", "null", "assertNull"},
-			{"assertEquals", "true", "assertTrue"},
-			{"assertNotEquals", "false", "assertTrue"},
-			{"assertNotEquals", "null", "assertNotNull"},
-			{"assertNotEquals", "true", "assertFalse"},
-			{"assertNotSame", "null", "assertNotNull"},
-			{"assertSame", "null", "assertNull"}
-	};
+	/** The single argument of {@code call} as a call itself, or null when it is not one. */
+	@CheckReturnValue
+	@Nullable
+	private static DetailAST innerCallOf(@Nonnull DetailAST call) {
+		final var arguments = argumentsIn(call);
+		if (arguments.size() != 1)
+			return null;
+		final var argument = arguments.getFirst();
+		final var inner = argument.getType() == TokenTypes.EXPR ? argument.getFirstChild() : argument;
+		return inner != null && inner.getType() == TokenTypes.METHOD_CALL ? inner : null;
+	}
 
 	/**
-	 * Finds the assertion class prefix from existing static imports
-	 * (e.g. {@code org.junit.Assert} or {@code org.junit.jupiter.api.Assertions})
-	 * and adds a static import for the replacement method. Skips if a wildcard
-	 * import already covers the class.
+	 * Drops the literal argument and renames the call. Both edits are spliced into the one line
+	 * in right-to-left order so the first does not invalidate the second's offsets, and the text
+	 * between the surviving arguments is never regenerated, so a comment among them survives.
 	 */
-	private static void addAssertImport(
+	@CheckReturnValue
+	@Nullable
+	private static Rewrite rewriteAssertion(@Nonnull List<String> lines, @Nonnull ApiTarget target) {
+		final var call = target.node();
+		final var replacement = requireNonNull(target.replacement());
+		final var literal = requireNonNull(target.argument());
+		final var arguments = argumentsIn(call);
+		final var index = arguments.indexOf(literal);
+		if (index < 0)
+			return null;
+
+		// take the separator on whichever side exists, so exactly one comma goes with the argument
+		final var dropFrom = index == 0
+				? AstSpan.spanStart(lines, literal)
+				: AstSpan.spanEnd(lines, arguments.get(index - 1));
+		final var dropTo = index == 0
+				? AstSpan.spanStart(lines, arguments.get(index + 1))
+				: AstSpan.spanEnd(lines, literal);
+
+		final var head = AstSpan.spanStart(lines, call);
+		final var afterLparen = afterLparenOf(lines, call);
+		if (dropFrom == null || dropTo == null || head == null || afterLparen == null)
+			return null;
+		// the ( sits between the head and the dropped span, so it shares their line
+		if (dropFrom.line() != head.line() || dropTo.line() != head.line())
+			return null;
+
+		final String prefix;
+		if (receiverOf(call) == null)
+			prefix = "";
+		else {
+			final var text = reemittableReceiverOf(lines, call);
+			if (text == null)
+				return null;
+			prefix = text + ".";
+		}
+
+		// this arm is the one rewrite that never reaches spliceSpan, so the comment guard has to be
+		// applied by hand to both spans it rewrites: the head it regenerates and the argument it
+		// drops. A queued import is discarded with the null, so refusing here is clean
+		if (discardsAComment(lines, head, afterLparen, prefix + replacement + "(")
+				|| discardsAComment(lines, dropFrom, dropTo, ""))
+			return null;
+
+		final var line = lines.get(head.line());
+		final var withoutLiteral = line.substring(0, dropFrom.index()) + line.substring(dropTo.index());
+		return new Rewrite(
+				head.line(),
+				withoutLiteral.substring(0, head.index()) + prefix + replacement + "("
+						+ withoutLiteral.substring(afterLparen.index())
+		);
+	}
+
+	@CheckReturnValue
+	@Nullable
+	private static Rewrite rewriteCollectionsSort(@Nonnull List<String> lines, @Nonnull DetailAST call) {
+		final var arguments = argumentsIn(call);
+		if (arguments.isEmpty() || arguments.size() > 2)
+			return null;
+
+		final var afterLparen = afterLparenOf(lines, call);
+		final var rparen = rparenOf(lines, call);
+		if (arguments.size() == 1) {
+			final var list = textBetween(lines, afterLparen, rparen);
+			return list == null ? null : spliceNode(lines, call, asReceiver(arguments.getFirst(), list.strip()) + ".sort(null)");
+		}
+
+		final var comma = firstCommaOf(lines, call);
+		if (comma == null)
+			return null;
+		final var list = textBetween(lines, afterLparen, comma);
+		final var comparator = textBetween(lines, new TextPos(comma.line(), comma.index() + 1), rparen);
+		if (list == null || comparator == null)
+			return null;
+		return spliceNode(lines, call, asReceiver(arguments.getFirst(), list.strip()) + ".sort(" + comparator.strip() + ")");
+	}
+
+	/** A size/length or strip-length comparison against zero, collapsed to the boolean-returning call. */
+	@CheckReturnValue
+	@Nullable
+	private static Rewrite rewriteComparison(
 			@Nonnull List<String> lines,
-			@Nonnull String replacementMethod,
+			@Nonnull ApiTarget target,
+			@Nonnull String suffix
+	) {
+		final var subject = target.argument();
+		final var replacement = target.replacement();
+		if (subject == null || replacement == null)
+			return null;
+		final var receiverText = reemittableReceiverOf(lines, subject);
+		if (receiverText == null)
+			return null;
+		// both detectors spell the negated form with a leading '!', whatever follows it
+		return replacement.startsWith("!")
+				? spliceNegated(lines, target.node(), receiverText + suffix)
+				: spliceNode(lines, target.node(), receiverText + suffix);
+	}
+
+	@CheckReturnValue
+	@Nullable
+	private static Rewrite rewriteIndexOfChar(@Nonnull List<String> lines, @Nonnull ApiTarget target) {
+		final var literal = target.argument();
+		if (literal == null || literal.getType() != TokenTypes.STRING_LITERAL)
+			return null;
+		final var charLiteral = PreferSpecificApiCheck.stringLiteralToCharLiteral(literal.getText());
+		return charLiteral == null ? null : spliceNode(lines, literal, charLiteral);
+	}
+
+	/**
+	 * {@code r.get(r.size() - 1)} to {@code r.getLast()}, which evaluates {@code r} once where the
+	 * source evaluated it twice. Safe only for a receiver with no side effects, so a call like
+	 * {@code getList().remove(getList().size() - 1)} is refused rather than quietly changing how
+	 * many times {@code getList()} runs.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static Rewrite rewriteLastAccess(
+			@Nonnull List<String> lines,
+			@Nonnull DetailAST call,
+			@Nonnull String suffix
+	) {
+		final var receiver = receiverOf(call);
+		if (receiver == null || !AstQuery.isSideEffectFree(receiver))
+			return null;
+		return spliceTail(lines, call, call, suffix);
+	}
+
+	/**
+	 * {@code s.replaceAll("x", "a\\\\b")} to {@code s.replace("x", "a\\b")}: the method name and
+	 * the replacement literal are two edits, and the literal may sit on a later line than the
+	 * {@code (}, so the result covers every line from the first edit to the second. The literal
+	 * lies after the {@code (}, so editing it first leaves the method name's position intact.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static FixResult rewriteRespelledReplaceAll(@Nonnull List<String> lines, @Nonnull ApiTarget target) {
+		final var respelled = target.replacement();
+		final var literal = target.argument();
+		if (respelled == null || literal == null)
+			return null;
+
+		final var literalEdit = spliceNode(lines, literal, respelled);
+		if (literalEdit == null)
+			return null;
+		final var edited = new ArrayList<>(lines);
+		edited.set(literalEdit.line(), literalEdit.text());
+
+		final var methodEdit = spliceTailToLparen(edited, target.node(), target.node(), ".replace(");
+		if (methodEdit == null)
+			return null;
+		edited.set(methodEdit.line(), methodEdit.text());
+		return new FixResult(
+				methodEdit.line(),
+				literalEdit.line(),
+				List.copyOf(edited.subList(methodEdit.line(), literalEdit.line() + 1))
+		);
+	}
+
+	@CheckReturnValue
+	@Nullable
+	private static Rewrite rewriteStreamFindFirst(@Nonnull List<String> lines, @Nonnull DetailAST call) {
+		final var findFirst = receiverOf(call);
+		final var stream = receiverOf(findFirst);
+		if (stream == null)
+			return null;
+		final var receiverText = reemittableReceiverOf(lines, stream);
+		return receiverText == null ? null : spliceNegated(lines, call, receiverText + ".isEmpty()");
+	}
+
+	@CheckReturnValue
+	@Nullable
+	private static Rewrite rewriteStringFormat(@Nonnull List<String> lines, @Nonnull DetailAST call) {
+		final var arguments = argumentsIn(call);
+		if (arguments.size() < 2)
+			return null;
+		final var first = arguments.getFirst();
+		final var inner = first.getType() == TokenTypes.EXPR ? first.getFirstChild() : first;
+		if (inner == null || inner.getType() != TokenTypes.STRING_LITERAL)
+			return null;
+
+		final var comma = firstCommaOf(lines, call);
+		if (comma == null)
+			return null;
+		final var format = AstSpan.sliceNode(lines, first);
+		final var rest = textBetween(lines, new TextPos(comma.line(), comma.index() + 1), rparenOf(lines, call));
+		if (format == null || rest == null)
+			return null;
+		return spliceNode(lines, call, format + ".formatted(" + rest.strip() + ")");
+	}
+
+	@CheckReturnValue
+	@Nullable
+	private static Rewrite rewriteToArray(@Nonnull List<String> lines, @Nonnull ApiTarget target) {
+		final var typeName = target.replacement();
+		final var arguments = argumentsIn(target.node());
+		if (typeName == null || arguments.size() != 1)
+			return null;
+		final var argument = arguments.getFirst();
+		final var inner = argument.getType() == TokenTypes.EXPR ? argument.getFirstChild() : argument;
+		return inner == null ? null : spliceNode(lines, inner, typeName + "[]::new");
+	}
+
+	/** The rewritten line, or null when this target cannot be rewritten here. */
+	@CheckReturnValue
+	@Nullable
+	private static Rewrite rewrittenLine(
+			@Nonnull List<String> lines,
+			@Nonnull ApiTarget target,
 			@Nonnull Set<String> imports
 	) {
-		for (var existing : lines) {
-			if (!existing.startsWith("import static "))
-				continue;
-			final var fqn = existing.substring(14, existing.length() - 1);
-
-			if (fqn.endsWith(".*"))
-				return;
-
-			final var lastDot = fqn.lastIndexOf('.');
-			if (lastDot < 0)
-				continue;
-			final var methodName = fqn.substring(lastDot + 1);
-			if (methodName.startsWith("assert") || methodName.startsWith("fail")) {
-				imports.add("static " + fqn.substring(0, lastDot) + "." + replacementMethod);
-				return;
+		final var node = target.node();
+		return switch (target.rule()) {
+			case ARRAYS_AS_LIST -> {
+				imports.add("java.util.List");
+				yield spliceSpan(lines, AstSpan.spanStart(lines, node), afterLparenOf(lines, node), "List.of(");
 			}
-		}
-	}
-
-	/**
-	 * Scans backwards from {@code dotIdx} to find the start of a simple receiver
-	 * expression (identifiers and dots). Returns -1 if the receiver contains
-	 * complex syntax (parens, brackets, etc.) that would make insertion unsafe.
-	 */
-	@CheckReturnValue
-	private static int findReceiverStart(@Nonnull String line, int dotIdx) {
-		var pos = dotIdx - 1;
-		while (pos >= 0) {
-			final var ch = line.charAt(pos);
-			if (Character.isJavaIdentifierPart(ch) || ch == '.')
-				--pos;
-			else
-				break;
-		}
-		final var start = pos + 1;
-		if (start >= dotIdx || line.charAt(start) == '.')
-			return -1;
-		return start;
-	}
-
-	/**
-	 * Finds an occurrence of {@code prefix} (a literal like {@code "0 == "}) followed by
-	 * {@code suffix} (a method chain like {@code ".strip().length()"}) where:
-	 * (a) the character before {@code prefix} is not a number/identifier continuation
-	 * (so the leading digit is standalone, not part of {@code 100} or similar), and
-	 * (b) the text between {@code prefix} and {@code suffix} is a simple receiver
-	 * (identifier characters and dots only).
-	 * Iterates through occurrences until a valid one is found. Returns
-	 * {@code [prefixIdx, suffixIdx]} or {@code null}.
-	 */
-	@CheckReturnValue
-	@Nullable
-	private static int[] findReversedMatch(@Nonnull String line, @Nonnull String prefix, @Nonnull String suffix) {
-		var searchFrom = 0;
-		while (searchFrom < line.length()) {
-			final var idx = line.indexOf(prefix, searchFrom);
-			if (idx < 0)
-				return null;
-			if (idx > 0) {
-				final var prev = line.charAt(idx - 1);
-				if (Character.isJavaIdentifierPart(prev) || prev == '.') {
-					searchFrom = idx + 1;
-					continue;
-				}
+			case ASSERT -> rewriteAssertion(lines, target);
+			case COLLECT_TO_LIST -> spliceTail(lines, node, node, ".toList()");
+			case COLLECTIONS_COPY_OF, COLLECTIONS_FACTORY -> {
+				final var prefix = target.replacement();
+				if (prefix == null)
+					yield null;
+				imports.add("java.util." + prefix.substring(0, prefix.indexOf('.')));
+				yield spliceSpan(lines, AstSpan.spanStart(lines, node), afterLparenOf(lines, node), prefix + "(");
 			}
-			final var methodIdx = line.indexOf(suffix, idx + prefix.length());
-			if (methodIdx < 0)
-				return null;
-			final var between = line.substring(idx + prefix.length(), methodIdx);
-			if (!isSimpleReceiver(between)) {
-				searchFrom = idx + 1;
-				continue;
+			case COLLECTIONS_SORT -> rewriteCollectionsSort(lines, node);
+			case EQUALS_EMPTY -> spliceTail(lines, node, node, ".isEmpty()");
+			case GET_FIRST -> spliceTail(lines, node, node, ".getFirst()");
+			case GET_LAST -> rewriteLastAccess(lines, node, ".getLast()");
+			case INDEX_OF_CHAR -> rewriteIndexOfChar(lines, target);
+			// the check reports this one but no rewrite is defined: contains() takes the needle,
+			// not the comparison, so the edit is a restructure rather than a substitution
+			case INDEX_OF_CONTAINS -> null;
+			case MAP_CHAIN -> {
+				final var method = target.replacement();
+				yield method == null
+						? null
+						: spliceTailToLparen(lines, receiverOf(node), node, "." + method + "(");
 			}
-			return new int[]{idx, methodIdx};
-		}
-		return null;
-	}
-
-	/**
-	 * Like {@code line.indexOf(pattern, from)} but, when {@code pattern} ends with a digit,
-	 * skips matches where the next character could continue the trailing digit as a numeric
-	 * literal, i.e. any Java identifier part (digits, underscore, hex/binary prefix letters,
-	 * type suffix letters, exponent letters) or a decimal point. This prevents matching
-	 * {@code "< 1"} inside {@code "< 10"}, {@code "< 1L"}, or {@code "< 1.5"}.
-	 * Iterates through occurrences until a valid one is found.
-	 */
-	@CheckReturnValue
-	private static int findStandalonePattern(@Nonnull String line, @Nonnull String pattern, int from) {
-		if (pattern.isEmpty() || !Character.isDigit(pattern.charAt(pattern.length() - 1)))
-			return line.indexOf(pattern, from);
-		var idx = line.indexOf(pattern, from);
-		while (idx >= 0) {
-			final var endPos = idx + pattern.length();
-			if (endPos >= line.length())
-				return idx;
-			final var ch = line.charAt(endPos);
-			if (!Character.isJavaIdentifierPart(ch) && ch != '.')
-				return idx;
-			idx = line.indexOf(pattern, idx + 1);
-		}
-		return -1;
-	}
-
-	/**
-	 * {@code Arrays.asList(...)} -> {@code List.of(...)}.
-	 * Adds the {@code java.util.List} import.
-	 */
-	@CheckReturnValue
-	@Nullable
-	private static String fixArraysAsList(@Nonnull String line, @Nonnull Set<String> imports) {
-		final var pattern = "Arrays.asList(";
-		final var idx = line.indexOf(pattern);
-		if (idx < 0)
-			return null;
-		imports.add("java.util.List");
-		return line.substring(0, idx) + "List.of(" + line.substring(idx + pattern.length());
-	}
-
-	/**
-	 * Simplifies assertion calls with literal arguments.
-	 * Handles both literal-first ({@code assertEquals(true, x)})
-	 * and literal-last ({@code assertEquals(x, true)}) 2-arg forms.
-	 * Adds the static import for the replacement method if the original
-	 * uses specific (non-wildcard) static imports.
-	 */
-	@CheckReturnValue
-	@Nullable
-	private static String fixAssertion(@Nonnull List<String> lines, @Nonnull String line, @Nonnull Set<String> imports) {
-		for (var rule : ASSERT_RULES) {
-			final var result = fixAssertionLiteralFirst(line, rule[0], rule[1], rule[2]);
-			if (result != null) {
-				addAssertImport(lines, rule[2], imports);
-				return result;
+			case REMOVE_FIRST -> spliceTail(lines, node, node, ".removeFirst()");
+			case REMOVE_LAST -> rewriteLastAccess(lines, node, ".removeLast()");
+			case REPLACE_ALL -> spliceTailToLparen(lines, node, node, ".replace(");
+			case SIZE_IS_EMPTY -> rewriteComparison(lines, target, ".isEmpty()");
+			case STREAM_COUNT -> spliceTail(lines, receiverOf(node), node, ".size()");
+			case STREAM_FIND_FIRST -> rewriteStreamFindFirst(lines, node);
+			case STREAM_FOR_EACH -> spliceTailToLparen(lines, receiverOf(node), node, ".forEach(");
+			case STRING_FORMAT_FORMATTED -> rewriteStringFormat(lines, node);
+			case STRING_FORMAT_STRIP -> {
+				final var only = argumentsOf(lines, node);
+				final var arguments = argumentsIn(node);
+				yield only == null || arguments.size() != 1
+						? null
+						: spliceNode(lines, node, parenthesizeIfNeeded(node, arguments.getFirst(), only.strip()));
 			}
-		}
-		for (var rule : ASSERT_RULES) {
-			final var result = fixAssertionLiteralLast(line, rule[0], rule[1], rule[2]);
-			if (result != null) {
-				addAssertImport(lines, rule[2], imports);
-				return result;
+			case STRIP_IS_BLANK -> spliceTail(lines, target.argument(), node, ".isBlank()");
+			case STRIP_LENGTH_IS_BLANK -> rewriteComparison(lines, target, ".isBlank()");
+			case TO_ARRAY_GENERATOR -> rewriteToArray(lines, target);
+			case UNMODIFIABLE_AS_LIST -> {
+				final var inner = innerCallOf(node);
+				if (inner == null)
+					yield null;
+				final var arguments = argumentsOf(lines, inner);
+				if (arguments == null)
+					yield null;
+				imports.add("java.util.List");
+				yield spliceNode(lines, node, "List.of(" + arguments + ")");
 			}
-		}
-		for (var rule : ASSERT_RULES) {
-			final var result = fixAssertionLiteralMiddle(line, rule[0], rule[1], rule[2]);
-			if (result != null) {
-				addAssertImport(lines, rule[2], imports);
-				return result;
-			}
-		}
-		return null;
-	}
-
-	/**
-	 * Handles {@code assertEquals(true, x)} -> {@code assertTrue(x)}.
-	 */
-	@CheckReturnValue
-	@Nullable
-	private static String fixAssertionLiteralFirst(
-			@Nonnull String line,
-			@Nonnull String methodName,
-			@Nonnull String literal,
-			@Nonnull String replacement
-	) {
-		final var pattern = methodName + "(" + literal + ", ";
-		final var idx = line.indexOf(pattern);
-		if (idx < 0)
-			return null;
-		return line.substring(0, idx) + replacement + "(" + line.substring(idx + pattern.length());
-	}
-
-	/**
-	 * Handles {@code assertEquals(x, true)} -> {@code assertTrue(x)}.
-	 * Finds the method call and removes the trailing literal argument.
-	 */
-	@CheckReturnValue
-	@Nullable
-	private static String fixAssertionLiteralLast(
-			@Nonnull String line,
-			@Nonnull String methodName,
-			@Nonnull String literal,
-			@Nonnull String replacement
-	) {
-		final var methodStart = line.indexOf(methodName + "(");
-		if (methodStart < 0)
-			return null;
-
-		final var suffix = ", " + literal + ")";
-		final var suffixIdx = line.indexOf(suffix, methodStart);
-		if (suffixIdx < 0)
-			return null;
-
-		return line.substring(0, methodStart) + replacement + "("
-				+ line.substring(methodStart + methodName.length() + 1, suffixIdx)
-				+ ")" + line.substring(suffixIdx + suffix.length());
-	}
-
-	/**
-	 * Handles 3-arg forms where the literal is in the middle position:
-	 * {@code assertEquals("msg", null, x)} -> {@code assertNull("msg", x)} (JUnit 4),
-	 * {@code assertEquals(x, null, "msg")} -> {@code assertNull(x, "msg")} (JUnit 5).
-	 */
-	@CheckReturnValue
-	@Nullable
-	private static String fixAssertionLiteralMiddle(
-			@Nonnull String line,
-			@Nonnull String methodName,
-			@Nonnull String literal,
-			@Nonnull String replacement
-	) {
-		final var methodStart = line.indexOf(methodName + "(");
-		if (methodStart < 0)
-			return null;
-
-		final var pattern = ", " + literal + ", ";
-		final var patternIdx = line.indexOf(pattern, methodStart);
-		if (patternIdx < 0)
-			return null;
-
-		return line.substring(0, methodStart) + replacement + "("
-				+ line.substring(methodStart + methodName.length() + 1, patternIdx)
-				+ ", " + line.substring(patternIdx + pattern.length());
-	}
-
-	/**
-	 * {@code Collections.emptyList()} -> {@code List.of()},
-	 * {@code Collections.singletonList(x)} -> {@code List.of(x)}, etc.
-	 * Adds the required import (e.g. {@code java.util.List}) to the given set.
-	 */
-	@CheckReturnValue
-	@Nullable
-	private static String fixCollectionsFactory(@Nonnull String line, @Nonnull Set<String> imports) {
-		final String[][] replacements = {
-				{"Collections.emptyList()", "List.of()"},
-				{"Collections.emptyMap()", "Map.of()"},
-				{"Collections.emptySet()", "Set.of()"},
-				{"Collections.singleton(", "Set.of("},
-				{"Collections.singletonList(", "List.of("},
-				{"Collections.singletonMap(", "Map.of("},
-				{"Collections.unmodifiableList(", "List.copyOf("},
-				{"Collections.unmodifiableMap(", "Map.copyOf("},
-				{"Collections.unmodifiableSet(", "Set.copyOf("}
 		};
-		for (var r : replacements) {
-			final var idx = line.indexOf(r[0]);
-			if (idx >= 0) {
-				imports.add("java.util." + r[1].substring(0, r[1].indexOf('.')));
-				return line.substring(0, idx) + r[1] + line.substring(idx + r[0].length());
-			}
-		}
-		return null;
-	}
-
-	/**
-	 * {@code Collections.sort(list)} -> {@code list.sort(null)},
-	 * {@code Collections.sort(list, cmp)} -> {@code list.sort(cmp)}.
-	 * Uses paren-balanced parsing to extract the first argument.
-	 */
-	@CheckReturnValue
-	@Nullable
-	private static String fixCollectionsSort(@Nonnull String line) {
-		final var pattern = "Collections.sort(";
-		final var idx = line.indexOf(pattern);
-		if (idx < 0)
-			return null;
-
-		final var argsStart = idx + pattern.length();
-
-		// find the comma separating args (at depth 0) or the closing paren
-		var depth = 1;
-		var pos = argsStart;
-		var commaIdx = -1;
-		while (pos < line.length() && depth > 0) {
-			final var ch = line.charAt(pos);
-			if (ch == '(')
-				++depth;
-			else if (ch == ')') {
-				--depth;
-				if (depth == 0)
-					break;
-			}
-			else if (ch == ',' && depth == 1 && commaIdx < 0)
-				commaIdx = pos;
-			else if (ch == '"') {
-				++pos;
-				while (pos < line.length() && line.charAt(pos) != '"') {
-					if (line.charAt(pos) == '\\')
-						++pos;
-					++pos;
-				}
-			}
-			++pos;
-		}
-		if (depth != 0)
-			return null;
-
-		final var closeParen = pos;
-		if (commaIdx >= 0) {
-			// 2-arg form: Collections.sort(list, cmp) -> list.sort(cmp)
-			final var listArg = line.substring(argsStart, commaIdx).strip();
-			final var cmpArg = line.substring(commaIdx + 1, closeParen).strip();
-			return line.substring(0, idx) + listArg + ".sort(" + cmpArg + ")"
-					+ line.substring(closeParen + 1);
-		}
-
-		// 1-arg form: Collections.sort(list) -> list.sort(null)
-		final var listArg = line.substring(argsStart, closeParen).strip();
-		return line.substring(0, idx) + listArg + ".sort(null)" + line.substring(closeParen + 1);
-	}
-
-	/**
-	 * {@code .collect(Collectors.toList())} -> {@code .toList()}, and
-	 * {@code .collect(Collectors.toUnmodifiableList())} -> {@code .toList()}.
-	 */
-	@CheckReturnValue
-	@Nullable
-	private static String fixCollectToList(@Nonnull String line) {
-		for (var collector : new String[]{"toList", "toUnmodifiableList"}) {
-			final var pattern = ".collect(Collectors." + collector + "())";
-			final var idx = line.indexOf(pattern);
-			if (idx >= 0)
-				return line.substring(0, idx) + ".toList()" + line.substring(idx + pattern.length());
-		}
-		return null;
 	}
 
 	@CheckReturnValue
-	@Nullable
-	private static String fixComparisonIsEmpty(@Nonnull String line, @Nonnull String method) {
-		// positive simple forms: .length() == 0, .length() <= 0, .length() < 1
-		final String[] positivePatterns = {
-				method + " == 0",
-				method + " <= 0",
-				method + " < 1"
-		};
-		for (var pattern : positivePatterns) {
-			final var idx = findStandalonePattern(line, pattern, 0);
-			if (idx >= 0)
-				return line.substring(0, idx) + ".isEmpty()" + line.substring(idx + pattern.length());
-		}
-
-		// positive reversed forms: 0 == expr.length(), 0 >= expr.length(), 1 > expr.length()
-		final String[][] reversedPositive = {
-				{"0 == ", method},
-				{"0 >= ", method},
-				{"1 > ", method}
-		};
-		for (var rev : reversedPositive) {
-			final var match = findReversedMatch(line, rev[0], rev[1]);
-			if (match != null) {
-				final var idx = match[0];
-				final var methodIdx = match[1];
-				return line.substring(0, idx) + line.substring(idx + rev[0].length(), methodIdx)
-						+ ".isEmpty()" + line.substring(methodIdx + rev[1].length());
-			}
-		}
-
-		// negated simple forms: .length() != 0, .length() > 0, .length() >= 1
-		final String[] negatedPatterns = {
-				method + " != 0",
-				method + " > 0",
-				method + " >= 1"
-		};
-		for (var neg : negatedPatterns) {
-			final var idx = findStandalonePattern(line, neg, 0);
-			if (idx >= 0) {
-				final var receiverStart = findReceiverStart(line, idx);
-				if (receiverStart < 0)
-					return null;
-				if (receiverStart > 0 && line.charAt(receiverStart - 1) == '!') {
-					return line.substring(0, receiverStart - 1) + line.substring(receiverStart, idx)
-							+ ".isEmpty()" + line.substring(idx + neg.length());
-				}
-				return line.substring(0, receiverStart) + "!" + line.substring(receiverStart, idx)
-						+ ".isEmpty()" + line.substring(idx + neg.length());
-			}
-		}
-
-		// negated reversed forms: 0 != expr.length(), 0 < expr.length(), 1 <= expr.length()
-		final String[][] reversedNegated = {
-				{"0 != ", method},
-				{"0 < ", method},
-				{"1 <= ", method}
-		};
-		for (var rev : reversedNegated) {
-			final var match = findReversedMatch(line, rev[0], rev[1]);
-			if (match != null) {
-				final var idx = match[0];
-				final var methodIdx = match[1];
-				final var receiver = line.substring(idx + rev[0].length(), methodIdx);
-				return line.substring(0, idx) + "!" + receiver
-						+ ".isEmpty()" + line.substring(methodIdx + rev[1].length());
-			}
-		}
-
-		return null;
-	}
-
-	/**
-	 * {@code .equals("")} -> {@code .isEmpty()}.
-	 * Only matches when the argument is literally {@code ""}.
-	 */
-	@CheckReturnValue
-	@Nullable
-	private static String fixEqualsEmpty(@Nonnull String line) {
-		final var pattern = ".equals(\"\")";
-		final var idx = line.indexOf(pattern);
-		if (idx < 0)
-			return null;
-		return line.substring(0, idx) + ".isEmpty()" + line.substring(idx + pattern.length());
-	}
-
-	/**
-	 * {@code .get(0)} -> {@code .getFirst()},
-	 * {@code .remove(0)} -> {@code .removeFirst()}.
-	 */
-	@CheckReturnValue
-	@Nullable
-	private static String fixGetOrRemoveFirst(@Nonnull String line) {
-		final String[][] replacements = {
-				{".get(0)", ".getFirst()"},
-				{".remove(0)", ".removeFirst()"}
-		};
-		for (var r : replacements) {
-			final var idx = line.indexOf(r[0]);
-			if (idx >= 0)
-				return line.substring(0, idx) + r[1] + line.substring(idx + r[0].length());
-		}
-		return null;
-	}
-
-	/**
-	 * {@code .indexOf("x")} / {@code .lastIndexOf("x")} (single-char string literal)
-	 * -> {@code .indexOf('x')} / {@code .lastIndexOf('x')}. Also handles 2-arg overloads.
-	 * Returns null when the string content cannot be safely re-emitted as a char literal
-	 * (e.g. unrecognized escape, multi-line construct).
-	 */
-	@CheckReturnValue
-	@Nullable
-	private static String fixIndexOfChar(@Nonnull String line, int column) {
-		// the violation column points at the LPAREN of the METHOD_CALL when emitted
-		// from log(call, ...). Try lastIndexOf (LPAREN-anchored) first; if the match's
-		// LPAREN does NOT line up with `column`, fall back to indexOf (receiver-anchored)
-		// which matches when the column points at the receiver chain instead.
-		final var safeColumn = Math.max(0, column);
-		for (var name : new String[]{".indexOf(", ".lastIndexOf("}) {
-			var idx = line.lastIndexOf(name, safeColumn);
-			// if lastIndexOf hit, prefer it only when its LPAREN aligns with column (or
-			// the column is past the LPAREN by a small offset for receiver-anchored callers)
-			if (idx < 0 || idx + name.length() - 1 < safeColumn - 1)
-				idx = line.indexOf(name, safeColumn);
-			if (idx < 0)
-				continue;
-			final var openParen = idx + name.length() - 1;
-			final var argStart = openParen + 1;
-			if (argStart >= line.length() || line.charAt(argStart) != '"')
-				continue;
-			var end = argStart + 1;
-			while (end < line.length()) {
-				final var c = line.charAt(end);
-				if (c == '\\') {
-					if (end + 1 >= line.length())
-						return null;
-					end += 2;
-					continue;
-				}
-				if (c == '"')
-					break;
-				++end;
-			}
-			if (end >= line.length())
-				return null;
-			final var content = line.substring(argStart + 1, end);
-			final var charLiteral = stringContentToCharLiteralContent(content);
-			if (charLiteral == null)
-				continue;
-			return line.substring(0, argStart) + "'" + charLiteral + "'" + line.substring(end + 1);
-		}
-		return null;
-	}
-
-	/**
-	 * {@code .length() == 0} -> {@code .isEmpty()},
-	 * {@code .size() > 0} -> {@code !receiver.isEmpty()}, etc.
-	 * Handles all 6 comparison operators in both normal and reversed form,
-	 * for both {@code .length()} and {@code .size()}.
-	 * Negated forms scan backwards to find the receiver start.
-	 * Returns null for complex receivers (method calls, array access).
-	 */
-	@CheckReturnValue
-	@Nullable
-	private static String fixLengthOrSizeIsEmpty(@Nonnull String line) {
-		for (var method : new String[]{".length()", ".size()"}) {
-			final var result = fixComparisonIsEmpty(line, method);
-			if (result != null)
-				return result;
-		}
-		return null;
-	}
-
-	/**
-	 * {@code .keySet().contains(k)} -> {@code .containsKey(k)},
-	 * {@code .values().contains(v)} -> {@code .containsValue(v)}.
-	 */
-	@CheckReturnValue
-	@Nullable
-	private static String fixMapChain(@Nonnull String line) {
-		final String[][] replacements = {
-				{".keySet().contains(", ".containsKey("},
-				{".values().contains(", ".containsValue("}
-		};
-		for (var r : replacements) {
-			final var idx = line.indexOf(r[0]);
-			if (idx >= 0)
-				return line.substring(0, idx) + r[1] + line.substring(idx + r[0].length());
-		}
-		return null;
-	}
-
-	/**
-	 * {@code .replaceAll("literal", x)} -> {@code .replace("literal", x)}.
-	 */
-	@CheckReturnValue
-	@Nullable
-	private static String fixReplaceAll(@Nonnull String line) {
-		final var pattern = ".replaceAll(";
-		final var idx = line.indexOf(pattern);
-		if (idx < 0)
-			return null;
-		return line.substring(0, idx) + ".replace(" + line.substring(idx + pattern.length());
-	}
-
-	/**
-	 * {@code .stream().count()} -> {@code .size()}.
-	 */
-	@CheckReturnValue
-	@Nullable
-	private static String fixStreamCount(@Nonnull String line) {
-		final var pattern = ".stream().count()";
-		final var idx = line.indexOf(pattern);
-		if (idx < 0)
-			return null;
-		return line.substring(0, idx) + ".size()" + line.substring(idx + pattern.length());
-	}
-
-	/**
-	 * {@code .stream().findFirst().isPresent()} -> {@code !receiver.isEmpty()}.
-	 * If already negated ({@code !receiver.stream()...}), removes the existing
-	 * {@code !} to produce {@code receiver.isEmpty()} instead of {@code !!receiver.isEmpty()}.
-	 */
-	@CheckReturnValue
-	@Nullable
-	private static String fixStreamFindFirstIsPresent(@Nonnull String line) {
-		final var pattern = ".stream().findFirst().isPresent()";
-		final var idx = line.indexOf(pattern);
-		if (idx < 0)
-			return null;
-
-		final var receiverStart = findReceiverStart(line, idx);
-		if (receiverStart < 0)
-			return null;
-
-		// if already negated, remove the ! instead of adding another
-		if (receiverStart > 0 && line.charAt(receiverStart - 1) == '!') {
-			return line.substring(0, receiverStart - 1) + line.substring(receiverStart, idx)
-					+ ".isEmpty()" + line.substring(idx + pattern.length());
-		}
-		return line.substring(0, receiverStart) + "!" + line.substring(receiverStart, idx)
-				+ ".isEmpty()" + line.substring(idx + pattern.length());
-	}
-
-	/**
-	 * {@code .stream().forEach(} -> {@code .forEach(}.
-	 */
-	@CheckReturnValue
-	@Nullable
-	private static String fixStreamForEach(@Nonnull String line) {
-		final var pattern = ".stream().forEach(";
-		final var idx = line.indexOf(pattern);
-		if (idx < 0)
-			return null;
-		return line.substring(0, idx) + ".forEach(" + line.substring(idx + pattern.length());
-	}
-
-	/**
-	 * {@code String.format("literal", args)} -> {@code "literal".formatted(args)},
-	 * {@code String.format(singleArg)} -> {@code singleArg} (strip the call).
-	 * Uses paren-balanced parsing to extract arguments.
-	 */
-	@CheckReturnValue
-	@Nullable
-	private static String fixStringFormat(@Nonnull String line) {
-		final var pattern = "String.format(";
-		final var idx = line.indexOf(pattern);
-		if (idx < 0)
-			return null;
-
-		final var argsStart = idx + pattern.length();
-
-		// find the matching closing paren using depth tracking
-		var depth = 1;
-		var closeParen = argsStart;
-		var commaAtDepthOne = -1;
-		while (closeParen < line.length() && depth > 0) {
-			final var ch = line.charAt(closeParen);
-			if (ch == '(')
-				++depth;
-			else if (ch == ')') {
-				--depth;
-				if (depth == 0)
-					break;
-			}
-			else if (ch == ',' && depth == 1 && commaAtDepthOne < 0)
-				commaAtDepthOne = closeParen;
-			else if (ch == '"') {
-				++closeParen;
-				while (closeParen < line.length()) {
-					if (line.charAt(closeParen) == '\\')
-						++closeParen;
-					else if (line.charAt(closeParen) == '"')
-						break;
-					++closeParen;
-				}
-			}
-			else if (ch == '\'') {
-				++closeParen;
-				if (closeParen < line.length() && line.charAt(closeParen) == '\\')
-					++closeParen;
-				if (closeParen < line.length())
-					++closeParen;
-			}
-			if (depth > 0)
-				++closeParen;
-		}
-		if (depth != 0)
-			return null;
-
-		// single-arg: String.format(expr) -> expr
-		if (commaAtDepthOne < 0) {
-			final var singleArg = line.substring(argsStart, closeParen).strip();
-			return line.substring(0, idx) + singleArg + line.substring(closeParen + 1);
-		}
-
-		// multi-arg: first arg must be a string literal for .formatted() rewrite
-		if (line.charAt(argsStart) != '"')
-			return null;
-
-		// find end of string literal
-		var literalEnd = argsStart + 1;
-		while (literalEnd < line.length()) {
-			final var ch = line.charAt(literalEnd);
-			if (ch == '\\')
-				++literalEnd;
-			else if (ch == '"')
-				break;
-			++literalEnd;
-		}
-		if (literalEnd >= line.length())
-			return null;
-
-		final var literal = line.substring(argsStart, literalEnd + 1);
-		final var remainingArgs = line.substring(commaAtDepthOne + 1, closeParen).strip();
-		return line.substring(0, idx) + literal + ".formatted(" + remainingArgs + ")"
-				+ line.substring(closeParen + 1);
-	}
-
-	/**
-	 * {@code .toArray(new Type[0])} -> {@code .toArray(Type[]::new)}.
-	 */
-	@CheckReturnValue
-	@Nullable
-	private static String fixToArrayNewZero(@Nonnull String line) {
-		final var prefix = ".toArray(new ";
-		final var idx = line.indexOf(prefix);
-		if (idx < 0)
-			return null;
-
-		final var typeStart = idx + prefix.length();
-		final var bracketIdx = line.indexOf('[', typeStart);
-		if (bracketIdx < 0)
-			return null;
-
-		final var typeName = line.substring(typeStart, bracketIdx);
-		final var expectedEnd = "[0])";
-		if (!line.startsWith(expectedEnd, bracketIdx))
-			return null;
-
-		return line.substring(0, idx) + ".toArray(" + typeName + "[]::new)"
-				+ line.substring(bracketIdx + expectedEnd.length());
-	}
-
-	/**
-	 * {@code .trim().isEmpty()} / {@code .strip().isEmpty()} -> {@code .isBlank()},
-	 * {@code .trim().length() == 0} / {@code .strip().length() == 0} -> {@code .isBlank()},
-	 * {@code 0 == .trim().length()} / {@code 0 == .strip().length()} -> {@code .isBlank()},
-	 * {@code .trim().length() != 0} / {@code .strip().length() != 0} -> {@code !receiver.isBlank()}.
-	 * Negated forms scan backwards from {@code .trim()} / {@code .strip()} to find the receiver
-	 * start (identifiers and dotted names only). Returns null for complex
-	 * receivers (method calls, array access, casts).
-	 */
-	@CheckReturnValue
-	@Nullable
-	private static String fixTrimIsBlank(@Nonnull String line) {
-		for (var method : new String[]{".strip()", ".trim()"}) {
-			final var result = fixTrimOrStripIsBlank(line, method);
-			if (result != null)
-				return result;
-		}
-		return null;
-	}
-
-	@CheckReturnValue
-	@Nullable
-	private static String fixTrimOrStripIsBlank(@Nonnull String line, @Nonnull String method) {
-		var pattern = method + ".isEmpty()";
-		var idx = line.indexOf(pattern);
-		if (idx >= 0)
-			return line.substring(0, idx) + ".isBlank()" + line.substring(idx + pattern.length());
-
-		pattern = method + ".length() == 0";
-		idx = findStandalonePattern(line, pattern, 0);
-		if (idx >= 0)
-			return line.substring(0, idx) + ".isBlank()" + line.substring(idx + pattern.length());
-
-		final var suffix = method + ".length()";
-		final String[][] reversedPositive = {
-				{"0 == ", suffix},
-				{"0 >= ", suffix},
-				{"1 > ", suffix}
-		};
-		for (var rev : reversedPositive) {
-			final var match = findReversedMatch(line, rev[0], rev[1]);
-			if (match != null) {
-				final var matchIdx = match[0];
-				final var methodIdx = match[1];
-				return line.substring(0, matchIdx) + line.substring(matchIdx + rev[0].length(), methodIdx)
-						+ ".isBlank()" + line.substring(methodIdx + rev[1].length());
-			}
-		}
-
-		pattern = method + ".length() < 1";
-		idx = findStandalonePattern(line, pattern, 0);
-		if (idx >= 0)
-			return line.substring(0, idx) + ".isBlank()" + line.substring(idx + pattern.length());
-
-		pattern = method + ".length() <= 0";
-		idx = findStandalonePattern(line, pattern, 0);
-		if (idx >= 0)
-			return line.substring(0, idx) + ".isBlank()" + line.substring(idx + pattern.length());
-
-		final String[] negPatterns = {
-				method + ".length() != 0",
-				method + ".length() > 0",
-				method + ".length() >= 1"
-		};
-		for (var neg : negPatterns) {
-			idx = findStandalonePattern(line, neg, 0);
-			if (idx >= 0) {
-				final var receiverStart = findReceiverStart(line, idx);
-				if (receiverStart < 0)
-					return null;
-				if (receiverStart > 0 && line.charAt(receiverStart - 1) == '!') {
-					return line.substring(0, receiverStart - 1) + line.substring(receiverStart, idx)
-							+ ".isBlank()" + line.substring(idx + neg.length());
-				}
-				return line.substring(0, receiverStart) + "!" + line.substring(receiverStart, idx)
-						+ ".isBlank()" + line.substring(idx + neg.length());
-			}
-		}
-
-		final String[][] reversedNegated = {
-				{"0 != ", suffix},
-				{"0 < ", suffix},
-				{"1 <= ", suffix}
-		};
-		for (var rev : reversedNegated) {
-			final var match = findReversedMatch(line, rev[0], rev[1]);
-			if (match != null) {
-				final var matchIdx = match[0];
-				final var methodIdx = match[1];
-				final var receiver = line.substring(matchIdx + rev[0].length(), methodIdx);
-				return line.substring(0, matchIdx) + "!" + receiver
-						+ ".isBlank()" + line.substring(methodIdx + rev[1].length());
-			}
-		}
-
-		return null;
-	}
-
-	@CheckReturnValue
-	private static boolean isSimpleReceiver(@Nonnull String s) {
-		if (s.isEmpty())
-			return false;
-		for (var i = 0; i < s.length(); ++i) {
-			final var ch = s.charAt(i);
-			if (!Character.isJavaIdentifierPart(ch) && ch != '.')
-				return false;
-		}
-		return true;
-	}
-
-	@CheckReturnValue
-	@Nullable
-	private static String stringContentToCharLiteralContent(@Nonnull String content) {
-		if (content.isEmpty())
-			return null;
-		// `'` in a string becomes `\'` in a char literal
-		if ("'".equals(content))
-			return "\\'";
-		// `\"` escape in a string becomes plain `"` in a char literal
-		if ("\\\"".equals(content))
-			return "\"";
-		if (content.length() == 1 && content.charAt(0) != '\\' && content.charAt(0) != '\'')
-			return content;
-		if (content.length() >= 2 && content.charAt(0) == '\\') {
-			if (content.length() == 2) {
-				final var n = content.charAt(1);
-				if (n == '"' || n == '\'' || n == '0' || n == '\\' || n == 'b' || n == 'f'
-						|| n == 'n' || n == 'r' || n == 's' || n == 't')
-					return content;
-			}
-			if (content.length() == 6 && content.charAt(1) == 'u') {
-				for (var i = 2; i < 6; ++i) {
-					final var c = content.charAt(i);
-					if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')))
-						return null;
-				}
-				return content;
-			}
-			if (content.length() <= 4) {
-				var allOctal = true;
-				for (var i = 1; i < content.length(); ++i) {
-					if (content.charAt(i) < '0' || content.charAt(i) > '7') {
-						allOctal = false;
-						break;
-					}
-				}
-				// per JLS: 3-digit octal escape requires first digit 0..3 (max value \377)
-				if (allOctal && content.length() == 4 && content.charAt(1) > '3')
-					return null;
-				if (allOctal && content.length() >= 2)
-					return content;
-			}
-		}
-		return null;
-	}
-
-	@CheckReturnValue
-	@Nullable
+	@Nonnull
 	@Override
-	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int column) {
-		final var line = lines.get(lineIndex);
-		final var imports = new TreeSet<String>();
-
-		// try each fixable pattern in turn
-		var result = fixAssertion(lines, line, imports);
-		if (result == null)
-			result = fixCollectionsFactory(line, imports);
-		if (result == null)
-			result = fixCollectionsSort(line);
-		if (result == null)
-			result = fixArraysAsList(line, imports);
-		if (result == null)
-			result = fixCollectToList(line);
-		if (result == null)
-			result = fixEqualsEmpty(line);
-		if (result == null)
-			result = fixGetOrRemoveFirst(line);
-		if (result == null)
-			result = fixIndexOfChar(line, column);
-		if (result == null)
-			result = fixMapChain(line);
-		if (result == null)
-			result = fixReplaceAll(line);
-		if (result == null)
-			result = fixStreamCount(line);
-		if (result == null)
-			result = fixStreamFindFirstIsPresent(line);
-		if (result == null)
-			result = fixStreamForEach(line);
-		if (result == null)
-			result = fixStringFormat(line);
-		if (result == null)
-			result = fixToArrayNewZero(line);
-		if (result == null)
-			result = fixTrimIsBlank(line);
-		if (result == null)
-			result = fixLengthOrSizeIsEmpty(line);
-
-		if (result == null)
+	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int charColumn) {
+		final var siblingTypes = PreferSpecificApiCheck.siblingTypesBeside(FixContext.getFilePath());
+		final var target = FixerAst.locate(
+				lines,
+				lineIndex,
+				charColumn,
+				(root, line, column) -> PreferSpecificApiCheck.locateAt(root, line, column, siblingTypes)
+		);
+		if (target == null)
 			return new SkipResult(SkipMessages.PREFER_API_SKIP);
+
+		if (target.rule() == ApiRule.REPLACE_ALL && target.replacement() != null) {
+			final var respelled = rewriteRespelledReplaceAll(lines, target);
+			return respelled == null ? new SkipResult(SkipMessages.PREFER_API_SKIP) : respelled;
+		}
+
+		final var imports = new TreeSet<String>();
+		if (target.rule() == ApiRule.ASSERT && receiverOf(target.node()) == null) {
+			final var replacement = requireNonNull(target.replacement());
+			final var assertImport = PreferSpecificApiCheck.assertImportFor(target.node(), replacement);
+			if (assertImport == AssertImport.CONFLICT)
+				return new SkipResult(SkipMessages.PREFER_API_ASSERT_SKIP_IMPORT_CONFLICT);
+			if (assertImport == AssertImport.SHADOWED)
+				return new SkipResult(SkipMessages.PREFER_API_ASSERT_SKIP_REPLACEMENT_SHADOWED);
+			if (assertImport == AssertImport.ADD)
+				imports.add("static " + PreferSpecificApiCheck.junitHolderFqcn(target.node()) + "." + replacement);
+		}
+		final var rewritten = rewrittenLine(lines, target, imports);
+		if (rewritten == null)
+			return new SkipResult(SkipMessages.PREFER_API_SKIP);
+
 		if (imports.isEmpty())
-			return new FixResult(lineIndex, lineIndex, List.of(result));
-		return new FixResult(lineIndex, lineIndex, List.of(result), imports);
+			return new FixResult(rewritten.line(), rewritten.line(), List.of(rewritten.text()));
+		return new FixResult(rewritten.line(), rewritten.line(), List.of(rewritten.text()), imports);
 	}
 }

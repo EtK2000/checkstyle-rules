@@ -1,11 +1,15 @@
 package com.etk2000.checkstyle;
 
-import com.puppycrawl.tools.checkstyle.api.AbstractCheck;
+import com.etk2000.checkstyle.ast.AstQuery;
+import com.etk2000.checkstyle.ast.AstResolve;
+import com.etk2000.checkstyle.ast.AstText;
 import com.puppycrawl.tools.checkstyle.api.DetailAST;
 import com.puppycrawl.tools.checkstyle.api.FullIdent;
 import com.puppycrawl.tools.checkstyle.api.TokenTypes;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -37,11 +41,14 @@ import javax.annotation.Nullable;
  *     <li>{@code Collections.unmodifiableSet(x)} -> use {@code Set.copyOf(x)} (API 31+)</li>
  *     <li>{@code .collect(Collectors.toList())} -> use {@code .toList()}</li>
  *     <li>{@code .collect(Collectors.toUnmodifiableList())} -> use {@code .toList()}</li>
- *     <li>{@code .equals("")} -> use {@code .isEmpty()}</li>
+ *     <li>{@code .equals("")} -> use {@code .isEmpty()} (only when the receiver is a {@code String})</li>
  *     <li>{@code .get(0)} -> use {@code .getFirst()}</li>
  *     <li>{@code .get(size() - 1)} -> use {@code .getLast()}</li>
- *     <li>{@code .indexOf(str) != -1} / {@code >= 0} -> use {@code .contains(str)}</li>
- *     <li>{@code .indexOf(str) == -1} / {@code < 0} -> use {@code !.contains(str)}</li>
+ *     <li>{@code .remove(0)} -> use {@code .removeFirst()} (only when the receiver is a {@code List})</li>
+ *     <li>{@code .remove(size() - 1)} -> use {@code .removeLast()} (same)</li>
+ *     <li>{@code .indexOf(str) != -1} / {@code >= 0} / {@code > -1} -> use {@code .contains(str)}</li>
+ *     <li>{@code .indexOf(str) == -1} / {@code < 0} / {@code <= -1} -> use {@code !.contains(str)}</li>
+ *     <li>{@code .indexOf("x")} / {@code .lastIndexOf("x")} -> use the {@code char} overload {@code .indexOf('x')} (only when the receiver declares it)</li>
  *     <li>{@code .keySet().contains(k)} -> use {@code .containsKey(k)}</li>
  *     <li>{@code .replaceAll("literal", x)} -> use {@code .replace("literal", x)} (when no regex chars)</li>
  *     <li>{@code .size() == 0} / {@code .size() != 0} / {@code .length() == 0} / {@code .length() != 0} -> use {@code .isEmpty()} / {@code !.isEmpty()}</li>
@@ -51,21 +58,95 @@ import javax.annotation.Nullable;
  *     <li>{@code .toArray(new Type[0])} -> use {@code .toArray(Type[]::new)} (API 33+)</li>
  *     <li>{@code .strip().isEmpty()} -> use {@code .isBlank()} (API 33+)</li>
  *     <li>{@code .strip().length() == 0} -> use {@code .isBlank()} (API 33+)</li>
- *     <li>{@code .trim().isEmpty()} -> use {@code .isBlank()} (API 33+)</li>
- *     <li>{@code .trim().length() == 0} -> use {@code .isBlank()} (API 33+)</li>
  *     <li>{@code .values().contains(v)} -> use {@code .containsValue(v)}</li>
  *     <li>{@code Collections.unmodifiableList(Arrays.asList(...))} -> use {@code List.of(...)}</li>
  *     <li>{@code Arrays.asList(...)} -> use {@code List.of(...)} (API 30+)</li>
  *     <li>{@code String.format("...", args)} -> use {@code "...".formatted(args)} (API 34+)</li>
+ *     <li>{@code String.format("...")} -> use the literal directly, when it spells no {@code %} (API 34+)</li>
  * </ul>
  * Suppresses {@code .get(0)} when the same receiver also calls
  * {@code .get(N)} with other indices in the same method scope
  * (sequential access pattern).
  * <p>
- * Uses reflection to verify the receiver type actually has
- * the suggested method before flagging.
+ * The collection-shape rules ({@code contains}, {@code getFirst}, {@code getLast},
+ * {@code removeFirst}, {@code removeLast}) use reflection to verify the receiver's type declares
+ * the suggested method, or for {@code remove} is a {@code java.util.List}, before flagging. The
+ * assertion, {@code Collections}, {@code Arrays.asList} and {@code String.format} rules name the
+ * class they rewrite, so they have no receiver to verify.
  */
-public class PreferSpecificApiCheck extends AbstractCheck {
+public class PreferSpecificApiCheck extends AbstractResolvingCheck {
+	/**
+	 * Which rewrite the check reported at a position. The fixer dispatches on this, so two rewrites
+	 * that read differently must never share a constant.
+	 */
+	public enum ApiRule {
+		ARRAYS_AS_LIST,
+		ASSERT,
+		COLLECT_TO_LIST,
+		COLLECTIONS_COPY_OF,
+		COLLECTIONS_FACTORY,
+		COLLECTIONS_SORT,
+		EQUALS_EMPTY,
+		GET_FIRST,
+		GET_LAST,
+		INDEX_OF_CHAR,
+		INDEX_OF_CONTAINS,
+		MAP_CHAIN,
+		REMOVE_FIRST,
+		REMOVE_LAST,
+		REPLACE_ALL,
+		SIZE_IS_EMPTY,
+		STREAM_COUNT,
+		STREAM_FIND_FIRST,
+		STREAM_FOR_EACH,
+		STRING_FORMAT_FORMATTED,
+		STRING_FORMAT_STRIP,
+		STRIP_IS_BLANK,
+		STRIP_LENGTH_IS_BLANK,
+		TO_ARRAY_GENERATOR,
+		UNMODIFIABLE_AS_LIST
+	}
+
+	/**
+	 * The rewrite the check reported at a position, and the node it reported on: a
+	 * {@code METHOD_CALL} positioned on its own {@code (}, or a comparison positioned on its
+	 * operator. Those two characters never coincide, which is what lets one position name one rule.
+	 *
+	 * <p>{@code replacement} is the target spelling for the rules whose own detector already
+	 * computes it, and null for the rules whose rewrite is fixed by the constant alone.
+	 *
+	 * @see #locateAt
+	 */
+	public record ApiTarget(
+			@Nonnull ApiRule rule,
+			@Nonnull DetailAST node,
+			@Nullable String replacement,
+			@Nullable DetailAST argument
+	) {}
+
+	/** What an unqualified assertion's rewrite needs from the static imports ({@link #assertImportFor}). */
+	public enum AssertImport {
+		/** A single static import of the replacement from the call's holder. */
+		ADD,
+		/** Nothing the rewrite can add keeps every call binding where it does. */
+		CONFLICT,
+		/** The replacement already binds to the holder. */
+		NONE,
+		/** An enclosing class may declare or inherit a method of the replacement's name, which a bare call of it would bind to. */
+		SHADOWED
+	}
+
+	/**
+	 * How a simplifiable assertion rewrites: the method to call instead, the literal spelling the
+	 * message quotes, and the {@code ELIST} child holding that literal, which the rewrite drops.
+	 */
+	private record AssertSimplification(
+			@Nonnull String replacement,
+			@Nonnull String literal,
+			@Nonnull DetailAST argument
+	) {}
+
+	private static final int MIN_SDK_CHAR_SEQUENCE_IS_EMPTY = 35;
 	private static final int MIN_SDK_COLLECTION_FACTORY = 30;
 	private static final int MIN_SDK_COPY_OF = 31;
 	private static final int MIN_SDK_FOR_EACH = 24;
@@ -73,21 +154,141 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 	private static final int MIN_SDK_GET_FIRST_LAST = 35;
 	private static final int MIN_SDK_IS_BLANK = 33;
 	private static final int MIN_SDK_TO_ARRAY_GENERATOR = 33;
+	private static final List<String> INT_INT_PARAMETERS = List.of("int", "int");
+	private static final List<String> INT_PARAMETER = List.of("int");
+	/** The JDK classes whose simple name a rule reads as its receiver ({@link #isClassReceiver}). */
+	private static final Set<String> CLASS_RECEIVER_NAMES = Set.of("Arrays", "Collections", "Collectors", "String");
+	/**
+	 * The catch types that may take what a positional {@code get}/{@code remove} on an empty list throws:
+	 * {@link IndexOutOfBoundsException}, its {@link ArrayIndexOutOfBoundsException} from an array-backed
+	 * list, and their supertypes ({@link #catchesIndexErrorApart}).
+	 */
+	private static final Set<String> INDEX_ERROR_CATCHERS = Set.of(
+			"ArrayIndexOutOfBoundsException",
+			"Exception",
+			"IndexOutOfBoundsException",
+			"RuntimeException",
+			"Throwable"
+	);
+	/** The catch types that take what {@code getFirst()} and its kin throw on an empty list ({@link #catchesIndexErrorApart}). */
+	private static final Set<String> NO_SUCH_ELEMENT_CATCHERS = Set.of("Exception", "NoSuchElementException", "RuntimeException", "Throwable");
+	/** The {@code java.util} interfaces a rewrite calls through ({@link #replacementWhereNameFree}). */
+	private static final Set<String> REPLACEMENT_TYPE_NAMES = Set.of("List", "Map", "Set");
+	private static final String ARRAYS_FQCN = "java.util.Arrays";
+	private static final String COLLECTIONS_FQCN = "java.util.Collections";
+	private static final String COLLECTORS_FQCN = "java.util.stream.Collectors";
+	private static final String JAVA_UTIL_PREFIX = "java.util.";
+	private static final String LIST_FQCN = "java.util.List";
 	private static final String MSG_ASSERT = "prefer.api.assert";
-	private static final String MSG_METHOD = "prefer.api.method";
+	private static final String MSG_METHOD = "prefer.replacement";
+
+	/** Arguments in an {@code ELIST}, which interleaves its {@code COMMA} separators as children. */
+	@CheckReturnValue
+	private static int argumentCount(@Nullable DetailAST elist) {
+		if (elist == null)
+			return 0;
+		var count = 0;
+		for (var child = elist.getFirstChild(); child != null; child = child.getNextSibling()) {
+			if (child.getType() != TokenTypes.COMMA)
+				++count;
+		}
+		return count;
+	}
+
+	/** The first of {@code slots} whose expression, parentheses aside, is a literal of {@code type}. */
+	@CheckReturnValue
+	@Nullable
+	private static DetailAST argumentWithLiteral(@Nonnull List<DetailAST> slots, int type) {
+		for (var argument : slots) {
+			final var inner = AstQuery.unwrapParensAndExpr(argument);
+			if (inner != null && inner.getType() == type)
+				return argument;
+		}
+		return null;
+	}
 
 	/**
-	 * Returns a two-element array {@code [replacement, literal]} for a call like
-	 * {@code assertEquals(true, x)} or {@code assertNotEquals(null, x)},
-	 * or {@code null} if the call is not a simplifiable assertion.
-	 * Handles both static-import ({@code assertEquals}) and qualified
-	 * ({@code Assert.assertEquals}) forms, as well as
+	 * What rewriting the unqualified assertion {@code call}, whose holder is {@link #junitHolderFqcn},
+	 * to {@code replacement} needs from the static imports, so the replacement binds to that holder
+	 * and no other call of that name moves:
+	 * <ul>
+	 *     <li>{@link AssertImport#NONE} when a single static import of it from the holder is there, or
+	 *     the holder's wildcard is and no other static wildcard may declare it.</li>
+	 *     <li>{@link AssertImport#ADD} otherwise: a single static import shadows every static wildcard
+	 *     (JLS 6.4.1), which also settles a name another wildcard may declare.</li>
+	 *     <li>{@link AssertImport#CONFLICT} when a single static import brings the name from another
+	 *     class, since the call would then bind among both; when adding the import would move a call
+	 *     of the same name that another wildcard may bind today; and when an import is needed while
+	 *     the file imports anything from the other JUnit class. One fix pass sees only the imports it
+	 *     started from, so a second fix could add the same name from that class, and two single
+	 *     static imports of one name make each call of it ambiguous.</li>
+	 *     <li>{@link AssertImport#SHADOWED}, before any of those, when an enclosing class may declare
+	 *     or inherit the name (JLS 15.12.1): the bare replacement would bind there, whatever is
+	 *     imported.</li>
+	 * </ul>
+	 */
+	@CheckReturnValue
+	@Nonnull
+	public static AssertImport assertImportFor(@Nonnull DetailAST call, @Nonnull String replacement) {
+		if (ProvenTypes.forRoot(fileRoot(call)).enclosingClassMayDeclare(call, replacement))
+			return AssertImport.SHADOWED;
+
+		final var holder = junitHolderFqcn(call);
+		final var other = PreferExactAssertionCheck.ASSERT_FQCN.equals(holder)
+				? PreferExactAssertionCheck.ASSERTIONS_FQCN
+				: PreferExactAssertionCheck.ASSERT_FQCN;
+		var imported = false;
+		var otherJunit = false;
+		var shadowed = false;
+		var wildcard = false;
+		for (var fqn : PreferExactAssertionCheck.staticImportFqns(call)) {
+			final var owner = PreferExactAssertionCheck.staticImportClassFqn(fqn);
+			final var member = PreferExactAssertionCheck.staticImportMember(fqn);
+			if (member == null) {
+				if (holder.equals(owner))
+					wildcard = true;
+				else if (other.equals(owner)) {
+					otherJunit = true;
+					shadowed = true;
+				}
+				else if (!Boolean.FALSE.equals(ReflectionUtil.declaresMethodNamed(owner, replacement)))
+					shadowed = true;
+			}
+			else if (member.equals(replacement)) {
+				if (!holder.equals(owner))
+					return AssertImport.CONFLICT;
+				imported = true;
+			}
+			else if (other.equals(owner))
+				otherJunit = true;
+		}
+		if (imported || wildcard && !shadowed)
+			return AssertImport.NONE;
+		return otherJunit || shadowed && hasBareCall(call, replacement) ? AssertImport.CONFLICT : AssertImport.ADD;
+	}
+
+	/**
+	 * How a call like {@code assertEquals(true, x)} or {@code assertNotEquals(null, x)} simplifies,
+	 * or {@code null} if the call is not a simplifiable assertion. Handles both static-import
+	 * ({@code assertEquals}) and qualified ({@code Assert.assertEquals}) forms, as well as
 	 * {@code assertSame}/{@code assertNotSame} with {@code null}.
+	 *
+	 * <p>The literal is looked for only in the two slots that hold the compared values, which in a
+	 * 3-arg call depends on the holder: JUnit 4 puts the message first, JUnit 5 last. A call that
+	 * does not resolve to either has no simplification. A {@code true}/{@code false} literal needs
+	 * the other compared value to be proven {@code boolean}: {@code assertTrue}/{@code assertFalse}
+	 * take nothing else, and a {@code Boolean} would trade {@code assertNotEquals}' pass on null for
+	 * an unboxing exception.
+	 *
+	 * <p>{@code argument} is returned from here rather than re-found by the caller because which
+	 * argument matched is a precedence decision (null before true before false, and within each, the
+	 * expected slot before the actual), and a second copy of that precedence would be a second thing
+	 * to keep in step.
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static String[] assertionSimplification(@Nonnull DetailAST methodCall) {
-		final var methodName = getMethodName(methodCall);
+	private static AssertSimplification assertionSimplification(@Nonnull DetailAST methodCall, @Nonnull ProvenTypes types) {
+		final var methodName = AstQuery.getMethodName(methodCall);
 		if (methodName == null)
 			return null;
 
@@ -98,149 +299,233 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 
 		final var isSame = "assertSame".equals(methodName) || "assertNotSame".equals(methodName);
 
-		// find the two-argument form (expected, actual), skip if more than 3 args
 		final var elist = methodCall.findFirstToken(TokenTypes.ELIST);
 		if (elist == null)
 			return null;
 
-		// count arguments (children separated by COMMAs)
-		var argCount = 0;
+		final var arguments = new ArrayList<DetailAST>();
 		for (var child = elist.getFirstChild(); child != null; child = child.getNextSibling()) {
 			if (child.getType() != TokenTypes.COMMA)
-				++argCount;
+				arguments.add(child);
 		}
-
-		// for 3-arg form (message, expected, actual), check the second arg
-		// for 2-arg form (expected, actual), check the first arg
-		final DetailAST expectedExpr;
-		if (argCount == 2)
-			expectedExpr = elist.getFirstChild();
-		else if (argCount == 3)
-			expectedExpr = elist.getFirstChild().getNextSibling().getNextSibling();
-		else
+		if (arguments.size() != 2 && arguments.size() != 3)
+			return null;
+		if (argumentWithLiteral(arguments, TokenTypes.LITERAL_NULL) == null
+				&& argumentWithLiteral(arguments, TokenTypes.LITERAL_TRUE) == null
+				&& argumentWithLiteral(arguments, TokenTypes.LITERAL_FALSE) == null)
 			return null;
 
-		final var expected = expectedExpr.getType() == TokenTypes.EXPR
-				? expectedExpr.getFirstChild()
-				: expectedExpr;
-		if (expected == null)
+		final var holder = junitHolderFqcn(methodCall);
+		if (holder == null || !bindsToImports(methodCall, methodName, types))
 			return null;
 
-		// also check the last argument (actual) for null/true/false in reversed form
-		final var lastArg = elist.getLastChild();
-		final var actual = lastArg.getType() == TokenTypes.EXPR
-				? lastArg.getFirstChild()
-				: lastArg;
-
-		// for 3-arg form, also check the first arg (JUnit 5 message-last: expected, actual, message)
-		final DetailAST firstArg;
-		if (argCount == 3) {
-			final var raw = elist.getFirstChild();
-			firstArg = raw.getType() == TokenTypes.EXPR ? raw.getFirstChild() : raw;
-		}
+		final List<DetailAST> slots;
+		if (arguments.size() == 2)
+			slots = arguments;
+		else if (PreferExactAssertionCheck.ASSERTIONS_FQCN.equals(holder))
+			slots = arguments.subList(0, 2);
 		else
-			firstArg = null;
+			slots = arguments.subList(1, 3);
 
-		if (expected.getType() == TokenTypes.LITERAL_NULL || actual.getType() == TokenTypes.LITERAL_NULL
-				|| (firstArg != null && firstArg.getType() == TokenTypes.LITERAL_NULL))
-			return new String[]{isEquals ? "assertNull" : "assertNotNull", "null"};
+		final var nullArg = argumentWithLiteral(slots, TokenTypes.LITERAL_NULL);
+		if (nullArg != null)
+			return new AssertSimplification(isEquals ? "assertNull" : "assertNotNull", "null", nullArg);
 
-		// assertSame/assertNotSame only applies to null, not true/false
 		if (isSame)
 			return null;
 
-		if (expected.getType() == TokenTypes.LITERAL_TRUE || actual.getType() == TokenTypes.LITERAL_TRUE
-				|| (firstArg != null && firstArg.getType() == TokenTypes.LITERAL_TRUE))
-			return new String[]{isEquals ? "assertTrue" : "assertFalse", "true"};
-		if (expected.getType() == TokenTypes.LITERAL_FALSE || actual.getType() == TokenTypes.LITERAL_FALSE
-				|| (firstArg != null && firstArg.getType() == TokenTypes.LITERAL_FALSE))
-			return new String[]{isEquals ? "assertFalse" : "assertTrue", "false"};
-		return null;
+		final var trueArg = argumentWithLiteral(slots, TokenTypes.LITERAL_TRUE);
+		if (trueArg != null) {
+			return otherSlotIsBoolean(slots, trueArg, types)
+					? new AssertSimplification(isEquals ? "assertTrue" : "assertFalse", "true", trueArg)
+					: null;
+		}
+
+		final var falseArg = argumentWithLiteral(slots, TokenTypes.LITERAL_FALSE);
+		return falseArg != null && otherSlotIsBoolean(slots, falseArg, types)
+				? new AssertSimplification(isEquals ? "assertFalse" : "assertTrue", "false", falseArg)
+				: null;
 	}
 
+	/**
+	 * Whether {@code argument} is a method call argument beside a class literal whose simple name may
+	 * take only one of what a positional {@code get}/{@code remove} and its {@code getFirst()}-style
+	 * rewrite throw on an empty list ({@link #catchesIndexErrorApart}).
+	 */
 	@CheckReturnValue
-	@Nonnull
-	private static String childText(@Nonnull DetailAST ast) {
-		if (ast.getChildCount() == 0)
-			return ast.getText();
+	private static boolean besideIndexErrorClassLiteral(@Nonnull DetailAST argument) {
+		final var elist = argument.getParent();
+		if (elist.getType() != TokenTypes.ELIST || elist.getParent().getType() != TokenTypes.METHOD_CALL)
+			return false;
 
-		final var sb = new StringBuilder();
-		for (var child = ast.getFirstChild(); child != null; child = child.getNextSibling())
-			sb.append(childText(child));
-		return sb.toString();
+		for (var sibling = elist.getFirstChild(); sibling != null; sibling = sibling.getNextSibling()) {
+			final var dot = sibling.getType() == TokenTypes.EXPR ? sibling.getFirstChild() : null;
+			if (dot == null || dot.getType() != TokenTypes.DOT || dot.getLastChild().getType() != TokenTypes.LITERAL_CLASS)
+				continue;
+
+			final var named = dot.getFirstChild();
+			final var name = named.getType() == TokenTypes.DOT ? named.getLastChild().getText() : named.getText();
+			if (INDEX_ERROR_CATCHERS.contains(name) != NO_SUCH_ELEMENT_CATCHERS.contains(name))
+				return true;
+		}
+		return false;
 	}
 
-	private static void collectAssertionCalls(@Nonnull DetailAST ast, @Nonnull List<DetailAST> results) {
-		if (ast.getType() == TokenTypes.METHOD_CALL && assertionSimplification(ast) != null)
-			results.add(ast);
-		for (var child = ast.getFirstChild(); child != null; child = child.getNextSibling())
-			collectAssertionCalls(child, results);
+	/**
+	 * Whether nothing in scope at {@code methodCall} takes its name before the imports
+	 * {@link #junitHolderFqcn} reads: for an unqualified call, no enclosing class may declare
+	 * {@code methodName} (JLS 15.12.1), and for a bare receiver, no variable or type in scope is
+	 * named like it ({@link ProvenTypes#namesImportedType}). A receiver written in full has no
+	 * import to be shadowed.
+	 */
+	@CheckReturnValue
+	private static boolean bindsToImports(@Nonnull DetailAST methodCall, @Nonnull String methodName, @Nonnull ProvenTypes types) {
+		final var first = methodCall.getFirstChild();
+		if (first.getType() == TokenTypes.IDENT)
+			return !types.enclosingClassMayDeclare(methodCall, methodName);
+
+		final var receiver = first.getFirstChild();
+		return receiver.getType() != TokenTypes.IDENT || types.namesImportedType(receiver, methodCall);
 	}
 
-	private static void collectCollectionsCopyOfCalls(@Nonnull DetailAST ast, @Nonnull List<DetailAST> results) {
-		if (ast.getType() == TokenTypes.METHOD_CALL && collectionsCopyOfReplacement(ast) != null)
-			results.add(ast);
-		for (var child = ast.getFirstChild(); child != null; child = child.getNextSibling())
-			collectCollectionsCopyOfCalls(child, results);
+	/**
+	 * The rewrite a {@code METHOD_CALL} carries, or null for a call no rule accepts.
+	 *
+	 * <p>The detectors below are disjoint on method name except where noted, so the order is for
+	 * reading rather than precedence. The two that genuinely overlap are split on their own detector's
+	 * answer rather than on position: a {@code Collections.unmodifiableList} wrapping an
+	 * {@code Arrays.asList} collapses instead of copying, and {@code String.format} strips instead
+	 * of reformatting when it has one argument.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static ApiTarget callRuleFor(@Nonnull DetailAST call, @Nonnull ProvenTypes types, @Nonnull Set<String> siblingTypes) {
+		final var assertion = assertionSimplification(call, types);
+		if (assertion != null)
+			return new ApiTarget(ApiRule.ASSERT, call, assertion.replacement(), assertion.argument());
+		if (isCollectToListCall(call, siblingTypes))
+			return new ApiTarget(ApiRule.COLLECT_TO_LIST, call, null, null);
+		if (isEqualsEmptyString(call))
+			return new ApiTarget(ApiRule.EQUALS_EMPTY, call, null, null);
+		if (isIndexOfSingleCharStringCall(call)) {
+			final var literal = unwrapArgument(call.findFirstToken(TokenTypes.ELIST).getFirstChild());
+			return new ApiTarget(ApiRule.INDEX_OF_CHAR, call, null, literal);
+		}
+		if (mapChainReplacement(call) != null)
+			return new ApiTarget(ApiRule.MAP_CHAIN, call, mapChainReplacement(call), null);
+		if (isReplaceAllWithLiteral(call)) {
+			final var pattern = replaceAllLiteralPattern(call);
+			final var replacement = replaceAllReplacementArgument(call);
+			final var respelled = pattern != null && replacement.getType() == TokenTypes.STRING_LITERAL
+					? replaceAllRespelling(pattern, replacement.getText())
+					: null;
+			return respelled == null || respelled.equals(replacement.getText())
+					? new ApiTarget(ApiRule.REPLACE_ALL, call, null, null)
+					: new ApiTarget(ApiRule.REPLACE_ALL, call, respelled, replacement);
+		}
+		if (isStreamTerminalCall(call, "count"))
+			return new ApiTarget(ApiRule.STREAM_COUNT, call, null, null);
+		if (isStreamFindFirstIsPresentCall(call))
+			return new ApiTarget(ApiRule.STREAM_FIND_FIRST, call, null, null);
+		if (isCollectionsSortCall(call, siblingTypes))
+			return new ApiTarget(ApiRule.COLLECTIONS_SORT, call, null, null);
+		if (isStreamForEachCall(call))
+			return new ApiTarget(ApiRule.STREAM_FOR_EACH, call, null, null);
+		if (isStandaloneArraysAsListCall(call, siblingTypes))
+			return new ApiTarget(ApiRule.ARRAYS_AS_LIST, call, "List.of", null);
+
+		final var factory = collectionsFactoryReplacement(call, siblingTypes);
+		if (factory != null)
+			return new ApiTarget(ApiRule.COLLECTIONS_FACTORY, call, factory, null);
+
+		final var copyOf = collectionsCopyOfReplacement(call, siblingTypes);
+		if (copyOf != null) {
+			return "List.of".equals(copyOf)
+					? new ApiTarget(ApiRule.UNMODIFIABLE_AS_LIST, call, copyOf, null)
+					: new ApiTarget(ApiRule.COLLECTIONS_COPY_OF, call, copyOf, null);
+		}
+
+		if (isStripIsEmptyCall(call))
+			return new ApiTarget(ApiRule.STRIP_IS_BLANK, call, null, stripCall(call));
+
+		final var arrayType = toArrayNewZeroType(call);
+		if (arrayType != null)
+			return new ApiTarget(ApiRule.TO_ARRAY_GENERATOR, call, arrayType, null);
+
+		if (isStringFormatCall(call, siblingTypes)) {
+			return argumentCount(call.findFirstToken(TokenTypes.ELIST)) == 1
+					? new ApiTarget(ApiRule.STRING_FORMAT_STRIP, call, null, null)
+					: new ApiTarget(ApiRule.STRING_FORMAT_FORMATTED, call, null, null);
+		}
+
+		return indexedAccessRuleFor(call);
 	}
 
-	private static void collectCollectionsFactoryCalls(@Nonnull DetailAST ast, @Nonnull List<DetailAST> results) {
-		if (ast.getType() == TokenTypes.METHOD_CALL && collectionsFactoryReplacement(ast) != null)
-			results.add(ast);
-		for (var child = ast.getFirstChild(); child != null; child = child.getNextSibling())
-			collectCollectionsFactoryCalls(child, results);
-	}
+	/**
+	 * Whether a {@code try} around {@code call} would hand the {@link IndexOutOfBoundsException} a
+	 * positional {@code get}/{@code remove} throws on an empty list to another handler than the
+	 * {@code NoSuchElementException} its {@code getFirst()}-style rewrite throws: the first
+	 * catch clause that may take the one ({@link #INDEX_ERROR_CATCHERS}) is not the first that takes the
+	 * other ({@link #NO_SUCH_ELEMENT_CATCHERS}). Only a {@code try} whose block or resources hold the
+	 * call counts, up to the nearest named type body. A lambda or anonymous class does not stop the
+	 * search, since it may run inside the {@code try} it is written in. One that is a method call
+	 * argument also counts as caught apart when another argument is a class literal naming a type that
+	 * takes the one exception but not the other, as in {@code assertThrows}. A catch type is read by
+	 * its simple name.
+	 */
+	@CheckReturnValue
+	private static boolean catchesIndexErrorApart(@Nonnull DetailAST call) {
+		var previous = call;
+		for (var scope = call.getParent(); scope != null && (scope.getType() != TokenTypes.OBJBLOCK || scope.getParent().getType() == TokenTypes.LITERAL_NEW);
+				previous = scope, scope = scope.getParent()) {
+			if (scope.getType() == TokenTypes.LAMBDA && besideIndexErrorClassLiteral(scope)
+					|| scope.getType() == TokenTypes.OBJBLOCK && besideIndexErrorClassLiteral(scope.getParent().getParent()))
+				return true;
+			if (scope.getType() != TokenTypes.LITERAL_TRY
+					|| previous.getType() != TokenTypes.SLIST && previous.getType() != TokenTypes.RESOURCE_SPECIFICATION)
+				continue;
 
-	private static void collectCollectionsSortCalls(@Nonnull DetailAST ast, @Nonnull List<DetailAST> results) {
-		if (ast.getType() == TokenTypes.METHOD_CALL && isCollectionsSortCall(ast))
-			results.add(ast);
-		for (var child = ast.getFirstChild(); child != null; child = child.getNextSibling())
-			collectCollectionsSortCalls(child, results);
-	}
+			DetailAST indexHandler = null;
+			DetailAST noSuchElementHandler = null;
+			for (var clause = scope.findFirstToken(TokenTypes.LITERAL_CATCH); clause != null; clause = clause.getNextSibling()) {
+				if (clause.getType() != TokenTypes.LITERAL_CATCH)
+					continue;
 
-	private static void collectCollectToListCalls(@Nonnull DetailAST ast, @Nonnull List<DetailAST> results) {
-		if (ast.getType() == TokenTypes.METHOD_CALL && isCollectToListCall(ast))
-			results.add(ast);
-		for (var child = ast.getFirstChild(); child != null; child = child.getNextSibling())
-			collectCollectToListCalls(child, results);
-	}
-
-	private static void collectEqualsEmptyStringCalls(@Nonnull DetailAST ast, @Nonnull List<DetailAST> results) {
-		if (ast.getType() == TokenTypes.METHOD_CALL && isEqualsEmptyString(ast))
-			results.add(ast);
-		for (var child = ast.getFirstChild(); child != null; child = child.getNextSibling())
-			collectEqualsEmptyStringCalls(child, results);
-	}
-
-	private static void collectGetCalls(@Nonnull DetailAST ast, @Nonnull List<DetailAST> results) {
-		if (ast.getType() == TokenTypes.METHOD_CALL && isGetCall(ast))
-			results.add(ast);
-		for (var child = ast.getFirstChild(); child != null; child = child.getNextSibling())
-			collectGetCalls(child, results);
-	}
-
-	private static void collectIndexOfCharCalls(@Nonnull DetailAST ast, @Nonnull List<DetailAST> results) {
-		if (ast.getType() == TokenTypes.METHOD_CALL && isIndexOfSingleCharStringCall(ast))
-			results.add(ast);
-		for (var child = ast.getFirstChild(); child != null; child = child.getNextSibling())
-			collectIndexOfCharCalls(child, results);
-	}
-
-	private static void collectIndexOfContainsComparisons(@Nonnull DetailAST ast, @Nonnull List<DetailAST> results) {
-		if (indexOfContainsReplacement(ast) != null)
-			results.add(ast);
-		for (var child = ast.getFirstChild(); child != null; child = child.getNextSibling())
-			collectIndexOfContainsComparisons(child, results);
+				final var caught = new HashSet<String>();
+				final var stack = new ArrayDeque<DetailAST>();
+				stack.push(clause.findFirstToken(TokenTypes.PARAMETER_DEF).findFirstToken(TokenTypes.TYPE));
+				while (!stack.isEmpty()) {
+					final var node = stack.pop();
+					if (node.getType() == TokenTypes.IDENT)
+						caught.add(node.getText());
+					for (var child = node.getFirstChild(); child != null; child = child.getNextSibling())
+						stack.push(child);
+				}
+				if (indexHandler == null && !Collections.disjoint(caught, INDEX_ERROR_CATCHERS))
+					indexHandler = clause;
+				if (noSuchElementHandler == null && !Collections.disjoint(caught, NO_SUCH_ELEMENT_CATCHERS))
+					noSuchElementHandler = clause;
+			}
+			if (indexHandler != noSuchElementHandler)
+				return true;
+			if (indexHandler != null)
+				return false;
+		}
+		return false;
 	}
 
 	/**
 	 * Returns the replacement for a {@code Collections.unmodifiableXxx(x)} call,
 	 * e.g. {@code "List.copyOf"} for {@code Collections.unmodifiableList(x)},
-	 * or {@code null} if the call is not a match.
+	 * or {@code null} if the call is not a match or the interface the replacement
+	 * calls through would not be the JDK's there ({@link #replacementWhereNameFree}).
+	 *
+	 * <p>{@code unmodifiableList(Arrays.asList(...))} is the one shape that does not map to a
+	 * {@code copyOf}: it answers {@code "List.of"}, since copying the intermediate list is waste.
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static String collectionsCopyOfReplacement(@Nonnull DetailAST methodCall) {
+	private static String collectionsCopyOfReplacement(@Nonnull DetailAST methodCall, @Nonnull Set<String> siblingTypes) {
 		final var dot = methodCall.findFirstToken(TokenTypes.DOT);
 		if (dot == null)
 			return null;
@@ -250,35 +535,37 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 		if (receiver == null || method == null)
 			return null;
 
-		if (receiver.getType() != TokenTypes.IDENT || !"Collections".equals(receiver.getText()))
+		if (!isClassReceiver(receiver, COLLECTIONS_FQCN, methodCall, siblingTypes))
 			return null;
 		if (method.getType() != TokenTypes.IDENT)
 			return null;
 
-		// must have exactly one argument
 		final var elist = methodCall.findFirstToken(TokenTypes.ELIST);
 		if (elist == null || elist.getChildCount() != 1)
 			return null;
 
-		if ("unmodifiableList".equals(method.getText()) && isArraysAsListCall(elist.getFirstChild()))
-			return "List.of";
+		if ("unmodifiableList".equals(method.getText()) && isArraysAsListCall(elist.getFirstChild(), siblingTypes))
+			return replacementWhereNameFree(methodCall, "List.of", siblingTypes);
 
-		return switch (method.getText()) {
+		final var prefix = switch (method.getText()) {
 			case "unmodifiableList" -> "List.copyOf";
 			case "unmodifiableMap" -> "Map.copyOf";
 			case "unmodifiableSet" -> "Set.copyOf";
 			default -> null;
 		};
+		return replacementWhereNameFree(methodCall, prefix, siblingTypes);
 	}
 
 	/**
 	 * Returns the replacement prefix for a {@code Collections} factory call,
 	 * e.g. {@code "List.of"} for {@code Collections.emptyList()} or
-	 * {@code Collections.singletonList(x)}, or {@code null} if not a match.
+	 * {@code Collections.singletonList(x)}, or {@code null} if not a match or the
+	 * interface the replacement calls through would not be the JDK's there
+	 * ({@link #replacementWhereNameFree}).
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static String collectionsFactoryReplacement(@Nonnull DetailAST methodCall) {
+	private static String collectionsFactoryReplacement(@Nonnull DetailAST methodCall, @Nonnull Set<String> siblingTypes) {
 		final var dot = methodCall.findFirstToken(TokenTypes.DOT);
 		if (dot == null)
 			return null;
@@ -288,7 +575,7 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 		if (receiver == null || method == null)
 			return null;
 
-		if (receiver.getType() != TokenTypes.IDENT || !"Collections".equals(receiver.getText()))
+		if (!isClassReceiver(receiver, COLLECTIONS_FQCN, methodCall, siblingTypes))
 			return null;
 		if (method.getType() != TokenTypes.IDENT)
 			return null;
@@ -296,7 +583,7 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 		final var elist = methodCall.findFirstToken(TokenTypes.ELIST);
 		final var hasArgs = elist != null && elist.getChildCount() > 0;
 
-		return switch (method.getText()) {
+		final var prefix = switch (method.getText()) {
 			case "emptyList" -> hasArgs ? null : "List.of";
 			case "emptyMap" -> hasArgs ? null : "Map.of";
 			case "emptySet" -> hasArgs ? null : "Set.of";
@@ -305,163 +592,99 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 			case "singletonMap" -> hasArgs ? "Map.of" : null;
 			default -> null;
 		};
-	}
-
-	private static void collectMapChainCalls(@Nonnull DetailAST ast, @Nonnull List<DetailAST> results) {
-		if (ast.getType() == TokenTypes.METHOD_CALL && mapChainReplacement(ast) != null)
-			results.add(ast);
-		for (var child = ast.getFirstChild(); child != null; child = child.getNextSibling())
-			collectMapChainCalls(child, results);
-	}
-
-	private static void collectRemoveCalls(@Nonnull DetailAST ast, @Nonnull List<DetailAST> results) {
-		if (ast.getType() == TokenTypes.METHOD_CALL && isRemoveCall(ast))
-			results.add(ast);
-		for (var child = ast.getFirstChild(); child != null; child = child.getNextSibling())
-			collectRemoveCalls(child, results);
-	}
-
-	private static void collectReplaceAllLiteralCalls(@Nonnull DetailAST ast, @Nonnull List<DetailAST> results) {
-		if (ast.getType() == TokenTypes.METHOD_CALL && isReplaceAllWithLiteral(ast))
-			results.add(ast);
-		for (var child = ast.getFirstChild(); child != null; child = child.getNextSibling())
-			collectReplaceAllLiteralCalls(child, results);
-	}
-
-	private static void collectSizeEmptyComparisons(@Nonnull DetailAST ast, @Nonnull List<DetailAST> results) {
-		if (isEmptyReplacement(ast) != null)
-			results.add(ast);
-		for (var child = ast.getFirstChild(); child != null; child = child.getNextSibling())
-			collectSizeEmptyComparisons(child, results);
-	}
-
-	private static void collectStandaloneArraysAsListCalls(@Nonnull DetailAST ast, @Nonnull List<DetailAST> results) {
-		if (ast.getType() == TokenTypes.METHOD_CALL && isStandaloneArraysAsListCall(ast))
-			results.add(ast);
-		for (var child = ast.getFirstChild(); child != null; child = child.getNextSibling())
-			collectStandaloneArraysAsListCalls(child, results);
-	}
-
-	private static void collectStreamCountCalls(@Nonnull DetailAST ast, @Nonnull List<DetailAST> results) {
-		if (ast.getType() == TokenTypes.METHOD_CALL && isStreamCountCall(ast))
-			results.add(ast);
-		for (var child = ast.getFirstChild(); child != null; child = child.getNextSibling())
-			collectStreamCountCalls(child, results);
-	}
-
-	private static void collectStreamFindFirstIsPresentCalls(@Nonnull DetailAST ast, @Nonnull List<DetailAST> results) {
-		if (ast.getType() == TokenTypes.METHOD_CALL && isStreamFindFirstIsPresentCall(ast))
-			results.add(ast);
-		for (var child = ast.getFirstChild(); child != null; child = child.getNextSibling())
-			collectStreamFindFirstIsPresentCalls(child, results);
-	}
-
-	private static void collectStreamForEachCalls(@Nonnull DetailAST ast, @Nonnull List<DetailAST> results) {
-		if (ast.getType() == TokenTypes.METHOD_CALL && isStreamForEachCall(ast))
-			results.add(ast);
-		for (var child = ast.getFirstChild(); child != null; child = child.getNextSibling())
-			collectStreamForEachCalls(child, results);
-	}
-
-	private static void collectStringFormatCalls(@Nonnull DetailAST ast, @Nonnull List<DetailAST> results) {
-		if (ast.getType() == TokenTypes.METHOD_CALL && isStringFormatCall(ast))
-			results.add(ast);
-		for (var child = ast.getFirstChild(); child != null; child = child.getNextSibling())
-			collectStringFormatCalls(child, results);
-	}
-
-	private static void collectToArrayNewZeroCalls(@Nonnull DetailAST ast, @Nonnull List<DetailAST> results) {
-		if (ast.getType() == TokenTypes.METHOD_CALL && toArrayNewZeroType(ast) != null)
-			results.add(ast);
-		for (var child = ast.getFirstChild(); child != null; child = child.getNextSibling())
-			collectToArrayNewZeroCalls(child, results);
+		return replacementWhereNameFree(methodCall, prefix, siblingTypes);
 	}
 
 	/**
-	 * Collects both {@code .trim().isEmpty()} / {@code .strip().isEmpty()} METHOD_CALL nodes and
-	 * comparison nodes (EQUAL, NOT_EQUAL, etc.) matching {@code .trim().length() == 0} or
-	 * {@code .strip().length() == 0}.
-	 */
-	private static void collectTrimIsBlankCalls(@Nonnull DetailAST ast, @Nonnull List<DetailAST> results) {
-		if (ast.getType() == TokenTypes.METHOD_CALL && isTrimIsEmptyCall(ast))
-			results.add(ast);
-		else if (trimLengthZeroReplacement(ast) != null)
-			results.add(ast);
-		for (var child = ast.getFirstChild(); child != null; child = child.getNextSibling())
-			collectTrimIsBlankCalls(child, results);
-	}
-
-	@CheckReturnValue
-	private static int decodedJavaStringLength(@Nonnull String literalText) {
-		if (literalText.length() < 2 || literalText.charAt(0) != '"'
-				|| literalText.charAt(literalText.length() - 1) != '"')
-			return -1;
-		final var content = literalText.substring(1, literalText.length() - 1);
-		var len = 0;
-		var i = 0;
-		while (i < content.length()) {
-			final var c = content.charAt(i);
-			if (c == '\\') {
-				if (i + 1 >= content.length())
-					return -1;
-				final var next = content.charAt(i + 1);
-				if (next == '"' || next == '\'' || next == '\\' || next == 'b' || next == 'f'
-						|| next == 'n' || next == 'r' || next == 's' || next == 't')
-					i += 2;
-				else if (next == 'u') {
-					if (i + 6 > content.length())
-						return -1;
-					for (var j = i + 2; j < i + 6; ++j) {
-						final var hex = content.charAt(j);
-						if (!isHexDigit(hex))
-							return -1;
-					}
-					i += 6;
-				}
-				else if (next >= '0' && next <= '7') {
-					// JLS octal escape: \0-\377, so 3-digit form requires first digit in 0-3
-					final var maxDigits = next <= '3' ? 3 : 2;
-					var j = i + 2;
-					while (j < content.length() && j - i - 1 < maxDigits
-							&& content.charAt(j) >= '0' && content.charAt(j) <= '7')
-						++j;
-					i = j;
-				}
-				else
-					return -1;
-			}
-			else
-				++i;
-			++len;
-		}
-		return len;
-	}
-
-	/**
-	 * Returns the method name from a METHOD_CALL node, handling both
-	 * simple calls ({@code foo()}) and qualified calls ({@code Bar.foo()}).
+	 * The rewrite a comparison carries, or null. The three detectors are disjoint by construction:
+	 * {@link #isSizeCall} refuses a {@code length()} whose receiver is a {@code strip} call, which
+	 * is the only shape {@link #stripLengthZeroReplacement} accepts, and both require a
+	 * {@code size}/{@code length} call where {@link #indexOfContainsReplacement} requires an
+	 * {@code indexOf}.
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static String getMethodName(@Nonnull DetailAST methodCall) {
-		// qualified: DOT with method name as last child
-		final var dot = methodCall.findFirstToken(TokenTypes.DOT);
-		if (dot != null) {
-			var last = dot.getFirstChild();
-			while (last.getNextSibling() != null)
-				last = last.getNextSibling();
-			return last.getText();
-		}
+	private static ApiTarget comparisonRuleFor(@Nonnull DetailAST comparison) {
+		final var stripLength = stripLengthZeroReplacement(comparison);
+		if (stripLength != null)
+			return new ApiTarget(ApiRule.STRIP_LENGTH_IS_BLANK, comparison, stripLength, stripCall(comparison));
 
-		// unqualified: IDENT child
-		final var ident = methodCall.findFirstToken(TokenTypes.IDENT);
-		return ident != null ? ident.getText() : null;
+		final var isEmpty = isEmptyReplacement(comparison);
+		if (isEmpty != null)
+			return new ApiTarget(ApiRule.SIZE_IS_EMPTY, comparison, isEmpty, sizeCallFromComparison(comparison));
+
+		final var contains = indexOfContainsReplacement(comparison);
+		return contains == null ? null : new ApiTarget(ApiRule.INDEX_OF_CONTAINS, comparison, contains, null);
+	}
+
+	@CheckReturnValue
+	@Nonnull
+	private static DetailAST fileRoot(@Nonnull DetailAST node) {
+		var top = node;
+		while (top.getParent() != null)
+			top = top.getParent();
+		return top;
+	}
+
+	/** Whether the file holding {@code node} makes an unqualified call of {@code methodName}. */
+	@CheckReturnValue
+	private static boolean hasBareCall(@Nonnull DetailAST node, @Nonnull String methodName) {
+		final var calls = AstQuery.collectMatching(
+				fileRoot(node),
+				n -> n.getType() == TokenTypes.METHOD_CALL
+						&& n.getFirstChild().getType() == TokenTypes.IDENT
+						&& methodName.equals(n.getFirstChild().getText())
+		);
+		return !calls.isEmpty();
 	}
 
 	/**
-	 * Returns the METHOD_CALL node for the .indexOf() call inside a comparison,
-	 * checking both operand positions.
+	 * The JUnit holder a single-type import of {@code simpleName} brings into the file holding
+	 * {@code node}, or null when it brings in another class or there is none. An on-demand import
+	 * is not enough: a class of that name in the file's own package would shadow it, and the
+	 * package's other source files are not here to rule that out. Whether something in scope at
+	 * the call shadows the import is the caller's to ask ({@link ProvenTypes#namesImportedType}).
 	 */
+	@CheckReturnValue
+	@Nullable
+	private static String importedJunitType(@Nonnull DetailAST node, @Nonnull String simpleName) {
+		String single = null;
+		for (var top = fileRoot(node).getFirstChild(); top != null; top = top.getNextSibling()) {
+			if (top.getType() != TokenTypes.IMPORT)
+				continue;
+
+			final var imported = FullIdent.createFullIdentBelow(top).getText();
+			if (imported.endsWith('.' + simpleName))
+				single = imported;
+		}
+		return PreferExactAssertionCheck.isJunitAssertFqcn(single) ? single : null;
+	}
+
+	/**
+	 * The rewrite a single-argument {@code get}/{@code remove} call carries, or null. The index
+	 * decides which end: the literal {@code 0} for the first element, {@code receiver.size() - 1}
+	 * for the last, and anything else is not a rewrite at all.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static ApiTarget indexedAccessRuleFor(@Nonnull DetailAST call) {
+		final var isGet = isGetCall(call);
+		if (!isGet && !isRemoveCall(call))
+			return null;
+
+		final var dot = call.findFirstToken(TokenTypes.DOT);
+		final var elist = call.findFirstToken(TokenTypes.ELIST);
+		if (dot == null || elist == null || elist.getChildCount() != 1)
+			return null;
+
+		final var arg = elist.getFirstChild();
+		if (isLiteralZero(arg))
+			return new ApiTarget(isGet ? ApiRule.GET_FIRST : ApiRule.REMOVE_FIRST, call, null, null);
+		if (isSizeMinusOne(arg, dot))
+			return new ApiTarget(isGet ? ApiRule.GET_LAST : ApiRule.REMOVE_LAST, call, null, null);
+		return null;
+	}
+
 	@CheckReturnValue
 	@Nonnull
 	private static DetailAST indexOfCallFromComparison(@Nonnull DetailAST comparison) {
@@ -476,8 +699,6 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 	 * Detects comparisons equivalent to contains/!contains using indexOf
 	 * and returns {@code ".contains(...)"} or {@code "!.contains(...)"}
 	 * accordingly, or {@code null} if the AST is not an indexOf comparison.
-	 * Handles: {@code != -1}, {@code >= 0}, {@code == -1}, {@code < 0},
-	 * and their reversed-operand forms.
 	 */
 	@CheckReturnValue
 	@Nullable
@@ -487,7 +708,6 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 		if (left == null || right == null)
 			return null;
 
-		// determine which side has indexOf and which has the literal
 		final boolean indexOfOnLeft;
 		if (isIndexOfStringCall(left) && (isLiteralNegativeOne(right) || isLiteralZero(right)))
 			indexOfOnLeft = true;
@@ -499,7 +719,6 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 		final var literal = indexOfOnLeft ? right : left;
 		final var isNegOne = isLiteralNegativeOne(literal);
 
-		// normalize operator so indexOf is conceptually on the left
 		final var normalizedOp = indexOfOnLeft
 				? ast.getType()
 				: switch (ast.getType()) {
@@ -510,7 +729,6 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 			default -> ast.getType();
 		};
 
-		// with indexOf on the left: != -1 and >= 0 mean "contains", == -1 and < 0 mean "not contains"
 		return switch (normalizedOp) {
 			case TokenTypes.EQUAL -> isNegOne ? "!.contains(...)" : null;
 			case TokenTypes.GE -> !isNegOne ? ".contains(...)" : null;
@@ -523,7 +741,7 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 	}
 
 	@CheckReturnValue
-	private static boolean isArraysAsListCall(@Nonnull DetailAST ast) {
+	private static boolean isArraysAsListCall(@Nonnull DetailAST ast, @Nonnull Set<String> siblingTypes) {
 		final var inner = ast.getType() == TokenTypes.EXPR ? ast.getFirstChild() : ast;
 		if (inner == null || inner.getType() != TokenTypes.METHOD_CALL)
 			return false;
@@ -533,12 +751,31 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 		final var receiver = dot.getFirstChild();
 		final var method = receiver != null ? receiver.getNextSibling() : null;
 		return receiver != null && method != null
-				&& receiver.getType() == TokenTypes.IDENT && "Arrays".equals(receiver.getText())
+				&& isClassReceiver(receiver, ARRAYS_FQCN, inner, siblingTypes)
 				&& method.getType() == TokenTypes.IDENT && "asList".equals(method.getText());
 	}
 
+	/**
+	 * Whether {@code receiver}, written before a member of {@code call}, is the simple name of the
+	 * JDK class {@code fqcn} denoting that class, as the imports or {@code java.lang} bring it in: no
+	 * variable obscures it (JLS 6.4.2), no type in scope shadows it (JLS 6.4.1), and the imports
+	 * resolve the name to that very class ({@link ProvenTypes#namesImportedJdkType}). When
+	 * {@code siblingTypes} holds the name, a class of the file's package takes it unless a
+	 * single-type import names it (JLS 7.5.1).
+	 */
 	@CheckReturnValue
-	private static boolean isCollectionsSortCall(@Nonnull DetailAST methodCall) {
+	private static boolean isClassReceiver(@Nonnull DetailAST receiver, @Nonnull String fqcn, @Nonnull DetailAST call, @Nonnull Set<String> siblingTypes) {
+		final var className = fqcn.substring(fqcn.lastIndexOf('.') + 1);
+		if (receiver.getType() != TokenTypes.IDENT || !className.equals(receiver.getText()))
+			return false;
+
+		final var types = ProvenTypes.forRoot(fileRoot(call));
+		return (!siblingTypes.contains(className) || types.importsSingleType(call, className))
+				&& types.namesImportedJdkType(receiver, call, fqcn);
+	}
+
+	@CheckReturnValue
+	private static boolean isCollectionsSortCall(@Nonnull DetailAST methodCall, @Nonnull Set<String> siblingTypes) {
 		final var dot = methodCall.findFirstToken(TokenTypes.DOT);
 		if (dot == null)
 			return false;
@@ -546,34 +783,28 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 		final var method = receiver != null ? receiver.getNextSibling() : null;
 		if (receiver == null || method == null)
 			return false;
-		if (receiver.getType() != TokenTypes.IDENT || !"Collections".equals(receiver.getText()))
+		if (!isClassReceiver(receiver, COLLECTIONS_FQCN, methodCall, siblingTypes))
 			return false;
 		if (method.getType() != TokenTypes.IDENT || !"sort".equals(method.getText()))
 			return false;
 		final var elist = methodCall.findFirstToken(TokenTypes.ELIST);
 		if (elist == null)
 			return false;
-		var argCount = 0;
-		for (var child = elist.getFirstChild(); child != null; child = child.getNextSibling()) {
-			if (child.getType() != TokenTypes.COMMA)
-				++argCount;
-		}
+		final var argCount = argumentCount(elist);
 		return argCount == 1 || argCount == 2;
 	}
 
-	private static boolean isCollectToListCall(@Nonnull DetailAST methodCall) {
+	private static boolean isCollectToListCall(@Nonnull DetailAST methodCall, @Nonnull Set<String> siblingTypes) {
 		final var dot = methodCall.findFirstToken(TokenTypes.DOT);
 		if (dot == null)
 			return false;
 
-		// last child of DOT is the method name
 		var last = dot.getFirstChild();
 		while (last.getNextSibling() != null)
 			last = last.getNextSibling();
 		if (!"collect".equals(last.getText()))
 			return false;
 
-		// single argument: Collectors.toList()
 		final var elist = methodCall.findFirstToken(TokenTypes.ELIST);
 		if (elist == null || elist.getChildCount() != 1)
 			return false;
@@ -590,17 +821,15 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 		final var receiver = innerDot.getFirstChild();
 		final var method = receiver != null ? receiver.getNextSibling() : null;
 		return receiver != null && method != null
-				&& receiver.getType() == TokenTypes.IDENT && "Collectors".equals(receiver.getText())
+				&& isClassReceiver(receiver, COLLECTORS_FQCN, inner, siblingTypes)
 				&& method.getType() == TokenTypes.IDENT
 				&& ("toList".equals(method.getText()) || "toUnmodifiableList".equals(method.getText()));
 	}
 
 	/**
 	 * Detects comparisons equivalent to isEmpty/!isEmpty and returns
-	 * {@code "isEmpty()"} or {@code "!isEmpty()"} accordingly,
+	 * {@code ".isEmpty()"} or {@code "!.isEmpty()"} accordingly,
 	 * or {@code null} if the AST is not a size/length-vs-zero comparison.
-	 * Handles: {@code ==0}, {@code !=0}, {@code >0}, {@code >=1},
-	 * {@code <1}, {@code <=0}, and their reversed-operand forms.
 	 */
 	@CheckReturnValue
 	@Nullable
@@ -610,56 +839,45 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 		if (left == null || right == null)
 			return null;
 
-		// each case returns "isEmpty()" for "is empty" semantics, "!isEmpty()" for "is not empty"
 		return switch (ast.getType()) {
 			case TokenTypes.EQUAL -> {
-				// size() == 0 -> isEmpty, 0 == size() -> isEmpty
 				if ((isSizeCall(left) && isLiteralZero(right))
 						|| (isLiteralZero(left) && isSizeCall(right)))
-					yield "isEmpty()";
+					yield ".isEmpty()";
 				yield null;
 			}
 			case TokenTypes.GE -> {
-				// size() >= 1 -> !isEmpty
 				if (isSizeCall(left) && isLiteralOne(right))
-					yield "!isEmpty()";
-				// 0 >= size() -> isEmpty
+					yield "!.isEmpty()";
 				if (isLiteralZero(left) && isSizeCall(right))
-					yield "isEmpty()";
+					yield ".isEmpty()";
 				yield null;
 			}
 			case TokenTypes.GT -> {
-				// size() > 0 -> !isEmpty
 				if (isSizeCall(left) && isLiteralZero(right))
-					yield "!isEmpty()";
-				// 1 > size() -> isEmpty
+					yield "!.isEmpty()";
 				if (isLiteralOne(left) && isSizeCall(right))
-					yield "isEmpty()";
+					yield ".isEmpty()";
 				yield null;
 			}
 			case TokenTypes.LE -> {
-				// size() <= 0 -> isEmpty
 				if (isSizeCall(left) && isLiteralZero(right))
-					yield "isEmpty()";
-				// 1 <= size() -> !isEmpty
+					yield ".isEmpty()";
 				if (isLiteralOne(left) && isSizeCall(right))
-					yield "!isEmpty()";
+					yield "!.isEmpty()";
 				yield null;
 			}
 			case TokenTypes.LT -> {
-				// size() < 1 -> isEmpty
 				if (isSizeCall(left) && isLiteralOne(right))
-					yield "isEmpty()";
-				// 0 < size() -> !isEmpty
+					yield ".isEmpty()";
 				if (isLiteralZero(left) && isSizeCall(right))
-					yield "!isEmpty()";
+					yield "!.isEmpty()";
 				yield null;
 			}
 			case TokenTypes.NOT_EQUAL -> {
-				// size() != 0 -> !isEmpty, 0 != size() -> !isEmpty
 				if ((isSizeCall(left) && isLiteralZero(right))
 						|| (isLiteralZero(left) && isSizeCall(right)))
-					yield "!isEmpty()";
+					yield "!.isEmpty()";
 				yield null;
 			}
 			default -> null;
@@ -677,19 +895,16 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 		if (dot == null)
 			return false;
 
-		// method name must be "equals"
 		var last = dot.getFirstChild();
 		while (last.getNextSibling() != null)
 			last = last.getNextSibling();
 		if (!"equals".equals(last.getText()))
 			return false;
 
-		// receiver must NOT be a string literal (skip "".equals(s) form)
 		final var receiver = dot.getFirstChild();
 		if (receiver != null && receiver.getType() == TokenTypes.STRING_LITERAL)
 			return false;
 
-		// single argument must be empty string ""
 		final var elist = methodCall.findFirstToken(TokenTypes.ELIST);
 		if (elist == null || elist.getChildCount() != 1)
 			return false;
@@ -701,29 +916,39 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 				&& "\"\"".equals(inner.getText());
 	}
 
+	/**
+	 * Whether {@code argument} is the one single-argument form {@code String.format} hands back
+	 * unchanged: a string literal spelling no {@code %}.
+	 *
+	 * <p>With nothing to substitute the format string is still processed, so {@code "%n"} becomes a
+	 * line separator and {@code "50%% off"} becomes {@code 50% off}.
+	 */
+	@CheckReturnValue
+	private static boolean isFormatFreeStringLiteral(@Nonnull DetailAST argument) {
+		final var inner = unwrapArgument(argument);
+		if (inner == null || inner.getType() != TokenTypes.STRING_LITERAL)
+			return false;
+
+		final var decoded = JavaStringLiterals.value(inner.getText());
+		return decoded != null && decoded.indexOf('%') < 0;
+	}
+
 	@CheckReturnValue
 	private static boolean isGetCall(@Nonnull DetailAST methodCall) {
 		final var dot = methodCall.findFirstToken(TokenTypes.DOT);
 		if (dot == null)
 			return false;
 
-		// last child of DOT is the method name
 		var last = dot.getFirstChild();
 		while (last.getNextSibling() != null)
 			last = last.getNextSibling();
 		return "get".equals(last.getText());
 	}
 
-	@CheckReturnValue
-	private static boolean isHexDigit(char c) {
-		return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
-	}
-
 	/**
 	 * Checks whether the call is {@code .indexOf(str)} or {@code .lastIndexOf(str)}
-	 * (also 2-arg overloads) where the first argument is a STRING_LITERAL whose
-	 * raw textual length is exactly one character. The check uses Java escape
-	 * decoding to ensure {@code "\n"} (length-1 escape sequence) is recognised.
+	 * (also 2-arg overloads) where the first argument is a STRING_LITERAL that decodes to
+	 * exactly one character, so a length-1 escape sequence such as {@code "\n"} counts.
 	 */
 	@CheckReturnValue
 	private static boolean isIndexOfSingleCharStringCall(@Nonnull DetailAST methodCall) {
@@ -745,13 +970,11 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 		final var inner = firstArg.getType() == TokenTypes.EXPR ? firstArg.getFirstChild() : firstArg;
 		if (inner == null || inner.getType() != TokenTypes.STRING_LITERAL)
 			return false;
-		return decodedJavaStringLength(inner.getText()) == 1;
+
+		final var decoded = JavaStringLiterals.value(inner.getText());
+		return decoded != null && decoded.length() == 1;
 	}
 
-	/**
-	 * Checks whether the AST is a {@code .indexOf(str)} call with a
-	 * single String argument (not char). Handles EXPR wrapper.
-	 */
 	@CheckReturnValue
 	private static boolean isIndexOfStringCall(@Nonnull DetailAST ast) {
 		final var inner = ast.getType() == TokenTypes.EXPR ? ast.getFirstChild() : ast;
@@ -768,7 +991,6 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 		if (!"indexOf".equals(last.getText()))
 			return false;
 
-		// exactly one argument, must be a String literal
 		final var elist = inner.findFirstToken(TokenTypes.ELIST);
 		if (elist == null || elist.getChildCount() != 1)
 			return false;
@@ -797,11 +1019,33 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 
 	@CheckReturnValue
 	private static boolean isLiteralZero(@Nonnull DetailAST expr) {
-		// handle EXPR wrapper
 		final var inner = expr.getType() == TokenTypes.EXPR ? expr.getFirstChild() : expr;
 		return inner != null
 				&& inner.getType() == TokenTypes.NUM_INT
 				&& "0".equals(inner.getText());
+	}
+
+	/**
+	 * Whether {@code replacement} is a text block or a concatenation of string literals and text
+	 * blocks that spells no {@code \} or {@code $}, so {@code replace} takes it as {@code replaceAll}
+	 * does. A concatenation needing either is refused rather than respelled: an escape can span
+	 * its operands ({@code "\\" + "$"}), which no single operand's rewrite can see.
+	 */
+	@CheckReturnValue
+	private static boolean isPlainReplacement(@Nonnull DetailAST replacement) {
+		return switch (replacement.getType()) {
+			case TokenTypes.PLUS -> isPlainReplacement(replacement.getFirstChild())
+					&& isPlainReplacement(replacement.getFirstChild().getNextSibling());
+			case TokenTypes.STRING_LITERAL -> {
+				final var value = JavaStringLiterals.value(replacement.getText());
+				yield value != null && value.indexOf('\\') < 0 && value.indexOf('$') < 0;
+			}
+			case TokenTypes.TEXT_BLOCK_LITERAL_BEGIN -> {
+				final var content = replacement.findFirstToken(TokenTypes.TEXT_BLOCK_CONTENT);
+				yield content == null || (content.getText().indexOf('\\') < 0 && content.getText().indexOf('$') < 0);
+			}
+			default -> false;
+		};
 	}
 
 	@CheckReturnValue
@@ -816,37 +1060,22 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 		return "remove".equals(last.getText());
 	}
 
+	/**
+	 * Whether the call is {@code replaceAll(pattern, replacement)} with a regex-free literal
+	 * pattern and a replacement {@code replace} takes the same way, once {@link #replaceAllRespelling}
+	 * has rewritten a literal one. {@code replaceAll} reads {@code \} and {@code $} in its
+	 * replacement as escapes and group references, where {@code replace} inserts it as written.
+	 */
 	@CheckReturnValue
 	private static boolean isReplaceAllWithLiteral(@Nonnull DetailAST methodCall) {
-		final var dot = methodCall.findFirstToken(TokenTypes.DOT);
-		if (dot == null)
+		final var pattern = replaceAllLiteralPattern(methodCall);
+		if (pattern == null)
 			return false;
-		var last = dot.getFirstChild();
-		while (last.getNextSibling() != null)
-			last = last.getNextSibling();
-		if (!"replaceAll".equals(last.getText()))
-			return false;
-		final var elist = methodCall.findFirstToken(TokenTypes.ELIST);
-		if (elist == null)
-			return false;
-		var argCount = 0;
-		for (var child = elist.getFirstChild(); child != null; child = child.getNextSibling()) {
-			if (child.getType() != TokenTypes.COMMA)
-				++argCount;
-		}
-		if (argCount != 2)
-			return false;
-		final var firstArg = elist.getFirstChild();
-		final var inner = firstArg.getType() == TokenTypes.EXPR ? firstArg.getFirstChild() : firstArg;
-		if (inner == null || inner.getType() != TokenTypes.STRING_LITERAL)
-			return false;
-		final var text = inner.getText();
-		final var content = text.substring(1, text.length() - 1);
-		for (var i = 0; i < content.length(); ++i) {
-			if (".*()+?[]{}|^$\\".indexOf(content.charAt(i)) >= 0)
-				return false;
-		}
-		return true;
+
+		final var replacement = replaceAllReplacementArgument(methodCall);
+		return replacement.getType() == TokenTypes.STRING_LITERAL
+				? replaceAllRespelling(pattern, replacement.getText()) != null
+				: isPlainReplacement(replacement);
 	}
 
 	@CheckReturnValue
@@ -865,15 +1094,14 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 		if (!"length".equals(last.getText()) && !"size".equals(last.getText()))
 			return false;
 
-		// must have no arguments
 		final var elist = inner.findFirstToken(TokenTypes.ELIST);
 		if (elist != null && elist.getChildCount() > 0)
 			return false;
 
-		// skip .trim/.strip().length(), handled by isBlank detection
+		// skip .strip().length(), handled by isBlank detection
 		if ("length".equals(last.getText())) {
 			final var receiver = dot.getFirstChild();
-			if (receiver != null && receiver.getType() == TokenTypes.METHOD_CALL && isTrimOrStripCall(receiver))
+			if (receiver != null && receiver.getType() == TokenTypes.METHOD_CALL && isStripCall(receiver))
 				return false;
 		}
 		return true;
@@ -881,7 +1109,6 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 
 	@CheckReturnValue
 	private static boolean isSizeMinusOne(@Nonnull DetailAST expr, @Nonnull DetailAST dot) {
-		// handle EXPR wrapper
 		final var inner = expr.getType() == TokenTypes.EXPR ? expr.getFirstChild() : expr;
 		if (inner == null || inner.getType() != TokenTypes.MINUS)
 			return false;
@@ -891,11 +1118,9 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 		if (left == null || right == null)
 			return false;
 
-		// right side must be literal 1
 		if (right.getType() != TokenTypes.NUM_INT || !"1".equals(right.getText()))
 			return false;
 
-		// left side must be a .size() call on the same receiver
 		if (left.getType() != TokenTypes.METHOD_CALL)
 			return false;
 
@@ -909,7 +1134,6 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 		if (!"size".equals(sizeName.getText()))
 			return false;
 
-		// check that the receiver of .size() matches the receiver of .get()
 		final var getReceiver = receiverText(dot);
 		final var sizeReceiver = receiverText(sizeDot);
 		return !getReceiver.isEmpty() && getReceiver.equals(sizeReceiver);
@@ -918,10 +1142,11 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 	/**
 	 * Checks whether the METHOD_CALL is a standalone {@code Arrays.asList(...)} call
 	 * that is NOT nested inside {@code Collections.unmodifiableList()} (which is
-	 * already handled by the copyOf detection).
+	 * already handled by the copyOf detection), and whose {@code List.of} names
+	 * {@code java.util.List} there ({@link #replacementWhereNameFree}).
 	 */
 	@CheckReturnValue
-	private static boolean isStandaloneArraysAsListCall(@Nonnull DetailAST methodCall) {
+	private static boolean isStandaloneArraysAsListCall(@Nonnull DetailAST methodCall, @Nonnull Set<String> siblingTypes) {
 		final var dot = methodCall.findFirstToken(TokenTypes.DOT);
 		if (dot == null)
 			return false;
@@ -931,12 +1156,11 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 		if (receiver == null || method == null)
 			return false;
 
-		if (receiver.getType() != TokenTypes.IDENT || !"Arrays".equals(receiver.getText()))
+		if (!isClassReceiver(receiver, ARRAYS_FQCN, methodCall, siblingTypes))
 			return false;
 		if (method.getType() != TokenTypes.IDENT || !"asList".equals(method.getText()))
 			return false;
 
-		// exclude if nested inside Collections.unmodifiableList() — already caught by copyOf detection
 		final var parent = methodCall.getParent();
 		if (parent != null && parent.getType() == TokenTypes.EXPR) {
 			final var grandparent = parent.getParent();
@@ -948,24 +1172,14 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 						final var outerReceiver = outerDot.getFirstChild();
 						final var outerMethod = outerReceiver != null ? outerReceiver.getNextSibling() : null;
 						if (outerReceiver != null && outerMethod != null
-								&& "Collections".equals(outerReceiver.getText())
+								&& isClassReceiver(outerReceiver, COLLECTIONS_FQCN, outerCall, siblingTypes)
 								&& "unmodifiableList".equals(outerMethod.getText()))
 							return false;
 					}
 				}
 			}
 		}
-		return true;
-	}
-
-	/**
-	 * Checks whether the METHOD_CALL is {@code .stream().forEach(...)},
-	 * i.e. a forEach terminal directly chained on a stream() call
-	 * with no intermediate operations.
-	 */
-	@CheckReturnValue
-	private static boolean isStreamCountCall(@Nonnull DetailAST methodCall) {
-		return isStreamTerminalCall(methodCall, "count");
+		return replacementWhereNameFree(methodCall, "List.of", siblingTypes) != null;
 	}
 
 	@CheckReturnValue
@@ -992,14 +1206,12 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 		if (dot == null)
 			return false;
 
-		// method name must be forEach
 		var last = dot.getFirstChild();
 		while (last.getNextSibling() != null)
 			last = last.getNextSibling();
 		if (!"forEach".equals(last.getText()))
 			return false;
 
-		// receiver must be a .stream() call
 		final var receiver = dot.getFirstChild();
 		if (receiver == null || receiver.getType() != TokenTypes.METHOD_CALL)
 			return false;
@@ -1014,7 +1226,6 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 		if (!"stream".equals(streamMethodName.getText()))
 			return false;
 
-		// stream() must have no arguments
 		final var streamElist = receiver.findFirstToken(TokenTypes.ELIST);
 		return streamElist == null || streamElist.getChildCount() == 0;
 	}
@@ -1048,12 +1259,12 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 	}
 
 	/**
-	 * Detects {@code String.format(...)} calls that can be simplified:
-	 * single-arg calls (any arg type) and multi-arg calls where the first
+	 * Detects {@code String.format(...)} calls that can be simplified: single-arg calls whose
+	 * argument {@link #isFormatFreeStringLiteral} accepts, and multi-arg calls where the first
 	 * arg is a string literal.
 	 */
 	@CheckReturnValue
-	private static boolean isStringFormatCall(@Nonnull DetailAST methodCall) {
+	private static boolean isStringFormatCall(@Nonnull DetailAST methodCall, @Nonnull Set<String> siblingTypes) {
 		final var dot = methodCall.findFirstToken(TokenTypes.DOT);
 		if (dot == null)
 			return false;
@@ -1063,7 +1274,7 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 		if (receiver == null || method == null)
 			return false;
 
-		if (receiver.getType() != TokenTypes.IDENT || !"String".equals(receiver.getText()))
+		if (!isClassReceiver(receiver, ProvenTypes.STRING_FQCN, methodCall, siblingTypes))
 			return false;
 		if (method.getType() != TokenTypes.IDENT || !"format".equals(method.getText()))
 			return false;
@@ -1072,30 +1283,38 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 		if (elist == null || elist.getChildCount() == 0)
 			return false;
 
-		// count arguments
 		var argCount = 0;
 		for (var child = elist.getFirstChild(); child != null; child = child.getNextSibling()) {
 			if (child.getType() != TokenTypes.COMMA)
 				++argCount;
 		}
 
-		// single-arg: always simplifiable (just the value itself)
 		if (argCount == 1)
-			return true;
+			return isFormatFreeStringLiteral(elist.getFirstChild());
 
-		// multi-arg: first argument must be a string literal for .formatted() rewrite
 		final var firstArg = elist.getFirstChild();
 		final var inner = firstArg.getType() == TokenTypes.EXPR ? firstArg.getFirstChild() : firstArg;
 		return inner != null && inner.getType() == TokenTypes.STRING_LITERAL;
 	}
 
-	/**
-	 * Checks whether the METHOD_CALL is {@code receiver.trim().isEmpty()} or
-	 * {@code receiver.strip().isEmpty()}, i.e. an {@code isEmpty()} call whose
-	 * receiver is a {@code .trim()} or {@code .strip()} call.
-	 */
 	@CheckReturnValue
-	private static boolean isTrimIsEmptyCall(@Nonnull DetailAST methodCall) {
+	private static boolean isStripCall(@Nonnull DetailAST methodCall) {
+		final var dot = methodCall.findFirstToken(TokenTypes.DOT);
+		if (dot == null)
+			return false;
+
+		var last = dot.getFirstChild();
+		while (last.getNextSibling() != null)
+			last = last.getNextSibling();
+		if (!"strip".equals(last.getText()))
+			return false;
+
+		final var elist = methodCall.findFirstToken(TokenTypes.ELIST);
+		return elist == null || elist.getChildCount() == 0;
+	}
+
+	@CheckReturnValue
+	private static boolean isStripIsEmptyCall(@Nonnull DetailAST methodCall) {
 		final var dot = methodCall.findFirstToken(TokenTypes.DOT);
 		if (dot == null)
 			return false;
@@ -1111,15 +1330,11 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 			return false;
 
 		final var receiver = dot.getFirstChild();
-		return receiver != null && receiver.getType() == TokenTypes.METHOD_CALL && isTrimOrStripCall(receiver);
+		return receiver != null && receiver.getType() == TokenTypes.METHOD_CALL && isStripCall(receiver);
 	}
 
-	/**
-	 * Like {@link #isSizeCall(DetailAST)} but checks for {@code .trim().length()} or
-	 * {@code .strip().length()} specifically. Used by the isBlank detection.
-	 */
 	@CheckReturnValue
-	private static boolean isTrimLengthCall(@Nonnull DetailAST ast) {
+	private static boolean isStripLengthCall(@Nonnull DetailAST ast) {
 		final var inner = ast.getType() == TokenTypes.EXPR ? ast.getFirstChild() : ast;
 		if (inner == null || inner.getType() != TokenTypes.METHOD_CALL)
 			return false;
@@ -1139,27 +1354,99 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 			return false;
 
 		final var receiver = dot.getFirstChild();
-		return receiver != null && receiver.getType() == TokenTypes.METHOD_CALL && isTrimOrStripCall(receiver);
+		return receiver != null && receiver.getType() == TokenTypes.METHOD_CALL && isStripCall(receiver);
 	}
 
 	/**
-	 * Checks whether the METHOD_CALL is a {@code .trim()} or {@code .strip()} call
-	 * with no arguments.
+	 * Whether {@code declarator} is a local typed {@code var}: in a block, a {@code for} init, a
+	 * for-each or a resource. A lambda parameter written {@code var} is not one.
 	 */
 	@CheckReturnValue
-	private static boolean isTrimOrStripCall(@Nonnull DetailAST methodCall) {
+	private static boolean isVarLocal(@Nullable DetailAST declarator) {
+		if (declarator == null || declarator.getType() != TokenTypes.VARIABLE_DEF && declarator.getType() != TokenTypes.RESOURCE)
+			return false;
+
+		final var type = declarator.findFirstToken(TokenTypes.TYPE);
+		final var written = type == null ? null : type.getFirstChild();
+		return written != null && written.getType() == TokenTypes.IDENT && "var".equals(written.getText())
+				&& written.getNextSibling() == null;
+	}
+
+	/**
+	 * The JUnit assertion holder {@code methodCall} resolves to, {@code org.junit.Assert} or
+	 * {@code org.junit.jupiter.api.Assertions}, the only classes the replacement assertion is known
+	 * to exist on; null for any other, and wherever the file leaves it open. A qualified call must
+	 * name one: in full when its receiver carries a package, so {@code com.example.Helper.assertEquals}
+	 * is not one, and through the file's imports when it is a bare name ({@link #importedJunitType}).
+	 *
+	 * <p>An unqualified call binds as JLS 6.4.1 says. A single static import of its own name
+	 * shadows every static wildcard, so when there is one, the call's holder is the class every such
+	 * import names, provided that is a JUnit one. Otherwise exactly one static wildcard of a JUnit
+	 * class decides, and only if every other static wildcard loads and declares nothing of that name,
+	 * since one that does would leave the call ambiguous or bound elsewhere. Whether an enclosing
+	 * class declares the name first (JLS 15.12.1) is the caller's to ask, through {@link ProvenTypes}.
+	 */
+	@CheckReturnValue
+	@Nullable
+	public static String junitHolderFqcn(@Nonnull DetailAST methodCall) {
 		final var dot = methodCall.findFirstToken(TokenTypes.DOT);
-		if (dot == null)
-			return false;
+		if (dot != null) {
+			final var name = FullIdent.createFullIdent(dot.getFirstChild()).getText();
+			if (name.indexOf('.') >= 0)
+				return PreferExactAssertionCheck.isJunitAssertFqcn(name) ? name : null;
+			return importedJunitType(methodCall, name);
+		}
 
-		var last = dot.getFirstChild();
-		while (last.getNextSibling() != null)
-			last = last.getNextSibling();
-		if (!"strip".equals(last.getText()) && !"trim".equals(last.getText()))
-			return false;
+		final var methodName = AstQuery.getMethodName(methodCall);
+		final var singles = new HashSet<String>();
+		final var wildcards = new HashSet<String>();
+		for (var fqn : PreferExactAssertionCheck.staticImportFqns(methodCall)) {
+			final var member = PreferExactAssertionCheck.staticImportMember(fqn);
+			if (member == null)
+				wildcards.add(PreferExactAssertionCheck.staticImportClassFqn(fqn));
+			else if (member.equals(methodName))
+				singles.add(PreferExactAssertionCheck.staticImportClassFqn(fqn));
+		}
+		if (!singles.isEmpty())
+			return soleJunitHolder(singles);
 
-		final var elist = methodCall.findFirstToken(TokenTypes.ELIST);
-		return elist == null || elist.getChildCount() == 0;
+		final var junitWildcards = new HashSet<String>();
+		for (var wildcard : wildcards) {
+			if (PreferExactAssertionCheck.isJunitAssertFqcn(wildcard))
+				junitWildcards.add(wildcard);
+			else if (!Boolean.FALSE.equals(ReflectionUtil.declaresMethodNamed(wildcard, methodName)))
+				return null;
+		}
+		return soleJunitHolder(junitWildcards);
+	}
+
+	/**
+	 * The rewrite this check reported at {@code line}:{@code column} (both 0-based, the column
+	 * counting <em>code points</em> as {@link DetailAST#getColumnNo} does), or null when no node
+	 * there carries one.
+	 *
+	 * <p>Deliberately re-applies none of the check's refusal gates: the minSdk floors, the
+	 * reflective receiver checks and {@code visitMethodScope}'s scope-wide suppression of a
+	 * {@code get(0)} whose receiver indexes elsewhere. The fixer runs only where the check already
+	 * logged, so all of them are already satisfied at every position it is given. The consequence is
+	 * that {@code locateAt} answers for strictly more positions than the check reports; that is sound
+	 * for a fixer and wrong for a detector, so this must not become one.
+	 *
+	 * <p>The assertion rule is the exception, because its gates decide the rewrite and not only
+	 * whether there is one: the JUnit holder picks the slots the literal is dropped from, and the
+	 * other slot's type decides whether {@code true}/{@code false} has one at all. Those are re-read
+	 * here against {@code root}. So are the same-package source files next to the file
+	 * ({@code siblingTypes}, from {@link #siblingTypesBeside}): a sibling wrapper does not only
+	 * refuse its own rewrite, it hands the rule to the call it wraps.
+	 *
+	 * @see com.etk2000.checkstyle.gradle.fix.CheckstyleFixAction#tabColumnToCodePointColumn
+	 */
+	@CheckReturnValue
+	@Nullable
+	public static ApiTarget locateAt(@Nonnull DetailAST root, int line, int column, @Nonnull Set<String> siblingTypes) {
+		final var types = ProvenTypes.forRoot(root);
+		final var node = AstQuery.findNodeAt(root, line, column, candidate -> ruleFor(candidate, types, siblingTypes) != null);
+		return node == null ? null : ruleFor(node, types, siblingTypes);
 	}
 
 	@CheckReturnValue
@@ -1188,11 +1475,24 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 		final var receiverElist = receiver.findFirstToken(TokenTypes.ELIST);
 		if (receiverElist != null && receiverElist.getChildCount() > 0)
 			return null;
+		// the bare method name, not the display form: the fixer splices it into source, and the
+		// message decorates it at the log site
 		return switch (receiverMethod.getText()) {
-			case "keySet" -> ".containsKey(...)";
-			case "values" -> ".containsValue(...)";
+			case "keySet" -> "containsKey";
+			case "values" -> "containsValue";
 			default -> null;
 		};
+	}
+
+	/** Whether the one of the two {@code slots} that is not {@code literal} is proven {@code boolean}. */
+	@CheckReturnValue
+	private static boolean otherSlotIsBoolean(
+			@Nonnull List<DetailAST> slots,
+			@Nonnull DetailAST literal,
+			@Nonnull ProvenTypes types
+	) {
+		final var other = slots.getFirst() == literal ? slots.getLast() : slots.getFirst();
+		return ProvenTypes.BOOLEAN.equals(types.keyOf(other));
 	}
 
 	@CheckReturnValue
@@ -1204,15 +1504,161 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 				break;
 			if (!sb.isEmpty())
 				sb.append('.');
-			sb.append(childText(child));
+			sb.append(AstText.exprText(child));
 		}
 		return sb.toString();
 	}
 
 	/**
-	 * Returns the METHOD_CALL node for the .size() call inside a comparison,
-	 * checking both operand positions.
+	 * The pattern of a two-argument {@code replaceAll} whose pattern is a string literal spelling
+	 * no regex metacharacter and no backslash, so its source text is the text every match reads;
+	 * null for any other call.
 	 */
+	@CheckReturnValue
+	@Nullable
+	private static String replaceAllLiteralPattern(@Nonnull DetailAST methodCall) {
+		final var dot = methodCall.findFirstToken(TokenTypes.DOT);
+		if (dot == null)
+			return null;
+		var last = dot.getFirstChild();
+		while (last.getNextSibling() != null)
+			last = last.getNextSibling();
+		if (!"replaceAll".equals(last.getText()) || argumentCount(methodCall.findFirstToken(TokenTypes.ELIST)) != 2)
+			return null;
+
+		final var inner = unwrapArgument(methodCall.findFirstToken(TokenTypes.ELIST).getFirstChild());
+		if (inner == null || inner.getType() != TokenTypes.STRING_LITERAL)
+			return null;
+		final var text = inner.getText();
+		final var content = text.substring(1, text.length() - 1);
+		for (var i = 0; i < content.length(); ++i) {
+			if (".*()+?[]{}|^$\\".indexOf(content.charAt(i)) >= 0)
+				return null;
+		}
+		return content;
+	}
+
+	@CheckReturnValue
+	@Nonnull
+	private static DetailAST replaceAllReplacementArgument(@Nonnull DetailAST methodCall) {
+		final var comma = methodCall.findFirstToken(TokenTypes.ELIST).findFirstToken(TokenTypes.COMMA);
+		return unwrapArgument(comma.getNextSibling());
+	}
+
+	/**
+	 * {@code literalText}, the replacement literal of a {@code replaceAll} whose literal pattern is
+	 * {@code pattern}, spelled so {@code replace} inserts what {@code replaceAll} does, or null when
+	 * {@code replaceAll} would throw on it. A {@code \} escaping the next character is dropped and
+	 * that character kept as written; {@code $0}, with any {@code 0}s after it, becomes the pattern,
+	 * since it is the whole match and a literal pattern has no other group. Every other character
+	 * keeps its own spelling, unicode and octal escapes included.
+	 *
+	 * <p>{@code replaceAll} throws on a {@code \} or {@code $} that ends the replacement, on
+	 * {@code $} before anything but a digit, and on a group above 0. Rewriting any of those to
+	 * {@code replace} would turn the throw into a result, so those are refused. The respelling is
+	 * decoded again and compared against what {@code replaceAll} inserts before it is trusted.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static String replaceAllRespelling(@Nonnull String pattern, @Nonnull String literalText) {
+		if (literalText.length() < 2 || literalText.charAt(0) != '"')
+			return null;
+		final var content = literalText.substring(1, literalText.length() - 1);
+		final var units = JavaStringLiterals.decode(content);
+		if (units == null)
+			return null;
+
+		final var spelled = new StringBuilder();
+		final var inserted = new StringBuilder();
+		var i = 0;
+		while (i < units.size()) {
+			final var unit = units.get(i);
+			if (unit.value() == '\\') {
+				if (i + 1 >= units.size())
+					return null;
+				final var escaped = units.get(i + 1);
+				spelled.append(content, escaped.start(), escaped.end());
+				inserted.append(escaped.value());
+				i += 2;
+			}
+			else if (unit.value() == '$') {
+				if (i + 1 >= units.size() || units.get(i + 1).value() != '0')
+					return null;
+				i += 2;
+				// Matcher reads further digits while the group number stays within the group
+				// count, which is 0 here, so only more 0s belong to the reference
+				while (i < units.size() && units.get(i).value() == '0')
+					++i;
+				spelled.append(pattern);
+				inserted.append(pattern);
+			}
+			else {
+				spelled.append(content, unit.start(), unit.end());
+				inserted.append(unit.value());
+				++i;
+			}
+		}
+
+		final var respelled = '"' + spelled.toString() + '"';
+		return inserted.toString().equals(JavaStringLiterals.value(respelled)) ? respelled : null;
+	}
+
+	/**
+	 * {@code prefix} ({@code "List.of"}), or null when the {@code java.util} interface it calls
+	 * through, which the fixer imports where the file does not, would not be that interface at
+	 * {@code call} ({@link ProvenTypes#mayImportJdkType}). When {@code siblingTypes} holds its name,
+	 * a class of the file's package takes it unless a single-type import names it (JLS 7.5.1), and
+	 * the inserted import would rebind every other use of the name.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static String replacementWhereNameFree(@Nonnull DetailAST call, @Nullable String prefix, @Nonnull Set<String> siblingTypes) {
+		if (prefix == null)
+			return null;
+
+		final var className = prefix.substring(0, prefix.indexOf('.'));
+		final var types = ProvenTypes.forRoot(fileRoot(call));
+		return (!siblingTypes.contains(className) || types.importsSingleType(call, className))
+				&& types.mayImportJdkType(call, JAVA_UTIL_PREFIX + className)
+				? prefix
+				: null;
+	}
+
+	/**
+	 * The rewrite {@code node} carries, dispatching on the two node types the check logs on: a
+	 * {@code METHOD_CALL}, positioned on its own {@code (}, and a comparison, positioned on its
+	 * operator.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static ApiTarget ruleFor(@Nonnull DetailAST node, @Nonnull ProvenTypes types, @Nonnull Set<String> siblingTypes) {
+		return switch (node.getType()) {
+			case TokenTypes.EQUAL, TokenTypes.GE, TokenTypes.GT,
+					TokenTypes.LE, TokenTypes.LT, TokenTypes.NOT_EQUAL -> comparisonRuleFor(node);
+			case TokenTypes.METHOD_CALL -> callRuleFor(node, types, siblingTypes);
+			default -> null;
+		};
+	}
+
+	/**
+	 * Which of {@link #CLASS_RECEIVER_NAMES} and {@link #REPLACEMENT_TYPE_NAMES} a source file next
+	 * to {@code filePath} declares: a class of the file's package, which the checkstyle classpath
+	 * cannot load and which takes the name ahead of every on-demand import and {@code java.lang}
+	 * (JLS 6.4.1, 7.5.2).
+	 */
+	@CheckReturnValue
+	@Nonnull
+	public static Set<String> siblingTypesBeside(@Nullable String filePath) {
+		final var siblings = new HashSet<String>();
+		for (var names : List.of(CLASS_RECEIVER_NAMES, REPLACEMENT_TYPE_NAMES)) {
+			for (var name : names) {
+				if (siblingSourceFileExists(filePath, name))
+					siblings.add(name);
+			}
+		}
+		return Set.copyOf(siblings);
+	}
+
 	@CheckReturnValue
 	@Nullable
 	private static DetailAST sizeCallFromComparison(@Nonnull DetailAST comparison) {
@@ -1223,19 +1669,113 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 		return right != null && right.getType() == TokenTypes.EXPR ? right.getFirstChild() : right;
 	}
 
+	/** The one class of {@code owners} when there is exactly one and it is a JUnit assertion holder, else null. */
 	@CheckReturnValue
 	@Nullable
-	private static String stringLiteralToCharLiteral(@Nonnull String stringLiteral) {
+	private static String soleJunitHolder(@Nonnull Set<String> owners) {
+		final var only = owners.size() == 1 ? owners.iterator().next() : null;
+		return PreferExactAssertionCheck.isJunitAssertFqcn(only) ? only : null;
+	}
+
+	/**
+	 * The char literal spelling the one character {@code stringLiteral} stands for, or null when
+	 * that character has no char spelling copied from the string's own.
+	 *
+	 * <p>A character spelled with a unicode escape and more (a backslash written as a unicode
+	 * escape before an {@code n}) is refused: javac reads it as one char, but checkstyle's lexer
+	 * does not, so the file the rewrite leaves no longer parses.
+	 */
+	@CheckReturnValue
+	@Nullable
+	public static String stringLiteralToCharLiteral(@Nonnull String stringLiteral) {
 		if (stringLiteral.length() < 3)
 			return null;
 		final var content = stringLiteral.substring(1, stringLiteral.length() - 1);
+		final var translated = JavaStringLiterals.translateUnicodeEscapes(content);
+		if (translated == null || (translated.size() < content.length() && translated.size() != 1))
+			return null;
 		// special cases: single quote needs escaping in char; \" escape in string -> plain " in char
 		if ("'".equals(content))
 			return "'\\''";
 		if ("\\\"".equals(content))
 			return "'\"'";
-		// any other escape sequence works as-is in a char literal
-		return "'" + content + "'";
+		return unicodeEscapeBreaksCharLiteral(content) ? null : "'" + content + "'";
+	}
+
+	/**
+	 * The {@code strip()} call itself, reached either from the {@code isEmpty()} call chained onto
+	 * it or from the comparison its {@code length()} appears in.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static DetailAST stripCall(@Nonnull DetailAST detectedNode) {
+		if (detectedNode.getType() == TokenTypes.METHOD_CALL)
+			return detectedNode.findFirstToken(TokenTypes.DOT).getFirstChild();
+
+		final var left = detectedNode.getFirstChild();
+		final var side = isStripLengthCall(left) ? left : left.getNextSibling();
+		final var inner = unwrapArgument(side);
+		return inner.findFirstToken(TokenTypes.DOT).getFirstChild();
+	}
+
+	/**
+	 * Detects comparisons equivalent to isBlank/!isBlank using strip().length() and returns
+	 * {@code ".isBlank()"} or {@code "!.isBlank()"} accordingly, or {@code null} if the AST is not
+	 * a strip().length() comparison. A trim().length() comparison is not one: trim strips every
+	 * char up to U+0020 while isBlank tests for whitespace, so the two disagree on control chars
+	 * and on non-ASCII spaces.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static String stripLengthZeroReplacement(@Nonnull DetailAST ast) {
+		final var left = ast.getFirstChild();
+		final var right = left != null ? left.getNextSibling() : null;
+		if (left == null || right == null)
+			return null;
+
+		return switch (ast.getType()) {
+			case TokenTypes.EQUAL -> {
+				if ((isStripLengthCall(left) && isLiteralZero(right))
+						|| (isLiteralZero(left) && isStripLengthCall(right)))
+					yield ".isBlank()";
+				yield null;
+			}
+			case TokenTypes.GE -> {
+				if (isStripLengthCall(left) && isLiteralOne(right))
+					yield "!.isBlank()";
+				if (isLiteralZero(left) && isStripLengthCall(right))
+					yield ".isBlank()";
+				yield null;
+			}
+			case TokenTypes.GT -> {
+				if (isStripLengthCall(left) && isLiteralZero(right))
+					yield "!.isBlank()";
+				if (isLiteralOne(left) && isStripLengthCall(right))
+					yield ".isBlank()";
+				yield null;
+			}
+			case TokenTypes.LE -> {
+				if (isStripLengthCall(left) && isLiteralZero(right))
+					yield ".isBlank()";
+				if (isLiteralOne(left) && isStripLengthCall(right))
+					yield "!.isBlank()";
+				yield null;
+			}
+			case TokenTypes.LT -> {
+				if (isStripLengthCall(left) && isLiteralOne(right))
+					yield ".isBlank()";
+				if (isLiteralZero(left) && isStripLengthCall(right))
+					yield "!.isBlank()";
+				yield null;
+			}
+			case TokenTypes.NOT_EQUAL -> {
+				if ((isStripLengthCall(left) && isLiteralZero(right))
+						|| (isLiteralZero(left) && isStripLengthCall(right)))
+					yield "!.isBlank()";
+				yield null;
+			}
+			default -> null;
+		};
 	}
 
 	/**
@@ -1264,11 +1804,10 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 		if (inner == null || inner.getType() != TokenTypes.LITERAL_NEW)
 			return null;
 
-		final var typeName = AstUtil.findNewClassName(inner);
+		final var typeName = AstText.findNewClassName(inner);
 		if (typeName == null)
 			return null;
 
-		// skip multi-dimensional arrays (e.g. new String[0][])
 		var arrayDeclCount = 0;
 		for (var child = inner.getFirstChild(); child != null; child = child.getNextSibling()) {
 			if (child.getType() == TokenTypes.ARRAY_DECLARATOR)
@@ -1277,12 +1816,10 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 		if (arrayDeclCount != 1)
 			return null;
 
-		// find ARRAY_DECLARATOR with zero size
 		final var arrayDecl = inner.findFirstToken(TokenTypes.ARRAY_DECLARATOR);
 		if (arrayDecl == null)
 			return null;
 
-		// the size expression should be literal 0
 		final var sizeExpr = arrayDecl.findFirstToken(TokenTypes.EXPR);
 		if (sizeExpr == null)
 			return null;
@@ -1291,7 +1828,6 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 		if (sizeNum == null || sizeNum.getType() != TokenTypes.NUM_INT || !"0".equals(sizeNum.getText()))
 			return null;
 
-		// skip if annotations are present on the type (e.g. new @NonNull String[0])
 		if (inner.findFirstToken(TokenTypes.ANNOTATIONS) != null)
 			return null;
 
@@ -1299,102 +1835,58 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 	}
 
 	/**
-	 * Detects comparisons equivalent to isBlank/!isBlank using trim().length()
-	 * or strip().length() and returns {@code ".isBlank()"} or {@code "!.isBlank()"}
-	 * accordingly, or {@code null} if the AST is not a trim/strip().length() comparison.
+	 * Whether {@code content}, the text between a string literal's quotes, is a unicode escape that
+	 * JLS 3.3 translates into a character a char literal cannot carry bare. Checkstyle's lexer
+	 * leaves the escape as written, so copying it into {@code '...'} hands javac {@code '''} or
+	 * {@code '\'} once it does that translation, and neither closes.
+	 *
+	 * <p>Only the unicode form is affected: that translation runs before tokenization, while an
+	 * octal escape is decoded with the token, which leaves {@code '\47'} a well-formed apostrophe.
 	 */
 	@CheckReturnValue
-	@Nullable
-	private static String trimLengthZeroReplacement(@Nonnull DetailAST ast) {
-		final var left = ast.getFirstChild();
-		final var right = left != null ? left.getNextSibling() : null;
-		if (left == null || right == null)
-			return null;
+	static boolean unicodeEscapeBreaksCharLiteral(@Nonnull String content) {
+		if (content.isEmpty() || content.charAt(0) != '\\')
+			return false;
 
-		return switch (ast.getType()) {
-			case TokenTypes.EQUAL -> {
-				if ((isTrimLengthCall(left) && isLiteralZero(right))
-						|| (isLiteralZero(left) && isTrimLengthCall(right)))
-					yield ".isBlank()";
-				yield null;
-			}
-			case TokenTypes.GE -> {
-				if (isTrimLengthCall(left) && isLiteralOne(right))
-					yield "!.isBlank()";
-				if (isLiteralZero(left) && isTrimLengthCall(right))
-					yield ".isBlank()";
-				yield null;
-			}
-			case TokenTypes.GT -> {
-				if (isTrimLengthCall(left) && isLiteralZero(right))
-					yield "!.isBlank()";
-				if (isLiteralOne(left) && isTrimLengthCall(right))
-					yield ".isBlank()";
-				yield null;
-			}
-			case TokenTypes.LE -> {
-				if (isTrimLengthCall(left) && isLiteralZero(right))
-					yield ".isBlank()";
-				if (isLiteralOne(left) && isTrimLengthCall(right))
-					yield "!.isBlank()";
-				yield null;
-			}
-			case TokenTypes.LT -> {
-				if (isTrimLengthCall(left) && isLiteralOne(right))
-					yield ".isBlank()";
-				if (isLiteralZero(left) && isTrimLengthCall(right))
-					yield "!.isBlank()";
-				yield null;
-			}
-			case TokenTypes.NOT_EQUAL -> {
-				if ((isTrimLengthCall(left) && isLiteralZero(right))
-						|| (isLiteralZero(left) && isTrimLengthCall(right)))
-					yield "!.isBlank()";
-				yield null;
-			}
-			default -> null;
-		};
+		var digits = 1;
+		while (digits < content.length() && content.charAt(digits) == 'u')
+			++digits;
+		if (digits == 1 || content.length() != digits + 4)
+			return false;
+
+		final var value = content.substring(digits);
+		return "0027".equals(value) || "005C".equalsIgnoreCase(value);
+	}
+
+	/** The expression inside an argument, which the parser wraps in an {@code EXPR} in most positions. */
+	@CheckReturnValue
+	@Nullable
+	private static DetailAST unwrapArgument(@Nonnull DetailAST argument) {
+		return argument.getType() == TokenTypes.EXPR ? argument.getFirstChild() : argument;
+	}
+
+	/** {@link #siblingTypesBeside} the checked file. */
+	@Nonnull
+	private Set<String> siblingTypes = Set.of();
+	@Nonnull
+	private ProvenTypes types = new ProvenTypes(this::resolve, null);
+
+	@Override
+	protected void beginFile(@Nullable DetailAST rootAST) {
+		types = new ProvenTypes(this::resolve, packageName());
+		// a file with no compilation unit has no receiver to read, so its siblings are not probed
+		if (rootAST != null)
+			siblingTypes = siblingTypesBeside(getFilePath());
 	}
 
 	/**
-	 * Given a node detected by {@link #collectTrimIsBlankCalls}, returns the
-	 * actual method name ({@code "trim"} or {@code "strip"}) for use in
-	 * violation messages.
+	 * Checkstyle reuses one check instance across files, so {@code types} left populated would pin
+	 * the finished file's whole AST through the declarations it has keyed.
 	 */
-	@CheckReturnValue
-	@Nonnull
-	private static String trimOrStripName(@Nonnull DetailAST detectedNode) {
-		final DetailAST trimOrStripCall;
-		if (detectedNode.getType() == TokenTypes.METHOD_CALL)
-			trimOrStripCall = detectedNode.findFirstToken(TokenTypes.DOT).getFirstChild();
-		else {
-			final var left = detectedNode.getFirstChild();
-			final var side = isTrimLengthCall(left) ? left : left.getNextSibling();
-			final var inner = side.getType() == TokenTypes.EXPR ? side.getFirstChild() : side;
-			trimOrStripCall = inner.findFirstToken(TokenTypes.DOT).getFirstChild();
-		}
-		final var dot = trimOrStripCall.findFirstToken(TokenTypes.DOT);
-		var last = dot.getFirstChild();
-		while (last.getNextSibling() != null)
-			last = last.getNextSibling();
-		return last.getText();
-	}
-
-	private final Set<String> imports = new HashSet<>();
-
-	private int minSdk = Integer.MAX_VALUE;
-	private String packageName;
-
 	@Override
-	public void beginTree(@Nonnull DetailAST rootAST) {
-		imports.clear();
-		packageName = null;
-	}
-
-	@Nonnull
-	@Override
-	public int[] getAcceptableTokens() {
-		return getDefaultTokens();
+	protected void finishFile(@Nullable DetailAST rootAST) {
+		siblingTypes = Set.of();
+		types = new ProvenTypes(this::resolve, null);
 	}
 
 	@Nonnull
@@ -1403,56 +1895,82 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 		return new int[]{
 				TokenTypes.COMPACT_CTOR_DEF,
 				TokenTypes.CTOR_DEF,
-				TokenTypes.IMPORT,
 				TokenTypes.INSTANCE_INIT,
 				TokenTypes.METHOD_DEF,
-				TokenTypes.PACKAGE_DEF,
 				TokenTypes.STATIC_INIT
 		};
 	}
 
-	@Nonnull
-	@Override
-	public int[] getRequiredTokens() {
-		return getDefaultTokens();
+	/**
+	 * Whether {@link ProvenTypes} proves {@code expression}'s type to be a class on the classpath
+	 * that has {@code methodName}. A type this file declares, a type variable and an unproven type
+	 * answer false.
+	 */
+	@CheckReturnValue
+	private boolean provenTypeHasMethod(@Nonnull DetailAST expression, @Nonnull String methodName) {
+		final var key = types.keyOf(expression);
+		return key != null && ReflectionUtil.hasMethod(ProvenTypes.base(key), methodName);
 	}
 
 	/**
-	 * Checks whether the receiver of a .get() call has the specified
-	 * method available, using reflection to resolve the receiver type.
-	 * Returns {@code true} if the type can't be resolved (best-effort:
-	 * flag it and let the user decide).
+	 * Whether {@code methodCall}'s receiver names a type we can confirm declares
+	 * {@code methodName} with exactly {@code parameterFqcns} as its erased parameters.
+	 *
+	 * <p>The gate {@link #receiverHasMethod} applies, tightened from the name to the signature.
+	 * A rewrite that retypes an argument selects a different overload, so the name alone answers
+	 * the wrong question: {@code List.indexOf(Object)} takes the argument the call passes today
+	 * without declaring the overload the rewrite would bind to.
+	 */
+	@CheckReturnValue
+	private boolean receiverDeclaresMethod(
+			@Nonnull DetailAST methodCall,
+			@Nonnull String methodName,
+			@Nonnull List<String> parameterFqcns
+	) {
+		final var fqcn = receiverFqcn(methodCall);
+		return fqcn != null && ReflectionUtil.declaresMethodErasure(fqcn, methodName, parameterFqcns);
+	}
+
+	/**
+	 * The fully qualified name of {@code methodCall}'s receiver type, or null when nothing names it.
+	 * A receiver, or the bare name a chain of calls starts from, that a pattern in scope binds
+	 * ({@link AstResolve#patternVariableInScope}) reads the pattern's type. Otherwise null when it is
+	 * a name a pattern of an enclosing method, constructor, initializer or field initializer declares
+	 * ({@link ProvenTypes#mayBindPattern}): the receiver reading takes a field of that name, which a
+	 * pattern in scope hides (JLS 6.4.1), and the pattern's scope is not modelled closely enough to
+	 * tell where it is.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private String receiverFqcn(@Nonnull DetailAST methodCall) {
+		var receiver = methodCall;
+		while (receiver.getType() == TokenTypes.METHOD_CALL) {
+			final var dot = receiver.getFirstChild();
+			if (dot.getType() != TokenTypes.DOT)
+				break;
+			receiver = dot.getFirstChild();
+		}
+		if (receiver.getType() == TokenTypes.IDENT && AstResolve.patternVariableInScope(receiver, receiver.getText()) == null
+				&& types.mayBindPattern(methodCall, receiver.getText()))
+			return null;
+
+		final var receiverTypeName = receiverTypeName(methodCall);
+		return receiverTypeName == null ? null : resolveAt(AstResolve.receiverTypeSite(methodCall), receiverTypeName);
+	}
+
+	/**
+	 * Whether {@code methodCall}'s receiver names a type we can confirm declares
+	 * {@code methodName}.
+	 *
+	 * <p>A named type that resolves to nothing answers false. The analysed
+	 * project's own classes are never on the checkstyle classpath, so a
+	 * same-package receiver always lands there, and guessing would have the fixer
+	 * rewrite {@code grid.get(0)} to a method that does not exist.
 	 */
 	@CheckReturnValue
 	private boolean receiverHasMethod(@Nonnull DetailAST methodCall, @Nonnull String methodName) {
-		final var receiverTypeName = AstUtil.getReceiverTypeName(methodCall, packageName, imports);
-		if (receiverTypeName == null)
-			return true;
-
-		final var fqcn = ReflectionUtil.resolveClassName(receiverTypeName, packageName, imports);
-		if (fqcn == null)
-			return true;
-
-		return ReflectionUtil.hasMethod(fqcn, methodName);
-	}
-
-	/**
-	 * Like {@link #receiverHasMethod} but returns {@code false} when the
-	 * type can't be resolved. Used for isEmpty replacements where a wrong
-	 * suggestion would break compilation (e.g. {@code File.length() > 0}
-	 * has no {@code isEmpty()}).
-	 */
-	@CheckReturnValue
-	private boolean receiverHasMethodStrict(@Nonnull DetailAST methodCall, @Nonnull String methodName) {
-		final var receiverTypeName = AstUtil.getReceiverTypeName(methodCall, packageName, imports);
-		if (receiverTypeName == null)
-			return false;
-
-		final var fqcn = ReflectionUtil.resolveClassName(receiverTypeName, packageName, imports);
-		if (fqcn == null)
-			return false;
-
-		return ReflectionUtil.hasMethod(fqcn, methodName);
+		final var fqcn = receiverFqcn(methodCall);
+		return fqcn != null && ReflectionUtil.hasMethod(fqcn, methodName);
 	}
 
 	/**
@@ -1462,27 +1980,108 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 	 */
 	@CheckReturnValue
 	private boolean receiverIsCharSequenceNotString(@Nonnull DetailAST methodCall) {
-		final var typeName = AstUtil.getReceiverTypeName(methodCall, packageName, imports);
-		if (typeName == null)
-			return false;
-		final var fqcn = ReflectionUtil.resolveClassName(typeName, packageName, imports);
+		final var fqcn = receiverFqcn(methodCall);
 		return fqcn != null && ReflectionUtil.isCharSequenceNotString(fqcn);
 	}
 
 	/**
-	 * Sets the minimum SDK version for the target platform.
-	 * APIs not available below this SDK level will not be suggested.
-	 * For example, {@code .getFirst()}/{@code .getLast()} require Android API 35+.
-	 * <p>Called by Checkstyle via reflection when {@code minSdk} is set in the config.</p>
+	 * Whether {@code methodCall}'s receiver names a {@link List}. That is the only JDK interface
+	 * where {@code remove(int)} is positional by contract, and the one that guarantees
+	 * {@code removeFirst()}/{@code removeLast()} at the API level {@link #MIN_SDK_GET_FIRST_LAST}
+	 * already asserts, so it answers both halves of the question the rewrite asks:
+	 * {@code java.awt.Container} and {@code javax.swing.DefaultListModel} declare a positional
+	 * {@code remove(int)} without declaring the method the rewrite binds to.
+	 *
+	 * <p>Asking the receiver rather than asking reflection for {@code removeFirst()} keeps the
+	 * answer independent of the JDK Gradle runs on, where {@code List.removeFirst()} only exists
+	 * from 21. A receiver that resolves to nothing answers false.
 	 */
-	@SuppressWarnings("unused")
-	public void setMinSdk(int minSdk) {
-		this.minSdk = minSdk;
+	@CheckReturnValue
+	private boolean receiverIsList(@Nonnull DetailAST methodCall) {
+		final var fqcn = receiverFqcn(methodCall);
+		return fqcn != null && ReflectionUtil.acceptsValueOfType(LIST_FQCN, fqcn);
+	}
+
+	@CheckReturnValue
+	private boolean receiverIsProvenString(@Nonnull DetailAST methodCall) {
+		final var dot = methodCall.findFirstToken(TokenTypes.DOT);
+		final var receiver = dot == null ? null : dot.getFirstChild();
+		return receiver != null && ProvenTypes.STRING_FQCN.equals(types.keyOf(receiver));
+	}
+
+	/**
+	 * Like {@link #receiverHasMethod}, but answers true for a bare name receiver whose type is
+	 * not written down anywhere and nothing proves ({@link #receiverNameMayHaveMethod}). Used where
+	 * staying silent on those would drop the common case.
+	 *
+	 * <p>A bare name a pattern in scope binds ({@link AstResolve#patternVariableInScope}) is read at
+	 * the pattern's type, which hides a field of that name (JLS 6.4.1), so
+	 * {@code if (o instanceof List<?> m) return m.get(0);} has {@code getFirst}.
+	 *
+	 * <p>A call receiver is read at the type {@link ProvenTypes} proves for it, as a method this
+	 * file declares returns, and answers false when nothing proves one: a callee in a class this
+	 * check cannot read, a same-package one or a homonym of a JDK class beside the file, may
+	 * return a type that lacks the method the rewrite binds to.
+	 *
+	 * <p>Unresolvability alone is not enough: a receiver written as {@code this.field},
+	 * {@code Owner.CONSTANT} or {@code array[i]} names a type this file declares, so
+	 * failing open there would let the fixer rewrite {@code this.byId.get(0)} on a
+	 * {@code Map} into a method that does not exist.
+	 */
+	@CheckReturnValue
+	private boolean receiverMayHaveMethod(@Nonnull DetailAST methodCall, @Nonnull String methodName) {
+		final var dot = methodCall.getFirstChild();
+		final var receiver = dot == null || dot.getType() != TokenTypes.DOT ? null : dot.getFirstChild();
+		if (receiver != null && receiver.getType() == TokenTypes.IDENT
+				&& AstResolve.patternVariableInScope(receiver, receiver.getText()) != null)
+			return provenTypeHasMethod(receiver, methodName);
+
+		if (receiverTypeName(methodCall) != null)
+			return receiverHasMethod(methodCall, methodName);
+		if (receiver == null)
+			return false;
+
+		return switch (receiver.getType()) {
+			case TokenTypes.IDENT -> receiverNameMayHaveMethod(methodCall, receiver, methodName);
+			case TokenTypes.METHOD_CALL -> provenTypeHasMethod(receiver, methodName);
+			default -> false;
+		};
+	}
+
+	/**
+	 * Whether the bare name {@code receiver} of {@code methodCall}, whose declaration does not write
+	 * its type, may have {@code methodName}. A type {@link ProvenTypes} proves for it answers as a
+	 * call receiver's does, so {@code var m = Map.of(0, "a")} lacks {@code getFirst}. Failing that, a
+	 * {@code var} local ({@link #isVarLocal}) answers false, since its initializer may be of any type,
+	 * a homonym of a JDK class beside the file included, while an implicitly typed lambda parameter
+	 * nothing types, or a name nothing in the file binds, answers true.
+	 *
+	 * <p>A bare name that no declaration in scope binds but a static import may bring in as a field
+	 * (JLS 6.4.2) or as a member type (JLS 6.4.1) answers false: its type is written on that field,
+	 * or it is that type, neither of which this check reads ({@link AstResolve#staticImportMayBind}).
+	 * So does a name a pattern anywhere in the file binds
+	 * ({@link AstResolve#patternVariableIsBound}), before anything proves its type: the pattern's
+	 * scope is not modelled closely enough to tell its reads from those of a static import of the
+	 * name.
+	 */
+	@CheckReturnValue
+	private boolean receiverNameMayHaveMethod(
+			@Nonnull DetailAST methodCall,
+			@Nonnull DetailAST receiver,
+			@Nonnull String methodName
+	) {
+		final var name = receiver.getText();
+		if (AstResolve.patternVariableIsBound(methodCall, name))
+			return false;
+		if (types.keyOf(receiver) != null)
+			return provenTypeHasMethod(receiver, methodName);
+		if (isVarLocal(AstResolve.variableDeclarator(methodCall, name)))
+			return false;
+		return AstResolve.variableIsBound(methodCall, name) || !AstResolve.staticImportMayBind(methodCall, name);
 	}
 
 	private void visitArraysAsList(@Nonnull DetailAST ast) {
-		final var calls = new ArrayList<DetailAST>();
-		collectStandaloneArraysAsListCalls(ast, calls);
+		final var calls = AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && isStandaloneArraysAsListCall(n, siblingTypes));
 		for (var call : calls) {
 			final var elist = call.findFirstToken(TokenTypes.ELIST);
 			final var hasArgs = elist != null && elist.getChildCount() > 0;
@@ -1492,19 +2091,17 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 	}
 
 	private void visitAssertions(@Nonnull DetailAST ast) {
-		final var calls = new ArrayList<DetailAST>();
-		collectAssertionCalls(ast, calls);
-		for (var call : calls) {
-			final var result = assertionSimplification(call);
-			log(call, MSG_ASSERT, result[0], getMethodName(call), result[1]);
+		for (var call : AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL)) {
+			final var simplification = assertionSimplification(call, types);
+			if (simplification != null)
+				log(call, MSG_ASSERT, simplification.replacement(), AstQuery.getMethodName(call), simplification.literal());
 		}
 	}
 
 	private void visitCollectionsCopyOf(@Nonnull DetailAST ast) {
-		final var calls = new ArrayList<DetailAST>();
-		collectCollectionsCopyOfCalls(ast, calls);
+		final var calls = AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && collectionsCopyOfReplacement(n, siblingTypes) != null);
 		for (var call : calls) {
-			final var prefix = collectionsCopyOfReplacement(call);
+			final var prefix = collectionsCopyOfReplacement(call, siblingTypes);
 			final var dot = call.findFirstToken(TokenTypes.DOT);
 			final var method = dot.getFirstChild().getNextSibling();
 			log(call, MSG_METHOD, prefix + "(...)", "Collections." + method.getText() + "(...)");
@@ -1512,10 +2109,9 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 	}
 
 	private void visitCollectionsFactory(@Nonnull DetailAST ast) {
-		final var calls = new ArrayList<DetailAST>();
-		collectCollectionsFactoryCalls(ast, calls);
+		final var calls = AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && collectionsFactoryReplacement(n, siblingTypes) != null);
 		for (var call : calls) {
-			final var prefix = collectionsFactoryReplacement(call);
+			final var prefix = collectionsFactoryReplacement(call, siblingTypes);
 			final var dot = call.findFirstToken(TokenTypes.DOT);
 			final var method = dot.getFirstChild().getNextSibling();
 			final var elist = call.findFirstToken(TokenTypes.ELIST);
@@ -1526,15 +2122,13 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 	}
 
 	private void visitCollectionsSort(@Nonnull DetailAST ast) {
-		final var calls = new ArrayList<DetailAST>();
-		collectCollectionsSortCalls(ast, calls);
+		final var calls = AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && isCollectionsSortCall(n, siblingTypes));
 		for (var call : calls)
 			log(call, MSG_METHOD, ".sort(...)", "Collections.sort(...)");
 	}
 
 	private void visitCollectToList(@Nonnull DetailAST ast) {
-		final var calls = new ArrayList<DetailAST>();
-		collectCollectToListCalls(ast, calls);
+		final var calls = AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && isCollectToListCall(n, siblingTypes));
 		for (var call : calls) {
 			final var elist = call.findFirstToken(TokenTypes.ELIST);
 			final var argExpr = elist.getFirstChild();
@@ -1546,20 +2140,15 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 	}
 
 	private void visitEqualsEmptyString(@Nonnull DetailAST ast) {
-		final var calls = new ArrayList<DetailAST>();
-		collectEqualsEmptyStringCalls(ast, calls);
+		final var calls = AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && isEqualsEmptyString(n));
 		for (var call : calls) {
-			if (!receiverHasMethodStrict(call, "isEmpty"))
-				continue;
-			if (minSdk < 35 && receiverIsCharSequenceNotString(call))
-				continue;
-			log(call, MSG_METHOD, ".isEmpty()", ".equals(\"\")");
+			if (receiverIsProvenString(call))
+				log(call, MSG_METHOD, ".isEmpty()", ".equals(\"\")");
 		}
 	}
 
 	private void visitIndexOfChar(@Nonnull DetailAST ast) {
-		final var calls = new ArrayList<DetailAST>();
-		collectIndexOfCharCalls(ast, calls);
+		final var calls = AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && isIndexOfSingleCharStringCall(n));
 		for (var call : calls) {
 			final var dot = call.findFirstToken(TokenTypes.DOT);
 			var methodIdent = dot.getFirstChild();
@@ -1567,6 +2156,11 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 				methodIdent = methodIdent.getNextSibling();
 			final var methodName = methodIdent.getText();
 			final var elist = call.findFirstToken(TokenTypes.ELIST);
+
+			final var argCount = argumentCount(elist);
+			if (argCount > 2 || !receiverDeclaresMethod(call, methodName, argCount == 1 ? INT_PARAMETER : INT_INT_PARAMETERS))
+				continue;
+
 			final var firstArg = elist.getFirstChild();
 			final var inner = firstArg.getType() == TokenTypes.EXPR ? firstArg.getFirstChild() : firstArg;
 			final var literalText = inner.getText();
@@ -1578,11 +2172,10 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 	}
 
 	private void visitIndexOfContains(@Nonnull DetailAST ast) {
-		final var comparisons = new ArrayList<DetailAST>();
-		collectIndexOfContainsComparisons(ast, comparisons);
+		final var comparisons = AstQuery.collectMatching(ast, n -> indexOfContainsReplacement(n) != null);
 		for (var comparison : comparisons) {
 			final var indexOfCall = indexOfCallFromComparison(comparison);
-			if (!receiverHasMethod(indexOfCall, "contains"))
+			if (!receiverMayHaveMethod(indexOfCall, "contains"))
 				continue;
 
 			final var replacement = indexOfContainsReplacement(comparison);
@@ -1600,7 +2193,7 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 			final var indexOfText = ".indexOf(...)";
 			final var indexOfOnLeft = isIndexOfStringCall(left);
 			final var literalSide = indexOfOnLeft ? right : left;
-			final var literalText = isLiteralNegativeOne(literalSide) ? "-1" : childText(literalSide);
+			final var literalText = isLiteralNegativeOne(literalSide) ? "-1" : AstText.exprText(literalSide);
 			final var actual = indexOfOnLeft
 					? indexOfText + " " + op + " " + literalText
 					: literalText + " " + op + " " + indexOfText;
@@ -1609,8 +2202,7 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 	}
 
 	private void visitMapChain(@Nonnull DetailAST ast) {
-		final var calls = new ArrayList<DetailAST>();
-		collectMapChainCalls(ast, calls);
+		final var calls = AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && mapChainReplacement(n) != null);
 		for (var call : calls) {
 			final var replacement = mapChainReplacement(call);
 			final var dot = call.findFirstToken(TokenTypes.DOT);
@@ -1619,7 +2211,7 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 			var receiverMethod = receiverDot.getFirstChild();
 			while (receiverMethod.getNextSibling() != null)
 				receiverMethod = receiverMethod.getNextSibling();
-			log(call, MSG_METHOD, replacement, "." + receiverMethod.getText() + "().contains(...)");
+			log(call, MSG_METHOD, "." + replacement + "(...)", "." + receiverMethod.getText() + "().contains(...)");
 		}
 	}
 
@@ -1635,35 +2227,33 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 		visitStreamCount(ast);
 		visitStreamFindFirstIsPresent(ast);
 
-		if (minSdk >= MIN_SDK_FOR_EACH) {
+		if (minSdkAtLeast(MIN_SDK_FOR_EACH)) {
 			visitCollectionsSort(ast);
 			visitStreamForEach(ast);
 		}
 
-		if (minSdk >= MIN_SDK_COLLECTION_FACTORY) {
+		if (minSdkAtLeast(MIN_SDK_COLLECTION_FACTORY)) {
 			visitArraysAsList(ast);
 			visitCollectionsFactory(ast);
 		}
 
-		if (minSdk >= MIN_SDK_COPY_OF)
+		if (minSdkAtLeast(MIN_SDK_COPY_OF))
 			visitCollectionsCopyOf(ast);
 
-		if (minSdk >= MIN_SDK_IS_BLANK)
-			visitTrimIsBlank(ast);
+		if (minSdkAtLeast(MIN_SDK_IS_BLANK))
+			visitStripIsBlank(ast);
 
-		if (minSdk >= MIN_SDK_TO_ARRAY_GENERATOR)
+		if (minSdkAtLeast(MIN_SDK_TO_ARRAY_GENERATOR))
 			visitToArrayNewZero(ast);
 
-		if (minSdk >= MIN_SDK_FORMATTED)
+		if (minSdkAtLeast(MIN_SDK_FORMATTED))
 			visitStringFormat(ast);
 
-		if (minSdk < MIN_SDK_GET_FIRST_LAST)
+		if (!minSdkAtLeast(MIN_SDK_GET_FIRST_LAST))
 			return;
 
-		final var getCalls = new ArrayList<DetailAST>();
-		collectGetCalls(ast, getCalls);
+		final var getCalls = AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && isGetCall(n));
 
-		// group by receiver, track whether each receiver has non-zero-index .get() calls
 		final var zeroGets = new ArrayList<DetailAST>();
 		final var lastGets = new ArrayList<DetailAST>();
 		final var receiversWithOtherIndices = new HashMap<String, Boolean>();
@@ -1687,25 +2277,24 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 				receiversWithOtherIndices.put(receiver, Boolean.TRUE);
 		}
 
-		// flag .get(0) only if receiver doesn't also use .get(N) with other indices
 		for (var call : zeroGets) {
 			final var dot = call.findFirstToken(TokenTypes.DOT);
 			final var receiver = receiverText(dot);
-			if (!receiversWithOtherIndices.containsKey(receiver) && receiverHasMethod(call, "getFirst"))
+			if (!receiversWithOtherIndices.containsKey(receiver) && !catchesIndexErrorApart(call) && receiverMayHaveMethod(call, "getFirst"))
 				log(call, MSG_METHOD, ".getFirst()", ".get(0)");
 		}
 
-		// flag .get(size() - 1) only if receiver doesn't also use .get(N) with other indices and has getLast()
 		for (var call : lastGets) {
 			final var dot = call.findFirstToken(TokenTypes.DOT);
 			final var receiver = receiverText(dot);
-			if (!receiversWithOtherIndices.containsKey(receiver) && receiverHasMethod(call, "getLast"))
+			if (!receiversWithOtherIndices.containsKey(receiver) && !catchesIndexErrorApart(call) && receiverMayHaveMethod(call, "getLast"))
 				log(call, MSG_METHOD, ".getLast()", ".get(size() - 1)");
 		}
 
-		// same logic for .remove(0) -> .removeFirst(), .remove(size()-1) -> .removeLast()
-		final var removeCalls = new ArrayList<DetailAST>();
-		collectRemoveCalls(ast, removeCalls);
+		// unlike get, remove is gated on the receiver being a List rather than on the method name:
+		// removeFirst() on a Deque silently takes a different element where getFirst() on a
+		// non-List would not have compiled
+		final var removeCalls = AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && isRemoveCall(n));
 		if (removeCalls.isEmpty())
 			return;
 
@@ -1735,34 +2324,39 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 		for (var call : zeroRemoves) {
 			final var dot = call.findFirstToken(TokenTypes.DOT);
 			final var receiver = receiverText(dot);
-			if (!removeReceiversWithOtherIndices.containsKey(receiver) && receiverHasMethod(call, "removeFirst"))
+			if (!removeReceiversWithOtherIndices.containsKey(receiver) && !catchesIndexErrorApart(call) && receiverIsList(call))
 				log(call, MSG_METHOD, ".removeFirst()", ".remove(0)");
 		}
 
 		for (var call : lastRemoves) {
 			final var dot = call.findFirstToken(TokenTypes.DOT);
 			final var receiver = receiverText(dot);
-			if (!removeReceiversWithOtherIndices.containsKey(receiver) && receiverHasMethod(call, "removeLast"))
+			if (!removeReceiversWithOtherIndices.containsKey(receiver) && !catchesIndexErrorApart(call) && receiverIsList(call))
 				log(call, MSG_METHOD, ".removeLast()", ".remove(size() - 1)");
 		}
 	}
 
 	private void visitReplaceAllLiteral(@Nonnull DetailAST ast) {
-		final var calls = new ArrayList<DetailAST>();
-		collectReplaceAllLiteralCalls(ast, calls);
-		for (var call : calls)
-			log(call, MSG_METHOD, ".replace(...)", ".replaceAll(...)");
+		final var calls = AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && isReplaceAllWithLiteral(n));
+		for (var call : calls) {
+			if (receiverIsProvenString(call))
+				log(call, MSG_METHOD, ".replace(...)", ".replaceAll(...)");
+		}
+	}
+
+	@Override
+	protected void visitScopedToken(@Nonnull DetailAST ast) {
+		visitMethodScope(ast);
 	}
 
 	private void visitSizeEqualsZero(@Nonnull DetailAST ast) {
-		final var comparisons = new ArrayList<DetailAST>();
-		collectSizeEmptyComparisons(ast, comparisons);
+		final var comparisons = AstQuery.collectMatching(ast, n -> isEmptyReplacement(n) != null);
 		for (var comparison : comparisons) {
 			final var sizeCall = sizeCallFromComparison(comparison);
-			if (sizeCall == null || !receiverHasMethodStrict(sizeCall, "isEmpty"))
+			if (sizeCall == null || !receiverHasMethod(sizeCall, "isEmpty"))
 				continue;
 
-			if (minSdk < 35 && receiverIsCharSequenceNotString(sizeCall))
+			if (!minSdkAtLeast(MIN_SDK_CHAR_SEQUENCE_IS_EMPTY) && receiverIsCharSequenceNotString(sizeCall))
 				continue;
 
 			final var replacement = isEmptyReplacement(comparison);
@@ -1773,7 +2367,6 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 			while (methodName.getNextSibling() != null)
 				methodName = methodName.getNextSibling();
 
-			// build the actual comparison text, e.g. ".size() > 0" or "0 < .size()"
 			final var left = comparison.getFirstChild();
 			final var right = left.getNextSibling();
 			final var op = switch (comparison.getType()) {
@@ -1787,80 +2380,50 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 			};
 			final var sizeText = "." + methodName.getText() + "()";
 			final var actual = isSizeCall(left)
-					? sizeText + " " + op + " " + childText(right)
-					: childText(left) + " " + op + " " + sizeText;
-			log(comparison, MSG_METHOD, "." + replacement, actual);
+					? sizeText + " " + op + " " + AstText.exprText(right)
+					: AstText.exprText(left) + " " + op + " " + sizeText;
+			log(comparison, MSG_METHOD, replacement, actual);
 		}
 	}
 
 	private void visitStreamCount(@Nonnull DetailAST ast) {
-		final var calls = new ArrayList<DetailAST>();
-		collectStreamCountCalls(ast, calls);
+		final var calls = AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && isStreamTerminalCall(n, "count"));
 		for (var call : calls)
 			log(call, MSG_METHOD, ".size()", ".stream().count()");
 	}
 
 	private void visitStreamFindFirstIsPresent(@Nonnull DetailAST ast) {
-		final var calls = new ArrayList<DetailAST>();
-		collectStreamFindFirstIsPresentCalls(ast, calls);
+		final var calls = AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && isStreamFindFirstIsPresentCall(n));
 		for (var call : calls)
 			log(call, MSG_METHOD, "!.isEmpty()", ".stream().findFirst().isPresent()");
 	}
 
 	private void visitStreamForEach(@Nonnull DetailAST ast) {
-		final var calls = new ArrayList<DetailAST>();
-		collectStreamForEachCalls(ast, calls);
+		final var calls = AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && isStreamForEachCall(n));
 		for (var call : calls)
 			log(call, MSG_METHOD, ".forEach(...)", ".stream().forEach(...)");
 	}
 
 	private void visitStringFormat(@Nonnull DetailAST ast) {
-		final var calls = new ArrayList<DetailAST>();
-		collectStringFormatCalls(ast, calls);
+		final var calls = AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && isStringFormatCall(n, siblingTypes));
 		for (var call : calls) {
-			final var elist = call.findFirstToken(TokenTypes.ELIST);
-			var argCount = 0;
-			for (var child = elist.getFirstChild(); child != null; child = child.getNextSibling()) {
-				if (child.getType() != TokenTypes.COMMA)
-					++argCount;
-			}
-			if (argCount == 1)
+			if (argumentCount(call.findFirstToken(TokenTypes.ELIST)) == 1)
 				log(call, MSG_METHOD, "the value directly", "String.format(value)");
 			else
 				log(call, MSG_METHOD, ".formatted(...)", "String.format(...)");
 		}
 	}
 
-	private void visitToArrayNewZero(@Nonnull DetailAST ast) {
-		final var calls = new ArrayList<DetailAST>();
-		collectToArrayNewZeroCalls(ast, calls);
-		for (var call : calls) {
-			final var typeName = toArrayNewZeroType(call);
-			log(call, MSG_METHOD, typeName + "[]::new", "new " + typeName + "[0]");
-		}
-	}
-
-	@Override
-	public void visitToken(@Nonnull DetailAST ast) {
-		switch (ast.getType()) {
-			case TokenTypes.IMPORT -> imports.add(FullIdent.createFullIdentBelow(ast).getText());
-			case TokenTypes.PACKAGE_DEF -> {
-				final var ident = ast.getLastChild().getPreviousSibling();
-				packageName = FullIdent.createFullIdent(ident).getText();
-			}
-			default -> visitMethodScope(ast);
-		}
-	}
-
-	private void visitTrimIsBlank(@Nonnull DetailAST ast) {
-		final var calls = new ArrayList<DetailAST>();
-		collectTrimIsBlankCalls(ast, calls);
+	private void visitStripIsBlank(@Nonnull DetailAST ast) {
+		final var calls = AstQuery.collectMatching(ast, n -> (n.getType() == TokenTypes.METHOD_CALL && isStripIsEmptyCall(n)) || stripLengthZeroReplacement(n) != null);
 		for (var node : calls) {
-			final var methodName = trimOrStripName(node);
+			if (!receiverIsProvenString(stripCall(node)))
+				continue;
+
 			if (node.getType() == TokenTypes.METHOD_CALL)
-				log(node, MSG_METHOD, ".isBlank()", "." + methodName + "().isEmpty()");
+				log(node, MSG_METHOD, ".isBlank()", ".strip().isEmpty()");
 			else {
-				final var replacement = trimLengthZeroReplacement(node);
+				final var replacement = stripLengthZeroReplacement(node);
 				final var left = node.getFirstChild();
 				final var right = left.getNextSibling();
 				final var op = switch (node.getType()) {
@@ -1872,15 +2435,22 @@ public class PreferSpecificApiCheck extends AbstractCheck {
 					case TokenTypes.NOT_EQUAL -> "!=";
 					default -> "?";
 				};
-				final var trimLengthOnLeft = isTrimLengthCall(left);
-				final var literalSide = trimLengthOnLeft ? right : left;
-				final var literalText = childText(literalSide);
-				final var lengthSuffix = "." + methodName + "().length()";
-				final var actual = trimLengthOnLeft
-						? lengthSuffix + " " + op + " " + literalText
-						: literalText + " " + op + " " + lengthSuffix;
+				final var stripLengthOnLeft = isStripLengthCall(left);
+				final var literalSide = stripLengthOnLeft ? right : left;
+				final var literalText = AstText.exprText(literalSide);
+				final var actual = stripLengthOnLeft
+						? ".strip().length() " + op + " " + literalText
+						: literalText + " " + op + " .strip().length()";
 				log(node, MSG_METHOD, replacement, actual);
 			}
+		}
+	}
+
+	private void visitToArrayNewZero(@Nonnull DetailAST ast) {
+		final var calls = AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && toArrayNewZeroType(n) != null);
+		for (var call : calls) {
+			final var typeName = toArrayNewZeroType(call);
+			log(call, MSG_METHOD, typeName + "[]::new", "new " + typeName + "[0]");
 		}
 	}
 }

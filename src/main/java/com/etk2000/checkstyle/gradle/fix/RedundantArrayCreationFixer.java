@@ -1,90 +1,168 @@
 package com.etk2000.checkstyle.gradle.fix;
 
+import com.etk2000.checkstyle.AstSpan;
+import com.etk2000.checkstyle.AstSpan.TextPos;
+import com.etk2000.checkstyle.AstSpan.TextSpan;
+import com.etk2000.checkstyle.RedundantArrayCreationCheck;
+import com.etk2000.checkstyle.RedundantArrayCreationCheck.ArrayArgTarget;
+import com.etk2000.checkstyle.SpanComments;
+import com.etk2000.checkstyle.format.SpanEdges;
+import com.puppycrawl.tools.checkstyle.api.DetailAST;
+import com.puppycrawl.tools.checkstyle.api.TokenTypes;
+
 import java.util.List;
 
+import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
+/**
+ * Unwraps a varargs argument written as an explicit array creation, leaving the initializer's
+ * elements as the arguments.
+ *
+ * <p>Every boundary comes from a node position rather than the line text. Reading them off the
+ * text made the trailing comma a {@code endsWith(",")} test on raw source, which a comment written
+ * after that comma defeated, and the dropped-argument branch a test for empty raw text, which a
+ * comment inside the braces defeated. Both emitted a dangling comma.
+ *
+ * <p>No span built here is bounds-checked before it is indexed, so the positions carry that weight
+ * themselves. {@code AstSpan.tokenStart} and {@code spanStart} refuse a column their line cannot
+ * hold, and the only other source is {@code tokenEnd} on a brace or a comma, whose one character
+ * cannot reach past the line the token sits on. Both rest on the parse describing the very
+ * {@code lines} handed in: a caller that builds its own buffer and lets an element hold a line
+ * terminator breaks that and indexes off the end.
+ */
 class RedundantArrayCreationFixer implements CheckstyleFixer {
-	private static int findMatchingBrace(@Nonnull String line, int openBrace) {
-		var depth = 0;
-		var inChar = false;
-		var inString = false;
-		for (var i = openBrace; i < line.length(); ++i) {
-			final var c = line.charAt(i);
-			if (inString) {
-				if (c == '\\')
-					++i;
-				else if (c == '"')
-					inString = false;
-				continue;
-			}
-			if (inChar) {
-				if (c == '\\')
-					++i;
-				else if (c == '\'')
-					inChar = false;
-				continue;
-			}
-			if (c == '"')
-				inString = true;
-			else if (c == '\'')
-				inChar = true;
-			else if (c == '(' || c == '[' || c == '{')
-				++depth;
-			else if (c == ')' || c == ']' || c == '}') {
-				--depth;
-				if (depth == 0)
-					return i;
-			}
-		}
-		return -1;
+	/**
+	 * {@code body} placed where the deleted argument stood. Deleting an empty initializer takes
+	 * its separator with it, so what stands in front is the preceding argument rather than the
+	 * {@code (} opening the list, and a comment re-emitted against it needs a space of its own.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static String againstPrecedingArgument(
+			@Nonnull List<String> lines, @Nonnull TextSpan span, @Nonnull String body
+	) {
+		if (body.isEmpty())
+			return body;
+
+		final var prefix = SpanEdges.of(
+				lines, span.start().line(), span.start().index(), span.end().line(), span.end().index()
+		).prefix();
+		return prefix.isEmpty() || prefix.endsWith("(") || Character.isWhitespace(prefix.charAt(prefix.length() - 1))
+				? body
+				: ' ' + body;
 	}
 
-	private static int findPrecedingComma(@Nonnull String beforeNew) {
-		for (var i = beforeNew.length() - 1; i >= 0; --i) {
-			final var c = beforeNew.charAt(i);
-			if (c == ',')
-				return i;
-			if (!Character.isWhitespace(c))
-				return -1;
-		}
-		return -1;
+	/**
+	 * The edit for an initializer holding no elements, which drops the whole argument along with
+	 * the comma separating it from the one before. Nothing but comments can be written inside such
+	 * braces, and they are re-emitted where the argument stood.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static FixAttempt emptyInitializerFix(
+			@Nonnull List<String> lines,
+			@Nonnull ArrayArgTarget target,
+			@Nonnull TextPos newStart,
+			@Nonnull TextPos end
+	) {
+		final var precedingComma = target.literalNew().getParent().getPreviousSibling();
+		final var start = precedingComma == null || precedingComma.getType() != TokenTypes.COMMA
+				? newStart
+				: AstSpan.tokenStart(lines, precedingComma);
+		if (start == null)
+			return new SkipResult(SkipMessages.FIX_BOUNDS);
+
+		final var span = new TextSpan(start, end);
+		final var body = String.join(" ", SpanComments.inside(lines, span, List.of()));
+		final var fix = SpanRewrite.replacing(lines, span, againstPrecedingArgument(lines, span, body));
+		if (fix == null)
+			return refusal(lines, span);
+		return SpanRewrite.lengthensPastBudget(lines, span, fix)
+				? new SkipResult(SkipMessages.REDUNDANT_ARRAY_CREATION_SKIP_LINE_BUDGET)
+				: fix;
 	}
 
+	/**
+	 * Which refusal a span that will not fold onto one line earns. A comment inside it would
+	 * comment out everything the fold appended after it; a text block's opening delimiter has to
+	 * be the last thing on its line, so folding deletes the line break the block depends on.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static SkipResult refusal(@Nonnull List<String> lines, @Nonnull TextSpan span) {
+		return new SkipResult(SpanComments.inside(lines, span, List.of()).isEmpty()
+				? SkipMessages.REDUNDANT_ARRAY_CREATION_SKIP_TEXT_BLOCK
+				: SkipMessages.REDUNDANT_ARRAY_CREATION_SKIP_COMMENT
+		);
+	}
+
+	@CheckReturnValue
+	@Nonnull
+	private static FixAttempt rewrite(@Nonnull List<String> lines, @Nonnull ArrayArgTarget target) {
+		final var arrayInit = target.arrayInit();
+		// a nested initializer is only legal inside an array creation, so spliced into an argument
+		// list it would not compile
+		if (arrayInit.findFirstToken(TokenTypes.ARRAY_INIT) != null)
+			return new SkipResult(SkipMessages.REDUNDANT_ARRAY_CREATION_SKIP_NESTED_INITIALIZER);
+
+		final var rcurly = arrayInit.findFirstToken(TokenTypes.RCURLY);
+		final var newStart = AstSpan.spanStart(lines, target.literalNew());
+		final var innerStart = AstSpan.tokenEnd(lines, arrayInit);
+		final var innerEnd = rcurly == null ? null : AstSpan.tokenStart(lines, rcurly);
+		final var end = rcurly == null ? null : AstSpan.tokenEnd(lines, rcurly);
+		if (newStart == null || innerStart == null || innerEnd == null || end == null)
+			return new SkipResult(SkipMessages.FIX_BOUNDS);
+
+		// testing for an EXPR child instead reads `{() -> {}}` as empty, because a lambda element is
+		// a bare LAMBDA node with no EXPR wrapping it, and deletes the arguments
+		if (arrayInit.getFirstChild() == rcurly)
+			return emptyInitializerFix(lines, target, newStart, end);
+
+		final var trailingComma = trailingCommaOf(arrayInit);
+		final var elementsEnd = trailingComma == null ? innerEnd : AstSpan.tokenStart(lines, trailingComma);
+		final var afterComma = trailingComma == null ? innerEnd : AstSpan.tokenEnd(lines, trailingComma);
+		if (elementsEnd == null || afterComma == null)
+			return new SkipResult(SkipMessages.FIX_BOUNDS);
+
+		final var span = new TextSpan(newStart, end);
+		final var elements = AstSpan.sliceSpan(lines, innerStart, elementsEnd);
+		if (elements == null)
+			return refusal(lines, span);
+
+		// the head holds whatever was written between `new` and `{`, the tail whatever followed a
+		// trailing comma: both are deleted, so any comment in them is re-emitted around the elements
+		final var carried = SpanCarry.carried(lines, new TextSpan(newStart, innerStart), List.of());
+		final var trailing = SpanComments.inside(lines, new TextSpan(afterComma, innerEnd), List.of());
+		final var body = carried
+				+ elements.strip()
+				+ (trailing.isEmpty() ? "" : ' ' + String.join(" ", trailing));
+		final var fix = SpanRewrite.replacing(lines, span, SpanCarry.separated(lines, span, body));
+		if (fix == null)
+			return refusal(lines, span);
+		return SpanRewrite.lengthensPastBudget(lines, span, fix)
+				? new SkipResult(SkipMessages.REDUNDANT_ARRAY_CREATION_SKIP_LINE_BUDGET)
+				: fix;
+	}
+
+	@CheckReturnValue
 	@Nullable
+	private static DetailAST trailingCommaOf(@Nonnull DetailAST arrayInit) {
+		final var rcurly = arrayInit.findFirstToken(TokenTypes.RCURLY);
+		final var previous = rcurly == null ? null : rcurly.getPreviousSibling();
+		return previous != null && previous.getType() == TokenTypes.COMMA ? previous : null;
+	}
+
+	@Nonnull
 	@Override
 	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int column) {
-		if (lineIndex < 0 || lineIndex >= lines.size())
-			return null;
-
-		final var line = lines.get(lineIndex);
-		if (column < 0 || column >= line.length())
-			return null;
-
-		final var openBrace = line.indexOf('{', column);
-		if (openBrace < 0)
-			return null;
-
-		final var closeBrace = findMatchingBrace(line, openBrace);
-		if (closeBrace < 0)
-			return null;
-
-		final var elements = line.substring(openBrace + 1, closeBrace).strip();
-		final var beforeNew = line.substring(0, column);
-		final var afterBrace = line.substring(closeBrace + 1);
-
-		if (elements.isEmpty()) {
-			final var commaIdx = findPrecedingComma(beforeNew);
-			if (commaIdx >= 0) {
-				final var fixed = line.substring(0, commaIdx) + afterBrace;
-				return new FixResult(lineIndex, lineIndex, List.of(fixed));
-			}
-			final var fixed = beforeNew + afterBrace;
-			return new FixResult(lineIndex, lineIndex, List.of(fixed));
-		}
-
-		final var fixed = beforeNew + elements + afterBrace;
-		return new FixResult(lineIndex, lineIndex, List.of(fixed));
+		final var target = FixerAst.locate(
+				lines,
+				lineIndex,
+				column,
+				(root, line, nodeColumn) -> RedundantArrayCreationCheck.redundantArrayAt(root, line, nodeColumn, FixContext.getFilePath())
+		);
+		return target == null ? FixerAst.noTarget(lines, lineIndex, column) : rewrite(lines, target);
 	}
 }
