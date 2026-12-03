@@ -1,3 +1,11 @@
+import javax.inject.Inject
+import org.gradle.build.event.BuildEventsListenerRegistry
+import org.gradle.tooling.Failure
+import org.gradle.tooling.events.FinishEvent
+import org.gradle.tooling.events.OperationCompletionListener
+import org.gradle.tooling.events.task.TaskFailureResult
+import org.gradle.tooling.events.task.TaskFinishEvent
+
 plugins {
 	id 'java-gradle-plugin'
 	id 'checkstyle'
@@ -39,7 +47,7 @@ processResources {
 }
 
 dependencies {
-	checkstyle files(sourceSets.main.output.classesDirs)
+	checkstyle files(sourceSets.main.output)
 	checkstyle "com.puppycrawl.tools:checkstyle:${checkstyleVersion}"
 	checkstyle 'com.google.code.findbugs:jsr305:3.0.2'
 
@@ -69,6 +77,71 @@ tasks.register('checkstyleTestResources', Checkstyle) {
 	configProperties = ['minSdk': String.valueOf(Integer.MAX_VALUE)]
 }
 
+tasks.register('checkstyleImportControl', Checkstyle) {
+	source fileTree('src/main/java')
+	include '**/*.java'
+	classpath = files()
+	configFile = file('config/checkstyle/checkstyle-import-control.xml')
+	configDirectory = file('config/checkstyle')
+}
+
 tasks.named('check') {
 	dependsOn 'checkstyleTestResources'
+	dependsOn 'checkstyleImportControl'
 }
+
+// When a Checkstyle task fails because a *check* threw an exception (rather than
+// because rule violations were found), Gradle surfaces only "An unexpected error
+// occurred configuring and executing Checkstyle" plus the Ant task's entire
+// input-file list, burying the real cause several `Caused by` levels down (only
+// visible with --stacktrace). Unwrap the chain here so the failing file, check,
+// and exception are reported up front. A build service listening for task completion
+// does this, since a `gradle.taskGraph` hook breaks the configuration cache.
+abstract class CheckstyleFailureUnwrapper implements BuildService<Params>, OperationCompletionListener {
+	interface Params extends BuildServiceParameters {
+		SetProperty<String> getTaskPaths()
+	}
+
+	@Override
+	void onFinish(FinishEvent event) {
+		if (!(event instanceof TaskFinishEvent) || !(event.result instanceof TaskFailureResult))
+			return
+
+		def taskPath = event.descriptor.taskPath
+		if (!parameters.taskPaths.get().contains(taskPath))
+			return
+
+		def chain = []
+		for (Failure failure = event.result.failures.find(); failure != null; failure = failure.causes.find())
+			chain << failure
+
+		// the Ant task wraps a check's exception in one carrying this message prefix
+		def processingPrefix = 'Exception was thrown while processing '
+		def processing = chain.find { it.message?.startsWith(processingPrefix) }
+		if (processing == null)
+			return
+
+		// a Failure keeps its exception only as printed text: toString() line, then its frames
+		def rootTrace = chain.last().description.readLines()
+		def lines = [
+				'',
+				"${taskPath}: a checkstyle check threw an exception (this is NOT a rule violation):",
+				"  file:  ${processing.message - processingPrefix}",
+				"  cause: ${rootTrace.first()}"
+		]
+		rootTrace.findAll { it.startsWith('\tat com.etk2000.checkstyle') }.take(6).each {
+			lines << "    ${it.trim()}"
+		}
+		Logging.getLogger(CheckstyleFailureUnwrapper).error(lines.join('\n'))
+	}
+}
+
+abstract class CheckstyleFailureUnwrapperRegistration {
+	@Inject
+	abstract BuildEventsListenerRegistry getListenerRegistry()
+}
+
+def checkstyleFailureUnwrapper = gradle.sharedServices.registerIfAbsent('checkstyleFailureUnwrapper', CheckstyleFailureUnwrapper) {
+	parameters.taskPaths.set(provider { tasks.withType(Checkstyle).names.collect { ":$it" } })
+}
+objects.newInstance(CheckstyleFailureUnwrapperRegistration).listenerRegistry.onTaskCompletion(checkstyleFailureUnwrapper)
