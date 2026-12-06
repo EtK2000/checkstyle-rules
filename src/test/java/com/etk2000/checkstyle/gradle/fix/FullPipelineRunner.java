@@ -25,6 +25,9 @@ import javax.annotation.Nonnull;
  * the same Checkstyle configuration that the production fix task uses.
  */
 public final class FullPipelineRunner {
+	/** {@code residualFixCount} is what one more pass would fix on {@code content}. */
+	record PipelineRun(@Nonnull String content, int passes, int residualFixCount) {}
+
 	private static final Pattern VIOLATION_MARKER_PREFIX = Pattern.compile("// violation(?:\\s*\\(warning\\))?(?:\\s*\\[[^\\]]+\\])?(?:\\s*@opener)?\\s*:");
 	static final String INTEGRATION_TOPIC = "integration";
 	static final String MIN_SDK = String.valueOf(Integer.MAX_VALUE);
@@ -72,8 +75,32 @@ public final class FullPipelineRunner {
 	@CheckReturnValue
 	@Nonnull
 	public static String runFixToFixedPoint(@Nonnull File file, @Nonnull String minSdk) throws Exception {
+		return runUntilSettled(file, minSdk, CheckstyleFixAction.MAX_FIX_PASSES).content();
+	}
+
+	/**
+	 * Runs only {@link UnusedImportsCheck} and {@link RedundantImportCheck}.
+	 * Equivalent to running the full ruleset and keeping just those two
+	 * checks' violations (they are independent TreeWalker checks), but skips
+	 * instantiating and visiting the rest of the modules.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	public static List<AuditEvent> runImportCleanupChecks(@Nonnull File file) throws Exception {
+		return CheckerCache.process(importCleanupConfig(), FullPipelineRunner.class.getClassLoader(), file);
+	}
+
+	/**
+	 * Fixes {@code file} pass after pass until a pass fixes nothing or {@code maxPasses} have run,
+	 * counting passes as {@link CheckstyleFixAction#fixUntilSettled} does: the last pass, which finds
+	 * nothing to fix, counts too. A run that stops at {@code maxPasses} re-checks its output for the
+	 * residual, since no pass looked at it.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	static PipelineRun runUntilSettled(@Nonnull File file, @Nonnull String minSdk, int maxPasses) throws Exception {
 		final var lines = new ArrayList<>(FixerTestUtil.readSourceLines(file.toPath()));
-		for (var pass = 0; pass < CheckstyleFixAction.MAX_FIX_PASSES; ++pass) {
+		for (var pass = 0; pass < maxPasses; ++pass) {
 			final var current = String.join("\n", lines);
 			Files.writeString(file.toPath(), current);
 			final List<AuditEvent> violations;
@@ -89,21 +116,14 @@ public final class FullPipelineRunner {
 				);
 			}
 			if (CheckstyleFixAction.applyFixes(lines, violations, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS).fixCount() == 0)
-				break;
+				return new PipelineRun(String.join("\n", lines), pass + 1, 0);
 		}
-		return String.join("\n", lines);
-	}
-
-	/**
-	 * Runs only {@link UnusedImportsCheck} and {@link RedundantImportCheck}.
-	 * Equivalent to running the full ruleset and keeping just those two
-	 * checks' violations (they are independent TreeWalker checks), but skips
-	 * instantiating and visiting the rest of the modules.
-	 */
-	@CheckReturnValue
-	@Nonnull
-	public static List<AuditEvent> runImportCleanupChecks(@Nonnull File file) throws Exception {
-		return CheckerCache.process(importCleanupConfig(), FullPipelineRunner.class.getClassLoader(), file);
+		final var content = String.join("\n", lines);
+		Files.writeString(file.toPath(), content);
+		final var residual = CheckstyleFixAction.applyFixes(
+				new ArrayList<>(lines), runChecks(file, minSdk), CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS
+		);
+		return new PipelineRun(content, maxPasses, residual.fixCount());
 	}
 
 	/**
