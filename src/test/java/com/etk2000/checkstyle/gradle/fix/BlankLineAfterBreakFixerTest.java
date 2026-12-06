@@ -2,8 +2,11 @@ package com.etk2000.checkstyle.gradle.fix;
 
 import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertSimpleFix;
 import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertSkipResult;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 public class BlankLineAfterBreakFixerTest {
 	private static final String TOPIC = "blanklineafterbreak";
@@ -13,6 +16,12 @@ public class BlankLineAfterBreakFixerTest {
 	@Test
 	public void testAlreadyHasBlankLine() throws Exception {
 		assertSkipResult(fixer, TOPIC, "already_has_blank_line", SkipMessages.FIX_NO_TARGET);
+	}
+
+	@Test
+	public void testInsertBlankAfterSemicolonPastWhitespaceOnlyLines() {
+		final var lines = List.of("\t\t\t\tbreak", "\t\t\t\t", "", "\t\t\t\t;", "\t\t\tcase 2:");
+		assertEquals(new FixResult(4, 3, List.of("")), fixer.fix(lines, 0, 4));
 	}
 
 	@Test

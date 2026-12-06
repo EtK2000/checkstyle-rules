@@ -58,7 +58,7 @@ Per-check detail lives in [`docs/coverage/`](coverage/), one file per check.
 
 | Module ID | Fixer | Notes |
 | --- | --- | --- |
-| BlankLineAfterBreak | BlankLineAfterBreakFixer | Inserts blank line after `break;` before next `case`/`default`. Refuses when the insertion point is text block content |
+| BlankLineAfterBreak | BlankLineAfterBreakFixer | Inserts blank line after `break;` before next `case`/`default`, below the `;` when it sits on a later line than `break` (`break` / `;` / `case 2:`). Refuses when the insertion point is text block content |
 | NoBlankLineAfterClassBrace | BlankLineAfterClassBraceFixer | Removes blank lines after class/interface/enum/record `{`. Refuses when the brace or the blank run is text block content |
 | NoBlankLineBeforeClosingBrace | BlankLineBeforeClosingBraceFixer | Removes blank lines before `}`. Refuses when the blank run is text block content |
 | NoDoubleBlankLines | DoubleBlankLineFixer | Removes extra blank line. Refuses when the blank run is text block content |

@@ -21,6 +21,7 @@ ViolationMarkersInsideSlicesTest     # validates // violation: marker placement;
 AnnotationFixerUtilTest              # tests string-level annotation helpers
 ArgLayoutClassifierTest              # direct-AST tests for the argument-layout classifier
 BaseCheckTestTest                    # tests the BaseCheckTest harness (inline source for property-forwarding assertion)
+BlankLineAfterBreakFixerTest         # a whitespace-only line between `break` and its `;`, which NoTrailingWhitespace rejects in a slice
 CheckstyleFixUnreadableFileTest      # a source whose comment holds a byte that is not UTF-8, which javac rejects, so no resource fixture can hold it
 CheckstyleFixUtilTest                # tests hint computation, mock AuditEvents
 CheckstylePluginMinSdkTest           # gradle end-to-end project files
