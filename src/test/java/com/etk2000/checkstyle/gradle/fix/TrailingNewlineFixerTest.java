@@ -1,61 +1,31 @@
 package com.etk2000.checkstyle.gradle.fix;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertSimpleFix;
 
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
-import java.util.List;
-
 public class TrailingNewlineFixerTest {
+	private static final String TOPIC = "trailingnewline";
+
 	private final CheckstyleFixer fixer = new TrailingNewlineFixer();
 
 	@Test
-	public void testAllBlankLines() {
-		final var lines = new ArrayList<>(List.of("", ""));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 1, 0));
-		assertEquals(0, result.startLine());
-		assertEquals(1, result.endLine());
-		assertTrue(result.replacement().isEmpty());
-		assertTrue(result.importsToAdd().isEmpty());
+	public void testAllBlankLines() throws Exception {
+		assertSimpleFix(fixer, TOPIC, "all_blank_lines");
 	}
 
 	@Test
-	public void testDeleteMultipleTrailingEmptyLines() {
-		final var lines = new ArrayList<>(List.of("class T {}", "", ""));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 2, 0));
-		assertEquals(1, result.startLine());
-		assertEquals(2, result.endLine());
-		assertTrue(result.replacement().isEmpty());
-		assertTrue(result.importsToAdd().isEmpty());
+	public void testDeleteMultipleTrailingEmptyLines() throws Exception {
+		assertSimpleFix(fixer, TOPIC, "delete_multiple_trailing_empty_lines");
 	}
 
 	@Test
-	public void testDeleteSingleTrailingEmptyLine() {
-		final var lines = new ArrayList<>(List.of("class T {}", ""));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 1, 0));
-		assertEquals(1, result.startLine());
-		assertEquals(1, result.endLine());
-		assertTrue(result.replacement().isEmpty());
-		assertTrue(result.importsToAdd().isEmpty());
+	public void testDeleteSingleTrailingEmptyLine() throws Exception {
+		assertSimpleFix(fixer, TOPIC, "delete_single_trailing_empty_line");
 	}
 
 	@Test
-	public void testDeleteTrailingWhitespaceOnlyLine() {
-		final var lines = new ArrayList<>(List.of("class T {}", "\t"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 1, 0));
-		assertEquals(1, result.startLine());
-		assertEquals(1, result.endLine());
-		assertTrue(result.replacement().isEmpty());
-		assertTrue(result.importsToAdd().isEmpty());
-	}
-
-	@Test
-	public void testLastLineHasContent() {
-		final var lines = new ArrayList<>(List.of("class T {}"));
-		assertNull(fixer.fix(lines, 0, 0));
+	public void testDeleteTrailingWhitespaceOnlyLine() throws Exception {
+		assertSimpleFix(fixer, TOPIC, "delete_trailing_whitespace_only_line");
 	}
 }

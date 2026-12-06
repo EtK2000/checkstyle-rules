@@ -1,1030 +1,541 @@
 package com.etk2000.checkstyle.gradle.fix;
 
+import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertEachEventFixesCase;
+import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertEachEventFixesOnlyItsOwnLine;
+import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertEachEventSkips;
+import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertSkipResult;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
+import com.etk2000.checkstyle.ArrayTypeStyleCheck;
+import com.etk2000.checkstyle.BaseCheckTest;
+import com.etk2000.checkstyle.TestResources;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
+import java.util.regex.Matcher;
+import java.util.stream.Stream;
+
+import javax.annotation.CheckReturnValue;
+import javax.annotation.Nonnull;
 
 public class ArrayTypeStyleFixerTest {
+	private static final String BS = "\\";
+	private static final String POSITIONS = "InputLocatorPositions.java";
+	private static final String SKIP_ANNOTATION = "cannot move the brackets: a type-use annotation precedes them";
+	private static final String SKIP_MULTI_VAR = "cannot move the brackets: multi-variable declaration";
+	private static final String SKIP_NOT_DECLARATOR = "cannot move the brackets: the reported column is not on a declaration's brackets";
+	private static final String SKIP_TEXT_BLOCK = "cannot move the brackets: a possible text block prevents scanning the declaration";
+	private static final String SKIP_UNICODE = "cannot move the brackets: the name is spelled with a unicode escape";
+	private static final String SKIP_UNPARSEABLE = "cannot move the brackets: the file could not be parsed to confirm the declaration";
+	private static final String SOFT_HYPHEN = Character.toString(0xAD);
+	private static final String TOPIC = "arraytypestyle";
+
+	/** Slices whose name, respelled as a unicode escape, the fixer refuses, with the reason. */
+	@Nonnull
+	private static Stream<Arguments> escapedNames() {
+		return Stream.of(
+				Arguments.of("annotated_base_dimension_field", "x", SKIP_ANNOTATION),
+				Arguments.of("comma_after_brackets_in_variable_decl", "x", SKIP_MULTI_VAR),
+				Arguments.of("comment_spans_lines_between_name_and_brackets", "x", SKIP_UNICODE),
+				Arguments.of("declaration_continues_field_initializer", "x", SKIP_UNICODE),
+				Arguments.of("for_each_c_style", "row", SKIP_UNICODE),
+				Arguments.of("generic_method_multi_param_lambda", "a", SKIP_UNICODE),
+				Arguments.of("local_simple", "lb", SKIP_UNICODE),
+				Arguments.of("method_return_c_style", "methodReturnCStyle", SKIP_UNICODE),
+				Arguments.of("multi_line_simple_var", "x", SKIP_UNICODE),
+				Arguments.of("multi_var_mixed_depth_in_call_argument_lambda", "alpha", SKIP_UNICODE),
+				Arguments.of("no_code_before_line_comment_between", "x", SKIP_UNICODE),
+				Arguments.of("parameter_c_style", "x", SKIP_UNICODE),
+				Arguments.of("params_span_lines_method_return", "method", SKIP_UNICODE),
+				Arguments.of("simple_c_style", "field", SKIP_UNICODE),
+				Arguments.of("split_brackets_field", "x", SKIP_UNICODE),
+				Arguments.of("type_on_earlier_line_field", "x", SKIP_UNICODE),
+				Arguments.of("wrapped_params_c_style_on_first", "x", SKIP_UNICODE)
+		);
+	}
+
+	@CheckReturnValue
+	private static int indexOfLine(@Nonnull List<String> lines, @Nonnull Predicate<String> matches) {
+		return lines.stream().filter(matches).findFirst().map(lines::indexOf).orElseThrow();
+	}
+
+	@CheckReturnValue
+	@Nonnull
+	private static List<String> linesOf(@Nonnull String source) throws Exception {
+		return source.equals(POSITIONS)
+				? TestResources.readResourceLines("/com/etk2000/checkstyle/inputs/" + TOPIC + "/" + POSITIONS)
+				: strippedSlice(source);
+	}
+
+	/** Brackets the check never reports, each named by the start of its line and the text ending at the {@code [}. */
+	@Nonnull
+	private static Stream<Arguments> nonDeclaratorBrackets() {
+		return Stream.of(
+				Arguments.of(POSITIONS, "Class<?> type", "int["),
+				Arguments.of(POSITIONS, "IntFunction<int[]> factory", "<int["),
+				Arguments.of(POSITIONS, "IntFunction<int[]> factory", "= int["),
+				Arguments.of(POSITIONS, "Map<String, int[]>", "int["),
+				Arguments.of(POSITIONS, "String literal", "\"int a["),
+				Arguments.of(POSITIONS, "final Byte bytes[]", "(Byte["),
+				Arguments.of(POSITIONS, "int a[] = x;", "a["),
+				Arguments.of(POSITIONS, "int[]", "int["),
+				Arguments.of(POSITIONS, "return o instanceof", "int["),
+				Arguments.of(POSITIONS, "void varargs(", "int["),
+				Arguments.of(POSITIONS, "// int a[]", "a["),
+				Arguments.of("compound_c_style", "int x[][]", "x[]["),
+				Arguments.of("mixed_java_and_c_style", "int[] x[]", "int["),
+				Arguments.of("multi_var_same_depth_two_dim", "int alpha[][]", "alpha[][")
+		);
+	}
+
+	@Nonnull
+	private static Stream<Arguments> refusedGroups() {
+		return Stream.of(
+				Arguments.of("main", List.of(SKIP_MULTI_VAR, SKIP_MULTI_VAR)),
+				Arguments.of("multi_var_base_type_annotated_brackets", List.of(SKIP_MULTI_VAR, SKIP_MULTI_VAR)),
+				Arguments.of("multi_var_base_type_brackets_first_only", List.of(SKIP_MULTI_VAR)),
+				Arguments.of("multi_var_base_type_brackets_last_only", List.of(SKIP_MULTI_VAR)),
+				Arguments.of("multi_var_base_type_brackets_same_depth", List.of(SKIP_MULTI_VAR, SKIP_MULTI_VAR)),
+				Arguments.of("multi_var_gap_annotation_between_sibling_bracket_pairs", List.of(SKIP_MULTI_VAR, SKIP_MULTI_VAR)),
+				Arguments.of("multi_var_gap_annotation_on_own_brackets", List.of(SKIP_ANNOTATION, SKIP_MULTI_VAR)),
+				Arguments.of("multi_var_gap_annotation_on_sibling_brackets", List.of(SKIP_MULTI_VAR, SKIP_ANNOTATION)),
+				Arguments.of("multi_var_gap_comment_inside_brackets", List.of(SKIP_MULTI_VAR, SKIP_MULTI_VAR)),
+				Arguments.of("multi_var_gap_comment_own", List.of(SKIP_MULTI_VAR, SKIP_MULTI_VAR)),
+				Arguments.of("multi_var_gap_comment_sibling", List.of(SKIP_MULTI_VAR, SKIP_MULTI_VAR)),
+				Arguments.of("multi_var_mixed_depth_declarator_starts_line", List.of(SKIP_MULTI_VAR)),
+				Arguments.of("multi_var_mixed_depth_for_init", List.of(SKIP_MULTI_VAR, SKIP_MULTI_VAR)),
+				Arguments.of("multi_var_mixed_depth_in_call_argument_lambda", List.of(SKIP_MULTI_VAR)),
+				Arguments.of("multi_var_mixed_depth_none_then_two", List.of(SKIP_MULTI_VAR)),
+				Arguments.of("multi_var_mixed_depth_one_then_two", List.of(SKIP_MULTI_VAR, SKIP_MULTI_VAR)),
+				Arguments.of("multi_var_mixed_depth_three_first", List.of(SKIP_MULTI_VAR, SKIP_MULTI_VAR, SKIP_MULTI_VAR)),
+				Arguments.of("multi_var_mixed_depth_three_last", List.of(SKIP_MULTI_VAR, SKIP_MULTI_VAR, SKIP_MULTI_VAR)),
+				Arguments.of("multi_var_mixed_depth_three_middle", List.of(SKIP_MULTI_VAR, SKIP_MULTI_VAR, SKIP_MULTI_VAR)),
+				Arguments.of("multi_var_mixed_depth_three_none_in_middle", List.of(SKIP_MULTI_VAR, SKIP_MULTI_VAR)),
+				Arguments.of("multi_var_mixed_depth_two_then_none", List.of(SKIP_MULTI_VAR)),
+				Arguments.of("multi_var_mixed_depth_two_then_one", List.of(SKIP_MULTI_VAR, SKIP_MULTI_VAR)),
+				Arguments.of("multi_var_mixed_depth_type_on_earlier_line", List.of(SKIP_MULTI_VAR)),
+				Arguments.of("multi_var_own_brackets_on_next_line", List.of(SKIP_MULTI_VAR, SKIP_MULTI_VAR)),
+				Arguments.of("multi_var_own_last_bracket_pair_on_next_line", List.of(SKIP_MULTI_VAR, SKIP_MULTI_VAR)),
+				Arguments.of("multi_var_sibling_brackets_on_next_line", List.of(SKIP_MULTI_VAR, SKIP_MULTI_VAR))
+		);
+	}
+
+	/** {@code lines} with the first whole-word {@code word} respelled as {@code replacement}. */
+	@CheckReturnValue
+	@Nonnull
+	private static List<String> respelled(@Nonnull List<String> lines, @Nonnull String word, @Nonnull String replacement) {
+		final var text = String.join("\n", lines).replaceFirst("\\b" + word + "\\b", Matcher.quoteReplacement(replacement));
+		return List.of(text.split("\n", -1));
+	}
+
+	/**
+	 * Slices the fixer still fixes as written with a word respelled: a name led by a soft hyphen,
+	 * which may sit inside an identifier but cannot start one, and {@code permits}, a contextual
+	 * keyword checkstyle parses as a type name.
+	 */
+	@Nonnull
+	private static Stream<Arguments> respelledFixes() {
+		return Stream.of(
+				Arguments.of("method_return_c_style", "methodReturnCStyle", SOFT_HYPHEN + "methodReturnCStyle"),
+				Arguments.of("multi_line_method_return_throws_on_next_line", "method", SOFT_HYPHEN + "method"),
+				Arguments.of("multi_line_simple_var", "int", "permits"),
+				Arguments.of("multi_line_simple_var", "x", SOFT_HYPHEN + "x"),
+				Arguments.of("simple_c_style", "field", SOFT_HYPHEN + "field"),
+				Arguments.of("simple_c_style", "int", "permits")
+		);
+	}
+
+	/** Slices with a line holding a token of the move, by its stripped text, and what it is changed to. */
+	@Nonnull
+	private static Stream<Arguments> staleBuffers() {
+		return Stream.of(
+				Arguments.of("declaration_continues_second_pair_on_next_line", "[];", ""),
+				Arguments.of("declaration_continues_second_pair_on_next_line", "[];", "abcd;"),
+				Arguments.of("split_brackets_field", "];", ""),
+				Arguments.of("type_on_earlier_line_field", "int", "")
+		);
+	}
+
+	@CheckReturnValue
+	@Nonnull
+	private static List<String> strippedSlice(@Nonnull String caseName) throws Exception {
+		final var input = String.join("\n", TestResources.loadCaseSlice(TOPIC, caseName).inputLines());
+		return List.of(FullPipelineRunner.stripViolationComments(input).split("\n", -1));
+	}
+
+	/** {@code lines} with the first whole-word {@code name} respelled as the unicode escape of {@code a}. */
+	@CheckReturnValue
+	@Nonnull
+	private static List<String> withEscapedName(@Nonnull List<String> lines, @Nonnull String name) {
+		return respelled(lines, name, BS + "u0061");
+	}
+
 	private final CheckstyleFixer fixer = new ArrayTypeStyleFixer();
 
 	@Test
-	public void testAnnotationArgumentParensNotTreatedAsMethodParens() {
-		final var lines = new ArrayList<>(List.of("@Ann(\"x\") int x[], y;"));
-		assertNull(fixer.fix(lines, 0, 15));
+	public void testAnnotatedBaseDimensionUnparseableSkips() throws Exception {
+		assertSkipResult(fixer, TOPIC, "annotated_base_dimension_unparseable_skips", SKIP_UNPARSEABLE);
 	}
 
 	@Test
-	public void testBlockCommentBeforeModifier() {
-		final var lines = new ArrayList<>(List.of("/* doc */ final int x[];"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 21));
-		assertEquals(List.of("/* doc */ final int[] x;"), result.replacement());
+	public void testBaseTypeBracketsOnAnEarlierLineSkipAsMultiVariable() throws Exception {
+		final var lines = linesOf(POSITIONS);
+		final var line = indexOfLine(lines, text -> text.contains("alpha["));
+		assertEquals(new SkipResult(SKIP_MULTI_VAR), fixer.fix(lines, line, lines.get(line).indexOf('[')));
+		assertEquals(new SkipResult(SKIP_MULTI_VAR), fixer.fix(lines, line, lines.get(line).lastIndexOf('[')));
 	}
 
 	@Test
-	public void testBlockCommentContainingOpenParenBeforeBracket() {
-		final var lines = new ArrayList<>(List.of("/* ( */ int x[];"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 13));
-		assertEquals(List.of("/* ( */ int[] x;"), result.replacement());
+	public void testCallArgumentLambdaInitializedMultiVarUnparseableSkips() throws Exception {
+		assertSkipResult(fixer, TOPIC, "call_argument_lambda_initialized_multi_var_unparseable_skips", SKIP_UNPARSEABLE);
 	}
 
 	@Test
-	public void testBoundedWildcardCStyle() {
-		final var lines = new ArrayList<>(List.of("List<? super Integer> x[];"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 23));
-		assertEquals(List.of("List<? super Integer>[] x;"), result.replacement());
+	public void testCallArgumentLambdaInitializerClosesBlockUnparseableSkips() throws Exception {
+		assertSkipResult(fixer, TOPIC, "call_argument_lambda_initializer_closes_block_unparseable_skips", SKIP_UNPARSEABLE);
 	}
 
 	@Test
-	public void testBracketAfterClosingBracketReturnsNull() {
-		final var lines = new ArrayList<>(List.of("int[] [] x;"));
-		assertNull(fixer.fix(lines, 0, 6));
+	public void testCallArgumentLambdaMultiVarUnparseableSkips() throws Exception {
+		assertSkipResult(fixer, TOPIC, "call_argument_lambda_multi_var_unparseable_skips", SKIP_UNPARSEABLE);
 	}
 
 	@Test
-	public void testBracketAtLineStartReturnsNull() {
-		final var lines = new ArrayList<>(List.of("[] x;"));
-		assertNull(fixer.fix(lines, 0, 0));
+	public void testCallArgumentLambdaSameDepthUnparseableSkips() throws Exception {
+		assertSkipResult(fixer, TOPIC, "call_argument_lambda_same_depth_unparseable_skips", SKIP_UNPARSEABLE);
 	}
 
 	@Test
-	public void testCatchKeywordNotTreatedAsParamList() {
-		final var lines = new ArrayList<>(List.of("catch (int x[] = a, b) {}"));
-		assertNull(fixer.fix(lines, 0, 12));
+	public void testCallArgumentLambdaSingleVarUnparseableSkips() throws Exception {
+		assertSkipResult(fixer, TOPIC, "call_argument_lambda_single_var_unparseable_skips", SKIP_UNPARSEABLE);
 	}
 
 	@Test
-	public void testCharLiteralCommaInMultiVarInitReturnsNull() {
-		final var lines = new ArrayList<>(List.of("char x[] = (c == ',' ? a : b), y = 0;"));
-		assertNull(fixer.fix(lines, 0, 6));
+	public void testCallArgumentLambdaThreeDeclaratorsUnparseableSkips() throws Exception {
+		assertSkipResult(fixer, TOPIC, "call_argument_lambda_three_declarators_unparseable_skips", SKIP_UNPARSEABLE);
 	}
 
 	@Test
-	public void testCharLiteralWithParenInAnnotationParam() {
-		final var input = "int m(@A('(') int x)[] { return null; }";
-		final var expected = "int[] m(@A('(') int x) { return null; }";
-		final var lines = new ArrayList<>(List.of(input));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, input.indexOf("[]")));
-		assertEquals(List.of(expected), result.replacement());
+	public void testCastLineDeclaratorStillFixes() throws Exception {
+		final var lines = linesOf(POSITIONS);
+		final var line = indexOfLine(lines, text -> text.strip().startsWith("final Byte bytes[]"));
+		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, line, lines.get(line).indexOf("bytes[") + "bytes".length()));
+		assertEquals(List.of(lines.get(line).replace("Byte bytes[]", "Byte[] bytes")), result.replacement());
 	}
 
 	@Test
-	public void testCloseParenInCharLiteralOnMethodReturn() {
-		final var input = "int m(@A(')') int x)[] { return null; }";
-		final var expected = "int[] m(@A(')') int x) { return null; }";
-		final var lines = new ArrayList<>(List.of(input));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, input.indexOf("[]")));
-		assertEquals(List.of(expected), result.replacement());
+	public void testCastUnparseableSkips() throws Exception {
+		assertSkipResult(fixer, TOPIC, "cast_unparseable_skips", SKIP_UNPARSEABLE);
 	}
 
 	@Test
-	public void testCloseParenInStringLiteralOnMethodReturn() {
-		final var input = "int m(@A(\")\") int x)[] { return null; }";
-		final var expected = "int[] m(@A(\")\") int x) { return null; }";
-		final var lines = new ArrayList<>(List.of(input));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, input.indexOf("[]")));
-		assertEquals(List.of(expected), result.replacement());
+	public void testCatchKeywordNotTreatedAsParamList() throws Exception {
+		assertSkipResult(fixer, TOPIC, "catch_keyword_not_treated_as_param_list", SKIP_MULTI_VAR);
 	}
 
 	@Test
-	public void testCommaAfterBracketsInVariableDeclReturnsNull() {
-		final var lines = new ArrayList<>(List.of("int x[], y;"));
-		assertNull(fixer.fix(lines, 0, 5));
+	public void testColumnOffTheBracketSkipsAsNotDeclarator() throws Exception {
+		final var lines = strippedSlice("simple_c_style");
+		final var line = indexOfLine(lines, text -> text.contains("field["));
+		assertEquals(new SkipResult(SKIP_NOT_DECLARATOR), fixer.fix(lines, line, lines.get(line).indexOf("field")));
 	}
 
 	@Test
-	public void testCommaInTrailingLineCommentDoesNotBlock() {
-		final var lines = new ArrayList<>(List.of("int x[] = a; // hello, world"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 5));
-		assertEquals(List.of("int[] x = a; // hello, world"), result.replacement());
+	public void testColumnOffTheBracketUnparseableSkips() throws Exception {
+		final var parseable = strippedSlice("simple_c_style");
+		final var lines = parseable.subList(0, parseable.lastIndexOf("}"));
+		final var line = indexOfLine(lines, text -> text.contains("field["));
+		assertEquals(new SkipResult(SKIP_UNPARSEABLE), fixer.fix(lines, line, lines.get(line).indexOf("field")));
 	}
 
 	@Test
-	public void testCommentAfterBracketBeforeAssignment() {
-		final var lines = new ArrayList<>(List.of("int x[] /* note */ = a;"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 5));
-		assertEquals(List.of("int[] x /* note */ = a;"), result.replacement());
+	public void testDoKeywordNotTreatedAsParamList() throws Exception {
+		assertSkipResult(fixer, TOPIC, "do_keyword_not_treated_as_param_list", SKIP_MULTI_VAR);
 	}
 
-	@Test
-	public void testCommentBetweenCommaAndIdentMultiVarReturnsNull() {
-		final var lines = new ArrayList<>(List.of("int i = 0, /* note */ x[] = a;"));
-		assertNull(fixer.fix(lines, 0, 23));
-	}
-
-	@Test
-	public void testCommentBetweenIdentAndBracketReturnsNull() {
-		final var lines = new ArrayList<>(List.of("int x /* */ [];"));
-		assertNull(fixer.fix(lines, 0, 12));
-	}
-
-	@Test
-	public void testCompoundCStyle() {
-		final var lines = new ArrayList<>(List.of("int x[][];"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 5));
-		assertEquals(List.of("int[][] x;"), result.replacement());
-		assertTrue(result.importsToAdd().isEmpty());
-	}
-
-	@Test
-	public void testDoKeywordNotTreatedAsParamList() {
-		final var lines = new ArrayList<>(List.of("do (int x[] = a, b);"));
-		assertNull(fixer.fix(lines, 0, 9));
-	}
-
-	@Test
-	public void testEscapedApostropheInCharLiteral() {
-		final var input = "int m(char c, @A('\\'') int x)[] { return null; }";
-		final var expected = "int[] m(char c, @A('\\'') int x) { return null; }";
-		final var lines = new ArrayList<>(List.of(input));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, input.indexOf("[]")));
-		assertEquals(List.of(expected), result.replacement());
-	}
-
-	@Test
-	public void testEscapedBackslashAtEolInString() {
-		final var lines = new ArrayList<>(List.of("String s = \"abc\\", "more\";", "int x[];"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 2, 5));
-		assertEquals(List.of("int[] x;"), result.replacement());
-	}
-
-	@Test
-	public void testEscapedBackslashInAnnotationStringScansCorrectly() {
-		final var input = "int m(@A(\"\\\\\") int x)[] { return null; }";
-		final var expected = "int[] m(@A(\"\\\\\") int x) { return null; }";
-		final var lines = new ArrayList<>(List.of(input));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, input.indexOf("[]")));
-		assertEquals(List.of(expected), result.replacement());
-	}
-
-	@Test
-	public void testEscapedBackslashInStringSuccessSingleLine() {
-		final var lines = new ArrayList<>(List.of("String s[] = \"a\\\\b\";"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 8));
-		assertEquals(List.of("String[] s = \"a\\\\b\";"), result.replacement());
-	}
-
-	@Test
-	public void testEscapedQuoteInsideAnnotationStringScansCorrectly() {
-		final var input = "int m(@A(\"\\\"\") int x)[] { return null; }";
-		final var expected = "int[] m(@A(\"\\\"\") int x) { return null; }";
-		final var lines = new ArrayList<>(List.of(input));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, input.indexOf("[]")));
-		assertEquals(List.of(expected), result.replacement());
-	}
-
-	@Test
-	public void testExpressionContextNotMethodReturnReturnsNull() {
-		final var lines = new ArrayList<>(List.of("x = bar()[]"));
-		assertNull(fixer.fix(lines, 0, 9));
-	}
-
-	@Test
-	public void testExtendsKeywordSingleLineReturnsNull() {
-		final var lines = new ArrayList<>(List.of("class C extends X[] {}"));
-		assertNull(fixer.fix(lines, 0, 17));
-	}
-
-	@Test
-	public void testFakeIdentAfterMethodReturnBracketsReturnsNull() {
-		final var lines = new ArrayList<>(List.of("int m()[] foo;"));
-		assertNull(fixer.fix(lines, 0, 7));
-	}
-
-	@Test
-	public void testFieldAccessNotMethodReturnReturnsNull() {
-		final var lines = new ArrayList<>(List.of("obj.bar()[]"));
-		assertNull(fixer.fix(lines, 0, 9));
-	}
-
-	@Test
-	public void testFieldInitCallEndsInParenMultiVarReturnsNull() {
-		final var lines = new ArrayList<>(List.of("int x = compute()", "[], y = 1;"));
-		assertNull(fixer.fix(lines, 1, 0));
-	}
-
-	@Test
-	public void testFinalModifier() {
-		final var lines = new ArrayList<>(List.of("final int x[] = {1};"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 11));
-		assertEquals(List.of("final int[] x = {1};"), result.replacement());
-	}
-
-	@Test
-	public void testForEachMethodNotTreatedAsForKeyword() {
-		final var lines = new ArrayList<>(List.of("void forEach(int x[]) {}"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 18));
-		assertEquals(List.of("void forEach(int[] x) {}"), result.replacement());
-	}
-
-	@Test
-	public void testForLoopMultiVarReturnsNull() {
-		final var lines = new ArrayList<>(List.of("for (int x[] = a, y = 1; cond; step) {}"));
-		assertNull(fixer.fix(lines, 0, 10));
-	}
-
-	@Test
-	public void testForLoopSingleVarFixed() {
-		final var lines = new ArrayList<>(List.of("for (int x[] = a; cond; step) {}"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 10));
-		assertEquals(List.of("for (int[] x = a; cond; step) {}"), result.replacement());
-	}
-
-	@Test
-	public void testGenericMethodMultiParamLambda() {
-		final var input = "BiConsumer<X, Y> b = (int a[], int y) -> {};";
-		final var lines = new ArrayList<>(List.of(input));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, input.indexOf("[]")));
-		assertEquals(List.of("BiConsumer<X, Y> b = (int[] a, int y) -> {};"), result.replacement());
-	}
-
-	@Test
-	public void testGenericMethodMultiParamLambdaCStyleOnLast() {
-		final var input = "BiConsumer<X, Y> b = (int a, int y[]) -> {};";
-		final var lines = new ArrayList<>(List.of(input));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, input.indexOf("[]")));
-		assertEquals(List.of("BiConsumer<X, Y> b = (int a, int[] y) -> {};"), result.replacement());
-	}
-
-	@Test
-	public void testGenericMethodMultiParamLambdaCStyleOnMiddle() {
-		final var input = "TriConsumer<X, Y, Z> t = (int a, int b[], int c) -> {};";
-		final var lines = new ArrayList<>(List.of(input));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, input.indexOf("[]")));
-		assertEquals(List.of("TriConsumer<X, Y, Z> t = (int a, int[] b, int c) -> {};"), result.replacement());
-	}
-
-	@Test
-	public void testGenericMethodReturnType() {
-		final var lines = new ArrayList<>(List.of("List<String> m()[] { return null; }"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 16));
-		assertEquals(List.of("List<String>[] m() { return null; }"), result.replacement());
-	}
-
-	@Test
-	public void testGenericRecordMultiComponent() {
-		final var input = "record R<T>(int x[], String s) {}";
-		final var lines = new ArrayList<>(List.of(input));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, input.indexOf("[]")));
-		assertEquals(List.of("record R<T>(int[] x, String s) {}"), result.replacement());
-	}
-
-	@Test
-	public void testGenericRecordMultiTypeParam() {
-		final var input = "record R<K, V>(int x[], V v) {}";
-		final var lines = new ArrayList<>(List.of(input));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, input.indexOf("[]")));
-		assertEquals(List.of("record R<K, V>(int[] x, V v) {}"), result.replacement());
-	}
-
-	@Test
-	public void testGenericRecordNestedTypeBounds() {
-		final var input = "record R<T extends List<String>>(int x[], int y) {}";
-		final var lines = new ArrayList<>(List.of(input));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, input.indexOf("[]")));
-		assertEquals(List.of("record R<T extends List<String>>(int[] x, int y) {}"), result.replacement());
-	}
-
-	@Test
-	public void testGenericReturnNestedTypeArgs() {
-		final var lines = new ArrayList<>(List.of("Map<K, List<V>> m()[] { return null; }"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 19));
-		assertEquals(List.of("Map<K, List<V>>[] m() { return null; }"), result.replacement());
-	}
-
-	@Test
-	public void testGenericTypeCStyle() {
-		final var lines = new ArrayList<>(List.of("List<String> x[];"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 14));
-		assertEquals(List.of("List<String>[] x;"), result.replacement());
-		assertTrue(result.importsToAdd().isEmpty());
-	}
-
-	@Test
-	public void testIdentAtLineStartReturnsNull() {
-		final var lines = new ArrayList<>(List.of("foo[];"));
-		assertNull(fixer.fix(lines, 0, 3));
-	}
-
-	@Test
-	public void testIfKeywordNotTreatedAsParamList() {
-		final var lines = new ArrayList<>(List.of("if (int x[] = a, b) {}"));
-		assertNull(fixer.fix(lines, 0, 12));
-	}
-
-	@Test
-	public void testImplementsKeywordSingleLineReturnsNull() {
-		final var lines = new ArrayList<>(List.of("class C implements X[] {}"));
-		assertNull(fixer.fix(lines, 0, 20));
-	}
-
-	@Test
-	public void testMethodIdentAtLineStartReturnsNull() {
-		final var lines = new ArrayList<>(List.of("m()[];"));
-		assertNull(fixer.fix(lines, 0, 3));
-	}
-
-	@Test
-	public void testMethodMultiParamCommaSeparated() {
-		final var lines = new ArrayList<>(List.of("void m(int a[], int b)"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 12));
-		assertEquals(List.of("void m(int[] a, int b)"), result.replacement());
-	}
-
-	@Test
-	public void testMethodMultiParamCStyleOnLast() {
-		final var lines = new ArrayList<>(List.of("void m(int x, int y[])"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 19));
-		assertEquals(List.of("void m(int x, int[] y)"), result.replacement());
-	}
-
-	@Test
-	public void testMethodMultiParamCStyleOnMiddle() {
-		final var lines = new ArrayList<>(List.of("void m(int a, int b[], int c)"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 19));
-		assertEquals(List.of("void m(int a, int[] b, int c)"), result.replacement());
-	}
-
-	@Test
-	public void testMethodReturnFollowedByPartialThrowsReturnsNull() {
-		final var lines = new ArrayList<>(List.of("int m()[] thrown;"));
-		assertNull(fixer.fix(lines, 0, 7));
-	}
-
-	@Test
-	public void testMethodReturnFollowedByThrowsLikeIdentReturnsNull() {
-		final var lines = new ArrayList<>(List.of("int m()[] throwsException;"));
-		assertNull(fixer.fix(lines, 0, 7));
-	}
-
-	@Test
-	public void testMethodReturnTypeAbstractSemicolon() {
-		final var lines = new ArrayList<>(List.of("int m()[];"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 7));
-		assertEquals(List.of("int[] m();"), result.replacement());
-	}
-
-	@Test
-	public void testMethodReturnTypeArrayPrefixed() {
-		final var lines = new ArrayList<>(List.of("int[] m()[] { return null; }"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 9));
-		assertEquals(List.of("int[][] m() { return null; }"), result.replacement());
-	}
-
-	@Test
-	public void testMethodReturnTypeBraceBody() {
-		final var lines = new ArrayList<>(List.of("int method()[] { return null; }"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 12));
-		assertEquals(List.of("int[] method() { return null; }"), result.replacement());
-	}
-
-	@Test
-	public void testMethodReturnTypeCompound() {
-		final var lines = new ArrayList<>(List.of("int method()[][] { return null; }"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 12));
-		assertEquals(List.of("int[][] method() { return null; }"), result.replacement());
-	}
-
-	@Test
-	public void testMethodReturnTypeWithThrows() {
-		final var lines = new ArrayList<>(List.of("int method()[] throws Exception { return null; }"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 12));
-		assertEquals(List.of("int[] method() throws Exception { return null; }"), result.replacement());
-	}
-
-	@Test
-	public void testMethodReturnWithTypeUseAnnotationReturnsNull() {
-		final var lines = new ArrayList<>(List.of("int m() @A []"));
-		assertNull(fixer.fix(lines, 0, 11));
-	}
-
-	@Test
-	public void testMixedJavaAndCStyle() {
-		final var lines = new ArrayList<>(List.of("int[] x[];"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 7));
-		assertEquals(List.of("int[][] x;"), result.replacement());
-	}
-
-	@Test
-	public void testMultiLineAbstractMethodReturn() {
-		final var lines = new ArrayList<>(List.of("int method()", "\t\t[];"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 1, 2));
-		assertEquals(List.of("int[] method()", "\t\t;"), result.replacement());
-		assertEquals(0, result.startLine());
-		assertEquals(1, result.endLine());
-	}
-
-	@Test
-	public void testMultiLineBlockCommentSpansAcrossLinesFollowedByCommaReturnsNull() {
-		final var lines = new ArrayList<>(List.of("int x", "\t\t[] /*", "fake */, y;"));
-		assertNull(fixer.fix(lines, 1, 2));
-	}
-
-	@Test
-	public void testMultiLineBlockCommentSpansAcrossLinesWithFakeComma() {
-		final var lines = new ArrayList<>(List.of("int x", "\t\t[] /*", "fake , */;"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 1, 2));
-		assertEquals(List.of("int[] x", "\t\t /*"), result.replacement());
-		assertEquals(0, result.startLine());
-		assertEquals(1, result.endLine());
-	}
-
-	@Test
-	public void testMultiLineBlockCommentSpansLinesContainingComma() {
-		final var lines = new ArrayList<>(List.of("int x[] /*", "fake , inside", "*/ , y;"));
-		assertNull(fixer.fix(lines, 0, 5));
-	}
-
-	@Test
-	public void testMultiLineBracketLineHasInitializer() {
-		final var lines = new ArrayList<>(List.of("int x", "\t\t[] = {1};"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 1, 2));
-		assertEquals(List.of("int[] x", "\t\t = {1};"), result.replacement());
-		assertEquals(0, result.startLine());
-		assertEquals(1, result.endLine());
-	}
-
-	@Test
-	public void testMultiLineBracketLineHasMethodBody() {
-		final var lines = new ArrayList<>(List.of("int method()", "\t\t[] { return null; }"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 1, 2));
-		assertEquals(List.of("int[] method()", "\t\t { return null; }"), result.replacement());
-		assertEquals(0, result.startLine());
-		assertEquals(1, result.endLine());
-	}
-
-	@Test
-	public void testMultiLineBracketsUnclosedReturnsNull() {
-		final var lines = new ArrayList<>(List.of("int x", "[abc];"));
-		assertNull(fixer.fix(lines, 1, 0));
-	}
-
-	@Test
-	public void testMultiLineDeclEndingAtClosingBraceTreatedAsTerminator() {
-		final var lines = new ArrayList<>(List.of("int x", "\t\t[]", "}"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 1, 2));
-		assertEquals(List.of("int[] x"), result.replacement());
-		assertEquals(0, result.startLine());
-		assertEquals(1, result.endLine());
-	}
-
-	@Test
-	public void testMultiLineEofWithoutTerminator() {
-		final var lines = new ArrayList<>(List.of("int x", "\t\t[]"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 1, 2));
-		assertEquals(List.of("int[] x"), result.replacement());
-		assertEquals(0, result.startLine());
-		assertEquals(1, result.endLine());
-	}
-
-	@Test
-	public void testMultiLineFinalModifier() {
-		final var lines = new ArrayList<>(List.of("final int x", "\t\t[] = {1};"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 1, 2));
-		assertEquals(List.of("final int[] x", "\t\t = {1};"), result.replacement());
-		assertEquals(0, result.startLine());
-		assertEquals(1, result.endLine());
-	}
-
-	@Test
-	public void testMultiLineFinalWithAnnotation() {
-		final var lines = new ArrayList<>(List.of("final @Deprecated int x", "\t\t[];"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 1, 2));
-		assertEquals(List.of("final @Deprecated int[] x", "\t\t;"), result.replacement());
-		assertEquals(0, result.startLine());
-		assertEquals(1, result.endLine());
-	}
-
-	@Test
-	public void testMultiLineFirstLineReturnsNull() {
-		final var lines = new ArrayList<>(List.of("\t\t[];"));
-		assertNull(fixer.fix(lines, 0, 2));
-	}
-
-	@Test
-	public void testMultiLineGenericMethodReturn() {
-		final var lines = new ArrayList<>(List.of("<T> T method()", "\t\t[];"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 1, 2));
-		assertEquals(List.of("<T> T[] method()", "\t\t;"), result.replacement());
-		assertEquals(0, result.startLine());
-		assertEquals(1, result.endLine());
-	}
-
-	@Test
-	public void testMultiLineLineCommentBeforeCommaOnNextLineReturnsNull() {
-		final var lines = new ArrayList<>(List.of("int x", "[] = a // comment", ", y = 0;"));
-		assertNull(fixer.fix(lines, 1, 0));
-	}
-
-	@Test
-	public void testMultiLineMethodReturn() {
-		final var lines = new ArrayList<>(List.of("int method()", "\t\t[]", "\t\t{ return null; }"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 1, 2));
-		assertEquals(List.of("int[] method()"), result.replacement());
-		assertEquals(0, result.startLine());
-		assertEquals(1, result.endLine());
-	}
-
-	@Test
-	public void testMultiLineMethodReturnWithCommentOnPrevLine() {
-		final var lines = new ArrayList<>(List.of("int method() // comment", "\t\t[];"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 1, 2));
-		assertEquals(List.of("int[] method() // comment", "\t\t;"), result.replacement());
-		assertEquals(0, result.startLine());
-		assertEquals(1, result.endLine());
-	}
-
-	@Test
-	public void testMultiLineMethodReturnWithMultiThrows() {
-		final var lines = new ArrayList<>(List.of("int method()", "\t\t[] throws E1, E2 { return null; }"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 1, 2));
-		assertEquals(List.of("int[] method()", "\t\t throws E1, E2 { return null; }"), result.replacement());
-		assertEquals(0, result.startLine());
-		assertEquals(1, result.endLine());
-	}
-
-	@Test
-	public void testMultiLineMultiVarOnBracketLineReturnsNull() {
-		final var lines = new ArrayList<>(List.of("int x", "[], y;"));
-		assertNull(fixer.fix(lines, 1, 0));
-	}
-
-	@Test
-	public void testMultiLineMultiVarOnFollowingLineReturnsNull() {
-		final var lines = new ArrayList<>(List.of("int x", "\t\t[]", ", y;"));
-		assertNull(fixer.fix(lines, 1, 2));
-	}
-
-	@Test
-	public void testMultiLineMultiVarReturnsNull() {
-		final var lines = new ArrayList<>(List.of("int alpha, beta", "\t\t[];"));
-		assertNull(fixer.fix(lines, 1, 2));
-	}
-
-	@Test
-	public void testMultiLineMultiVarSpanningParenInitReturnsNull() {
-		final var lines = new ArrayList<>(List.of("int x", "\t\t[] = foo(a,", "b), y = 0;"));
-		assertNull(fixer.fix(lines, 1, 2));
-	}
-
-	@Test
-	public void testMultiLinePrevLineEndsInBraceReturnsNull() {
-		final var lines = new ArrayList<>(List.of("class C {", "\t\t[];"));
-		assertNull(fixer.fix(lines, 1, 2));
-	}
-
-	@Test
-	public void testMultiLinePrevLineEndsInExtendsReturnsNull() {
-		final var lines = new ArrayList<>(List.of("class C extends X", "\t\t[] {}"));
-		assertNull(fixer.fix(lines, 1, 2));
-	}
-
-	@Test
-	public void testMultiLinePrevLineEndsInImplementsReturnsNull() {
-		final var lines = new ArrayList<>(List.of("class C implements X", "\t\t[] {}"));
-		assertNull(fixer.fix(lines, 1, 2));
-	}
-
-	@Test
-	public void testMultiLinePrevLineEndsInPermitsReturnsNull() {
-		final var lines = new ArrayList<>(List.of("sealed class C permits X", "\t\t[] {}"));
-		assertNull(fixer.fix(lines, 1, 2));
-	}
-
-	@Test
-	public void testMultiLinePrevLineEndsInSemicolonReturnsNull() {
-		final var lines = new ArrayList<>(List.of("int y = 0;", "\t\t[];"));
-		assertNull(fixer.fix(lines, 1, 2));
-	}
-
-	@Test
-	public void testMultiLinePrevLineEndsInThrowsIdent() {
-		final var lines = new ArrayList<>(List.of("int m() throws E", "\t\t[] { return null; }"));
-		assertNull(fixer.fix(lines, 1, 2));
-	}
-
-	@Test
-	public void testMultiLinePrevLineSingleIdentReturnsNull() {
-		final var lines = new ArrayList<>(List.of("x", "\t\t[];"));
-		assertNull(fixer.fix(lines, 1, 2));
-	}
-
-	@Test
-	public void testMultiLineSimpleVar() {
-		final var lines = new ArrayList<>(List.of("int x", "\t\t[];"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 1, 2));
-		assertEquals(List.of("int[] x", "\t\t;"), result.replacement());
-		assertEquals(0, result.startLine());
-		assertEquals(1, result.endLine());
-	}
-
-	@Test
-	public void testMultiLineStringLiteralInitWithCommaReturnsNull() {
-		final var lines = new ArrayList<>(List.of("String x", "\t\t[] = \",\", y = \"\";"));
-		assertNull(fixer.fix(lines, 1, 2));
-	}
-
-	@Test
-	public void testMultiLineSuperDenylistReturnsNull() {
-		final var lines = new ArrayList<>(List.of("super X", "\t\t[];"));
-		assertNull(fixer.fix(lines, 1, 2));
-	}
-
-	@Test
-	public void testMultiLineTextBlockOnBracketLineReturnsNull() {
-		final var lines = new ArrayList<>(List.of("String x", "\t\t[] = \"\"\""));
-		assertNull(fixer.fix(lines, 1, 2));
-	}
-
-	@Test
-	public void testMultiLineTextBlockOnLaterLineReturnsNull() {
-		final var lines = new ArrayList<>(List.of("int x", "\t\t[] = a", "\"\"\""));
-		assertNull(fixer.fix(lines, 1, 2));
-	}
-
-	@Test
-	public void testMultiLineTypeUseAnnotationOnPrevLineReturnsNull() {
-		final var lines = new ArrayList<>(List.of("int x @Anno", "\t\t[];"));
-		assertNull(fixer.fix(lines, 1, 2));
+	@ParameterizedTest
+	@ValueSource(strings = {
+			"multi_var_same_depth_anonymous_class_field",
+			"multi_var_same_depth_array_valued_annotation",
+			"multi_var_same_depth_block_comment_spans_lines",
+			"multi_var_same_depth_brace_init_with_commas",
+			"multi_var_same_depth_call_init_with_commas",
+			"multi_var_same_depth_cast_and_ternary_init",
+			"multi_var_same_depth_char_init_with_comma",
+			"multi_var_same_depth_comma_on_next_line",
+			"multi_var_same_depth_comment_after_comma",
+			"multi_var_same_depth_comment_after_type",
+			"multi_var_same_depth_comment_between_declarators",
+			"multi_var_same_depth_declaration_annotation",
+			"multi_var_same_depth_declarators_on_two_lines",
+			"multi_var_same_depth_enum_field",
+			"multi_var_same_depth_field",
+			"multi_var_same_depth_for_init",
+			"multi_var_same_depth_for_init_call_with_commas",
+			"multi_var_same_depth_generic",
+			"multi_var_same_depth_in_call_argument_lambda",
+			"multi_var_same_depth_index_init",
+			"multi_var_same_depth_initializer_spans_lines",
+			"multi_var_same_depth_interface_constant",
+			"multi_var_same_depth_lambda_body_local",
+			"multi_var_same_depth_local_array_init",
+			"multi_var_same_depth_method_ref_init",
+			"multi_var_same_depth_mixed_init",
+			"multi_var_same_depth_nested_generic",
+			"multi_var_same_depth_qualified_generic",
+			"multi_var_same_depth_record_static_field",
+			"multi_var_same_depth_space_between_bracket_pairs",
+			"multi_var_same_depth_static_final_constant",
+			"multi_var_same_depth_static_initializer_local",
+			"multi_var_same_depth_string_init_with_comma",
+			"multi_var_same_depth_supplementary_char_before_type",
+			"multi_var_same_depth_switch_rule_local",
+			"multi_var_same_depth_tab_between_type_and_name",
+			"multi_var_same_depth_text_block_in_first_init",
+			"multi_var_same_depth_text_block_in_last_init",
+			"multi_var_same_depth_three_declarators",
+			"multi_var_same_depth_trailing_line_comment",
+			"multi_var_same_depth_two_dim",
+			"multi_var_same_depth_two_dim_nested_brace_init",
+			"multi_var_same_depth_type_args_with_brackets",
+			"multi_var_same_depth_type_on_previous_line",
+			"multi_var_same_depth_type_use_annotation_in_type_args",
+			"multi_var_same_depth_whitespace_before_brackets",
+			"multi_var_same_depth_whitespace_inside_first_brackets",
+			"multi_var_same_depth_whitespace_inside_later_brackets",
+			"multi_var_same_depth_wildcard_generic"
+	})
+	public void testEachEventFixesTheWholeGroup(@Nonnull String caseName) throws Exception {
+		assertEachEventFixesCase(ArrayTypeStyleCheck.class, fixer, TOPIC, caseName);
 	}
 
 	@Test
-	public void testMultiLineUnterminatedStringDoesNotEatCommaOnNextLine() {
-		final var lines = new ArrayList<>(List.of("int x", "\t\t[] = \"abc", ", y = 0;"));
-		assertNull(fixer.fix(lines, 1, 2));
+	public void testEachEventOfAdjacentDeclarationsFixesOnlyItsOwnLine() throws Exception {
+		assertEachEventFixesOnlyItsOwnLine(ArrayTypeStyleCheck.class, fixer, TOPIC, "multi_var_same_depth_adjacent_declarations");
 	}
 
-	@Test
-	public void testMultiLineWithAnnotation() {
-		final var lines = new ArrayList<>(List.of("@Deprecated int x", "\t\t[];"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 1, 2));
-		assertEquals(List.of("@Deprecated int[] x", "\t\t;"), result.replacement());
-		assertEquals(0, result.startLine());
-		assertEquals(1, result.endLine());
-	}
-
-	@Test
-	public void testMultiLineWithBlockCommentOnPrevLine() {
-		final var lines = new ArrayList<>(List.of("int x /* note */", "\t\t[];"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 1, 2));
-		assertEquals(List.of("int[] x /* note */", "\t\t;"), result.replacement());
-		assertEquals(0, result.startLine());
-		assertEquals(1, result.endLine());
-	}
-
-	@Test
-	public void testMultiLineWithEmptyPreviousLineReturnsNull() {
-		final var lines = new ArrayList<>(List.of("", "\t\t[];"));
-		assertNull(fixer.fix(lines, 1, 2));
-	}
-
-	@Test
-	public void testMultiLineWithGenericPrevReturn() {
-		final var lines = new ArrayList<>(List.of("List<String> method()", "\t\t[];"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 1, 2));
-		assertEquals(List.of("List<String>[] method()", "\t\t;"), result.replacement());
-		assertEquals(0, result.startLine());
-		assertEquals(1, result.endLine());
-	}
-
-	@Test
-	public void testMultiLineWithGenericPrevVar() {
-		final var lines = new ArrayList<>(List.of("List<String> x", "\t\t[];"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 1, 2));
-		assertEquals(List.of("List<String>[] x", "\t\t;"), result.replacement());
-		assertEquals(0, result.startLine());
-		assertEquals(1, result.endLine());
-	}
-
-	@Test
-	public void testMultiLineWithJavaStyleArrayPrevReturn() {
-		final var lines = new ArrayList<>(List.of("int[] method()", "\t\t[];"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 1, 2));
-		assertEquals(List.of("int[][] method()", "\t\t;"), result.replacement());
-		assertEquals(0, result.startLine());
-		assertEquals(1, result.endLine());
-	}
-
-	@Test
-	public void testMultiLineWithJavaStyleArrayPrevVar() {
-		final var lines = new ArrayList<>(List.of("int[] x", "\t\t[];"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 1, 2));
-		assertEquals(List.of("int[][] x", "\t\t;"), result.replacement());
-		assertEquals(0, result.startLine());
-		assertEquals(1, result.endLine());
-	}
-
-	@Test
-	public void testMultiLineWithStringLiteralInitializer() {
-		final var lines = new ArrayList<>(List.of("String x", "\t\t[] = \"abc\";"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 1, 2));
-		assertEquals(List.of("String[] x", "\t\t = \"abc\";"), result.replacement());
-		assertEquals(0, result.startLine());
-		assertEquals(1, result.endLine());
-	}
-
-	@Test
-	public void testMultiLineWithWhitespaceOnlyPrevLineReturnsNull() {
-		final var lines = new ArrayList<>(List.of("\t\t", "\t\t[];"));
-		assertNull(fixer.fix(lines, 1, 2));
-	}
-
-	@Test
-	public void testMultipleModifiers() {
-		final var lines = new ArrayList<>(List.of("public static final int x[];"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 25));
-		assertEquals(List.of("public static final int[] x;"), result.replacement());
-	}
-
-	@Test
-	public void testMultipleTypeArgsCStyle() {
-		final var lines = new ArrayList<>(List.of("Map<K, V> x[];"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 11));
-		assertEquals(List.of("Map<K, V>[] x;"), result.replacement());
-	}
-
-	@Test
-	public void testMultiVarBraceInitializerReturnsNull() {
-		final var lines = new ArrayList<>(List.of("int x[] = {1, 2}, y = 0;"));
-		assertNull(fixer.fix(lines, 0, 5));
-	}
-
-	@Test
-	public void testMultiVarBracketIndexInitReturnsNull() {
-		final var lines = new ArrayList<>(List.of("int x[] = arr[i], y = 0;"));
-		assertNull(fixer.fix(lines, 0, 5));
-	}
-
-	@Test
-	public void testMultiVarFunctionCallInitReturnsNull() {
-		final var lines = new ArrayList<>(List.of("int x[] = foo(a, b), y = 0;"));
-		assertNull(fixer.fix(lines, 0, 5));
-	}
-
-	@Test
-	public void testMultiVarPrevReturnsNull() {
-		final var lines = new ArrayList<>(List.of("int alpha, beta[];"));
-		assertNull(fixer.fix(lines, 0, 15));
-	}
-
-	@Test
-	public void testMultiVarSpanningParenInitOnSingleLineReturnsNull() {
-		final var lines = new ArrayList<>(List.of("int x[] = foo(a,", "b), y = 0;"));
-		assertNull(fixer.fix(lines, 0, 5));
-	}
-
-	@Test
-	public void testMultiVarStringLiteralInitReturnsNull() {
-		final var lines = new ArrayList<>(List.of("String x[] = \",\", y = \"\";"));
-		assertNull(fixer.fix(lines, 0, 8));
-	}
-
-	@Test
-	public void testMultiVarWithInitializerReturnsNull() {
-		final var lines = new ArrayList<>(List.of("final int gamma[] = {1}, delta = 0;"));
-		assertNull(fixer.fix(lines, 0, 15));
-	}
-
-	@Test
-	public void testNestedGenericCStyle() {
-		final var lines = new ArrayList<>(List.of("Map<String, List<Integer>> x[];"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 28));
-		assertEquals(List.of("Map<String, List<Integer>>[] x;"), result.replacement());
-	}
-
-	@Test
-	public void testNoSuffixReturnsNull() {
-		final var lines = new ArrayList<>(List.of("int x[]"));
-		assertNull(fixer.fix(lines, 0, 5));
-	}
-
-	@Test
-	public void testNotABracketAtColumn() {
-		final var lines = new ArrayList<>(List.of("int x = 5;"));
-		assertNull(fixer.fix(lines, 0, 5));
-	}
-
-	@Test
-	public void testNoTypeBeforeIdentReturnsNull() {
-		final var lines = new ArrayList<>(List.of("x[];"));
-		assertNull(fixer.fix(lines, 0, 1));
-	}
-
-	@Test
-	public void testOpenParenAtLineStartTreatedAsParens() {
-		final var lines = new ArrayList<>(List.of("(int x[])"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 6));
-		assertEquals(List.of("(int[] x)"), result.replacement());
+	@MethodSource("refusedGroups")
+	@ParameterizedTest
+	public void testEachEventOfARefusedGroupSkips(@Nonnull String caseName, @Nonnull List<String> reasons) throws Exception {
+		assertEachEventSkips(ArrayTypeStyleCheck.class, fixer, TOPIC, caseName, reasons);
 	}
 
 	@Test
-	public void testOrphanCloseParenIgnored() {
-		final var lines = new ArrayList<>(List.of(") int x[];"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 7));
-		assertEquals(List.of(") int[] x;"), result.replacement());
+	public void testEscapedBackslashAtEolInStringSkips() throws Exception {
+		assertSkipResult(fixer, TOPIC, "escaped_backslash_at_eol_in_string_skips", SKIP_UNPARSEABLE);
 	}
 
 	@Test
-	public void testOrphanCloseParenWithoutMatchReturnsNull() {
-		final var lines = new ArrayList<>(List.of("})[];"));
-		assertNull(fixer.fix(lines, 0, 2));
+	public void testEscapedNameInAUniformGroupFixes() throws Exception {
+		final var lines = withEscapedName(strippedSlice("multi_var_same_depth_field"), "alpha");
+		final var expected = withEscapedName(TestResources.loadCaseSlice(TOPIC, "multi_var_same_depth_field").fixedLines(), "alpha");
+		final var events = BaseCheckTest.runCheckInline(ArrayTypeStyleCheck.class, String.join("\n", lines));
+		assertEquals(2, events.size());
+		for (var event : events) {
+			final var buffer = new ArrayList<>(lines);
+			final var lineIndex = event.getLine() - 1;
+			final var column = CheckstyleFixAction.eventCharIndex(buffer.get(lineIndex), event);
+			FixerTestUtil.applyFixResult(buffer, assertInstanceOf(FixResult.class, fixer.fix(buffer, lineIndex, column)));
+			assertEquals(expected, buffer);
+		}
 	}
 
-	@Test
-	public void testOutOfBoundsColumn() {
-		final var lines = new ArrayList<>(List.of("int x[];"));
-		assertNull(fixer.fix(lines, 0, -1));
-		assertNull(fixer.fix(lines, 0, 100));
-	}
-
-	@Test
-	public void testOutOfBoundsLineIndex() {
-		final var lines = new ArrayList<>(List.of("int x[];"));
-		assertNull(fixer.fix(lines, -1, 5));
-		assertNull(fixer.fix(lines, 1, 5));
-	}
-
-	@Test
-	public void testParameterCStyle() {
-		final var lines = new ArrayList<>(List.of("void m(int x[])"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 12));
-		assertEquals(List.of("void m(int[] x)"), result.replacement());
+	@MethodSource("escapedNames")
+	@ParameterizedTest
+	public void testEscapedNameSkips(@Nonnull String caseName, @Nonnull String name, @Nonnull String reason) throws Exception {
+		final var lines = withEscapedName(strippedSlice(caseName), name);
+		final var event = BaseCheckTest.runCheckInline(ArrayTypeStyleCheck.class, String.join("\n", lines)).getFirst();
+		final var lineIndex = event.getLine() - 1;
+		final var column = CheckstyleFixAction.eventCharIndex(lines.get(lineIndex), event);
+		assertEquals(new SkipResult(reason), fixer.fix(new ArrayList<>(lines), lineIndex, column));
 	}
 
 	@Test
-	public void testPermitsKeywordSingleLineReturnsNull() {
-		final var lines = new ArrayList<>(List.of("sealed class C permits X[] {}"));
-		assertNull(fixer.fix(lines, 0, 24));
+	public void testFieldInitCallEndsInParenMultiVarSkips() throws Exception {
+		assertSkipResult(fixer, TOPIC, "field_init_call_ends_in_paren_multi_var_skips", SKIP_MULTI_VAR);
 	}
 
 	@Test
-	public void testRecordComponentCStyle() {
-		final var lines = new ArrayList<>(List.of("record R(int x[]) {}"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 14));
-		assertEquals(List.of("record R(int[] x) {}"), result.replacement());
+	public void testIfKeywordNotTreatedAsParamList() throws Exception {
+		assertSkipResult(fixer, TOPIC, "if_keyword_not_treated_as_param_list", SKIP_MULTI_VAR);
 	}
 
 	@Test
-	public void testRecordMultiComponentCommaSeparated() {
-		final var lines = new ArrayList<>(List.of("record R(int a[], String s) {}"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 14));
-		assertEquals(List.of("record R(int[] a, String s) {}"), result.replacement());
+	public void testMethodReturnWithTypeUseAnnotationSkips() throws Exception {
+		assertSkipResult(fixer, TOPIC, "method_return_with_type_use_annotation_skips", SKIP_ANNOTATION);
 	}
 
 	@Test
-	public void testSimpleCStyle() {
-		final var lines = new ArrayList<>(List.of("int x[];"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 5));
-		assertEquals(List.of("int[] x;"), result.replacement());
-		assertEquals(0, result.startLine());
-		assertEquals(0, result.endLine());
-		assertTrue(result.importsToAdd().isEmpty());
+	public void testMultiLineDeclEndingAtClosingBraceUnparseableSkips() throws Exception {
+		// can't migrate: the declaration is terminated by a bare '}' with no ';', so class-wrapping yields a field declaration missing its semicolon (unparseable)
+		assertSkipResult(fixer, TOPIC, "multi_line_decl_ending_at_closing_brace_unparseable_skips", SKIP_UNPARSEABLE);
 	}
 
 	@Test
-	public void testStringLiteralWithParenBeforeBracketReturnsNull() {
-		final var lines = new ArrayList<>(List.of("String s = \"(\", x[];"));
-		assertNull(fixer.fix(lines, 0, 17));
+	public void testMultiLineEofWithoutTerminatorSkips() throws Exception {
+		// can't migrate: the declaration has no terminator (ends at EOF after '[]'), so class-wrapping yields a field declaration missing its semicolon (unparseable)
+		assertSkipResult(fixer, TOPIC, "multi_line_eof_without_terminator_skips", SKIP_UNPARSEABLE);
 	}
 
 	@Test
-	public void testSuperKeywordSingleLineReturnsNull() {
-		final var lines = new ArrayList<>(List.of("super[] x;"));
-		assertNull(fixer.fix(lines, 0, 5));
+	public void testMultiLineFirstLineUnparseableSkips() throws Exception {
+		assertSkipResult(fixer, TOPIC, "multi_line_first_line_unparseable_skips", SKIP_UNPARSEABLE);
 	}
 
 	@Test
-	public void testSwitchKeywordNotTreatedAsParamList() {
-		final var lines = new ArrayList<>(List.of("switch (int x[] = a, b) {}"));
-		assertNull(fixer.fix(lines, 0, 13));
+	public void testMultiLineTextBlockOnBracketLineSkips() throws Exception {
+		assertSkipResult(fixer, TOPIC, "multi_line_text_block_on_bracket_line_skips", SKIP_TEXT_BLOCK);
 	}
 
 	@Test
-	public void testSynchronizedKeywordNotTreatedAsParamList() {
-		final var lines = new ArrayList<>(List.of("synchronized (int x[] = a, b) {}"));
-		assertNull(fixer.fix(lines, 0, 19));
+	public void testMultiLineTextBlockOnLaterLineSkips() throws Exception {
+		assertSkipResult(fixer, TOPIC, "multi_line_text_block_on_later_line_skips", SKIP_TEXT_BLOCK);
 	}
 
 	@Test
-	public void testTabBetweenTypeAndIdent() {
-		final var lines = new ArrayList<>(List.of("int\tx[];"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 5));
-		assertEquals(List.of("int[]\tx;"), result.replacement());
+	public void testMultiLineUnterminatedStringDoesNotEatCommaOnNextLine() throws Exception {
+		assertSkipResult(fixer, TOPIC, "multi_line_unterminated_string_does_not_eat_comma_on_next_line", SKIP_MULTI_VAR);
 	}
 
 	@Test
-	public void testTabIndented() {
-		final var lines = new ArrayList<>(List.of("\t\tint x[];"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 7));
-		assertEquals(List.of("\t\tint[] x;"), result.replacement());
+	public void testMultiVarSameDepthUnparseableSkips() throws Exception {
+		assertSkipResult(fixer, TOPIC, "multi_var_same_depth_unparseable_skips", SKIP_MULTI_VAR);
 	}
 
-	@Test
-	public void testThrowsKeywordSingleLineReturnsNull() {
-		final var lines = new ArrayList<>(List.of("int m() throws E[];"));
-		assertNull(fixer.fix(lines, 0, 16));
+	@MethodSource("nonDeclaratorBrackets")
+	@ParameterizedTest
+	public void testNonDeclaratorBracketSkips(@Nonnull String source, @Nonnull String lineStart, @Nonnull String needle) throws Exception {
+		final var lines = linesOf(source);
+		final var line = indexOfLine(lines, text -> text.strip().startsWith(lineStart));
+		assertEquals(new SkipResult(SKIP_NOT_DECLARATOR), fixer.fix(lines, line, lines.get(line).indexOf(needle) + needle.length() - 1));
 	}
 
 	@Test
-	public void testTripleQuoteInLineCommentBailsConservatively() {
-		final var lines = new ArrayList<>(List.of("int x[] = a; // \"\"\" in comment"));
-		assertNull(fixer.fix(lines, 0, 5));
+	public void testNoSuffixUnparseableSkips() throws Exception {
+		assertSkipResult(fixer, TOPIC, "no_suffix_unparseable_skips", SKIP_UNPARSEABLE);
 	}
 
 	@Test
-	public void testTryKeywordNotTreatedAsParamList() {
-		final var lines = new ArrayList<>(List.of("try (int x[] = a, b) {}"));
-		assertNull(fixer.fix(lines, 0, 10));
+	public void testOpenParenAtLineStartUnparseableSkips() throws Exception {
+		// can't migrate: snippet `(int x[])` is not parseable Java when class-wrapped
+		assertSkipResult(fixer, TOPIC, "open_paren_at_line_start_unparseable_skips", SKIP_UNPARSEABLE);
 	}
 
 	@Test
-	public void testTypeParameterMethodReturn() {
-		final var lines = new ArrayList<>(List.of("<T> T m()[] { return null; }"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 9));
-		assertEquals(List.of("<T> T[] m() { return null; }"), result.replacement());
+	public void testOrphanCloseParenUnparseableSkips() throws Exception {
+		// can't migrate: snippet `) int x[];` starts with an orphan close paren and is not parseable Java when class-wrapped
+		assertSkipResult(fixer, TOPIC, "orphan_close_paren_unparseable_skips", SKIP_UNPARSEABLE);
 	}
 
 	@Test
-	public void testTypeUseAnnotationInParameterReturnsNull() {
-		final var lines = new ArrayList<>(List.of("void m(int x @A [])"));
-		assertNull(fixer.fix(lines, 0, 16));
+	public void testParamListUnparseableAnnotatedNextParamSkips() throws Exception {
+		assertSkipResult(fixer, TOPIC, "param_list_unparseable_annotated_next_param_skips", SKIP_UNPARSEABLE);
 	}
 
 	@Test
-	public void testTypeUseAnnotationInRecordReturnsNull() {
-		final var lines = new ArrayList<>(List.of("record R(int x @A [])"));
-		assertNull(fixer.fix(lines, 0, 18));
+	public void testParamListUnparseableCommaAtLineEndSkips() throws Exception {
+		assertSkipResult(fixer, TOPIC, "param_list_unparseable_comma_at_line_end_skips", SKIP_UNPARSEABLE);
 	}
 
-	@Test
-	public void testTypeUseAnnotationInTypeArgsCStyle() {
-		final var input = "List<@A String> x[];";
-		final var lines = new ArrayList<>(List.of(input));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, input.indexOf("[]")));
-		assertEquals(List.of("List<@A String>[] x;"), result.replacement());
+	@MethodSource("respelledFixes")
+	@ParameterizedTest
+	public void testRespelledDeclarationFixes(@Nonnull String caseName, @Nonnull String word, @Nonnull String replacement) throws Exception {
+		final var lines = new ArrayList<>(respelled(strippedSlice(caseName), word, replacement));
+		final var expected = respelled(TestResources.loadCaseSlice(TOPIC, caseName).fixedLines(), word, replacement);
+		final var event = BaseCheckTest.runCheckInline(ArrayTypeStyleCheck.class, String.join("\n", lines)).getFirst();
+		final var lineIndex = event.getLine() - 1;
+		final var column = CheckstyleFixAction.eventCharIndex(lines.get(lineIndex), event);
+		FixerTestUtil.applyFixResult(lines, assertInstanceOf(FixResult.class, fixer.fix(lines, lineIndex, column)));
+		assertEquals(expected, lines);
 	}
 
+	/**
+	 * A tree cached for an earlier text of the same buffer at the same version, which
+	 * {@link CheckstyleFixAction#applyFixes} never produces but a caller could: the group's later
+	 * declarator then sits past the end of the shortened line, where its position resolves to no char.
+	 */
 	@Test
-	public void testTypeUseAnnotationOnBracketReturnsNull() {
-		final var lines = new ArrayList<>(List.of("int x @Anno [];"));
-		assertNull(fixer.fix(lines, 0, 12));
+	public void testStaleTreeWithADeclaratorPastTheLineEndSkips() throws Exception {
+		final var lines = new ArrayList<>(strippedSlice("multi_var_same_depth_field"));
+		final var shorter = strippedSlice("simple_c_style").stream().filter(text -> text.contains("field[")).findFirst().orElseThrow();
+		final var line = indexOfLine(lines, text -> text.contains("alpha["));
+		FixContext.setBufferVersion(1);
+		try {
+			assertInstanceOf(FixResult.class, fixer.fix(lines, line, lines.get(line).indexOf('[')));
+			lines.set(line, shorter);
+			assertEquals(new SkipResult(SKIP_MULTI_VAR), fixer.fix(lines, line, shorter.indexOf('[')));
+		}
+		finally {
+			FixContext.clearBufferVersion();
+			FixerAst.clearCache();
+		}
 	}
 
-	@Test
-	public void testUnclosedBracketReturnsNull() {
-		final var lines = new ArrayList<>(List.of("int x[abc];"));
-		assertNull(fixer.fix(lines, 0, 5));
+	/**
+	 * The cached tree of {@link #testStaleTreeWithADeclaratorPastTheLineEndSkips}, with a line holding
+	 * the base type or a bracket of a single declarator changed under it: the move's positions no
+	 * longer hold its tokens.
+	 */
+	@MethodSource("staleBuffers")
+	@ParameterizedTest
+	public void testStaleTreeWithATokenOfTheMoveChangedSkips(@Nonnull String caseName, @Nonnull String staleLine, @Nonnull String replacement) throws Exception {
+		final var lines = new ArrayList<>(strippedSlice(caseName));
+		final var event = BaseCheckTest.runCheckInline(ArrayTypeStyleCheck.class, String.join("\n", lines)).getFirst();
+		final var lineIndex = event.getLine() - 1;
+		final var column = CheckstyleFixAction.eventCharIndex(lines.get(lineIndex), event);
+		FixContext.setBufferVersion(1);
+		try {
+			assertNotNull(FixerAst.parseOrNull(lines));
+			lines.set(lines.stream().map(String::strip).toList().indexOf(staleLine), replacement);
+			assertEquals(new SkipResult(SKIP_UNPARSEABLE), fixer.fix(lines, lineIndex, column));
+		}
+		finally {
+			FixContext.clearBufferVersion();
+			FixerAst.clearCache();
+		}
 	}
 
 	@Test
-	public void testWhileKeywordNotTreatedAsParamList() {
-		final var lines = new ArrayList<>(List.of("while (int x[] = a, b) {}"));
-		assertNull(fixer.fix(lines, 0, 12));
+	public void testSwitchKeywordNotTreatedAsParamList() throws Exception {
+		assertSkipResult(fixer, TOPIC, "switch_keyword_not_treated_as_param_list", SKIP_MULTI_VAR);
 	}
 
 	@Test
-	public void testWhitespaceBeforeBracket() {
-		final var lines = new ArrayList<>(List.of("int x [];"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 6));
-		assertEquals(List.of("int[] x;"), result.replacement());
+	public void testSynchronizedKeywordNotTreatedAsParamList() throws Exception {
+		assertSkipResult(fixer, TOPIC, "synchronized_keyword_not_treated_as_param_list", SKIP_MULTI_VAR);
 	}
 
 	@Test
-	public void testWhitespaceInsideBrackets() {
-		final var lines = new ArrayList<>(List.of("int x[ ];"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 5));
-		assertEquals(List.of("int[ ] x;"), result.replacement());
+	public void testTextBlockAfterBracketSameLine() throws Exception {
+		assertSkipResult(fixer, TOPIC, "text_block_after_bracket_same_line", SKIP_TEXT_BLOCK);
 	}
 
 	@Test
-	public void testWildcardGenericCStyle() {
-		final var lines = new ArrayList<>(List.of("List<? extends Number> x[];"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 24));
-		assertEquals(List.of("List<? extends Number>[] x;"), result.replacement());
+	public void testTextBlockOpenerAfterBrackets() throws Exception {
+		assertSkipResult(fixer, TOPIC, "text_block_opener_after_brackets", SKIP_TEXT_BLOCK);
 	}
 
 	@Test
-	public void testWithAnnotation() {
-		final var lines = new ArrayList<>(List.of("@Deprecated int x[];"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 17));
-		assertEquals(List.of("@Deprecated int[] x;"), result.replacement());
+	public void testTryKeywordNotTreatedAsParamList() throws Exception {
+		assertSkipResult(fixer, TOPIC, "try_keyword_not_treated_as_param_list", SKIP_MULTI_VAR);
 	}
 
 	@Test
-	public void testWithInitializer() {
-		final var lines = new ArrayList<>(List.of("int x[] = {1};"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 5));
-		assertEquals(List.of("int[] x = {1};"), result.replacement());
+	public void testTypeUseAnnotationInParameterSkips() throws Exception {
+		assertSkipResult(fixer, TOPIC, "type_use_annotation_in_parameter_skips", SKIP_ANNOTATION);
 	}
 
 	@Test
-	public void testWithInvalidSuffixReturnsNull() {
-		final var lines = new ArrayList<>(List.of("int x[]:"));
-		assertNull(fixer.fix(lines, 0, 5));
+	public void testWhileKeywordNotTreatedAsParamList() throws Exception {
+		assertSkipResult(fixer, TOPIC, "while_keyword_not_treated_as_param_list", SKIP_MULTI_VAR);
 	}
 }

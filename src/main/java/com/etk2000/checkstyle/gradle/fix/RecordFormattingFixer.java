@@ -1,5 +1,12 @@
 package com.etk2000.checkstyle.gradle.fix;
 
+import com.etk2000.checkstyle.JavaLineScanner;
+import com.etk2000.checkstyle.JavaLineScanner.LexerState;
+import com.etk2000.checkstyle.LineText;
+import com.etk2000.checkstyle.RecordFormattingCheck;
+import com.etk2000.checkstyle.RecordFormattingCheck.RecordHeader;
+import com.etk2000.checkstyle.format.SpanReformat;
+
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
@@ -12,138 +19,115 @@ import javax.annotation.Nullable;
  * Fixes record formatting violations:
  * <ul>
  *   <li>Brace formatting: collapses whitespace/newlines between the anchor token (closing paren
- *       or end of implements clause) and the opening brace to exactly one space; joins empty-body
- *       braces; splits non-empty single-line bodies.</li>
- *   <li>Component layout: rebuilds the record header to either single-line form (if it fits in
- *       {@link LineLength#MAX_LINE_LENGTH} columns) or multi-line form with each component on
- *       its own line.</li>
+ *       or end of implements clause) and the opening brace to exactly one space, carrying any
+ *       single-line block comments between them onto the anchor line; joins empty-body braces;
+ *       splits non-empty single-line bodies. A fix to the closing brace also moves an opening brace
+ *       that is off its anchor line, so both events settle in one pass.</li>
+ *   <li>Component layout: rebuilds the component list between the parens the check located to
+ *       either single-line form (if the {@code (} line fits in {@link LineLength#MAX_LINE_LENGTH}
+ *       columns) or multi-line form with each component on its own line. Lines before the
+ *       {@code (} are kept as written.</li>
  * </ul>
  */
 class RecordFormattingFixer implements CheckstyleFixer {
+	// must be a character that cannot open a string, char, comment, or text block (i.e. not '"' or '/')
+	private static final char PROBE_SENTINEL = 'X';
+
 	@CheckReturnValue
-	@Nullable
+	@Nonnull
 	private static FixAttempt collapseEmptyBodyClose(@Nonnull List<String> lines, int lineIndex, int column) {
 		final var rcurlyLine = lines.get(lineIndex);
-		if (!stripTrailingWhitespace(rcurlyLine.substring(0, column)).isEmpty()
-				|| !rcurlyLine.substring(column + 1).isBlank())
-			return null;
+		if (!rcurlyLine.substring(0, column).isBlank() || !rcurlyLine.substring(column + 1).isBlank())
+			return new SkipResult(SkipMessages.RECORD_FORMATTING_SKIP_EMPTY_BODY_CONTENT);
 
+		// Mask the whole file once so the backward brace scan reads each line with its true cross-line
+		// lexer state: a `{` on a line interior to a multi-line block comment or text block is blanked,
+		// not mistaken for the record's opening brace.
+		final var maskedLines = JavaLineScanner.maskAll(lines);
 		var lcurlyLineIdx = -1;
 		var lcurlyCol = -1;
 		for (var i = lineIndex - 1; i >= 0; --i) {
 			final var prev = lines.get(i);
-			final var col = findLastOpenBrace(prev);
+			final var col = maskedLines.get(i).lastIndexOf('{');
 			if (col >= 0) {
 				if (!prev.substring(col + 1).isBlank())
-					return null;
+					return new SkipResult(SkipMessages.RECORD_FORMATTING_SKIP_EMPTY_BODY_CONTENT);
 				lcurlyLineIdx = i;
 				lcurlyCol = col;
 				break;
 			}
 			if (!prev.isBlank())
-				return null;
+				return new SkipResult(SkipMessages.RECORD_FORMATTING_SKIP_EMPTY_BODY_CONTENT);
 		}
 		if (lcurlyLineIdx < 0)
-			return null;
+			return new SkipResult(SkipMessages.RECORD_FORMATTING_SKIP_STALE);
 
-		final var lcurlyLine = lines.get(lcurlyLineIdx);
-		final var newLine = lcurlyLine.substring(0, lcurlyCol) + "{}";
-		return new FixResult(lcurlyLineIdx, lineIndex, List.of(newLine));
+		final var newLine = lines.get(lcurlyLineIdx).substring(0, lcurlyCol) + "{}";
+		return withOpenBraceAnchored(lines, new FixResult(lcurlyLineIdx, lineIndex, List.of(newLine)), lcurlyCol);
 	}
 
-	/** True if {@code line[from..to)} contains an unenclosed {@code //} (not inside literal/comment). */
+	/**
+	 * The first problem with collapsing the component list between {@code (lparenIdx, lparenCol)}
+	 * and {@code (rparenIdx, rparenCol)}: a {@code //} comment (joining the lines would swallow the
+	 * code after it) or a block comment or text block spanning lines (joining them would change it).
+	 * Null when there is none.
+	 */
 	@CheckReturnValue
-	private static boolean containsLineComment(@Nonnull String line, int from, int to) {
-		var i = from;
-		while (i < to) {
-			final var skipped = skipNonCode(line, i);
-			if (skipped > i) {
-				if (i + 1 < line.length() && line.charAt(i) == '/' && line.charAt(i + 1) == '/')
-					return true;
-				i = skipped;
-				continue;
-			}
-			++i;
+	@Nullable
+	private static String componentListRefusal(@Nonnull List<String> lines, int lparenIdx, int lparenCol, int rparenIdx, int rparenCol) {
+		// the `(` is a code token, so the list begins outside any literal or comment
+		var state = LexerState.NONE;
+		for (var i = lparenIdx; i <= rparenIdx; ++i) {
+			final var line = lines.get(i);
+			final var region = line.substring(i == lparenIdx ? lparenCol + 1 : 0, i == rparenIdx ? rparenCol : line.length());
+			if (JavaLineScanner.firstLineComment(region, state) >= 0)
+				return SkipMessages.RECORD_FORMATTING_SKIP_HEADER_LINE_COMMENT;
+			state = JavaLineScanner.stateAfter(region, state);
+			if (i < rparenIdx && state.inMultilineLiteral())
+				return SkipMessages.RECORD_FORMATTING_SKIP_HEADER_MULTILINE_SPAN;
 		}
-		return false;
+		return null;
 	}
 
-	/** True if the line ends inside a {@code //} or unterminated {@code /*} or text block. */
+	/**
+	 * Each component's text between the parens, commas excluded, joined onto one line. The split
+	 * points are the list's own comma tokens, so a comma, paren or {@code record} inside an
+	 * annotation, literal or comment is never mistaken for structure. A comment between two
+	 * components travels with the component after it.
+	 */
 	@CheckReturnValue
-	private static boolean endsInComment(@Nonnull String line) {
-		var i = 0;
-		while (i < line.length()) {
-			final var c = line.charAt(i);
-			if (c == '"' && isTextBlockStart(line, i)) {
-				final var end = skipTextBlock(line, i);
-				if (end < 0)
-					return true;
-				i = end;
-			}
-			else if (c == '"' || c == '\'') {
-				final var end = skipLiteral(line, i, c);
-				if (end < 0)
-					return true;
-				i = end;
-			}
-			else if (c == '/' && i + 1 < line.length() && line.charAt(i + 1) == '/')
-				return true;
-			else if (c == '/' && i + 1 < line.length() && line.charAt(i + 1) == '*') {
-				final var end = findBlockCommentEnd(line, i + 2);
-				if (end < 0)
-					return true;
-				i = end;
-			}
-			else
-				++i;
+	@Nonnull
+	private static List<String> componentTexts(@Nonnull List<String> lines, @Nonnull RecordHeader header) {
+		final var texts = new ArrayList<String>();
+		var startIdx = header.lparen().getLineNo() - 1;
+		var startCol = SpanReformat.charColumn(lines, header.lparen()) + 1;
+		for (var component : header.components()) {
+			final var comma = component.getNextSibling();
+			final var end = comma == null ? header.rparen() : comma;
+			final var endIdx = end.getLineNo() - 1;
+			final var endCol = SpanReformat.charColumn(lines, end);
+			texts.add(flatten(lines, startIdx, startCol, endIdx, endCol));
+			startIdx = endIdx;
+			startCol = endCol + 1;
 		}
-		return false;
+		return texts;
+	}
+
+	/**
+	 * True if the line, entered in {@code state}, ends inside a {@code //}, or an unterminated
+	 * {@code /*}, string, char, or text block. The {@link #PROBE_SENTINEL} appended to the line is
+	 * blanked by {@link JavaLineScanner#stripCommentsAndStrings} exactly when the end-of-line lexer
+	 * position is inside a literal or comment, and survives when it is code.
+	 */
+	@CheckReturnValue
+	private static boolean endsInComment(@Nonnull String line, @Nonnull LexerState state) {
+		return JavaLineScanner.stripCommentsAndStrings(line + PROBE_SENTINEL, state).charAt(line.length()) == ' ';
 	}
 
 	@CheckReturnValue
-	private static int findBlockCommentEnd(@Nonnull String line, int from) {
-		for (var i = from; i + 1 < line.length(); ++i) {
-			if (line.charAt(i) == '*' && line.charAt(i + 1) == '/')
-				return i + 2;
-		}
-		return -1;
-	}
-
-	/** Column of the last {@code &#123;} not inside a string/char/comment/text-block, or -1. */
-	@CheckReturnValue
-	private static int findLastOpenBrace(@Nonnull String line) {
-		var last = -1;
-		var i = 0;
-		while (i < line.length()) {
-			final var c = line.charAt(i);
-			if (c == '"' && isTextBlockStart(line, i)) {
-				final var end = skipTextBlock(line, i);
-				if (end < 0)
-					return last;
-				i = end;
-			}
-			else if (c == '"' || c == '\'') {
-				final var end = skipLiteral(line, i, c);
-				if (end < 0)
-					return last;
-				i = end;
-			}
-			else if (c == '/' && i + 1 < line.length() && line.charAt(i + 1) == '/')
-				return last;
-			else if (c == '/' && i + 1 < line.length() && line.charAt(i + 1) == '*') {
-				final var end = findBlockCommentEnd(line, i + 2);
-				if (end < 0)
-					return last;
-				i = end;
-			}
-			else if (c == '{') {
-				last = i;
-				++i;
-			}
-			else
-				++i;
-		}
-		return last;
+	private static boolean endsInMemberDot(@Nonnull StringBuilder joined) {
+		final var length = joined.length();
+		return joined.charAt(length - 1) == '.' && (length < 2 || joined.charAt(length - 2) != '.');
 	}
 
 	/**
@@ -153,461 +137,184 @@ class RecordFormattingFixer implements CheckstyleFixer {
 	 */
 	@CheckReturnValue
 	private static int findMatchingOpenBrace(@Nonnull String line, int closeCol) {
+		final var prefix = line.substring(0, closeCol);
+		if (endsInComment(prefix, LexerState.NONE))
+			return -1;
+		final var masked = JavaLineScanner.stripCommentsAndStrings(prefix, LexerState.NONE);
 		final var stack = new ArrayDeque<Integer>();
-		var i = 0;
-		while (i < closeCol) {
-			final var c = line.charAt(i);
-			if (c == '"' && isTextBlockStart(line, i)) {
-				final var end = skipTextBlock(line, i);
-				if (end < 0)
-					return -1;
-				i = end;
-			}
-			else if (c == '"' || c == '\'') {
-				final var end = skipLiteral(line, i, c);
-				if (end < 0)
-					return -1;
-				i = end;
-			}
-			else if (c == '/' && i + 1 < line.length() && line.charAt(i + 1) == '/')
-				return -1;
-			else if (c == '/' && i + 1 < line.length() && line.charAt(i + 1) == '*') {
-				final var end = findBlockCommentEnd(line, i + 2);
-				if (end < 0)
-					return -1;
-				i = end;
-			}
-			else if (c == '{') {
+		for (var i = 0; i < masked.length(); ++i) {
+			final var c = masked.charAt(i);
+			if (c == '{')
 				stack.push(i);
-				++i;
-			}
-			else if (c == '}') {
-				if (!stack.isEmpty())
-					stack.pop();
-				++i;
-			}
-			else
-				++i;
+			else if (c == '}' && !stack.isEmpty())
+				stack.pop();
 		}
 		return stack.isEmpty() ? -1 : stack.pop();
 	}
 
-	/**
-	 * Finds the matching {@code )} for the {@code (} at {@code (lparenLineIdx, lparenCol)},
-	 * with awareness of literals and comments. Bails (returns null) when a text block spans
-	 * multiple lines, since cross-line text-block state can't be safely tracked here.
-	 */
 	@CheckReturnValue
-	@Nullable
-	private static int[] findMatchingRparen(@Nonnull List<String> lines, int lparenLineIdx, int lparenCol) {
-		var depth = 1;
-		for (var lineIdx = lparenLineIdx; lineIdx < lines.size(); ++lineIdx) {
-			final var line = lines.get(lineIdx);
-			var i = lineIdx == lparenLineIdx ? lparenCol + 1 : 0;
-			while (i < line.length()) {
-				final var c = line.charAt(i);
-				if (c == '"' && isTextBlockStart(line, i)) {
-					final var end = skipTextBlock(line, i);
-					if (end < 0)
-						return null;
-					i = end;
-				}
-				else if (c == '"' || c == '\'') {
-					final var end = skipLiteral(line, i, c);
-					if (end < 0)
-						return null;
-					i = end;
-				}
-				else if (c == '/' && i + 1 < line.length() && line.charAt(i + 1) == '/')
-					break;
-				else if (c == '/' && i + 1 < line.length() && line.charAt(i + 1) == '*') {
-					final var end = findBlockCommentEnd(line, i + 2);
-					if (end < 0)
-						return null;
-					i = end;
-				}
-				else if (c == '(') {
-					++depth;
-					++i;
-				}
-				else if (c == ')') {
-					--depth;
-					if (depth == 0)
-						return new int[]{lineIdx, i};
-					++i;
-				}
-				else
-					++i;
-			}
-		}
-		return null;
-	}
-
-	/**
-	 * Column where {@code record} begins on this line (only if it's the keyword: preceded by
-	 * non-identifier or line start, followed by whitespace or end of line, and not inside a
-	 * literal/comment). Returns -1 if not found. Uses {@link Character#codePointBefore} so a
-	 * supplementary identifier character (surrogate pair) preceding {@code record} is correctly
-	 * recognized as an identifier part rather than its low surrogate alone.
-	 */
-	@CheckReturnValue
-	private static int findRecordKeywordColumn(@Nonnull String line) {
-		var i = 0;
-		while (i < line.length()) {
-			final var skipped = skipNonCode(line, i);
-			if (skipped > i) {
-				i = skipped;
-				continue;
-			}
-			if (i + 6 <= line.length() && line.startsWith("record", i)
-					&& (i == 0 || !Character.isJavaIdentifierPart(Character.codePointBefore(line, i)))
-					&& (i + 6 == line.length() || Character.isWhitespace(line.charAt(i + 6))))
-				return i;
-			++i;
-		}
-		return -1;
-	}
-
-	/**
-	 * Column of {@code (} that opens the record-component list, scanned from {@code from},
-	 * tracking generic angle-bracket depth and skipping literals/comments. Returns -1 if not found.
-	 */
-	@CheckReturnValue
-	private static int findRecordLparen(@Nonnull String line, int from) {
-		var parenDepth = 0;
-		var angleDepth = 0;
-		var i = from;
-		while (i < line.length()) {
-			final var skipped = skipNonCode(line, i);
-			if (skipped > i) {
-				i = skipped;
-				continue;
-			}
-			final var c = line.charAt(i);
-			if (c == '(' && parenDepth == 0 && angleDepth == 0)
-				return i;
-			if (c == '(')
-				++parenDepth;
-			else if (c == ')' && parenDepth > 0)
-				--parenDepth;
-			else if (c == '<' && parenDepth == 0)
-				++angleDepth;
-			else if (c == '>' && parenDepth == 0 && angleDepth > 0)
-				--angleDepth;
-			++i;
-		}
-		return -1;
-	}
-
-	@CheckReturnValue
-	@Nullable
+	@Nonnull
 	private static FixAttempt fixCloseBrace(@Nonnull List<String> lines, int lineIndex, int column) {
-		final var line = lines.get(lineIndex);
-		if (column >= line.length() || line.charAt(column) != '}')
-			return null;
-
-		final var openOnSameLine = findMatchingOpenBrace(line, column);
-		if (openOnSameLine >= 0)
-			return splitSameLineBody(lines, lineIndex, openOnSameLine, column);
-
-		return collapseEmptyBodyClose(lines, lineIndex, column);
+		final var openOnSameLine = findMatchingOpenBrace(lines.get(lineIndex), column);
+		return openOnSameLine >= 0
+				? splitSameLineBody(lines, lineIndex, openOnSameLine, column)
+				: collapseEmptyBodyClose(lines, lineIndex, column);
 	}
 
 	@CheckReturnValue
-	@Nullable
-	private static FixAttempt fixComponentLayout(@Nonnull List<String> lines, int lineIndex) {
-		var recordLineIdx = -1;
-		var recordCol = -1;
-		for (var i = lineIndex; i >= 0; --i) {
-			final var col = findRecordKeywordColumn(lines.get(i));
-			if (col >= 0) {
-				recordLineIdx = i;
-				recordCol = col;
-				break;
-			}
-		}
-		if (recordLineIdx < 0)
-			return null;
+	@Nonnull
+	private static FixAttempt fixComponentLayout(@Nonnull List<String> lines, int lineIndex, int charColumn) {
+		final var header = FixerAst.locate(lines, lineIndex, charColumn, RecordFormattingCheck::headerAt);
+		if (header == null)
+			return notLocated(lines);
 
-		final var recordLine = lines.get(recordLineIdx);
-		final var lparenCol = findRecordLparen(recordLine, recordCol + 6);
-		if (lparenCol < 0)
-			return null;
+		final var lparenIdx = header.lparen().getLineNo() - 1;
+		final var lparenCol = SpanReformat.charColumn(lines, header.lparen());
+		final var rparenIdx = header.rparen().getLineNo() - 1;
+		final var rparenCol = SpanReformat.charColumn(lines, header.rparen());
+		final var refusal = componentListRefusal(lines, lparenIdx, lparenCol, rparenIdx, rparenCol);
+		if (refusal != null)
+			return new SkipResult(refusal);
 
-		final var rparenPos = findMatchingRparen(lines, recordLineIdx, lparenCol);
-		if (rparenPos == null)
-			return null;
-		final var rparenLineIdx = rparenPos[0];
-		final var rparenCol = rparenPos[1];
-
-		// Bail if any line in the header range contains a `//` line comment, since collapsing
-		// would either swallow code into the comment or silently drop the comment.
-		if (recordLineIdx != rparenLineIdx) {
-			if (containsLineComment(recordLine, lparenCol + 1, recordLine.length()))
-				return null;
-			for (var i = recordLineIdx + 1; i < rparenLineIdx; ++i) {
-				if (containsLineComment(lines.get(i), 0, lines.get(i).length()))
-					return null;
-			}
-			if (containsLineComment(lines.get(rparenLineIdx), 0, rparenCol))
-				return null;
-		}
-
-		final var inner = new StringBuilder();
-		if (recordLineIdx == rparenLineIdx)
-			inner.append(recordLine, lparenCol + 1, rparenCol);
-		else {
-			inner.append(recordLine.substring(lparenCol + 1).trim());
-			for (var i = recordLineIdx + 1; i < rparenLineIdx; ++i) {
-				if (!inner.isEmpty())
-					inner.append(' ');
-				inner.append(lines.get(i).trim());
-			}
-			final var lastPart = lines.get(rparenLineIdx).substring(0, rparenCol).trim();
-			if (!lastPart.isEmpty()) {
-				if (!inner.isEmpty())
-					inner.append(' ');
-				inner.append(lastPart);
-			}
-		}
-
-		final var components = splitComponents(inner.toString().trim());
-		if (components.isEmpty())
-			return null;
-
-		final var prefix = recordLine.substring(0, lparenCol);
-		final var suffix = lines.get(rparenLineIdx).substring(rparenCol + 1);
-		final var indent = leadingWhitespace(recordLine);
-		final var original = lines.subList(recordLineIdx, rparenLineIdx + 1);
-
+		final var components = componentTexts(lines, header);
+		final var prefix = lines.get(lparenIdx).substring(0, lparenCol);
+		final var suffix = lines.get(rparenIdx).substring(rparenCol + 1);
 		final var collapsed = prefix + "(" + String.join(", ", components) + ")" + suffix;
-		if (LineLength.tabExpandedLength(collapsed) <= LineLength.MAX_LINE_LENGTH) {
-			final var single = List.of(collapsed);
-			return single.equals(original) ? null : new FixResult(recordLineIdx, rparenLineIdx, single);
-		}
+		if (LineLength.tabExpandedLength(collapsed) <= LineLength.MAX_LINE_LENGTH)
+			return new FixResult(lparenIdx, rparenIdx, List.of(collapsed));
 
+		final var indent = recordIndent(lines, header);
 		final var compIndent = indent + "\t\t";
 		final var result = new ArrayList<String>();
 		result.add(prefix + "(");
 		for (var i = 0; i < components.size(); ++i)
 			result.add(compIndent + components.get(i) + (i < components.size() - 1 ? "," : ""));
 		result.add(indent + ")" + suffix);
-		return result.equals(original) ? null : new FixResult(recordLineIdx, rparenLineIdx, result);
+		return new FixResult(lparenIdx, rparenIdx, result);
 	}
 
+	/**
+	 * Moves the {@code &#123;} at {@code column} up to its anchor: the nearest code above it,
+	 * which is the closing paren or the end of the implements clause. Single-line block comments
+	 * between the two travel with the brace, in order, so {@code )} / {@code /* c *}{@code /} /
+	 * {@code &#123;} becomes {@code ) /* c *}{@code / &#123;}.
+	 */
 	@CheckReturnValue
-	@Nullable
+	@Nonnull
 	private static FixAttempt fixOpenBrace(@Nonnull List<String> lines, int lineIndex, int column) {
 		final var line = lines.get(lineIndex);
-		if (column >= line.length() || line.charAt(column) != '{')
-			return null;
-
-		var anchorLineIdx = lineIndex;
-		var anchorPrefix = line.substring(0, column);
-		var trailing = stripTrailingWhitespace(anchorPrefix);
-		while (trailing.isEmpty() && anchorLineIdx > 0) {
-			--anchorLineIdx;
-			anchorPrefix = lines.get(anchorLineIdx);
-			trailing = stripTrailingWhitespace(anchorPrefix);
+		final var comments = new ArrayDeque<String>();
+		var text = line.substring(0, column);
+		for (var idx = lineIndex; ; --idx) {
+			final var trailing = text.stripTrailing();
+			if (!trailing.isEmpty()) {
+				final var entry = FixerAst.entryState(lines, idx);
+				if (endsInComment(trailing, entry))
+					return new SkipResult(SkipMessages.RECORD_FORMATTING_SKIP_OPEN_BRACE_ANCHOR);
+				if (!JavaLineScanner.stripCommentsAndStrings(trailing, entry).isBlank()) {
+					final var between = comments.isEmpty() ? "" : " " + String.join(" ", comments);
+					return new FixResult(idx, lineIndex, List.of(trailing + between + " " + line.substring(column)));
+				}
+				// a comment-only line that began inside a block comment holds the end of one spanning lines
+				if (entry.inBlockComment())
+					return new SkipResult(SkipMessages.RECORD_FORMATTING_SKIP_OPEN_BRACE_COMMENT);
+				comments.push(trailing.strip());
+			}
+			if (idx == 0)
+				return new SkipResult(SkipMessages.RECORD_FORMATTING_SKIP_STALE);
+			text = lines.get(idx - 1);
 		}
-		if (trailing.isEmpty())
-			return null;
-		// Refuse to append ` {` to a line that ends inside a comment; the `{` would be swallowed.
-		if (endsInComment(trailing))
-			return null;
-
-		final var afterBrace = line.substring(column);
-		final var newAnchorLine = trailing + " " + afterBrace;
-		if (anchorLineIdx == lineIndex && newAnchorLine.equals(line))
-			return null;
-		final var replacement = new ArrayList<String>();
-		replacement.add(newAnchorLine);
-		return new FixResult(anchorLineIdx, lineIndex, replacement);
 	}
 
+	/**
+	 * The text of {@code [(startIdx, startCol), (endIdx, endCol))} on one line: each line stripped
+	 * and joined with a space, or with none where {@link SpanReformat#joinsTight} says the tokens
+	 * close up or the text so far ends in a member-access {@code .} (an ellipsis is not one).
+	 */
 	@CheckReturnValue
-	private static boolean isTextBlockStart(@Nonnull String line, int from) {
-		return from + 2 < line.length()
-				&& line.charAt(from) == '"' && line.charAt(from + 1) == '"' && line.charAt(from + 2) == '"';
+	@Nonnull
+	private static String flatten(@Nonnull List<String> lines, int startIdx, int startCol, int endIdx, int endCol) {
+		final var joined = new StringBuilder();
+		for (var i = startIdx; i <= endIdx; ++i) {
+			final var line = lines.get(i);
+			final var piece = line.substring(i == startIdx ? startCol : 0, i == endIdx ? endCol : line.length()).strip();
+			if (piece.isEmpty())
+				continue;
+			if (!joined.isEmpty() && !SpanReformat.joinsTight(joined, piece) && !endsInMemberDot(joined))
+				joined.append(' ');
+			joined.append(piece);
+		}
+		return joined.toString();
+	}
+
+	/** Why the check's header could not be found at the reported position. */
+	@CheckReturnValue
+	@Nonnull
+	private static SkipResult notLocated(@Nonnull List<String> lines) {
+		return new SkipResult(FixerAst.parseOrNull(lines) == null
+				? SkipMessages.RECORD_FORMATTING_SKIP_UNPARSEABLE
+				: SkipMessages.RECORD_FORMATTING_SKIP_STALE
+		);
+	}
+
+	/**
+	 * The indentation of the line holding the {@code record} keyword, which a rebuilt header or body
+	 * closes at whichever line its {@code (} or braces sit on.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static String recordIndent(@Nonnull List<String> lines, @Nonnull RecordHeader header) {
+		return LineText.extractIndent(lines.get(header.keyword().getLineNo() - 1));
 	}
 
 	@CheckReturnValue
 	@Nonnull
-	private static String leadingWhitespace(@Nonnull String s) {
-		var i = 0;
-		while (i < s.length() && Character.isWhitespace(s.charAt(i)))
-			++i;
-		return s.substring(0, i);
-	}
-
-	/**
-	 * Skips a string or char literal starting at {@code start}. Returns the index past the closing
-	 * quote, or -1 if the literal does not terminate on this line.
-	 */
-	@CheckReturnValue
-	private static int skipLiteral(@Nonnull String line, int start, char quote) {
-		var i = start + 1;
-		while (i < line.length() && line.charAt(i) != quote) {
-			if (line.charAt(i) == '\\' && i + 1 < line.length())
-				++i;
-			++i;
-		}
-		return i < line.length() ? i + 1 : -1;
-	}
-
-	/**
-	 * If {@code line[i]} opens a literal or comment, returns the index past its close (or
-	 * {@code line.length()} if unterminated). Otherwise returns {@code i}, signaling the caller
-	 * to process the character itself.
-	 */
-	@CheckReturnValue
-	private static int skipNonCode(@Nonnull String line, int i) {
-		final var c = line.charAt(i);
-		if (c == '"' && isTextBlockStart(line, i)) {
-			final var end = skipTextBlock(line, i);
-			return end < 0 ? line.length() : end;
-		}
-		if (c == '"' || c == '\'') {
-			final var end = skipLiteral(line, i, c);
-			return end < 0 ? line.length() : end;
-		}
-		if (c == '/' && i + 1 < line.length() && line.charAt(i + 1) == '/')
-			return line.length();
-		if (c == '/' && i + 1 < line.length() && line.charAt(i + 1) == '*') {
-			final var end = findBlockCommentEnd(line, i + 2);
-			return end < 0 ? line.length() : end;
-		}
-		return i;
-	}
-
-	/**
-	 * Skips a text block ({@code """..."""}) starting at {@code start}. Returns the index after
-	 * the closing {@code """}, or -1 if the text block does not terminate on this line.
-	 */
-	@CheckReturnValue
-	private static int skipTextBlock(@Nonnull String line, int start) {
-		var i = start + 3;
-		while (i + 2 < line.length()) {
-			if (line.charAt(i) == '\\' && i + 1 < line.length()) {
-				i += 2;
-				continue;
-			}
-			if (line.charAt(i) == '"' && line.charAt(i + 1) == '"' && line.charAt(i + 2) == '"')
-				return i + 3;
-			++i;
-		}
-		return -1;
-	}
-
-	@CheckReturnValue
-	@Nonnull
-	private static List<String> splitComponents(@Nonnull String inner) {
-		final var parts = new ArrayList<String>();
-		var parenDepth = 0;
-		var angleDepth = 0;
-		var start = 0;
-		var i = 0;
-		while (i < inner.length()) {
-			final var c = inner.charAt(i);
-			if (c == '"' && isTextBlockStart(inner, i)) {
-				final var end = skipTextBlock(inner, i);
-				if (end < 0)
-					return List.of();
-				i = end;
-				continue;
-			}
-			if (c == '"' || c == '\'') {
-				final var end = skipLiteral(inner, i, c);
-				if (end < 0)
-					return List.of();
-				i = end;
-				continue;
-			}
-			if (c == '/' && i + 1 < inner.length() && inner.charAt(i + 1) == '/')
-				return List.of();
-			if (c == '/' && i + 1 < inner.length() && inner.charAt(i + 1) == '*') {
-				final var end = findBlockCommentEnd(inner, i + 2);
-				if (end < 0)
-					return List.of();
-				i = end;
-				continue;
-			}
-			// Inside annotation parens, ignore `<`/`>` (they may be comparison/shift operators).
-			// Outside parens, `<`/`>` are generic type-arg brackets.
-			if (c == '(')
-				++parenDepth;
-			else if (c == ')' && parenDepth > 0)
-				--parenDepth;
-			else if (c == '<' && parenDepth == 0)
-				++angleDepth;
-			else if (c == '>' && parenDepth == 0 && angleDepth > 0)
-				--angleDepth;
-			else if (c == ',' && parenDepth == 0 && angleDepth == 0) {
-				parts.add(inner.substring(start, i).trim());
-				start = i + 1;
-			}
-			++i;
-		}
-		// `angleDepth != 0` is reachable (e.g. `List<String x`); `parenDepth != 0` is retained as
-		// defense in depth in case a future caller bypasses `findMatchingRparen`'s paren matching.
-		if (parenDepth != 0 || angleDepth != 0)
-			return List.of();
-		final var last = inner.substring(start).trim();
-		if (last.isEmpty() && !parts.isEmpty())
-			return List.of();
-		if (!last.isEmpty())
-			parts.add(last);
-		// Leading (`,a,b`) or middle (`a,,b`) commas produce empty fragments before the trailing
-		// one. The trailing check above doesn't see them; bail on any empty part.
-		for (var part : parts) {
-			if (part.isEmpty())
-				return List.of();
-		}
-		return parts;
-	}
-
-	@CheckReturnValue
-	@Nullable
 	private static FixAttempt splitSameLineBody(@Nonnull List<String> lines, int lineIndex, int openCol, int closeCol) {
+		final var header = FixerAst.locate(lines, lineIndex, closeCol, RecordFormattingCheck::headerAt);
+		if (header == null)
+			return notLocated(lines);
+
 		final var line = lines.get(lineIndex);
-		final var beforeOpen = line.substring(0, openCol);
 		final var body = line.substring(openCol + 1, closeCol).trim();
-		final var afterClose = line.substring(closeCol + 1);
-
-		final var indent = leadingWhitespace(beforeOpen);
-		final var bodyIndent = indent + "\t";
-
+		final var indent = recordIndent(lines, header);
 		final var replacement = new ArrayList<String>();
-		replacement.add(beforeOpen + "{");
+		replacement.add(line.substring(0, openCol + 1));
 		if (!body.isEmpty())
-			replacement.add(bodyIndent + body);
-		replacement.add(indent + "}" + afterClose);
-		return new FixResult(lineIndex, lineIndex, replacement);
+			replacement.add(indent + "\t" + body);
+		replacement.add(indent + "}" + line.substring(closeCol + 1));
+		return withOpenBraceAnchored(lines, new FixResult(lineIndex, lineIndex, replacement), openCol);
 	}
 
+	/**
+	 * {@code fix}, which leaves the record's {@code &#123;} on its first replacement line at
+	 * {@code lcurlyCol}, extended to also move that brace up to its anchor when it is off it. The
+	 * check reports both braces, but a fix to the {@code &#125;} rewrites the {@code &#123;}'s line
+	 * and so holds its event back to the next pass; folding the move in settles both in this one.
+	 * When the move refuses, {@code fix} lands alone and the {@code &#123;} event keeps its own refusal.
+	 */
 	@CheckReturnValue
 	@Nonnull
-	private static String stripTrailingWhitespace(@Nonnull String s) {
-		var end = s.length();
-		while (end > 0 && Character.isWhitespace(s.charAt(end - 1)))
-			--end;
-		return s.substring(0, end);
+	private static FixResult withOpenBraceAnchored(@Nonnull List<String> lines, @Nonnull FixResult fix, int lcurlyCol) {
+		final var candidate = new ArrayList<>(lines.subList(0, fix.startLine()));
+		candidate.addAll(fix.replacement());
+		if (!(fixOpenBrace(candidate, fix.startLine(), lcurlyCol) instanceof FixResult moved))
+			return fix;
+		final var replacement = new ArrayList<>(moved.replacement());
+		replacement.addAll(fix.replacement().subList(1, fix.replacement().size()));
+		return new FixResult(moved.startLine(), fix.endLine(), replacement);
 	}
 
-	@Nullable
+	@Nonnull
 	@Override
-	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int column) {
-		if (lineIndex < 0 || lineIndex >= lines.size())
-			return null;
+	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int charColumn) {
 		final var line = lines.get(lineIndex);
-		if (column < 0 || column >= line.length())
-			return null;
+		if (charColumn < 0 || charColumn >= line.length())
+			return new SkipResult(SkipMessages.FIX_POSITION_BOUNDS);
 
-		final var c = line.charAt(column);
-		if (c == '{')
-			return fixOpenBrace(lines, lineIndex, column);
-		if (c == '}')
-			return fixCloseBrace(lines, lineIndex, column);
-		return fixComponentLayout(lines, lineIndex);
+		return switch (line.charAt(charColumn)) {
+			case '{' -> fixOpenBrace(lines, lineIndex, charColumn);
+			case '}' -> fixCloseBrace(lines, lineIndex, charColumn);
+			default -> fixComponentLayout(lines, lineIndex, charColumn);
+		};
 	}
 }

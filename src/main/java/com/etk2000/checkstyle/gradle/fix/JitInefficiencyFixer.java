@@ -1,7 +1,30 @@
 package com.etk2000.checkstyle.gradle.fix;
 
+import com.etk2000.checkstyle.AstSpan;
+import com.etk2000.checkstyle.AstSpan.TextPos;
+import com.etk2000.checkstyle.ControlFlowBracesCheck;
+import com.etk2000.checkstyle.JavaLineScanner;
+import com.etk2000.checkstyle.JavaLineScanner.LexerState;
+import com.etk2000.checkstyle.JitInefficiencyCheck;
+import com.etk2000.checkstyle.JitInefficiencyCheck.JitTarget;
+import com.etk2000.checkstyle.LineText;
+import com.etk2000.checkstyle.TopLevelScan;
+import com.etk2000.checkstyle.TopLevelScan.Brackets;
+import com.etk2000.checkstyle.TopLevelScan.Target;
+import com.etk2000.checkstyle.TopLevelScan.Unbalanced;
+import com.etk2000.checkstyle.TopLevelScan.Underflow;
+import com.etk2000.checkstyle.ast.AstQuery;
+import com.etk2000.checkstyle.format.SpanReformat;
+import com.etk2000.checkstyle.gradle.fix.AstSplice.Rewrite;
+import com.puppycrawl.tools.checkstyle.api.DetailAST;
+import com.puppycrawl.tools.checkstyle.api.TokenTypes;
+
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import javax.annotation.CheckReturnValue;
@@ -32,29 +55,98 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 			boolean isField
 	) {}
 
-	private record LoopInfo(int topLineIdx, int endLineIdx, @Nonnull LoopKind kind, boolean braced) {}
+	private record LoopInfo(
+			int topLineIdx,
+			int endLineIdx,
+			@Nonnull LoopKind kind,
+			boolean braced
+	) {}
 
-	private static final Set<String> BOXED_PRIMITIVE_TYPES = Set.of(
-			"Boolean", "Byte", "Character", "Double", "Float", "Integer", "Long", "Short"
-	);
 	private static final Set<String> SAFE_STRING_METHODS_ON_BUILDER = Set.of(
 			"charAt", "chars", "codePointAt", "codePoints", "isEmpty",
 			"length", "subSequence"
 	);
 
+	static final Target ASSIGNMENT_EQUALS = (scan, i) -> {
+		if (scan.charAt(i) != '=')
+			return false;
+		final var prev = i > 0 ? scan.charAt(i - 1) : ' ';
+		final var next = i + 1 < scan.length() ? scan.charAt(i + 1) : ' ';
+		return prev != '!' && prev != '<' && prev != '>' && prev != '=' && next != '=';
+	};
+
+	private static final TopLevelScan ALL_BRACKET_SCAN = new TopLevelScan(Brackets.ALL, Underflow.CLAMP);
+
+	/**
+	 * The other way to write the same storage: {@code this.f} for {@code f} and {@code f} for
+	 * {@code this.f}, with any trailing chain or index carried along, so {@code this.a.b} pairs with
+	 * {@code a.b} and {@code this.arr[i]} with {@code arr[i]}.
+	 */
 	@CheckReturnValue
 	@Nonnull
-	private static String buildAppendBody(@Nonnull String indent, @Nonnull AssignInfo assign) {
+	private static String aliasSpellingOf(@Nonnull String chain) {
+		return chain.startsWith("this.") ? chain.substring(5) : "this." + chain;
+	}
+
+	/**
+	 * Whether the assignment the line scanner found is the one the check reported on. The loop
+	 * rewrite still locates its own statement in the text, so this is the seam where the two could
+	 * disagree. Compared with whitespace removed, because only the scanner's spelling is normalized.
+	 *
+	 * <p>The shape that disagrees is an assignment nested inside the outer chain,
+	 * {@code a = a + (s = s + x);}: both are reported, and without this the inner one is handed the
+	 * rewrite built for the outer.
+	 */
+	@CheckReturnValue
+	private static boolean assignsTheReportedTarget(
+			@Nonnull List<String> lines,
+			@Nonnull JitTarget target,
+			@Nonnull AssignInfo assign
+	) {
+		final var lhs = target.argument();
+		final var reported = lhs == null ? null : AstSpan.sliceNode(lines, lhs);
+		return reported != null && reported.replaceAll("\\s", "").equals(assign.lhsText().replaceAll("\\s", ""));
+	}
+
+	/**
+	 * Every identifier bound anywhere in {@code masked}, as whole tokens. A run that
+	 * does not begin with an identifier start character (so it cannot be an
+	 * identifier) contributes nothing: the {@code sb} in a malformed {@code 2sb} is
+	 * not a binding.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static Set<String> boundIdentifiers(@Nonnull List<String> masked) {
+		final var names = new HashSet<String>();
+		for (var line : masked) {
+			var i = 0;
+			while (i < line.length()) {
+				final var end = LineText.identEnd(line, i);
+				if (end == i) {
+					i += Character.charCount(line.codePointAt(i));
+					continue;
+				}
+				if (LineText.isIdentifierStart(line.codePointAt(i)))
+					names.add(line.substring(i, end));
+				i = end;
+			}
+		}
+		return names;
+	}
+
+	@CheckReturnValue
+	@Nonnull
+	private static String buildAppendBody(@Nonnull String indent, @Nonnull AssignInfo assign, @Nonnull String builder) {
 		final var sb = new StringBuilder(indent);
-		final var prepends = assign.prepends().stream().map(op -> rewriteSafeMethodCalls(op, assign.lhsText())).toList();
-		final var appends = assign.appends().stream().map(op -> rewriteSafeMethodCalls(op, assign.lhsText())).toList();
+		final var prepends = assign.prepends().stream().map(op -> rewriteSafeMethodCalls(op, assign.lhsText(), builder)).toList();
+		final var appends = assign.appends().stream().map(op -> rewriteSafeMethodCalls(op, assign.lhsText(), builder)).toList();
 		if (prepends.isEmpty()) {
-			sb.append("sb");
+			sb.append(builder);
 			for (var op : appends)
 				sb.append(".append(").append(op).append(')');
 		}
 		else {
-			sb.append("sb.insert(0, ");
+			sb.append(builder).append(".insert(0, ");
 			if (prepends.size() == 1)
 				sb.append(prepends.getFirst());
 			else
@@ -67,6 +159,38 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 		return sb.toString();
 	}
 
+	/**
+	 * A name for the emitted {@code StringBuilder} local that is not already bound
+	 * anywhere in {@code lines}: {@code sb}, then {@code stringBuilder}, then
+	 * {@code sb2}, {@code sb3} and so on.
+	 *
+	 * <p>"Bound" is judged conservatively: any whole-token occurrence of the name
+	 * in code counts, wherever it sits. A local in a closed sibling block cannot
+	 * actually collide, so this sometimes picks a longer name than it had to; the
+	 * inverse mistake is worse than a cosmetic one. Reusing a name bound by a field
+	 * or a nested type compiles but silently rebinds the later reference to the new
+	 * local, and reusing one bound by a visible local is a duplicate-local error.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static String builderName(@Nonnull List<String> lines) {
+		final var bound = boundIdentifiers(FixerAst.maskAll(lines));
+		// the candidates are all distinct, so every rejected one is a distinct member of
+		// `bound`: after bound.size() rejections the set is exhausted and the next
+		// candidate is free. That makes the search bounded without assuming anything
+		// about the buffer.
+		for (var i = 0; i <= bound.size(); ++i) {
+			final var candidate = switch (i) {
+				case 0 -> "sb";
+				case 1 -> "stringBuilder";
+				default -> "sb" + i;
+			};
+			if (!bound.contains(candidate))
+				return candidate;
+		}
+		throw new IllegalStateException("no free builder name among " + (bound.size() + 1) + " distinct candidates");
+	}
+
 	@CheckReturnValue
 	@Nonnull
 	private static FixResult buildStringConcatReplacement(
@@ -76,114 +200,99 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 			@Nonnull AssignInfo assign,
 			int bodyLineIdx
 	) {
-		final var declIndent = decl.isField() ? extractIndent(lines.get(loop.topLineIdx())) : extractIndent(lines.get(decl.lineIdx()));
-		final var newBody = buildAppendBody(assign.indent(), assign);
+		final var declIndent = decl.isField() ? LineText.extractIndent(lines.get(loop.topLineIdx())) : LineText.extractIndent(lines.get(decl.lineIdx()));
+		final var builder = builderName(lines);
+		final var newBody = buildAppendBody(assign.indent(), assign, builder);
 
 		final var replacement = new ArrayList<String>();
 		final int spanStart;
 		if (decl.isField()) {
 			spanStart = loop.topLineIdx();
-			replacement.add(declIndent + "final var sb = new StringBuilder();");
-			replacement.add(declIndent + "sb.append(" + assign.lhsText() + ");");
+			replacement.add(declIndent + "final var " + builder + " = new StringBuilder();");
+			replacement.add(declIndent + builder + ".append(" + assign.lhsText() + ");");
 		}
 		else {
 			spanStart = decl.lineIdx();
-			replacement.add(declIndent + "final var sb = new StringBuilder();");
+			replacement.add(declIndent + "final var " + builder + " = new StringBuilder();");
 			if (!"\"\"".equals(decl.initExpr()))
-				replacement.add(declIndent + "sb.append(" + decl.initExpr() + ");");
+				replacement.add(declIndent + builder + ".append(" + decl.initExpr() + ");");
 			for (var i = decl.lineIdx() + 1; i < loop.topLineIdx(); ++i)
 				replacement.add(lines.get(i));
 		}
 
-		replacement.add(lines.get(loop.topLineIdx()));
-		// Pass-through any pre-body lines inside the loop (e.g. when body is buried
-		// inside a multi-statement block). Safe-method calls on the variable get
-		// rewritten to the StringBuilder receiver.
+		final var entryStates = new ArrayList<LexerState>();
+		var lineState = SpanReformat.lexerStateAt(lines, loop.topLineIdx());
+		for (var i = loop.topLineIdx(); i <= loop.endLineIdx(); ++i) {
+			entryStates.add(lineState);
+			lineState = JavaLineScanner.stateAfter(lines.get(i), lineState);
+		}
+
+		replacement.add(rewriteSafeMethodCalls(lines.get(loop.topLineIdx()), assign.lhsText(), builder, entryStates.getFirst()));
 		for (var i = loop.topLineIdx() + 1; i < bodyLineIdx; ++i)
-			replacement.add(rewriteSafeMethodCalls(lines.get(i), assign.lhsText()));
+			replacement.add(rewriteSafeMethodCalls(lines.get(i), assign.lhsText(), builder, entryStates.get(i - loop.topLineIdx())));
 		replacement.add(newBody);
-		// Pass-through any post-body lines inside the loop and the close brace / while.
 		for (var i = bodyLineIdx + 1; i <= loop.endLineIdx(); ++i)
-			replacement.add(rewriteSafeMethodCalls(lines.get(i), assign.lhsText()));
+			replacement.add(rewriteSafeMethodCalls(lines.get(i), assign.lhsText(), builder, entryStates.get(i - loop.topLineIdx())));
 
 		final String postLine;
 		if (decl.isField())
-			postLine = declIndent + assign.lhsText() + " = sb.toString();";
+			postLine = declIndent + assign.lhsText() + " = " + builder + ".toString();";
 		else
-			postLine = declIndent + "final var " + decl.varName() + " = sb.toString();";
+			postLine = declIndent + "final var " + decl.varName() + " = " + builder + ".toString();";
 		replacement.add(postLine);
 
 		return new FixResult(spanStart, loop.endLineIdx(), replacement);
 	}
 
 	/**
-	 * Returns true if the given line contains an assignment whose LHS is
-	 * exactly {@code chain}, i.e. {@code <chain> [ws]* (= or op=)} where the
-	 * chain has identifier-style boundaries. Skips strings, char literals,
-	 * line comments, and block comments. Used on body lines to detect
-	 * intermediate-prefix mutations like `this.matrix = newMatrix();` packed
-	 * onto the same line as `this.matrix.cells[i] += "x";`.
+	 * Whether {@code line} assigns {@code chain}, or its {@code this.}-qualified form when
+	 * {@code chain} is bare. The full-fix pipeline's NoUnnecessaryThis fixer
+	 * strips {@code this.} from array-element reads (so the receiver prefix derived
+	 * from the LHS is bare, e.g. {@code matrix}) but keeps it on a direct
+	 * instance-field assignment ({@code this.matrix = ...}, per the "this. on field
+	 * assignment" convention). A bare-prefix scan alone would miss that mutation and
+	 * hoist a read of the stale field, so both forms are checked.
 	 */
 	@CheckReturnValue
-	private static boolean containsChainAssignment(@Nonnull String line, @Nonnull String chain) {
+	private static boolean chainOrThisFormAssigned(@Nonnull String line, @Nonnull String chain, @Nonnull LexerState entryState) {
+		return containsChainAssignment(line, chain, entryState)
+				|| (!chain.startsWith("this.") && containsChainAssignment(line, "this." + chain, entryState));
+	}
+
+	/**
+	 * Returns true if the given line contains an assignment whose LHS is
+	 * exactly {@code chain}, i.e. {@code <chain> [ws]* =} where the
+	 * chain has identifier-style boundaries. Skips strings, char literals,
+	 * line comments, and block comments. Every chain is an object or array
+	 * that an array access goes through, which javac lets no compound
+	 * assignment write.
+	 */
+	@CheckReturnValue
+	static boolean containsChainAssignment(@Nonnull String line, @Nonnull String chain, @Nonnull LexerState entryState) {
 		if (chain.isEmpty())
 			return false;
+		final var scan = JavaLineScanner.stripCommentsAndStrings(line, entryState);
 		var i = 0;
-		while (i < line.length()) {
-			final var ch = line.charAt(i);
-			if (ch == '"' || ch == '\'') {
-				++i;
-				while (i < line.length()) {
-					final var c = line.charAt(i);
-					if (c == '\\' && i + 1 < line.length()) {
-						i += 2;
-						continue;
-					}
-					if (c == ch) {
-						++i;
-						break;
-					}
-					++i;
-				}
-				continue;
-			}
-			if (ch == '/' && i + 1 < line.length() && line.charAt(i + 1) == '*') {
-				i += 2;
-				while (i + 1 < line.length() && !(line.charAt(i) == '*' && line.charAt(i + 1) == '/'))
-					++i;
-				if (i + 1 >= line.length())
-					return false;
-				i += 2;
-				continue;
-			}
-			if (ch == '/' && i + 1 < line.length() && line.charAt(i + 1) == '/')
-				return false;
-			if (i + chain.length() <= line.length() && line.regionMatches(i, chain, 0, chain.length())) {
-				final var prev = i == 0 ? '\0' : line.charAt(i - 1);
+		while (i < scan.length()) {
+			final var ch = scan.charAt(i);
+			if (i + chain.length() <= scan.length() && scan.regionMatches(i, chain, 0, chain.length())) {
 				final var afterChain = i + chain.length();
-				final var leftOk = prev != '.' && !Character.isJavaIdentifierPart(prev);
-				final var rightOk = afterChain >= line.length()
-						|| !Character.isJavaIdentifierPart(line.charAt(afterChain));
+				final var leftOk = i == 0
+						|| (scan.charAt(i - 1) != '.' && !LineText.isIdentifierPart(scan.charAt(i - 1)));
+				final var rightOk = afterChain >= scan.length()
+						|| !LineText.isIdentifierPart(scan.charAt(afterChain));
 				if (leftOk && rightOk) {
 					var j = afterChain;
-					while (j < line.length() && Character.isWhitespace(line.charAt(j)))
+					while (j < scan.length() && Character.isWhitespace(scan.charAt(j)))
 						++j;
-					if (j < line.length()) {
-						final var op = line.charAt(j);
-						if (op == '=' && (j + 1 >= line.length() || line.charAt(j + 1) != '='))
-							return true;
-						if ((op == '+' || op == '-' || op == '*' || op == '/' || op == '%'
-								|| op == '&' || op == '|' || op == '^')
-								&& j + 1 < line.length() && line.charAt(j + 1) == '='
-								&& (j + 2 >= line.length() || line.charAt(j + 2) != '='))
-							return true;
-					}
+					if (j < scan.length() && scan.charAt(j) == '=' && (j + 1 >= scan.length() || scan.charAt(j + 1) != '='))
+						return true;
 					i = afterChain;
 					continue;
 				}
 			}
-			if (Character.isJavaIdentifierStart(ch)) {
-				while (i < line.length() && Character.isJavaIdentifierPart(line.charAt(i)))
+			if (LineText.isIdentifierStart(ch)) {
+				while (i < scan.length() && LineText.isIdentifierPart(scan.charAt(i)))
 					++i;
 				continue;
 			}
@@ -193,52 +302,22 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 	}
 
 	/**
-	 * Returns true if the given line contains the dotted receiver chain (e.g.
-	 * `this.a.b`) as a substring with identifier-style boundaries. Skips
-	 * strings, char literals, and comments. Used to detect chain-level
-	 * mutations like `this.a.b = newArr;` for an `arr[i]` LHS where the
-	 * array variable is qualified.
+	 * Returns true if the given line contains {@code chain} as a substring with
+	 * identifier-style boundaries. Skips strings, char literals, and comments.
 	 */
 	@CheckReturnValue
-	private static boolean containsReceiverChain(@Nonnull String line, @Nonnull String chain) {
+	private static boolean containsReceiverChain(@Nonnull String line, @Nonnull String chain, @Nonnull LexerState entryState) {
 		if (chain.isEmpty())
 			return false;
+		final var scan = JavaLineScanner.stripCommentsAndStrings(line, entryState);
 		var i = 0;
-		while (i < line.length()) {
-			final var ch = line.charAt(i);
-			if (ch == '"' || ch == '\'') {
-				++i;
-				while (i < line.length()) {
-					final var c = line.charAt(i);
-					if (c == '\\' && i + 1 < line.length()) {
-						i += 2;
-						continue;
-					}
-					if (c == ch) {
-						++i;
-						break;
-					}
-					++i;
-				}
-				continue;
-			}
-			if (ch == '/' && i + 1 < line.length() && line.charAt(i + 1) == '*') {
-				i += 2;
-				while (i + 1 < line.length() && !(line.charAt(i) == '*' && line.charAt(i + 1) == '/'))
-					++i;
-				if (i + 1 >= line.length())
-					return false;
-				i += 2;
-				continue;
-			}
-			if (ch == '/' && i + 1 < line.length() && line.charAt(i + 1) == '/')
-				return false;
-			if (i + chain.length() <= line.length() && line.regionMatches(i, chain, 0, chain.length())) {
+		while (i < scan.length()) {
+			if (i + chain.length() <= scan.length() && scan.regionMatches(i, chain, 0, chain.length())) {
 				final var leftOk = i == 0
-						|| (!Character.isJavaIdentifierPart(line.charAt(i - 1)) && line.charAt(i - 1) != '.');
+						|| (!LineText.isIdentifierPart(scan.charAt(i - 1)) && scan.charAt(i - 1) != '.');
 				final var afterEnd = i + chain.length();
-				final var rightOk = afterEnd >= line.length()
-						|| !Character.isJavaIdentifierPart(line.charAt(afterEnd));
+				final var rightOk = afterEnd >= scan.length()
+						|| !LineText.isIdentifierPart(scan.charAt(afterEnd));
 				if (leftOk && rightOk)
 					return true;
 				i += chain.length();
@@ -251,134 +330,105 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 
 	@CheckReturnValue
 	private static boolean containsTopLevelComma(@Nonnull String s) {
-		var depth = 0;
-		var i = 0;
-		while (i < s.length()) {
-			final var ch = s.charAt(i);
-			if (ch == '"' || ch == '\'') {
-				++i;
-				while (i < s.length()) {
-					final var c = s.charAt(i);
-					if (c == '\\' && i + 1 < s.length()) {
-						i += 2;
-						continue;
-					}
-					if (c == ch) {
-						++i;
-						break;
-					}
-					++i;
-				}
-				continue;
-			}
-			if (ch == '/' && i + 1 < s.length() && s.charAt(i + 1) == '*') {
-				i += 2;
-				while (i + 1 < s.length() && !(s.charAt(i) == '*' && s.charAt(i + 1) == '/'))
-					++i;
-				if (i + 1 >= s.length())
-					return false;
-				i += 2;
-				continue;
-			}
-			if (ch == '/' && i + 1 < s.length() && s.charAt(i + 1) == '/')
-				return false;
-			if (ch == '(' || ch == '[' || ch == '<' || ch == '{')
-				++depth;
-			else if (ch == ')' || ch == ']' || ch == '>' || ch == '}') {
-				if (depth > 0)
-					--depth;
-			}
-			else if (depth == 0 && ch == ',')
-				return true;
-			++i;
-		}
-		return false;
+		return ALL_BRACKET_SCAN.contains(s, ',', Unbalanced.FOUND);
 	}
 
+	/**
+	 * Whether {@code s} carries a {@code ;} outside every bracket group, i.e. a second
+	 * statement is packed onto the assignment's line. A statement RHS can never hold
+	 * one at top level, so a hit means the text past the assignment is not part of the
+	 * expression and splicing it into {@code sb.append(...)} would emit unparseable
+	 * Java and destroy that statement.
+	 */
 	@CheckReturnValue
-	private static boolean containsTopLevelPlus(@Nonnull String s) {
-		var depth = 0;
-		var i = 0;
-		while (i < s.length()) {
-			final var ch = s.charAt(i);
-			if (ch == '"' || ch == '\'') {
-				++i;
-				while (i < s.length()) {
-					final var c = s.charAt(i);
-					if (c == '\\' && i + 1 < s.length()) {
-						i += 2;
-						continue;
-					}
-					if (c == ch) {
-						++i;
-						break;
-					}
-					++i;
-				}
-				continue;
-			}
-			if (ch == '/' && i + 1 < s.length() && s.charAt(i + 1) == '*') {
-				i += 2;
-				while (i + 1 < s.length() && !(s.charAt(i) == '*' && s.charAt(i + 1) == '/'))
-					++i;
-				if (i + 1 >= s.length())
-					return false;
-				i += 2;
-				continue;
-			}
-			if (ch == '/' && i + 1 < s.length() && s.charAt(i + 1) == '/')
-				return false;
-			if (ch == '(' || ch == '[')
-				++depth;
-			else if (ch == ')' || ch == ']') {
-				if (depth > 0)
-					--depth;
-			}
-			else if (ch == '+' && depth == 0)
-				return true;
-			++i;
-		}
-		return false;
+	private static boolean containsTopLevelSemicolon(@Nonnull String s) {
+		return ALL_BRACKET_SCAN.contains(s, ';', Unbalanced.NOT_FOUND);
 	}
 
 	@CheckReturnValue
 	private static int countParensIgnoringLiterals(@Nonnull String s) {
+		final var scan = JavaLineScanner.stripCommentsAndStrings(s, JavaLineScanner.LexerState.NONE);
 		var count = 0;
-		var i = 0;
-		while (i < s.length()) {
-			final var ch = s.charAt(i);
-			if (ch == '"' || ch == '\'') {
-				++i;
-				while (i < s.length()) {
-					final var c = s.charAt(i);
-					if (c == '\\' && i + 1 < s.length()) {
-						i += 2;
-						continue;
-					}
-					if (c == ch) {
-						++i;
-						break;
-					}
-					++i;
-				}
-				continue;
-			}
-			if (ch == '/' && i + 1 < s.length() && s.charAt(i + 1) == '*') {
-				i += 2;
-				while (i + 1 < s.length() && !(s.charAt(i) == '*' && s.charAt(i + 1) == '/'))
-					++i;
-				if (i + 1 >= s.length())
-					return count;
-				i += 2;
-				continue;
-			}
-			if (ch == '/' && i + 1 < s.length() && s.charAt(i + 1) == '/')
-				return count;
-			if (ch == '(')
+		for (var i = 0; i < scan.length(); ++i) {
+			if (scan.charAt(i) == '(')
 				++count;
-			++i;
 		}
 		return count;
+	}
+
+	/**
+	 * Whether the local {@code name} that {@code assign} writes is declared, in a block around it, with
+	 * an initializer that {@linkplain #isNonNull cannot be null}. The nearest declaration above
+	 * {@code assign} is the one read.
+	 */
+	@CheckReturnValue
+	private static boolean declaredNonNull(@Nonnull DetailAST assign, @Nonnull String name) {
+		for (var child = assign; child.getParent() != null; child = child.getParent()) {
+			if (child.getParent().getType() != TokenTypes.SLIST)
+				continue;
+			for (var sibling = child.getPreviousSibling(); sibling != null; sibling = sibling.getPreviousSibling()) {
+				final var ident = sibling.findFirstToken(TokenTypes.IDENT);
+				if (sibling.getType() != TokenTypes.VARIABLE_DEF || ident == null || !name.equals(ident.getText()))
+					continue;
+				final var initializer = sibling.findFirstToken(TokenTypes.ASSIGN);
+				return initializer != null && isNonNull(initializer.getFirstChild());
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Whether the local {@code literalNew} initializes was declared {@code var}.
+	 *
+	 * <p>The {@code StringBuffer} rewrite replaces the class name inside the {@code new} and
+	 * nothing else, so an explicitly typed local keeps declaring the type the initializer no
+	 * longer produces: {@code StringBuffer sb = new StringBuilder();} does not compile.
+	 */
+	@CheckReturnValue
+	private static boolean declaredTypeIsInferred(@Nonnull DetailAST literalNew) {
+		for (var parent = literalNew.getParent(); parent != null; parent = parent.getParent()) {
+			if (parent.getType() != TokenTypes.VARIABLE_DEF)
+				continue;
+			final var declared = parent.findFirstToken(TokenTypes.TYPE);
+			final var name = declared == null ? null : declared.findFirstToken(TokenTypes.IDENT);
+			return name != null && "var".equals(name.getText());
+		}
+		return false;
+	}
+
+	/**
+	 * The 0-based index of the line carrying the {@code while} that closes the
+	 * {@code do} at {@code doLineIdx}, or {@code -1} when the buffer does not
+	 * parse or the parse reports no {@code do} keyword there.
+	 */
+	@CheckReturnValue
+	private static int doWhileTerminatorLine(@Nonnull List<String> lines, int doLineIdx) {
+		final var doLine = lines.get(doLineIdx);
+		final var column = doLine.length() - doLine.stripLeading().length();
+		final var shape = FixerAst.withAst(lines, root -> ControlFlowBracesCheck.shapeAt(root, doLineIdx, column));
+		return shape == null ? -1 : shape.whileLine();
+	}
+
+	/**
+	 * Whether {@code bodyText} is a do-while body the check would classify as tier 2,
+	 * decided by {@link ControlFlowBracesCheck#shapeAt} on a synthetic do-while rather
+	 * than re-derived from the text. Falls back to the single-top-level-paren
+	 * approximation only when the synthetic buffer does not parse.
+	 */
+	@CheckReturnValue
+	private static boolean emittedBodyIsTier2(@Nonnull String bodyText) {
+		final var probe = List.of(
+				"class T {",
+				"\tvoid m(boolean c) {",
+				"\t\tdo " + bodyText,
+				"\t\twhile (c);",
+				"\t}",
+				"}"
+		);
+		final var shape = FixerAst.withAstUncached(probe, root -> ControlFlowBracesCheck.shapeAt(root, 2, 2));
+		if (shape == null)
+			return countParensIgnoringLiterals(bodyText) == 1;
+		return shape.tier() == 2;
 	}
 
 	/**
@@ -404,140 +454,26 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 	}
 
 	@CheckReturnValue
-	private static int expandedIndentWidth(@Nonnull String indent) {
-		var w = 0;
-		for (var i = 0; i < indent.length(); ++i) {
-			final var ch = indent.charAt(i);
-			if (ch == '\t')
-				w = (w / 8 + 1) * 8;
-			else
-				++w;
-		}
-		return w;
-	}
-
-	@CheckReturnValue
-	@Nonnull
-	private static String extractIndent(@Nonnull String line) {
-		var i = 0;
-		while (i < line.length() && Character.isWhitespace(line.charAt(i)))
-			++i;
-		return line.substring(0, i);
-	}
-
-	@CheckReturnValue
-	private static int findClosingBracket(@Nonnull String line, int openBracket) {
-		var depth = 0;
-		var i = openBracket;
-		while (i < line.length()) {
-			final var ch = line.charAt(i);
-			if (ch == '"' || ch == '\'') {
-				final var quote = ch;
-				++i;
-				while (i < line.length()) {
-					final var c = line.charAt(i);
-					if (c == '\\' && i + 1 < line.length()) {
-						i += 2;
-						continue;
-					}
-					if (c == quote) {
-						++i;
-						break;
-					}
-					++i;
-				}
-				continue;
-			}
-			if (ch == '/' && i + 1 < line.length() && line.charAt(i + 1) == '*') {
-				i += 2;
-				while (i + 1 < line.length()
-						&& !(line.charAt(i) == '*' && line.charAt(i + 1) == '/'))
-					++i;
-				if (i + 1 >= line.length())
-					return -1;
-				i += 2;
-				continue;
-			}
-			if (ch == '/' && i + 1 < line.length() && line.charAt(i + 1) == '/')
-				return -1;
-			if (ch == '[')
-				++depth;
-			else if (ch == ']') {
-				--depth;
-				if (depth == 0)
-					return i;
-			}
-			++i;
-		}
-		return -1;
-	}
-
-	@CheckReturnValue
-	private static int findClosingParen(@Nonnull String line, int openParen) {
-		var depth = 0;
-		var i = openParen;
-		while (i < line.length()) {
-			final var ch = line.charAt(i);
-			if (ch == '"') {
-				++i;
-				while (i < line.length()) {
-					final var c = line.charAt(i);
-					if (c == '\\' && i + 1 < line.length()) {
-						i += 2;
-						continue;
-					}
-					if (c == '"') {
-						++i;
-						break;
-					}
-					++i;
-				}
-				continue;
-			}
-			if (ch == '\'') {
-				++i;
-				while (i < line.length()) {
-					final var c = line.charAt(i);
-					if (c == '\\' && i + 1 < line.length()) {
-						i += 2;
-						continue;
-					}
-					if (c == '\'') {
-						++i;
-						break;
-					}
-					++i;
-				}
-				continue;
-			}
-			if (ch == '/' && i + 1 < line.length() && line.charAt(i + 1) == '*') {
-				i += 2;
-				while (i + 1 < line.length()
-						&& !(line.charAt(i) == '*' && line.charAt(i + 1) == '/'))
-					++i;
-				if (i + 1 >= line.length())
-					return -1;
-				i += 2;
-				continue;
-			}
-			if (ch == '/' && i + 1 < line.length() && line.charAt(i + 1) == '/')
-				return -1;
-			if (ch == '(')
-				++depth;
-			else if (ch == ')') {
-				--depth;
-				if (depth == 0)
-					return i;
-			}
-			++i;
-		}
-		return -1;
-	}
-
-	@CheckReturnValue
 	@Nullable
 	private static DeclInfo findDeclarationAbove(@Nonnull List<String> lines, int searchFromIdx, @Nonnull String varName) {
-		for (var i = searchFromIdx; i >= 0; --i) {
+		// a line whose text continues a block comment or text block opened above is that
+		// literal's content however much it reads like a declaration, and anchoring the
+		// rewrite there splices live code into the comment and drops its opener, since
+		// the replacement range starts at the matched line
+		final var entryStates = new ArrayList<LexerState>();
+		var state = LexerState.NONE;
+		for (var i = 0; i <= searchFromIdx && i < lines.size(); ++i) {
+			entryStates.add(state);
+			state = JavaLineScanner.stateAfter(lines.get(i), state);
+		}
+		for (var i = entryStates.size() - 1; i >= 0; --i) {
+			if (entryStates.get(i).inMultilineLiteral())
+				continue;
+			// a line that leaves a literal open carries the rest of its text into it, so a
+			// `;` that only looks like a terminator is comment content and the initializer
+			// lifted from the line would splice a dangling opener into the emitted append
+			if (JavaLineScanner.stateAfter(lines.get(i), entryStates.get(i)).inMultilineLiteral())
+				continue;
 			final var decl = findDeclarationLine(lines, i, varName);
 			if (decl != null)
 				return decl;
@@ -554,7 +490,7 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 		if (!stripped.endsWith(";"))
 			return null;
 		final var withoutSemi = stripped.substring(0, stripped.length() - 1);
-		final var eqIdx = findTopLevelAssignEquals(withoutSemi);
+		final var eqIdx = ALL_BRACKET_SCAN.indexOf(withoutSemi, ASSIGNMENT_EQUALS);
 		if (eqIdx < 0)
 			return null;
 		final var lhs = withoutSemi.substring(0, eqIdx).strip();
@@ -564,6 +500,8 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 		// Reject multi-variable declarations (`String s = "", t = "x";`): a top-level
 		// comma in the init region means more than one variable.
 		if (containsTopLevelComma(initExpr))
+			return null;
+		if (containsTopLevelSemicolon(initExpr))
 			return null;
 		final var parts = lhs.split("\\s+");
 		if (parts.length < 2)
@@ -591,38 +529,34 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 	}
 
 	@CheckReturnValue
-	private static int findDoWhileLine(@Nonnull List<String> lines, int from, int doIndent) {
-		for (var i = from + 1; i < lines.size(); ++i) {
-			final var line = lines.get(i);
-			final var stripped = line.strip();
-			if (stripped.isEmpty())
-				continue;
-			final var indent = expandedIndentWidth(extractIndent(line));
-			if (indent == doIndent && (stripped.startsWith("while ") || stripped.startsWith("while(")))
-				return i;
-			if (indent < doIndent)
-				return -1;
-		}
-		return -1;
-	}
-
-	@CheckReturnValue
 	@Nullable
 	private static LoopInfo findEnclosingLoop(@Nonnull List<String> lines, int bodyLineIdx) {
 		if (bodyLineIdx <= 0 || bodyLineIdx >= lines.size())
 			return null;
+		// classify header lines off the masked view: a `for (...)`/`while (...)` sitting
+		// inside a text block or block comment is not a loop
+		final var masked = FixerAst.maskAll(lines);
 		var currentIdx = bodyLineIdx;
-		var currentIndent = expandedIndentWidth(extractIndent(lines.get(currentIdx)));
+		var currentIndent = LineLength.tabExpandedLength(LineText.extractIndent(lines.get(currentIdx)));
 		while (true) {
 			final var parent = findParentAtLowerIndent(lines, currentIdx, currentIndent);
 			if (parent < 0)
 				return null;
-			final var stripped = lines.get(parent).strip();
-			if (matchesLoopTop(stripped)) {
-				final var braced = stripped.endsWith("{");
+			final var stripped = masked.get(parent).strip();
+			if (stripped.startsWith("for ") || stripped.startsWith("for(")
+					|| stripped.startsWith("while ") || stripped.startsWith("while(")) {
+				// bracedness is read from the first code character after the header's `)`,
+				// not from the line ending in `{`, which a statement packed after the brace
+				// (`while (c) { var e = it.next();`) hides. Getting it wrong calls the loop
+				// unbraced, which ends the span at the body line and splices the write-back
+				// inside the loop.
+				final var headerEnd = findLoopHeaderEnd(lines, parent);
+				if (headerEnd[0] < 0)
+					return null;
+				final var open = firstCodeCharFrom(masked, headerEnd[0], headerEnd[1] + 1);
 				final var kind = stripped.startsWith("for") ? LoopKind.FOR : LoopKind.WHILE;
-				if (braced) {
-					final var endIdx = findMatchingClose(lines, parent);
+				if (open[0] >= 0 && masked.get(open[0]).charAt(open[1]) == '{') {
+					final var endIdx = findMatchingClose(masked, open[0], open[1]);
 					if (endIdx < 0)
 						return null;
 					return new LoopInfo(parent, endIdx, kind, true);
@@ -630,208 +564,107 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 				return new LoopInfo(parent, bodyLineIdx, kind, false);
 			}
 			if ("do".equals(stripped) || "do {".equals(stripped)) {
-				final var braced = "do {".equals(stripped);
-				final int whileIdx;
-				if (braced) {
-					final var endIdx = findMatchingClose(lines, parent);
-					if (endIdx < 0 || endIdx + 1 >= lines.size())
-						return null;
-					whileIdx = endIdx + 1;
-				}
-				else {
-					whileIdx = findDoWhileLine(lines, bodyLineIdx, expandedIndentWidth(extractIndent(lines.get(parent))));
-					if (whileIdx < 0)
-						return null;
-				}
-				final var whileStripped = lines.get(whileIdx).strip();
-				if (!whileStripped.startsWith("while ") && !whileStripped.startsWith("while("))
+				final var whileIdx = doWhileTerminatorLine(lines, parent);
+				if (whileIdx < 0)
 					return null;
+				final var whileStripped = lines.get(whileIdx).strip();
+				// the condition has to close on this line: a multi-line condition puts the
+				// `;` further down, and ending the span here would splice the write-back
+				// into the middle of it
 				if (!whileStripped.endsWith(";"))
 					return null;
-				return new LoopInfo(parent, whileIdx, LoopKind.DO_WHILE, braced);
+				// the terminator may be cuddled onto the body's closing brace
+				// (`} while (c);`); anything else ahead of it is refused, because the
+				// in-loop reference scan reads the line from a cold lexer state and would
+				// misread comment or literal text sitting there as code
+				final var afterBrace = whileStripped.startsWith("}")
+						? whileStripped.substring(1).stripLeading()
+						: whileStripped;
+				if (!afterBrace.startsWith("while ") && !afterBrace.startsWith("while("))
+					return null;
+				return new LoopInfo(parent, whileIdx, LoopKind.DO_WHILE, "do {".equals(stripped));
 			}
-			if (matchesIfTop(stripped)) {
+			if ((stripped.startsWith("if (") || stripped.startsWith("if("))
+					&& !stripped.contains("else")) {
 				currentIdx = parent;
-				currentIndent = expandedIndentWidth(extractIndent(lines.get(parent)));
+				currentIndent = LineLength.tabExpandedLength(LineText.extractIndent(lines.get(parent)));
 				continue;
 			}
 			return null;
 		}
 	}
 
-	@CheckReturnValue
-	private static int findExprEnd(@Nonnull String line, int from) {
-		var depth = 0;
-		var i = from;
-		while (i < line.length()) {
-			final var ch = line.charAt(i);
-			if (ch == '"' || ch == '\'') {
-				++i;
-				while (i < line.length()) {
-					final var c = line.charAt(i);
-					if (c == '\\' && i + 1 < line.length()) {
-						i += 2;
-						continue;
-					}
-					if (c == ch) {
-						++i;
-						break;
-					}
-					++i;
-				}
-				continue;
-			}
-			if (ch == '/' && i + 1 < line.length() && line.charAt(i + 1) == '*') {
-				i += 2;
-				while (i + 1 < line.length() && !(line.charAt(i) == '*' && line.charAt(i + 1) == '/'))
-					++i;
-				if (i + 1 >= line.length())
-					return i;
-				i += 2;
-				continue;
-			}
-			if (ch == '/' && i + 1 < line.length() && line.charAt(i + 1) == '/')
-				return i;
-			// Generic type witness `obj.<Type>method()`: treat `<` after `.` as
-			// depth-bumping (paired with matching `>`) rather than a comparison.
-			if (ch == '<' && depth == 0) {
-				var prev = i - 1;
-				while (prev >= from && line.charAt(prev) == ' ')
-					--prev;
-				if (prev >= from && line.charAt(prev) == '.') {
-					++depth;
-					++i;
-					continue;
-				}
-			}
-			if (ch == '>' && depth > 0) {
-				var prev = i - 1;
-				while (prev >= from && line.charAt(prev) == ' ')
-					--prev;
-				if (prev >= from && (Character.isJavaIdentifierPart(line.charAt(prev))
-						|| line.charAt(prev) == ',' || line.charAt(prev) == '?'
-						|| line.charAt(prev) == '>' || line.charAt(prev) == ']')) {
-					--depth;
-					++i;
-					continue;
-				}
-			}
-			if (ch == '(' || ch == '[')
-				++depth;
-			else if (ch == ')' || ch == ']') {
-				if (depth == 0)
-					return i;
-				--depth;
-			}
-			else if (depth == 0) {
-				if (ch == ',' || ch == ';')
-					return i;
-				// stop at lower-precedence operators that bind weaker than `+`:
-				// `==`, `!=`, `<=`, `>=`, `<`, `>`, `&&`, `||`, `?`, `:`
-				if (ch == '?' || ch == ':')
-					return i;
-				if ((ch == '=' || ch == '!') && i + 1 < line.length() && line.charAt(i + 1) == '=')
-					return i;
-				if ((ch == '<' || ch == '>') && (i + 1 >= line.length() || line.charAt(i + 1) != ch))
-					return i;
-				if ((ch == '&' || ch == '|') && i + 1 < line.length() && line.charAt(i + 1) == ch)
-					return i;
-			}
-			++i;
-		}
-		return i;
-	}
-
 	/**
 	 * Returns the line index where the matching `)` of a for-loop header
-	 * closes, or {@code -1} if the loop top isn't a for-loop. The header may
-	 * span multiple lines (e.g. multi-line for-each `for (int i :\n indices)`).
-	 * Skips strings, char literals, and comments while tracking paren depth.
+	 * closes, or {@code -1} if the loop top isn't a for-loop or the header is
+	 * never closed.
 	 */
 	@CheckReturnValue
 	private static int findForHeaderEnd(@Nonnull List<String> lines, int loopTopIdx) {
-		final var topLine = lines.get(loopTopIdx);
-		final var stripped = topLine.stripLeading();
+		final var stripped = lines.get(loopTopIdx).stripLeading();
 		if (!stripped.startsWith("for ") && !stripped.startsWith("for("))
 			return -1;
-		final var openParen = topLine.indexOf('(');
+		return findLoopHeaderEnd(lines, loopTopIdx)[0];
+	}
+
+	/**
+	 * Returns {@code {line, index}} of the {@code )} closing the loop header that opens
+	 * on {@code loopTopIdx}, or {@code {-1, -1}} when it never closes.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static int[] findLoopHeaderEnd(@Nonnull List<String> lines, int loopTopIdx) {
+		final var topState = SpanReformat.lexerStateAt(lines, loopTopIdx);
+		final var openParen = JavaLineScanner
+				.stripCommentsAndStrings(lines.get(loopTopIdx), topState)
+				.indexOf('(');
 		if (openParen < 0)
-			return -1;
+			return new int[]{-1, -1};
 		var depth = 0;
+		var state = topState;
 		for (var lineIdx = loopTopIdx; lineIdx < lines.size(); ++lineIdx) {
 			final var line = lines.get(lineIdx);
-			var i = lineIdx == loopTopIdx ? openParen : 0;
-			while (i < line.length()) {
-				final var ch = line.charAt(i);
-				if (ch == '"' || ch == '\'') {
-					++i;
-					while (i < line.length()) {
-						final var c = line.charAt(i);
-						if (c == '\\' && i + 1 < line.length()) {
-							i += 2;
-							continue;
-						}
-						if (c == ch) {
-							++i;
-							break;
-						}
-						++i;
-					}
-					continue;
-				}
-				if (ch == '/' && i + 1 < line.length() && line.charAt(i + 1) == '/')
-					break;
-				if (ch == '/' && i + 1 < line.length() && line.charAt(i + 1) == '*') {
-					i += 2;
-					while (i + 1 < line.length()
-							&& !(line.charAt(i) == '*' && line.charAt(i + 1) == '/'))
-						++i;
-					if (i + 1 >= line.length())
-						return -1;
-					i += 2;
-					continue;
-				}
+			final var mask = JavaLineScanner.stripCommentsAndStrings(line, state);
+			for (var i = lineIdx == loopTopIdx ? openParen : 0; i < mask.length(); ++i) {
+				final var ch = mask.charAt(i);
 				if (ch == '(')
 					++depth;
 				else if (ch == ')') {
 					--depth;
 					if (depth == 0)
-						return lineIdx;
+						return new int[]{lineIdx, i};
 				}
-				++i;
 			}
+			state = JavaLineScanner.stateAfter(line, state);
 		}
-		return -1;
+		return new int[]{-1, -1};
 	}
 
+	/**
+	 * Returns the line closing the block that opens after {@code fromIndex} on
+	 * {@code fromLine}, or {@code -1} when it never closes. The scan starts past the
+	 * header's {@code )} so a brace group inside the header (an inline array
+	 * initializer, a block lambda) cannot be mistaken for the loop's own body.
+	 */
 	@CheckReturnValue
-	private static int findIdentifierStart(@Nonnull String line, int from) {
-		var pos = from - 1;
-		while (pos >= 0) {
-			final var ch = line.charAt(pos);
-			if (Character.isJavaIdentifierPart(ch) || ch == '.')
-				--pos;
-			else
-				break;
-		}
-		return pos + 1;
-	}
-
-	@CheckReturnValue
-	private static int findMatchingClose(@Nonnull List<String> lines, int openLineIdx) {
-		final var openIndent = extractIndent(lines.get(openLineIdx));
-		var inBlockComment = false;
-		for (var i = openLineIdx + 1; i < lines.size(); ++i) {
-			final var line = lines.get(i);
-			final var stripped = line.stripLeading();
-			if (!inBlockComment) {
-				if (stripped.isEmpty())
-					continue;
-				final var indent = extractIndent(line);
-				if (indent.equals(openIndent) && stripped.startsWith("}"))
-					return i;
+	private static int findMatchingClose(@Nonnull List<String> masked, int fromLine, int fromIndex) {
+		// Brace depth over the masked source, not indentation: an over-indented `}` made
+		// the indent scan step past the loop's real close and return an enclosing one,
+		// which pulled every statement in between into the rewritten span.
+		var depth = 0;
+		for (var i = fromLine; i < masked.size(); ++i) {
+			final var line = masked.get(i);
+			for (var c = i == fromLine ? fromIndex : 0; c < line.length(); ++c) {
+				if (line.charAt(c) == '{')
+					++depth;
+				else if (line.charAt(c) == '}') {
+					--depth;
+					if (depth == 0)
+						return i;
+					if (depth < 0)
+						return -1;
+				}
 			}
-			inBlockComment = scanLineForBlockComment(line, inBlockComment);
 		}
 		return -1;
 	}
@@ -843,200 +676,159 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 			final var stripped = line.strip();
 			if (stripped.isEmpty())
 				continue;
-			final var indent = expandedIndentWidth(extractIndent(line));
+			final var indent = LineLength.tabExpandedLength(LineText.extractIndent(line));
 			if (indent < childIndent)
 				return i;
 		}
 		return -1;
 	}
 
+	/**
+	 * Returns {@code {line, index}} of the first non-whitespace character at or after
+	 * {@code fromIndex} on {@code fromLine} in {@code masked}, or {@code {-1, -1}}
+	 * when the rest of the buffer holds nothing but whitespace.
+	 */
 	@CheckReturnValue
-	private static int findTopLevelAssignEquals(@Nonnull String s) {
-		var depth = 0;
-		var i = 0;
-		while (i < s.length()) {
-			final var ch = s.charAt(i);
-			if (ch == '"' || ch == '\'') {
-				++i;
-				while (i < s.length()) {
-					final var c = s.charAt(i);
-					if (c == '\\' && i + 1 < s.length()) {
-						i += 2;
-						continue;
-					}
-					if (c == ch) {
-						++i;
-						break;
-					}
-					++i;
-				}
-				continue;
+	@Nonnull
+	private static int[] firstCodeCharFrom(@Nonnull List<String> masked, int fromLine, int fromIndex) {
+		for (var i = Math.max(0, fromLine); i < masked.size(); ++i) {
+			final var line = masked.get(i);
+			for (var c = i == fromLine ? Math.max(0, fromIndex) : 0; c < line.length(); ++c) {
+				if (!Character.isWhitespace(line.charAt(c)))
+					return new int[]{i, c};
 			}
-			if (ch == '/' && i + 1 < s.length() && s.charAt(i + 1) == '*') {
-				i += 2;
-				while (i + 1 < s.length() && !(s.charAt(i) == '*' && s.charAt(i + 1) == '/'))
-					++i;
-				if (i + 1 >= s.length())
-					return -1;
-				i += 2;
-				continue;
-			}
-			if (ch == '/' && i + 1 < s.length() && s.charAt(i + 1) == '/')
-				return -1;
-			if (ch == '(' || ch == '[' || ch == '<' || ch == '{')
-				++depth;
-			else if (ch == ')' || ch == ']' || ch == '>' || ch == '}') {
-				if (depth > 0)
-					--depth;
-			}
-			else if (depth == 0 && ch == '=') {
-				final var prev = i > 0 ? s.charAt(i - 1) : ' ';
-				final var next = i + 1 < s.length() ? s.charAt(i + 1) : ' ';
-				if (prev != '!' && prev != '<' && prev != '>' && prev != '=' && next != '=')
-					return i;
-			}
-			++i;
 		}
-		return -1;
+		return new int[]{-1, -1};
 	}
 
+	/**
+	 * Splits {@code .append(a + b + c)} into {@code .append(a).append(b).append(c)}, rewriting from
+	 * the {@code .} that introduces the call's own name so the receiver survives exactly as written,
+	 * whatever shape it has.
+	 */
 	@CheckReturnValue
 	@Nullable
-	private static String fixAppendConcat(@Nonnull String line, int column) {
-		// bail on text blocks (line-based fixer can't reason about multi-line literal regions)
-		if (line.contains("\"\"\""))
+	private static Rewrite fixAppendConcat(@Nonnull List<String> lines, @Nonnull JitTarget target) {
+		final var call = target.node();
+		final var plus = target.argument();
+		if (plus == null || !JitInefficiencyCheck.splitsIntoAppendsSafely(plus))
 			return null;
-		final var appendIdx = line.lastIndexOf(".append(", column);
-		if (appendIdx < 0)
+		final var operands = operandNodesOf(plus);
+		final var regions = operandRegionsOf(lines, plus);
+		if (operands == null || regions == null || operands.size() != regions.size())
 			return null;
-		final var openParen = appendIdx + ".append".length();
-		final var closeParen = findClosingParen(line, openParen);
-		if (closeParen < 0)
-			return null;
-		final var argsStart = openParen + 1;
-		final var arg = line.substring(argsStart, closeParen);
-		final var parts = splitTopLevelPlus(arg);
-		if (parts == null || parts.size() < 2)
-			return null;
-		// the FIRST operand must contain a String literal. Otherwise the leading
-		// operands may be a numeric-add chain (e.g. `1 + 2 + "x"` evaluates as `"3x"`,
-		// but splitting yields `.append(1).append(2).append("x")` = `"12x"`).
-		if (!parts.getFirst().contains("\""))
-			return null;
-		final var sb = new StringBuilder();
-		sb.append(line, 0, appendIdx);
-		for (var p : parts)
-			sb.append(".append(").append(p.strip()).append(')');
-		sb.append(line, closeParen + 1, line.length());
-		return sb.toString();
-	}
 
-	@CheckReturnValue
-	@Nullable
-	private static String fixBoxedConstructor(@Nonnull String line, int column) {
-		if (column >= line.length() || !line.startsWith("new ", column))
+		// the chain writes each operand into the receiver before evaluating the next, so an operand
+		// that reads the receiver would observe a half-built value instead of its pre-call state.
+		// Compared on identifiers rather than on the receiver's text: a cast or parenthesized
+		// receiver has no root name to match
+		final var receiver = AstQuery.unwrapParensAndExpr(AstSplice.receiverOf(call));
+		if (receiver == null)
 			return null;
-		final var typeStart = column + "new ".length();
-		var typeEnd = typeStart;
-		while (typeEnd < line.length() && Character.isJavaIdentifierPart(line.charAt(typeEnd)))
-			++typeEnd;
-		final var typeName = line.substring(typeStart, typeEnd);
-		if (!BOXED_PRIMITIVE_TYPES.contains(typeName))
-			return null;
-		if (typeEnd >= line.length() || line.charAt(typeEnd) != '(')
-			return null;
-		final var openParen = typeEnd;
-		final var closeParen = findClosingParen(line, openParen);
-		if (closeParen < 0)
-			return null;
-		final var argText = line.substring(openParen + 1, closeParen).strip();
-		if ("Boolean".equals(typeName)) {
-			if ("true".equals(argText))
-				return line.substring(0, column) + "Boolean.TRUE" + line.substring(closeParen + 1);
-			if ("false".equals(argText))
-				return line.substring(0, column) + "Boolean.FALSE" + line.substring(closeParen + 1);
-		}
-		return line.substring(0, column) + typeName + ".valueOf(" + argText + ")"
-				+ line.substring(closeParen + 1);
-	}
-
-	@CheckReturnValue
-	@Nullable
-	private static String fixEmptyStringConcat(@Nonnull String line, int column) {
-		// bail on text blocks (line-based fixer can't reason about multi-line literal regions)
-		if (line.contains("\"\"\""))
-			return null;
-		// `"" + expr` form
-		final var leftIdx = line.indexOf("\"\" + ");
-		if (leftIdx >= 0) {
-			final var rhsStart = leftIdx + 5;
-			final var rhsEnd = findExprEnd(line, rhsStart);
-			// bail on multiline: if findExprEnd consumed all the way to end-of-line,
-			// the expression continues on the next line and we can't safely capture it.
-			if (rhsEnd < 0 || rhsEnd >= line.length())
-				return null;
-			final var rhs = line.substring(rhsStart, rhsEnd);
-			// reject if rhs has a top-level `+` (chain like `"" + a + b` would change semantics)
-			if (containsTopLevelPlus(rhs))
-				return null;
-			return line.substring(0, leftIdx) + "String.valueOf(" + rhs + ")" + line.substring(rhsEnd);
-		}
-		// `expr + ""` form
-		final var rightIdx = line.indexOf(" + \"\"");
-		if (rightIdx >= 0) {
-			final var lhsStart = findIdentifierStart(line, rightIdx);
-			if (lhsStart < 0 || lhsStart == rightIdx)
-				return null;
-			final var lhs = line.substring(lhsStart, rightIdx);
-			// reject chain: scan everything before the LHS for a top-level `+` (symmetric
-			// with the rhs branch). Any `+` to the left at depth 0 means we're in the
-			// middle of a longer concat chain.
-			if (containsTopLevelPlus(line.substring(0, lhsStart)))
-				return null;
-			final var afterEmpty = rightIdx + " + \"\"".length();
-			return line.substring(0, lhsStart) + "String.valueOf(" + lhs + ")"
-					+ line.substring(afterEmpty);
-		}
-		return null;
-	}
-
-	@CheckReturnValue
-	@Nullable
-	private static String fixNewString(@Nonnull String line, int column) {
-		if (column >= line.length() || !line.startsWith("new String(", column))
-			return null;
-		final var openParen = column + "new String".length();
-		final var closeParen = findClosingParen(line, openParen);
-		if (closeParen < 0)
-			return null;
-		final var argText = line.substring(openParen + 1, closeParen).strip();
-		if (argText.isEmpty())
-			return null;
-		if (!isSimpleIdentifier(argText) && !isSingleStringLiteral(argText))
-			return null;
-		return line.substring(0, column) + argText + line.substring(closeParen + 1);
-	}
-
-	@CheckReturnValue
-	@Nullable
-	private static String fixStringBuffer(@Nonnull String line, int column) {
-		final var prefix = "new StringBuffer";
-		if (!line.startsWith(prefix, column))
-			return null;
-		// guard against `new StringBufferInputStream` (legacy java.io class): the
-		// next char must be `(`, `<`, or whitespace, not an identifier continuation.
-		final var afterPrefix = column + prefix.length();
-		if (afterPrefix < line.length()) {
-			final var nextChar = line.charAt(afterPrefix);
-			if (Character.isJavaIdentifierPart(nextChar))
+		final var receiverNames = rootIdentifiersIn(receiver);
+		for (var operand : operands) {
+			if (!Collections.disjoint(rootIdentifiersIn(operand), receiverNames))
 				return null;
 		}
-		return line.substring(0, column) + "new StringBuilder" + line.substring(afterPrefix);
+
+		final var chain = new StringBuilder();
+		for (var region : regions)
+			chain.append(".append(").append(region.strip()).append(')');
+		return AstSplice.spliceTail(lines, call, call, chain.toString());
+	}
+
+	/**
+	 * {@code new Integer(x)} becomes {@code Integer.valueOf(x)}, and the two {@code Boolean}
+	 * literals become the cached constants. The emitted name is always unqualified, which is valid
+	 * even where the source wrote the FQN because {@code java.lang} is auto-imported.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static Rewrite fixBoxedConstructor(@Nonnull List<String> lines, @Nonnull JitTarget target) {
+		final var literalNew = target.node();
+		final var type = target.replacement();
+		if (type == null)
+			return null;
+		if ("Float".equals(type) && !floatValueOfAccepts(target.argument()))
+			return null;
+		final var argument = AstSplice.parenthesizedArgumentsOf(lines, literalNew);
+		if (argument == null)
+			return null;
+		final var value = argument.strip();
+		if (value.isEmpty())
+			return null;
+		if ("Boolean".equals(type) && ("true".equals(value) || "false".equals(value)))
+			return AstSplice.spliceNode(lines, literalNew, "Boolean." + value.toUpperCase(Locale.ROOT));
+		return AstSplice.spliceNode(lines, literalNew, type + ".valueOf(" + value + ")");
 	}
 
 	@CheckReturnValue
 	@Nullable
-	private static FixResult fixStringConcatInLoop(@Nonnull List<String> lines, int lineIndex) {
+	private static Rewrite fixEmptyStringConcat(@Nonnull List<String> lines, @Nonnull JitTarget target) {
+		final var plus = target.node();
+		final var operand = target.argument();
+		if (operand == null || !JitInefficiencyCheck.concatenationSurvivesValueOf(operand))
+			return null;
+		final var plusPos = AstSplice.positionOf(lines, plus);
+		final var start = AstSpan.spanStart(lines, plus);
+		final var end = AstSpan.spanEnd(lines, plus);
+		final var operandStart = AstSpan.spanStart(lines, operand);
+		if (plusPos == null || start == null || end == null || operandStart == null)
+			return null;
+
+		// the empty literal sits on whichever side the surviving operand does not. Taking the
+		// operand as the text on the far side of the `+` rather than as a slice of its own node:
+		// grouping parens are siblings of the operand under the PLUS, so `"" + (a + b)` would
+		// otherwise slice to the single character `(`
+		final var emptyIsOnTheLeft = operandStart.line() > plusPos.line()
+				|| (operandStart.line() == plusPos.line() && operandStart.index() > plusPos.index());
+		final var afterPlus = new TextPos(plusPos.line(), plusPos.index() + 1);
+		final var text = emptyIsOnTheLeft
+				? AstSplice.textBetween(lines, afterPlus, end)
+				: AstSplice.textBetween(lines, start, plusPos);
+		if (text == null || text.isBlank())
+			return null;
+
+		// the side being dropped has to be the empty literal and nothing else. A parenthesized
+		// empty literal (`("") + value`) makes the check hand back that literal as the surviving
+		// operand, because the `(` takes the first-child slot the side test reads; slicing the far
+		// side then deletes `value` and the result still compiles
+		final var discarded = emptyIsOnTheLeft
+				? AstSplice.textBetween(lines, start, plusPos)
+				: AstSplice.textBetween(lines, afterPlus, end);
+		if (discarded == null || !"\"\"".equals(discarded.strip()))
+			return null;
+		return AstSplice.spliceNode(lines, plus, "String.valueOf(" + text.strip() + ")");
+	}
+
+	@CheckReturnValue
+	@Nullable
+	private static Rewrite fixNewString(@Nonnull List<String> lines, @Nonnull JitTarget target) {
+		final var literalNew = target.node();
+		if (target.replacement() == null)
+			return null;
+		final var argument = AstSplice.parenthesizedArgumentsOf(lines, literalNew);
+		if (argument == null)
+			return null;
+		final var value = argument.strip();
+		return value.isEmpty() ? null : AstSplice.spliceNode(lines, literalNew, value);
+	}
+
+	@CheckReturnValue
+	@Nullable
+	private static Rewrite fixStringBuffer(@Nonnull List<String> lines, @Nonnull JitTarget target) {
+		final var className = target.argument();
+		if (target.replacement() == null || className == null || !declaredTypeIsInferred(target.node()))
+			return null;
+		// only the class name is replaced, so a type-use annotation and the
+		// constructor's own arguments all survive as written
+		return AstSplice.spliceNode(lines, className, "StringBuilder");
+	}
+
+	@CheckReturnValue
+	@Nullable
+	private static FixAttempt fixStringConcatInLoop(@Nonnull List<String> lines, @Nonnull JitTarget target) {
+		final var lineIndex = target.node().getLineNo() - 1;
 		if (lineIndex < 0 || lineIndex >= lines.size())
 			return null;
 		final var bodyLine = lines.get(lineIndex);
@@ -1044,15 +836,19 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 		// line-text scanners don't track multi-line literal/comment state.
 		if (bodyLine.contains("\"\"\"") || bodyLine.contains("/*"))
 			return null;
+		// splice point: this line becomes an `sb.append(...)` and the assignment it looks
+		// like is hoisted out of the loop
+		if (SpanReformat.lexerStateAt(lines, lineIndex).inMultilineLiteral())
+			return null;
 		// Tier-2 do-while: `do <stmt>; while (cond);` (body shares line with `do`).
-		// Accept any whitespace separator after `do` (space, tab, etc.).
 		final var bodyStripped = bodyLine.stripLeading();
 		if (bodyStripped.length() > 2
 				&& bodyStripped.charAt(0) == 'd' && bodyStripped.charAt(1) == 'o'
 				&& Character.isWhitespace(bodyStripped.charAt(2)))
-			return fixTier2DoWhile(lines, lineIndex);
+			return fixTier2DoWhile(lines, target, lineIndex);
 		final var assign = parseConcatAssignment(bodyLine);
-		if (assign == null)
+		if (assign == null || !assignsTheReportedTarget(lines, target, assign)
+				|| !loopOperandsSurviveTheRewrite(target.node()))
 			return null;
 		// Any qualified LHS (`this.f`, `obj.f`, `this.a.b`, ...) or array-element
 		// LHS (`arr[i]`, `this.arr[i]`) takes the "field-like" code path: we can't
@@ -1062,45 +858,58 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 		final var loop = findEnclosingLoop(lines, lineIndex);
 		if (loop == null)
 			return null;
-		if (loop.braced() || loop.kind() == LoopKind.DO_WHILE) {
-			if (lineIndex <= loop.topLineIdx() || lineIndex >= loop.endLineIdx())
-				return null;
-		}
-		else if (lineIndex != loop.endLineIdx())
+		// splice point: a field LHS emits the StringBuilder construction above this line.
+		// A local LHS emits at the declaration instead, which findDeclarationAbove already
+		// proves sits outside a literal
+		if (SpanReformat.lexerStateAt(lines, loop.topLineIdx()).inMultilineLiteral())
+			return null;
+		// splice point: the write-back follows the loop's last line. Swallowed, a local's
+		// `final var s = ...` goes missing and a field's assignment silently drops the
+		// whole loop's result
+		if (SpanReformat.lexerStateAt(lines, loop.endLineIdx() + 1).inMultilineLiteral())
+			return null;
+		// an unbraced loop's span ends on the body line the caller passed in, so only the
+		// braced and do-while forms can put the assignment outside the rewritten range
+		if ((loop.braced() || loop.kind() == LoopKind.DO_WHILE)
+				&& (lineIndex <= loop.topLineIdx() || lineIndex >= loop.endLineIdx()))
 			return null;
 		// Bail on if-with-else around the assignment. Scan forward beyond loopEnd for
 		// unbraced loops, since the body can syntactically extend through else clauses
-		// at indents greater than the loop top's.
-		final var loopTopIndent = expandedIndentWidth(extractIndent(lines.get(loop.topLineIdx())));
+		// at indents greater than the loop top's. Bail if a text block appears in
+		// the scanned region: the `else` test reads the MASKED line, so `else` inside a
+		// comment or literal is invisible to it while a live `/* note */ else` still
+		// matches.
+		final var loopTopIndent = LineLength.tabExpandedLength(LineText.extractIndent(lines.get(loop.topLineIdx())));
 		final var scanLimit = loop.braced() ? loop.endLineIdx() : lines.size();
+		final var maskedScan = FixerAst.maskAll(lines);
 		for (var i = lineIndex + 1; i < scanLimit; ++i) {
 			final var raw = lines.get(i);
-			final var stripped = raw.stripLeading();
+			if (raw.contains("\"\"\""))
+				return null;
+			final var stripped = maskedScan.get(i).stripLeading();
 			if (stripped.isEmpty())
 				continue;
-			final var indent = expandedIndentWidth(extractIndent(raw));
+			final var indent = LineLength.tabExpandedLength(LineText.extractIndent(raw));
 			if (indent <= loopTopIndent)
 				break;
 			if (stripped.startsWith("else ") || stripped.equals("else") || stripped.startsWith("else{")
 					|| stripped.startsWith("} else") || stripped.startsWith("}else"))
 				return null;
 		}
-		// For array-element LHS, the index must be a simple IDENT or integer
-		// literal that's stable across iterations (not for-each iter var, not
-		// mutated in the loop scope, array variable not reassigned).
 		final var isArrayLhs = assign.lhsText().contains("[");
 		if (isArrayLhs && !validateArrayLhsLoopStable(lines, loop, lineIndex, assign.lhsText()))
 			return null;
 		final DeclInfo decl;
 		if (isFieldLhs) {
-			// Synthetic decl for the field accessor: span starts at the loop top.
+			// splice point: the construction goes above the loop header, so the header has to
+			// be a block statement and not some controller's unbraced body
+			if (!isBlockStatement(lines, loop.topLineIdx()))
+				return null;
 			decl = new DeclInfo(loop.topLineIdx(), "String", assign.varName(), "", false, true);
 		}
 		else {
-			// Decl can be anywhere above the loop within the same scope, as long as no
-			// statement between the decl and the loop top references the variable.
 			final var found = findDeclarationAbove(lines, loop.topLineIdx() - 1, assign.varName());
-			if (found == null)
+			if (found == null || !initializerSurvivesAnAppend(found))
 				return null;
 			if (!isInSameScope(lines, found.lineIdx(), loop.topLineIdx()))
 				return null;
@@ -1111,25 +920,29 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 				if (mentionsIdentifier(gapLine, assign.varName()))
 					return null;
 			}
+			if (mutatedAfterLoop(lines, loop.endLineIdx(), assign.varName()))
+				return null;
 			decl = found;
 		}
-		// No other reference to the var inside the loop body region.
 		if (!verifyNoOtherVarUseInLoop(lines, loop, lineIndex, assign.lhsText()))
 			return null;
+		// the rewrite seeds the builder from the target before the loop, which the original only reads
+		// once the concatenation runs: with no iteration a field or array element is still read (a null
+		// array or receiver throws) and written back, and a null seed comes back as "null"
+		if (!runsAtLeastOnce(target.node()) && !storedNonNullJustBefore(target.node())
+				&& (isFieldLhs || !declaredNonNull(target.node(), assign.varName())))
+			return new SkipResult(SkipMessages.JIT_STRING_CONCAT_SKIP_ZERO_ITERATIONS);
 		return buildStringConcatReplacement(lines, decl, loop, assign, lineIndex);
 	}
 
 	@CheckReturnValue
 	@Nullable
-	private static FixResult fixTier2DoWhile(@Nonnull List<String> lines, int lineIndex) {
+	private static FixResult fixTier2DoWhile(@Nonnull List<String> lines, @Nonnull JitTarget target, int lineIndex) {
 		final var doLine = lines.get(lineIndex);
 		if (doLine.contains("\"\"\"") || doLine.contains("/*"))
 			return null;
 		final var doStripped = doLine.stripLeading();
 		final var indent = doLine.substring(0, doLine.length() - doStripped.length());
-		// Build a synthetic body line by stripping the `do<ws>` prefix; use any extra
-		// indent (`\t`) for the rewritten statement. parseConcatAssignment expects
-		// the line to end with `;`.
 		if (doStripped.length() <= 2 || !Character.isWhitespace(doStripped.charAt(2)))
 			return null;
 		var bodySkip = 3;
@@ -1138,10 +951,10 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 		final var bodyText = doStripped.substring(bodySkip);
 		final var virtualBody = indent + "\t" + bodyText;
 		final var assign = parseConcatAssignment(virtualBody);
-		if (assign == null)
+		if (assign == null || !assignsTheReportedTarget(lines, target, assign)
+				|| !loopOperandsSurviveTheRewrite(target.node()))
 			return null;
 		final var isFieldLhs = assign.lhsText().contains(".") || assign.lhsText().contains("[");
-		// Find while line.
 		if (lineIndex + 1 >= lines.size())
 			return null;
 		final var whileLine = lines.get(lineIndex + 1);
@@ -1152,22 +965,23 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 			return null;
 		if (!whileStripped.endsWith(";"))
 			return null;
-		if (expandedIndentWidth(extractIndent(whileLine)) != expandedIndentWidth(indent))
-			return null;
-		if (!referencesAreAllSafeMethodCalls(whileLine, assign.lhsText()))
+		if (LineLength.tabExpandedLength(LineText.extractIndent(whileLine)) != LineLength.tabExpandedLength(indent))
 			return null;
 		final var loop = new LoopInfo(lineIndex, lineIndex + 1, LoopKind.DO_WHILE, false);
-		// Array-element LHS: validate index loop-stability before proceeding.
+		if (!verifyNoOtherVarUseInLoop(lines, loop, lineIndex, assign.lhsText()))
+			return null;
 		if (assign.lhsText().contains("[")
 				&& !validateArrayLhsLoopStable(lines, loop, lineIndex, assign.lhsText()))
 			return null;
-		// Find declaration (or synthesize for field LHS).
 		final DeclInfo decl;
-		if (isFieldLhs)
+		if (isFieldLhs) {
+			if (!isBlockStatement(lines, lineIndex))
+				return null;
 			decl = new DeclInfo(lineIndex, "String", assign.varName(), "", false, true);
+		}
 		else {
 			final var found = findDeclarationAbove(lines, lineIndex - 1, assign.varName());
-			if (found == null)
+			if (found == null || !initializerSurvivesAnAppend(found))
 				return null;
 			if (!isInSameScope(lines, found.lineIdx(), lineIndex))
 				return null;
@@ -1178,94 +992,145 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 				if (mentionsIdentifier(gapLine, assign.varName()))
 					return null;
 			}
+			if (mutatedAfterLoop(lines, loop.endLineIdx(), assign.varName()))
+				return null;
 			decl = found;
 		}
-		// Build replacement: always emit tier-3 form (do / body / while).
-		final var newBody = buildAppendBody(indent + "\t", assign);
-		final var declIndent = decl.isField() ? indent : extractIndent(lines.get(decl.lineIdx()));
+		final var builder = builderName(lines);
+		final var newBody = buildAppendBody(indent + "\t", assign, builder);
+		final var declIndent = decl.isField() ? indent : LineText.extractIndent(lines.get(decl.lineIdx()));
 		final var replacement = new ArrayList<String>();
 		final int spanStart;
 		if (decl.isField()) {
 			spanStart = lineIndex;
-			replacement.add(declIndent + "final var sb = new StringBuilder();");
-			replacement.add(declIndent + "sb.append(" + assign.lhsText() + ");");
+			replacement.add(declIndent + "final var " + builder + " = new StringBuilder();");
+			replacement.add(declIndent + builder + ".append(" + assign.lhsText() + ");");
 		}
 		else {
 			spanStart = decl.lineIdx();
-			replacement.add(declIndent + "final var sb = new StringBuilder();");
+			replacement.add(declIndent + "final var " + builder + " = new StringBuilder();");
 			if (!"\"\"".equals(decl.initExpr()))
-				replacement.add(declIndent + "sb.append(" + decl.initExpr() + ");");
+				replacement.add(declIndent + builder + ".append(" + decl.initExpr() + ");");
 			for (var i = decl.lineIdx() + 1; i < lineIndex; ++i)
 				replacement.add(lines.get(i));
 		}
-		// If the rewritten body is a single non-chained call (one `(` outside
-		// strings/chars), keep tier-2 (`do <body>; while(...);`); otherwise
-		// expand to tier-3.
 		final var bodyStripped = newBody.stripLeading();
-		if (countParensIgnoringLiterals(bodyStripped) == 1)
+		if (emittedBodyIsTier2(bodyStripped))
 			replacement.add(indent + "do " + bodyStripped);
 		else {
 			replacement.add(indent + "do");
 			replacement.add(newBody);
 		}
-		replacement.add(rewriteSafeMethodCalls(whileLine, assign.lhsText()));
+		replacement.add(rewriteSafeMethodCalls(whileLine, assign.lhsText(), builder));
 		final String postLine;
 		if (decl.isField())
-			postLine = declIndent + assign.lhsText() + " = sb.toString();";
+			postLine = declIndent + assign.lhsText() + " = " + builder + ".toString();";
 		else
-			postLine = declIndent + "final var " + decl.varName() + " = sb.toString();";
+			postLine = declIndent + "final var " + decl.varName() + " = " + builder + ".toString();";
 		replacement.add(postLine);
 		return new FixResult(spanStart, loop.endLineIdx(), replacement);
 	}
 
+	/**
+	 * Replaces only the size expression with {@code 0}, so the element type, a type-use annotation
+	 * on it and any whitespace around the brackets are all left exactly as written.
+	 */
 	@CheckReturnValue
 	@Nullable
-	private static String fixToArraySized(@Nonnull String line, int column) {
-		// the violation column may point at the receiver or the LPAREN; the prefix
-		// `.toArray(new ` may lie before or after `column`. Try lastIndexOf first
-		// (matches LPAREN-anchored case) and fall back to indexOf (receiver-anchored).
-		final var prefix = ".toArray(new ";
-		var idx = line.lastIndexOf(prefix, Math.max(0, column));
-		if (idx < 0)
-			idx = line.indexOf(prefix, Math.max(0, column));
-		if (idx < 0)
+	private static Rewrite fixToArraySized(@Nonnull List<String> lines, @Nonnull JitTarget target) {
+		final var size = target.argument();
+		if (size == null || !sizeEqualsTheCollection(target.node(), size))
 			return null;
-		final var typeStart = idx + prefix.length();
-		final var bracketIdx = line.indexOf('[', typeStart);
-		if (bracketIdx < 0)
-			return null;
-		final var typeText = line.substring(typeStart, bracketIdx);
-		if (typeText.contains("@"))
-			return null;
-		// require a single-dim closing ']' before ')'. Multi-dim has another '[' before ')'.
-		final var sizeStart = bracketIdx + 1;
-		final var sizeEnd = line.indexOf(']', sizeStart);
-		if (sizeEnd < 0)
-			return null;
-		final var afterClose = sizeEnd + 1;
-		if (afterClose >= line.length())
-			return null;
-		if (line.charAt(afterClose) != ')')
-			return null;
-		// refuse unless the size expression is known-pure (whitelist), otherwise dropping
-		// it would silently lose side effects.
-		final var sizeText = line.substring(sizeStart, sizeEnd);
-		if (!sizeExpressionIsKnownPure(sizeText))
-			return null;
-		return line.substring(0, bracketIdx + 1) + "0" + line.substring(sizeEnd);
+		return AstSplice.spliceNode(lines, size, "0");
+	}
+
+	/**
+	 * Whether {@code Float.valueOf} has an overload for this argument.
+	 *
+	 * <p>{@code Float} is the one boxed type whose factory is narrower than its constructor:
+	 * {@code new Float(double)} exists and {@code Float.valueOf(double)} does not, so
+	 * {@code new Float(1.5)} rewrites to code that fails with "no suitable method found for
+	 * valueOf(double)". Verified against javac: {@code 1.5f}, {@code 1} and {@code "1.5"} compile,
+	 * {@code 1.5}, {@code 1.5d} and a {@code double} variable do not.
+	 *
+	 * <p>The suffix is what decides it, not the token type: checkstyle tokenizes {@code 1.5} as
+	 * {@code NUM_FLOAT} too. An identifier is refused rather than resolved, which also turns away
+	 * the {@code float} variable that would have been safe.
+	 */
+	@CheckReturnValue
+	private static boolean floatValueOfAccepts(@Nullable DetailAST argument) {
+		if (argument == null)
+			return false;
+		if (argument.getType() == TokenTypes.NUM_INT || argument.getType() == TokenTypes.STRING_LITERAL)
+			return true;
+		if (argument.getType() != TokenTypes.NUM_FLOAT)
+			return false;
+		final var literal = argument.getText();
+		final var suffix = literal.isEmpty() ? ' ' : literal.charAt(literal.length() - 1);
+		return suffix == 'F' || suffix == 'f';
+	}
+
+	@CheckReturnValue
+	private static int indexOfOperand(@Nonnull List<DetailAST> operands, @Nonnull DetailAST target) {
+		for (var i = 0; i < operands.size(); ++i) {
+			if (AstQuery.astStructuralEquals(operands.get(i), target))
+				return i;
+		}
+		return -1;
+	}
+
+	/**
+	 * Whether the accumulator's initializer can be spliced into an {@code append(...)}. Only an
+	 * unadorned {@code null} cannot: it picks no overload, so the emitted source would not compile.
+	 * A cast one ({@code (String) null}) is fine and must keep being fixed. Nothing else is at risk
+	 * here, because the initializer is spliced whole and a {@code String} variable cannot be
+	 * initialized from a {@code char[]} in the first place.
+	 */
+	@CheckReturnValue
+	private static boolean initializerSurvivesAnAppend(@Nonnull DeclInfo decl) {
+		// grouping parens do not change which overload `null` picks, so `(null)` is the same hazard
+		var initializer = decl.initExpr().strip();
+		while (initializer.startsWith("(") && initializer.endsWith(")"))
+			initializer = initializer.substring(1, initializer.length() - 1).strip();
+		return !"null".equals(initializer);
+	}
+
+	/**
+	 * Whether the statement starting at {@code lineIdx} sits directly inside a block, so
+	 * statements may be spliced in above it. A loop that is the unbraced body of an
+	 * {@code if}/{@code else}/outer loop, or that follows a statement label, cannot take a
+	 * hoisted declaration: the declaration would become the controller's body and the loop
+	 * plus the write-back would escape the guard entirely.
+	 */
+	@CheckReturnValue
+	private static boolean isBlockStatement(@Nonnull List<String> lines, int lineIdx) {
+		final var masked = FixerAst.maskAll(lines);
+		for (var i = lineIdx - 1; i >= 0; --i) {
+			final var stripped = masked.get(i).strip();
+			if (stripped.isEmpty())
+				continue;
+			final var last = stripped.charAt(stripped.length() - 1);
+			// A trailing `:` is refused either way. A statement label binds the single
+			// statement after it, so a spliced declaration would take the label and free the
+			// loop from it; a bare `case`/`default` label does accept the extra statements,
+			// but the spliced `final var sb` then needs braces to limit its scope, which is
+			// a second fixer's edit rather than this one's output.
+			return last == '{' || last == '}' || last == ';';
+		}
+		return false;
+	}
+
+	/** Whether {@code ident} is the name after a {@code .}, which denotes a member and not a variable. */
+	@CheckReturnValue
+	private static boolean isDotSuffix(@Nonnull DetailAST ident) {
+		final var parent = ident.getParent();
+		return parent != null && parent.getType() == TokenTypes.DOT && parent.getFirstChild() != ident;
 	}
 
 	@CheckReturnValue
 	private static boolean isInSameScope(@Nonnull List<String> lines, int declLineIdx, int targetLineIdx) {
-		// Walk forward from decl to target, tracking brace balance with proper
-		// string/char/comment skipping (incl. multi-line `/* */` and `"""`).
-		// The decl and target must be in the same brace scope: depth must
-		// return to 0 by the time we reach `targetLineIdx`. If the depth ever
-		// drops below 0 or ends non-zero, we crossed a scope boundary. Bail
-		// also if we encounter a text block (line-based scanner can't reason
-		// across `"""`).
 		var depth = 0;
-		var inBlockComment = false;
+		var state = SpanReformat.lexerStateAt(lines, declLineIdx + 1);
 		// Walk lines strictly between decl and target; the target line itself is the
 		// loop top (or do-line) whose braces belong to the loop body, not the
 		// enclosing scope. Including it would falsely raise depth.
@@ -1273,41 +1138,9 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 			final var line = lines.get(lineIdx);
 			if (line.contains("\"\"\""))
 				return false;
-			var i = 0;
-			while (i < line.length()) {
-				if (inBlockComment) {
-					if (i + 1 < line.length() && line.charAt(i) == '*' && line.charAt(i + 1) == '/') {
-						inBlockComment = false;
-						i += 2;
-						continue;
-					}
-					++i;
-					continue;
-				}
-				final var ch = line.charAt(i);
-				if (ch == '"' || ch == '\'') {
-					++i;
-					while (i < line.length()) {
-						final var c = line.charAt(i);
-						if (c == '\\' && i + 1 < line.length()) {
-							i += 2;
-							continue;
-						}
-						if (c == ch) {
-							++i;
-							break;
-						}
-						++i;
-					}
-					continue;
-				}
-				if (ch == '/' && i + 1 < line.length() && line.charAt(i + 1) == '*') {
-					inBlockComment = true;
-					i += 2;
-					continue;
-				}
-				if (ch == '/' && i + 1 < line.length() && line.charAt(i + 1) == '/')
-					break;
+			final var masked = JavaLineScanner.stripCommentsAndStrings(line, state);
+			for (var i = 0; i < masked.length(); ++i) {
+				final var ch = masked.charAt(i);
 				if (ch == '{')
 					++depth;
 				else if (ch == '}') {
@@ -1315,109 +1148,64 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 					if (depth < 0)
 						return false;
 				}
-				++i;
 			}
+			state = JavaLineScanner.stateAfter(line, state);
 		}
-		// Decl and target must be in the same scope: net brace balance is 0.
 		return depth == 0;
 	}
 
+	/**
+	 * Whether {@code expression} can never evaluate to null: a string literal or text block, a
+	 * concatenation, a {@code new}, or a conditional whose two arms are each one of those.
+	 */
 	@CheckReturnValue
-	private static boolean isSimpleIdentifier(@Nonnull String s) {
-		if (s.isEmpty())
+	private static boolean isNonNull(@Nullable DetailAST expression) {
+		final var value = expression == null ? null : AstQuery.unwrapParensAndExpr(expression);
+		if (value == null)
 			return false;
-		if (!Character.isJavaIdentifierStart(s.charAt(0)))
-			return false;
-		for (var i = 1; i < s.length(); ++i) {
-			if (!Character.isJavaIdentifierPart(s.charAt(i)))
-				return false;
-		}
-		return true;
-	}
-
-	@CheckReturnValue
-	private static boolean isSingleStringLiteral(@Nonnull String s) {
-		if (s.length() < 2 || s.charAt(0) != '"' || s.charAt(s.length() - 1) != '"')
-			return false;
-		var i = 1;
-		while (i < s.length() - 1) {
-			final var ch = s.charAt(i);
-			if (ch == '\\' && i + 1 < s.length()) {
-				i += 2;
-				continue;
-			}
-			if (ch == '"')
-				return false;
-			++i;
-		}
-		return true;
+		return switch (value.getType()) {
+			case TokenTypes.LITERAL_NEW, TokenTypes.PLUS, TokenTypes.STRING_LITERAL,
+			     TokenTypes.TEXT_BLOCK_LITERAL_BEGIN -> true;
+			case TokenTypes.QUESTION -> isNonNull(value.getFirstChild().getNextSibling()) && isNonNull(value.getLastChild());
+			default -> false;
+		};
 	}
 
 	/**
 	 * Returns true if the given line contains a reference to {@code receiverText}
 	 * that is NOT followed by exactly {@code bracketPortion} (the `[idx]` /
-	 * `[idx][jdx]` suffix from the LHS expression). Used by
-	 * {@link #validateArrayLhsLoopStable} to detect dangerous uses of the
-	 * array variable on non-body lines: bare references (`Arrays.fill(arr, ...)`),
-	 * sibling-element references (`arr[j]` for `arr[k]` LHS), reads of other
-	 * properties (`arr.length`), and assignments (`arr = newArr()`). References
-	 * that match exactly `<receiver><bracketPortion>` are allowed (they're
-	 * either the LHS itself or a safe-method-call receiver, separately
-	 * validated by {@link #verifyNoOtherVarUseInLoop}).
-	 * Skips strings, char literals, and comments.
+	 * `[idx][jdx]` suffix from the LHS expression). References that match exactly
+	 * `<receiver><bracketPortion>` are allowed (they're either the LHS itself or a
+	 * safe-method-call receiver, separately validated by
+	 * {@link #verifyNoOtherVarUseInLoop}). Skips strings, char literals, and
+	 * comments.
 	 */
 	@CheckReturnValue
 	private static boolean lineHasUnsafeArrayReference(
-			@Nonnull String line, @Nonnull String receiverText, @Nonnull String bracketPortion
+			@Nonnull String line, @Nonnull String receiverText, @Nonnull String bracketPortion, @Nonnull LexerState entryState
 	) {
+		final var scan = JavaLineScanner.stripCommentsAndStrings(line, entryState);
 		var i = 0;
-		while (i < line.length()) {
-			final var ch = line.charAt(i);
-			if (ch == '"' || ch == '\'') {
-				++i;
-				while (i < line.length()) {
-					final var c = line.charAt(i);
-					if (c == '\\' && i + 1 < line.length()) {
-						i += 2;
-						continue;
-					}
-					if (c == ch) {
-						++i;
-						break;
-					}
-					++i;
-				}
-				continue;
-			}
-			if (ch == '/' && i + 1 < line.length() && line.charAt(i + 1) == '/')
-				return false;
-			if (ch == '/' && i + 1 < line.length() && line.charAt(i + 1) == '*') {
-				i += 2;
-				while (i + 1 < line.length() && !(line.charAt(i) == '*' && line.charAt(i + 1) == '/'))
-					++i;
-				if (i + 1 >= line.length())
-					return false;
-				i += 2;
-				continue;
-			}
-			if (i + receiverText.length() <= line.length()
-					&& line.regionMatches(i, receiverText, 0, receiverText.length())) {
-				final var prev = i == 0 ? '\0' : line.charAt(i - 1);
+		while (i < scan.length()) {
+			final var ch = scan.charAt(i);
+			if (i + receiverText.length() <= scan.length()
+					&& scan.regionMatches(i, receiverText, 0, receiverText.length())) {
 				final var afterRecv = i + receiverText.length();
-				final var leftOk = prev != '.' && !Character.isJavaIdentifierPart(prev);
-				final var rightOk = afterRecv >= line.length()
-						|| !Character.isJavaIdentifierPart(line.charAt(afterRecv));
+				final var leftOk = i == 0
+						|| (scan.charAt(i - 1) != '.' && !LineText.isIdentifierPart(scan.charAt(i - 1)));
+				final var rightOk = afterRecv >= scan.length()
+						|| !LineText.isIdentifierPart(scan.charAt(afterRecv));
 				if (leftOk && rightOk) {
-					if (afterRecv + bracketPortion.length() <= line.length()
-							&& line.regionMatches(afterRecv, bracketPortion, 0, bracketPortion.length())) {
+					if (afterRecv + bracketPortion.length() <= scan.length()
+							&& scan.regionMatches(afterRecv, bracketPortion, 0, bracketPortion.length())) {
 						i = afterRecv + bracketPortion.length();
 						continue;
 					}
 					return true;
 				}
 			}
-			if (Character.isJavaIdentifierStart(ch)) {
-				while (i < line.length() && Character.isJavaIdentifierPart(line.charAt(i)))
+			if (LineText.isIdentifierStart(ch)) {
+				while (i < scan.length() && LineText.isIdentifierPart(scan.charAt(i)))
 					++i;
 				continue;
 			}
@@ -1426,60 +1214,102 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 		return false;
 	}
 
+	/**
+	 * Whether the loop rewrite renders every operand the way the concatenation it replaces did.
+	 *
+	 * <p>Only an operand emitted <em>alone</em> is at risk. {@link #buildAppendBody} gives each
+	 * append its own {@code append(...)} and a lone prepend its own {@code insert(0, ...)}, where
+	 * a {@code char[]} binds the array overload and writes the characters the concatenation would
+	 * have rendered as {@code [C@1b6d}, and a bare {@code null} picks no overload at all. Several
+	 * prepends are joined into one {@code insert(0, a + b)} whose argument is a String however the
+	 * parts render, so that form is safe and must keep being fixed.
+	 */
 	@CheckReturnValue
-	private static boolean matchesIfTop(@Nonnull String stripped) {
-		return (stripped.startsWith("if (") || stripped.startsWith("if("))
-				&& !stripped.contains("else");
-	}
+	private static boolean loopOperandsSurviveTheRewrite(@Nonnull DetailAST assign) {
+		final var lhs = assign.getFirstChild();
+		final var rhs = lhs == null ? null : lhs.getNextSibling();
+		if (rhs == null)
+			return false;
 
-	@CheckReturnValue
-	private static boolean matchesLoopTop(@Nonnull String stripped) {
-		return stripped.startsWith("for ") || stripped.startsWith("for(")
-				|| stripped.startsWith("while ") || stripped.startsWith("while(");
+		final var chain = AstQuery.unwrapParensAndExpr(rhs);
+		if (chain == null)
+			return false;
+
+		// `s += X` splices X whole into one append, so the chain is never taken apart
+		if (assign.getType() != TokenTypes.ASSIGN || chain.getType() != TokenTypes.PLUS)
+			return JitInefficiencyCheck.concatenationSurvivesValueOf(chain);
+
+		final var operands = operandNodesOf(chain);
+		if (operands == null)
+			return false;
+
+		// the accumulator need not be a bare name: `arr[i] = arr[i] + x` reads it through an index
+		final var accumulator = indexOfOperand(operands, lhs);
+		if (accumulator < 0)
+			return false;
+
+		for (var i = accumulator + 1; i < operands.size(); ++i) {
+			if (!JitInefficiencyCheck.concatenationSurvivesValueOf(operands.get(i)))
+				return false;
+		}
+		return accumulator != 1 || JitInefficiencyCheck.concatenationSurvivesValueOf(operands.getFirst());
 	}
 
 	@CheckReturnValue
 	private static boolean mentionsIdentifier(@Nonnull String line, @Nonnull String name) {
+		return mentionsIdentifier(line, name, LexerState.NONE);
+	}
+
+	@CheckReturnValue
+	private static boolean mentionsIdentifier(@Nonnull String line, @Nonnull String name, @Nonnull LexerState entryState) {
+		final var scan = JavaLineScanner.stripCommentsAndStrings(line, entryState);
 		var i = 0;
-		while (i < line.length()) {
-			final var ch = line.charAt(i);
-			if (ch == '"' || ch == '\'') {
-				++i;
-				while (i < line.length()) {
-					final var c = line.charAt(i);
-					if (c == '\\' && i + 1 < line.length()) {
-						i += 2;
-						continue;
-					}
-					if (c == ch) {
-						++i;
-						break;
-					}
-					++i;
-				}
-				continue;
-			}
-			if (ch == '/' && i + 1 < line.length() && line.charAt(i + 1) == '*') {
-				i += 2;
-				while (i + 1 < line.length() && !(line.charAt(i) == '*' && line.charAt(i + 1) == '/'))
-					++i;
-				if (i + 1 >= line.length())
-					return false;
-				i += 2;
-				continue;
-			}
-			if (ch == '/' && i + 1 < line.length() && line.charAt(i + 1) == '/')
-				return false;
-			if (Character.isJavaIdentifierStart(ch)) {
+		while (i < scan.length()) {
+			if (LineText.isIdentifierStart(scan.charAt(i))) {
 				final var start = i;
-				while (i < line.length() && Character.isJavaIdentifierPart(line.charAt(i)))
+				while (i < scan.length() && LineText.isIdentifierPart(scan.charAt(i)))
 					++i;
-				final var word = line.substring(start, i);
-				if (word.equals(name))
+				if (scan.substring(start, i).equals(name))
 					return true;
 				continue;
 			}
 			++i;
+		}
+		return false;
+	}
+
+	/**
+	 * Returns true if {@code name} is written again after the loop ends, anywhere
+	 * in the scope that encloses the loop. The rewrite replaces the variable's
+	 * declaration with {@code final var <name> = sb.toString();}, so a later write
+	 * would target a final variable and no longer compile.
+	 */
+	@CheckReturnValue
+	private static boolean mutatedAfterLoop(@Nonnull List<String> lines, int loopEndIdx, @Nonnull String name) {
+		var depth = 0;
+		var state = SpanReformat.lexerStateAt(lines, loopEndIdx + 1);
+		for (var lineIdx = loopEndIdx + 1; lineIdx < lines.size(); ++lineIdx) {
+			final var line = lines.get(lineIdx);
+			// the scanner cannot reason across `"""`, and a text block below the loop
+			// may hide a write; refuse rather than guess
+			if (line.contains("\"\"\""))
+				return true;
+			if (mutatesIdentifier(line, name, state))
+				return true;
+			final var masked = JavaLineScanner.stripCommentsAndStrings(line, state);
+			for (var i = 0; i < masked.length(); ++i) {
+				final var ch = masked.charAt(i);
+				if (ch == '{')
+					++depth;
+				else if (ch == '}') {
+					--depth;
+					// the enclosing scope closed, so the declaration is out of scope
+					// from here on and any later write names a different variable
+					if (depth < 0)
+						return false;
+				}
+			}
+			state = JavaLineScanner.stateAfter(line, state);
 		}
 		return false;
 	}
@@ -1487,88 +1317,58 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 	/**
 	 * Returns true if the given identifier is mutated anywhere on the line
 	 * (assignment with `=`, compound assignment `<op>=`, or pre/post inc/dec).
-	 * Skips strings, char literals, and comments. Used to detect whether the
-	 * index of an `arr[i]` LHS is stable across loop iterations.
+	 * Skips strings, char literals, and comments.
 	 */
 	@CheckReturnValue
-	private static boolean mutatesIdentifier(@Nonnull String line, @Nonnull String name) {
+	static boolean mutatesIdentifier(@Nonnull String line, @Nonnull String name, @Nonnull LexerState entryState) {
+		final var scan = JavaLineScanner.stripCommentsAndStrings(line, entryState);
 		var i = 0;
-		while (i < line.length()) {
-			final var ch = line.charAt(i);
-			if (ch == '"' || ch == '\'') {
-				++i;
-				while (i < line.length()) {
-					final var c = line.charAt(i);
-					if (c == '\\' && i + 1 < line.length()) {
-						i += 2;
-						continue;
-					}
-					if (c == ch) {
-						++i;
-						break;
-					}
-					++i;
-				}
-				continue;
-			}
-			if (ch == '/' && i + 1 < line.length() && line.charAt(i + 1) == '*') {
-				i += 2;
-				while (i + 1 < line.length() && !(line.charAt(i) == '*' && line.charAt(i + 1) == '/'))
-					++i;
-				if (i + 1 >= line.length())
-					return false;
-				i += 2;
-				continue;
-			}
-			if (ch == '/' && i + 1 < line.length() && line.charAt(i + 1) == '/')
-				return false;
-			// Pre-increment/decrement: ++name or --name.
-			if ((ch == '+' || ch == '-') && i + 1 < line.length() && line.charAt(i + 1) == ch) {
+		while (i < scan.length()) {
+			final var ch = scan.charAt(i);
+			if ((ch == '+' || ch == '-') && i + 1 < scan.length() && scan.charAt(i + 1) == ch) {
 				final var afterOp = i + 2;
-				if (afterOp + name.length() <= line.length()
-						&& line.regionMatches(afterOp, name, 0, name.length())
-						&& (afterOp + name.length() >= line.length()
-								|| !Character.isJavaIdentifierPart(line.charAt(afterOp + name.length()))))
+				if (afterOp + name.length() <= scan.length()
+						&& scan.regionMatches(afterOp, name, 0, name.length())
+						&& (afterOp + name.length() >= scan.length()
+						|| !LineText.isIdentifierPart(scan.charAt(afterOp + name.length()))))
 					return true;
 			}
-			if (Character.isJavaIdentifierStart(ch) || ch == '_') {
-				final var prev = i == 0 ? '\0' : line.charAt(i - 1);
+			if (LineText.isIdentifierStart(ch) || ch == '_') {
+				// `\0` is a safe stand-in for "nothing precedes this" only here, because
+				// prev is compared against `.` alone and never fed to isJavaIdentifierPart
+				final var prev = i == 0 ? '\0' : scan.charAt(i - 1);
 				final var start = i;
-				while (i < line.length() && Character.isJavaIdentifierPart(line.charAt(i)))
+				while (i < scan.length() && LineText.isIdentifierPart(scan.charAt(i)))
 					++i;
-				final var word = line.substring(start, i);
-				if (!word.equals(name))
+				if (!scan.substring(start, i).equals(name))
 					continue;
 				// Skip member access: `obj.name = ...` is a write to obj.name, not name.
 				if (prev == '.')
 					continue;
-				// Post-increment/decrement: name++ or name--.
-				if (i + 1 < line.length()) {
-					final var c1 = line.charAt(i);
-					final var c2 = line.charAt(i + 1);
+				if (i + 1 < scan.length()) {
+					final var c1 = scan.charAt(i);
+					final var c2 = scan.charAt(i + 1);
 					if ((c1 == '+' && c2 == '+') || (c1 == '-' && c2 == '-'))
 						return true;
 				}
-				// Assignment / compound assignment: name [ws]* (= or op=)
 				var j = i;
-				while (j < line.length() && Character.isWhitespace(line.charAt(j)))
+				while (j < scan.length() && Character.isWhitespace(scan.charAt(j)))
 					++j;
-				if (j < line.length()) {
-					final var op = line.charAt(j);
-					if (op == '=' && (j + 1 >= line.length() || line.charAt(j + 1) != '='))
+				if (j < scan.length()) {
+					final var op = scan.charAt(j);
+					if (op == '=' && (j + 1 >= scan.length() || scan.charAt(j + 1) != '='))
 						return true;
 					if ((op == '+' || op == '-' || op == '*' || op == '/' || op == '%'
 							|| op == '&' || op == '|' || op == '^')
-							&& j + 1 < line.length() && line.charAt(j + 1) == '='
-							&& (j + 2 >= line.length() || line.charAt(j + 2) != '='))
+							&& j + 1 < scan.length() && scan.charAt(j + 1) == '='
+							&& (j + 2 >= scan.length() || scan.charAt(j + 2) != '='))
 						return true;
-					// Shift compound assignment: <<=, >>=, >>>=.
-					if ((op == '<' || op == '>') && j + 1 < line.length() && line.charAt(j + 1) == op) {
+					if ((op == '<' || op == '>') && j + 1 < scan.length() && scan.charAt(j + 1) == op) {
 						var k = j + 2;
-						if (op == '>' && k < line.length() && line.charAt(k) == '>')
+						if (op == '>' && k < scan.length() && scan.charAt(k) == '>')
 							++k;
-						if (k < line.length() && line.charAt(k) == '='
-								&& (k + 1 >= line.length() || line.charAt(k + 1) != '='))
+						if (k < scan.length() && scan.charAt(k) == '='
+								&& (k + 1 >= scan.length() || scan.charAt(k + 1) != '='))
 							return true;
 					}
 				}
@@ -1577,6 +1377,62 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 			++i;
 		}
 		return false;
+	}
+
+	@CheckReturnValue
+	private static boolean namesTheEnclosingInstance(@Nonnull DetailAST qualifier) {
+		final var type = qualifier.getType();
+		if (type == TokenTypes.LITERAL_SUPER || type == TokenTypes.LITERAL_THIS)
+			return true;
+
+		final var last = type == TokenTypes.DOT ? qualifier.getLastChild() : null;
+		return last != null && last.getType() == TokenTypes.LITERAL_THIS;
+	}
+
+	/**
+	 * The top-level operands of a {@code +} chain, as nodes. {@code A + B + C} parses as
+	 * {@code PLUS(PLUS(A, B), C)}, so the chain's spine is its left edge; a parenthesized left
+	 * operand ends the spine, which is right, because the group is one operand.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static List<DetailAST> operandNodesOf(@Nonnull DetailAST plus) {
+		final var spine = spineOf(plus);
+		final var operands = new ArrayList<DetailAST>();
+		operands.add(AstQuery.unwrapParensAndExpr(spine.getLast().getFirstChild()));
+		for (var i = spine.size() - 1; i >= 0; --i)
+			operands.add(AstQuery.unwrapParensAndExprFromEnd(spine.get(i).getLastChild()));
+		return operands.contains(null) ? null : operands;
+	}
+
+	/**
+	 * The same operands as {@link #operandNodesOf}, but as the verbatim text between the chain's
+	 * {@code +} tokens, so grouping parens and any comment inside an operand ride along.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static List<String> operandRegionsOf(@Nonnull List<String> lines, @Nonnull DetailAST plus) {
+		final var start = AstSpan.spanStart(lines, plus);
+		final var end = AstSpan.spanEnd(lines, plus);
+		if (start == null || end == null)
+			return null;
+		final var spine = spineOf(plus);
+		final var regions = new ArrayList<String>();
+		var from = start;
+		// the spine runs outermost first, so its operators are in right-to-left source order
+		for (var i = spine.size() - 1; i >= 0; --i) {
+			final var operator = AstSplice.positionOf(lines, spine.get(i));
+			final var region = operator == null ? null : AstSplice.textBetween(lines, from, operator);
+			if (region == null)
+				return null;
+			regions.add(region);
+			from = new TextPos(operator.line(), operator.index() + 1);
+		}
+		final var last = AstSplice.textBetween(lines, from, end);
+		if (last == null)
+			return null;
+		regions.add(last);
+		return regions;
 	}
 
 	@CheckReturnValue
@@ -1593,7 +1449,7 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 		final var lhsStart = i;
 		while (i < trimmed.length()) {
 			final var ch = trimmed.charAt(i);
-			if (Character.isJavaIdentifierPart(ch) || ch == '.')
+			if (LineText.isIdentifierPart(ch) || ch == '.')
 				++i;
 			else
 				break;
@@ -1601,7 +1457,7 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 		final var receiverText = trimmed.substring(lhsStart, i);
 		if (receiverText.isEmpty() || receiverText.endsWith(".") || receiverText.startsWith(".")
 				|| receiverText.contains("..")
-				|| !Character.isJavaIdentifierStart(receiverText.charAt(0)))
+				|| !LineText.isIdentifierStart(receiverText.charAt(0)))
 			return null;
 		// Optional `[index]` suffix(es) for array element LHS. Supports chained
 		// indexing like `arr[i][j]`: consume bracketed regions until the
@@ -1610,7 +1466,7 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 		if (i < trimmed.length() && trimmed.charAt(i) == '[') {
 			var bracketEnd = i;
 			while (bracketEnd < trimmed.length() && trimmed.charAt(bracketEnd) == '[') {
-				final var closeIdx = findClosingBracket(trimmed, bracketEnd);
+				final var closeIdx = JavaLineScanner.matchingClose(trimmed, bracketEnd);
 				if (closeIdx < 0)
 					return null;
 				bracketEnd = closeIdx + 1;
@@ -1638,7 +1494,7 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 		while (i < trimmed.length() && Character.isWhitespace(trimmed.charAt(i)))
 			++i;
 		final var rhs = trimmed.substring(i);
-		if (rhs.isEmpty())
+		if (rhs.isEmpty() || containsTopLevelSemicolon(rhs))
 			return null;
 		final var bracketIdx = lhsText.indexOf('[');
 		final var receiverPart = bracketIdx >= 0 ? lhsText.substring(0, bracketIdx) : lhsText;
@@ -1651,7 +1507,7 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 		if (lastDot >= 0) {
 			for (var k = 0; k < receiverPart.length(); ++k) {
 				final var ch = receiverPart.charAt(k);
-				if (!Character.isJavaIdentifierPart(ch) && ch != '.')
+				if (!LineText.isIdentifierPart(ch) && ch != '.')
 					return null;
 			}
 		}
@@ -1690,209 +1546,297 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 			if (!referencesAreAllSafeMethodCalls(op, lhsText))
 				return null;
 		}
+		// every emitted op but the first runs against a partially built builder, so a
+		// whitelisted read (`length()`, `charAt(...)`) in a later one observes the
+		// accumulator mid-rewrite rather than its pre-statement value: `s = s + "-" +
+		// s.length()` would become `sb.append("-").append(sb.length())`, which counts the
+		// `-` it just added. Prepends are all evaluated before the `insert`, so only
+		// appends past the first are exposed, unless a prepend exists, which runs first
+		// and exposes every append.
+		final var laterAppends = prepends.isEmpty() ? appends.subList(1, appends.size()) : appends;
+		if (partsReferenceReceiver(laterAppends, lhsText))
+			return null;
 		return new AssignInfo(indent, lhsText, varName, prepends, appends);
+	}
+
+	/**
+	 * Returns true if any operand in {@code parts} textually references the
+	 * {@code receiverText} expression with identifier-style boundaries (not a
+	 * substring inside a longer identifier). Skips string and char literals so
+	 * a literal mentioning the receiver name is not a real reference.
+	 */
+	@CheckReturnValue
+	private static boolean partsReferenceReceiver(@Nonnull List<String> parts, @Nonnull String receiverText) {
+		for (var part : parts) {
+			var i = 0;
+			while (i < part.length()) {
+				final var ch = part.charAt(i);
+				if (ch == '"' || ch == '\'') {
+					++i;
+					while (i < part.length()) {
+						final var c = part.charAt(i);
+						if (c == '\\' && i + 1 < part.length()) {
+							i += 2;
+							continue;
+						}
+						if (c == ch) {
+							++i;
+							break;
+						}
+						++i;
+					}
+					continue;
+				}
+				if (i + receiverText.length() <= part.length()
+						&& part.regionMatches(i, receiverText, 0, receiverText.length())) {
+					final var afterRecv = i + receiverText.length();
+					final var leftOk = i == 0
+							|| (part.charAt(i - 1) != '.' && !LineText.isIdentifierPart(part.charAt(i - 1)));
+					final var rightOk = afterRecv >= part.length()
+							|| !LineText.isIdentifierPart(part.charAt(afterRecv));
+					if (leftOk && rightOk)
+						return true;
+				}
+				++i;
+			}
+		}
+		return false;
 	}
 
 	@CheckReturnValue
 	private static boolean referencesAreAllSafeMethodCalls(@Nonnull String line, @Nonnull String lhsText) {
+		return referencesAreAllSafeMethodCalls(line, lhsText, LexerState.NONE);
+	}
+
+	// masks through the same scanner `rewriteSafeMethodCalls` uses, from the same entry state
+	@CheckReturnValue
+	private static boolean referencesAreAllSafeMethodCalls(
+			@Nonnull String line,
+			@Nonnull String lhsText,
+			@Nonnull LexerState entryState
+	) {
+		final var masked = JavaLineScanner.stripCommentsAndStrings(line, entryState);
 		var i = 0;
-		while (i < line.length()) {
-			final var ch = line.charAt(i);
-			if (ch == '"' || ch == '\'') {
+		while (i < masked.length()) {
+			if (!masked.startsWith(lhsText, i)) {
 				++i;
-				while (i < line.length()) {
-					final var c = line.charAt(i);
-					if (c == '\\' && i + 1 < line.length()) {
-						i += 2;
-						continue;
-					}
-					if (c == ch) {
-						++i;
-						break;
-					}
-					++i;
-				}
 				continue;
 			}
-			if (ch == '/' && i + 1 < line.length() && line.charAt(i + 1) == '*') {
-				i += 2;
-				while (i + 1 < line.length() && !(line.charAt(i) == '*' && line.charAt(i + 1) == '/'))
-					++i;
-				if (i + 1 >= line.length())
-					return true;
-				i += 2;
-				continue;
-			}
-			if (ch == '/' && i + 1 < line.length() && line.charAt(i + 1) == '/')
-				return true;
-			if (line.startsWith(lhsText, i)) {
-				if (i > 0) {
-					final var prev = line.charAt(i - 1);
-					if (prev == '.' || Character.isJavaIdentifierPart(prev)) {
-						++i;
-						continue;
-					}
-				}
-				final var afterLhs = i + lhsText.length();
-				if (afterLhs < line.length() && Character.isJavaIdentifierPart(line.charAt(afterLhs))) {
+			if (i > 0) {
+				final var prev = masked.charAt(i - 1);
+				if (prev == '.' || LineText.isIdentifierPart(prev)) {
 					++i;
 					continue;
 				}
-				if (afterLhs >= line.length() || line.charAt(afterLhs) != '.')
-					return false;
-				final var methodStart = afterLhs + 1;
-				var methodEnd = methodStart;
-				while (methodEnd < line.length() && Character.isJavaIdentifierPart(line.charAt(methodEnd)))
-					++methodEnd;
-				final var method = line.substring(methodStart, methodEnd);
-				if (!SAFE_STRING_METHODS_ON_BUILDER.contains(method))
-					return false;
-				if (methodEnd >= line.length() || line.charAt(methodEnd) != '(')
-					return false;
-				i = methodEnd;
+			}
+			final var afterLhs = i + lhsText.length();
+			if (afterLhs < masked.length() && LineText.isIdentifierPart(masked.charAt(afterLhs))) {
+				++i;
 				continue;
 			}
-			++i;
+			if (afterLhs >= masked.length() || masked.charAt(afterLhs) != '.')
+				return false;
+			final var methodStart = afterLhs + 1;
+			var methodEnd = methodStart;
+			while (methodEnd < masked.length() && LineText.isIdentifierPart(masked.charAt(methodEnd)))
+				++methodEnd;
+			if (!SAFE_STRING_METHODS_ON_BUILDER.contains(masked.substring(methodStart, methodEnd)))
+				return false;
+			if (methodEnd >= masked.length() || masked.charAt(methodEnd) != '(')
+				return false;
+			i = methodEnd;
 		}
 		return true;
 	}
 
 	@CheckReturnValue
+	private static boolean referencesChainOrThisForm(@Nonnull String line, @Nonnull String chain, @Nonnull LexerState entryState) {
+		return containsReceiverChain(line, chain, entryState)
+				|| containsReceiverChain(line, aliasSpellingOf(chain), entryState);
+	}
+
+	@CheckReturnValue
 	@Nonnull
-	private static String rewriteSafeMethodCalls(@Nonnull String line, @Nonnull String lhsText) {
+	private static String rewriteSafeMethodCalls(@Nonnull String line, @Nonnull String lhsText, @Nonnull String builder) {
+		return rewriteSafeMethodCalls(line, lhsText, builder, LexerState.NONE);
+	}
+
+	/**
+	 * Rewrites whole-token occurrences of {@code lhsText} on {@code line} to the
+	 * StringBuilder receiver {@code builder}, leaving string/char/comment content
+	 * untouched. {@code entryState} threads the lexer state from prior lines, so
+	 * a {@code lhsText} appearing as text inside a block comment opened on an
+	 * earlier line (or inside a string/comment on this line) is not rewritten.
+	 * Matches and token boundaries are tested on the masked line (code only);
+	 * output chars are spliced from the original.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static String rewriteSafeMethodCalls(
+			@Nonnull String line,
+			@Nonnull String lhsText,
+			@Nonnull String builder,
+			@Nonnull LexerState entryState
+	) {
+		if (lhsText.isEmpty())
+			return line;
+		final var mask = JavaLineScanner.stripCommentsAndStrings(line, entryState);
 		final var out = new StringBuilder();
 		var i = 0;
 		while (i < line.length()) {
-			final var ch = line.charAt(i);
-			if (ch == '"' || ch == '\'') {
-				out.append(ch);
-				++i;
-				while (i < line.length()) {
-					final var c = line.charAt(i);
-					out.append(c);
-					if (c == '\\' && i + 1 < line.length()) {
-						out.append(line.charAt(i + 1));
-						i += 2;
-						continue;
-					}
-					if (c == ch) {
-						++i;
-						break;
-					}
-					++i;
-				}
-				continue;
-			}
-			if (ch == '/' && i + 1 < line.length() && line.charAt(i + 1) == '*') {
-				out.append("/*");
-				i += 2;
-				while (i + 1 < line.length() && !(line.charAt(i) == '*' && line.charAt(i + 1) == '/')) {
-					out.append(line.charAt(i));
-					++i;
-				}
-				if (i + 1 < line.length()) {
-					out.append("*/");
-					i += 2;
-				}
-				continue;
-			}
-			if (ch == '/' && i + 1 < line.length() && line.charAt(i + 1) == '/') {
-				out.append(line, i, line.length());
-				return out.toString();
-			}
-			if (line.startsWith(lhsText, i)) {
-				final var leftBoundaryOk = i == 0
-						|| (line.charAt(i - 1) != '.' && !Character.isJavaIdentifierPart(line.charAt(i - 1)));
+			if (mask.startsWith(lhsText, i)) {
 				final var afterLhs = i + lhsText.length();
-				final var rightBoundaryOk = afterLhs >= line.length()
-						|| !Character.isJavaIdentifierPart(line.charAt(afterLhs));
+				// code points, not chars: a supplementary identifier character is a
+				// surrogate pair and neither half is an identifier part on its own, so a
+				// char-wise test reports a word boundary in the middle of an identifier
+				final var leftBoundaryOk = i == 0
+						|| (mask.codePointBefore(i) != '.' && !LineText.isIdentifierPart(mask.codePointBefore(i)));
+				final var rightBoundaryOk = afterLhs >= mask.length()
+						|| !LineText.isIdentifierPart(mask.codePointAt(afterLhs));
 				if (leftBoundaryOk && rightBoundaryOk) {
-					out.append("sb");
+					out.append(builder);
 					i = afterLhs;
 					continue;
 				}
 			}
-			out.append(ch);
+			out.append(line.charAt(i));
 			++i;
 		}
 		return out.toString();
 	}
 
+	/**
+	 * The one rewrite each category has, a refusal that names its own reason, or null when this
+	 * category has none and when the one it has refuses the shape. Dispatching on the category rather than trying every rewrite against
+	 * the line is what keeps a rewrite off a violation that is not its own.
+	 */
 	@CheckReturnValue
-	private static boolean scanLineForBlockComment(@Nonnull String line, boolean startInBlockComment) {
-		var inBlockComment = startInBlockComment;
-		var i = 0;
-		while (i < line.length()) {
-			if (inBlockComment) {
-				if (i + 1 < line.length() && line.charAt(i) == '*' && line.charAt(i + 1) == '/') {
-					inBlockComment = false;
-					i += 2;
-					continue;
-				}
-				++i;
-				continue;
-			}
-			final var ch = line.charAt(i);
-			if (ch == '"' || ch == '\'') {
-				++i;
-				while (i < line.length()) {
-					final var c = line.charAt(i);
-					if (c == '\\' && i + 1 < line.length()) {
-						i += 2;
-						continue;
-					}
-					if (c == ch) {
-						++i;
-						break;
-					}
-					++i;
-				}
-				continue;
-			}
-			if (ch == '/' && i + 1 < line.length() && line.charAt(i + 1) == '/')
-				return false;
-			if (ch == '/' && i + 1 < line.length() && line.charAt(i + 1) == '*') {
-				inBlockComment = true;
-				i += 2;
-				continue;
-			}
-			++i;
-		}
-		return inBlockComment;
+	@Nullable
+	private static FixAttempt rewrittenFor(@Nonnull List<String> lines, @Nonnull JitTarget target) {
+		return switch (target.category()) {
+			case APPEND_CONCAT -> singleLine(fixAppendConcat(lines, target));
+			// the seven the fixer recognizes and leaves to the developer: each needs a declaration
+			// moved, a type changed or a loop restructured, none of which is a splice
+			case BOXED_ACCUMULATOR, DOUBLE_BRACE, ENUM_VALUES_IN_LOOP, ITERATOR_LOOP, MAP_KEYSET_GET,
+					REUSABLE_OBJECT, STRING_REGEX_IN_LOOP -> null;
+			case BOXED_CONSTRUCTOR -> singleLine(fixBoxedConstructor(lines, target));
+			case EMPTY_STRING_CONCAT -> singleLine(fixEmptyStringConcat(lines, target));
+			case NEW_STRING -> singleLine(fixNewString(lines, target));
+			case STRING_BUFFER -> singleLine(fixStringBuffer(lines, target));
+			case STRING_CONCAT_IN_LOOP -> fixStringConcatInLoop(lines, target);
+			case TOARRAY_SIZED -> singleLine(fixToArraySized(lines, target));
+		};
 	}
 
+	/**
+	 * The variables {@code node} reads, which is every identifier in its subtree except the ones
+	 * naming a member. {@code foo.sb} reads {@code foo}, not a variable called {@code sb}, so a
+	 * receiver named {@code sb} does not collide with it.
+	 *
+	 * <p>{@code this} and {@code super} count as names of their own, except in a {@code this.f},
+	 * {@code super.f} or {@code Outer.this.f} qualified field, which contributes the field name
+	 * {@code f}.
+	 */
 	@CheckReturnValue
-	private static boolean sizeExpressionIsKnownPure(@Nonnull String size) {
-		// Whitelist of known-pure size shapes (values can be safely dropped):
-		// - integer literal (decimal, hex, binary, optionally underscore-separated)
-		// - simple identifier or dotted-name (e.g. `n`, `THIS.field`)
-		// - dotted access ending in `.size()` or `.length()` (idempotent on collections/arrays/strings)
-		final var trimmed = size.strip();
-		if (trimmed.isEmpty())
-			return false;
-		if (Character.isDigit(trimmed.charAt(0))) {
-			for (var i = 0; i < trimmed.length(); ++i) {
-				final var ch = trimmed.charAt(i);
-				if (!Character.isLetterOrDigit(ch) && ch != '_')
-					return false;
+	@Nonnull
+	private static Set<String> rootIdentifiersIn(@Nonnull DetailAST node) {
+		final var names = new HashSet<String>();
+		final var stack = new ArrayDeque<DetailAST>();
+		stack.push(node);
+		while (!stack.isEmpty()) {
+			final var current = stack.pop();
+			final var type = current.getType();
+
+			// NoUnnecessaryThisFixer may strip one side's `this.` earlier in the same pass, so the
+			// qualified and bare spellings of one field have to collect the same name
+			if (type == TokenTypes.DOT) {
+				final var qualifier = current.getFirstChild();
+				final var field = current.getLastChild();
+				if (qualifier != null && field != null && field.getType() == TokenTypes.IDENT
+						&& namesTheEnclosingInstance(qualifier)) {
+					names.add(field.getText());
+					continue;
+				}
 			}
-			return true;
+			if (type == TokenTypes.LITERAL_SUPER || type == TokenTypes.LITERAL_THIS
+					|| (type == TokenTypes.IDENT && !isDotSuffix(current)))
+				names.add(current.getText());
+			for (var child = current.getFirstChild(); child != null; child = child.getNextSibling())
+				stack.push(child);
 		}
-		final var sizeSuffix = ".size()";
-		final var lengthSuffix = ".length()";
-		var prefix = trimmed;
-		if (trimmed.endsWith(sizeSuffix))
-			prefix = trimmed.substring(0, trimmed.length() - sizeSuffix.length());
-		else if (trimmed.endsWith(lengthSuffix))
-			prefix = trimmed.substring(0, trimmed.length() - lengthSuffix.length());
-		if (prefix.isEmpty())
+		return names;
+	}
+
+	/**
+	 * Whether every entry into the loop around {@code assign} runs it: it is the first statement of a
+	 * {@code do} body, braced or not. Any other placement may append nothing at all.
+	 */
+	@CheckReturnValue
+	private static boolean runsAtLeastOnce(@Nonnull DetailAST assign) {
+		final var statement = assign.getParent();
+		final var body = statement == null ? null : statement.getParent();
+		if (body == null || statement.getType() != TokenTypes.EXPR || body.getFirstChild() != statement)
 			return false;
-		for (var i = 0; i < prefix.length(); ++i) {
-			final var ch = prefix.charAt(i);
-			if (!Character.isJavaIdentifierPart(ch) && ch != '.')
-				return false;
+		if (body.getType() == TokenTypes.LITERAL_DO)
+			return true;
+		return body.getType() == TokenTypes.SLIST
+				&& body.getParent() != null
+				&& body.getParent().getType() == TokenTypes.LITERAL_DO;
+	}
+
+	/** A one-line rewrite as the fix result that replaces that line, or null when there was none. */
+	@CheckReturnValue
+	@Nullable
+	private static FixResult singleLine(@Nullable Rewrite rewrite) {
+		return rewrite == null ? null : new FixResult(rewrite.line(), rewrite.line(), List.of(rewrite.text()));
+	}
+
+	/**
+	 * Whether the array size is the collection's own count, which is the only size the rewrite can
+	 * drop without changing what the call returns.
+	 *
+	 * <p>{@code Collection.toArray(T[] a)} hands back {@code a} itself whenever
+	 * {@code a.length >= size}, padding the tail with nulls. Measured on a three-element list,
+	 * {@code toArray(new String[16])} has length 16 with {@code [3] == null} while
+	 * {@code toArray(new String[0])} has length 3. So a literal, a bare identifier, and a
+	 * {@code size()} on some <em>other</em> receiver can each change the result; only a count read
+	 * from the same receiver the call is made on is provably equal to it.
+	 *
+	 * <p>The check still reports the rest. The performance advice holds either way, and whether
+	 * the padding is load-bearing is the developer's to know.
+	 */
+	@CheckReturnValue
+	private static boolean sizeEqualsTheCollection(@Nonnull DetailAST call, @Nonnull DetailAST size) {
+		if (size.getType() != TokenTypes.METHOD_CALL)
+			return false;
+		final var elist = size.findFirstToken(TokenTypes.ELIST);
+		if (elist == null || AstQuery.countArguments(elist) != 0)
+			return false;
+		final var dot = size.findFirstToken(TokenTypes.DOT);
+		final var name = dot == null ? null : dot.getLastChild();
+		if (name == null || name.getType() != TokenTypes.IDENT
+				|| (!"length".equals(name.getText()) && !"size".equals(name.getText())))
+			return false;
+		final var collection = AstQuery.unwrapParensAndExpr(AstSplice.receiverOf(call));
+		final var counted = AstQuery.unwrapParensAndExpr(dot.getFirstChild());
+		return collection != null && counted != null
+				&& AstQuery.isSideEffectFree(counted)
+				&& AstQuery.astStructuralEquals(counted, collection);
+	}
+
+	/** The {@code PLUS} nodes forming a concatenation chain's left spine, outermost first. */
+	@CheckReturnValue
+	@Nonnull
+	private static List<DetailAST> spineOf(@Nonnull DetailAST plus) {
+		final var spine = new ArrayList<DetailAST>();
+		var node = plus;
+		while (true) {
+			spine.add(node);
+			final var first = node.getFirstChild();
+			if (first == null || first.getType() != TokenTypes.PLUS)
+				return spine;
+			node = first;
 		}
-		return Character.isJavaIdentifierStart(prefix.charAt(0));
 	}
 
 	@CheckReturnValue
@@ -1947,9 +1891,9 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 			}
 			if (ch == '/' && i + 1 < s.length() && s.charAt(i + 1) == '/')
 				return null;
-			if (ch == '(')
+			if (ch == '(' || ch == '[' || ch == '{')
 				++depth;
-			else if (ch == ')') {
+			else if (ch == ')' || ch == ']' || ch == '}') {
 				if (depth == 0)
 					return null;
 				--depth;
@@ -1963,17 +1907,41 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 		if (depth != 0)
 			return null;
 		parts.add(s.substring(lastSplit));
+		// a blank operand means the `+` was unary or an increment (`s + ++i`, `s + +b`),
+		// not a concat separator; splicing it would emit an argument-less `.append()`
+		for (var part : parts) {
+			if (part.isBlank())
+				return null;
+		}
 		return parts;
+	}
+
+	/**
+	 * Whether the statement right before the loop around {@code assign} stores a value that
+	 * {@linkplain #isNonNull cannot be null} into the very target {@code assign} writes. The seed the
+	 * rewrite hoists then reads that value back, from a target the store has just shown to be
+	 * reachable, so an empty loop leaves it as it was.
+	 */
+	@CheckReturnValue
+	private static boolean storedNonNullJustBefore(@Nonnull DetailAST assign) {
+		var loop = assign.getParent();
+		while (loop != null && loop.getType() != TokenTypes.LITERAL_FOR && loop.getType() != TokenTypes.LITERAL_WHILE
+				&& loop.getType() != TokenTypes.LITERAL_DO)
+			loop = loop.getParent();
+		final var semi = loop == null ? null : loop.getPreviousSibling();
+		final var statement = semi == null || semi.getType() != TokenTypes.SEMI ? null : semi.getPreviousSibling();
+		final var store = statement == null || statement.getType() != TokenTypes.EXPR ? null : statement.getFirstChild();
+		if (store == null || store.getType() != TokenTypes.ASSIGN)
+			return false;
+		final var target = store.getFirstChild();
+		return AstQuery.astStructuralEquals(target, assign.getFirstChild()) && isNonNull(target.getNextSibling());
 	}
 
 	/**
 	 * Verifies that an array-element LHS like `arr[i]` is loop-stable: the
 	 * array variable and the index expression's identifier(s) are not mutated
-	 * anywhere in the loop scope, and the index identifier is not a for-each
-	 * iteration variable. The body line itself is excluded since it always
-	 * "writes" to the LHS by definition.
-	 *
-	 * @return null if not loop-stable, otherwise a non-null marker
+	 * anywhere in the loop scope. The body line itself is checked for
+	 * mutation only, since it always "writes" to the LHS by definition.
 	 */
 	@CheckReturnValue
 	private static boolean validateArrayLhsLoopStable(
@@ -2020,9 +1988,9 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 		for (var indexText : indexExpressions) {
 			if (indexText.isEmpty())
 				return false;
-			if (Character.isJavaIdentifierStart(indexText.charAt(0))) {
+			if (LineText.isIdentifierStart(indexText.charAt(0))) {
 				for (var k = 0; k < indexText.length(); ++k) {
-					if (!Character.isJavaIdentifierPart(indexText.charAt(k)))
+					if (!LineText.isIdentifierPart(indexText.charAt(k)))
 						return false;
 				}
 				identIndexes.add(indexText);
@@ -2048,75 +2016,83 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 		if (loop.kind() == LoopKind.FOR && forHeaderEnd < 0)
 			return false;
 		if (forHeaderEnd >= 0) {
+			var headerState = SpanReformat.lexerStateAt(lines, loop.topLineIdx());
 			for (var headerIdx = loop.topLineIdx(); headerIdx <= forHeaderEnd; ++headerIdx) {
 				final var headerLine = lines.get(headerIdx);
 				for (var idx : identIndexes) {
-					if (mentionsIdentifier(headerLine, idx))
+					if (mentionsIdentifier(headerLine, idx, headerState))
 						return false;
 				}
+				headerState = JavaLineScanner.stateAfter(headerLine, headerState);
 			}
 		}
-		// Enumerate every dotted prefix of the receiver chain (including the
-		// leftmost segment) EXCLUDING the full chain itself. For
-		// `this.matrix.cells`, this gives `["this", "this.matrix"]`.
 		// Mutation of any prefix in the loop scope (e.g. `this.matrix = ...`
 		// or `this = ...`, the latter illegal Java but harmlessly conservative)
-		// invalidates the post-loop write. The full chain is allowed to appear
-		// as part of `<lhsText>.<safe>()` reads, validated separately.
+		// invalidates the post-loop write, so the body line refuses an assignment to a
+		// prefix and every other line refuses any mention of one. The full chain is
+		// allowed to appear as part of `<lhsText>.<safe>()` reads, validated separately.
 		final var dottedPrefixes = enumerateDottedPrefixes(receiverPart);
 		final var intermediatePrefixes = dottedPrefixes.size() <= 1
 				? List.<String>of()
 				: dottedPrefixes.subList(0, dottedPrefixes.size() - 1);
 		final var bracketPortion = lhsText.substring(firstBracket);
-		// Scan loop scope: top line through end. The body line legitimately
-		// contains the LHS (`arr[idx] = arr[idx] + ...`); only check it for
-		// actual MUTATION patterns. Non-body lines must reference the array
-		// only as `<receiver>[<exact-lhs-indices>]` (followed by anything;
-		// safe-method validation is done by `verifyNoOtherVarUseInLoop`).
-		// Anything else (bare receiver, sibling-element index, method-call
-		// arg) is rejected.
 		final var scanFrom = loop.topLineIdx();
 		final var scanTo = Math.min(loop.endLineIdx(), lines.size() - 1);
+		// Conservative bail on text blocks anywhere in the loop scope: the
+		// line-by-line scanners can't track `"""` content across lines, and a
+		// text block whose content textually matches the array LHS would pass
+		// validation only to be corrupted by the subsequent `rewriteSafeMethodCalls`.
+		for (var i = scanFrom; i <= scanTo; ++i) {
+			if (lines.get(i).contains("\"\"\""))
+				return false;
+		}
+		// threaded rather than restarted per line: a scanned line can continue a block
+		// comment opened above the loop, whose carried content a cold lexer reads as
+		// code: a quote in the comment's tail would blank the rest of the line and
+		// hide a real mutation sitting after the `*/`
+		var scanState = SpanReformat.lexerStateAt(lines, scanFrom);
 		for (var i = scanFrom; i <= scanTo; ++i) {
 			final var line = lines.get(i);
+			final var lineState = scanState;
+			scanState = JavaLineScanner.stateAfter(line, scanState);
 			final var isBodyLine = i == bodyLineIdx;
 			final var isForHeaderLine = forHeaderEnd >= 0 && i <= forHeaderEnd;
 			if (isBodyLine) {
 				// Body line legitimately contains arr[idx] = arr[idx] + ... so
 				// `mentionsIdentifier` would always match. Only flag actual
 				// reassignments / inc-dec on the array variable, the index
-				// identifiers, or any chain-prefix assignment (catches
+				// identifiers, or any chain assignment (catches
 				// `obj.f[i] += "x"; obj = newObj();` and
-				// `this.matrix.cells[i] += "y"; this.matrix = newMatrix();`
-				// when the body line packs multiple statements).
-				if (mutatesIdentifier(line, arrayName))
+				// `this.matrix.cells[i] += "y"; this.matrix.cells = newCells();`
+				// when the body line packs multiple statements). The FULL receiver
+				// chain (e.g. `this.matrix.cells`) is also checked: `mutatesIdentifier`
+				// on the leaf name correctly skips member-access writes, so without
+				// the chain-assignment scan a same-line reassignment of the full
+				// chain would slip through.
+				if (mutatesIdentifier(line, arrayName, lineState))
 					return false;
 				for (var idx : identIndexes) {
-					if (mutatesIdentifier(line, idx))
+					if (mutatesIdentifier(line, idx, lineState))
 						return false;
 				}
 				for (var prefix : intermediatePrefixes) {
-					if (containsChainAssignment(line, prefix))
+					if (chainOrThisFormAssigned(line, prefix, lineState))
 						return false;
 				}
+				if (receiverPart.contains(".") && chainOrThisFormAssigned(line, receiverPart, lineState))
+					return false;
 				continue;
 			}
-			// For-header line: index-binding is already checked above; the
-			// header legitimately reads loop-bound expressions like `i < n`,
-			// `j < arr.length`, etc., so don't run the strict
-			// `lineHasUnsafeArrayReference` check on it. Index-mutation
-			// checks (e.g. `++i`) are still meaningful, though they're already
-			// implied by the binding check.
 			if (isForHeaderLine) {
 				// The for-header is exempt from `lineHasUnsafeArrayReference`
 				// (allowing `for (...; i < arr.length; ++i)`), but the array
 				// variable's reassignment IS still unsafe: a multi-statement
 				// init clause like `for (arr = newArr(), j = 0; ...)` would
 				// otherwise slip past, producing a silent semantic break.
-				if (mutatesIdentifier(line, arrayName))
+				if (mutatesIdentifier(line, arrayName, lineState))
 					return false;
 				for (var prefix : intermediatePrefixes) {
-					if (containsReceiverChain(line, prefix))
+					if (referencesChainOrThisForm(line, prefix, lineState))
 						return false;
 				}
 				continue;
@@ -2125,18 +2101,14 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 			// chain that is NOT followed by the exact lhs-bracket suffix is
 			// rejected. Catches `Arrays.fill(arr, ...)`, `arr[j].method()`
 			// (sibling element), `arr.length`, `arr = newArr()`, etc.
-			if (lineHasUnsafeArrayReference(line, receiverPart, bracketPortion))
+			if (lineHasUnsafeArrayReference(line, receiverPart, bracketPortion, lineState))
 				return false;
-			// For dotted receivers like `this.matrix.cells`, the receiver
-			// check above only detects references to the FULL chain. Mutation
-			// of an intermediate prefix (`this.matrix = pickNew()`) is missed.
-			// Scan each intermediate prefix.
 			for (var prefix : intermediatePrefixes) {
-				if (containsReceiverChain(line, prefix))
+				if (referencesChainOrThisForm(line, prefix, lineState))
 					return false;
 			}
 			for (var idx : identIndexes) {
-				if (mutatesIdentifier(line, idx))
+				if (mutatesIdentifier(line, idx, lineState))
 					return false;
 			}
 		}
@@ -2145,41 +2117,40 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 
 	@CheckReturnValue
 	private static boolean verifyNoOtherVarUseInLoop(@Nonnull List<String> lines, @Nonnull LoopInfo loop, int bodyLineIdx, @Nonnull String lhsText) {
-		// Outside the body line, the only allowed mentions of the variable are
-		// `<varName>.<safeMethod>(...)` calls (per the SAFE_STRING_METHODS_ON_BUILDER
-		// allowlist). Anything else (bare reference, write, unsafe-method call) bails.
-		final var scanFrom = loop.topLineIdx() + 1;
-		final var scanTo = loop.endLineIdx();
-		for (var i = scanFrom; i < scanTo; ++i) {
-			if (i == bodyLineIdx)
-				continue;
-			if (!referencesAreAllSafeMethodCalls(lines.get(i), lhsText))
+		// the scan starts at the header line, not after it: a pre-test `while`/`for`
+		// condition is evaluated every iteration, so a reference there is as live as
+		// one in the body
+		final var scanFrom = loop.topLineIdx();
+		final var scanTo = Math.min(loop.endLineIdx(), lines.size() - 1);
+		var lineState = SpanReformat.lexerStateAt(lines, scanFrom);
+		// the terminator line is included: buildStringConcatReplacement rewrites through
+		// loop.endLineIdx(), so a reference packed onto it (a statement cuddled after
+		// `}`, or a do-while's `while (s.equals(t))`) has to be validated like any other
+		for (var i = scanFrom; i <= scanTo; ++i) {
+			final var entryState = lineState;
+			lineState = JavaLineScanner.stateAfter(lines.get(i), lineState);
+			// the body line legitimately spells the accumulator, on both sides of its own
+			// assignment, so only the other lines are checked for a reference to it
+			if (i != bodyLineIdx && !referencesAreAllSafeMethodCalls(lines.get(i), lhsText, entryState))
+				return false;
+
+			// the write-back lands after the loop, so a read through the spelling the rewrite does
+			// not redirect sees the pre-loop value on every iteration, and an operand is as live
+			// as any
+			if (containsReceiverChain(lines.get(i), aliasSpellingOf(lhsText), entryState))
 				return false;
 		}
 		return true;
 	}
 
 	@CheckReturnValue
-	@Nullable
+	@Nonnull
 	@Override
-	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int column) {
-		final var line = lines.get(lineIndex);
-
-		var result = fixBoxedConstructor(line, column);
-		if (result == null)
-			result = fixNewString(line, column);
-		if (result == null)
-			result = fixStringBuffer(line, column);
-		if (result == null)
-			result = fixToArraySized(line, column);
-		if (result == null)
-			result = fixEmptyStringConcat(line, column);
-		if (result == null)
-			result = fixAppendConcat(line, column);
-
-		if (result != null)
-			return new FixResult(lineIndex, lineIndex, List.of(result));
-
-		return fixStringConcatInLoop(lines, lineIndex);
+	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int charColumn) {
+		final var target = FixerAst.locate(lines, lineIndex, charColumn, JitInefficiencyCheck::locateAt);
+		if (target == null)
+			return FixerAst.noTarget(lines, lineIndex, charColumn);
+		final var rewritten = rewrittenFor(lines, target);
+		return rewritten != null ? rewritten : new SkipResult(SkipMessages.get(target.category().skipReasonKey()));
 	}
 }

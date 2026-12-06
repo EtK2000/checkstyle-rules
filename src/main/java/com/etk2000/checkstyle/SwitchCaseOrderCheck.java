@@ -1,6 +1,5 @@
 package com.etk2000.checkstyle;
 
-import com.puppycrawl.tools.checkstyle.api.AbstractCheck;
 import com.puppycrawl.tools.checkstyle.api.DetailAST;
 import com.puppycrawl.tools.checkstyle.api.TokenTypes;
 
@@ -9,42 +8,62 @@ import java.util.List;
 
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 
 /**
  * Checkstyle check that enforces sorted case labels in switch statements.
- * Named constants sort alphabetically first, then numeric literals numerically,
- * then alphabetic literals alphabetically. Default must be last.
+ * Named constants sort alphabetically first, then numeric literals and labels starting with a digit
+ * (numeric literals ahead of strings and chars), then the rest alphabetically. Default must be last. Two numeric
+ * literals compare by their value ({@code 0xFFFFFFFF} is -1), while a string or char label
+ * compares by its text, digits or not.
  */
-public class SwitchCaseOrderCheck extends AbstractCheck {
-	private record Label(@Nonnull String text, boolean namedConstant) {}
+public class SwitchCaseOrderCheck extends AbstractAstCheck {
+	private record Label(@Nonnull String text, boolean namedConstant, boolean numericToken) {}
 
-	private static final String MSG_INTERNAL_ORDER = "switch.case.internal.order";
 	private static final String MSG_ORDER = "switch.case.order";
 
 	@CheckReturnValue
 	private static int compareLabels(@Nonnull Label a, @Nonnull Label b) {
-		// named constants sort before everything else
 		if (a.namedConstant != b.namedConstant)
 			return a.namedConstant ? -1 : 1;
 
-		// among non-named-constants: numeric content before alphabetic content
 		if (!a.namedConstant) {
-			final var aNumeric = isNumericLabel(a.text);
-			final var bNumeric = isNumericLabel(b.text);
+			final var aNumeric = a.numericToken || isNumericLabel(a.text);
+			final var bNumeric = b.numericToken || isNumericLabel(b.text);
 			if (aNumeric != bNumeric)
 				return aNumeric ? -1 : 1;
+			// a number would compare by value against another number but by text against a char, so
+			// mixing them in one order has no consistent answer
+			if (a.numericToken != b.numericToken)
+				return a.numericToken ? -1 : 1;
 
-			if (aNumeric)
-				return Double.compare(parseNumeric(a.text), parseNumeric(b.text));
+			if (a.numericToken && b.numericToken)
+				return compareValues(a.text, b.text);
 		}
 
 		return a.text.compareToIgnoreCase(b.text);
 	}
 
+	/**
+	 * Orders two numeric literals of one switch by value, exactly when both are integral. Labels of
+	 * one switch never tie and are both integral or both floating, so 0 only comes from code javac
+	 * rejects (a duplicate, an out-of-range or a mixed-kind label).
+	 */
+	@CheckReturnValue
+	private static int compareValues(@Nonnull String a, @Nonnull String b) {
+		final var aIntegral = JavaNumericLiterals.integralValue(a);
+		final var bIntegral = JavaNumericLiterals.integralValue(b);
+		if (aIntegral != null && bIntegral != null)
+			return Long.compare(aIntegral, bIntegral);
+		final var aValue = JavaNumericLiterals.floatingValue(a);
+		final var bValue = JavaNumericLiterals.floatingValue(b);
+		return aValue == null || bValue == null ? 0 : Double.compare(aValue, bValue);
+	}
+
 	@CheckReturnValue
 	@Nonnull
 	private static Label extractLabel(@Nonnull DetailAST expr) {
-		return new Label(extractLabelText(expr), isNamedConstant(expr));
+		return new Label(extractLabelText(expr), isNamedConstant(expr), isNumericToken(expr));
 	}
 
 	@CheckReturnValue
@@ -71,6 +90,7 @@ public class SwitchCaseOrderCheck extends AbstractCheck {
 	}
 
 	@CheckReturnValue
+	@Nullable
 	private static DetailAST findFirstCaseExpr(@Nonnull DetailAST literalCase) {
 		for (var child = literalCase.getFirstChild(); child != null; child = child.getNextSibling()) {
 			if (child.getType() == TokenTypes.EXPR)
@@ -79,8 +99,9 @@ public class SwitchCaseOrderCheck extends AbstractCheck {
 		return null;
 	}
 
+	/** The first constant label, or null for a case of patterns alone, which has no place in the order. */
 	@CheckReturnValue
-	@Nonnull
+	@Nullable
 	private static Label getFirstLabel(@Nonnull DetailAST caseGroupOrRule) {
 		for (var child = caseGroupOrRule.getFirstChild(); child != null; child = child.getNextSibling()) {
 			if (child.getType() == TokenTypes.LITERAL_CASE) {
@@ -89,7 +110,7 @@ public class SwitchCaseOrderCheck extends AbstractCheck {
 					return extractLabel(firstExpr);
 			}
 		}
-		return new Label("", false);
+		return null;
 	}
 
 	@CheckReturnValue
@@ -98,7 +119,6 @@ public class SwitchCaseOrderCheck extends AbstractCheck {
 		final var labels = new ArrayList<Label>();
 		for (var child = caseGroupOrRule.getFirstChild(); child != null; child = child.getNextSibling()) {
 			if (child.getType() == TokenTypes.LITERAL_CASE) {
-				// enhanced switch: comma-separated labels are EXPR children of LITERAL_CASE
 				for (var expr = child.getFirstChild(); expr != null; expr = expr.getNextSibling()) {
 					if (expr.getType() == TokenTypes.EXPR)
 						labels.add(extractLabel(expr));
@@ -114,15 +134,6 @@ public class SwitchCaseOrderCheck extends AbstractCheck {
 			if (child.getType() == TokenTypes.LITERAL_DEFAULT)
 				return true;
 		}
-		return false;
-	}
-
-	@CheckReturnValue
-	private static boolean isHexLiteral(@Nonnull String text) {
-		if (text.length() > 2 && text.charAt(0) == '0')
-			return text.charAt(1) == 'x' || text.charAt(1) == 'X';
-		if (text.length() > 3 && text.charAt(0) == '-' && text.charAt(1) == '0')
-			return text.charAt(2) == 'x' || text.charAt(2) == 'X';
 		return false;
 	}
 
@@ -145,56 +156,18 @@ public class SwitchCaseOrderCheck extends AbstractCheck {
 	}
 
 	@CheckReturnValue
-	private static double parseNumeric(@Nonnull String label) {
-		var text = label.replace("_", "");
-
-		// strip suffixes (L/f/d), but not from hex literals where A-F are valid digits
-		if (!text.isEmpty() && !isHexLiteral(text)) {
-			final var last = Character.toLowerCase(text.charAt(text.length() - 1));
-			if (last == 'l' || last == 'f' || last == 'd')
-				text = text.substring(0, text.length() - 1);
-		}
-		else if (!text.isEmpty() && isHexLiteral(text)) {
-			// hex literals can only have L suffix
-			final var last = Character.toLowerCase(text.charAt(text.length() - 1));
-			if (last == 'l')
-				text = text.substring(0, text.length() - 1);
-		}
-
-		// handle binary literals (0b/0B prefix) — Long.decode doesn't support them
-		if (text.length() > 2 && text.charAt(0) == '0'
-				&& (text.charAt(1) == 'b' || text.charAt(1) == 'B'))
-			return Long.parseLong(text.substring(2), 2);
-		if (text.length() > 3 && text.charAt(0) == '-' && text.charAt(1) == '0'
-				&& (text.charAt(2) == 'b' || text.charAt(2) == 'B'))
-			return -Long.parseLong(text.substring(3), 2);
-
-		// handle hex, octal via decode for integer types
-		try {
-			return Long.decode(text);
-		}
-		catch (NumberFormatException ignored) {
-		}
-
-		return Double.parseDouble(text);
-	}
-
-	@Nonnull
-	@Override
-	public int[] getAcceptableTokens() {
-		return getDefaultTokens();
+	private static boolean isNumericToken(@Nonnull DetailAST expr) {
+		return switch (expr.getType()) {
+			case TokenTypes.EXPR, TokenTypes.UNARY_MINUS, TokenTypes.UNARY_PLUS -> isNumericToken(expr.getFirstChild());
+			case TokenTypes.NUM_DOUBLE, TokenTypes.NUM_FLOAT, TokenTypes.NUM_INT, TokenTypes.NUM_LONG -> true;
+			default -> false;
+		};
 	}
 
 	@Nonnull
 	@Override
 	public int[] getDefaultTokens() {
 		return new int[]{TokenTypes.LITERAL_SWITCH};
-	}
-
-	@Nonnull
-	@Override
-	public int[] getRequiredTokens() {
-		return getDefaultTokens();
 	}
 
 	@Override
@@ -208,28 +181,25 @@ public class SwitchCaseOrderCheck extends AbstractCheck {
 
 			final var isDefault = hasDefault(child);
 
-			// default not last: if there's a non-default case after default
 			if (prevWasDefault && !isDefault) {
 				final var currentLabel = getFirstLabel(child);
-				if (!currentLabel.text.isEmpty())
-					log(child, MSG_ORDER, "default", currentLabel.text);
+				if (currentLabel != null)
+					log(child, MSG_ORDER, "Case", currentLabel.text, "default");
 			}
 
 			if (!isDefault) {
 				final var currentLabel = getFirstLabel(child);
 
-				// check ordering between cases
-				if (prevLabel != null && !currentLabel.text.isEmpty() && compareLabels(prevLabel, currentLabel) > 0)
-					log(child, MSG_ORDER, currentLabel.text, prevLabel.text);
+				if (prevLabel != null && currentLabel != null && compareLabels(prevLabel, currentLabel) > 0)
+					log(child, MSG_ORDER, "Case", currentLabel.text, prevLabel.text);
 
-				// check internal ordering of comma-separated labels
 				final var labels = getLabels(child);
 				for (var i = 1; i < labels.size(); ++i) {
 					if (compareLabels(labels.get(i - 1), labels.get(i)) > 0)
-						log(child, MSG_INTERNAL_ORDER, labels.get(i).text, labels.get(i - 1).text);
+						log(child, MSG_ORDER, "Label", labels.get(i).text, labels.get(i - 1).text);
 				}
 
-				prevLabel = currentLabel.text.isEmpty() ? prevLabel : currentLabel;
+				prevLabel = currentLabel == null ? prevLabel : currentLabel;
 			}
 
 			prevWasDefault = isDefault;

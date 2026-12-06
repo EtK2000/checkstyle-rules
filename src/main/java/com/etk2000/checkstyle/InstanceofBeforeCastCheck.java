@@ -1,6 +1,7 @@
 package com.etk2000.checkstyle;
 
-import com.puppycrawl.tools.checkstyle.api.AbstractCheck;
+import com.etk2000.checkstyle.ast.AstQuery;
+import com.etk2000.checkstyle.ast.AstText;
 import com.puppycrawl.tools.checkstyle.api.DetailAST;
 import com.puppycrawl.tools.checkstyle.api.TokenTypes;
 
@@ -21,7 +22,7 @@ import javax.annotation.Nullable;
  *         {@code ClassCastException}.</li>
  * </ol>
  */
-public class InstanceofBeforeCastCheck extends AbstractCheck {
+public class InstanceofBeforeCastCheck extends AbstractAstCheck {
 	private static final String MSG_KEY = "instanceof.before.cast";
 	private static final String MSG_WRONG_BRANCH = "instanceof.cast.wrong.branch";
 
@@ -80,20 +81,8 @@ public class InstanceofBeforeCastCheck extends AbstractCheck {
 
 	@Nonnull
 	@Override
-	public int[] getAcceptableTokens() {
-		return getDefaultTokens();
-	}
-
-	@Nonnull
-	@Override
 	public int[] getDefaultTokens() {
 		return new int[]{TokenTypes.LITERAL_INSTANCEOF};
-	}
-
-	@Nonnull
-	@Override
-	public int[] getRequiredTokens() {
-		return getDefaultTokens();
 	}
 
 	private void visitIfWrongBranch(
@@ -106,13 +95,13 @@ public class InstanceofBeforeCastCheck extends AbstractCheck {
 		if (condition == null)
 			return;
 
-		// positive instanceof (not negated) — check else block
+		// positive instanceof (not negated): check the else block
 		final var elseAst = ifAst.findFirstToken(TokenTypes.LITERAL_ELSE);
 		if (elseAst != null && condition.getType() != TokenTypes.LNOT) {
 			final var instanceofInCondition = findInstanceof(condition);
 			if (instanceofInCondition == instanceofAst) {
 				for (var child = elseAst.getFirstChild(); child != null; child = child.getNextSibling()) {
-					if (AstUtil.containsCastTo(child, typeName, exprStr)) {
+					if (AstQuery.containsCastTo(child, typeName, exprStr)) {
 						log(child, MSG_WRONG_BRANCH, typeName);
 						return;
 					}
@@ -120,14 +109,14 @@ public class InstanceofBeforeCastCheck extends AbstractCheck {
 			}
 		}
 
-		// negated instanceof — check then block
+		// negated instanceof: check the then block
 		final var negatedInstanceof = getInstanceofUnderNot(condition);
 		if (negatedInstanceof == instanceofAst) {
 			final var rparen = ifAst.findFirstToken(TokenTypes.RPAREN);
 			if (rparen == null)
 				return;
 			final var thenBody = rparen.getNextSibling();
-			if (thenBody != null && AstUtil.containsCastTo(thenBody, typeName, exprStr))
+			if (thenBody != null && AstQuery.containsCastTo(thenBody, typeName, exprStr))
 				log(thenBody, MSG_WRONG_BRANCH, typeName);
 		}
 	}
@@ -138,7 +127,7 @@ public class InstanceofBeforeCastCheck extends AbstractCheck {
 		while (parent != null) {
 			if (parent.getType() == TokenTypes.LAND) {
 				if (parent.getFirstChild() != node) {
-					if (AstUtil.containsCastTo(parent.getFirstChild(), typeName, exprStr)) {
+					if (AstQuery.containsCastTo(parent.getFirstChild(), typeName, exprStr)) {
 						log(ast, MSG_KEY, typeName);
 						return true;
 					}
@@ -163,7 +152,7 @@ public class InstanceofBeforeCastCheck extends AbstractCheck {
 		final var falseBranch = colon.getNextSibling();
 		if (falseBranch == null)
 			return;
-		if (AstUtil.containsCastTo(falseBranch, typeName, exprStr))
+		if (AstQuery.containsCastTo(falseBranch, typeName, exprStr))
 			log(falseBranch, MSG_WRONG_BRANCH, typeName);
 	}
 
@@ -177,8 +166,8 @@ public class InstanceofBeforeCastCheck extends AbstractCheck {
 		if (expr == null || type == null)
 			return;
 
-		final var typeName = AstUtil.typeText(type);
-		final var exprStr = AstUtil.exprText(expr);
+		final var typeName = AstText.typeText(type);
+		final var exprStr = AstText.exprText(expr);
 		if (typeName.isEmpty())
 			return;
 

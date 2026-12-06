@@ -1,7 +1,6 @@
 package com.etk2000.checkstyle.gradle.fix;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -10,63 +9,17 @@ import java.util.List;
 
 public class AnnotationFixerUtilTest {
 	@Test
-	public void testAnnotationSortKeyQualified() {
-		assertEquals("Nonnull", AnnotationFixerUtil.annotationSortKey("@javax.annotation.Nonnull"));
+	public void testParseAnnotationsBareAt() {
+		final var result = AnnotationFixerUtil.parseAnnotations("@");
+		assertEquals(List.of(), result.annotations());
+		assertEquals("@", result.remaining());
 	}
 
 	@Test
-	public void testAnnotationSortKeySimple() {
-		assertEquals("A", AnnotationFixerUtil.annotationSortKey("@A"));
-	}
-
-	@Test
-	public void testAnnotationSortKeyWithParams() {
-		assertEquals("SuppressWarnings", AnnotationFixerUtil.annotationSortKey("@SuppressWarnings(\"unused\")"));
-	}
-
-	@Test
-	public void testIsAnnotationOnlyLineAnnotationWithParams() {
-		assertTrue(AnnotationFixerUtil.isAnnotationOnlyLine("@A(\"value\")"));
-	}
-
-	@Test
-	public void testIsAnnotationOnlyLineEmpty() {
-		assertFalse(AnnotationFixerUtil.isAnnotationOnlyLine(""));
-	}
-
-	@Test
-	public void testIsAnnotationOnlyLineMultiple() {
-		assertTrue(AnnotationFixerUtil.isAnnotationOnlyLine("@A @B"));
-	}
-
-	@Test
-	public void testIsAnnotationOnlyLineMultipleTabSeparated() {
-		assertTrue(AnnotationFixerUtil.isAnnotationOnlyLine("@A\t@B"));
-	}
-
-	@Test
-	public void testIsAnnotationOnlyLineNotAnnotation() {
-		assertFalse(AnnotationFixerUtil.isAnnotationOnlyLine("void f()"));
-	}
-
-	@Test
-	public void testIsAnnotationOnlyLineSingle() {
-		assertTrue(AnnotationFixerUtil.isAnnotationOnlyLine("@A"));
-	}
-
-	@Test
-	public void testIsAnnotationOnlyLineUnterminatedCharLiteral() {
-		assertTrue(AnnotationFixerUtil.isAnnotationOnlyLine("@A('\\"));
-	}
-
-	@Test
-	public void testIsAnnotationOnlyLineUnterminatedString() {
-		assertTrue(AnnotationFixerUtil.isAnnotationOnlyLine("@A(\"unterminated"));
-	}
-
-	@Test
-	public void testIsAnnotationOnlyLineWithTrailingContent() {
-		assertFalse(AnnotationFixerUtil.isAnnotationOnlyLine("@A void f()"));
+	public void testParseAnnotationsBareAtWithParen() {
+		final var result = AnnotationFixerUtil.parseAnnotations("@(");
+		assertEquals(List.of(), result.annotations());
+		assertEquals("@(", result.remaining());
 	}
 
 	@Test
@@ -140,6 +93,23 @@ public class AnnotationFixerUtilTest {
 	}
 
 	@Test
+	public void testParseAnnotationsSpaceAfterAtIsNotAnAnnotation() {
+		// `@ Deprecated` is legal Java; emitting a bare "@" splits it onto its own line
+		final var result = AnnotationFixerUtil.parseAnnotations("@ Deprecated void f()");
+		assertEquals(List.of(), result.annotations());
+		assertEquals("@ Deprecated void f()", result.remaining());
+	}
+
+	@Test
+	public void testParseAnnotationsSupplementaryInName() {
+		// a char-wise name scan stops inside the surrogate pair and splits it across the
+		// annotation and the remaining content
+		final var result = AnnotationFixerUtil.parseAnnotations("@A\uD835\uDC00b @B void f()");
+		assertEquals(List.of("@A\uD835\uDC00b", "@B"), result.annotations());
+		assertEquals("void f()", result.remaining());
+	}
+
+	@Test
 	public void testParseAnnotationsTabSeparated() {
 		final var result = AnnotationFixerUtil.parseAnnotations("@A\t@B void f()");
 		assertEquals(List.of("@A", "@B"), result.annotations());
@@ -147,16 +117,44 @@ public class AnnotationFixerUtilTest {
 	}
 
 	@Test
+	public void testParseAnnotationsUnterminatedBareParen() {
+		final var result = AnnotationFixerUtil.parseAnnotations("@A(");
+		assertEquals(List.of(), result.annotations());
+		assertEquals("@A(", result.remaining());
+	}
+
+	@Test
 	public void testParseAnnotationsUnterminatedCharLiteral() {
 		final var result = AnnotationFixerUtil.parseAnnotations("@A('\\");
-		assertEquals(List.of("@A('\\"), result.annotations());
-		assertEquals("", result.remaining());
+		assertEquals(List.of(), result.annotations());
+		assertEquals("@A('\\", result.remaining());
+	}
+
+	@Test
+	public void testParseAnnotationsUnterminatedNestedAnnotation() {
+		final var result = AnnotationFixerUtil.parseAnnotations("@A(@B");
+		assertEquals(List.of(), result.annotations());
+		assertEquals("@A(@B", result.remaining());
 	}
 
 	@Test
 	public void testParseAnnotationsUnterminatedString() {
 		final var result = AnnotationFixerUtil.parseAnnotations("@A(\"unterminated");
-		assertEquals(List.of("@A(\"unterminated"), result.annotations());
-		assertEquals("", result.remaining());
+		assertEquals(List.of(), result.annotations());
+		assertEquals("@A(\"unterminated", result.remaining());
+	}
+
+	@Test
+	public void testParseAnnotationsValidThenSpaceAfterAt() {
+		final var result = AnnotationFixerUtil.parseAnnotations("@A @ Deprecated void f()");
+		assertEquals(List.of("@A"), result.annotations());
+		assertEquals("@ Deprecated void f()", result.remaining());
+	}
+
+	@Test
+	public void testParseAnnotationsValidThenUnterminatedParen() {
+		final var result = AnnotationFixerUtil.parseAnnotations("@A @B(");
+		assertEquals(List.of("@A"), result.annotations());
+		assertEquals("@B(", result.remaining());
 	}
 }

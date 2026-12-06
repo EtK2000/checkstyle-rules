@@ -1,49 +1,38 @@
 package com.etk2000.checkstyle.gradle.fix;
 
+import com.etk2000.checkstyle.LineText;
+import com.etk2000.checkstyle.PreferPrefixIncrementCheck;
+
 import java.util.List;
 
+import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
 
 class PreferPrefixIncrementFixer implements CheckstyleFixer {
-	@Nullable
+	@CheckReturnValue
+	@Nonnull
 	@Override
-	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int column) {
+	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int charColumn) {
+		final var span = FixerAst.locate(lines, lineIndex, charColumn, PreferPrefixIncrementCheck::postfixSpanAt);
+		if (span == null)
+			return FixerAst.noTarget(lines, lineIndex, charColumn);
+
+		if (span.operandLine() != span.operatorLine())
+			return new SkipResult(SkipMessages.PREFER_PREFIX_SKIP_MULTILINE_OPERAND);
+
 		final var line = lines.get(lineIndex);
-		if (column < 0 || column >= line.length())
-			return null;
+		final var operandStart = LineText.charIndexOfColumn(line, span.operandColumn());
+		final var operatorStart = LineText.charIndexOfColumn(line, span.operatorColumn());
+		final var operator = span.increment() ? "++" : "--";
+		// the span comes from parsing this very text, and checkstyle's parser rejects an escaped
+		// operator, so a mismatch is a bug; splicing on would drop two chars that are not the operator
+		if (operandStart < 0 || operandStart >= operatorStart || !line.startsWith(operator, operatorStart))
+			throw new IllegalStateException("postfix span does not match line " + lineIndex + ": " + line);
 
-		// Case 1: column points to the identifier (ident++ / ident--)
-		if (Character.isJavaIdentifierStart(line.charAt(column))) {
-			var identEnd = column;
-			while (identEnd < line.length() && Character.isJavaIdentifierPart(line.charAt(identEnd)))
-				++identEnd;
-			if (identEnd + 1 < line.length()) {
-				final var op = line.substring(identEnd, identEnd + 2);
-				if ("++".equals(op) || "--".equals(op)) {
-					final var ident = line.substring(column, identEnd);
-					final var fixed = line.substring(0, column) + op + ident + line.substring(identEnd + 2);
-					return new FixResult(lineIndex, lineIndex, List.of(fixed));
-				}
-			}
-		}
-
-		// Case 2: column points to the ++ or -- operator
-		if (column + 1 < line.length()) {
-			final var op = line.substring(column, column + 2);
-			if ("++".equals(op) || "--".equals(op)) {
-				var identStart = column - 1;
-				while (identStart >= 0 && Character.isJavaIdentifierPart(line.charAt(identStart)))
-					--identStart;
-				++identStart;
-				if (identStart < column && Character.isJavaIdentifierStart(line.charAt(identStart))) {
-					final var ident = line.substring(identStart, column);
-					final var fixed = line.substring(0, identStart) + op + ident + line.substring(column + 2);
-					return new FixResult(lineIndex, lineIndex, List.of(fixed));
-				}
-			}
-		}
-
-		return null;
+		// whitespace separating the operand from the operator would trail the
+		// rebuilt line when the operator was its last token
+		final var operand = line.substring(operandStart, operatorStart).stripTrailing();
+		final var fixed = line.substring(0, operandStart) + operator + operand + line.substring(operatorStart + 2);
+		return new FixResult(lineIndex, lineIndex, List.of(fixed));
 	}
 }

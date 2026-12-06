@@ -1,60 +1,59 @@
 package com.etk2000.checkstyle;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.puppycrawl.tools.checkstyle.api.SeverityLevel;
+
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.List;
+
+import javax.annotation.CheckReturnValue;
+import javax.annotation.Nonnull;
+
 public class NoBlankLineBetweenSingleCasesCheckTest {
-	private static final String DIR = "singlecase/";
-
-	@Test
-	public void testBlankLineAfterBracedCaseClean() throws Exception {
-		assertTrue(BaseCheckTest.runCheck(NoBlankLineBetweenSingleCasesCheck.class, DIR + "InputBracedCaseBlankLineClean.java").isEmpty());
+	@CheckReturnValue
+	@Nonnull
+	private static String switchWithGap(@Nonnull String... gap) {
+		final var lines = new ArrayList<>(List.of(
+				"class T {",
+				"\tint method(int x) {",
+				"\t\tswitch (x) {",
+				"\t\t\tcase 1:",
+				"\t\t\t\treturn 1;"
+		));
+		lines.addAll(List.of(gap));
+		lines.addAll(List.of(
+				"\t\t\tcase 2:",
+				"\t\t\t\treturn 2;",
+				"\t\t\tdefault:",
+				"\t\t\t\treturn 0;",
+				"\t\t}",
+				"\t}",
+				"}"
+		));
+		return String.join("\n", lines);
 	}
 
 	@Test
-	public void testBlankLineAfterBracedCaseViolation() throws Exception {
-		final var violations = BaseCheckTest.runCheck(NoBlankLineBetweenSingleCasesCheck.class, DIR + "InputBracedCaseBlankLineViolation.java");
-		assertEquals(2, violations.size());
-		assertEquals(11, violations.get(0).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(0).getSeverityLevel());
-		assertEquals("No blank line after braced case, the closing brace provides separation.", violations.get(0).getMessage());
-		assertEquals(16, violations.get(1).getLine());
-		assertEquals(SeverityLevel.ERROR, violations.get(1).getSeverityLevel());
-		assertEquals("No blank line after braced case, the closing brace provides separation.", violations.get(1).getMessage());
+	public void testWhitespaceOnlyLineOutsideBlockCommentIsReported() throws Exception {
+		final var events = BaseCheckTest.runCheckInline(
+				NoBlankLineBetweenSingleCasesCheck.class,
+				switchWithGap("\t\t\t", "\t\t\t/* note", "\t\t\t", "   ", "\t\t\tmore */")
+		);
+		assertEquals(1, events.size());
+		assertEquals(11, events.getFirst().getLine());
+		assertEquals(SeverityLevel.ERROR, events.getFirst().getSeverityLevel());
+		assertEquals("Remove the blank line between single-line switch cases.", events.getFirst().getMessage());
 	}
 
 	@Test
-	public void testBlankLineBetweenSingleCases() throws Exception {
-		final var violations = BaseCheckTest.runCheck(NoBlankLineBetweenSingleCasesCheck.class, DIR + "InputSingleCaseViolation.java");
-		assertEquals(1, violations.size());
-		assertEquals(9, violations.getFirst().getLine());
-		assertEquals(SeverityLevel.ERROR, violations.getFirst().getSeverityLevel());
-		assertEquals("No blank line between single-line switch cases.", violations.getFirst().getMessage());
-	}
-
-	@Test
-	public void testBlankLineBetweenThrowCases() throws Exception {
-		final var violations = BaseCheckTest.runCheck(NoBlankLineBetweenSingleCasesCheck.class, DIR + "InputSingleCaseThrowViolation.java");
-		assertEquals(1, violations.size());
-		assertEquals(9, violations.getFirst().getLine());
-		assertEquals(SeverityLevel.ERROR, violations.getFirst().getSeverityLevel());
-		assertEquals("No blank line between single-line switch cases.", violations.getFirst().getMessage());
-	}
-
-	@Test
-	public void testBlankLineBetweenYieldCases() throws Exception {
-		final var violations = BaseCheckTest.runCheck(NoBlankLineBetweenSingleCasesCheck.class, DIR + "InputSingleCaseYieldViolation.java");
-		assertEquals(1, violations.size());
-		assertEquals(9, violations.getFirst().getLine());
-		assertEquals(SeverityLevel.ERROR, violations.getFirst().getSeverityLevel());
-		assertEquals("No blank line between single-line switch cases.", violations.getFirst().getMessage());
-	}
-
-	@Test
-	public void testCleanNoBlankLines() throws Exception {
-		assertTrue(BaseCheckTest.runCheck(NoBlankLineBetweenSingleCasesCheck.class, DIR + "InputSingleCaseClean.java").isEmpty());
+	public void testWhitespaceOnlyLinesInsideBlockCommentAreNotBlankLines() throws Exception {
+		final var events = BaseCheckTest.runCheckInline(
+				NoBlankLineBetweenSingleCasesCheck.class,
+				switchWithGap("\t\t\t/* note", "\t\t\t", "   ", "\t\t\tmore */")
+		);
+		assertEquals(List.of(), events);
 	}
 }

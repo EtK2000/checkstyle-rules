@@ -1,12 +1,14 @@
 package com.etk2000.checkstyle;
 
-import com.puppycrawl.tools.checkstyle.api.AbstractCheck;
+import com.etk2000.checkstyle.ast.AstQuery;
+import com.etk2000.checkstyle.format.ArgLayoutClassifier;
+import com.etk2000.checkstyle.gradle.fix.LineLength;
 import com.puppycrawl.tools.checkstyle.api.DetailAST;
 import com.puppycrawl.tools.checkstyle.api.TokenTypes;
 
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
 
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
@@ -16,92 +18,100 @@ import javax.annotation.Nullable;
  * Checkstyle check that enforces multiline call/signature formatting:
  * no arguments on the opening paren line, and no arguments on the closing paren line.
  * <p>
- * Exception ("ternary"): calls with exactly one argument that is a ternary expression — the
+ * Exception ("ternary"): calls with exactly one argument that is a ternary expression. The
  * condition stays on the opening paren line, and the closing paren goes on its own line (not on
  * the same line as the last ternary branch).
  * <p>
  * Exception ("inline block"): calls with exactly one argument that is a lambda, anonymous class,
  * constructor call, or special processing method ({@code List.of}, {@code Map.of},
  * {@code Arrays.asList}, {@code Context.getString},
- * {@code Context.getResources().getQuantityString}) are exempt — the argument stays on the
+ * {@code Context.getResources().getQuantityString}) are exempt: the argument stays on the
  * opening paren line and its closing brace/paren on the closing paren line. For braceless
  * (expression) lambdas that extend past the opening line, the closing paren goes on its own line
  * instead. For constructor calls followed by method chaining (e.g. {@code new Foo().bar()}), the
  * constructor starts on the opening paren line and the closing paren goes on its own line (same
  * rule as braceless lambdas that extend past the opening line).
  * <p>
- * Exception ("method call arg"): calls with exactly one argument that is a plain method call —
- * the inner call stays on the opening paren line and closing parens are stacked on the same line.
+ * Exception ("method call arg"): calls with exactly one argument that is a plain method call.
+ * The inner call stays on the opening paren line and closing parens are stacked on the same line.
  * This also applies when there are exactly two arguments and the first is {@code this} or an
  * Android resource identifier.
+ * <p>
+ * Exception ("text block"): when the last argument is a bare text block whose opening {@code """} is
+ * on the opening paren line and whose closing {@code """} is on the closing paren line
+ * ({@code log("""} ... {@code """);}, {@code assertEquals(expected, """} ... {@code """);}), neither the
+ * opening nor the closing rule applies. A text block wrapped in a call, cast, operator or parentheses
+ * ({@code """.formatted(x)}, {@code """ + x}) does not count.
  * <p>
  * Both ternary and inline block exceptions also apply when there are exactly two arguments and
  * the first is {@code this} or an Android resource identifier ({@code R.xxx.yyy} or
  * {@code android.R.xxx.yyy}).
  * <p>
  * The inline block exception also applies to {@code Handler.postDelayed} with a braced lambda
- * as the first argument and the delay as the second.
+ * as the first argument and the delay as the second. When that lambda's body is a single expression
+ * statement and the whole call fits on one line (without crossing a multi-line literal), the call
+ * must be written on one line instead.
+ * <p>
+ * The inline block exception also applies to {@code computeIfAbsent} with a braced lambda as the
+ * second argument (the key stays on the opening paren line and the lambda's closing brace/paren on
+ * the closing paren line). This is gated on the method name specifically, not on any two-argument
+ * call with a lambda, because a {@code computeIfAbsent} key is short whereas an arbitrary method's
+ * first argument may be long and should not be forced onto the opening line.
+ * <p>
+ * The inline block exception also applies to a two-argument {@code put} whose second argument is an
+ * inline block (a chained constructor such as {@code new JSONObject().put(...)}, a lambda, or an
+ * anonymous class): the key stays on the opening paren line and the value's closing brace/paren on
+ * the closing paren line. Like {@code computeIfAbsent} this is gated on the method name
+ * specifically, because a {@code put} key is short.
+ * <p>
+ * Separately, a {@code new JSONObject().put(k, v)} expression (a fresh {@code new JSONObject()} with
+ * exactly one {@code .put}, not chained further) whose value is simple (a literal, variable, or
+ * single non-chained method call, i.e. not a nested {@code new JSONObject()}, chained call, ternary,
+ * or lambda) must be written on one line when its collapsed form fits within
+ * {@link LineLength#MAX_LINE_LENGTH} columns; splitting the {@code new JSONObject()} from its
+ * {@code .put} across lines is a violation. Multi-{@code put} builders and non-simple values stay
+ * multiline.
  * <p>
  * {@code getString} is recognized with a known Context receiver: a variable assigned from
  * {@code requireContext()}/{@code getContext()}/{@code requireActivity()}/{@code getActivity()},
  * a parameter typed as {@code Context}, or calling directly on one of those methods.
  */
-public class MultilineCallFormattingCheck extends AbstractCheck {
-	// method names that qualify as inline block args; value = allowed receiver class names (empty = any receiver)
-	private static final Map<String, Set<String>> SPECIAL_INLINE_METHODS = Map.of(
-			"asList", Set.of("Arrays"),
-			"copyOf", Set.of("List", "Map", "Set"),
-			"of", Set.of("List", "Map", "Set")
-	);
+public class MultilineCallFormattingCheck extends AbstractAstCheck {
+	record LayoutViolation(@Nonnull DetailAST node, @Nonnull String messageKey) {}
 
-	// methods whose return value is always a Context (used for getString tracking)
-	private static final Set<String> CONTEXT_RETURNING_METHODS = Set.of(
-			"getActivity", "getContext", "requireActivity", "requireContext"
-	);
-
-	private static final String MSG_CLOSING = "multiline.args.on.closing.paren";
-	private static final String MSG_LAMBDA_NOT_ON_CLOSING = "multiline.lambda.not.on.closing.paren";
-	private static final String MSG_LAMBDA_NOT_ON_OPENING = "multiline.lambda.not.on.opening.paren";
-	private static final String MSG_OPENING = "multiline.args.on.opening.paren";
-	private static final String MSG_SHARED_LINE = "multiline.args.shared.line";
-	private static final String MSG_TERNARY_COLON_LINE = "multiline.ternary.colon.wrong.line";
-	private static final String MSG_TERNARY_NOT_ON_CLOSING = "multiline.ternary.not.on.closing.paren";
-	private static final String MSG_TERNARY_NOT_ON_OPENING = "multiline.ternary.not.on.opening.paren";
-	private static final String MSG_TERNARY_QUESTION_LINE = "multiline.ternary.question.wrong.line";
+	static final String MSG_CLOSING = "multiline.args.on.closing.paren";
+	static final String MSG_LAMBDA_NOT_ON_CLOSING = "multiline.lambda.not.on.closing.paren";
+	static final String MSG_LAMBDA_NOT_ON_OPENING = "multiline.lambda.not.on.opening.paren";
+	static final String MSG_OPENING = "multiline.args.on.opening.paren";
+	private static final String MSG_POSTDELAYED_ONE_LINE = "multiline.postdelayed.one.line";
+	private static final String MSG_PUT_COLLAPSIBLE = "multiline.put.collapsible";
+	static final String MSG_SHARED_LINE = "multiline.args.shared.line";
+	static final String MSG_TERNARY_COLON_LINE = "multiline.ternary.colon.wrong.line";
+	static final String MSG_TERNARY_NOT_ON_CLOSING = "multiline.ternary.not.on.closing.paren";
+	static final String MSG_TERNARY_NOT_ON_OPENING = "multiline.ternary.not.on.opening.paren";
+	static final String MSG_TERNARY_QUESTION_LINE = "multiline.ternary.question.wrong.line";
 
 	@CheckReturnValue
-	private static boolean containsBracedLambda(@Nonnull DetailAST ast) {
-		if (ast.getType() == TokenTypes.LAMBDA)
-			return ast.findFirstToken(TokenTypes.SLIST) != null;
-		// don't recurse into nested method call args; a lambda inside another call is not our concern
-		if (ast.getType() == TokenTypes.ELIST)
-			return false;
-		for (var child = ast.getFirstChild(); child != null; child = child.getNextSibling()) {
-			if (containsBracedLambda(child))
+	static boolean containsChainedConstructor(@Nonnull DetailAST ast) {
+		final var stack = new ArrayDeque<DetailAST>();
+		stack.push(ast);
+		while (!stack.isEmpty()) {
+			final var node = stack.pop();
+			if (node.getType() == TokenTypes.LITERAL_NEW && node.getParent() != null
+					&& node.getParent().getType() == TokenTypes.DOT)
 				return true;
-		}
-		return false;
-	}
-
-	@CheckReturnValue
-	private static boolean containsChainedConstructor(@Nonnull DetailAST ast) {
-		if (ast.getType() == TokenTypes.LITERAL_NEW && ast.getParent() != null
-				&& ast.getParent().getType() == TokenTypes.DOT)
-			return true;
-		// don't recurse into code blocks or nested method call args
-		if (ast.getType() == TokenTypes.ELIST || ast.getType() == TokenTypes.OBJBLOCK
-				|| ast.getType() == TokenTypes.SLIST)
-			return false;
-		for (var child = ast.getFirstChild(); child != null; child = child.getNextSibling()) {
-			if (containsChainedConstructor(child))
-				return true;
+			if (node.getType() == TokenTypes.ELIST || node.getType() == TokenTypes.OBJBLOCK
+					|| node.getType() == TokenTypes.SLIST)
+				continue;
+			for (var child = node.getFirstChild(); child != null; child = child.getNextSibling())
+				stack.push(child);
 		}
 		return false;
 	}
 
 	@CheckReturnValue
 	@Nullable
-	private static DetailAST findFirstArg(@Nonnull DetailAST ast) {
+	static DetailAST findFirstArg(@Nonnull DetailAST ast) {
 		return switch (ast.getType()) {
 			case TokenTypes.CTOR_DEF, TokenTypes.METHOD_DEF -> {
 				final var params = ast.findFirstToken(TokenTypes.PARAMETERS);
@@ -117,7 +127,7 @@ public class MultilineCallFormattingCheck extends AbstractCheck {
 
 	@CheckReturnValue
 	@Nullable
-	private static DetailAST findLastArg(@Nonnull DetailAST ast) {
+	static DetailAST findLastArg(@Nonnull DetailAST ast) {
 		return switch (ast.getType()) {
 			case TokenTypes.CTOR_DEF, TokenTypes.METHOD_DEF -> {
 				final var params = ast.findFirstToken(TokenTypes.PARAMETERS);
@@ -136,52 +146,7 @@ public class MultilineCallFormattingCheck extends AbstractCheck {
 	}
 
 	@CheckReturnValue
-	private static boolean isAndroidResourceId(@Nonnull DetailAST ast) {
-		final var node = ast.getType() == TokenTypes.EXPR ? ast.getFirstChild() : ast;
-		if (node == null || node.getType() != TokenTypes.DOT)
-			return false;
-
-		var leftmost = node;
-		while (leftmost.getType() == TokenTypes.DOT && leftmost.getFirstChild() != null)
-			leftmost = leftmost.getFirstChild();
-
-		if (leftmost.getType() != TokenTypes.IDENT)
-			return false;
-
-		if ("R".equals(leftmost.getText()))
-			return true;
-
-		if ("android".equals(leftmost.getText())) {
-			final var next = leftmost.getNextSibling();
-			return next != null && next.getType() == TokenTypes.IDENT && "R".equals(next.getText());
-		}
-		return false;
-	}
-
-	@CheckReturnValue
-	private static boolean isCompactFirstArg(@Nonnull DetailAST ast) {
-		return isAndroidResourceId(ast) || isLiteralThis(ast);
-	}
-
-	@CheckReturnValue
-	private static boolean isContextType(@Nonnull DetailAST type) {
-		final var ident = type.findFirstToken(TokenTypes.IDENT);
-		if (ident != null && "Context".equals(ident.getText()))
-			return true;
-
-		// fully qualified: android.content.Context (DOT tree, last IDENT is "Context")
-		final var dot = type.findFirstToken(TokenTypes.DOT);
-		if (dot != null) {
-			for (var child = dot.getFirstChild(); child != null; child = child.getNextSibling()) {
-				if (child.getType() == TokenTypes.IDENT && "Context".equals(child.getText()) && child.getNextSibling() == null)
-					return true;
-			}
-		}
-		return false;
-	}
-
-	@CheckReturnValue
-	private static boolean isDirectBracelessLambda(@Nonnull DetailAST ast) {
+	static boolean isDirectBracelessLambda(@Nonnull DetailAST ast) {
 		final var node = ast.getType() == TokenTypes.EXPR ? ast.getFirstChild() : ast;
 		return node != null && node.getType() == TokenTypes.LAMBDA
 				&& node.findFirstToken(TokenTypes.SLIST) == null;
@@ -191,53 +156,6 @@ public class MultilineCallFormattingCheck extends AbstractCheck {
 	private static boolean isDirectMethodCall(@Nonnull DetailAST ast) {
 		final var node = ast.getType() == TokenTypes.EXPR ? ast.getFirstChild() : ast;
 		return node != null && node.getType() == TokenTypes.METHOD_CALL;
-	}
-
-	@CheckReturnValue
-	private static boolean isLiteralThis(@Nonnull DetailAST ast) {
-		if (ast.getType() == TokenTypes.LITERAL_THIS)
-			return true;
-		if (ast.getType() == TokenTypes.EXPR)
-			return ast.getFirstChild() != null && ast.getFirstChild().getType() == TokenTypes.LITERAL_THIS;
-		return false;
-	}
-
-	@CheckReturnValue
-	private static boolean isMethodCallNamed(@Nonnull DetailAST methodCall, @Nonnull String name) {
-		final var firstChild = methodCall.getFirstChild();
-		if (firstChild == null)
-			return false;
-
-		if (firstChild.getType() == TokenTypes.IDENT)
-			return name.equals(firstChild.getText());
-
-		if (firstChild.getType() == TokenTypes.DOT) {
-			final var methodName = firstChild.getFirstChild() == null ? null : firstChild.getFirstChild().getNextSibling();
-			return methodName != null && name.equals(methodName.getText());
-		}
-		return false;
-	}
-
-	@CheckReturnValue
-	private static boolean isPostDelayedWithBracedLambda(@Nonnull DetailAST ast) {
-		if (ast.getType() != TokenTypes.METHOD_CALL || !isMethodCallNamed(ast, "postDelayed"))
-			return false;
-		final var elist = ast.findFirstToken(TokenTypes.ELIST);
-		if (elist == null)
-			return false;
-
-		DetailAST firstArg = null, secondArg = null;
-		for (var child = elist.getFirstChild(); child != null; child = child.getNextSibling()) {
-			if (child.getType() != TokenTypes.COMMA) {
-				if (firstArg == null)
-					firstArg = child;
-				else if (secondArg == null)
-					secondArg = child;
-				else
-					return false;
-			}
-		}
-		return firstArg != null && secondArg != null && containsBracedLambda(firstArg);
 	}
 
 	@CheckReturnValue
@@ -257,66 +175,17 @@ public class MultilineCallFormattingCheck extends AbstractCheck {
 		return onlyArg != null && isDirectMethodCall(onlyArg);
 	}
 
+	/**
+	 * Whether {@code arg} is a bare text block (not wrapped in a call, cast, operator or parentheses) whose
+	 * opening delimiter is on {@code openLine} and whose closing delimiter is on {@code closeLine}.
+	 */
 	@CheckReturnValue
-	private static boolean isSingleTernaryArg(@Nonnull DetailAST ast) {
-		final var elist = ast.findFirstToken(TokenTypes.ELIST);
-		if (elist == null)
+	private static boolean isTextBlockSpanningParens(@Nullable DetailAST arg, int openLine, int closeLine) {
+		if (arg == null)
 			return false;
-
-		DetailAST onlyArg = null;
-		for (var child = elist.getFirstChild(); child != null; child = child.getNextSibling()) {
-			if (child.getType() != TokenTypes.COMMA) {
-				if (onlyArg != null)
-					return false;
-				onlyArg = child;
-			}
-		}
-		return onlyArg != null && isTernary(onlyArg);
-	}
-
-	@CheckReturnValue
-	private static boolean isStaticSpecialInlineMethodCall(@Nonnull DetailAST methodCall) {
-		final var firstChild = methodCall.getFirstChild();
-		if (firstChild == null)
-			return false;
-
-		if (firstChild.getType() == TokenTypes.IDENT) {
-			final var entry = SPECIAL_INLINE_METHODS.get(firstChild.getText());
-			return entry != null && entry.isEmpty();
-		}
-
-		// dotted call: Arrays.asList(...), List.of(...), java.util.Arrays.asList(...)
-		if (firstChild.getType() == TokenTypes.DOT) {
-			final var receiver = firstChild.getFirstChild();
-			final var methodName = receiver == null ? null : receiver.getNextSibling();
-			if (receiver == null || methodName == null)
-				return false;
-
-			final var entry = SPECIAL_INLINE_METHODS.get(methodName.getText());
-			if (entry != null) {
-				if (receiver.getType() == TokenTypes.IDENT)
-					return entry.contains(receiver.getText());
-
-				// FQN, e.g. java.util.Arrays.asList(...): extract last segment
-				if (receiver.getType() == TokenTypes.DOT) {
-					var last = receiver.getFirstChild();
-					while (last.getNextSibling() != null)
-						last = last.getNextSibling();
-					if (last.getType() == TokenTypes.IDENT)
-						return entry.contains(last.getText());
-				}
-			}
-		}
-		return false;
-	}
-
-	@CheckReturnValue
-	private static boolean isTernary(@Nonnull DetailAST ast) {
-		if (ast.getType() == TokenTypes.QUESTION)
-			return true;
-		if (ast.getType() == TokenTypes.EXPR)
-			return ast.getFirstChild() != null && ast.getFirstChild().getType() == TokenTypes.QUESTION;
-		return false;
+		final var literal = arg.getType() == TokenTypes.EXPR ? arg.getFirstChild() : arg;
+		return literal != null && literal.getType() == TokenTypes.TEXT_BLOCK_LITERAL_BEGIN
+				&& literal.getLineNo() == openLine && AstQuery.lastLine(literal) == closeLine;
 	}
 
 	@CheckReturnValue
@@ -337,28 +206,7 @@ public class MultilineCallFormattingCheck extends AbstractCheck {
 			}
 		}
 		return firstArg != null && secondArg != null
-				&& isCompactFirstArg(firstArg) && isDirectMethodCall(secondArg);
-	}
-
-	@CheckReturnValue
-	private static boolean isThisAndTernaryArgs(@Nonnull DetailAST ast) {
-		final var elist = ast.findFirstToken(TokenTypes.ELIST);
-		if (elist == null)
-			return false;
-
-		DetailAST firstArg = null, secondArg = null;
-		for (var child = elist.getFirstChild(); child != null; child = child.getNextSibling()) {
-			if (child.getType() != TokenTypes.COMMA) {
-				if (firstArg == null)
-					firstArg = child;
-				else if (secondArg == null)
-					secondArg = child;
-				else
-					return false;
-			}
-		}
-		return firstArg != null && secondArg != null
-				&& isCompactFirstArg(firstArg) && isTernary(secondArg);
+				&& ArgLayoutClassifier.isCompactFirstArg(firstArg) && isDirectMethodCall(secondArg);
 	}
 
 	@CheckReturnValue
@@ -383,14 +231,11 @@ public class MultilineCallFormattingCheck extends AbstractCheck {
 		return last;
 	}
 
-	private final Set<String> contextVarNames = new HashSet<>();
+	final ContextReceiverIndex contextReceivers = new ContextReceiverIndex();
+	@Nullable
+	private String[] cachedLines, primedLines;
 
-	@Override
-	public void beginTree(@Nonnull DetailAST rootAST) {
-		contextVarNames.clear();
-	}
-
-	private void checkArgsOnSeparateLines(@Nonnull DetailAST ast) {
+	private void addSharedLineViolations(@Nonnull DetailAST ast, @Nonnull List<LayoutViolation> out) {
 		final var firstArg = findFirstArg(ast);
 		final var lastArg = findLastArg(ast);
 		if (firstArg == null || lastArg == null || firstArg.getLineNo() == lastArg.getLineNo())
@@ -416,184 +261,20 @@ public class MultilineCallFormattingCheck extends AbstractCheck {
 			else if (child.getType() == TokenTypes.COMMA)
 				continue;
 
-			if (prev != null && child.getLineNo() <= AstUtil.lastLine(prev))
-				log(child, MSG_SHARED_LINE);
+			if (prev != null && child.getLineNo() <= AstQuery.lastLine(prev))
+				out.add(new LayoutViolation(child, MSG_SHARED_LINE));
 			prev = child;
 		}
 	}
 
+	/**
+	 * The single layout-analysis pass shared by the check and the fixer. Returns every layout
+	 * violation the given call/signature would emit.
+	 */
 	@CheckReturnValue
-	private boolean containsInlineBlockArg(@Nonnull DetailAST ast, boolean matchSpecialMethods) {
-		if (ast.getType() == TokenTypes.LAMBDA || ast.getType() == TokenTypes.LITERAL_NEW)
-			return true;
-		if (matchSpecialMethods && ast.getType() == TokenTypes.METHOD_CALL && isSpecialInlineMethodCall(ast))
-			return true;
-		// don't recurse into nested method call args; a special method/lambda/constructor
-		// inside another call's args is not our concern
-		if (ast.getType() == TokenTypes.ELIST)
-			return false;
-		for (var child = ast.getFirstChild(); child != null; child = child.getNextSibling()) {
-			if (containsInlineBlockArg(child, matchSpecialMethods))
-				return true;
-		}
-		return false;
-	}
-
 	@Nonnull
-	@Override
-	public int[] getAcceptableTokens() {
-		return getDefaultTokens();
-	}
-
-	@Nonnull
-	@Override
-	public int[] getDefaultTokens() {
-		return new int[]{
-				TokenTypes.CTOR_DEF,
-				TokenTypes.LITERAL_NEW,
-				TokenTypes.METHOD_CALL,
-				TokenTypes.METHOD_DEF,
-				TokenTypes.SUPER_CTOR_CALL,
-				TokenTypes.VARIABLE_DEF
-		};
-	}
-
-	@Nonnull
-	@Override
-	public int[] getRequiredTokens() {
-		return getDefaultTokens();
-	}
-
-	@CheckReturnValue
-	private boolean hasKnownContextReceiver(@Nonnull DetailAST methodCall) {
-		final var firstChild = methodCall.getFirstChild();
-		if (firstChild == null || firstChild.getType() != TokenTypes.DOT)
-			return false;
-
-		final var receiver = firstChild.getFirstChild();
-		if (receiver == null)
-			return false;
-
-		if (receiver.getType() == TokenTypes.IDENT && contextVarNames.contains(receiver.getText()))
-			return true;
-
-		// receiver is a direct call to a context-returning method: requireContext().XXX(...)
-		if (receiver.getType() == TokenTypes.METHOD_CALL) {
-			final var callName = receiver.getFirstChild();
-			if (callName != null && callName.getType() == TokenTypes.IDENT
-					&& CONTEXT_RETURNING_METHODS.contains(callName.getText()))
-				return true;
-
-			// dotted context call: something.getContext().XXX(...)
-			if (callName != null && callName.getType() == TokenTypes.DOT) {
-				final var innerMethod = callName.getFirstChild() == null ? null : callName.getFirstChild().getNextSibling();
-				if (innerMethod != null && CONTEXT_RETURNING_METHODS.contains(innerMethod.getText()))
-					return true;
-			}
-		}
-		return false;
-	}
-
-	@CheckReturnValue
-	private boolean isGetQuantityStringCall(@Nonnull DetailAST methodCall) {
-		if (!isMethodCallNamed(methodCall, "getQuantityString"))
-			return false;
-
-		final var firstChild = methodCall.getFirstChild();
-		if (firstChild == null || firstChild.getType() != TokenTypes.DOT)
-			return false;
-
-		final var receiver = firstChild.getFirstChild();
-		if (receiver == null || receiver.getType() != TokenTypes.METHOD_CALL
-				|| !isMethodCallNamed(receiver, "getResources"))
-			return false;
-
-		return hasKnownContextReceiver(receiver);
-	}
-
-	@CheckReturnValue
-	private boolean isGetStringCall(@Nonnull DetailAST methodCall) {
-		if (!isMethodCallNamed(methodCall, "getString"))
-			return false;
-
-		final var firstChild = methodCall.getFirstChild();
-
-		// bare getString(...): can't know if the receiver is a Context
-		if (firstChild.getType() == TokenTypes.IDENT)
-			return false;
-
-		return hasKnownContextReceiver(methodCall);
-	}
-
-	@CheckReturnValue
-	private boolean isSingleInlineBlockArg(@Nonnull DetailAST ast) {
-		final var elist = ast.findFirstToken(TokenTypes.ELIST);
-		if (elist == null)
-			return false;
-
-		DetailAST onlyArg = null;
-		for (var child = elist.getFirstChild(); child != null; child = child.getNextSibling()) {
-			if (child.getType() != TokenTypes.COMMA) {
-				if (onlyArg != null)
-					return false;
-				onlyArg = child;
-			}
-		}
-		// don't match special methods inside args when this call is itself a special method
-		final var matchSpecial = ast.getType() != TokenTypes.METHOD_CALL || !isStaticSpecialInlineMethodCall(ast);
-		return onlyArg != null && containsInlineBlockArg(onlyArg, matchSpecial);
-	}
-
-	@CheckReturnValue
-	private boolean isSpecialInlineMethodCall(@Nonnull DetailAST methodCall) {
-		return isStaticSpecialInlineMethodCall(methodCall) || isGetQuantityStringCall(methodCall) || isGetStringCall(methodCall);
-	}
-
-	@CheckReturnValue
-	private boolean isThisAndInlineBlockArgs(@Nonnull DetailAST ast) {
-		final var elist = ast.findFirstToken(TokenTypes.ELIST);
-		if (elist == null)
-			return false;
-
-		DetailAST firstArg = null, secondArg = null;
-		for (var child = elist.getFirstChild(); child != null; child = child.getNextSibling()) {
-			if (child.getType() != TokenTypes.COMMA) {
-				if (firstArg == null)
-					firstArg = child;
-				else if (secondArg == null)
-					secondArg = child;
-				else
-					return false;
-			}
-		}
-		if (firstArg == null || secondArg == null || !isCompactFirstArg(firstArg))
-			return false;
-		final var matchSpecial = ast.getType() != TokenTypes.METHOD_CALL || !isStaticSpecialInlineMethodCall(ast);
-		return containsInlineBlockArg(secondArg, matchSpecial);
-	}
-
-	@Override
-	public void visitToken(@Nonnull DetailAST ast) {
-		if (ast.getType() == TokenTypes.VARIABLE_DEF) {
-			visitVariableDef(ast);
-			return;
-		}
-
-		if (ast.getType() == TokenTypes.METHOD_DEF || ast.getType() == TokenTypes.CTOR_DEF) {
-			final var params = ast.findFirstToken(TokenTypes.PARAMETERS);
-			if (params != null) {
-				for (var param = params.getFirstChild(); param != null; param = param.getNextSibling()) {
-					if (param.getType() != TokenTypes.PARAMETER_DEF)
-						continue;
-					final var type = param.findFirstToken(TokenTypes.TYPE);
-					if (type != null && isContextType(type)) {
-						final var ident = param.findFirstToken(TokenTypes.IDENT);
-						if (ident != null)
-							contextVarNames.add(ident.getText());
-					}
-				}
-			}
-		}
+	List<LayoutViolation> analyzeLayout(@Nonnull DetailAST ast) {
+		final var out = new ArrayList<LayoutViolation>();
 
 		// for METHOD_CALL and SUPER_CTOR_CALL the token itself is the '(', no LPAREN child
 		final int openLine;
@@ -610,113 +291,222 @@ public class MultilineCallFormattingCheck extends AbstractCheck {
 
 		final var rparen = ast.findFirstToken(TokenTypes.RPAREN);
 		if (rparen == null)
-			return;
+			return out;
 
 		final var closeLine = rparen.getLineNo();
 
+		// the `.put` is single-line, so this must run before the same-line early return below
+		if (ast.getType() == TokenTypes.METHOD_CALL && JsonObjectPutCollapse.isViolation(ast, sourceLines())) {
+			out.add(new LayoutViolation(openToken, MSG_PUT_COLLAPSIBLE));
+			return out;
+		}
+
 		if (openLine == closeLine)
-			return;
+			return out;
 
 		final var firstArg = findFirstArg(ast);
 		if (firstArg == null)
-			return;
+			return out;
 
-		if (isSingleTernaryArg(ast) || isThisAndTernaryArgs(ast)) {
-			final var ternaryArg = isThisAndTernaryArgs(ast) ? findLastArg(ast) : firstArg;
+		if (ArgLayoutClassifier.isSingleTernaryArg(ast) || ArgLayoutClassifier.isThisAndTernaryArgs(ast)) {
+			final var ternaryArg = ArgLayoutClassifier.isThisAndTernaryArgs(ast) ? findLastArg(ast) : firstArg;
 			final var question = ternaryArg != null && ternaryArg.getType() == TokenTypes.EXPR
 					? ternaryArg.getFirstChild() : ternaryArg;
 			final var condition = question != null ? question.getFirstChild() : null;
 			if (condition != null && condition.getLineNo() != openLine)
-				log(openToken, MSG_TERNARY_NOT_ON_OPENING);
+				out.add(new LayoutViolation(openToken, MSG_TERNARY_NOT_ON_OPENING));
 
-			// check ? and : positioning when ternary body spans multiple lines
 			if (condition != null) {
 				final var colon = question.findFirstToken(TokenTypes.COLON);
-				if (question.getLineNo() != AstUtil.lastLine(condition)
+				if (question.getLineNo() != AstQuery.lastLine(condition)
 						|| (colon != null && colon.getLineNo() != question.getLineNo())) {
-					if (question.getLineNo() != AstUtil.lastLine(condition) + 1)
-						log(question, MSG_TERNARY_QUESTION_LINE);
+					if (question.getLineNo() != AstQuery.lastLine(condition) + 1)
+						out.add(new LayoutViolation(question, MSG_TERNARY_QUESTION_LINE));
 					final var trueExpr = condition.getNextSibling();
-					if (colon != null && trueExpr != null && colon.getLineNo() != AstUtil.lastLine(trueExpr) + 1)
-						log(colon, MSG_TERNARY_COLON_LINE);
+					if (colon != null && trueExpr != null && colon.getLineNo() != AstQuery.lastLine(trueExpr) + 1)
+						out.add(new LayoutViolation(colon, MSG_TERNARY_COLON_LINE));
 
-					if (AstUtil.lastLine(ternaryArg) == closeLine)
-						log(rparen, MSG_CLOSING);
+					if (AstQuery.lastLine(ternaryArg) == closeLine)
+						out.add(new LayoutViolation(rparen, MSG_CLOSING));
 				}
-				else if (AstUtil.lastLine(ternaryArg) != closeLine)
-					log(rparen, MSG_TERNARY_NOT_ON_CLOSING);
+				else if (AstQuery.lastLine(ternaryArg) != closeLine)
+					out.add(new LayoutViolation(rparen, MSG_TERNARY_NOT_ON_CLOSING));
 			}
-			return;
+			return out;
 		}
 
-		if (isSingleInlineBlockArg(ast) || isThisAndInlineBlockArgs(ast) || isPostDelayedWithBracedLambda(ast)) {
-			if (AstUtil.firstLine(firstArg) != openLine)
-				log(openToken, MSG_LAMBDA_NOT_ON_OPENING);
-
-			final var lastArg = findLastArg(ast);
-			if (lastArg != null) {
-				if ((isDirectBracelessLambda(lastArg) || containsChainedConstructor(lastArg)) && AstUtil.lastLine(lastArg) != openLine) {
-					if (AstUtil.lastLine(lastArg) == closeLine)
-						log(rparen, MSG_CLOSING);
-				}
-				else if (AstUtil.lastLine(lastArg) != closeLine)
-					log(rparen, MSG_LAMBDA_NOT_ON_CLOSING);
+		if (ArgLayoutClassifier.isPostDelayedWithInlineBlock(ast)) {
+			final var lambda = ArgLayoutClassifier.directBracedLambda(firstArg);
+			final var slist = lambda != null ? lambda.findFirstToken(TokenTypes.SLIST) : null;
+			if (slist != null && AstQuery.singleExpressionStatementBody(slist) != null
+					&& !crossesMultilineLiteral(openLine, closeLine)
+					&& LineCollapse.fitsOnOneLine(sourceLines(), openLine, closeLine))
+				out.add(new LayoutViolation(openToken, MSG_POSTDELAYED_ONE_LINE));
+			else {
+				if (AstQuery.firstLine(firstArg) != openLine)
+					out.add(new LayoutViolation(openToken, MSG_LAMBDA_NOT_ON_OPENING));
+				if (AstQuery.lastLine(firstArg) != closeLine)
+					out.add(new LayoutViolation(rparen, MSG_LAMBDA_NOT_ON_CLOSING));
 			}
-			return;
+			return out;
+		}
+
+		// an inline block whose first argument cannot be pulled up onto the `(` line is laid out by the generic
+		// rules: its own closing rule would stack `)` onto an argument the `(` line does not hold
+		if (ArgLayoutClassifier.isInlineBlockConfiguration(ast, contextReceivers::isContextSpecial)
+				&& (AstQuery.firstLine(firstArg) == openLine
+						|| inlineBlockOpeningPullUpFeasible(findLastArg(ast), openLine, closeLine))) {
+			final var lastArg = findLastArg(ast);
+			if (AstQuery.firstLine(firstArg) != openLine)
+				out.add(new LayoutViolation(openToken, MSG_LAMBDA_NOT_ON_OPENING));
+
+			if (lastArg != null) {
+				if ((isDirectBracelessLambda(lastArg) || containsChainedConstructor(lastArg)) && AstQuery.lastLine(lastArg) != openLine) {
+					if (AstQuery.lastLine(lastArg) == closeLine)
+						out.add(new LayoutViolation(rparen, MSG_CLOSING));
+				}
+				else if (AstQuery.lastLine(lastArg) != closeLine)
+					out.add(new LayoutViolation(rparen, MSG_LAMBDA_NOT_ON_CLOSING));
+			}
+			return out;
 		}
 
 		if (isSingleMethodCallArg(ast) || isThisAndMethodCallArgs(ast)) {
-			// for this+methodCall, check the METHOD CALL's position (not this's)
 			final var effectiveArg = isThisAndMethodCallArgs(ast) ? findLastArg(ast) : firstArg;
-			if (effectiveArg != null && AstUtil.firstLine(effectiveArg) == openLine) {
-				if (AstUtil.lastLine(effectiveArg) != closeLine)
-					log(rparen, MSG_LAMBDA_NOT_ON_CLOSING);
-				return;
+			if (effectiveArg != null && AstQuery.firstLine(effectiveArg) == openLine) {
+				if (AstQuery.lastLine(effectiveArg) != closeLine)
+					out.add(new LayoutViolation(rparen, MSG_LAMBDA_NOT_ON_CLOSING));
+				return out;
 			}
-			// calls not stacked: fall through to standard rules
 		}
-
-		if (firstArg.getLineNo() == openLine)
-			log(openToken, MSG_OPENING);
 
 		final var lastArg = findLastArg(ast);
-		if (lastArg != null && AstUtil.lastLine(lastArg) == closeLine)
-			log(rparen, MSG_CLOSING);
+		if (isTextBlockSpanningParens(lastArg, openLine, closeLine))
+			return out;
 
-		if (ast.getType() != TokenTypes.METHOD_CALL || !isStaticSpecialInlineMethodCall(ast))
-			checkArgsOnSeparateLines(ast);
+		if (firstArg.getLineNo() == openLine)
+			out.add(new LayoutViolation(openToken, MSG_OPENING));
+
+		if (lastArg != null && AstQuery.lastLine(lastArg) == closeLine)
+			out.add(new LayoutViolation(rparen, MSG_CLOSING));
+
+		if (ast.getType() != TokenTypes.METHOD_CALL || !ArgLayoutClassifier.isStaticSpecialInlineMethodCall(ast))
+			addSharedLineViolations(ast, out);
+
+		return out;
 	}
 
-	private void visitVariableDef(@Nonnull DetailAST varDef) {
-		final var assign = varDef.findFirstToken(TokenTypes.ASSIGN);
-		if (assign == null)
-			return;
+	@Override
+	public void beginTree(@Nonnull DetailAST rootAST) {
+		cachedLines = null;
+		contextReceivers.clear();
+		primedLines = null;
+	}
 
-		final var expr = assign.getFirstChild();
-		if (expr == null || expr.getType() != TokenTypes.EXPR)
-			return;
+	/**
+	 * Whether {@code [fromLine .. toLine)} crosses a text block or multi-line block comment. The
+	 * width gate refuses only text blocks, because the joiners it answers for join whole lines and so
+	 * keep a block comment intact; {@code JavaPostDelayedReformatter} instead slices within lines at
+	 * AST columns, where a block comment cannot survive, so that caller needs the wider refusal or it
+	 * reports a violation its own reformatter will always decline.
+	 */
+	@CheckReturnValue
+	private boolean crossesMultilineLiteral(int fromLine, int toLine) {
+		final var lines = sourceLines();
+		var state = JavaLineScanner.LexerState.NONE;
+		for (var line = fromLine; line < toLine; ++line) {
+			if (line < 1 || line > lines.length)
+				continue;
+			state = JavaLineScanner.stateAfter(lines[line - 1], state);
+			if (state.inMultilineLiteral())
+				return true;
+		}
+		return false;
+	}
 
-		final var methodCall = expr.getFirstChild();
-		if (methodCall == null || methodCall.getType() != TokenTypes.METHOD_CALL)
-			return;
+	@Nonnull
+	@Override
+	public int[] getDefaultTokens() {
+		return new int[]{
+				TokenTypes.CTOR_DEF,
+				TokenTypes.LITERAL_NEW,
+				TokenTypes.METHOD_CALL,
+				TokenTypes.METHOD_DEF,
+				TokenTypes.SUPER_CTOR_CALL,
+				TokenTypes.VARIABLE_DEF
+		};
+	}
 
-		final var callFirst = methodCall.getFirstChild();
-		if (callFirst == null)
-			return;
+	/**
+	 * Whether the fixer could pull the first argument of an inline-block configuration onto the {@code (}
+	 * line. A single-physical-line value ({@code lastArg} on one line) has only one clean shape, the whole
+	 * call collapsed onto one line, so the pull-up is feasible only when that line fits within
+	 * {@link LineLength#MAX_LINE_LENGTH}. A multi-line value keeps its tail, so the pull-up joins the
+	 * {@code (} line through the value's first line: a {@code //} comment on any joined line but that last
+	 * (kept) one would swallow the value, making the pull-up infeasible.
+	 */
+	@CheckReturnValue
+	private boolean inlineBlockOpeningPullUpFeasible(@Nullable DetailAST lastArg, int openLine, int closeLine) {
+		if (lastArg != null && AstQuery.firstLine(lastArg) == AstQuery.lastLine(lastArg))
+			return LineCollapse.fitsOnOneLine(sourceLines(), openLine, closeLine, true);
 
-		String methodName = null;
-		if (callFirst.getType() == TokenTypes.IDENT)
-			methodName = callFirst.getText();
-		else if (callFirst.getType() == TokenTypes.DOT) {
-			final var dotMethod = callFirst.getFirstChild() == null ? null : callFirst.getFirstChild().getNextSibling();
-			if (dotMethod != null)
-				methodName = dotMethod.getText();
+		// scan the argument lines the pull-up would join (the key line(s) between the ( line and the value's
+		// first line), not the ( line itself: joining the ( line keeps its code and appends the argument, so a
+		// // comment there is a separate concern the fixer skips on, not a swallow this rule suppresses. The
+		// lexer state is threaded from the ( line so a // inside a text block / block comment on a key line is
+		// masked, not mistaken for a real trailing comment; a line that begins inside such a literal carries no
+		// code-level comment and is skipped
+		final var lines = sourceLines();
+		final var headEnd = lastArg != null ? AstQuery.firstLine(lastArg) : closeLine;
+		var state = JavaLineScanner.LexerState.NONE;
+		for (var line = openLine; line < headEnd; ++line) {
+			if (line < 1 || line > lines.length)
+				continue;
+			final var raw = lines[line - 1];
+			final var beganInLiteral = state.inTextBlock() || state.inBlockComment();
+			state = JavaLineScanner.stateAfter(raw, state);
+			if (line == openLine || beganInLiteral)
+				continue;
+			if (JavaLineScanner.firstLineComment(raw, JavaLineScanner.LexerState.NONE) >= 0)
+				return false;
+		}
+		return true;
+	}
+
+	/**
+	 * Redirects the layout-feasibility gates to the source text the fixer parsed its AST from, so
+	 * they read real lines when a static resolver runs {@link #analyzeLayout} on an otherwise
+	 * uninitialized check instance.
+	 */
+	void primeLines(@Nonnull List<String> lines) {
+		primedLines = lines.toArray(String[]::new);
+	}
+
+	/**
+	 * The file's lines, memoized because {@code getLines()} hands back a fresh copy of the whole file
+	 * on every call and the width gates ask for it once per candidate call.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private String[] sourceLines() {
+		if (primedLines != null)
+			return primedLines;
+		if (cachedLines == null)
+			cachedLines = getLines();
+		return cachedLines;
+	}
+
+	@Override
+	public void visitToken(@Nonnull DetailAST ast) {
+		if (ast.getType() == TokenTypes.VARIABLE_DEF) {
+			contextReceivers.collectVariable(ast);
+			return;
 		}
 
-		if (methodName != null && CONTEXT_RETURNING_METHODS.contains(methodName)) {
-			final var ident = varDef.findFirstToken(TokenTypes.IDENT);
-			if (ident != null)
-				contextVarNames.add(ident.getText());
-		}
+		if (ast.getType() == TokenTypes.METHOD_DEF || ast.getType() == TokenTypes.CTOR_DEF)
+			contextReceivers.collectParameters(ast);
+
+		for (var violation : analyzeLayout(ast))
+			log(violation.node(), violation.messageKey());
 	}
 }
