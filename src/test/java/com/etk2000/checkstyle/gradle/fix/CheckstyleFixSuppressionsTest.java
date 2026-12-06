@@ -1,5 +1,8 @@
 package com.etk2000.checkstyle.gradle.fix;
 
+import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.INTEGRATION_TOPIC;
+import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.PIPELINE_TOPIC;
+import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.pipelineSource;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -14,6 +17,8 @@ import com.puppycrawl.tools.checkstyle.checks.UpperEllCheck;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
+import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -39,14 +44,8 @@ public class CheckstyleFixSuppressionsTest {
 
 	@CheckReturnValue
 	@Nonnull
-	private static String fixed(@Nonnull String caseName) {
-		return String.join("\n", TestResources.loadCase("integration", caseName).fixedLines());
-	}
-
-	@CheckReturnValue
-	@Nonnull
-	private static String input(@Nonnull String caseName) {
-		return String.join("\n", TestResources.loadCase("integration", caseName).inputLines());
+	private static String fixed(@Nonnull String caseName) throws IOException, URISyntaxException {
+		return String.join("\n", TestResources.loadCaseSlice(PIPELINE_TOPIC, caseName).fixedLines());
 	}
 
 	/** A {@code suppressions.xml} holding the one {@code suppress} element. */
@@ -68,13 +67,13 @@ public class CheckstyleFixSuppressionsTest {
 	Path tempDir;
 
 	/**
-	 * Saves the integration case {@code caseName} as {@code Suppressed.java} and builds the checker
-	 * config for a config directory holding {@code suppressionsXml} as its {@code suppressions.xml},
-	 * or no such file when it is null.
+	 * Saves {@code source} as {@code Suppressed.java} and builds the checker config for a config
+	 * directory holding {@code suppressionsXml} as its {@code suppressions.xml}, or no such file when
+	 * it is null.
 	 */
 	@Nonnull
-	private DefaultConfiguration configFor(@Nonnull String caseName, @Nullable String suppressionsXml) throws Exception {
-		Files.writeString(tempDir.resolve(SUPPRESSED_JAVA), input(caseName));
+	private DefaultConfiguration configFor(@Nonnull String source, @Nullable String suppressionsXml) throws Exception {
+		Files.writeString(tempDir.resolve(SUPPRESSED_JAVA), source);
 		final var configDirectory = Files.createDirectories(tempDir.resolve("config"));
 		if (suppressionsXml != null)
 			Files.writeString(configDirectory.resolve("suppressions.xml"), suppressionsXml);
@@ -88,7 +87,7 @@ public class CheckstyleFixSuppressionsTest {
 			suppressedDuringThePass.set(FixContext.isSuppressed(FieldSortingCheck.class, lineIndex + 1));
 			return new FixResult(lineIndex, lineIndex, List.of(lines.get(lineIndex).replace("3000000000l", "3000000000L")));
 		};
-		final var config = configFor(UPPER_ELL, suppressions(SUPPRESS_FIELD_SORTING));
+		final var config = configFor(pipelineSource(UPPER_ELL), suppressions(SUPPRESS_FIELD_SORTING));
 		final var file = tempDir.resolve(SUPPRESSED_JAVA).toFile();
 		final var fixers = Map.of(UpperEllCheck.class.getName(), records);
 		assertEquals(1, CheckstyleFixAction.doExecute(config, false, List.of(file), new ArrayList<>(), fixers, Map.of())[1]);
@@ -108,7 +107,7 @@ public class CheckstyleFixSuppressionsTest {
 			suppressedDuringThePass.set(FixContext.isSuppressed(FieldSortingCheck.class, lineIndex + 1));
 			return new FixResult(lineIndex, lineIndex, List.of("\tlong x = ("));
 		};
-		final var config = configFor(UPPER_ELL, suppressions(SUPPRESS_FIELD_SORTING));
+		final var config = configFor(pipelineSource(UPPER_ELL), suppressions(SUPPRESS_FIELD_SORTING));
 		final var file = tempDir.resolve(SUPPRESSED_JAVA).toFile();
 		final var fixers = Map.of(UpperEllCheck.class.getName(), breaksTheParse);
 		assertThrows(
@@ -122,12 +121,12 @@ public class CheckstyleFixSuppressionsTest {
 	@Test
 	public void doExecuteFixesAFileSuppressionsXmlLeavesOut() throws Exception {
 		final var xml = suppressions("<suppress checks=\"UpperEllCheck\" files=\"Other\\.java\" />");
-		assertEquals(new SuppressedRun(1, fixed(UPPER_ELL)), fixUnderSuppressions(UPPER_ELL, xml));
+		assertEquals(new SuppressedRun(1, fixed(UPPER_ELL)), fixUnderSuppressions(pipelineSource(UPPER_ELL), xml));
 	}
 
 	@Test
 	public void doExecuteFixesWithoutASuppressionsXml() throws Exception {
-		assertEquals(new SuppressedRun(1, fixed(UPPER_ELL)), fixUnderSuppressions(UPPER_ELL, null));
+		assertEquals(new SuppressedRun(1, fixed(UPPER_ELL)), fixUnderSuppressions(pipelineSource(UPPER_ELL), null));
 	}
 
 	/**
@@ -136,32 +135,35 @@ public class CheckstyleFixSuppressionsTest {
 	 */
 	@Test
 	public void doExecuteMergesInTheOrderWrittenWhereSuppressionsXmlSuppressesFieldSorting() throws Exception {
-		final var run = fixUnderSuppressions("field_consolidation_names_out_of_order", suppressions(SUPPRESS_FIELD_SORTING));
+		final var run = fixUnderSuppressions(pipelineSource("field_consolidation_names_out_of_order"), suppressions(SUPPRESS_FIELD_SORTING));
 		assertEquals(1, run.fixed());
 		assertEquals(List.of("\tint zeta, alpha;"), run.content().lines().filter(line -> line.startsWith("\t")).toList());
 	}
 
 	@Test
-	public void doExecuteRefusesAMalformedSuppressionsXml() {
-		assertThrows(CheckstyleException.class, () -> fixUnderSuppressions(UPPER_ELL, "<suppressions><suppress"));
+	public void doExecuteRefusesAMalformedSuppressionsXml() throws Exception {
+		final var source = pipelineSource(UPPER_ELL);
+		assertThrows(CheckstyleException.class, () -> fixUnderSuppressions(source, "<suppressions><suppress"));
 	}
 
 	@Test
 	public void doExecuteSkipsACheckerModuleSuppressionsXmlSuppressesById() throws Exception {
 		final var xml = suppressions("<suppress id=\"NoTrailingWhitespace\" files=\"Suppressed\\.java\" />");
-		assertEquals(new SuppressedRun(0, input("trailing_whitespace")), fixUnderSuppressions("trailing_whitespace", xml));
+		final var source = String.join("\n", TestResources.loadCase(INTEGRATION_TOPIC, "trailing_whitespace").inputLines());
+		assertEquals(new SuppressedRun(0, source), fixUnderSuppressions(source, xml));
 	}
 
 	@Test
 	public void doExecuteSkipsAFileSuppressionsXmlSuppresses() throws Exception {
 		final var xml = suppressions("<suppress checks=\"UpperEllCheck\" files=\"Suppressed\\.java\" />");
-		assertEquals(new SuppressedRun(0, input(UPPER_ELL)), fixUnderSuppressions(UPPER_ELL, xml));
+		final var source = pipelineSource(UPPER_ELL);
+		assertEquals(new SuppressedRun(0, source), fixUnderSuppressions(source, xml));
 	}
 
 	/** Runs one fix pass over the file and config {@link #configFor} sets up. */
 	@Nonnull
-	private SuppressedRun fixUnderSuppressions(@Nonnull String caseName, @Nullable String suppressionsXml) throws Exception {
-		final var config = configFor(caseName, suppressionsXml);
+	private SuppressedRun fixUnderSuppressions(@Nonnull String source, @Nullable String suppressionsXml) throws Exception {
+		final var config = configFor(source, suppressionsXml);
 		final var file = tempDir.resolve(SUPPRESSED_JAVA).toFile();
 		final var result = CheckstyleFixAction.doExecute(config, false, List.of(file));
 		return new SuppressedRun(result[1], Files.readString(file.toPath()));

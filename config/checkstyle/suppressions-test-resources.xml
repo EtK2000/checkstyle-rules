@@ -172,6 +172,13 @@
 	<suppress id="NoBlankLineBeforeClosingBrace" files="inputs[\\/]blanklinebeforeclosingbrace[\\/]" />
 	<suppress id="NoDoubleBlankLines" files="inputs[\\/]doubleblankline[\\/]" />
 	<suppress id="NoTrailingWhitespace" files="inputs[\\/]trailingwhitespace[\\/]" />
+	<!-- The pipeline topic's cases run whole through the fix pipeline, so its inputs break the fixable checks they exercise -->
+	<suppress checks="ControlFlowBracesCheck" files="inputs[\\/]pipeline[\\/]cases\.(in|out)\.java" />
+	<suppress checks="ExplicitInitialization" files="inputs[\\/]pipeline[\\/]cases\.(in|out)\.java" />
+	<suppress checks="FieldConsolidationCheck" files="inputs[\\/]pipeline[\\/]cases\.(in|out)\.java" />
+	<suppress checks="FieldSortingCheck" files="inputs[\\/]pipeline[\\/]cases\.in\.java" />
+	<suppress checks="NoArrayTrailingCommaCheck" files="inputs[\\/]pipeline[\\/]cases\.in\.java" />
+	<suppress checks="UpperEll" files="inputs[\\/]pipeline[\\/]cases\.in\.java" />
 	<!-- Suppress regex-based checks in the regex test directory (violation files intentionally break them) -->
 	<suppress id="BlankLineAfterBreak" files="inputs[\\/]regex[\\/]" />
 	<suppress id="NoBlankLineAfterClassBrace" files="inputs[\\/]regex[\\/]" />

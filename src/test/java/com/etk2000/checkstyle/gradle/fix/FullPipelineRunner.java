@@ -1,6 +1,7 @@
 package com.etk2000.checkstyle.gradle.fix;
 
 import com.etk2000.checkstyle.CheckerCache;
+import com.etk2000.checkstyle.TestResources;
 import com.puppycrawl.tools.checkstyle.DefaultConfiguration;
 import com.puppycrawl.tools.checkstyle.TreeWalker;
 import com.puppycrawl.tools.checkstyle.api.AuditEvent;
@@ -8,6 +9,8 @@ import com.puppycrawl.tools.checkstyle.checks.imports.RedundantImportCheck;
 import com.puppycrawl.tools.checkstyle.checks.imports.UnusedImportsCheck;
 
 import java.io.File;
+import java.io.IOException;
+import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,6 +28,7 @@ public final class FullPipelineRunner {
 	private static final Pattern VIOLATION_MARKER_PREFIX = Pattern.compile("// violation(?:\\s*\\(warning\\))?(?:\\s*\\[[^\\]]+\\])?(?:\\s*@opener)?\\s*:");
 	static final String INTEGRATION_TOPIC = "integration";
 	static final String MIN_SDK = String.valueOf(Integer.MAX_VALUE);
+	static final String PIPELINE_TOPIC = "pipeline";
 
 	@CheckReturnValue
 	@Nonnull
@@ -46,6 +50,13 @@ public final class FullPipelineRunner {
 		for (var i = 0; i < lines.length; ++i)
 			sb.append(i + 1).append('\t').append(lines[i]).append('\n');
 		return sb.toString();
+	}
+
+	/** The input of the {@code pipeline} slice {@code caseName}, directives expanded, as the file a test writes. */
+	@CheckReturnValue
+	@Nonnull
+	static String pipelineSource(@Nonnull String caseName) throws IOException, URISyntaxException {
+		return String.join("\n", TestResources.loadCaseSlice(PIPELINE_TOPIC, caseName).inputLines());
 	}
 
 	@CheckReturnValue

@@ -213,8 +213,9 @@ public class StandardCheckTests {
 	// Topics with cases.*.java fixtures that intentionally have no ENTRIES row:
 	// `regex` bundles several RegexpSingleline/RegexpMultiline rules (AbstractFileSetCheck,
 	// not AbstractCheck; keyed by format + module id, not one class per topic),
-	// `markermatcher` is a negative fixture for the marker-matching harness itself.
-	private static final Set<String> NON_CHECK_CASES_TOPICS = Set.of("markermatcher", "regex");
+	// `markermatcher` is a negative fixture for the marker-matching harness itself,
+	// `pipeline` holds the cross-check and mechanics cases the CheckstyleFix* tests run whole.
+	private static final Set<String> NON_CHECK_CASES_TOPICS = Set.of("markermatcher", "pipeline", "regex");
 
 	private static void assertClean(@Nonnull Entry e, @Nonnull String fixtureKey) throws Exception {
 		final var topic = e.topic();

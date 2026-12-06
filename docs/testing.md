@@ -53,6 +53,12 @@ full output. Integration tests are split across three classes:
 - **`CheckstyleFixUtilTest`**: pure utility tests (hint message formatting, tab-column conversion,
   skip reason tracking) with no file I/O
 
+Their cross-check and mechanics cases are slices in the `pipeline` topic, read whole with
+`TestResources.loadCaseSlice` (so `// imports:` and `// package:` apply) and written to a temp file.
+The topic is listed in `StandardCheckTests.NON_CHECK_CASES_TOPICS`, its directory suppresses the
+fixable checks its cases exercise, and `FullPipelineRegressionTest` runs each slice against its
+`.out` like any other.
+
 ## Reading fixtures
 
 Fixture files are large (`jitinefficiency/cases.in.java` holds 465 cases in 6,180 lines), but

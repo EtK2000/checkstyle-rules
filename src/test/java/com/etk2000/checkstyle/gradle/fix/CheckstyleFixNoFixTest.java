@@ -2,6 +2,7 @@ package com.etk2000.checkstyle.gradle.fix;
 
 import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.INTEGRATION_TOPIC;
 import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.MIN_SDK;
+import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.pipelineSource;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -44,14 +45,17 @@ public class CheckstyleFixNoFixTest {
 	@TempDir
 	Path tempDir;
 
+	private void assertCharsetLiteralWarningLeavesFileUnchanged(@Nonnull String caseName) throws Exception {
+		assertCharsetLiteralWarningLeavesSourceUnchanged(TestResources.loadCaseSource(TOPIC, caseName));
+	}
+
 	/**
 	 * Runs the pipeline on a fixture whose only charset report has to stay a warning, because the
 	 * fact that rules out the fix is file-level (an import, a top-level type, a package) and would
 	 * leak into every other slice of the topic's whole-file run.
 	 */
-	private void assertCharsetLiteralWarningLeavesFileUnchanged(@Nonnull String caseName) throws Exception {
+	private void assertCharsetLiteralWarningLeavesSourceUnchanged(@Nonnull String content) throws Exception {
 		final var file = tempDir.resolve("T.java").toFile();
-		final var content = TestResources.loadCaseSource(TOPIC, caseName);
 		Files.writeString(file.toPath(), content);
 
 		final var charsetReports = runChecks(file).stream()
@@ -67,14 +71,9 @@ public class CheckstyleFixNoFixTest {
 		assertEquals(0, output.result().fixCount());
 	}
 
-	private void assertUnchangedWithSkip(@Nonnull String caseName, @Nonnull String checkName, @Nonnull String reason) throws Exception {
-		assertUnchangedWithSkips(caseName, "T.java", Map.of(checkName, List.of(reason)));
-	}
-
-	/** Runs the pipeline on the case written to {@code fileName}, which must end unchanged with exactly {@code skips}. */
-	private void assertUnchangedWithSkips(@Nonnull String caseName, @Nonnull String fileName, @Nonnull Map<String, List<String>> skips) throws Exception {
+	/** Runs the pipeline on {@code content} written to {@code fileName}, which must end unchanged with exactly {@code skips}. */
+	private void assertSourceUnchangedWithSkips(@Nonnull String content, @Nonnull String fileName, @Nonnull Map<String, List<String>> skips) throws Exception {
 		final var file = tempDir.resolve(fileName).toFile();
-		final var content = TestResources.loadCaseSource(TOPIC, caseName);
 		Files.writeString(file.toPath(), content);
 
 		final var output = runFixAndGetResult(file);
@@ -82,6 +81,14 @@ public class CheckstyleFixNoFixTest {
 		assertEquals(0, output.result().fixCount());
 		assertFalse(output.result().needsAnotherPass());
 		assertEquals(skips, output.result().skippedReasons());
+	}
+
+	private void assertUnchangedWithSkip(@Nonnull String caseName, @Nonnull String checkName, @Nonnull String reason) throws Exception {
+		assertUnchangedWithSkips(caseName, "T.java", Map.of(checkName, List.of(reason)));
+	}
+
+	private void assertUnchangedWithSkips(@Nonnull String caseName, @Nonnull String fileName, @Nonnull Map<String, List<String>> skips) throws Exception {
+		assertSourceUnchangedWithSkips(TestResources.loadCaseSource(TOPIC, caseName), fileName, skips);
 	}
 
 	@Test
@@ -135,7 +142,7 @@ public class CheckstyleFixNoFixTest {
 	@Test
 	public void doExecuteDryRunDoesNotModifyFile() throws Exception {
 		final var file = tempDir.resolve("DryExec.java").toFile();
-		final var original = TestResources.loadCaseSource(TOPIC, "do_execute_dry_run_does_not_modify_file");
+		final var original = pipelineSource("do_execute_dry_run_does_not_modify_file");
 		Files.writeString(file.toPath(), original);
 
 		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
@@ -285,7 +292,7 @@ public class CheckstyleFixNoFixTest {
 	@ParameterizedTest
 	@ValueSource(strings = {"\n", "\r\n", "\r"})
 	public void doExecuteKeepsTheFilesLineEnding(@Nonnull String separator) throws Exception {
-		final var source = TestResources.loadCaseSource(TOPIC, "do_execute_dry_run_does_not_modify_file");
+		final var source = pipelineSource("do_execute_dry_run_does_not_modify_file");
 		final var lf = tempDir.resolve("Lf.java");
 		final var file = tempDir.resolve("Ending.java");
 		Files.writeString(lf, source);
@@ -776,7 +783,11 @@ public class CheckstyleFixNoFixTest {
 
 	@Test
 	public void testExplicitInitializationStaticSingletonSkipped() throws Exception {
-		assertUnchangedWithSkip("test_explicit_initialization_static_singleton_skipped", "ExplicitInitializationCheck", SkipMessages.EXPLICIT_INIT_SKIP_EARLIER_WRITE);
+		assertSourceUnchangedWithSkips(
+				pipelineSource("test_explicit_initialization_static_singleton_skipped"),
+				"T.java",
+				Map.of("ExplicitInitializationCheck", List.of(SkipMessages.EXPLICIT_INIT_SKIP_EARLIER_WRITE))
+		);
 	}
 
 	@Test
@@ -969,7 +980,7 @@ public class CheckstyleFixNoFixTest {
 
 	@Test
 	public void testPreferStandardCharsetsForNameWildcardImportInPackageWarns() throws Exception {
-		assertCharsetLiteralWarningLeavesFileUnchanged("test_prefer_standard_charsets_for_name_wildcard_import_in_package_warns");
+		assertCharsetLiteralWarningLeavesSourceUnchanged(pipelineSource("test_prefer_standard_charsets_for_name_wildcard_import_in_package_warns"));
 	}
 
 	@Test

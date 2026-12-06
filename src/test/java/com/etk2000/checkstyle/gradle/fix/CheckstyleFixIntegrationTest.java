@@ -2,6 +2,7 @@ package com.etk2000.checkstyle.gradle.fix;
 
 import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.INTEGRATION_TOPIC;
 import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.MIN_SDK;
+import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.PIPELINE_TOPIC;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -51,17 +52,29 @@ public class CheckstyleFixIntegrationTest {
 	}
 
 	@Nonnull
-	private FixOutput assertFullFixTopic(@Nonnull String topic, @Nonnull String caseName, int expectedFixCount, boolean expectedNeedsAnotherPass, @Nonnull String minSdk) throws Exception {
-		final var fx = TestResources.loadCase(topic, caseName);
+	private FixOutput assertFullFix(
+			@Nonnull String caseName,
+			@Nonnull List<String> inputLines,
+			@Nonnull List<String> fixedLines,
+			int expectedFixCount,
+			boolean expectedNeedsAnotherPass,
+			@Nonnull String minSdk
+	) throws Exception {
 		final var file = tempDir.resolve(caseName + ".java").toFile();
-		Files.writeString(file.toPath(), String.join("\n", fx.inputLines()));
+		Files.writeString(file.toPath(), String.join("\n", inputLines));
 		final var output = runFixAndGetResult(file, minSdk);
 		assertAll(
-				() -> assertEquals(String.join("\n", fx.fixedLines()), output.content(), "content"),
+				() -> assertEquals(String.join("\n", fixedLines), output.content(), "content"),
 				() -> assertEquals(expectedFixCount, output.result().fixCount(), "fixCount"),
 				() -> assertEquals(expectedNeedsAnotherPass, output.result().needsAnotherPass(), "needsAnotherPass")
 		);
 		return output;
+	}
+
+	@Nonnull
+	private FixOutput assertFullFixTopic(@Nonnull String topic, @Nonnull String caseName, int expectedFixCount, boolean expectedNeedsAnotherPass, @Nonnull String minSdk) throws Exception {
+		final var fx = TestResources.loadCase(topic, caseName);
+		return assertFullFix(caseName, fx.inputLines(), fx.fixedLines(), expectedFixCount, expectedNeedsAnotherPass, minSdk);
 	}
 
 	private void assertMinSdkGate(@Nonnull String caseName, @Nonnull String belowSdk, @Nonnull String atSdk) throws Exception {
@@ -71,6 +84,12 @@ public class CheckstyleFixIntegrationTest {
 		Files.writeString(file.toPath(), input);
 		assertEquals(input, runFixAndGetResult(file, belowSdk).content());
 		assertEquals(String.join("\n", fx.fixedLines()), runFixAndGetResult(file, atSdk).content());
+	}
+
+	@Nonnull
+	private FixOutput assertPipelineFix(@Nonnull String caseName, int expectedFixCount, boolean expectedNeedsAnotherPass) throws Exception {
+		final var slice = TestResources.loadCaseSlice(PIPELINE_TOPIC, caseName);
+		return assertFullFix(caseName, slice.inputLines(), slice.fixedLines(), expectedFixCount, expectedNeedsAnotherPass, MIN_SDK);
 	}
 
 	@Test
@@ -185,13 +204,13 @@ public class CheckstyleFixIntegrationTest {
 
 	@Test
 	public void testAllFixedNoSkipReasons() throws Exception {
-		final var output = assertFullFix("all_fixed_no_skip_reasons", 2, false);
+		final var output = assertPipelineFix("all_fixed_no_skip_reasons", 2, false);
 		assertTrue(output.result().skippedReasons().isEmpty());
 	}
 
 	@Test
 	public void testExplicitInitializationStaleEventFixedOnSecondPass() throws Exception {
-		final var fx = TestResources.loadCase(INTEGRATION_TOPIC, "explicit_initialization_stale_event_inside_field_sorting_span");
+		final var fx = TestResources.loadCaseSlice(PIPELINE_TOPIC, "explicit_initialization_stale_event_inside_field_sorting_span");
 		final var file = tempDir.resolve("StaleEvent.java").toFile();
 		Files.writeString(file.toPath(), String.join("\n", fx.inputLines()));
 		final var output = runFixMultiPass(file);
@@ -202,7 +221,7 @@ public class CheckstyleFixIntegrationTest {
 
 	@Test
 	public void testFieldConsolidationToolDirectiveSkipReported() throws Exception {
-		final var fx = TestResources.loadCase(INTEGRATION_TOPIC, "field_consolidation_tool_directive_skipped");
+		final var fx = TestResources.loadCaseSlice(PIPELINE_TOPIC, "field_consolidation_tool_directive_skipped");
 		final var file = tempDir.resolve("ToolDirective.java").toFile();
 		Files.writeString(file.toPath(), String.join("\n", fx.inputLines()));
 		final var output = runFixAndGetResult(file, MIN_SDK);
