@@ -397,10 +397,13 @@ public class MultilineCallFormattingCheck extends AbstractAstCheck {
 	}
 
 	@Override
-	public void beginTree(@Nonnull DetailAST rootAST) {
+	public void beginTree(@Nullable DetailAST rootAST) {
 		cachedLines = null;
 		contextReceivers.clear();
 		primedLines = null;
+		// a comments-only or empty file has no compilation unit, so checkstyle passes a null root
+		if (rootAST != null)
+			contextReceivers.prime(rootAST);
 	}
 
 	/**
@@ -432,8 +435,7 @@ public class MultilineCallFormattingCheck extends AbstractAstCheck {
 				TokenTypes.LITERAL_NEW,
 				TokenTypes.METHOD_CALL,
 				TokenTypes.METHOD_DEF,
-				TokenTypes.SUPER_CTOR_CALL,
-				TokenTypes.VARIABLE_DEF
+				TokenTypes.SUPER_CTOR_CALL
 		};
 	}
 
@@ -498,14 +500,6 @@ public class MultilineCallFormattingCheck extends AbstractAstCheck {
 
 	@Override
 	public void visitToken(@Nonnull DetailAST ast) {
-		if (ast.getType() == TokenTypes.VARIABLE_DEF) {
-			contextReceivers.collectVariable(ast);
-			return;
-		}
-
-		if (ast.getType() == TokenTypes.METHOD_DEF || ast.getType() == TokenTypes.CTOR_DEF)
-			contextReceivers.collectParameters(ast);
-
 		for (var violation : analyzeLayout(ast))
 			log(violation.node(), violation.messageKey());
 	}

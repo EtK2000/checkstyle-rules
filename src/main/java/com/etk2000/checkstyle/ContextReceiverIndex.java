@@ -22,8 +22,9 @@ import javax.annotation.Nonnull;
  * receiver counts only when the declaration its name binds where the call sits is one of those, so
  * {@code String ctx} in one method is not a {@code Context} because {@code Context ctx} is another's.
  * <p>
- * The two ways of filling it differ in timing, not in what qualifies: a running check feeds
- * declarations in as its walk reaches them, while {@link #prime} collects the whole tree up front.
+ * {@link #prime} fills it from the whole tree up front, for the check and the fixer alike, so a
+ * {@code Context} field declared below the call that uses it (after a nested class, say) qualifies
+ * for both.
  */
 final class ContextReceiverIndex {
 	private static final Set<String> CONTEXT_RETURNING_METHODS = Set.of(
@@ -57,7 +58,7 @@ final class ContextReceiverIndex {
 		declarators.clear();
 	}
 
-	void collectParameters(@Nonnull DetailAST methodOrCtor) {
+	private void collectParameters(@Nonnull DetailAST methodOrCtor) {
 		final var params = methodOrCtor.findFirstToken(TokenTypes.PARAMETERS);
 		if (params == null)
 			return;
@@ -76,7 +77,7 @@ final class ContextReceiverIndex {
 		}
 	}
 
-	void collectVariable(@Nonnull DetailAST varDef) {
+	private void collectVariable(@Nonnull DetailAST varDef) {
 		final var assign = varDef.findFirstToken(TokenTypes.ASSIGN);
 		if (assign == null)
 			return;
