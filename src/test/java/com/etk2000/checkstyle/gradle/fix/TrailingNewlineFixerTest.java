@@ -1,8 +1,11 @@
 package com.etk2000.checkstyle.gradle.fix;
 
 import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertSimpleFix;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 public class TrailingNewlineFixerTest {
 	private static final String TOPIC = "trailingnewline";
@@ -27,5 +30,12 @@ public class TrailingNewlineFixerTest {
 	@Test
 	public void testDeleteTrailingWhitespaceOnlyLine() throws Exception {
 		assertSimpleFix(fixer, TOPIC, "delete_trailing_whitespace_only_line");
+	}
+
+	/** A reported file always ends in a blank line, so a buffer without one is a stale event. */
+	@Test
+	public void testNoTrailingBlankLineIsNoTarget() {
+		for (var lines : List.of(List.<String>of(), List.of("a"), List.of("", "a")))
+			assertEquals(new SkipResult(SkipMessages.FIX_NO_TARGET), fixer.fix(lines, 0, 0), lines.toString());
 	}
 }

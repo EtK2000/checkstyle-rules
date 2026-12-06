@@ -1,6 +1,7 @@
 package com.etk2000.checkstyle.gradle.fix;
 
 import static com.etk2000.checkstyle.ast.AstTestSupport.answeredFromIndex;
+import static java.util.Objects.requireNonNullElse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -53,14 +54,15 @@ public class CheckstyleFixUtilTest {
 	private static final List<String> FIVE_FIELDS = List.of("class T {", "\tint a;", "\tint b;", "\tint c;", "\tint d;", "\tint e;", "}");
 	// one check per fix, so a blame message names which fix it means
 	private static final List<Class<?>> SOURCE_CLASSES = List.of(Object.class, Number.class, Integer.class, Long.class, Short.class);
+	private static final SkipResult REFUSES = new SkipResult("the stub fixer refuses");
 	private static final CheckstyleFixer BREAKS = (lines, lineIndex, column) -> new FixResult(lineIndex, lineIndex, List.of("\tint x = (;"));
 	// breaks the buffer without returning its change, so no landed fix accounts for the break
 	private static final CheckstyleFixer BREAKS_IN_PLACE = (lines, lineIndex, column) -> {
 		lines.set(lineIndex, "\tint x = (;");
-		return null;
+		return REFUSES;
 	};
 	private static final CheckstyleFixer EDITS = (lines, lineIndex, column) -> new FixResult(lineIndex, lineIndex, List.of(lines.get(lineIndex).replace(";", "x;")));
-	private static final CheckstyleFixer LOOKS = (lines, lineIndex, column) -> FixerAst.withAst(lines, root -> null);
+	private static final CheckstyleFixer LOOKS = (lines, lineIndex, column) -> requireNonNullElse(FixerAst.withAst(lines, root -> REFUSES), REFUSES);
 
 	/**
 	 * Runs {@code fixesBottomUp} over {@code lines}, the first on the line above the closing one and
@@ -468,7 +470,7 @@ public class CheckstyleFixUtilTest {
 		final var parsed = new AtomicReference<DetailAST>();
 		final CheckstyleFixer captures = (lines, lineIndex, column) -> {
 			parsed.set(FixerAst.parseOrNull(lines));
-			return null;
+			return REFUSES;
 		};
 		final var lines = new ArrayList<>(FIVE_FIELDS);
 		if (breaks)
@@ -482,10 +484,8 @@ public class CheckstyleFixUtilTest {
 	}
 
 	/**
-	 * A classifier that throws is an error reported per violation, not a null the pipeline reads as
-	 * {@code FIX_NOT_FIXABLE} and cannot tell from "nothing at that position", and the file still
-	 * gets its other fixes. Both halves are asserted because only their pair tells the two
-	 * behaviours apart.
+	 * A classifier that throws is an error reported per violation, not a refusal the pipeline cannot
+	 * tell from "nothing at that position", and the file still gets its other fixes.
 	 */
 	@Test
 	public void testApplyFixesContinuesAfterAClassifierThrows() {
@@ -505,9 +505,7 @@ public class CheckstyleFixUtilTest {
 		);
 		assertEquals(1, result.fixCount());
 		assertEquals(List.of("class U {", "}"), lines);
-		final var reasons = result.skippedReasons().getOrDefault("Object", List.of());
-		assertTrue(reasons.contains(SkipMessages.FIX_ERROR));
-		assertFalse(reasons.contains(SkipMessages.FIX_NOT_FIXABLE));
+		assertEquals(List.of(SkipMessages.FIX_ERROR), result.skippedReasons().get("Object"));
 	}
 
 	@Test
@@ -567,7 +565,7 @@ public class CheckstyleFixUtilTest {
 		final var seen = new ArrayList<String>();
 		final CheckstyleFixer recordingFixer = (l, i, c) -> {
 			seen.add(FixContext.getFilePath());
-			return null;
+			return REFUSES;
 		};
 		CheckstyleFixAction.applyFixes(
 				lines, new ArrayList<>(List.of(event1, event2)), Map.of("java.lang.Object", recordingFixer), Map.of()
@@ -587,7 +585,7 @@ public class CheckstyleFixUtilTest {
 		final String[] recorded = {"sentinel"};
 		final CheckstyleFixer recordingFixer = (l, i, c) -> {
 			recorded[0] = FixContext.getFilePath();
-			return null;
+			return REFUSES;
 		};
 		CheckstyleFixAction.applyFixes(
 				lines, new ArrayList<>(List.of(event)), Map.of("java.lang.Object", recordingFixer), Map.of()
@@ -699,7 +697,7 @@ public class CheckstyleFixUtilTest {
 						"java.lang.Object",
 						(l, i, c) -> {
 							seen.add(FixContext.getViolationMessage());
-							return null;
+							return REFUSES;
 						}
 				),
 				Map.of()
@@ -716,7 +714,7 @@ public class CheckstyleFixUtilTest {
 		final String[] recorded = {null};
 		final CheckstyleFixer recordingFixer = (l, i, c) -> {
 			recorded[0] = FixContext.getFilePath();
-			return null;
+			return REFUSES;
 		};
 		CheckstyleFixAction.applyFixes(
 				lines, new ArrayList<>(List.of(event)), Map.of("java.lang.Object", recordingFixer), Map.of()
@@ -884,7 +882,7 @@ public class CheckstyleFixUtilTest {
 		final var source = "class T {\n\tlong x = 100L;\n\tint[] a = {1, 2,};\n}";
 		final var events = BaseCheckTest.runCheckInline(RedundantNumericSuffixCheck.class, source);
 		events.add(createEventWithColumn(3, 16, NoArrayTrailingCommaCheck.class));
-		final CheckstyleFixer refuses = (lines, lineIndex, column) -> null;
+		final CheckstyleFixer refuses = (lines, lineIndex, column) -> REFUSES;
 		final var lines = new ArrayList<>(List.of(source.split("\n")));
 		final var fixers = Map.of(NoArrayTrailingCommaCheck.class.getName(), refuses, RedundantNumericSuffixCheck.class.getName(), new RedundantNumericSuffixFixer());
 		assertEquals(1, CheckstyleFixAction.applyFixes(lines, events, fixers).fixCount());
@@ -920,19 +918,19 @@ public class CheckstyleFixUtilTest {
 	}
 
 	@Test
-	public void testBrokenParseLookOnAnUnparseableSourceAfterAFixIsNotFixable() {
+	public void testBrokenParseLookOnAnUnparseableSourceAfterAFixRefuses() {
 		final var lines = new ArrayList<>(List.of("class T {", "\tint a;", "\tint b;"));
 		final var result = applyBottomUp(lines, List.of(EDITS, LOOKS));
 		assertEquals(1, result.fixCount());
-		assertEquals(Map.of("Number", List.of(SkipMessages.FIX_NOT_FIXABLE)), result.skippedReasons());
+		assertEquals(Map.of("Number", List.of(REFUSES.reason())), result.skippedReasons());
 	}
 
 	@Test
-	public void testBrokenParseLookOnAnUnparseableSourceIsNotFixable() {
+	public void testBrokenParseLookOnAnUnparseableSourceRefuses() {
 		final var lines = new ArrayList<>(List.of("class T {", "\tint a;"));
 		final var result = applyBottomUp(lines, List.of(LOOKS));
 		assertEquals(0, result.fixCount());
-		assertEquals(Map.of("Object", List.of(SkipMessages.FIX_NOT_FIXABLE)), result.skippedReasons());
+		assertEquals(Map.of("Object", List.of(REFUSES.reason())), result.skippedReasons());
 	}
 
 	@Test
@@ -1020,12 +1018,12 @@ public class CheckstyleFixUtilTest {
 	public void testExtractCheckShortNameModuleIdPreferred() {
 		final var event = createEvent(1, SeverityLevel.ERROR, "NoDoubleBlankLines", Object.class);
 		final var lines = new ArrayList<>(List.of("line1"));
-		final CheckstyleFixer nullFixer = (l, i, c) -> null;
+		final CheckstyleFixer refusingFixer = (l, i, c) -> REFUSES;
 		final var result = CheckstyleFixAction.applyFixes(
-				lines, new ArrayList<>(List.of(event)), Map.of(), Map.of("NoDoubleBlankLines", nullFixer)
+				lines, new ArrayList<>(List.of(event)), Map.of(), Map.of("NoDoubleBlankLines", refusingFixer)
 		);
 		assertTrue(result.skippedReasons().containsKey("NoDoubleBlankLines"));
-		assertTrue(result.skippedReasons().get("NoDoubleBlankLines").contains(SkipMessages.FIX_NOT_FIXABLE));
+		assertTrue(result.skippedReasons().get("NoDoubleBlankLines").contains(REFUSES.reason()));
 	}
 
 	@Test
@@ -1038,7 +1036,7 @@ public class CheckstyleFixUtilTest {
 						"java.lang.Object",
 						(l, i, c) -> {
 							calls.add(c);
-							return null;
+							return REFUSES;
 						}
 				),
 				Map.of()
@@ -1059,7 +1057,7 @@ public class CheckstyleFixUtilTest {
 						UpperEllCheck.class.getName(),
 						(l, i, c) -> {
 							calls.add(c);
-							return null;
+							return REFUSES;
 						}
 				),
 				Map.of()
@@ -1080,7 +1078,7 @@ public class CheckstyleFixUtilTest {
 						UpperEllCheck.class.getName(),
 						(l, i, c) -> {
 							calls.add(c);
-							return null;
+							return REFUSES;
 						}
 				),
 				Map.of()
@@ -1095,11 +1093,11 @@ public class CheckstyleFixUtilTest {
 		final var event2 = createEventWithColumn(2, 5, Number.class);
 		final var lines = new ArrayList<>(List.of("a", "b", "c"));
 		final CheckstyleFixer insertFixer = (l, i, c) -> new FixResult(1, 0, List.of("inserted"));
-		final CheckstyleFixer nullFixer = (l, i, c) -> null;
+		final CheckstyleFixer refusingFixer = (l, i, c) -> REFUSES;
 		final var result = CheckstyleFixAction.applyFixes(
 				lines,
 				new ArrayList<>(List.of(event1, event2)),
-				Map.of("java.lang.Object", insertFixer, "java.lang.Number", nullFixer),
+				Map.of("java.lang.Object", insertFixer, "java.lang.Number", refusingFixer),
 				Map.of()
 		);
 		assertEquals(1, result.fixCount());
@@ -1118,7 +1116,7 @@ public class CheckstyleFixUtilTest {
 						createEventWithColumn(1, 1, UnusedImportsCheck.class)
 				)),
 				Map.of(
-						"java.lang.Object", (l, i, c) -> c == 9 ? new FixResult(1, 1, List.of("bbbbbbbbbx")) : null,
+						"java.lang.Object", (l, i, c) -> c == 9 ? new FixResult(1, 1, List.of("bbbbbbbbbx")) : REFUSES,
 						UnusedImportsCheck.class.getName(), new UnusedImportsFixer()
 				),
 				Map.of()
@@ -1154,11 +1152,11 @@ public class CheckstyleFixUtilTest {
 		final var event1 = createEvent(1, SeverityLevel.WARNING, null, Object.class);
 		final var event2 = createEvent(1, SeverityLevel.ERROR, null, Object.class);
 		final var lines = new ArrayList<>(List.of("only line"));
-		final CheckstyleFixer dummyFixer = (l, i, c) -> null;
+		final CheckstyleFixer refusingFixer = (l, i, c) -> REFUSES;
 		final var result = CheckstyleFixAction.applyFixes(
 				lines,
 				new ArrayList<>(List.of(event1, event2)),
-				Map.of("java.lang.Object", dummyFixer),
+				Map.of("java.lang.Object", refusingFixer),
 				Map.of()
 		);
 		assertEquals(0, result.fixCount());
@@ -1166,20 +1164,24 @@ public class CheckstyleFixUtilTest {
 		final var reasons = result.skippedReasons().get("Object");
 		assertEquals(2, reasons.size());
 		assertTrue(reasons.contains(SkipMessages.FIX_SEVERITY));
-		assertTrue(reasons.contains(SkipMessages.FIX_NOT_FIXABLE));
+		assertTrue(reasons.contains(REFUSES.reason()));
 	}
 
+	/** A null breaks the fixer contract, so it is an error the run survives, like a throw. */
 	@Test
-	public void testNullFixerReturnTracksNotFixable() {
-		final var event = createEvent(1, SeverityLevel.ERROR, null, Object.class);
-		final var lines = new ArrayList<>(List.of("content"));
+	public void testNullFixerReturnIsAFixError() {
+		final var lines = new ArrayList<>(List.of("a", "b"));
 		final CheckstyleFixer nullFixer = (l, i, c) -> null;
+		final CheckstyleFixer replacingFixer = (l, i, c) -> new FixResult(0, 0, List.of("fixed"));
 		final var result = CheckstyleFixAction.applyFixes(
-				lines, new ArrayList<>(List.of(event)), Map.of("java.lang.Object", nullFixer), Map.of()
+				lines,
+				new ArrayList<>(List.of(createEventWithColumn(2, 0, Object.class), createEventWithColumn(1, 0, String.class))),
+				Map.of("java.lang.Object", nullFixer, "java.lang.String", replacingFixer),
+				Map.of()
 		);
-		assertEquals(0, result.fixCount());
-		assertTrue(result.skippedReasons().containsKey("Object"));
-		assertTrue(result.skippedReasons().get("Object").contains(SkipMessages.FIX_NOT_FIXABLE));
+		assertEquals(1, result.fixCount());
+		assertEquals(List.of("fixed", "b"), lines);
+		assertEquals(Map.of("Object", List.of(SkipMessages.FIX_ERROR)), result.skippedReasons());
 	}
 
 	@Test
@@ -1451,7 +1453,7 @@ public class CheckstyleFixUtilTest {
 						"java.lang.Integer",
 						(l, i, c) -> {
 							calls.add(i);
-							return null;
+							return REFUSES;
 						}
 				),
 				Map.of()
@@ -1474,7 +1476,7 @@ public class CheckstyleFixUtilTest {
 				)),
 				Map.of(
 						"java.lang.Object", (l, i, c) -> new FixResult(1, 3, List.of("x", "y", "z")),
-						"java.lang.Number", (l, i, c) -> null,
+						"java.lang.Number", (l, i, c) -> REFUSES,
 						"java.lang.Integer", (l, i, c) -> new FixResult(0, 0, List.of("TOP"))
 				),
 				Map.of()
@@ -1493,7 +1495,7 @@ public class CheckstyleFixUtilTest {
 				new ArrayList<>(List.of(createEventWithColumn(4, 1, Object.class), createEventWithColumn(3, 1, Number.class))),
 				Map.of(
 						"java.lang.Object", (l, i, c) -> new FixResult(1, 3, List.of("x", "y", "List"), Set.of("java.util.List")),
-						"java.lang.Number", (l, i, c) -> null
+						"java.lang.Number", (l, i, c) -> REFUSES
 				),
 				Map.of()
 		);
@@ -1514,7 +1516,7 @@ public class CheckstyleFixUtilTest {
 				)),
 				Map.of(
 						"java.lang.Object", (l, i, c) -> new FixResult(1, 3, List.of("x", "y", "z")),
-						"java.lang.Number", (l, i, c) -> null,
+						"java.lang.Number", (l, i, c) -> REFUSES,
 						UnusedImportsCheck.class.getName(), new UnusedImportsFixer()
 				),
 				Map.of()
@@ -1537,13 +1539,13 @@ public class CheckstyleFixUtilTest {
 						"java.lang.Number",
 						(l, i, c) -> {
 							calls.add(i);
-							return null;
+							return REFUSES;
 						}
 				),
 				Map.of()
 		);
 		assertEquals(List.of(2), calls);
-		assertEquals(List.of(SkipMessages.FIX_NOT_FIXABLE), result.skippedReasons().get("Number"));
+		assertEquals(List.of(REFUSES.reason()), result.skippedReasons().get("Number"));
 		assertFalse(result.needsAnotherPass());
 		assertEquals(1, result.fixCount());
 	}
@@ -1566,7 +1568,7 @@ public class CheckstyleFixUtilTest {
 						"java.lang.Integer",
 						(l, i, c) -> {
 							calls.add(i);
-							return null;
+							return REFUSES;
 						}
 				),
 				Map.of()
@@ -1627,7 +1629,7 @@ public class CheckstyleFixUtilTest {
 						"java.lang.Number",
 						(l, i, c) -> {
 							calls.add(i);
-							return null;
+							return REFUSES;
 						}
 				),
 				Map.of()
@@ -1650,7 +1652,7 @@ public class CheckstyleFixUtilTest {
 						"java.lang.Number",
 						(l, i, c) -> {
 							calls.add(i);
-							return null;
+							return REFUSES;
 						}
 				),
 				Map.of()
@@ -1673,7 +1675,7 @@ public class CheckstyleFixUtilTest {
 						"java.lang.Number",
 						(l, i, c) -> {
 							calls.add(i);
-							return null;
+							return REFUSES;
 						}
 				),
 				Map.of()
@@ -1709,7 +1711,7 @@ public class CheckstyleFixUtilTest {
 						"java.lang.Object",
 						(l, i, c) -> {
 							calls.add(c);
-							return c == 21 ? new FixResult(0, 0, List.of("String s = \"" + wide + "\"; intb = 0;")) : null;
+							return c == 21 ? new FixResult(0, 0, List.of("String s = \"" + wide + "\"; intb = 0;")) : REFUSES;
 						}
 				),
 				Map.of()
@@ -1730,7 +1732,7 @@ public class CheckstyleFixUtilTest {
 						"java.lang.Object",
 						(l, i, c) -> {
 							calls.add(c);
-							return c == 12 ? new FixResult(0, 0, List.of("this.a, b")) : null;
+							return c == 12 ? new FixResult(0, 0, List.of("this.a, b")) : REFUSES;
 						}
 				),
 				Map.of()
@@ -1750,7 +1752,7 @@ public class CheckstyleFixUtilTest {
 						"java.lang.Object",
 						(l, i, c) -> {
 							calls.add(c);
-							return c == 12 ? new FixResult(0, 0, List.of("this.a, b")) : null;
+							return c == 12 ? new FixResult(0, 0, List.of("this.a, b")) : REFUSES;
 						}
 				),
 				Map.of()
@@ -1771,7 +1773,7 @@ public class CheckstyleFixUtilTest {
 						"java.lang.Object",
 						(l, i, c) -> {
 							calls.add(c);
-							return c > 5 ? new FixResult(0, 0, List.of("int a; // x")) : null;
+							return c > 5 ? new FixResult(0, 0, List.of("int a; // x")) : REFUSES;
 						}
 				),
 				Map.of()
@@ -1792,7 +1794,7 @@ public class CheckstyleFixUtilTest {
 						"java.lang.Object",
 						(l, i, c) -> {
 							calls.add(c);
-							return c > 5 ? new FixResult(0, 0, List.of(line + " // x")) : null;
+							return c > 5 ? new FixResult(0, 0, List.of(line + " // x")) : REFUSES;
 						}
 				),
 				Map.of()
@@ -1807,7 +1809,7 @@ public class CheckstyleFixUtilTest {
 		final var result = CheckstyleFixAction.applyFixes(
 				new ArrayList<>(List.of("int a;")),
 				new ArrayList<>(List.of(createEventWithColumn(1, 50, Object.class), createEventWithColumn(1, 5, Number.class))),
-				Map.of("java.lang.Object", (l, i, c) -> new FixResult(0, 0, List.of("int b;")), "java.lang.Number", (l, i, c) -> null),
+				Map.of("java.lang.Object", (l, i, c) -> new FixResult(0, 0, List.of("int b;")), "java.lang.Number", (l, i, c) -> REFUSES),
 				Map.of()
 		);
 		assertEquals(List.of(SkipMessages.FIX_SUPPRESSED), result.skippedReasons().get("Number"));
@@ -1827,7 +1829,7 @@ public class CheckstyleFixUtilTest {
 						"java.lang.Number",
 						(l, i, c) -> {
 							calls.add(i);
-							return null;
+							return REFUSES;
 						}
 				),
 				Map.of()
@@ -1849,7 +1851,7 @@ public class CheckstyleFixUtilTest {
 						"java.lang.Object",
 						(l, i, c) -> {
 							calls.add(c);
-							return c == 21 ? new FixResult(0, 0, List.of("String s = \"" + wide + "\"; intb = 0;")) : null;
+							return c == 21 ? new FixResult(0, 0, List.of("String s = \"" + wide + "\"; intb = 0;")) : REFUSES;
 						}
 				),
 				Map.of()
@@ -1866,7 +1868,7 @@ public class CheckstyleFixUtilTest {
 		final var result = CheckstyleFixAction.applyFixes(
 				new ArrayList<>(List.of("\t\tint a = 0, b = 0;")),
 				new ArrayList<>(List.of(createEventWithColumn(1, 20, Object.class), createEventWithColumn(1, 13, Number.class))),
-				Map.of("java.lang.Object", (l, i, c) -> new FixResult(0, 0, List.of("\tint a = 0, b;")), "java.lang.Number", (l, i, c) -> null),
+				Map.of("java.lang.Object", (l, i, c) -> new FixResult(0, 0, List.of("\tint a = 0, b;")), "java.lang.Number", (l, i, c) -> REFUSES),
 				Map.of()
 		);
 		assertEquals(List.of(SkipMessages.FIX_SUPPRESSED), result.skippedReasons().get("Number"));
@@ -1879,10 +1881,10 @@ public class CheckstyleFixUtilTest {
 		final var result = CheckstyleFixAction.applyFixes(
 				new ArrayList<>(List.of("\t\tint a = 0, b = 0;")),
 				new ArrayList<>(List.of(createEventWithColumn(1, 20, Object.class), createEventWithColumn(1, 13, Object.class))),
-				Map.of("java.lang.Object", (l, i, c) -> c == 13 ? new FixResult(0, 0, List.of("\t\tint a = 0, b;")) : null),
+				Map.of("java.lang.Object", (l, i, c) -> c == 13 ? new FixResult(0, 0, List.of("\t\tint a = 0, b;")) : REFUSES),
 				Map.of()
 		);
-		assertEquals(List.of(SkipMessages.FIX_NOT_FIXABLE), result.skippedReasons().get("Object"));
+		assertEquals(List.of(REFUSES.reason()), result.skippedReasons().get("Object"));
 		assertFalse(result.needsAnotherPass());
 		assertEquals(1, result.fixCount());
 	}
@@ -1919,7 +1921,7 @@ public class CheckstyleFixUtilTest {
 		final var result = CheckstyleFixAction.applyFixes(
 				new ArrayList<>(List.of("this.a, this.b")),
 				new ArrayList<>(List.of(createEventWithColumn(1, 13, Object.class), createEventWithColumn(1, 8, Number.class))),
-				Map.of("java.lang.Object", (l, i, c) -> new FixResult(0, 0, List.of("this.a, b")), "java.lang.Number", (l, i, c) -> null),
+				Map.of("java.lang.Object", (l, i, c) -> new FixResult(0, 0, List.of("this.a, b")), "java.lang.Number", (l, i, c) -> REFUSES),
 				Map.of()
 		);
 		assertEquals(List.of(SkipMessages.FIX_SUPPRESSED), result.skippedReasons().get("Number"));
@@ -1940,7 +1942,7 @@ public class CheckstyleFixUtilTest {
 						"java.lang.Object",
 						(l, i, c) -> c == 11 ? new FixResult(0, 0, List.of("aaaaaaaaaaaY")) : new FixResult(0, 0, List.of("aaaaaaaaXaaY")),
 						"java.lang.Number",
-						(l, i, c) -> null
+						(l, i, c) -> REFUSES
 				),
 				Map.of()
 		);
@@ -1967,7 +1969,7 @@ public class CheckstyleFixUtilTest {
 							return switch (c) {
 								case 8 -> new FixResult(0, 0, List.of("aaaXaaaaaaaY"));
 								case 11 -> new FixResult(0, 0, List.of("aaaaaaaaaaaY"));
-								default -> null;
+								default -> REFUSES;
 							};
 						}
 				),
@@ -1993,7 +1995,7 @@ public class CheckstyleFixUtilTest {
 						"java.lang.Object",
 						(l, i, c) -> {
 							calls.add(c);
-							return c == 11 ? new FixResult(0, 0, List.of("bbbbbbbbbbbx")) : null;
+							return c == 11 ? new FixResult(0, 0, List.of("bbbbbbbbbbbx")) : REFUSES;
 						}
 				),
 				Map.of()
@@ -2017,11 +2019,11 @@ public class CheckstyleFixUtilTest {
 						"java.lang.Object",
 						(l, i, c) -> new FixResult(1, 1, List.of("x")),
 						"java.lang.Number",
-						(l, i, c) -> null,
+						(l, i, c) -> REFUSES,
 						"java.lang.Integer",
 						(l, i, c) -> {
 							calls.add(i);
-							return null;
+							return REFUSES;
 						}
 				),
 				Map.of()
@@ -2045,7 +2047,7 @@ public class CheckstyleFixUtilTest {
 						"java.lang.Object",
 						(l, i, c) -> {
 							calls.add(i);
-							return i == 1 ? new FixResult(1, 1, List.of("bbbbbbbbbX")) : null;
+							return i == 1 ? new FixResult(1, 1, List.of("bbbbbbbbbX")) : REFUSES;
 						},
 						"java.lang.Number",
 						(l, i, c) -> new FixResult(0, 0, List.of("aaaaaaaaaX"))
@@ -2069,8 +2071,8 @@ public class CheckstyleFixUtilTest {
 				)),
 				Map.of(
 						"java.lang.Object", (l, i, c) -> new FixResult(0, 0, List.of("x")),
-						"java.lang.Number", (l, i, c) -> null,
-						"java.lang.Integer", (l, i, c) -> null
+						"java.lang.Number", (l, i, c) -> REFUSES,
+						"java.lang.Integer", (l, i, c) -> REFUSES
 				),
 				Map.of()
 		);
@@ -2092,7 +2094,7 @@ public class CheckstyleFixUtilTest {
 				)),
 				Map.of(
 						"java.lang.Object", (l, i, c) -> new FixResult(1, 1, List.of("x")),
-						"java.lang.Number", (l, i, c) -> null,
+						"java.lang.Number", (l, i, c) -> REFUSES,
 						UnusedImportsCheck.class.getName(), new UnusedImportsFixer()
 				),
 				Map.of()
@@ -2115,7 +2117,7 @@ public class CheckstyleFixUtilTest {
 				)),
 				Map.of(
 						"java.lang.Object", (l, i, c) -> new FixResult(3, 3, List.of()),
-						"java.lang.Number", (l, i, c) -> null,
+						"java.lang.Number", (l, i, c) -> REFUSES,
 						UnusedImportsCheck.class.getName(), new UnusedImportsFixer()
 				),
 				Map.of()
@@ -2162,7 +2164,7 @@ public class CheckstyleFixUtilTest {
 		final var event1 = createEventWithColumn(2, 10, Object.class);
 		final var event2 = createEventWithColumn(2, 5, Object.class);
 		final var lines = new ArrayList<>(List.of("a", "bbbbbbbbbb", "c"));
-		final CheckstyleFixer rewriteFixer = (l, i, c) -> c == 9 ? new FixResult(1, 1, List.of("bbbbbbbbbreplaced")) : null;
+		final CheckstyleFixer rewriteFixer = (l, i, c) -> c == 9 ? new FixResult(1, 1, List.of("bbbbbbbbbreplaced")) : REFUSES;
 		final var result = CheckstyleFixAction.applyFixes(
 				lines,
 				new ArrayList<>(List.of(event1, event2)),
@@ -2170,7 +2172,7 @@ public class CheckstyleFixUtilTest {
 				Map.of()
 		);
 		assertEquals(1, result.fixCount());
-		assertTrue(result.skippedReasons().getOrDefault("Object", List.of()).contains(SkipMessages.FIX_NOT_FIXABLE));
+		assertTrue(result.skippedReasons().getOrDefault("Object", List.of()).contains(REFUSES.reason()));
 		assertFalse(result.needsAnotherPass());
 	}
 
@@ -2180,11 +2182,11 @@ public class CheckstyleFixUtilTest {
 		final var event2 = createEventWithColumn(3, 5, Number.class);
 		final var lines = new ArrayList<>(List.of("a", "b", "c", "d"));
 		final CheckstyleFixer deleteFixer = (l, i, c) -> new FixResult(2, 2, List.of());
-		final CheckstyleFixer nullFixer = (l, i, c) -> null;
+		final CheckstyleFixer refusingFixer = (l, i, c) -> REFUSES;
 		final var result = CheckstyleFixAction.applyFixes(
 				lines,
 				new ArrayList<>(List.of(event1, event2)),
-				Map.of("java.lang.Object", deleteFixer, "java.lang.Number", nullFixer),
+				Map.of("java.lang.Object", deleteFixer, "java.lang.Number", refusingFixer),
 				Map.of()
 		);
 		assertEquals(1, result.fixCount());
@@ -2198,11 +2200,11 @@ public class CheckstyleFixUtilTest {
 		final var event2 = createEventWithColumn(5, 5, Number.class);
 		final var lines = new ArrayList<>(List.of("a", "b", "c", "d", "e"));
 		final CheckstyleFixer shrinkFixer = (l, i, c) -> new FixResult(1, 4, List.of("x", "y"));
-		final CheckstyleFixer nullFixer = (l, i, c) -> null;
+		final CheckstyleFixer refusingFixer = (l, i, c) -> REFUSES;
 		final var result = CheckstyleFixAction.applyFixes(
 				lines,
 				new ArrayList<>(List.of(event1, event2)),
-				Map.of("java.lang.Object", shrinkFixer, "java.lang.Number", nullFixer),
+				Map.of("java.lang.Object", shrinkFixer, "java.lang.Number", refusingFixer),
 				Map.of()
 		);
 		assertEquals(1, result.fixCount());
@@ -2216,7 +2218,7 @@ public class CheckstyleFixUtilTest {
 		final var result = CheckstyleFixAction.applyFixes(
 				lines,
 				new ArrayList<>(List.of(createEventWithColumn(1, 2, RedundantImportCheck.class), createEventWithColumn(1, 1, Number.class))),
-				Map.of(RedundantImportCheck.class.getName(), new DeleteLineFixer(), "java.lang.Number", (l, i, c) -> null),
+				Map.of(RedundantImportCheck.class.getName(), new DeleteLineFixer(), "java.lang.Number", (l, i, c) -> REFUSES),
 				Map.of()
 		);
 		assertEquals(List.of(SkipMessages.FIX_SUPPRESSED), result.skippedReasons().get("Number"));

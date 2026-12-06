@@ -82,9 +82,9 @@ List every file the user will need to create or modify. Do NOT omit any. The aud
 - Modify: `config/checkstyle/suppressions-test-resources.xml` (self-suppression; cross-suppressions if the check fires on other checks' fixtures)
 - Modify: `src/main/java/com/etk2000/checkstyle/gradle/fix/CheckstyleFixAction.java` (FIXERS map entry, if fixer)
 - Modify: `src/test/java/com/etk2000/checkstyle/gradle/fix/CheckstyleFixIntegrationTest.java` (one test per fix axis; every fix-producing test calls `verifyFixedOutputClean` exactly once)
-- Modify: `src/test/java/com/etk2000/checkstyle/gradle/fix/CheckstyleFixNoFixTest.java` (only if the fixer has a return-null axis worth integration-testing)
+- Modify: `src/test/java/com/etk2000/checkstyle/gradle/fix/CheckstyleFixNoFixTest.java` (only if the fixer has a `SkipResult` axis worth integration-testing)
 - Modify: `README.md` (custom-checks table; fixable-checks table if fixer)
-- Create or modify: `docs/coverage/<topic>.md` (list every supported pattern AND every `return null` / `SkipResult` skipped pattern), plus one index row in `docs/auto-fix-coverage.md` linking to it
+- Create or modify: `docs/coverage/<topic>.md` (list every supported pattern AND every `SkipResult` skipped pattern), plus one index row in `docs/auto-fix-coverage.md` linking to it
 
 For a check-only addition, drop the fixer rows. For a "modify existing check" task, list only the rows that change. Cross-reference `docs/adding-a-check.md` and `docs/adding-a-fixer.md` to verify nothing is missing.
 
@@ -170,7 +170,7 @@ You don't run grep yourself (use the `Grep` tool). The output is the actionable 
 
 For the fixer:
 
-- **Return paths**: every supported pattern → `FixResult(...)`, every unsupported pattern → `null` or `SkipResult`. Each must have a row in `docs/coverage/<topic>.md` and a unit test. List both.
+- **Return paths**: every supported pattern → `FixResult(...)`, every unsupported pattern → `SkipResult`. Each must have a row in `docs/coverage/<topic>.md` and a unit test. List both.
 - **Three-layer coverage** (`docs/testing/fixers.md` "Three-layer fixer coverage"): for every fix axis, name the fixer unit test, the integration test, and the violation/clean fixture line that exercises it.
 - **Tab-column integration**: at least one integration test must use tab-indented source. Name it.
 - **Cross-check interference**: name the integration-test inputs you'll use to isolate this fixer (avoid lines that also trigger existing fixers).

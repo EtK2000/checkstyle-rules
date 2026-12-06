@@ -29,6 +29,7 @@ description: How to review a single commit of this repo with /code-review, /simp
 - Read the sources first, so the matrix names the real test classes, then post the matrix, then edit.
 - The matrix must be REPLY TEXT (a text block), not part of your reasoning. Reasoning is stored only as a thinking summary, which never counts. Start the message with the matrix text, and keep reasoning out of it. It must match at least 3 of the 6 phrase groups (clean / violation / boundary / token type / matrix / edge case). Text plus a tool call in the same message works.
 - If the hook still blocks you, its message names the transcript path and says whether your matrix landed in a thinking block. Stop and report rather than working around it.
+- Route that works when the matrix keeps landing in thinking: the agent sends the matrix as its ONLY content, in a message with no tool call and no reasoning before it. That ends its run; the orchestrator then resumes it, and the earlier plain-text matrix counts.
 
 ## Auditing suppressions
 

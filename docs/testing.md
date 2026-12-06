@@ -172,9 +172,9 @@ Read [testing/matrix.md](testing/matrix.md) first: it lists the dimensions the m
    that branch. Immediately write the check test assertions. Run `./gradlew check`. Only then write
    the next branch
 10. After completing ALL check branches: write the fixer (read
-    [testing/fixers.md](testing/fixers.md) first). For each `return null`, immediately write the
-    fixer unit test. For each `return new FixResult(...)`, immediately write the fixer unit test.
-    For each fix type, immediately write the integration test. Run `./gradlew check` after each test
+    [testing/fixers.md](testing/fixers.md) first). For each `return new SkipResult(...)` and each
+    `return new FixResult(...)`, immediately write the fixer unit test. For each fix type,
+    immediately write the integration test. Run `./gradlew check` after each test
 11. Write direct AST unit tests for any token types identified in step 6 (see "Direct AST unit
     tests" in [testing/audit.md](testing/audit.md))
 

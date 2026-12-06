@@ -1,5 +1,6 @@
 package com.etk2000.checkstyle.gradle.fix;
 
+import static java.util.Objects.requireNonNull;
 import static java.util.Objects.requireNonNullElse;
 import static java.util.Objects.requireNonNullElseGet;
 
@@ -321,7 +322,8 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 				FixContext.setBufferVersion(fixed);
 				final FixAttempt attempt;
 				try {
-					attempt = fixer.fix(lines, lineIndex, charColumn);
+					// a null breaks the fixer contract, so it is reported like any other fixer bug
+					attempt = requireNonNull(fixer.fix(lines, lineIndex, charColumn), "fix returned null");
 				}
 				// the fixer only saw that the buffer stopped parsing; the culprit is an earlier fix
 				catch (FixBrokeParseError e) {
@@ -336,10 +338,6 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 					System.err.println(checkName + " fixer failed at " + event.getFileName() + ":" + event.getLine());
 					e.printStackTrace();
 					trackSkip(skippedReasons, checkName, SkipMessages.FIX_ERROR);
-					continue;
-				}
-				if (attempt == null) {
-					trackSkip(skippedReasons, checkName, SkipMessages.FIX_NOT_FIXABLE);
 					continue;
 				}
 				if (attempt instanceof SkipResult(String reason)) {

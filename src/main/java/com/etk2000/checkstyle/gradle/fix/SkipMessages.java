@@ -114,7 +114,6 @@ final class SkipMessages {
 	static final String FIX_NO_CHANGE = get("fix.no.change");
 	static final String FIX_NO_FIXER = get("fix.no.fixer");
 	static final String FIX_NO_TARGET = get("fix.no.target");
-	static final String FIX_NOT_FIXABLE = get("fix.not.fixable");
 	static final String FIX_POSITION_BOUNDS = get("fix.position.bounds");
 	static final String FIX_SEVERITY = get("fix.severity");
 	static final String FIX_SUPPRESSED = get("fix.suppressed");
@@ -220,6 +219,7 @@ final class SkipMessages {
 	static final String REDUNDANT_ARRAY_CREATION_SKIP_TEXT_BLOCK = get("redundant.array.creation.skip.text.block");
 	static final String REDUNDANT_CAST_SKIP_UNSLICEABLE = get("redundant.cast.skip.unsliceable");
 	static final String REDUNDANT_EQUALITY_SKIP_COMMENT = get("redundant.equality.skip.comment");
+	static final String REDUNDANT_IMPORT_SKIP_MALFORMED = get("redundant.import.skip.malformed");
 	static final String REDUNDANT_MODIFIER_STALE_COLUMN = get("redundant.modifier.skip.stale.column");
 	static final String TEST_CODE_ANNOTATIONS_SKIP_NAME_TAKEN = get("test.code.annotations.skip.name.taken");
 	static final String TEST_CODE_ANNOTATIONS_SKIP_PLACEMENT = get("test.code.annotations.skip.placement");

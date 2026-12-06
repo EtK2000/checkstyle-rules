@@ -10,7 +10,6 @@ import java.util.Set;
 
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
 
 /**
  * Dispatches on the violation key, since only the check can tell a charset literal a
@@ -30,13 +29,20 @@ class PreferStandardCharsetsFixer implements CheckstyleFixer {
 	@CheckReturnValue
 	@Nonnull
 	private static FixAttempt fixForName(@Nonnull List<String> lines, int lineIndex, int charColumn) {
+		if (lineIndex < 0 || lineIndex >= lines.size())
+			return new SkipResult(SkipMessages.FIX_BOUNDS);
 		// locate clamps the column onto the line, so an out-of-range one could still land on a literal
-		if (lineIndex < 0 || lineIndex >= lines.size() || charColumn < 0 || charColumn >= lines.get(lineIndex).length())
-			return new SkipResult(SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_UNPROVEN);
+		if (charColumn < 0 || charColumn >= lines.get(lineIndex).length())
+			return new SkipResult(SkipMessages.FIX_POSITION_BOUNDS);
 		final var call = FixerAst.locate(lines, lineIndex, charColumn, PreferStandardCharsetsCheck::forNameCallAt);
 		if (call == null)
 			return new SkipResult(SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_UNPROVEN);
-		final var literalText = call.findFirstToken(TokenTypes.ELIST).getFirstChild().getFirstChild().getText();
+		// a parenthesized argument holds its literal below the parenthesis, which the check never
+		// reports and the replacement below would not cover
+		final var argument = call.findFirstToken(TokenTypes.ELIST).getFirstChild().getFirstChild();
+		if (argument.getType() != TokenTypes.STRING_LITERAL)
+			return new SkipResult(SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_UNPROVEN);
+		final var literalText = argument.getText();
 		final var constant = PreferStandardCharsetsCheck.standardCharsetConstant(literalText.substring(1, literalText.length() - 1));
 		if (constant == null)
 			return new SkipResult(SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_UNPROVEN);
@@ -67,22 +73,16 @@ class PreferStandardCharsetsFixer implements CheckstyleFixer {
 	 * compiling once the {@code Charset} overload no longer throws.
 	 */
 	@CheckReturnValue
-	@Nullable
+	@Nonnull
 	private static FixAttempt fixLiteral(@Nonnull List<String> lines, int lineIndex, int charColumn) {
+		if (lineIndex < 0 || lineIndex >= lines.size())
+			return new SkipResult(SkipMessages.FIX_BOUNDS);
 		final var line = lines.get(lineIndex);
 		if (charColumn < 0 || charColumn >= line.length())
-			return null;
+			return new SkipResult(SkipMessages.FIX_POSITION_BOUNDS);
 
 		if (line.charAt(charColumn) != '"')
 			return new SkipResult(SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_UNPROVEN);
-		final var closeQuote = line.indexOf('"', charColumn + 1);
-		if (closeQuote < 0)
-			return null;
-
-		final var charsetName = line.substring(charColumn + 1, closeQuote);
-		final var constant = PreferStandardCharsetsCheck.standardCharsetConstant(charsetName);
-		if (constant == null)
-			return new SkipResult(SkipMessages.PREFER_STANDARD_CHARSETS_SKIP);
 		final var literal = FixerAst.locate(
 				lines,
 				lineIndex,
@@ -91,11 +91,15 @@ class PreferStandardCharsetsFixer implements CheckstyleFixer {
 		);
 		if (literal == null || PreferStandardCharsetsCheck.isForNameArgument(literal))
 			return new SkipResult(SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_UNPROVEN);
+		final var literalText = literal.getText();
+		final var constant = PreferStandardCharsetsCheck.standardCharsetConstant(literalText.substring(1, literalText.length() - 1));
+		if (constant == null)
+			return new SkipResult(SkipMessages.PREFER_STANDARD_CHARSETS_SKIP);
 		if (PreferStandardCharsetsCheck.isCaughtAsEncodingFailure(literal))
 			return new SkipResult(SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_CAUGHT);
 
 		final var newLine = line.substring(0, charColumn) + "StandardCharsets." + constant
-				+ line.substring(closeQuote + 1);
+				+ line.substring(charColumn + literalText.length());
 		return new FixResult(
 				lineIndex,
 				lineIndex,
@@ -105,7 +109,7 @@ class PreferStandardCharsetsFixer implements CheckstyleFixer {
 	}
 
 	@CheckReturnValue
-	@Nullable
+	@Nonnull
 	@Override
 	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int charColumn) {
 		final var key = FixContext.getViolationKey();

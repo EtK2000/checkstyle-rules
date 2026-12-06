@@ -159,6 +159,15 @@ public class FixerTestUtilTest {
 	}
 
 	@Test
+	public void testAssertCaseFixMultiViolationFailsOnANullFix() {
+		final var error = assertThrows(
+				AssertionFailedError.class,
+				() -> FixerTestUtil.assertCaseFixMultiViolation(EmptyBodyCheck.class, (lines, lineIndex, column) -> null, "emptybody", "body")
+		);
+		assertTrue(error.getMessage().startsWith("fix returned null at line index "), error.getMessage());
+	}
+
+	@Test
 	public void testAssertCaseFixMultiViolationPlacesAddedImportsBelowADirectiveAboveTheImports() throws Exception {
 		// the directive is read by the minSdk-19 and -32 runs, where this slice has one violation line
 		final var topic = "preferstandardcharsets";
@@ -241,6 +250,24 @@ public class FixerTestUtilTest {
 	}
 
 	@Test
+	public void testAssertCaseSkipFailsOnANullFix() throws Exception {
+		final var caseName = "if_braced_with_block_comment_inside_returns_skip";
+		final var slice = TestResources.loadCaseSlice("emptybody", caseName);
+		final var error = assertThrows(
+				AssertionFailedError.class,
+				() -> FixerTestUtil.assertCaseSkip(
+						EmptyBodyCheck.class,
+						(lines, lineIndex, column) -> null,
+						"emptybody",
+						caseName,
+						slice.inputLines(),
+						SkipMessages.EMPTY_SKIP_COMMENT_IN_SPAN
+				)
+		);
+		assertTrue(error.getMessage().startsWith("fix returned null at line index "), error.getMessage());
+	}
+
+	@Test
 	public void testAssertFixedPointFailsOnAResidualError() {
 		final var lines = TestResources.loadCase("integration", "upper_ell").inputLines();
 		final var error = assertThrows(
@@ -311,7 +338,12 @@ public class FixerTestUtilTest {
 		final var fixing = new KeyRecordingFixer(new NoArrayTrailingCommaFixer());
 		final var skipping = new KeyRecordingFixer(new ArrayTypeStyleFixer());
 		FixerTestUtil.assertSimpleFix(fixing, "noarraytrailingcomma", "remove_trailing_comma_with_trailing_whitespace");
-		FixerTestUtil.assertSkipResult(skipping, "arraytypestyle", "catch_keyword_not_treated_as_param_list");
+		FixerTestUtil.assertSkipResult(
+				skipping,
+				"arraytypestyle",
+				"catch_keyword_not_treated_as_param_list",
+				SkipMessages.ARRAY_TYPE_STYLE_SKIP_MULTI_VARIABLE
+		);
 		assertEquals(List.of("null"), fixing.keys);
 		assertEquals(List.of("null"), skipping.keys);
 	}

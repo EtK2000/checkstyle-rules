@@ -3,7 +3,6 @@ package com.etk2000.checkstyle.gradle.fix;
 import java.util.List;
 
 import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
 
 /**
  * Fixes blank lines before closing braces. For a single blank line, the
@@ -16,12 +15,15 @@ import javax.annotation.Nullable;
  * {@link TextBlockGuard}.
  */
 class BlankLineBeforeClosingBraceFixer implements CheckstyleFixer {
-	@Nullable
+	@Nonnull
 	@Override
 	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int column) {
+		if (lineIndex < 0 || lineIndex >= lines.size())
+			return new SkipResult(SkipMessages.FIX_BOUNDS);
+
 		var blankStart = lines.get(lineIndex).isBlank() ? lineIndex : lineIndex + 1;
 		if (blankStart >= lines.size() || !lines.get(blankStart).isBlank())
-			return null;
+			return new SkipResult(SkipMessages.FIX_NO_TARGET);
 
 		while (blankStart > 0 && lines.get(blankStart - 1).isBlank())
 			--blankStart;

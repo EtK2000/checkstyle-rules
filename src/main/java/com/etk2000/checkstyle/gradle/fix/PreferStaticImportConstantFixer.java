@@ -836,7 +836,7 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 			if (modifiedLines.isEmpty()) {
 				if (!emptied)
 					return new FixResult(lineIndex, lineIndex, List.of(newLine), importsToAdd);
-				final var deletion = requireNonNull(LineDeletion.deleteRange(lines, deleteTop, lineIndex, importsToAdd));
+				final var deletion = LineDeletion.deleteRange(lines, deleteTop, lineIndex, importsToAdd);
 				return finalizeBodyFix(lines, fieldDef, removeBlock ? staticInit : null, deletion.startLine(), deletion.endLine(), deletion.replacement(), importsToAdd);
 			}
 			final var rangeStart = Math.min(deleteTop, modifiedLines.firstKey());
@@ -1157,7 +1157,7 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 				carried.add(indent + merged);
 			final var kept = trailing.strip();
 			if (modifiedLines.isEmpty() && carried.isEmpty() && kept.isEmpty()) {
-				final var baseDeletion = requireNonNull(LineDeletion.deleteRange(lines, deleteTop, endLine, importsToAdd));
+				final var baseDeletion = LineDeletion.deleteRange(lines, deleteTop, endLine, importsToAdd);
 				return finalizeBodyFix(
 						lines,
 						fieldDef,
@@ -2340,7 +2340,7 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 		final var modifiedLines = rewriteOutsideLiterals(lines, deleteTop, endLine, targets, constName, requireNonNull(unrenamableNames(lines)));
 
 		if (modifiedLines.isEmpty()) {
-			final var baseDeletion = requireNonNull(LineDeletion.deleteRange(lines, deleteTop, endLine, importsToAdd));
+			final var baseDeletion = LineDeletion.deleteRange(lines, deleteTop, endLine, importsToAdd);
 			return finalizeBodyFix(
 					lines,
 					fieldDef,

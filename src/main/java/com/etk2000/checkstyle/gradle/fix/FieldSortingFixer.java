@@ -372,14 +372,11 @@ class FieldSortingFixer implements CheckstyleFixer {
 		return fields;
 	}
 
-	@Nullable
+	@Nonnull
 	private static FixAttempt fixFieldOrder(@Nonnull List<String> lines, @Nonnull DetailAST objBlock, int lineIndex) {
 		final var stripped = precomputeStrippedLines(lines);
 		final var entryState = precomputeLexerStates(lines);
 		final var fields = parseFieldsFromAst(lines, stripped, entryState, objBlock);
-		if (fields.isEmpty())
-			return null;
-
 		FieldEntry violation = null;
 		for (var f : fields) {
 			if (lineIndex >= f.startLineIndex && lineIndex < f.startLineIndex + f.lines.size()) {
@@ -387,8 +384,9 @@ class FieldSortingFixer implements CheckstyleFixer {
 				break;
 			}
 		}
+		// the line holds a field of this block, and every field's entry spans its declaration
 		if (violation == null)
-			return null;
+			throw new IllegalStateException("no field entry of the block spans line " + lineIndex);
 		final var violationStatic = violation.isStatic;
 
 		final var group = new ArrayList<FieldEntry>();
@@ -477,16 +475,11 @@ class FieldSortingFixer implements CheckstyleFixer {
 		return rebuildContiguousGroup(lines, group, sorted, multiVarSecondaryNames);
 	}
 
-	/**
-	 * Names of the plain fields in {@code group} that read no anonymous-initializer field
-	 * of their chunk, directly or through other fields. Judged per declarator, as the
-	 * check does.
-	 */
 	/** The rewrite for the violation at the position in {@code lines}, which hold no byte-order mark. */
 	@CheckReturnValue
-	@Nullable
+	@Nonnull
 	private static FixAttempt fixUnmarked(@Nonnull List<String> lines, int lineIndex, int charColumn) {
-		return FixerAst.locate(
+		final var attempt = FixerAst.locate(
 				lines,
 				lineIndex,
 				charColumn,
@@ -499,8 +492,14 @@ class FieldSortingFixer implements CheckstyleFixer {
 							: fixFieldOrder(lines, objBlock, line);
 				}
 		);
+		return attempt != null ? attempt : FixerAst.noTarget(lines, lineIndex, charColumn);
 	}
 
+	/**
+	 * Names of the plain fields in {@code group} that read no anonymous-initializer field
+	 * of their chunk, directly or through other fields. Judged per declarator, as the
+	 * check does.
+	 */
 	@CheckReturnValue
 	@Nonnull
 	private static Set<String> freePlainNames(@Nonnull List<FieldEntry> group, @Nonnull Map<String, Set<String>> nameDeps) {
@@ -1282,12 +1281,11 @@ class FieldSortingFixer implements CheckstyleFixer {
 	/**
 	 * Rebuilds a contiguous same-group field run into sorted order, inserting a
 	 * blank line between chunks and consolidating mergeable declarations of one
-	 * {@link FieldConsolidationFixer#runs run}. Returns {@code null} when the rebuild is a no-op, or a
-	 * {@link SkipResult} when it would drop a line no field owns, when
-	 * {@link FieldRewriteVerifier} rejects it, or for a known conflict reordering
-	 * cannot resolve.
+	 * {@link FieldConsolidationFixer#runs run}. Returns a {@link SkipResult} when the rebuild is a
+	 * no-op (a stale position: the group is already sorted), when it would drop a line no field owns,
+	 * when {@link FieldRewriteVerifier} rejects it, or for a known conflict reordering cannot resolve.
 	 */
-	@Nullable
+	@Nonnull
 	private static FixAttempt rebuildContiguousGroup(@Nonnull List<String> lines, @Nonnull List<FieldEntry> group, @Nonnull List<FieldEntry> sorted, @Nonnull Set<String> multiVarSecondaryNames) {
 		final var startIdx = group.getFirst().startLineIndex;
 		final var endIdx = group.getLast().startLineIndex + group.getLast().lines.size() - 1;
@@ -1366,7 +1364,7 @@ class FieldSortingFixer implements CheckstyleFixer {
 				if (f.names.size() > 1)
 					return new SkipResult(SkipMessages.FIELD_SORTING_SKIP_MULTI_VAR_INTERLEAVED);
 			}
-			return null;
+			return new SkipResult(SkipMessages.FIX_NO_TARGET);
 		}
 
 		if (hasUnaccountedLines(original, replacement))
@@ -1389,13 +1387,13 @@ class FieldSortingFixer implements CheckstyleFixer {
 	 * Each gap has exactly one owner, which is what keeps a comment from being emitted
 	 * twice or a separator from being swept into one.
 	 *
-	 * <p>Returns {@code null} when there are fewer than two constants or no two share a line, and a
-	 * {@link SkipResult} when a {@linkplain SourceComments#isRangeDirective range directive} reaches
-	 * the span, a {@linkplain SourceComments#isDirective tool directive} sits on a line two constants
-	 * share, a constant's trivia cannot be relocated (an unclosed comment or text block, or
-	 * multi-line trailing trivia), or {@link FieldRewriteVerifier} rejects the rebuild.
+	 * <p>Returns a {@link SkipResult} when there are fewer than two constants or no two share a line, a
+	 * {@linkplain SourceComments#isRangeDirective range directive} reaches the span, a
+	 * {@linkplain SourceComments#isDirective tool directive} sits on a line two constants share, a
+	 * constant's trivia cannot be relocated (an unclosed comment or text block, or multi-line trailing
+	 * trivia), or {@link FieldRewriteVerifier} rejects the rebuild.
 	 */
-	@Nullable
+	@Nonnull
 	private static FixAttempt reconstructEnumFromAst(@Nonnull List<String> lines, @Nonnull DetailAST objBlock) {
 		final var consts = new ArrayList<DetailAST>();
 		for (var c = objBlock.getFirstChild(); c != null; c = c.getNextSibling()) {
@@ -1405,16 +1403,12 @@ class FieldSortingFixer implements CheckstyleFixer {
 		// only the same-line report is an error, so a call for an enum whose constants each have a
 		// line of their own comes from an order warning, which is never auto-fixed
 		if (consts.size() < 2 || !constantsShareALine(consts))
-			return null;
-		final var lcurly = objBlock.findFirstToken(TokenTypes.LCURLY);
-		if (lcurly == null)
-			return null;
+			return new SkipResult(SkipMessages.FIX_NO_TARGET);
+		final var lcurly = requireNonNull(objBlock.findFirstToken(TokenTypes.LCURLY));
 
 		final var span = enumSpan(objBlock, consts);
 		final var startLine = lcurly.getLineNo();
 		final var startCol = lcurly.getColumnNo() + 1;
-		if (span.endLine() < startLine)
-			return null;
 		// the split moves constants off the lines such a comment counts or switches
 		if (holdsRangeDirective(lines, startLine - 1, span.endLine() - 1))
 			return new SkipResult(SkipMessages.FIELD_SORTING_SKIP_RANGE_DIRECTIVE);
@@ -1626,18 +1620,15 @@ class FieldSortingFixer implements CheckstyleFixer {
 	 * {@linkplain #spansFinalSplit spans the final split} becomes two, those with a value first and a
 	 * blank line between them, the second repeating the lines above the first when they are all
 	 * annotations, and a comment past the {@code ;} trailing the one holding the declarator it
-	 * trailed. Returns {@code null} when the terminator can't be located or the rebuild
-	 * reproduces the source.
+	 * trailed.
 	 */
 	@CheckReturnValue
-	@Nullable
+	@Nonnull
 	private static FixResult sortNamesWithin(@Nonnull FieldEntry entry, @Nonnull List<String> sortedDeclarators, @Nonnull String[] stripped) {
 		final var fieldLines = entry.lines;
 		final var declStart = entry.declLineOffset;
 		final var lastIdx = fieldLines.size() - 1;
 		final var semi = lastTerminalSepIndex(stripped[entry.startLineIndex + lastIdx]);
-		if (semi < 0)
-			return null;
 		final var suffix = fieldLines.getLast().substring(semi);
 		final var indent = LineText.extractIndent(fieldLines.get(declStart));
 		final var leading = fieldLines.subList(0, declStart);
@@ -1662,8 +1653,6 @@ class FieldSortingFixer implements CheckstyleFixer {
 		}
 		else
 			rebuilt.addAll(buildDeclLines(entry.declPrefix, sortedDeclarators, suffix, indent));
-		if (rebuilt.equals(fieldLines))
-			return null;
 		return new FixResult(entry.startLineIndex, entry.startLineIndex + fieldLines.size() - 1, rebuilt);
 	}
 
@@ -1676,17 +1665,16 @@ class FieldSortingFixer implements CheckstyleFixer {
 	 * directive on its line would have to follow names it may count by position, when a
 	 * {@linkplain SourceComments#isRangeDirective range directive} reaches a declaration spanning
 	 * lines before or after the reorder, or when
-	 * {@link FieldRewriteVerifier} rejects the rebuild, and {@code null} when there is
-	 * nothing to reorder.
+	 * {@link FieldRewriteVerifier} rejects the rebuild, or when there is nothing to reorder.
 	 */
-	@Nullable
+	@Nonnull
 	private static FixAttempt sortSingleEntry(@Nonnull List<String> lines, @Nonnull FieldEntry entry, @Nonnull String[] stripped) {
 		if (entry.names.size() < 2)
-			return null;
+			return new SkipResult(SkipMessages.FIX_NO_TARGET);
 		// the unsafe-form guards run before the already-sorted test: a declaration the
 		// check flagged for some other reason (chunk order, declarator type) but whose
 		// names happen to be in order is still unfixable, and must say why rather than
-		// fall through to the pipeline's generic "not fixable"
+		// answer the already-sorted test's generic no-target
 		for (var declarator : entry.declarators) {
 			if (declarator.indexOf('\n') >= 0)
 				return new SkipResult(SkipMessages.FIELD_SORTING_SKIP_MULTI_VAR_INITIALIZED);
@@ -1699,13 +1687,11 @@ class FieldSortingFixer implements CheckstyleFixer {
 		if (ordered == null)
 			return new SkipResult(SkipMessages.FIELD_SORTING_SKIP_DEPENDENCY_CYCLE);
 		if (ordered.equals(entry.declarators) && !spansFinalSplit(entry))
-			return null;
+			return new SkipResult(SkipMessages.FIX_NO_TARGET);
 		// a directive there may count the names by position (`//$NON-NLS-2$` marks the second value)
 		if (declLineHoldsDirective(entry))
 			return new SkipResult(SkipMessages.FIELD_SORTING_SKIP_MULTI_VAR_DIRECTIVE);
 		final var rewrite = sortNamesWithin(entry, ordered, stripped);
-		if (rewrite == null)
-			return null;
 		// names re-wrapped across lines move into or out of the lines such a comment counts or switches
 		final var declarationLines = entry.lines.size() - entry.declLineOffset;
 		final var rewrittenLines = rewrite.replacement().size() - entry.declLineOffset;
@@ -1897,7 +1883,7 @@ class FieldSortingFixer implements CheckstyleFixer {
 		return waitsFor;
 	}
 
-	@Nullable
+	@Nonnull
 	@Override
 	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int charColumn) {
 		if (lines.isEmpty() || lines.getFirst().isEmpty() || lines.getFirst().charAt(0) != BOM)

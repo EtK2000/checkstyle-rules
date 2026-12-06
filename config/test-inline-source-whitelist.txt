@@ -21,18 +21,21 @@ ViolationMarkersInsideSlicesTest     # validates // violation: marker placement;
 AnnotationFixerUtilTest              # tests string-level annotation helpers
 ArgLayoutClassifierTest              # direct-AST tests for the argument-layout classifier
 BaseCheckTestTest                    # tests the BaseCheckTest harness (inline source for property-forwarding assertion)
+BlankLineAfterBreakFixerTest         # pins the bounds guard with a line index off the buffer (-1, one past the end), which no slice can point at
+BlankLineAfterClassBraceFixerTest    # pins the bounds guard with a line index off the buffer (-1, one past the end), which no slice can point at
 CheckstyleFixUnreadableFileTest      # a source whose comment holds a byte that is not UTF-8, which javac rejects, so no resource fixture can hold it
 CheckstyleFixUtilTest                # tests hint computation, mock AuditEvents
 CheckstylePluginMinSdkTest           # gradle end-to-end project files
 CheckstylePluginTest                 # gradle end-to-end project files
 ConstructorAssignmentOrderFixerTest  # direct fixer calls on bodies the check never reports (already ordered, fewer than two assignments), which no violation slice can carry
+DeleteLineFixerTest                  # an import sharing the package line, a wrapped import, and an import beside a block comment that opens or closes on another line, which no `// imports:` directive can spell
 FixContextTest                       # tests ThreadLocal context utility
 ExplicitInitializationFixerTest      # direct fixer calls on multi-statement lines, C-style arrays, trailing whitespace, initializers the check never reports (non-default, array or parenthesized, already removed, a local), synthetic columns (a code-point column past supplementary characters, one past the name) and earlier-write shapes (an initializer block above a field, which ClassStructureOrder rejects; a field initializer that reads or writes a later field, which FieldSorting's dependency order rejects; a `this.`-qualified call or member, which NoUnnecessaryThis rejects; a nested supertype named through its outer class, which PreferImport rejects; a unicode-escaped name), which no lint-clean slice can carry
 FinalLocalVariableFixerTest          # direct fixer-call tests for the declaration-start column scan (final-before-type on multi-statement lines); the scenarios are inherently multi-statement lines that can't live in a lint-clean slice
 FieldConsolidationFixerTest          # stale-event, column, long-run and interleaved-fold tests need parseable class-wrapped buffers no slice can hold (an already merged run, a column a sibling fixer moved, one fix() call folding several runs); the annotation depth-cap merges use a self-typed annotation chain at the cap, which javac rejects as cyclic
 FieldInitializersTest                # classifies one initializer per row and compares field orders of before/after bodies; the rows are one-line declarations naming undeclared helpers and an interface with an explicit static field, which no lint-clean slice can carry
 FieldRewriteVerifierTest             # tests the field-rewrite re-parse check; each case is a parseable before/after buffer pair
-FieldSortingFixerTest                # pins the fix of a buffer starting with a byte-order mark, which a slice file cannot start with, and the sort of an interface field with an explicit static among implicit ones, which no lint-clean slice can carry
+FieldSortingFixerTest                # pins the fix of a buffer starting with a byte-order mark, which a slice file cannot start with, and the sort of an interface field with an explicit static among implicit ones, which no lint-clean slice can carry, and the refusal at stale positions the check never reports (a sorted group, a one-name field, enum constants on their own lines)
 FixerAstTest                         # tests the shared parse firewall; needs a minimal parseable buffer
 FixerInputRobustnessTest             # drives fixers at positions their check never reports (a qualified `outer.super()`, a `this()` delegation, a `super(1)`), which a violation slice cannot carry because no violation exists there; the regression shape pairs a qualified and a bare call on one line, which OneStatementPerLine keeps out of a lint-clean fixture
 FixerTestUtilTest                    # tests imports-directive helpers with inline import-line strings
@@ -59,6 +62,7 @@ RecordFormattingFixerTest            # direct fixer calls on records the check n
 SpanReformatTest                     # tests the span helpers' lexer seeding and first-line indent with inline line-fragment strings
 TestCodeAnnotationsFixerTest         # direct fixer calls on an annotation sharing the method's line, which AnnotationOwnLine rejects, and a `final` parameter, which NoFinalParameters rejects, so no lint-clean slice can carry either
 TestResourcesTest                    # tests translateImportsDirectives with inline import-line strings
+UnusedImportsFixerTest               # pins the bounds guard with a line index off the buffer (-1, one past the end), which no slice can point at
 
 # --- permanent exemptions (AST/fuzz/regex check tests) ---
 # These tests use inline strings because their patterns either (a) trip
@@ -77,6 +81,7 @@ AstTextTest                          # direct AST inspection on inline snippets
 DocCommentsTest                      # direct AST inspection on inline snippets
 SourceCommentsTest                   # direct AST inspection on inline snippets: which comments lead one declarator
 ControlFlowBracesCheckTierTest       # direct AST inspection on inline snippets
+ControlFlowBracesFixerTest           # drives the fixer at positions the check never reports (an empty `do;` body, a one-line braceless body, a block whose `}` ends the body's line, an empty or comment-only or declaration or unbalanced braced body, an unwrap an `else` would re-bind, a column ahead of the line), which a violation slice cannot carry because no violation exists there
 CyclicInheritanceTerminationTest     # cyclic class hierarchies, which javac rejects, so no fixture may hold one; they pin that the supertype walks terminate on a half-edited file
 FieldConsolidationCheckTest          # an interface field with explicit modifiers is a RedundantModifier violation, so it cannot be a slice; the scaling and pin-oracle tests generate their input; the annotation depth-cap tests build a 50- and 51-deep self-typed annotation chain, which javac rejects as cyclic, so no compiling slice can hold it
 FieldInitializersScalingTest         # generates an N-field class and an N-constant enum per size, so the input cannot be a fixed resource

@@ -1,10 +1,12 @@
 package com.etk2000.checkstyle.gradle.fix;
 
 import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertSimpleFix;
-import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertSkip;
 import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertSkipResult;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 public class BlankLineBeforeClosingBraceFixerTest {
 	private static final String TOPIC = "blanklinebeforeclosingbrace";
@@ -73,12 +75,26 @@ public class BlankLineBeforeClosingBraceFixerTest {
 
 	@Test
 	public void testLastLine() throws Exception {
-		assertSkip(fixer, TOPIC, "last_line");
+		assertSkipResult(fixer, TOPIC, "last_line", SkipMessages.FIX_NO_TARGET);
+	}
+
+	@Test
+	public void testLineIndexOffTheBufferIsBounds() {
+		final var lines = List.of("\tint x;", "", "}");
+		for (var lineIndex : new int[]{-1, lines.size()})
+			assertEquals(new SkipResult(SkipMessages.FIX_BOUNDS), fixer.fix(lines, lineIndex, 0), "lineIndex " + lineIndex);
+	}
+
+	@Test
+	public void testLineIndexOnTheBufferIsInRange() {
+		final var lines = List.of("\tint x;", "", "}");
+		assertEquals(new FixResult(1, 1, List.of()), fixer.fix(lines, 0, 0));
+		assertEquals(new SkipResult(SkipMessages.FIX_NO_TARGET), fixer.fix(lines, lines.size() - 1, 0));
 	}
 
 	@Test
 	public void testNextLineNotBlank() throws Exception {
-		assertSkip(fixer, TOPIC, "next_line_not_blank");
+		assertSkipResult(fixer, TOPIC, "next_line_not_blank", SkipMessages.FIX_NO_TARGET);
 	}
 
 	@Test

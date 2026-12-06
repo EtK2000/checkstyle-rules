@@ -68,9 +68,9 @@ For every dimension that flips one category to another (presence of dot, presenc
 - Name the test on the violation/clean side just outside
 
 ### Step 5: Fixer return path trace
-For every `return null` and every `return new FixResult(...)` in the fixer:
+For every SkipResult path and every `return new FixResult(...)` in the fixer:
 - Name the unit test that reaches it
-- Determine which case reaches each return path from the `.in` slice plus the fixer source. This is usually unambiguous, so do NOT open the expected-output fixtures for it. Only when a specific case is genuinely ambiguous, read that one case's slice of the `.out` / `.fixed` fixture to disambiguate (see "Reading expected-output fixtures on demand"). A slice whose output differs from its input reached a `FixResult`, an unchanged one a `null` / skip path. Never read the whole expected-output file, and never read slices for cases that are already clear
+- Determine which case reaches each return path from the `.in` slice plus the fixer source. This is usually unambiguous, so do NOT open the expected-output fixtures for it. Only when a specific case is genuinely ambiguous, read that one case's slice of the `.out` / `.fixed` fixture to disambiguate (see "Reading expected-output fixtures on demand"). A slice whose output differs from its input reached a `FixResult`, an unchanged one a SkipResult path. Never read the whole expected-output file, and never read slices for cases that are already clear
 - Skip only paths provably unreachable from the fixer's contract (and explain why)
 
 ### Step 6: Edge case trace
@@ -129,7 +129,7 @@ The project's auto-fix coverage docs are the user-facing reference for which pat
 
 For each fixer in scope, verify three properties:
 
-1. **Coverage**: every `return null`, `return SkipResult.of(...)`, and `return new FixResult(...)` in the fixer source must correspond to a row in a table in `docs/coverage/<topic>.md`. Match by pattern description (the row's leftmost column should describe the input that reaches the return statement). Flag MISSING gaps as MED, with a Patch when the row text is mechanically determinable from the code.
+1. **Coverage**: every SkipResult path and every `return new FixResult(...)` in the fixer source must correspond to a row in a table in `docs/coverage/<topic>.md`. Match by pattern description (the row's leftmost column should describe the input that reaches the return statement). Flag MISSING gaps as MED, with a Patch when the row text is mechanically determinable from the code.
 
 2. **Staleness**: every row currently in the fixer's table must map to a code path still present in the fixer source. If the row references a pattern, helper, or guard that has been removed or renamed, flag STALE as MED. Patch by deleting the row.
 

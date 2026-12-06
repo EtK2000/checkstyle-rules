@@ -3,7 +3,6 @@ package com.etk2000.checkstyle.gradle.fix;
 import java.util.List;
 
 import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
 
 /**
  * Fixes blank lines after class/interface/enum/record opening braces.
@@ -16,9 +15,12 @@ import javax.annotation.Nullable;
  * refused rather than deleted. See {@link TextBlockGuard}.
  */
 class BlankLineAfterClassBraceFixer implements CheckstyleFixer {
-	@Nullable
+	@Nonnull
 	@Override
 	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int column) {
+		if (lineIndex < 0 || lineIndex >= lines.size())
+			return new SkipResult(SkipMessages.FIX_BOUNDS);
+
 		var braceLine = -1;
 		for (var i = lineIndex; i < lines.size(); ++i) {
 			if (lines.get(i).contains("{")) {
@@ -27,11 +29,11 @@ class BlankLineAfterClassBraceFixer implements CheckstyleFixer {
 			}
 		}
 		if (braceLine == -1)
-			return null;
+			return new SkipResult(SkipMessages.FIX_NO_TARGET);
 
 		final var blankStart = braceLine + 1;
 		if (blankStart >= lines.size() || !lines.get(blankStart).isBlank())
-			return null;
+			return new SkipResult(SkipMessages.FIX_NO_TARGET);
 
 		var blankEnd = blankStart;
 		while (blankEnd + 1 < lines.size() && lines.get(blankEnd + 1).isBlank())

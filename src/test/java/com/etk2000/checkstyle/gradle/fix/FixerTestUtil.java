@@ -3,7 +3,7 @@ package com.etk2000.checkstyle.gradle.fix;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -71,18 +71,9 @@ final class FixerTestUtil {
 	}
 
 	/**
-	 * Asserts the diff between {@code inputImportFqcns} and {@code fixedImportFqcns}
-	 * is additive (the input is a subset of the fixed). The framework's
-	 * diff-driven {@code expectedImports} relies on this invariant; production
-	 * removes unused imports in a later pipeline pass, not via {@code FixResult},
-	 * so a Fixed slice that omits an input-declared import would indicate a
-	 * misauthored fixture rather than a real fixer behavior.
-	 */
-	/**
 	 * Applies the errors among {@code violations} bottom-to-top, mirroring production
-	 * {@link CheckstyleFixAction#applyFixes}: a {@code SkipResult} or {@code null} is ignored, as
-	 * production does, and the caller's output and residual-error assertions catch any error left
-	 * unfixed. With {@code untilStable}, a fix can expose a violation the check could not report before
+	 * {@link CheckstyleFixAction#applyFixes}: a {@code SkipResult} is ignored, as production does,
+	 * and the caller's output and residual-error assertions catch any error left unfixed. With {@code untilStable}, a fix can expose a violation the check could not report before
 	 * it (a cascade), so the sweep repeats over what the check reports next, as the fix task's passes
 	 * do, until one fixes nothing.
 	 *
@@ -133,6 +124,14 @@ final class FixerTestUtil {
 		return importsToAdd;
 	}
 
+	/**
+	 * Asserts the diff between {@code inputImportFqcns} and {@code fixedImportFqcns}
+	 * is additive (the input is a subset of the fixed). The framework's
+	 * diff-driven {@code expectedImports} relies on this invariant; production
+	 * removes unused imports in a later pipeline pass, not via {@code FixResult},
+	 * so a Fixed slice that omits an input-declared import would indicate a
+	 * misauthored fixture rather than a real fixer behavior.
+	 */
 	static void assertAdditiveImports(
 			@Nonnull String topic,
 			@Nonnull String caseName,
@@ -327,8 +326,7 @@ final class FixerTestUtil {
 		final var skip = assertInstanceOf(
 				SkipResult.class,
 				result,
-				"Case '" + topic + "/" + caseName + "': expected SkipResult, got "
-						+ (result == null ? "null" : result.getClass().getSimpleName())
+				"Case '" + topic + "/" + caseName + "': expected SkipResult, got " + result.getClass().getSimpleName()
 		);
 		assertEquals(
 				expectedReason,
@@ -605,33 +603,6 @@ final class FixerTestUtil {
 		applyFixResult(lines, result);
 		assertEquals(fx.fixedLines(), lines);
 		return fx;
-	}
-
-	/**
-	 * null `fix` responses are deprecated and will be removed
-	 */
-	@Deprecated(forRemoval = true)
-	static void assertSkip(
-			@Nonnull CheckstyleFixer fixer,
-			@Nonnull String topic,
-			@Nonnull String snippetName
-	) throws Exception {
-		final var fx = TestResources.loadSnippet(topic, snippetName);
-		final var t = fx.firstTarget();
-		assertNull(invokeFixWithContext(fixer, new ArrayList<>(fx.inputLines()), 0, t.line(), t.column(), null, Set.of()));
-	}
-
-	static void assertSkipResult(
-			@Nonnull CheckstyleFixer fixer,
-			@Nonnull String topic,
-			@Nonnull String snippetName
-	) throws Exception {
-		final var fx = TestResources.loadSnippet(topic, snippetName);
-		final var t = fx.firstTarget();
-		assertInstanceOf(
-				SkipResult.class,
-				invokeFixWithContext(fixer, new ArrayList<>(fx.inputLines()), 0, t.line(), t.column(), null, Set.of())
-		);
 	}
 
 	static void assertSkipResult(
@@ -1018,8 +989,11 @@ final class FixerTestUtil {
 	 * <p>The context is cleared on the way out rather than left for the next call
 	 * to overwrite. {@link FixContext} is thread-local and JUnit reuses threads, so
 	 * a key or version left behind would leak into an unrelated test as a stale answer.
+	 *
+	 * <p>A null breaks the fixer contract, so it fails the test here, before any caller can read it
+	 * as "not fixed".
 	 */
-	@Nullable
+	@Nonnull
 	private static FixAttempt invokeFixWithContext(
 			@Nonnull CheckstyleFixer fixer,
 			@Nonnull List<String> lines,
@@ -1037,7 +1011,9 @@ final class FixerTestUtil {
 			if (violation != null)
 				FixContext.setViolation(violation);
 			try {
-				return fixer.fix(lines, lineIndex, column);
+				final var attempt = fixer.fix(lines, lineIndex, column);
+				assertNotNull(attempt, "fix returned null at line index " + lineIndex + ", column " + column);
+				return attempt;
 			}
 			finally {
 				FixContext.clearBufferVersion();

@@ -1,7 +1,7 @@
 package com.etk2000.checkstyle.gradle.fix;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -58,12 +58,13 @@ public class LineDeletionTest {
 	}
 
 	@Test
-	public void testInvalidRangeReturnsNull() {
+	public void testInvalidRangeThrows() {
 		final var lines = List.of("a", "b", "c");
-		assertNull(LineDeletion.deleteRange(lines, -1, 0));
-		assertNull(LineDeletion.deleteRange(lines, 0, -1));
-		assertNull(LineDeletion.deleteRange(lines, 5, 6));
-		assertNull(LineDeletion.deleteRange(lines, 2, 1));
+		assertThrows(IllegalArgumentException.class, () -> LineDeletion.deleteRange(lines, -1, 0));
+		assertThrows(IllegalArgumentException.class, () -> LineDeletion.deleteRange(lines, 0, -1));
+		assertThrows(IllegalArgumentException.class, () -> LineDeletion.deleteRange(lines, 3, 3));
+		assertThrows(IllegalArgumentException.class, () -> LineDeletion.deleteRange(lines, 5, 6));
+		assertThrows(IllegalArgumentException.class, () -> LineDeletion.deleteRange(lines, 2, 1));
 	}
 
 	@Test

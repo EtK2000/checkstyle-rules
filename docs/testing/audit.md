@@ -29,7 +29,7 @@ test.
 chained call" flips tier 2 to tier 3), verify both sides of the boundary are tested: a clean case
 just inside the boundary and a violation/clean case just outside.
 
-**Step 5: Fixer return path trace.** For every `return null` and every `return new FixResult(...)`
+**Step 5: Fixer return path trace.** For every SkipResult path and every `return new FixResult(...)`
 in the fixer, name the unit test that exercises it. Skip only paths that are provably unreachable
 (called from a context that already validated the precondition).
 

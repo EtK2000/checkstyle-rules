@@ -773,7 +773,7 @@ class FieldConsolidationFixer implements CheckstyleFixer {
 		return FieldRewriteVerifier.keepsInitializationOrder(lines, result) ? result : new SkipResult(SKIP_PINNED);
 	}
 
-	@Nullable
+	@Nonnull
 	@Override
 	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int charColumn) {
 		if (lineIndex < 0 || lineIndex >= lines.size())
@@ -788,6 +788,7 @@ class FieldConsolidationFixer implements CheckstyleFixer {
 		else
 			parsed = lines;
 		final var codePointColumn = Math.max(0, LineText.columnOfCharIndex(lines.get(lineIndex), charColumn) - (bom && lineIndex == 0 ? 1 : 0));
-		return FixerAst.withAst(parsed, root -> fixRun(lines, parsed, root, lineIndex + 1, codePointColumn));
+		final var attempt = FixerAst.withAst(parsed, root -> fixRun(lines, parsed, root, lineIndex + 1, codePointColumn));
+		return attempt != null ? attempt : new SkipResult(SkipMessages.FIX_UNPARSEABLE);
 	}
 }

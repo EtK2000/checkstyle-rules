@@ -60,6 +60,26 @@ public class UnusedImportsFixerTest {
 	}
 
 	@Test
+	public void testLineIndexOffTheBufferIsBounds() {
+		final var lines = List.of("import a.B;", "", "class T {}");
+		for (var lineIndex : new int[]{-1, lines.size()})
+			assertEquals(new SkipResult(SkipMessages.FIX_BOUNDS), fixer.fix(lines, lineIndex, 0), "lineIndex " + lineIndex);
+	}
+
+	@Test
+	public void testLineIndexOnTheBufferIsInRange() {
+		final var lines = List.of("import a.B;", "", "class T {}");
+		assertEquals(new FixResult(0, 1, List.of()), fixer.fix(lines, 0, 0));
+		assertEquals(new SkipResult(SkipMessages.UNUSED_IMPORTS_MALFORMED), fixer.fix(lines, lines.size() - 1, 0));
+	}
+
+	/** An import opening a one-line buffer has no line below to take with it. */
+	@Test
+	public void testOneLineBufferDeletesOnlyTheImport() {
+		assertEquals(new FixResult(0, 0, List.of()), fixer.fix(List.of("import a.B;"), 0, 0));
+	}
+
+	@Test
 	public void testSkipsBlankWhitespaceLine() throws Exception {
 		assertSkipResult(fixer, TOPIC, "skips_blank_whitespace_line", SkipMessages.UNUSED_IMPORTS_MALFORMED);
 	}

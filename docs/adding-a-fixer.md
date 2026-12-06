@@ -24,6 +24,10 @@ class MyFixer implements CheckstyleFixer {
 
 `applyFixes()` converts the column before calling the fixer, so don't do your own tab conversion.
 
+`fix` is `@Nonnull`, and `FixerContractTest` asserts that for every registered fixer. A null
+that gets through anyway is a bug: `applyFixes()` reports it as `fix.error` and moves on, and the
+test harness fails on it.
+
 **Adding imports**: if the fix introduces a new type reference (e.g., replacing
 `Collections.emptyList()` with `List.of()`), use the 4-arg constructor to request the import:
 
@@ -169,14 +173,14 @@ only be asserted per-slice, never through a whole-file run.
 **Fragment / skip / boundary tests** (no compiled Java context, deliberately
 out-of-bounds inputs, or `SkipResult` reason assertions): add them to
 `fragments.in.java` / `fragments.out.java` and write explicit `@Test`s in
-`MyFixerTest.java` using `assertSimpleFix`, `assertSkip`, or
-`assertSkipResult`. These tests stay in the dedicated `MyFixerTest` class
+`MyFixerTest.java` using `assertSimpleFix` or `assertSkipResult` (which
+asserts the exact reason). These tests stay in the dedicated `MyFixerTest` class
 even when the check is in `ENTRIES`, since the auto-pipeline can't express
 them.
 
 Cover, across both layers:
 
-- Every `return null` guard with a dedicated test
+- Every `SkipResult` guard with a dedicated test that asserts its reason
 - Every successful fix path
 - For every accepted value, write a rejection test with a nearby invalid value
   (boundary pairing)

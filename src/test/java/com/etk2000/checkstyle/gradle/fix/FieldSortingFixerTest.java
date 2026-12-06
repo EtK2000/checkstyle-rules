@@ -1,8 +1,7 @@
 package com.etk2000.checkstyle.gradle.fix;
 
-import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertSkip;
+import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertSkipResult;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 
 import com.etk2000.checkstyle.JavaLineScanner;
 import com.etk2000.checkstyle.JavaLineScanner.LexerState;
@@ -53,13 +52,20 @@ public class FieldSortingFixerTest {
 	/** Column 0 is the mark itself, which carries no code, so it reads as the plain line's first column. */
 	@Test
 	public void testByteOrderMarkLineColumnZeroIsTheLineStart() {
-		assertNull(fixer.fix(List.of("class T { int zeta;", "\tint alpha;", "}"), 0, 0));
-		assertNull(fixer.fix(List.of((char) 0xFEFF + "class T { int zeta;", "\tint alpha;", "}"), 0, 0));
+		final var noTarget = new SkipResult(SkipMessages.FIX_NO_TARGET);
+		assertEquals(noTarget, fixer.fix(List.of("class T { int zeta;", "\tint alpha;", "}"), 0, 0));
+		assertEquals(noTarget, fixer.fix(List.of((char) 0xFEFF + "class T { int zeta;", "\tint alpha;", "}"), 0, 0));
+	}
+
+	/** Only constants sharing a line are an error; each on its own line is an order warning, which is never auto-fixed. */
+	@Test
+	public void testEnumConstantsOnTheirOwnLinesIsNoTarget() {
+		assertEquals(new SkipResult(SkipMessages.FIX_NO_TARGET), fixer.fix(List.of("enum E {", "\tBETA,", "\tALPHA", "}"), 2, 1));
 	}
 
 	@Test
 	public void testFieldUnparseableBuffer() throws Exception {
-		assertSkip(fixer, TOPIC, "field_unparseable_buffer");
+		assertSkipResult(fixer, TOPIC, "field_unparseable_buffer", SkipMessages.FIX_UNPARSEABLE);
 	}
 
 	@Test
@@ -89,6 +95,23 @@ public class FieldSortingFixerTest {
 	@ParameterizedTest
 	public void testLastTerminalSepIndex(@Nonnull String input, int expected) {
 		assertEquals(expected, FieldSortingFixer.lastTerminalSepIndex(input));
+	}
+
+	/** A stale position, as when an earlier fix in the pass sorted the names: the rebuild reproduces the source. */
+	@Test
+	public void testNamesAlreadyInOrderIsNoTarget() {
+		assertEquals(new SkipResult(SkipMessages.FIX_NO_TARGET), fixer.fix(List.of("class T {", "\tint alpha, beta;", "}"), 1, 1));
+	}
+
+	@Test
+	public void testSingleNameFieldIsNoTarget() {
+		assertEquals(new SkipResult(SkipMessages.FIX_NO_TARGET), fixer.fix(List.of("class T {", "\tint alpha;", "}"), 1, 1));
+	}
+
+	/** A stale position, as when an earlier fix in the pass sorted the group: the rebuild reproduces the source. */
+	@Test
+	public void testSortedGroupIsNoTarget() {
+		assertEquals(new SkipResult(SkipMessages.FIX_NO_TARGET), fixer.fix(List.of("class T {", "\tint alpha;", "\tString beta;", "}"), 2, 1));
 	}
 
 	@Test

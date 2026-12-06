@@ -8,7 +8,7 @@ Part of the [testing guide](../testing.md). Read this when writing, changing, or
 Every fixable pattern needs three layers of tests:
 
 1. **Fixer unit test** (`PreferSpecificApiFixerTest`): test the `fix()` method directly with
-   crafted input lines. Cover success cases, return-null guards, boundary rejections, and edge
+   crafted input lines. Cover success cases, `SkipResult` guards, boundary rejections, and edge
    cases (nested parens, escaped quotes, complex receivers).
 2. **Integration test** (`CheckstyleFixIntegrationTest`): run the full pipeline (Checkstyle
    detection -> column conversion -> fixer application -> output verification -> re-check).
@@ -57,8 +57,8 @@ to confirm linear-time matching. Character classes like `[\w.\[\]]+` are safe (s
 no alternation). Alternations like `>=?|<=?` are safe (no overlap, fail fast).
 
 **Multiline.** If the check can fire on expressions that span multiple lines, test that the
-fixer either handles it or returns null gracefully. Never produce a partial fix that corrupts
-the file.
+fixer either handles it or refuses it with a `SkipResult`. Never produce a partial fix that
+corrupts the file.
 
 ## Negation insertion in fixers
 

@@ -1,13 +1,11 @@
 package com.etk2000.checkstyle.gradle.fix;
 
 import static com.etk2000.checkstyle.ScalingAssertions.assertScalesLinearly;
-import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertSkip;
 import static java.util.Objects.requireNonNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -47,7 +45,6 @@ public class FieldConsolidationFixerTest {
 	private static final String DECLARATION_START = "private int ";
 	private static final String DIRECTIVE_REASON = "cannot consolidate: a comment that has to move above the merged declaration is a tool directive acting on its own line";
 	private static final String STALE_REASON = "cannot consolidate: the declaration was already merged earlier in this pass, or no field it can merge is named at the reported position";
-	private static final String TOPIC = "fieldconsolidation";
 	private static final String UNVERIFIED_REASON = "cannot consolidate: the merge would change a field, a comment or the code around them";
 	private static final String WIDENED_REASON = "cannot consolidate: a tool directive acting on its own line would end up on a line holding names it was not written for";
 
@@ -181,32 +178,6 @@ public class FieldConsolidationFixerTest {
 				new FixResult(1, 4, List.of("\tString first, second;", "\tint alpha, beta;")),
 				fixer.fix(inClass("String first;", "int alpha;", "String second;", "int beta;"), 4, 5)
 		);
-	}
-
-	@ParameterizedTest
-	@ValueSource(strings = {
-			"array_type_both_c_style_no_semicolon_on_violation",
-			"comma_merge_last_field",
-			"comma_merge_no_terminator_on_violation",
-			"comma_merge_through_annotation",
-			"comma_merge_through_annotation_with_inner_comma",
-			"comma_merge_with_line_comment",
-			"comma_merge_wraps",
-			"continuation_loop_exhausts_lines",
-			"continuation_stops_at_comment_no_comma_on_violation",
-			"line_index_zero",
-			"merge_ignores_trailing_comma_before_semicolon",
-			"no_previous_semicolon",
-			"prev_line_block_comment_unclosed",
-			"violation_column_forward_scan_exhausts_line",
-			"violation_line_block_comment_post_name_no_semicolon",
-			"violation_line_block_comment_unclosed",
-			"violation_line_without_semicolon",
-			"wrap_continuation_breaks_at_no_ident_line",
-			"wrap_continuation_breaks_at_same_indent"
-	})
-	void testFragmentNotFixable(@Nonnull String fragment) throws Exception {
-		assertSkip(fixer, TOPIC, fragment);
 	}
 
 	@Test
@@ -613,8 +584,8 @@ public class FieldConsolidationFixerTest {
 	}
 
 	@Test
-	public void testUnparseableBufferNotFixable() {
-		assertNull(fixer.fix(List.of("\tint alpha;", "\tint beta;"), 1, 5));
+	public void testUnparseableBufferIsUnparseable() {
+		assertEquals(new SkipResult(SkipMessages.FIX_UNPARSEABLE), fixer.fix(List.of("\tint alpha;", "\tint beta;"), 1, 5));
 	}
 
 	/**

@@ -13,6 +13,8 @@ import com.etk2000.checkstyle.format.SpanReformat;
 import com.puppycrawl.tools.checkstyle.api.DetailAST;
 import com.puppycrawl.tools.checkstyle.api.TokenTypes;
 
+import org.jetbrains.annotations.VisibleForTesting;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -144,7 +146,8 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 	 *                precedes the keyword, which the clause keeps instead
 	 * @param clause  the text re-emitted as the statement's terminator
 	 */
-	private record Terminator(int line, int index, @Nonnull String before, @Nonnull String clause) {}
+	@VisibleForTesting
+	record Terminator(int line, int index, @Nonnull String before, @Nonnull String clause) {}
 
 	/**
 	 * Where the one-liner body stops on the keyword line: at the {@code else}
@@ -207,7 +210,7 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 	 * along inside the braces.
 	 */
 	@CheckReturnValue
-	@Nullable
+	@Nonnull
 	private static FixAttempt braceBody(
 			@Nonnull List<String> lines,
 			int lineIndex,
@@ -241,7 +244,8 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		return new FixResult(lineIndex, bodyEnd, result);
 	}
 
-	@Nullable
+	@CheckReturnValue
+	@Nonnull
 	private static FixAttempt buildTierResult(
 			int tier,
 			@Nonnull String bodyText,
@@ -316,7 +320,7 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 	 * is {@code null} when the buffer does not parse.
 	 */
 	@CheckReturnValue
-	@Nullable
+	@Nonnull
 	private static FixAttempt fixAt(@Nonnull List<String> lines, int lineIndex, int charColumn, @Nullable Site site) {
 		final var line = lines.get(lineIndex);
 		final var stripped = line.stripLeading();
@@ -389,8 +393,10 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		return fixOnDoLine(lines, lineIndex, charColumn, line, indent, shape);
 	}
 
-	@Nullable
-	private static FixAttempt fixBracedBody(
+	@CheckReturnValue
+	@Nonnull
+	@VisibleForTesting
+	static FixAttempt fixBracedBody(
 			@Nonnull List<String> lines,
 			int lineIndex,
 			int braceLine,
@@ -408,8 +414,10 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 				break;
 			}
 		}
+		// the block's `}` shares a line with the body's tail (`- 1; } while (x > 0); } }`), and no
+		// later line opens with one either
 		if (closeBraceLine < 0)
-			return null;
+			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_CLOSE_BRACE);
 
 		// whatever follows the `{` goes with the line when it is rebuilt: a comment
 		// travels to the new `do` line, but a statement there has nowhere to land
@@ -483,8 +491,10 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 
 		if (whileIdx < 0) {
 			final var nextWhile = shape.whileLine();
+			// the parse puts the `while` below the block's `}`; a rewrite ending above it would
+			// cover too few lines and drop the rest of the statement, so a breach is a bug
 			if (nextWhile <= closeBraceLine)
-				return null;
+				throw new IllegalStateException("do-while `while` at line " + nextWhile + " is not below its `}` at line " + closeBraceLine);
 			carriedLines.addAll(keptLines(lines, closeBraceLine, nextWhile));
 			return buildTierResult(
 					shape.tier(),
@@ -555,17 +565,14 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 	 * closing brace.
 	 */
 	@CheckReturnValue
-	@Nullable
+	@Nonnull
 	private static FixAttempt fixMissingBraces(
 			@Nonnull List<String> lines,
 			int lineIndex,
 			@Nonnull String indent,
 			@Nonnull String doLineTrailer,
-			@Nullable Terminator terminator
+			@Nonnull Terminator terminator
 	) {
-		if (terminator == null || terminator.line() <= lineIndex)
-			return null;
-
 		final var result = new ArrayList<String>();
 		result.add(indent + "do {" + (doLineTrailer.isEmpty() ? "" : " " + doLineTrailer));
 		for (var i = lineIndex + 1; i < terminator.line(); ++i)
@@ -576,23 +583,16 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		return new FixResult(lineIndex, terminator.line(), result);
 	}
 
-	@Nullable
+	@CheckReturnValue
+	@Nonnull
 	private static FixAttempt fixNonDoWhileBraceOnOwnLine(
 			@Nonnull List<String> lines,
 			int lineIndex,
 			int braceLine,
 			@Nonnull String indent
 	) {
-		// the pipeline bounds-checks the violation's own line, not one
-		// derived from the AST
-		if (braceLine < 0 || braceLine >= lines.size())
-			return null;
-
 		final var masked = FixerAst.maskAll(lines);
 		final var bodyLine = JavaLineScanner.nextCodeLine(masked, braceLine + 1);
-		if (bodyLine < 0)
-			return null;
-
 		if (isVariableDeclaration(lines.get(bodyLine).stripLeading()))
 			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_DECLARATION_BODY);
 
@@ -604,9 +604,10 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 				|| !lines.get(braceLine).stripLeading().substring(1).isBlank())
 			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_BRACE_LINE_CONTENT);
 
+		// the block's `}` ends the body's own line, which the check never reports
 		final var closeBrace = JavaLineScanner.nextCodeLine(masked, bodyLine + 1);
 		if (closeBrace < 0)
-			return null;
+			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_STALE_POSITION);
 
 		final var closeMasked = masked.get(closeBrace);
 		final var closeStripped = lines.get(closeBrace).stripLeading();
@@ -634,7 +635,7 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 	}
 
 	@CheckReturnValue
-	@Nullable
+	@Nonnull
 	private static FixAttempt fixNonDoWhileFromAst(
 			@Nonnull List<String> lines,
 			int lineIndex,
@@ -664,7 +665,7 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 	 * and which binds to an enclosing {@code if}, so no text rule has to.
 	 */
 	@CheckReturnValue
-	@Nullable
+	@Nonnull
 	private static FixAttempt fixNonDoWhileMissingBracesFromAst(
 			@Nonnull List<String> lines,
 			int lineIndex,
@@ -678,8 +679,10 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 
 		final var bodyStart = firstBodyLine(lines, lineIndex);
 		final var bodyEnd = body.lastLine();
-		if (bodyStart < 0 || bodyEnd <= bodyStart || bodyEnd >= lines.size())
-			return null;
+		// a one-line braceless body is never reported missing its braces, so an earlier fix in
+		// this pass joined it onto one line
+		if (bodyEnd <= bodyStart)
+			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_STALE_POSITION);
 
 		final var lastLine = lines.get(bodyEnd);
 		// with no terminating `;` and nothing resuming on the body's last line, the
@@ -687,11 +690,11 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		final var endIndex = body.endLine() == bodyEnd
 				? LineText.charIndexOfColumn(lastLine, body.endColumn())
 				: lastLine.length();
-		return endIndex < 0 ? null : braceBody(lines, lineIndex, indent, bodyStart, bodyEnd, endIndex);
+		return braceBody(lines, lineIndex, indent, bodyStart, bodyEnd, endIndex);
 	}
 
 	@CheckReturnValue
-	@Nullable
+	@Nonnull
 	private static FixAttempt fixNonDoWhileOneLiner(
 			@Nonnull List<String> lines,
 			int lineIndex,
@@ -701,9 +704,6 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		final var line = lines.get(lineIndex);
 		final var bodyStart = LineText.charIndexOfColumn(line, body.column());
 		final var lastLine = Math.max(body.lastLine(), lineIndex);
-		if (bodyStart <= 0 || bodyStart >= line.length() || lastLine >= lines.size())
-			return null;
-
 		final var multiLine = lastLine > lineIndex;
 		// only the multi-line shape emits a closing brace, which a literal still open
 		// after the body's last line would swallow
@@ -741,7 +741,8 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		return new FixResult(lineIndex, lastLine, result);
 	}
 
-	@Nullable
+	@CheckReturnValue
+	@Nonnull
 	private static FixAttempt fixNonDoWhileUnnecessaryBraces(
 			@Nonnull List<String> lines,
 			int lineIndex,
@@ -749,9 +750,6 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 			@Nonnull String indent
 	) {
 		final var line = lines.get(lineIndex);
-		if (braceIdx < 0 || braceIdx >= line.length() || line.charAt(braceIdx) != '{')
-			return null;
-
 		// a line comment after the `{` documents the statement, not the block, so it
 		// stays on the keyword line rather than being dropped with the brace
 		final var commentIdx = findTrailingComment(line, FixerAst.entryState(lines, lineIndex));
@@ -766,15 +764,13 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 
 		final var masked = FixerAst.maskAll(lines);
 		final var bodyLine = JavaLineScanner.nextCodeLine(masked, lineIndex + 1);
-		if (bodyLine < 0)
-			return null;
-
 		if (isVariableDeclaration(lines.get(bodyLine).stripLeading()))
 			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_DECLARATION_BODY);
 
+		// the block's `}` ends the body's own line, which the check never reports
 		final var closeBrace = JavaLineScanner.nextCodeLine(masked, bodyLine + 1);
 		if (closeBrace < 0)
-			return null;
+			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_STALE_POSITION);
 
 		final var closeMasked = masked.get(closeBrace);
 		final var closeStripped = lines.get(closeBrace).stripLeading();
@@ -800,7 +796,8 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		return new FixResult(lineIndex, closeBrace, result);
 	}
 
-	@Nullable
+	@CheckReturnValue
+	@Nonnull
 	private static FixAttempt fixOnDoLine(
 			@Nonnull List<String> lines,
 			int lineIndex,
@@ -809,8 +806,6 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 			@Nonnull String indent,
 			@Nonnull DoWhileShape shape
 	) {
-		if (doIdx < 0 || doIdx >= line.length() || !LineText.isWordAt(line, doIdx, "do"))
-			return null;
 		// the statement is rebuilt from the keyword's indent alone, so a do-while
 		// written ahead of this one, enclosing or sibling, would be dropped
 		if (!line.substring(0, doIdx).isBlank())
@@ -818,29 +813,28 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 
 		final var afterDo = line.substring(doIdx + 2).stripLeading();
 		final var terminator = terminatorAt(lines, shape);
-		if (terminator != null && terminator.line() == lineIndex)
+		if (terminator.line() == lineIndex)
 			return fixOnDoLineWhileSameLine(line, line.length() - afterDo.length(), terminator, lineIndex, indent, shape.tier());
 
 		return fixOnDoLineWhileNextLine(lines, afterDo, lineIndex, indent, shape, terminator);
 	}
 
-	@Nullable
+	@CheckReturnValue
+	@Nonnull
 	private static FixAttempt fixOnDoLineWhileNextLine(
 			@Nonnull List<String> lines,
 			@Nonnull String afterDo,
 			int lineIndex,
 			@Nonnull String indent,
 			@Nonnull DoWhileShape shape,
-			@Nullable Terminator terminator
+			@Nonnull Terminator terminator
 	) {
 		final var bodyText = afterDo.stripTrailing();
 		final var whileLine = shape.whileLine();
-		if (whileLine < 0)
-			return null;
 		// the body opened on the `do` line, so code sharing the terminator's line is
 		// the tail of a body that spans lines: the tier forms put the body on one
 		// line, which cannot carry it
-		if (terminator != null && !terminator.before().isBlank())
+		if (!terminator.before().isBlank())
 			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_WHILE_LINE_BODY);
 		return buildTierResult(
 				shape.tier(),
@@ -853,7 +847,8 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		);
 	}
 
-	@Nullable
+	@CheckReturnValue
+	@Nonnull
 	private static FixAttempt fixOnDoLineWhileSameLine(
 			@Nonnull String line,
 			int bodyIdx,
@@ -862,8 +857,6 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 			@Nonnull String indent,
 			int tier
 	) {
-		if (terminator.index() < bodyIdx)
-			return null;
 		return buildTierResult(
 				tier,
 				line.substring(bodyIdx, terminator.index()).stripTrailing(),
@@ -875,7 +868,8 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		);
 	}
 
-	@Nullable
+	@CheckReturnValue
+	@Nonnull
 	private static FixAttempt fixOwnLine(
 			@Nonnull List<String> lines,
 			int lineIndex,
@@ -884,9 +878,6 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 			@Nonnull String doLineTrailer
 	) {
 		final var bodyStart = firstBodyLine(lines, lineIndex);
-		if (bodyStart < 0)
-			return null;
-
 		// a comment between the `do` and its own-line `{` still leaves a braced body:
 		// treating the comment as the body would brace the existing block a second time
 		final var masked = FixerAst.maskAll(lines);
@@ -904,8 +895,9 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		// a terminator cuddled onto the body's last line leaves that line part of the
 		// body, so the body runs one line further than the `while` line alone says
 		final var lastBodyLine = shape.whileOnBodyLine() ? whileLine : whileLine - 1;
+		// the body is the empty statement of a `do;`, which the check never reports
 		if (lastBodyLine < bodyStart)
-			return null;
+			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_STALE_POSITION);
 
 		// a blank line before the `while` does not make the body multi-line
 		var bodyEnd = lastBodyLine;
@@ -916,10 +908,8 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 
 		return buildTierResult(
 				shape.tier(),
-				lastBodyLine == whileLine && terminator != null
-						? terminator.before().stripLeading()
-						: lines.get(bodyStart).stripLeading(),
-				terminator != null ? terminator.clause() : lines.get(whileLine).stripLeading(),
+				lastBodyLine == whileLine ? terminator.before().stripLeading() : lines.get(bodyStart).stripLeading(),
+				terminator.clause(),
 				lineIndex,
 				whileLine,
 				indent,
@@ -1228,19 +1218,20 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 	}
 
 	/**
-	 * Splits the terminator's line around the {@code while} the check's AST
-	 * located, or {@code null} when a sibling fix in this pass has since moved that
-	 * position out of the buffer.
+	 * Splits the terminator's line around the {@code while} the check's AST located. The shape
+	 * comes from a parse of these same lines, so a {@code while} off the buffer or past its line's
+	 * end is a bug, and it throws rather than reshaping the wrong text.
 	 */
 	@CheckReturnValue
-	@Nullable
-	private static Terminator terminatorAt(@Nonnull List<String> lines, @Nonnull DoWhileShape shape) {
+	@Nonnull
+	@VisibleForTesting
+	static Terminator terminatorAt(@Nonnull List<String> lines, @Nonnull DoWhileShape shape) {
 		if (shape.whileLine() < 0 || shape.whileLine() >= lines.size())
-			return null;
+			throw new IllegalStateException("do-while `while` at line " + shape.whileLine() + " is off a " + lines.size() + "-line buffer");
 		final var text = lines.get(shape.whileLine());
 		final var index = LineText.charIndexOfColumn(text, shape.whileColumn());
 		if (index < 0)
-			return null;
+			throw new IllegalStateException("do-while `while` at column " + shape.whileColumn() + " is past the end of line " + shape.whileLine());
 		final var before = text.substring(0, index).stripTrailing();
 		// a comment ahead of the keyword annotates the statement, so it rides on the
 		// re-emitted clause rather than being stranded on a line of its own
@@ -1256,13 +1247,24 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 	@CheckReturnValue
 	public static boolean unwrapsBraces(@Nonnull List<String> lines, @Nonnull DetailAST keyword) {
 		final var lineIndex = keyword.getLineNo() - 1;
+		// called from a check, outside the pipeline's firewall, so a keyword the lines do not hold
+		// answers rather than throws
+		if (lineIndex < 0 || lineIndex >= lines.size())
+			return false;
 		final var charColumn = LineText.charIndexOfColumn(lines.get(lineIndex), keyword.getColumnNo());
-		return fixAt(lines, lineIndex, charColumn, new KeywordSite(keyword)) instanceof FixResult;
+		return charColumn >= 0 && fixAt(lines, lineIndex, charColumn, new KeywordSite(keyword)) instanceof FixResult;
 	}
 
-	@Nullable
+	@CheckReturnValue
+	@Nonnull
 	@Override
 	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int charColumn) {
+		if (lineIndex < 0 || lineIndex >= lines.size())
+			return new SkipResult(SkipMessages.FIX_BOUNDS);
+		// the position is clamped onto the line below, which would land a column ahead of it on a
+		// keyword at column 0
+		if (charColumn < 0)
+			return new SkipResult(SkipMessages.FIX_POSITION_BOUNDS);
 		final var root = FixerAst.parseOrNull(lines);
 		final var column = LineText.columnOfCharIndex(lines.get(lineIndex), charColumn);
 		return fixAt(lines, lineIndex, charColumn, root == null ? null : new PositionSite(root, lineIndex, column));

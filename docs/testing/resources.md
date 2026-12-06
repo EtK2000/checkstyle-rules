@@ -67,9 +67,6 @@ A case is legitimately fragment-only (and correctly NOT flagged) when it is:
 - **synthetic-target**: the `// target:` is an out-of-bounds/negative/past-end column or line the
   check never reports, exercising the fixer's positional robustness at a site a slice (which
   derives the position from the check) cannot reproduce;
-- **null-returning**: the fixer returns bare `null` rather than a `SkipResult`; `assertCaseSkip`
-  requires a `SkipResult` and `assertCaseFix` would leave the violation unfixed, so neither slice
-  form can express it;
 - **style-invariant**: the body trips a non-suppressible formatting invariant (`NoSpaceIndent`,
   `NoTrailingWhitespace`) that a linted slice cannot carry and the migration policy refuses to
   suppress.

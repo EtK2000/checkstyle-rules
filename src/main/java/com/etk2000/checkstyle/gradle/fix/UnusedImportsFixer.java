@@ -7,7 +7,6 @@ import java.util.List;
 
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
 
 /**
  * Fixer for {@code UnusedImportsCheck}. Deletes the import line at the
@@ -39,16 +38,18 @@ class UnusedImportsFixer implements CheckstyleFixer, LineDeleter {
 	 * leaves.
 	 */
 	@CheckReturnValue
-	@Nullable
+	@Nonnull
 	private static FixResult deleteImport(@Nonnull List<String> lines, int lineIndex) {
 		if (lineIndex == 0 && lines.size() > 1 && lines.get(1).isBlank())
 			return new FixResult(0, 1, List.of());
 		return LineDeletion.deleteRange(lines, lineIndex, lineIndex);
 	}
 
-	@Nullable
+	@Nonnull
 	@Override
 	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int column) {
+		if (lineIndex < 0 || lineIndex >= lines.size())
+			return new SkipResult(SkipMessages.FIX_BOUNDS);
 		final var rawLine = lines.get(lineIndex);
 		if (rawLine.isEmpty())
 			return LineDeletion.deleteRange(lines, lineIndex, lineIndex);
