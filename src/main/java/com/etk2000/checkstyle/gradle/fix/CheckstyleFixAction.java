@@ -282,9 +282,9 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 				if (lineIndex == suppressedLine) {
 					// after a prior delete, a blank line may shift into this position
 					// (RedundantImport + UnusedImports double-fire: the first removes the
-					// import, the second the leftover blank)
+					// import, the second the leftover blank when it opens the file or doubles another)
 					if (!passedThrough && lineIndex >= 0 && lineIndex < lines.size()
-							&& lines.get(lineIndex).isEmpty()
+							&& LineDeletion.isDroppableBlank(lines, lineIndex)
 							&& fixer instanceof LineDeleter)
 						passedThrough = true;
 					else {

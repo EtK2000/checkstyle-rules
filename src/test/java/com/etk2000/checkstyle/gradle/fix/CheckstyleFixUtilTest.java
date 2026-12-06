@@ -2227,6 +2227,20 @@ public class CheckstyleFixUtilTest {
 	}
 
 	@Test
+	public void testSuppressedLinePassThroughBlankBelowIsDouble() {
+		final var lines = new ArrayList<>(List.of("package p;", "import a.B;", "", "", "class T {}"));
+		final var result = CheckstyleFixAction.applyFixes(
+				lines,
+				new ArrayList<>(List.of(createEventWithColumn(2, 2, RedundantImportCheck.class), createEventWithColumn(2, 1, UnusedImportsCheck.class))),
+				Map.of(RedundantImportCheck.class.getName(), new DeleteLineFixer(), UnusedImportsCheck.class.getName(), new UnusedImportsFixer()),
+				Map.of()
+		);
+		assertEquals(List.of("package p;", "", "class T {}"), lines);
+		assertEquals(2, result.fixCount());
+		assertFalse(result.needsAnotherPass());
+	}
+
+	@Test
 	public void testSuppressedLinePassThroughDoesNotDefer() {
 		final var lines = new ArrayList<>(List.of("import a.B;", "", "class T {}"));
 		final var result = CheckstyleFixAction.applyFixes(
@@ -2261,6 +2275,22 @@ public class CheckstyleFixUtilTest {
 		assertEquals(List.of(SkipMessages.FIX_SUPPRESSED), result.skippedReasons().get("Integer"));
 		assertTrue(result.needsAnotherPass());
 		assertEquals(2, result.fixCount());
+	}
+
+	/** A lone blank the delete shifted up separates the imports from the class, so it stays. */
+	@Test
+	public void testSuppressedLinePassThroughSingleBlankDefers() {
+		final var lines = new ArrayList<>(List.of("package p;", "import a.B;", "", "class T {}"));
+		final var result = CheckstyleFixAction.applyFixes(
+				lines,
+				new ArrayList<>(List.of(createEventWithColumn(2, 2, RedundantImportCheck.class), createEventWithColumn(2, 1, UnusedImportsCheck.class))),
+				Map.of(RedundantImportCheck.class.getName(), new DeleteLineFixer(), UnusedImportsCheck.class.getName(), new UnusedImportsFixer()),
+				Map.of()
+		);
+		assertEquals(List.of("package p;", "", "class T {}"), lines);
+		assertEquals(List.of(SkipMessages.FIX_SUPPRESSED), result.skippedReasons().get("UnusedImportsCheck"));
+		assertTrue(result.needsAnotherPass());
+		assertEquals(1, result.fixCount());
 	}
 
 	@Test

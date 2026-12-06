@@ -33,4 +33,14 @@ final class LineDeletion {
 			return new FixResult(startLine, endLine + 1, List.of(), importsToAdd);
 		return new FixResult(startLine, endLine, List.of(), importsToAdd);
 	}
+
+	/**
+	 * Whether the empty line at {@code index} can go without taking away the only blank between two
+	 * pieces of code: it opens the file, or a blank line sits right above or below it.
+	 */
+	@CheckReturnValue
+	static boolean isDroppableBlank(@Nonnull List<String> lines, int index) {
+		return lines.get(index).isEmpty()
+				&& (index == 0 || lines.get(index - 1).isBlank() || index + 1 < lines.size() && lines.get(index + 1).isBlank());
+	}
 }

@@ -14,7 +14,8 @@ import javax.annotation.Nonnull;
  * comment spanning lines) stays where it is. An import that does not end on its own line is refused.
  *
  * <p>Implements {@link LineDeleter} so a same-line cross-fixer delete cascade can sweep the residual
- * blank line via the {@code suppressedLine} pass-through, which arrives here as an empty line.
+ * blank line via the {@code suppressedLine} pass-through, which arrives here as an empty line, and
+ * only when {@link LineDeletion#isDroppableBlank} allows it.
  */
 class DeleteLineFixer implements CheckstyleFixer, LineDeleter {
 	@Nonnull

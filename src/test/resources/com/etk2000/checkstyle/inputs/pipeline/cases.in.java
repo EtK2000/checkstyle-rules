@@ -13,6 +13,16 @@ class T {
 }
 // === end ===
 
+// === case: all_imports_removed_keeps_package_blank ===
+// package: p
+
+// imports: a.A
+// imports: java.lang.String
+
+class T {
+}
+// === end ===
+
 // === case: do_execute_dry_run_does_not_modify_file ===
 class T {
 	int[] a = {1, 2,};
@@ -43,6 +53,24 @@ class T {
 class T {
 	int alpha;
 	int beta; // NOSONAR
+}
+// === end ===
+
+// === case: java_lang_import_opening_the_file_takes_its_blank ===
+// imports: java.lang.String
+
+class T {
+}
+// === end ===
+
+// === case: last_import_keeps_blank_before_class ===
+// package: p
+
+// imports: java.util.List
+// imports: java.lang.String
+
+class T {
+	List<String> names;
 }
 // === end ===
 

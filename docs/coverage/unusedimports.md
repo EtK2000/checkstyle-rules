@@ -2,10 +2,12 @@
 
 Deletes the unused import line (the check has already decided the import is removable).
 `java.lang.<SimpleName>` imports are deleted unconditionally; other imports are re-verified against
-the file body before deletion (guarding against a same-pass interaction with another fixer), and a
-residual blank line is swept. An import that opens the file
-takes the blank line below it along, so the file does not start with a blank line; one below a
-header comment leaves that blank line in place.
+the file body before deletion (guarding against a same-pass interaction with another fixer). An
+import that opens the file takes the blank line below it along, so the file does not start with a
+blank line; one below a header comment leaves that blank line in place. When RedundantImport also
+reports a `java.lang` import, the blank line that moves up into its place goes only when it opens
+the file or another blank line touches it, so the last import's blank line before the class
+(`import java.util.List;` / `import java.lang.String;` / blank / `class T`) stays.
 
 ## Not supported
 

@@ -26,7 +26,7 @@ import javax.annotation.Nonnull;
  *
  * <p>Implements {@link LineDeleter} so a same-line cross-fixer delete cascade
  * can sweep the residual blank line via the {@code suppressedLine}
- * pass-through.
+ * pass-through, when {@link LineDeletion#isDroppableBlank} allows it.
  */
 class UnusedImportsFixer implements CheckstyleFixer, LineDeleter {
 	private static final String JAVA_LANG_PREFIX = "java.lang.";
@@ -35,7 +35,7 @@ class UnusedImportsFixer implements CheckstyleFixer, LineDeleter {
 	 * Deletes the import at {@code lineIndex}, together with the blank line below it when the import
 	 * opens the file, which would otherwise be left opening it. A {@code java.lang} import does not
 	 * come here: RedundantImport deletes it too, and the cascade's pass-through sweeps the blank it
-	 * leaves.
+	 * leaves at the top of the file.
 	 */
 	@CheckReturnValue
 	@Nonnull

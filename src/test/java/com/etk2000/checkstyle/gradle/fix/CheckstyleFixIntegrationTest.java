@@ -269,6 +269,28 @@ public class CheckstyleFixIntegrationTest {
 		verifyFixedOutputClean(file, content, MIN_SDK, false);
 	}
 
+	/**
+	 * RedundantImport and UnusedImports both report a {@code java.lang} import, so the second delete
+	 * lands on whatever line moved up into its place; a blank there goes only when no blank is left
+	 * separating what surrounds it.
+	 */
+	@CsvSource({
+			"all_imports_removed_keeps_package_blank, 3",
+			"java_lang_import_opening_the_file_takes_its_blank, 2",
+			"last_import_keeps_blank_before_class, 2"
+	})
+	@ParameterizedTest
+	void testImportCascadeBlankLine(@Nonnull String caseName, int expectedPasses) throws Exception {
+		final var fx = TestResources.loadCaseSlice(PIPELINE_TOPIC, caseName);
+		final var file = tempDir.resolve(caseName + ".java").toFile();
+		Files.writeString(file.toPath(), String.join("\n", fx.inputLines()));
+		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
+		assertEquals(expectedPasses, CheckstyleFixAction.fixUntilSettled(config, List.of(file), CheckstyleFixAction.MAX_FIX_PASSES, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS));
+		final var content = Files.readString(file.toPath());
+		assertEquals(String.join("\n", fx.fixedLines()), content);
+		verifyFixedOutputClean(file, content, MIN_SDK, false);
+	}
+
 	@Test
 	public void testJitInefficiencyToArraySized() throws Exception {
 		assertFullFix("jit_inefficiency_to_array_sized", 1, false, "29");
