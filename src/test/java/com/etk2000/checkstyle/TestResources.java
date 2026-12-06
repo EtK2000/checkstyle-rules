@@ -113,6 +113,30 @@ public final class TestResources {
 		return List.copyOf(names);
 	}
 
+	/**
+	 * Copies every file under {@code source}, subdirectories included, to the same relative path
+	 * under {@code target}, byte for byte, and returns the copies in relative-path order. An existing
+	 * file at a destination fails the copy rather than being overwritten.
+	 */
+	@Nonnull
+	static List<Path> copyScenario(@Nonnull Path source, @Nonnull Path target) throws IOException {
+		if (!Files.isDirectory(source))
+			throw new IllegalStateException("Scenario is not a directory: " + source);
+		final List<Path> files;
+		try (var paths = Files.walk(source)) {
+			files = paths.filter(Files::isRegularFile).map(source::relativize).sorted().toList();
+		}
+		if (files.isEmpty())
+			throw new IllegalStateException("Scenario directory holds no files: " + source);
+		final var written = new ArrayList<Path>(files.size());
+		for (var relative : files) {
+			final var destination = target.resolve(relative.toString());
+			Files.createDirectories(destination.getParent());
+			written.add(Files.copy(source.resolve(relative), destination));
+		}
+		return written;
+	}
+
 	@CheckReturnValue
 	@Nonnull
 	static List<String> findOrphanOutputCases(
@@ -655,6 +679,20 @@ public final class TestResources {
 		if (fixedSlice == null)
 			throw new IllegalStateException("Case '" + caseName + "' present in Violation but not in Fixed: " + fixedPath);
 		return new CaseSlice(caseName, List.copyOf(inputSlice), List.copyOf(fixedSlice));
+	}
+
+	/**
+	 * Writes the multi-file scenario {@code inputs/<topic>/<scenario>/} into {@code target}: one
+	 * directory per scenario, every file copied verbatim (a BOM, CRLF line ends or a trailing newline
+	 * survive) at its path inside the scenario. Returns the written files in relative-path order.
+	 */
+	@Nonnull
+	public static List<Path> writeScenario(@Nonnull String topic, @Nonnull String scenario, @Nonnull Path target) throws IOException, URISyntaxException {
+		final var resource = INPUTS_BASE + topic + "/" + scenario + "/";
+		final var url = TestResources.class.getResource(resource);
+		if (url == null)
+			throw new IllegalStateException("Scenario directory not found: " + resource);
+		return copyScenario(Path.of(url.toURI()), target);
 	}
 
 	private TestResources() {

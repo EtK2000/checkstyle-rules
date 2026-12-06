@@ -5,11 +5,19 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.charset.StandardCharsets;
+import java.nio.file.FileAlreadyExistsException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 
 public class TestResourcesTest {
+	@TempDir
+	Path tempDir;
+
 	@Test
 	public void testCaseNamesThrowsForUnknownTopic() {
 		final var ex = assertThrows(
@@ -17,6 +25,58 @@ public class TestResourcesTest {
 				() -> TestResources.caseNames("nonexistent_topic_xyz")
 		);
 		assertTrue(ex.getMessage().contains("nonexistent_topic_xyz"));
+	}
+
+	@Test
+	public void testCopyScenarioCopiesBytesVerbatim() throws Exception {
+		final var source = Files.createDirectory(tempDir.resolve("source"));
+		final var bomCrlf = "﻿class A {\r\n}\r\n".getBytes(StandardCharsets.UTF_8);
+		final var noNewline = "class B {}".getBytes(StandardCharsets.UTF_8);
+		Files.write(source.resolve("A.java"), bomCrlf);
+		Files.write(source.resolve("B.java"), noNewline);
+		final var written = TestResources.copyScenario(source, tempDir.resolve("target"));
+		assertEquals(List.of(tempDir.resolve("target/A.java"), tempDir.resolve("target/B.java")), written);
+		assertEquals(-1, Files.mismatch(source.resolve("A.java"), written.get(0)));
+		assertEquals(-1, Files.mismatch(source.resolve("B.java"), written.get(1)));
+	}
+
+	@Test
+	public void testCopyScenarioCopiesNestedAndNonJavaFilesInPathOrder() throws Exception {
+		final var source = Files.createDirectory(tempDir.resolve("source"));
+		Files.createDirectory(source.resolve("sub"));
+		Files.writeString(source.resolve("sub/C.java"), "class C {}");
+		Files.writeString(source.resolve("B.txt"), "not java");
+		Files.writeString(source.resolve("A.java"), "class A {}");
+		final var target = tempDir.resolve("target");
+		assertEquals(
+				List.of(target.resolve("A.java"), target.resolve("B.txt"), target.resolve("sub/C.java")),
+				TestResources.copyScenario(source, target)
+		);
+		assertEquals("class C {}", Files.readString(target.resolve("sub/C.java")));
+	}
+
+	@Test
+	public void testCopyScenarioEmptyDirectoryThrows() throws Exception {
+		final var source = Files.createDirectory(tempDir.resolve("source"));
+		final var ex = assertThrows(IllegalStateException.class, () -> TestResources.copyScenario(source, tempDir.resolve("target")));
+		assertTrue(ex.getMessage().contains("holds no files"), ex.getMessage());
+	}
+
+	@Test
+	public void testCopyScenarioFileSourceThrows() throws Exception {
+		final var source = Files.writeString(tempDir.resolve("A.java"), "class A {}");
+		final var ex = assertThrows(IllegalStateException.class, () -> TestResources.copyScenario(source, tempDir.resolve("target")));
+		assertTrue(ex.getMessage().contains("not a directory"), ex.getMessage());
+	}
+
+	@Test
+	public void testCopyScenarioRefusesToOverwriteAFile() throws Exception {
+		final var source = Files.createDirectory(tempDir.resolve("source"));
+		Files.writeString(source.resolve("A.java"), "class A {}");
+		final var target = Files.createDirectory(tempDir.resolve("target"));
+		Files.writeString(target.resolve("A.java"), "class Old {}");
+		assertThrows(FileAlreadyExistsException.class, () -> TestResources.copyScenario(source, target));
+		assertEquals("class Old {}", Files.readString(target.resolve("A.java")));
 	}
 
 	@Test
@@ -170,5 +230,18 @@ public class TestResourcesTest {
 						"body"
 				))
 		);
+	}
+
+	@Test
+	public void testWriteScenarioMissingScenarioThrows() {
+		final var ex = assertThrows(IllegalStateException.class, () -> TestResources.writeScenario("nofix", "no_such_scenario", tempDir));
+		assertTrue(ex.getMessage().contains("nofix/no_such_scenario"), ex.getMessage());
+	}
+
+	@Test
+	public void testWriteScenarioWritesTheResourceTree() throws Exception {
+		final var written = TestResources.writeScenario("nofix", "collect_java_files_recursive", tempDir);
+		assertEquals(List.of(tempDir.resolve("A.java"), tempDir.resolve("sub/B.java")), written);
+		assertEquals(List.of("class A {}", "class B {}"), List.of(Files.readString(written.get(0)), Files.readString(written.get(1))));
 	}
 }

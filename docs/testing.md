@@ -147,7 +147,7 @@ names is part of that step, not optional.**
 | ---- | --------- | -------- |
 | [testing/matrix.md](testing/matrix.md) | building or auditing a test matrix (steps 1-8) | Permutation matrix, Multi-item permutation coverage, Boundary pairing, Axis coverage, Context coverage, Expression form coverage, Annotation placement coverage, Numeric literal permutations, Comparison operator coverage, Single-arg vs multi-arg dispatch |
 | [testing/fixers.md](testing/fixers.md) | writing, changing, or auditing a fixer or its tests (step 10) | Three-layer fixer coverage, Integration coverage, Fixer regex robustness, Negation insertion in fixers |
-| [testing/resources.md](testing/resources.md) | adding or moving fixture cases, registering a check in `checkstyle.xml`, or testing checks that share token types | Cross-check testing, Cross-check impact of new checks, Test resource consolidation, Fragment-migration guard, File formatting in test resources |
+| [testing/resources.md](testing/resources.md) | adding or moving fixture cases, registering a check in `checkstyle.xml`, or testing checks that share token types | Cross-check testing, Cross-check impact of new checks, Test resource consolidation, Fragment-migration guard, Multi-file scenarios, File formatting in test resources |
 | [testing/audit.md](testing/audit.md) | before declaring check/fixer work done, and when auditing coverage (steps 11-14) | Exhaustive audit process (the 6-step audit), Branch coverage, Severity coverage, Guard regression, Clean file coverage, Direct AST unit tests, AST structure awareness |
 
 ### Before writing any code (BLOCKING - do not skip or defer)

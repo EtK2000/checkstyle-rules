@@ -77,6 +77,15 @@ non-topic check fires on it, then delete the fragment (both `.in` and `.out` ent
 dedicated fixer-test method. If the flagged case is already covered by an existing slice (the
 fragment is a leftover duplicate), delete it outright instead of creating a second copy.
 
+## Multi-file scenarios
+
+A test that needs several files on disk (a sibling class, a dependency, `A.java` beside `B.java`,
+or a file a slice cannot hold verbatim, such as one with a BOM) keeps each scenario in its own
+directory, `inputs/<topic>/<scenario>/<File>.java`, with subdirectories as the test needs them.
+`TestResources.writeScenario(topic, scenario, dir)` copies the tree into `dir` byte for byte and
+returns the written files. Scenario files are linted like every other fixture. Add a suppression
+only when the scenario has to break a rule, scoped to that scenario's directory.
+
 ## File formatting in test resources
 
 New test resource files must comply with the project's formatting rules:

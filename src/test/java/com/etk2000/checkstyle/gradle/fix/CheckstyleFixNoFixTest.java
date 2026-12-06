@@ -114,10 +114,8 @@ public class CheckstyleFixNoFixTest {
 
 	@Test
 	public void collectJavaFilesRecursive() throws Exception {
-		final var dir = Files.createDirectory(tempDir.resolve("src"));
-		final var sub = Files.createDirectory(dir.resolve("sub"));
-		Files.writeString(dir.resolve("A.java"), TestResources.loadCaseSource(TOPIC, "collect_java_files_recursive_a"));
-		Files.writeString(sub.resolve("B.java"), TestResources.loadCaseSource(TOPIC, "collect_java_files_recursive_b"));
+		final var dir = tempDir.resolve("src");
+		TestResources.writeScenario(TOPIC, "collect_java_files_recursive", dir);
 		final var files = new ArrayList<File>();
 		CheckstyleFixAction.collectJavaFiles(dir, files);
 		assertEquals(2, files.size());
