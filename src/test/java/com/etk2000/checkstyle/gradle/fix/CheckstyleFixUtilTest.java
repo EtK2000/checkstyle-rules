@@ -177,6 +177,21 @@ public class CheckstyleFixUtilTest {
 		return (lines, lineIndex, column) -> new FixResult(index, index, List.of(FIVE_FIELDS.get(index)));
 	}
 
+	/**
+	 * Fixes for an event on line 5 of {@code a..e} that end above the line over it and change the
+	 * line count, and the later event's line, which the change shifts.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static Stream<Arguments> shiftingFixes() {
+		return Stream.of(
+				Arguments.of("grow", new FixResult(0, 0, List.of("top", "extra")), 3),
+				Arguments.of("shrink", new FixResult(0, 0, List.of()), 3),
+				Arguments.of("pure insert", new FixResult(1, 0, List.of("new")), 2),
+				Arguments.of("merge", new FixResult(0, 1, List.of("ab")), 4)
+		);
+	}
+
 	@Test
 	public void computeHintClampsStaleTotalUpToFixable() {
 		assertEquals(
@@ -1464,6 +1479,30 @@ public class CheckstyleFixUtilTest {
 		assertTrue(result.needsAnotherPass());
 	}
 
+	@MethodSource("shiftingFixes")
+	@ParameterizedTest
+	public void testRewrittenSpanCoversTheLinesALineCountChangeShifts(@Nonnull String name, @Nonnull FixResult fix, int eventLine) {
+		final var calls = new ArrayList<Integer>();
+		final var result = CheckstyleFixAction.applyFixes(
+				new ArrayList<>(List.of("a", "b", "c", "d", "e")),
+				new ArrayList<>(List.of(createEventWithColumn(5, 1, Object.class), createEventWithColumn(eventLine, 1, Number.class))),
+				Map.of(
+						"java.lang.Object",
+						(l, i, c) -> fix,
+						"java.lang.Number",
+						(l, i, c) -> {
+							calls.add(i);
+							return REFUSES;
+						}
+				),
+				Map.of()
+		);
+		assertEquals(List.of(), calls);
+		assertEquals(1, result.fixCount());
+		assertEquals(List.of(SkipMessages.FIX_SUPPRESSED), result.skippedReasons().get("Number"));
+		assertTrue(result.needsAnotherPass());
+	}
+
 	@Test
 	public void testRewrittenSpanDeferralLeavesOtherFixersAboveRunning() {
 		final var lines = new ArrayList<>(List.of("top", "a", "b", "c"));
@@ -1593,6 +1632,63 @@ public class CheckstyleFixUtilTest {
 		);
 		assertEquals(2, result.fixCount());
 		assertEquals(List.of("top", "x", "y", "z"), lines);
+		assertFalse(result.needsAnotherPass());
+	}
+
+	@Test
+	public void testRewrittenSpanLineCountChangeBelowItsEventLeavesLinesAboveOpen() {
+		final var lines = new ArrayList<>(List.of("a", "b", "c", "d"));
+		final var result = CheckstyleFixAction.applyFixes(
+				lines,
+				new ArrayList<>(List.of(createEventWithColumn(2, 1, Object.class), createEventWithColumn(1, 1, Number.class))),
+				Map.of(
+						"java.lang.Object", (l, i, c) -> new FixResult(3, 3, List.of("d", "d2")),
+						"java.lang.Number", (l, i, c) -> new FixResult(0, 0, List.of("top"))
+				),
+				Map.of()
+		);
+		assertEquals(2, result.fixCount());
+		assertEquals(List.of("top", "b", "c", "d", "d2"), lines);
+		assertFalse(result.needsAnotherPass());
+	}
+
+	@Test
+	public void testRewrittenSpanLineCountChangeEndingOnTheLineAboveSuppresses() {
+		final var calls = new ArrayList<Integer>();
+		final var result = CheckstyleFixAction.applyFixes(
+				new ArrayList<>(List.of("a", "b", "c", "d", "e")),
+				new ArrayList<>(List.of(createEventWithColumn(5, 1, Object.class), createEventWithColumn(3, 1, Number.class))),
+				Map.of(
+						"java.lang.Object",
+						(l, i, c) -> new FixResult(0, 3, List.of("w", "x")),
+						"java.lang.Number",
+						(l, i, c) -> {
+							calls.add(i);
+							return REFUSES;
+						}
+				),
+				Map.of()
+		);
+		assertEquals(List.of(), calls);
+		assertEquals(1, result.fixCount());
+		assertEquals(List.of(SkipMessages.FIX_SUPPRESSED), result.skippedReasons().get("Number"));
+		assertTrue(result.needsAnotherPass());
+	}
+
+	@Test
+	public void testRewrittenSpanLineCountChangeLeavesLineAboveItsStartOpen() {
+		final var lines = new ArrayList<>(List.of("a", "b", "c", "d", "e"));
+		final var result = CheckstyleFixAction.applyFixes(
+				lines,
+				new ArrayList<>(List.of(createEventWithColumn(5, 1, Object.class), createEventWithColumn(1, 1, Number.class))),
+				Map.of(
+						"java.lang.Object", (l, i, c) -> new FixResult(1, 1, List.of("x", "y")),
+						"java.lang.Number", (l, i, c) -> new FixResult(0, 0, List.of("top"))
+				),
+				Map.of()
+		);
+		assertEquals(2, result.fixCount());
+		assertEquals(List.of("top", "x", "y", "c", "d", "e"), lines);
 		assertFalse(result.needsAnotherPass());
 	}
 

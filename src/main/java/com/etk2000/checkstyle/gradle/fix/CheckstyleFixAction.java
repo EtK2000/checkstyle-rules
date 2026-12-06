@@ -243,10 +243,12 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 		var suppressedLine = -1;
 		var passedThrough = false;
 		String openCheck = null;
-		// the original lines each applied fix rewrote, from its start down to the line above its
-		// own event's: a later event there points into text that is no longer what it reported.
-		// Events run bottom-up and a fix only shifts lines from its own start on, so a line above
-		// every rewritten span still means what it did. The fix's own line (staleLine) has changed
+		// the original lines each applied fix rewrote or shifted, from its start down to the line
+		// above its own event's: a later event there points into text that is no longer what it
+		// reported. A fix that keeps the line count rewrites only its own range, while one that
+		// changes it moves every line below that range too. Events run bottom-up and a fix only
+		// moves lines from its own start on, so a line above every recorded span still means what
+		// it did. The fix's own line (staleLine) has changed
 		// once a fix reaches it, and its later events (in falling column order) are put off: another
 		// check's event may hang on text past its column (the initializer a cast removal changed),
 		// and a rewrite spanning lines may land a different declaration there. Only while every fix
@@ -361,7 +363,8 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 				splice(lines, result);
 				landed.add(new LandedFix(checkName, event.getLine(), result));
 				importsToAdd.addAll(result.importsToAdd());
-				final var rewrittenEnd = Math.min(result.endLine(), lineIndex - 1);
+				final var keepsLineCount = result.replacement().size() == result.endLine() - result.startLine() + 1;
+				final var rewrittenEnd = keepsLineCount ? Math.min(result.endLine(), lineIndex - 1) : lineIndex - 1;
 				if (rewrittenEnd >= result.startLine())
 					rewritten.merge(result.startLine(), rewrittenEnd, Math::max);
 				// suppress the next violation whose lineIndex falls past the replacement range
