@@ -55,9 +55,6 @@ public final class JavaArgListReformatter {
 			default -> null;
 		};
 		final var rparen = owner.findFirstToken(TokenTypes.RPAREN);
-		if (argList == null || rparen == null)
-			return new CannotReformat(Reason.STALE);
-
 		// getString/computeIfAbsent/put configs never reach the reformatter (they are classified inline-block
 		// and routed elsewhere), so only the structural/name-based configs matter here, hence the empty
 		// contextSpecial predicate
@@ -77,20 +74,6 @@ public final class JavaArgListReformatter {
 				boundaries.add(new int[]{child.getLineNo() - 1, SpanReformat.charColumn(lines, child)});
 		}
 		boundaries.add(new int[]{closeIdx, closeCol});
-
-		if (openIdx < 0 || closeIdx >= lines.size())
-			return new CannotReformat(Reason.STALE);
-		for (var i = 0; i < boundaries.size(); ++i) {
-			final var b = boundaries.get(i);
-			final var expected = i == 0 ? '(' : i == boundaries.size() - 1 ? ')' : ',';
-			if (!SpanReformat.pointsAt(lines, b[0], b[1], expected))
-				return new CannotReformat(Reason.STALE);
-			if (i > 0) {
-				final var prev = boundaries.get(i - 1);
-				if (b[0] < prev[0] || (b[0] == prev[0] && b[1] <= prev[1]))
-					return new CannotReformat(Reason.STALE);
-			}
-		}
 
 		if (SpanReformat.hasEscapedDelimiter(lines, openIdx, closeIdx))
 			return new CannotReformat(Reason.ESCAPED_DELIMITER);
@@ -228,8 +211,6 @@ public final class JavaArgListReformatter {
 					segLines.removeLast();
 					segLineIdx.removeLast();
 				}
-				if (segLines.isEmpty())
-					return new CannotReformat(Reason.STALE);
 
 				// the insert scans from LexerState.NONE, which is wrong on a line that begins inside a literal:
 				// it reads the prose as code, so a `//` in a URL becomes a phantom comment, and a real trailing

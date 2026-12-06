@@ -78,7 +78,6 @@ final class MultilineCallFormattingFixer implements CheckstyleFixer {
 				// and a special layout config never produces a shared-line violation
 				case COMMENT_ON_JOINED_LINE, MULTILINE_LITERAL, SPECIAL_ARG -> SkipMessages.MULTILINE_PUT_SKIP_UNSUPPORTED;
 				case ESCAPED_DELIMITER -> SkipMessages.MULTILINE_SKIP_ESCAPED_DELIMITER;
-				case STALE -> SkipMessages.MULTILINE_PUT_SKIP_STALE;
 			});
 		};
 	}
@@ -129,7 +128,6 @@ final class MultilineCallFormattingFixer implements CheckstyleFixer {
 				case COMMENT_ON_JOINED_LINE -> SkipMessages.MULTILINE_PUT_SKIP_COMMENT_JOIN;
 				case ESCAPED_DELIMITER -> SkipMessages.MULTILINE_SKIP_ESCAPED_DELIMITER;
 				case MULTILINE_LITERAL, SPECIAL_ARG -> SkipMessages.MULTILINE_PUT_SKIP_UNSUPPORTED;
-				case STALE -> SkipMessages.MULTILINE_PUT_SKIP_STALE;
 			});
 		};
 	}
@@ -150,7 +148,6 @@ final class MultilineCallFormattingFixer implements CheckstyleFixer {
 				case COMMENT_ON_JOINED_LINE -> SkipMessages.MULTILINE_TERNARY_SKIP_COMMENT_JOIN;
 				case ESCAPED_DELIMITER -> SkipMessages.MULTILINE_SKIP_ESCAPED_DELIMITER;
 				case MULTILINE_LITERAL, SPECIAL_ARG -> SkipMessages.MULTILINE_PUT_SKIP_UNSUPPORTED;
-				case STALE -> SkipMessages.MULTILINE_PUT_SKIP_STALE;
 			});
 		};
 	}
@@ -204,9 +201,6 @@ final class MultilineCallFormattingFixer implements CheckstyleFixer {
 	@CheckReturnValue
 	@Nonnull
 	private static FixAttempt joinSpan(@Nonnull List<String> lines, int fromLine, int toLine) {
-		if (fromLine < 0 || toLine >= lines.size() || fromLine >= toLine)
-			return new SkipResult(SkipMessages.MULTILINE_PUT_SKIP_STALE);
-
 		// stripping a continuation line that opens or continues a text block would put its content on
 		// the `"""` line, which does not compile. A block comment is safe here: whole lines are joined in
 		// order, so its `*/` stays inside the joined range
@@ -238,7 +232,6 @@ final class MultilineCallFormattingFixer implements CheckstyleFixer {
 			case ESCAPED_DELIMITER -> SkipMessages.MULTILINE_SKIP_ESCAPED_DELIMITER;
 			case MULTILINE_LITERAL -> SkipMessages.MULTILINE_ARGS_SKIP_LITERAL_SEPARATOR;
 			case SPECIAL_ARG -> SkipMessages.MULTILINE_ARGS_SKIP_SPECIAL_ARG;
-			case STALE -> SkipMessages.MULTILINE_ARGS_SKIP_STALE;
 		};
 	}
 
@@ -253,9 +246,6 @@ final class MultilineCallFormattingFixer implements CheckstyleFixer {
 		final var openIdx = move.openLine() - 1;
 		final var argLastIdx = move.argLastLine() - 1;
 		final var rparenIdx = move.rparenLine() - 1;
-		if (openIdx < 0 || rparenIdx >= lines.size() || openIdx > argLastIdx || argLastIdx > rparenIdx)
-			return new SkipResult(SkipMessages.MULTILINE_PUT_SKIP_STALE);
-
 		var lexer = SpanReformat.lexerStateAt(lines, argLastIdx);
 		for (var i = argLastIdx; i < rparenIdx; ++i) {
 			if (SpanReformat.hasTrailingLineComment(lines.get(i), lexer))
@@ -283,10 +273,6 @@ final class MultilineCallFormattingFixer implements CheckstyleFixer {
 		final var headEndIdx = move.headJoinEnd() - 1;
 		final var tailStartIdx = move.tailJoinStart() - 1;
 		final var closeIdx = move.closeLine() - 1;
-		if (openIdx < 0 || closeIdx >= lines.size()
-				|| openIdx > headEndIdx || headEndIdx >= tailStartIdx || tailStartIdx > closeIdx)
-			return new SkipResult(SkipMessages.MULTILINE_PUT_SKIP_STALE);
-
 		final var beginsInLiteral = new boolean[closeIdx - openIdx + 1];
 		final var hasComment = new boolean[closeIdx - openIdx + 1];
 		var lexer = SpanReformat.lexerStateAt(lines, openIdx);
@@ -336,22 +322,13 @@ final class MultilineCallFormattingFixer implements CheckstyleFixer {
 	private static FixAttempt pushDownClosingParen(@Nonnull List<String> lines, @Nonnull ClosingParenMove move) {
 		final var rparenIdx = move.rparenLine() - 1;
 		final var openIdx = move.openLine() - 1;
-		if (rparenIdx < 0 || rparenIdx >= lines.size() || openIdx < 0 || openIdx > rparenIdx)
-			return new SkipResult(SkipMessages.MULTILINE_PUT_SKIP_STALE);
-
 		final var collapsed = collapseIfFits(lines, openIdx, rparenIdx);
 		if (collapsed != null)
 			return collapsed;
 
 		final var content = lines.get(rparenIdx);
 		final var column = LineText.charIndexOfColumn(content, move.rparenColumn());
-		if (column < 0 || column >= content.length() || content.charAt(column) != ')')
-			return new SkipResult(SkipMessages.MULTILINE_PUT_SKIP_STALE);
-
 		final var left = content.substring(0, column).stripTrailing();
-		if (left.isEmpty())
-			return new SkipResult(SkipMessages.MULTILINE_PUT_SKIP_STALE);
-
 		final var broken = new ArrayList<>(lines.subList(openIdx, rparenIdx));
 		broken.add(left);
 		broken.add(content.substring(column));
@@ -369,22 +346,13 @@ final class MultilineCallFormattingFixer implements CheckstyleFixer {
 	private static FixAttempt pushDownOpeningArgs(@Nonnull List<String> lines, @Nonnull OpeningParenMove move) {
 		final var openIdx = move.openLine() - 1;
 		final var closeIdx = move.closeLine() - 1;
-		if (openIdx < 0 || closeIdx >= lines.size() || openIdx > closeIdx)
-			return new SkipResult(SkipMessages.MULTILINE_PUT_SKIP_STALE);
-
 		final var collapsed = collapseIfFits(lines, openIdx, closeIdx);
 		if (collapsed != null)
 			return collapsed;
 
 		final var content = lines.get(openIdx);
 		final var parenCol = LineText.charIndexOfColumn(content, move.openParenColumn());
-		if (parenCol < 0 || parenCol >= content.length() || content.charAt(parenCol) != '(')
-			return new SkipResult(SkipMessages.MULTILINE_PUT_SKIP_STALE);
-
 		final var trailing = content.substring(parenCol + 1).strip();
-		if (trailing.isEmpty())
-			return new SkipResult(SkipMessages.MULTILINE_PUT_SKIP_STALE);
-
 		final var broken = new ArrayList<String>();
 		broken.add(content.substring(0, parenCol + 1));
 		broken.add(trailing);

@@ -12,22 +12,22 @@ public class RedundantModifierFixerTest {
 
 	@Test
 	public void testKeywordFollowedByDigitIsStale() throws Exception {
-		assertSkipResult(fixer, TOPIC, "keyword_followed_by_digit_is_stale", SkipMessages.REDUNDANT_MODIFIER_STALE_COLUMN);
+		assertSkipResult(fixer, TOPIC, "keyword_followed_by_digit_is_stale", SkipMessages.REDUNDANT_MODIFIER_SKIP_CONSTRUCT_CHANGED);
 	}
 
 	@Test
 	public void testKeywordInsideIdentifierIsStale() throws Exception {
-		assertSkipResult(fixer, TOPIC, "keyword_inside_identifier_is_stale", SkipMessages.REDUNDANT_MODIFIER_STALE_COLUMN);
+		assertSkipResult(fixer, TOPIC, "keyword_inside_identifier_is_stale", SkipMessages.REDUNDANT_MODIFIER_SKIP_CONSTRUCT_CHANGED);
 	}
 
 	@Test
 	public void testKeywordPrefixOfIdentifierIsStale() throws Exception {
-		assertSkipResult(fixer, TOPIC, "keyword_prefix_of_identifier_is_stale", SkipMessages.REDUNDANT_MODIFIER_STALE_COLUMN);
+		assertSkipResult(fixer, TOPIC, "keyword_prefix_of_identifier_is_stale", SkipMessages.REDUNDANT_MODIFIER_SKIP_CONSTRUCT_CHANGED);
 	}
 
 	@Test
 	public void testNotLetterAtColumn() throws Exception {
-		assertSkipResult(fixer, TOPIC, "not_letter_at_column", SkipMessages.REDUNDANT_MODIFIER_STALE_COLUMN);
+		assertSkipResult(fixer, TOPIC, "not_letter_at_column", SkipMessages.REDUNDANT_MODIFIER_SKIP_CONSTRUCT_CHANGED);
 	}
 
 	@Test

@@ -38,7 +38,7 @@ reported here too, so the two checks report the same keyword and this one pulls 
 | --- | --- |
 | GNU or mis-indented brace whose body holds a text block content line that does not carry the brace's indent (`"""\ntext\n\t\t\t""";` with `text` at column 0) | `cannot re-indent the block: a text block's value would change`. Shifting that line by a different amount than the rest changes the string's incidental indentation |
 | A buffer that does not parse | `cannot move the opening brace: it cannot be located without a parse`. Only reachable after an earlier fix in the same pass |
-| The brace already sits on its header's line at the reported position | `cannot move the opening brace: an earlier fix in this pass moved it` |
+| The brace already sits on its header's line at the reported position | `cannot move the opening brace: the code at the reported position changed earlier in this pass` |
 
 ## Not flagged by check (correct behavior, not a limitation)
 

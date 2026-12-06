@@ -12,7 +12,7 @@ public class NoArrayTrailingCommaFixerTest {
 
 	@Test
 	public void testColumnNotOnCommaIsStale() throws Exception {
-		assertSkipResult(fixer, TOPIC, "column_not_on_comma_is_stale", SkipMessages.NO_ARRAY_TRAILING_COMMA_SKIP_STALE);
+		assertSkipResult(fixer, TOPIC, "column_not_on_comma_is_stale", SkipMessages.NO_ARRAY_TRAILING_COMMA_SKIP_CONSTRUCT_CHANGED);
 	}
 
 	@Test

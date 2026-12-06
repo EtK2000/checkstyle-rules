@@ -34,7 +34,7 @@ public class FinalLocalVariableFixerTest {
 
 	@Test
 	public void testBlankLineOutOfBoundsColumn() {
-		assertEquals(SkipMessages.FINAL_LOCAL_SKIP_STALE, assertInstanceOf(SkipResult.class, fixer.fix(body(""), STATEMENT_LINE, 5)).reason());
+		assertEquals(SkipMessages.FINAL_LOCAL_SKIP_CONSTRUCT_CHANGED, assertInstanceOf(SkipResult.class, fixer.fix(body(""), STATEMENT_LINE, 5)).reason());
 	}
 
 	@Test
@@ -68,8 +68,8 @@ public class FinalLocalVariableFixerTest {
 	@Test
 	public void testInvalidColumnOnNonBlankLineSkips() {
 		final var line = "\t\tint y = 0;";
-		assertEquals(SkipMessages.FINAL_LOCAL_SKIP_STALE, assertInstanceOf(SkipResult.class, fixer.fix(body(line), STATEMENT_LINE, -1)).reason());
-		assertEquals(SkipMessages.FINAL_LOCAL_SKIP_STALE, assertInstanceOf(SkipResult.class, fixer.fix(body(line), STATEMENT_LINE, line.length() + 5)).reason());
+		assertEquals(SkipMessages.FINAL_LOCAL_SKIP_CONSTRUCT_CHANGED, assertInstanceOf(SkipResult.class, fixer.fix(body(line), STATEMENT_LINE, -1)).reason());
+		assertEquals(SkipMessages.FINAL_LOCAL_SKIP_CONSTRUCT_CHANGED, assertInstanceOf(SkipResult.class, fixer.fix(body(line), STATEMENT_LINE, line.length() + 5)).reason());
 	}
 
 	@Test
@@ -146,7 +146,7 @@ public class FinalLocalVariableFixerTest {
 	public void testStalePositionAfterSiblingCollapseSkips() {
 		final var line = "\t\treturn Math.max(a, b);";
 		final var result = assertInstanceOf(SkipResult.class, fixer.fix(body(line), STATEMENT_LINE, line.indexOf("max")));
-		assertEquals(SkipMessages.FINAL_LOCAL_SKIP_STALE, result.reason());
+		assertEquals(SkipMessages.FINAL_LOCAL_SKIP_CONSTRUCT_CHANGED, result.reason());
 	}
 
 	@Test

@@ -128,7 +128,7 @@ public class FixerInputRobustnessTest {
 		final var lines = List.of("\tvoid f(List<String> items) {}");
 		for (var column : new int[]{0, 5, 7, 12, 19}) {
 			assertEquals(
-					new SkipResult(SkipMessages.COLLECTION_INTERFACE_STALE),
+					new SkipResult(SkipMessages.COLLECTION_INTERFACE_SKIP_CONSTRUCT_CHANGED),
 					invoke(new PreferCollectionInterfaceFixer(), new ArrayList<>(lines), 0, column),
 					"column " + column
 			);
@@ -285,7 +285,7 @@ public class FixerInputRobustnessTest {
 				"}"
 		);
 		assertEquals(
-				new SkipResult(SkipMessages.AVOID_SUPER_SKIP_STALE),
+				new SkipResult(SkipMessages.AVOID_SUPER_SKIP_CONSTRUCT_CHANGED),
 				invoke(new AvoidNoArgumentSuperCallFixer(), new ArrayList<>(lines), 10, 8)
 		);
 	}
@@ -306,7 +306,7 @@ public class FixerInputRobustnessTest {
 				"}"
 		);
 		assertEquals(
-				new SkipResult(SkipMessages.AVOID_SUPER_SKIP_STALE),
+				new SkipResult(SkipMessages.AVOID_SUPER_SKIP_CONSTRUCT_CHANGED),
 				invoke(new AvoidNoArgumentSuperCallFixer(), new ArrayList<>(lines), 8, 2)
 		);
 	}
@@ -329,7 +329,7 @@ public class FixerInputRobustnessTest {
 				"}"
 		);
 		assertEquals(
-				new SkipResult(SkipMessages.AVOID_SUPER_SKIP_STALE),
+				new SkipResult(SkipMessages.AVOID_SUPER_SKIP_CONSTRUCT_CHANGED),
 				invoke(new AvoidNoArgumentSuperCallFixer(), new ArrayList<>(lines), 10, 2)
 		);
 	}

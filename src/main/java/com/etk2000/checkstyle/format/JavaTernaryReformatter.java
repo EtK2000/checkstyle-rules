@@ -83,11 +83,7 @@ public final class JavaTernaryReformatter {
 	public static Result reformat(@Nonnull List<String> lines, @Nonnull DetailAST question) {
 		final var colon = question.findFirstToken(TokenTypes.COLON);
 		final var call = enclosingCall(question);
-		if (colon == null || call == null)
-			return new CannotReformat(Reason.STALE);
 		final var rparen = call.findFirstToken(TokenTypes.RPAREN);
-		if (rparen == null)
-			return new CannotReformat(Reason.STALE);
 		final var lparen = call.findFirstToken(TokenTypes.LPAREN);
 		final var openIdx = (lparen != null ? lparen.getLineNo() : call.getLineNo()) - 1;
 		final var qIdx = question.getLineNo() - 1;
@@ -97,12 +93,6 @@ public final class JavaTernaryReformatter {
 		final var closeIdx = rparen.getLineNo() - 1;
 		final var closeCol = SpanReformat.charColumn(lines, rparen);
 
-		if (openIdx < 0 || closeIdx >= lines.size() || openIdx > qIdx || qIdx > cIdx || cIdx > closeIdx)
-			return new CannotReformat(Reason.STALE);
-		if (!SpanReformat.pointsAt(lines, qIdx, qCol, '?')
-				|| !SpanReformat.pointsAt(lines, cIdx, cCol, ':')
-				|| !SpanReformat.pointsAt(lines, closeIdx, closeCol, ')'))
-			return new CannotReformat(Reason.STALE);
 		if (SpanReformat.hasEscapedDelimiter(lines, openIdx, closeIdx))
 			return new CannotReformat(Reason.ESCAPED_DELIMITER);
 

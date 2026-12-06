@@ -511,10 +511,6 @@ class PreferVarFixer implements CheckstyleFixer {
 		if (PreferVarCheck.MSG_TYPE_ARGS.equals(FixContext.getViolationKey()))
 			return new SkipResult(SkipMessages.PREFER_VAR_SKIP_TYPE_ARGS);
 		final var line = lines.get(lineIndex);
-		// a column that no longer names a position on this line (a sibling fixer shifted the
-		// line earlier in the pass) cannot identify the reported violation
-		if (charColumn < 0 || charColumn >= line.length())
-			return new SkipResult(SkipMessages.PREFER_VAR_SKIP_STALE_COLUMN);
 		final var column = LineText.columnOfCharIndex(line, charColumn);
 
 		// one mask per fix, threaded into every helper: the per-line variant seeds

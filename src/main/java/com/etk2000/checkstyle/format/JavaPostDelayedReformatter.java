@@ -43,36 +43,13 @@ public final class JavaPostDelayedReformatter {
 		// a METHOD_CALL has no LPAREN child: the call token itself sits at the opening `(`
 		final var rparen = call.findFirstToken(TokenTypes.RPAREN);
 		final var elist = call.findFirstToken(TokenTypes.ELIST);
-		if (rparen == null || elist == null)
-			return new CannotReformat(Reason.STALE);
-
-		DetailAST lambdaArg = null, delayArg = null;
-		for (var child = elist.getFirstChild(); child != null; child = child.getNextSibling()) {
-			if (child.getType() == TokenTypes.COMMA)
-				continue;
-			if (lambdaArg == null)
-				lambdaArg = child;
-			else if (delayArg == null)
-				delayArg = child;
-			else
-				return new CannotReformat(Reason.STALE);
-		}
-		if (lambdaArg == null || delayArg == null)
-			return new CannotReformat(Reason.STALE);
-
 		// a braced lambda's body is an SLIST, an anonymous class's an OBJBLOCK; the SLIST node IS the lambda's
 		// `{`, while an OBJBLOCK has an LCURLY child
-		final var block = ArgLayoutClassifier.directInlineBlock(lambdaArg);
-		if (block == null)
-			return new CannotReformat(Reason.STALE);
+		final var block = ArgLayoutClassifier.directInlineBlock(elist.getFirstChild());
 		final var braceBody = block.getType() == TokenTypes.LAMBDA
 				? block.findFirstToken(TokenTypes.SLIST) : block.findFirstToken(TokenTypes.OBJBLOCK);
-		if (braceBody == null)
-			return new CannotReformat(Reason.STALE);
 		final var lcurly = braceBody.getType() == TokenTypes.SLIST ? braceBody : braceBody.findFirstToken(TokenTypes.LCURLY);
 		final var rcurly = braceBody.findFirstToken(TokenTypes.RCURLY);
-		if (lcurly == null || rcurly == null)
-			return new CannotReformat(Reason.STALE);
 
 		final var openIdx = call.getLineNo() - 1;
 		final var lcurlyIdx = lcurly.getLineNo() - 1;
@@ -81,14 +58,6 @@ public final class JavaPostDelayedReformatter {
 		final var rcurlyCol = SpanReformat.charColumn(lines, rcurly);
 		final var closeIdx = rparen.getLineNo() - 1;
 		final var rparenCol = SpanReformat.charColumn(lines, rparen);
-		if (openIdx < 0 || closeIdx >= lines.size() || openIdx > lcurlyIdx || lcurlyIdx > rcurlyIdx || rcurlyIdx > closeIdx)
-			return new CannotReformat(Reason.STALE);
-		// a prior same-pass edit that shifted the columns without shifting line numbers would otherwise slice
-		// at the wrong character
-		if (!SpanReformat.pointsAt(lines, lcurlyIdx, lcurlyCol, '{')
-				|| !SpanReformat.pointsAt(lines, rcurlyIdx, rcurlyCol, '}')
-				|| !SpanReformat.pointsAt(lines, closeIdx, rparenCol, ')'))
-			return new CannotReformat(Reason.STALE);
 
 		var lexer = SpanReformat.lexerStateAt(lines, openIdx);
 		for (var i = openIdx; i < closeIdx; ++i) {
@@ -112,8 +81,6 @@ public final class JavaPostDelayedReformatter {
 			final var semi = expression.getNextSibling();
 			final var semiIdx = semi.getLineNo() - 1;
 			final var semiCol = SpanReformat.charColumn(lines, semi);
-			if (!SpanReformat.pointsAt(lines, semiIdx, semiCol, ';'))
-				return new CannotReformat(Reason.STALE);
 			final var head = SpanReformat.collapse(SpanReformat.slice(lines, openIdx, 0, lcurlyIdx, lcurlyCol));
 			final var bodyFragments = SpanReformat.slice(lines, lcurlyIdx, lcurlyCol + 1, semiIdx, semiCol);
 			bodyFragments.addAll(SpanReformat.slice(lines, semiIdx, semiCol + 1, rcurlyIdx, rcurlyCol));

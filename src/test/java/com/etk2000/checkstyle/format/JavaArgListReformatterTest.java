@@ -548,18 +548,6 @@ public class JavaArgListReformatterTest {
 	}
 
 	@Test
-	public void reformatReturnsStaleWhenBoundaryColumnNoLongerHoldsAComma() throws Exception {
-		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\t1, 2,\n\t\t\t\t3\n\t\t);\n\t}\n\tvoid method(int a, int b, int c) {\n\t}\n}";
-		final var root = parse(source);
-		final var owner = findFirst(root, TokenTypes.METHOD_CALL);
-		final var mutated = new ArrayList<>(List.of(source.split("\n", -1)));
-		mutated.set(3, "\t\t\t\tx");
-		final var result = JavaArgListReformatter.reformat(mutated, owner, 120, 4);
-		final var cannot = assertInstanceOf(SpanReformat.CannotReformat.class, result);
-		assertEquals(SpanReformat.Reason.STALE, cannot.reason());
-	}
-
-	@Test
 	public void reformatSkipsLiftedCommentLineOnVerbatimSegment() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\ta, // leaked\n\t\t\t\tb // mid\n\t\t\t\t\t\t+ c,\n\t\t\t\td\n\t\t);\n\t}\n\tvoid method(int a, int b, int c) {\n\t}\n}";
 		final var root = parse(source);

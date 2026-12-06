@@ -36,12 +36,12 @@ public class RecordFormattingFixerTest {
 
 	@Test
 	public void testFixCloseBraceNoOpenBraceAboveSkipsAsStale() {
-		assertEquals(new SkipResult(SkipMessages.RECORD_FORMATTING_SKIP_STALE), fixer.fix(List.of("\t}"), 0, 1));
+		assertEquals(new SkipResult(SkipMessages.RECORD_FORMATTING_SKIP_CONSTRUCT_CHANGED), fixer.fix(List.of("\t}"), 0, 1));
 	}
 
 	@Test
 	public void testFixCloseBraceOnlyBlankLinesAboveSkipsAsStale() {
-		assertEquals(new SkipResult(SkipMessages.RECORD_FORMATTING_SKIP_STALE), fixer.fix(List.of("", "\t}"), 1, 1));
+		assertEquals(new SkipResult(SkipMessages.RECORD_FORMATTING_SKIP_CONSTRUCT_CHANGED), fixer.fix(List.of("", "\t}"), 1, 1));
 	}
 
 	/**
@@ -138,7 +138,7 @@ public class RecordFormattingFixerTest {
 
 	@Test
 	public void testFixComponentNonComponentColumnSkipsAsStale() {
-		assertEquals(new SkipResult(SkipMessages.RECORD_FORMATTING_SKIP_STALE), fixer.fix(List.of("\trecord R(int a, int b) {}"), 0, 1));
+		assertEquals(new SkipResult(SkipMessages.RECORD_FORMATTING_SKIP_CONSTRUCT_CHANGED), fixer.fix(List.of("\trecord R(int a, int b) {}"), 0, 1));
 	}
 
 	@Test
@@ -239,17 +239,17 @@ public class RecordFormattingFixerTest {
 
 	@Test
 	public void testFixOpenBraceNoAnchorAboveSkipsAsStale() {
-		assertEquals(new SkipResult(SkipMessages.RECORD_FORMATTING_SKIP_STALE), fixer.fix(List.of("\t{}"), 0, 1));
+		assertEquals(new SkipResult(SkipMessages.RECORD_FORMATTING_SKIP_CONSTRUCT_CHANGED), fixer.fix(List.of("\t{}"), 0, 1));
 	}
 
 	@Test
 	public void testFixOpenBraceOnlyBlankLinesAboveSkipsAsStale() {
-		assertEquals(new SkipResult(SkipMessages.RECORD_FORMATTING_SKIP_STALE), fixer.fix(List.of("", "\t{}"), 1, 1));
+		assertEquals(new SkipResult(SkipMessages.RECORD_FORMATTING_SKIP_CONSTRUCT_CHANGED), fixer.fix(List.of("", "\t{}"), 1, 1));
 	}
 
 	@Test
 	public void testFixSplitBodyOutsideRecordSkipsAsStale() {
-		assertEquals(new SkipResult(SkipMessages.RECORD_FORMATTING_SKIP_STALE), fixer.fix(List.of("class T {", "\tvoid m() { int x; }", "}"), 1, 19));
+		assertEquals(new SkipResult(SkipMessages.RECORD_FORMATTING_SKIP_CONSTRUCT_CHANGED), fixer.fix(List.of("class T {", "\tvoid m() { int x; }", "}"), 1, 19));
 	}
 
 	@Test

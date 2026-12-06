@@ -60,7 +60,7 @@ class AvoidNoArgumentSuperCallFixer implements CheckstyleFixer {
 		if (call == null) {
 			return new SkipResult(FixerAst.parseOrNull(lines) == null
 					? SkipMessages.AVOID_SUPER_SKIP_UNPARSEABLE
-					: SkipMessages.AVOID_SUPER_SKIP_STALE
+					: SkipMessages.AVOID_SUPER_SKIP_CONSTRUCT_CHANGED
 			);
 		}
 

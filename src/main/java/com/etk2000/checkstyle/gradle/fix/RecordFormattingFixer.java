@@ -60,7 +60,7 @@ class RecordFormattingFixer implements CheckstyleFixer {
 				return new SkipResult(SkipMessages.RECORD_FORMATTING_SKIP_EMPTY_BODY_CONTENT);
 		}
 		if (lcurlyLineIdx < 0)
-			return new SkipResult(SkipMessages.RECORD_FORMATTING_SKIP_STALE);
+			return new SkipResult(SkipMessages.RECORD_FORMATTING_SKIP_CONSTRUCT_CHANGED);
 
 		final var newLine = lines.get(lcurlyLineIdx).substring(0, lcurlyCol) + "{}";
 		return withOpenBraceAnchored(lines, new FixResult(lcurlyLineIdx, lineIndex, List.of(newLine)), lcurlyCol);
@@ -221,7 +221,7 @@ class RecordFormattingFixer implements CheckstyleFixer {
 				comments.push(trailing.strip());
 			}
 			if (idx == 0)
-				return new SkipResult(SkipMessages.RECORD_FORMATTING_SKIP_STALE);
+				return new SkipResult(SkipMessages.RECORD_FORMATTING_SKIP_CONSTRUCT_CHANGED);
 			text = lines.get(idx - 1);
 		}
 	}
@@ -253,7 +253,7 @@ class RecordFormattingFixer implements CheckstyleFixer {
 	private static SkipResult notLocated(@Nonnull List<String> lines) {
 		return new SkipResult(FixerAst.parseOrNull(lines) == null
 				? SkipMessages.RECORD_FORMATTING_SKIP_UNPARSEABLE
-				: SkipMessages.RECORD_FORMATTING_SKIP_STALE
+				: SkipMessages.RECORD_FORMATTING_SKIP_CONSTRUCT_CHANGED
 		);
 	}
 

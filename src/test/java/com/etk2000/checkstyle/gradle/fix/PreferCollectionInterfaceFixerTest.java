@@ -37,7 +37,7 @@ class PreferCollectionInterfaceFixerTest {
 	 */
 	@Test
 	public void testCastTypeTargetIsStale() throws Exception {
-		assertSkipResult(FIXER, TOPIC, "cast_type_target_is_stale", SkipMessages.COLLECTION_INTERFACE_STALE);
+		assertSkipResult(FIXER, TOPIC, "cast_type_target_is_stale", SkipMessages.COLLECTION_INTERFACE_SKIP_CONSTRUCT_CHANGED);
 	}
 
 	@Test
@@ -51,7 +51,7 @@ class PreferCollectionInterfaceFixerTest {
 	 */
 	@Test
 	public void testLocalVariableTypeTargetIsStale() throws Exception {
-		assertSkipResult(FIXER, TOPIC, "local_variable_type_target_is_stale", SkipMessages.COLLECTION_INTERFACE_STALE);
+		assertSkipResult(FIXER, TOPIC, "local_variable_type_target_is_stale", SkipMessages.COLLECTION_INTERFACE_SKIP_CONSTRUCT_CHANGED);
 	}
 
 	/**
@@ -60,7 +60,7 @@ class PreferCollectionInterfaceFixerTest {
 	 */
 	@Test
 	public void testMidIdentifierColumnIsStale() throws Exception {
-		assertSkipResult(FIXER, TOPIC, "mid_identifier_column_is_stale", SkipMessages.COLLECTION_INTERFACE_STALE);
+		assertSkipResult(FIXER, TOPIC, "mid_identifier_column_is_stale", SkipMessages.COLLECTION_INTERFACE_SKIP_CONSTRUCT_CHANGED);
 	}
 
 	@Test
@@ -81,7 +81,7 @@ class PreferCollectionInterfaceFixerTest {
 	 */
 	@Test
 	public void testNewExpressionTypeTargetIsStale() throws Exception {
-		assertSkipResult(FIXER, TOPIC, "new_expression_type_target_is_stale", SkipMessages.COLLECTION_INTERFACE_STALE);
+		assertSkipResult(FIXER, TOPIC, "new_expression_type_target_is_stale", SkipMessages.COLLECTION_INTERFACE_SKIP_CONSTRUCT_CHANGED);
 	}
 
 	@Test
@@ -95,7 +95,7 @@ class PreferCollectionInterfaceFixerTest {
 				FIXER,
 				TOPIC,
 				"non_identifier_column_on_a_parseable_buffer_is_stale",
-				SkipMessages.COLLECTION_INTERFACE_STALE
+				SkipMessages.COLLECTION_INTERFACE_SKIP_CONSTRUCT_CHANGED
 		);
 	}
 

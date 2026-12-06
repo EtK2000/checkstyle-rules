@@ -36,7 +36,7 @@ class NoBlankLineBetweenSingleCasesFixer implements CheckstyleFixer {
 		// the check reports only a gap holding a blank line, so an empty or comment-only one means a
 		// sibling fix in the pass rewrote the lines above the case
 		if (!sawBlank)
-			return new SkipResult(SkipMessages.NO_BLANK_CASES_SKIP_STALE);
+			return new SkipResult(SkipMessages.NO_BLANK_CASES_SKIP_CONSTRUCT_CHANGED);
 		return new FixResult(start, lineIndex - 1, kept);
 	}
 }

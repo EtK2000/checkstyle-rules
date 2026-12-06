@@ -53,11 +53,6 @@ public class PreferVarFixerTest {
 	}
 
 	@Test
-	public void testColumnAtExactEnd() throws Exception {
-		assertSkipResult(fixer, TOPIC, "column_at_exact_end", SkipMessages.PREFER_VAR_SKIP_STALE_COLUMN);
-	}
-
-	@Test
 	public void testColumnAtNonIdentifier() throws Exception {
 		assertSkipResult(fixer, TOPIC, "column_at_non_identifier", SkipMessages.PREFER_VAR_SKIP_UNRECOGNIZED);
 	}

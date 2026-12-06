@@ -22,11 +22,10 @@ class RedundantModifierFixer implements CheckstyleFixer {
 
 		var end = LineText.identEnd(line, start);
 
-		// guard against stale columns: if a prior same-line fixer rewrote text to the
-		// left of this violation column, the word here may be a non-modifier identifier
-		// (e.g. `compareTo`, `final_count`) that we must not silently truncate
+		// a sibling fix earlier in the pass may have changed the code at this column, leaving a
+		// non-modifier identifier (e.g. `compareTo`, `final_count`) that we must not silently truncate
 		if (LineText.identStart(line, start) != start || !MODIFIER_KEYWORDS.contains(line.substring(start, end)))
-			return new SkipResult(SkipMessages.REDUNDANT_MODIFIER_STALE_COLUMN);
+			return new SkipResult(SkipMessages.REDUNDANT_MODIFIER_SKIP_CONSTRUCT_CHANGED);
 
 		while (end < line.length() && (line.charAt(end) == ' ' || line.charAt(end) == '\t'))
 			++end;

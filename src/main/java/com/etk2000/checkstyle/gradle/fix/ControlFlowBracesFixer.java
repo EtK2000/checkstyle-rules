@@ -350,21 +350,21 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 			// Every body span comes from the check's own AST classifier, so a buffer that
 			// does not parse cannot have produced a violation in the first place, and a
 			// parsed buffer with no node at the position means an earlier fix in this pass
-			// moved it; they are reported apart because only the second is a stale coordinate.
+			// changed the code there, so the two are reported apart.
 			if (!isNonDoWhileKeyword(JavaLineScanner.stripCommentsAndStrings(line, entryState)))
 				return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_NO_KEYWORD);
 			return new SkipResult(site == null
 					? SkipMessages.CONTROL_FLOW_SKIP_NO_BODY
-					: SkipMessages.CONTROL_FLOW_SKIP_STALE_POSITION
+					: SkipMessages.CONTROL_FLOW_SKIP_CONSTRUCT_CHANGED
 			);
 		}
 
 		final var shape = site == null ? null : site.shape();
-		// a parsed buffer with no shape at the position is a stale coordinate, not a missing parse
+		// a parsed buffer with no shape at the position had its code changed, not a missing parse
 		if (shape == null) {
 			return new SkipResult(site == null
 					? SkipMessages.CONTROL_FLOW_SKIP_NO_TIER
-					: SkipMessages.CONTROL_FLOW_SKIP_STALE_POSITION
+					: SkipMessages.CONTROL_FLOW_SKIP_CONSTRUCT_CHANGED
 			);
 		}
 		// every reshape re-emits the terminator's line at the keyword's indent, so a
@@ -607,7 +607,7 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		// the block's `}` ends the body's own line, which the check never reports
 		final var closeBrace = JavaLineScanner.nextCodeLine(masked, bodyLine + 1);
 		if (closeBrace < 0)
-			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_STALE_POSITION);
+			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_CONSTRUCT_CHANGED);
 
 		final var closeMasked = masked.get(closeBrace);
 		final var closeStripped = lines.get(closeBrace).stripLeading();
@@ -682,7 +682,7 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		// a one-line braceless body is never reported missing its braces, so an earlier fix in
 		// this pass joined it onto one line
 		if (bodyEnd <= bodyStart)
-			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_STALE_POSITION);
+			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_CONSTRUCT_CHANGED);
 
 		final var lastLine = lines.get(bodyEnd);
 		// with no terminating `;` and nothing resuming on the body's last line, the
@@ -770,7 +770,7 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		// the block's `}` ends the body's own line, which the check never reports
 		final var closeBrace = JavaLineScanner.nextCodeLine(masked, bodyLine + 1);
 		if (closeBrace < 0)
-			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_STALE_POSITION);
+			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_CONSTRUCT_CHANGED);
 
 		final var closeMasked = masked.get(closeBrace);
 		final var closeStripped = lines.get(closeBrace).stripLeading();
@@ -897,7 +897,7 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		final var lastBodyLine = shape.whileOnBodyLine() ? whileLine : whileLine - 1;
 		// the body is the empty statement of a `do;`, which the check never reports
 		if (lastBodyLine < bodyStart)
-			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_STALE_POSITION);
+			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_CONSTRUCT_CHANGED);
 
 		// a blank line before the `while` does not make the body multi-line
 		var bodyEnd = lastBodyLine;

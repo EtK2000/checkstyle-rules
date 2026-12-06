@@ -43,7 +43,7 @@ final class BraceOwnLineFixer implements CheckstyleFixer {
 			return new SkipResult(SkipMessages.BRACE_OWN_LINE_SKIP_NO_PARSE);
 		final var site = BraceOwnLineCheck.siteAt(root, lineIndex, LineText.columnOfCharIndex(lines.get(lineIndex), column));
 		if (site == null || !site.ownLine())
-			return new SkipResult(SkipMessages.BRACE_OWN_LINE_SKIP_STALE);
+			return new SkipResult(SkipMessages.BRACE_OWN_LINE_SKIP_CONSTRUCT_CHANGED);
 
 		final var headerLine = site.headerEndLine() - 1;
 		final var braceLine = site.brace().getLineNo() - 1;

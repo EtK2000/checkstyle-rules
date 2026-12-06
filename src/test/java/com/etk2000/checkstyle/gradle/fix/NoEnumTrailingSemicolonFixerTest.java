@@ -12,7 +12,7 @@ public class NoEnumTrailingSemicolonFixerTest {
 
 	@Test
 	public void testColumnNotOnSemicolonIsStale() throws Exception {
-		assertSkipResult(fixer, TOPIC, "column_not_on_semicolon_is_stale", SkipMessages.NO_ENUM_TRAILING_SEMICOLON_SKIP_STALE);
+		assertSkipResult(fixer, TOPIC, "column_not_on_semicolon_is_stale", SkipMessages.NO_ENUM_TRAILING_SEMICOLON_SKIP_CONSTRUCT_CHANGED);
 	}
 
 	@Test

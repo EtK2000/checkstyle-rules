@@ -24,12 +24,12 @@ public class BraceOwnLineFixerTest {
 
 	@Test
 	public void testStalePositionNoSiteRefused() throws Exception {
-		assertSkipResult(fixer, TOPIC, "stale_position_no_site_refused", "cannot move the opening brace: an earlier fix in this pass moved it");
+		assertSkipResult(fixer, TOPIC, "stale_position_no_site_refused", "cannot move the opening brace: the code at the reported position changed earlier in this pass");
 	}
 
 	@Test
 	public void testStalePositionRefused() throws Exception {
-		assertSkipResult(fixer, TOPIC, "stale_position_refused", "cannot move the opening brace: an earlier fix in this pass moved it");
+		assertSkipResult(fixer, TOPIC, "stale_position_refused", "cannot move the opening brace: the code at the reported position changed earlier in this pass");
 	}
 
 	@Test

@@ -14,12 +14,12 @@ public class UpperEllFixerTest {
 
 	@Test
 	public void testDigitInsideIdentifierIsStale() throws Exception {
-		assertSkipResult(fixer, TOPIC, "digit_inside_identifier_is_stale", SkipMessages.UPPER_ELL_SKIP_STALE);
+		assertSkipResult(fixer, TOPIC, "digit_inside_identifier_is_stale", SkipMessages.UPPER_ELL_SKIP_CONSTRUCT_CHANGED);
 	}
 
 	@Test
 	public void testIdentifierEndingInLIsStale() throws Exception {
-		assertSkipResult(fixer, TOPIC, "identifier_ending_in_l_is_stale", SkipMessages.UPPER_ELL_SKIP_STALE);
+		assertSkipResult(fixer, TOPIC, "identifier_ending_in_l_is_stale", SkipMessages.UPPER_ELL_SKIP_CONSTRUCT_CHANGED);
 	}
 
 	@Test
@@ -29,22 +29,22 @@ public class UpperEllFixerTest {
 
 	@Test
 	public void testNoLiteralCharsAtColumn() throws Exception {
-		assertSkipResult(fixer, TOPIC, "no_literal_chars_at_column", SkipMessages.UPPER_ELL_SKIP_STALE);
+		assertSkipResult(fixer, TOPIC, "no_literal_chars_at_column", SkipMessages.UPPER_ELL_SKIP_CONSTRUCT_CHANGED);
 	}
 
 	@Test
 	public void testSupplementaryIdentifierEndingInDigitLIsStale() {
 		final var line = "long " + Character.toString(0x1D400) + "1l = 3000000000l;";
-		assertEquals(new SkipResult(SkipMessages.UPPER_ELL_SKIP_STALE), fixer.fix(List.of(line), 0, 7));
+		assertEquals(new SkipResult(SkipMessages.UPPER_ELL_SKIP_CONSTRUCT_CHANGED), fixer.fix(List.of(line), 0, 7));
 	}
 
 	@Test
 	public void testUnsuffixedLiteralAtColumnIsStale() throws Exception {
-		assertSkipResult(fixer, TOPIC, "unsuffixed_literal_at_column_is_stale", SkipMessages.UPPER_ELL_SKIP_STALE);
+		assertSkipResult(fixer, TOPIC, "unsuffixed_literal_at_column_is_stale", SkipMessages.UPPER_ELL_SKIP_CONSTRUCT_CHANGED);
 	}
 
 	@Test
 	public void testUppercaseSuffixAtColumnIsStale() throws Exception {
-		assertSkipResult(fixer, TOPIC, "uppercase_suffix_at_column_is_stale", SkipMessages.UPPER_ELL_SKIP_STALE);
+		assertSkipResult(fixer, TOPIC, "uppercase_suffix_at_column_is_stale", SkipMessages.UPPER_ELL_SKIP_CONSTRUCT_CHANGED);
 	}
 }

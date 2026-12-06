@@ -2216,7 +2216,7 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 			return new SkipResult(SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_UNPARSEABLE);
 		final var fieldDef = findFieldDefForInline(source, lineIndex, LineText.columnOfCharIndex(line, charColumn));
 		if (fieldDef == null)
-			return new SkipResult(SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_STALE);
+			return new SkipResult(SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_CONSTRUCT_CHANGED);
 		final var splits = declarationSplits(source, fieldDef);
 		if (!byteOrderMark && splits.isEmpty())
 			return fixDeclaration(lines, lineIndex, fieldDef);

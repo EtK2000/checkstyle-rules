@@ -3,8 +3,8 @@
 Shared fixer for `NoFinalParametersCheck` and `RedundantModifierCheck`; it removes a single
 modifier keyword. It acts only on the 12 JLS modifier keywords (`abstract`, `default`, `final`,
 `native`, `private`, `protected`, `public`, `static`, `strictfp`, `synchronized`, `transient`,
-`volatile`); any other identifier run is left alone, guarding against a stale violation column
-shifted by a prior same-line fixer.
+`volatile`); any other identifier run is left alone, guarding against code that an earlier fix
+in the same pass changed at the violation column.
 
 ## Supported (auto-fixable)
 
@@ -20,11 +20,11 @@ shifted by a prior same-line fixer.
 
 | Pattern | Reason |
 | --- | --- |
-| Text at the violation column is not a whole JLS modifier keyword: another word (`compareTo`, `return`, `sealed`), a keyword inside a longer name (`final_count`, `static2`, `isstatic`), or no letter at all (`123`) | A prior same-line fixer likely rewrote text and shifted columns |
+| Text at the violation column is not a whole JLS modifier keyword: another word (`compareTo`, `return`, `sealed`), a keyword inside a longer name (`final_count`, `static2`, `isstatic`), or no letter at all (`123`) | `cannot remove the modifier: the reported column does not start a whole-word JLS modifier keyword, so the code there changed earlier in this pass` |
 
-Known limitation: a stale column can land on a *different* valid modifier than the one the
-upstream check intended. The whitelist confirms "*a* modifier" but cannot confirm "*the* modifier
-flagged."
+Known limitation: code that changed at the violation column can hold a *different* valid modifier
+than the one the upstream check intended. The whitelist confirms "*a* modifier" but cannot confirm
+"*the* modifier flagged."
 
 Known limitation: non-ASCII Unicode letters at the violation column form identifier runs like any
 other; the whitelist closes the corruption path, since such a run never matches a JLS keyword.

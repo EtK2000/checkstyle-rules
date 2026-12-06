@@ -85,7 +85,7 @@ public class PreferStaticImportConstantFixerTest {
 
 	@Test
 	public void testCinitFixerWithColumnOffIdentIsStale() throws Exception {
-		assertSkipResult(fixer, TOPIC, "cinit_fixer_with_column_off_ident_is_stale", SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_STALE);
+		assertSkipResult(fixer, TOPIC, "cinit_fixer_with_column_off_ident_is_stale", SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_CONSTRUCT_CHANGED);
 	}
 
 	@Test
@@ -324,7 +324,7 @@ public class PreferStaticImportConstantFixerTest {
 
 	@Test
 	public void testFixerWithColumnOnTypeKeywordIsStale() throws Exception {
-		assertSkipResult(fixer, TOPIC, "fixer_with_column_on_type_keyword_is_stale", SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_STALE);
+		assertSkipResult(fixer, TOPIC, "fixer_with_column_on_type_keyword_is_stale", SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_CONSTRUCT_CHANGED);
 	}
 
 	@Test
@@ -396,7 +396,7 @@ public class PreferStaticImportConstantFixerTest {
 
 	@Test
 	public void testMultiVarFixerWithColumnOffIdentIsStale() throws Exception {
-		assertSkipResult(fixer, TOPIC, "multi_var_fixer_with_column_off_ident_is_stale", SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_STALE);
+		assertSkipResult(fixer, TOPIC, "multi_var_fixer_with_column_off_ident_is_stale", SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_CONSTRUCT_CHANGED);
 	}
 
 	@Test

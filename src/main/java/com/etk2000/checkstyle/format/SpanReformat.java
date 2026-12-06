@@ -32,9 +32,7 @@ public final class SpanReformat {
 		/** A segment spans a text block or multi-line block comment, which cannot be collapsed. */
 		MULTILINE_LITERAL,
 		/** An argument needs its own opening-line layout (lambda/ternary/new/special call); re-laying the list out would move it off the {@code (} line. */
-		SPECIAL_ARG,
-		/** The reported token positions no longer line up with the source (a prior same-pass edit). */
-		STALE
+		SPECIAL_ARG
 	}
 
 	// an odd backslash run before the `u` makes it an escape; `\\u0022` in a regex string is two characters, not a quote
@@ -229,16 +227,6 @@ public final class SpanReformat {
 		for (var i = 0; i < idx && i < lines.size(); ++i)
 			state = JavaLineScanner.stateAfter(lines.get(i), state);
 		return state;
-	}
-
-	/**
-	 * Whether {@code (idx, col)} is an in-range position in {@code lines} whose character equals
-	 * {@code expected}.
-	 */
-	@CheckReturnValue
-	static boolean pointsAt(@Nonnull List<String> lines, int idx, int col, char expected) {
-		return idx >= 0 && idx < lines.size() && col >= 0 && col < lines.get(idx).length()
-				&& lines.get(idx).charAt(col) == expected;
 	}
 
 	/**

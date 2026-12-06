@@ -82,35 +82,6 @@ public class JavaPostDelayedReformatterTest {
 	}
 
 	@Test
-	public void reformatDeclinesShiftedColumn() throws Exception {
-		final var source = "class C {\n\tvoid m() {\n\t\thandler.postDelayed(() -> {\n\t\t\tSystem.out.println(\"x\");\n\t\t},\n\t\t\t\t1000\n\t\t);\n\t}\n}";
-		final var call = findPostDelayed(parse(source));
-		final var lines = new ArrayList<>(List.of(source.split("\n", -1)));
-		lines.set(2, "\t\thandler.postDelayed(() -> x");
-		final var result = JavaPostDelayedReformatter.reformat(lines, call, 120, 4);
-		assertEquals(SpanReformat.Reason.STALE, assertInstanceOf(SpanReformat.CannotReformat.class, result).reason());
-	}
-
-	@Test
-	public void reformatDeclinesShiftedSemicolon() throws Exception {
-		final var source = "class C {\n\tvoid m() {\n\t\thandler.postDelayed(() -> {\n\t\t\tSystem.out.println(\"x\");\n\t\t},\n\t\t\t\t1000\n\t\t);\n\t}\n}";
-		final var call = findPostDelayed(parse(source));
-		final var lines = new ArrayList<>(List.of(source.split("\n", -1)));
-		lines.set(3, "\t\t\tSystem.out.println(\"xy\");");
-		final var result = JavaPostDelayedReformatter.reformat(lines, call, 120, 4);
-		assertEquals(SpanReformat.Reason.STALE, assertInstanceOf(SpanReformat.CannotReformat.class, result).reason());
-	}
-
-	@Test
-	public void reformatDeclinesStaleCoordinates() throws Exception {
-		final var source = "class C {\n\tvoid m() {\n\t\thandler.postDelayed(() -> {\n\t\t\tSystem.out.println(\"x\");\n\t\t},\n\t\t\t\t1000\n\t\t);\n\t}\n}";
-		final var call = findPostDelayed(parse(source));
-		final var truncated = new ArrayList<>(List.of(source.split("\n", -1)).subList(0, 4));
-		final var result = JavaPostDelayedReformatter.reformat(truncated, call, 120, 4);
-		assertEquals(SpanReformat.Reason.STALE, assertInstanceOf(SpanReformat.CannotReformat.class, result).reason());
-	}
-
-	@Test
 	public void reformatDeclinesTextBlockInBody() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\thandler.postDelayed(() -> {\n\t\t\tlog(\"\"\"\n\t\t\ttext\"\"\");\n\t\t},\n\t\t\t\t1000\n\t\t);\n\t}\n}";
 		final var root = parse(source);

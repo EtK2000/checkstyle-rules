@@ -118,7 +118,7 @@ public class ControlFlowBracesFixerTest {
 	@Test
 	public void testBraceOnOwnLineCloseBraceEndsTheBodyLineIsStale() {
 		final var lines = List.of("class T {", "\tvoid m(int x) {", "\t\tif (x > 0)", "\t\t{", "\t\t\t--x; } } }");
-		assertEquals(new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_STALE_POSITION), fixer.fix(lines, 2, 2));
+		assertEquals(new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_CONSTRUCT_CHANGED), fixer.fix(lines, 2, 2));
 	}
 
 	@Test
@@ -167,7 +167,7 @@ public class ControlFlowBracesFixerTest {
 	/** An {@code else} that is already {@code else if}: what a merged split's sibling event finds. */
 	@Test
 	public void testElseIfStalePositionRefused() throws Exception {
-		assertSkipResult(fixer, TOPIC, "else_if_stale_position_refused", SkipMessages.CONTROL_FLOW_SKIP_STALE_POSITION);
+		assertSkipResult(fixer, TOPIC, "else_if_stale_position_refused", SkipMessages.CONTROL_FLOW_SKIP_CONSTRUCT_CHANGED);
 	}
 
 	@Test
@@ -180,7 +180,7 @@ public class ControlFlowBracesFixerTest {
 	@Test
 	public void testEmptyDoBodyIsStale() {
 		final var lines = List.of("class T {", "\tvoid m(int x) {", "\t\tdo;", "\t\twhile (--x > 0);", "\t}", "}");
-		assertEquals(new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_STALE_POSITION), fixer.fix(lines, 2, 2));
+		assertEquals(new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_CONSTRUCT_CHANGED), fixer.fix(lines, 2, 2));
 	}
 
 	@Test
@@ -200,7 +200,7 @@ public class ControlFlowBracesFixerTest {
 
 	@Test
 	public void testNonDoWhileStalePositionRefused() throws Exception {
-		assertSkipResult(fixer, TOPIC, "non_do_while_stale_position_refused", SkipMessages.CONTROL_FLOW_SKIP_STALE_POSITION);
+		assertSkipResult(fixer, TOPIC, "non_do_while_stale_position_refused", SkipMessages.CONTROL_FLOW_SKIP_CONSTRUCT_CHANGED);
 	}
 
 	@Test
@@ -212,7 +212,7 @@ public class ControlFlowBracesFixerTest {
 	@Test
 	public void testSingleLineBracelessBodyIsStale() {
 		final var lines = List.of("class T {", "\tint m(int x) {", "\t\tif (x > 0)", "\t\t\treturn x;", "\t\treturn 0;", "\t}", "}");
-		assertEquals(new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_STALE_POSITION), fixer.fix(lines, 2, 2));
+		assertEquals(new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_CONSTRUCT_CHANGED), fixer.fix(lines, 2, 2));
 	}
 
 	@Test
@@ -252,7 +252,7 @@ public class ControlFlowBracesFixerTest {
 	@Test
 	public void testUnnecessaryBracesCloseBraceEndsTheBodyLineIsStale() {
 		final var lines = List.of("class T {", "\tvoid m(int x) {", "\t\tif (x > 0) {", "\t\t\t--x; } } }");
-		assertEquals(new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_STALE_POSITION), fixer.fix(lines, 2, 2));
+		assertEquals(new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_CONSTRUCT_CHANGED), fixer.fix(lines, 2, 2));
 	}
 
 	@Test

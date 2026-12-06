@@ -17,7 +17,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.ArrayDeque;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -95,28 +94,6 @@ public class MultilineCallFormattingFixerTest {
 	}
 
 	@Test
-	public void applyArgListReformatMapsStaleGeometryToStaleSkip() throws Exception {
-		final var lines = List.of(
-				"class C {",
-				"\tvoid m() {",
-				"\t\tmethod(",
-				"\t\t\t\t1, 2,",
-				"\t\t\t\t3",
-				"\t\t);",
-				"\t}",
-				"\tvoid method(int a, int b, int c) {",
-				"\t}",
-				"}"
-		);
-		final var owner = findFirst(PreferStaticImportConstantFixer.parseLinesToAst(lines), TokenTypes.METHOD_CALL);
-		final var stale = new ArrayList<>(lines);
-		stale.set(3, "\t\t\t\tx");
-
-		final var skip = assertInstanceOf(SkipResult.class, MultilineCallFormattingFixer.applyArgListReformat(stale, owner));
-		assertEquals(SkipMessages.MULTILINE_PUT_SKIP_STALE, skip.reason());
-	}
-
-	@Test
 	public void applyOpenCloseReformatMapsASpecialArgToTheSpecialSkip() throws Exception {
 		final var lines = List.of(
 				"class T {",
@@ -131,46 +108,6 @@ public class MultilineCallFormattingFixerTest {
 
 		final var skip = assertInstanceOf(SkipResult.class, MultilineCallFormattingFixer.applyOpenCloseReformat(lines, owner));
 		assertEquals(SkipMessages.MULTILINE_ARGS_SKIP_SPECIAL_ARG, skip.reason());
-	}
-
-	@Test
-	public void applyOpenCloseReformatMapsStaleGeometryToTheStaleSkip() throws Exception {
-		final var lines = List.of(
-				"class T {",
-				"\tvoid m() {",
-				"\t\tmethod(1,",
-				"\t\t\t\t2);",
-				"\t}",
-				"}"
-		);
-		final var owner = findFirst(PreferStaticImportConstantFixer.parseLinesToAst(lines), TokenTypes.METHOD_CALL);
-		final var stale = new ArrayList<>(lines);
-		stale.set(2, "\t\tx");
-
-		final var skip = assertInstanceOf(SkipResult.class, MultilineCallFormattingFixer.applyOpenCloseReformat(stale, owner));
-		assertEquals(SkipMessages.MULTILINE_ARGS_SKIP_STALE, skip.reason());
-	}
-
-	@Test
-	public void applyTernaryReformatMapsStaleGeometryToStaleSkip() throws Exception {
-		final var lines = List.of(
-				"class C {",
-				"\tvoid m() {",
-				"\t\tmethod(true ?",
-				"\t\t\t\t\"a\"",
-				"\t\t\t\t: \"b\"",
-				"\t\t);",
-				"\t}",
-				"\tvoid method(Object a) {",
-				"\t}",
-				"}"
-		);
-		final var question = findFirst(PreferStaticImportConstantFixer.parseLinesToAst(lines), TokenTypes.QUESTION);
-		final var stale = new ArrayList<>(lines);
-		stale.set(question.getLineNo() - 1, "\t\t// shifted away");
-
-		final var skip = assertInstanceOf(SkipResult.class, MultilineCallFormattingFixer.applyTernaryReformat(stale, question));
-		assertEquals(SkipMessages.MULTILINE_PUT_SKIP_STALE, skip.reason());
 	}
 
 	@Test
@@ -589,8 +526,7 @@ public class MultilineCallFormattingFixerTest {
 	@CsvSource({
 			"COMMENT_ON_JOINED_LINE, multiline.args.skip.comment.join",
 			"MULTILINE_LITERAL, multiline.args.skip.literal.separator",
-			"SPECIAL_ARG, multiline.args.skip.special.arg",
-			"STALE, multiline.args.skip.stale"
+			"SPECIAL_ARG, multiline.args.skip.special.arg"
 	})
 	@ParameterizedTest
 	public void openCloseSkipReasonMapsEachRefusalToItsOwnKey(@Nonnull Reason reason, @Nonnull String key) {

@@ -22,7 +22,7 @@ class UpperEllFixer implements CheckstyleFixer {
 		final var suffixPos = end - 1;
 		if (end <= start || line.charAt(suffixPos) != 'l' || !Character.isDigit(line.charAt(start))
 				|| (start > 0 && LineText.isIdentifierPart(line.charAt(start - 1))))
-			return new SkipResult(SkipMessages.UPPER_ELL_SKIP_STALE);
+			return new SkipResult(SkipMessages.UPPER_ELL_SKIP_CONSTRUCT_CHANGED);
 
 		final var fixed = line.substring(0, suffixPos) + 'L' + line.substring(end);
 		return new FixResult(lineIndex, lineIndex, List.of(fixed));

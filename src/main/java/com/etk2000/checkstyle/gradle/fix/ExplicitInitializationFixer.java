@@ -93,7 +93,7 @@ class ExplicitInitializationFixer implements CheckstyleFixer {
 		// declarator first), so the name at the column must be the one the violation reports
 		final var reported = FixContext.getViolationMessage();
 		if (reported != null && !namesVariable(reported, identifierAt(line, charColumn)))
-			return new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP_STALE);
+			return new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP_CONSTRUCT_CHANGED);
 
 		final var root = FixerAst.parseOrNull(lines);
 		if (root == null)
@@ -102,7 +102,7 @@ class ExplicitInitializationFixer implements CheckstyleFixer {
 		final var name = AstQuery.findNodeAt(root, lineIndex, column, AstQuery::isDeclaratorName);
 		final var assign = name == null ? null : name.getParent().findFirstToken(TokenTypes.ASSIGN);
 		if (assign == null)
-			return new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP_STALE);
+			return new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP_CONSTRUCT_CHANGED);
 		final var declarator = name.getParent();
 		final var value = assign.getFirstChild().getFirstChild();
 		if (!isReportedDefault(declarator, value))

@@ -77,7 +77,7 @@ class FinalLocalVariableFixer implements CheckstyleFixer {
 		if (declarator == null) {
 			return new SkipResult(FixerAst.parseOrNull(lines) == null
 					? SkipMessages.FINAL_LOCAL_SKIP_UNPARSEABLE
-					: SkipMessages.FINAL_LOCAL_SKIP_STALE
+					: SkipMessages.FINAL_LOCAL_SKIP_CONSTRUCT_CHANGED
 			);
 		}
 

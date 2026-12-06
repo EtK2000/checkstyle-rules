@@ -24,8 +24,7 @@ import javax.annotation.Nonnull;
 /**
  * Direct-AST tests for {@link JavaTernaryReformatter} and
  * {@link MultilineCallMoves#resolvableTernaryLayoutQuestion} that drive guards the
- * slice-based topic pipeline cannot reach: the {@code STALE} column-mismatch bail, a ternary nested
- * inside a larger expression (not a bare call argument), and a ternary that is one of several plain
+ * slice-based topic pipeline cannot reach: a ternary nested inside a larger expression (not a bare call argument), and a ternary that is one of several plain
  * arguments (a surviving non-ternary violation the re-emission would not resolve).
  */
 public class JavaTernaryReformatterTest {
@@ -116,17 +115,6 @@ public class JavaTernaryReformatterTest {
 		assertEquals(2, reformatted.fromIndex());
 		assertEquals(5, reformatted.toIndex());
 		assertEquals(List.of("\t\tmethod(true", "\t\t\t\t? \"a\"", "\t\t\t\t: \"b\"", "\t\t);"), reformatted.lines());
-	}
-
-	@Test
-	public void reformatReturnsStaleWhenColumnNoLongerHoldsTheQuestionToken() throws Exception {
-		final var source = "class C {\n\tvoid m() {\n\t\tmethod(true ?\n\t\t\t\t\"a\"\n\t\t\t\t: \"b\"\n\t\t);\n\t}\n\tvoid method(Object a) {\n\t}\n}";
-		final var mutated = new ArrayList<>(linesOf(source));
-		final var question = findQuestion(parse(mutated));
-		mutated.set(question.getLineNo() - 1, "\t\t// shifted away");
-		final var result = JavaTernaryReformatter.reformat(mutated, question);
-		final var cannot = assertInstanceOf(SpanReformat.CannotReformat.class, result);
-		assertEquals(SpanReformat.Reason.STALE, cannot.reason());
 	}
 
 	@Test

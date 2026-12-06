@@ -62,7 +62,7 @@ import javax.annotation.Nullable;
  * counts lines reaching one of its declarations, or when
  * {@link FieldRewriteVerifier} finds the rewrite changed more than the layout or moved a pair of
  * fields that may not trade places. An event on a declaration with no partner ahead of it, left
- * behind by a merge earlier in the pass, is stale.
+ * behind by a merge earlier in the pass, is refused as a changed construct.
  */
 class FieldConsolidationFixer implements CheckstyleFixer {
 	/**
@@ -126,7 +126,7 @@ class FieldConsolidationFixer implements CheckstyleFixer {
 	private static final String SKIP_MOVED_COMMENT = SkipMessages.get("field.consolidate.skip.moved.comment");
 	private static final String SKIP_PINNED = SkipMessages.get("field.consolidate.skip.pinned");
 	private static final String SKIP_RANGE_DIRECTIVE = SkipMessages.get("field.consolidate.skip.range.directive");
-	private static final String SKIP_STALE = SkipMessages.get("field.consolidate.skip.stale");
+	private static final String SKIP_CONSTRUCT_CHANGED = SkipMessages.get("field.consolidate.skip.construct.changed");
 	private static final String SKIP_UNVERIFIED = SkipMessages.get("field.consolidate.skip.unverified");
 	private static final ThreadLocal<FieldLines> FIELD_LINES = new ThreadLocal<>();
 	private static final ThreadLocal<Refusals> REFUSALS = new ThreadLocal<>();
@@ -348,7 +348,7 @@ class FieldConsolidationFixer implements CheckstyleFixer {
 	private static FixAttempt fixRun(@Nonnull List<String> lines, @Nonnull List<String> parsed, @Nonnull DetailAST root, int line, int column) {
 		final var target = target(root, line, column);
 		if (target == null)
-			return new SkipResult(SKIP_STALE);
+			return new SkipResult(SKIP_CONSTRUCT_CHANGED);
 		final var objBlock = target.getParent();
 		final var cached = RUNS_MEMO.get();
 		final var comments = cached != null && cached.objBlock() == objBlock ? cached.comments() : SourceComments.scan(parsed);
@@ -357,7 +357,7 @@ class FieldConsolidationFixer implements CheckstyleFixer {
 		final var columns = memo.lines();
 		final var targetRun = memo.laterRunOf().get(target);
 		if (targetRun == null)
-			return new SkipResult(SKIP_STALE);
+			return new SkipResult(SKIP_CONSTRUCT_CHANGED);
 		final var refusals = refusals(lines, root);
 		final var runStart = DocComments.firstToken(groupedRuns.get(targetRun).getFirst().getFirst());
 		final var refusal = refusals.get(runStart);

@@ -74,18 +74,18 @@ class PreferCollectionInterfaceFixer implements CheckstyleFixer {
 			if (PreferCollectionInterfaceCheck.isRecordPairPosition(root, lineIndex, column))
 				return new SkipResult(SkipMessages.RECORD_PAIR_HALF);
 
-			// a sibling fixer that changed the line count leaves this violation pointing at text it
-			// never described, and the scan below would happily rewrite whatever sits there now
+			// a sibling fix earlier in the pass may have rewritten the code at this position, and the
+			// scan below would happily rewrite whatever sits there now
 			if (!PreferCollectionInterfaceCheck.namesATypeIdentifierAt(root, lineIndex, column))
-				return new SkipResult(SkipMessages.COLLECTION_INTERFACE_STALE);
+				return new SkipResult(SkipMessages.COLLECTION_INTERFACE_SKIP_CONSTRUCT_CHANGED);
 		}
 
-		// no identifier starts at the column: none sits there, or the column drifted into the middle
-		// of one, where the backward walk below would silently re-anchor on a name the check never
-		// reported
+		// no identifier starts at the column: none sits there, or a rewrite left the column in the
+		// middle of one, where the backward walk below would silently re-anchor on a name the check
+		// never reported
 		final var end = LineText.identEnd(line, charColumn);
 		if (end <= charColumn || LineText.identStart(line, charColumn) != charColumn)
-			return new SkipResult(SkipMessages.COLLECTION_INTERFACE_STALE);
+			return new SkipResult(SkipMessages.COLLECTION_INTERFACE_SKIP_CONSTRUCT_CHANGED);
 
 		final var fullName = line.substring(LineText.qualifiedNameStart(line, charColumn), end);
 		final String iface;

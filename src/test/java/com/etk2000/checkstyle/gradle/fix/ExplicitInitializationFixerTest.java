@@ -130,12 +130,12 @@ public class ExplicitInitializationFixerTest {
 	@Test
 	public void testAlreadyRemovedInitializerSkipsAsStale() throws Exception {
 		reportOn("\tint x = 0;");
-		assertEquals(new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP_STALE), fixer.fix(List.of("class T {", "\tint x;", "}"), 1, 5));
+		assertEquals(new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP_CONSTRUCT_CHANGED), fixer.fix(List.of("class T {", "\tint x;", "}"), 1, 5));
 	}
 
 	@Test
 	public void testAnnotationMemberNameAtColumnSkipsAsStale() {
-		assertEquals(new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP_STALE), fixer.fix(List.of("class T {", "\t@A(x = 0) int y;", "}"), 1, 4));
+		assertEquals(new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP_CONSTRUCT_CHANGED), fixer.fix(List.of("class T {", "\t@A(x = 0) int y;", "}"), 1, 4));
 	}
 
 	@Test
@@ -172,7 +172,7 @@ public class ExplicitInitializationFixerTest {
 
 	@Test
 	public void testColumnPastTheNameSkipsAsStale() {
-		assertEquals(new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP_STALE), fixer.fix(List.of("class T {", "\tint x = 0;", "}"), 1, 8));
+		assertEquals(new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP_CONSTRUCT_CHANGED), fixer.fix(List.of("class T {", "\tint x = 0;", "}"), 1, 8));
 	}
 
 	@Test
@@ -701,21 +701,21 @@ public class ExplicitInitializationFixerTest {
 	public void testNameExtendingReportedNameSkipsAsStale() throws Exception {
 		reportOn("\tInteger a = 1, b = null;");
 		final var line = "\tInteger a = 1, bb = null;";
-		assertEquals(new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP_STALE), fixer.fix(List.of(line), 0, line.indexOf("bb")));
+		assertEquals(new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP_CONSTRUCT_CHANGED), fixer.fix(List.of(line), 0, line.indexOf("bb")));
 	}
 
 	@Test
 	public void testNamePrefixOfReportedNameSkipsAsStale() throws Exception {
 		reportOn("\tInteger a = 1, bb = null;");
 		final var line = "\tInteger a = 1, b = null;";
-		assertEquals(new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP_STALE), fixer.fix(List.of(line), 0, line.indexOf("b =")));
+		assertEquals(new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP_CONSTRUCT_CHANGED), fixer.fix(List.of(line), 0, line.indexOf("b =")));
 	}
 
 	@Test
 	public void testNoNameAtColumnSkipsAsStale() throws Exception {
 		reportOn("\tInteger a = 1, b = null;");
 		final var line = "\tInteger a = 1, b = null;";
-		assertEquals(new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP_STALE), fixer.fix(List.of(line), 0, line.indexOf(" b")));
+		assertEquals(new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP_CONSTRUCT_CHANGED), fixer.fix(List.of(line), 0, line.indexOf(" b")));
 	}
 
 	@ParameterizedTest
@@ -756,7 +756,7 @@ public class ExplicitInitializationFixerTest {
 	public void testOtherNameAtColumnSkipsAsStale() throws Exception {
 		reportOn("\tInteger timeout = null;");
 		final var line = "\tInteger retries = 0, timeout = null;";
-		assertEquals(new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP_STALE), fixer.fix(List.of(line), 0, line.indexOf("retries")));
+		assertEquals(new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP_CONSTRUCT_CHANGED), fixer.fix(List.of(line), 0, line.indexOf("retries")));
 	}
 
 	@Test
@@ -932,7 +932,7 @@ public class ExplicitInitializationFixerTest {
 	public void testWrappedOtherNameAtColumnSkipsAsStale() throws Exception {
 		reportOn("\tInteger timeout =\n\t\t\tnull;");
 		final var lines = List.of("class T {", "\tInteger retries =", "\t\t\t0, timeout = null;", "}");
-		assertEquals(new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP_STALE), fixer.fix(lines, 1, 9));
+		assertEquals(new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP_CONSTRUCT_CHANGED), fixer.fix(lines, 1, 9));
 	}
 
 	@Test

@@ -22,23 +22,23 @@ public class NoBlankLineBetweenSingleCasesFixerTest {
 	@Test
 	public void testBlankOnlyInsideCommentIsStale() {
 		final var lines = List.of("\t\t\treturn 1;", "\t\t/* note", "", "\t\tmore */", "\t\tcase B:");
-		assertEquals(new SkipResult(SkipMessages.NO_BLANK_CASES_SKIP_STALE), fixer.fix(lines, 4, 0));
+		assertEquals(new SkipResult(SkipMessages.NO_BLANK_CASES_SKIP_CONSTRUCT_CHANGED), fixer.fix(lines, 4, 0));
 	}
 
 	@Test
 	public void testBlankOnlyInsideCommentOpenedAboveGapIsStale() {
 		final var lines = List.of("\t\t\treturn 1; /* note", "", "\t\tmore */", "\t\tcase B:");
-		assertEquals(new SkipResult(SkipMessages.NO_BLANK_CASES_SKIP_STALE), fixer.fix(lines, 3, 0));
+		assertEquals(new SkipResult(SkipMessages.NO_BLANK_CASES_SKIP_CONSTRUCT_CHANGED), fixer.fix(lines, 3, 0));
 	}
 
 	@Test
 	public void testCommentOnlyGapIsStale() throws Exception {
-		assertSkipResult(fixer, TOPIC, "comment_only_gap_is_stale", SkipMessages.NO_BLANK_CASES_SKIP_STALE);
+		assertSkipResult(fixer, TOPIC, "comment_only_gap_is_stale", SkipMessages.NO_BLANK_CASES_SKIP_CONSTRUCT_CHANGED);
 	}
 
 	@Test
 	public void testFirstLine() throws Exception {
-		assertSkipResult(fixer, TOPIC, "first_line", SkipMessages.NO_BLANK_CASES_SKIP_STALE);
+		assertSkipResult(fixer, TOPIC, "first_line", SkipMessages.NO_BLANK_CASES_SKIP_CONSTRUCT_CHANGED);
 	}
 
 	@Test
@@ -54,7 +54,7 @@ public class NoBlankLineBetweenSingleCasesFixerTest {
 
 	@Test
 	public void testNoBlankLinesAbove() throws Exception {
-		assertSkipResult(fixer, TOPIC, "no_blank_lines_above", SkipMessages.NO_BLANK_CASES_SKIP_STALE);
+		assertSkipResult(fixer, TOPIC, "no_blank_lines_above", SkipMessages.NO_BLANK_CASES_SKIP_CONSTRUCT_CHANGED);
 	}
 
 	@Test
