@@ -1,0 +1,940 @@
+package com.etk2000.checkstyle.inputs.preferspecificapi;
+
+// === case: as_list_multiple_args ===
+// imports: java.util.Arrays
+// imports: java.util.List
+class InputSpecificApiArraysAsListAsListMultipleArgsSliceViolation {
+	void asListMultipleArgs() {
+		final var list = List.of("a", "b", "c");
+	}
+}
+// === end ===
+
+// === case: as_list_no_args ===
+// imports: java.util.Arrays
+// imports: java.util.List
+class InputSpecificApiArraysAsListAsListNoArgsSliceViolation {
+	void asListNoArgs() {
+		final var list = List.of();
+	}
+}
+// === end ===
+
+// === case: as_list_pattern_in_string_not_anchored ===
+// imports: java.util.Arrays
+// imports: java.util.List
+class InputSpecificApiArraysAsListAsListPatternInStringNotAnchoredSliceViolation {
+	void m(String s) {
+		final var list = "Arrays.asList(" + List.of(s);
+	}
+}
+// === end ===
+
+// === case: as_list_single_arg ===
+// imports: java.util.Arrays
+// imports: java.util.List
+class InputSpecificApiArraysAsListAsListSingleArgSliceViolation {
+	void asListSingleArg(String s) {
+		final var list = List.of(s);
+	}
+}
+// === end ===
+
+// === case: as_list_text_block_continuation ===
+// imports: java.util.Arrays
+// imports: java.util.List
+class InputSpecificApiArraysAsListAsListTextBlockContinuationSliceViolation {
+	String m() {
+		return """
+				""" + List.of("a").toString();
+	}
+}
+// === end ===
+
+// === case: chained_call_get_zero ===
+// imports: java.util.List
+class InputSpecificApiReflectionChainedCallGetZeroSliceViolation {
+	void chainedCallGetZero() {
+		System.out.println(getList().getFirst());
+	}
+
+	List<String> getList() {
+		return List.of("a");
+	}
+}
+// === end ===
+
+// === case: chained_call_index_of_contains ===
+// skip-reason: cannot rewrite: unrecognized API pattern
+class InputSpecificApiIndexOfChainedCallIndexOfContainsSliceViolation {
+	void chainedCallIndexOfContains() {
+		if (getName().indexOf("foo") != -1)
+			System.out.println("found");
+	}
+
+	String getName() {
+		return "food";
+	}
+}
+// === end ===
+
+// === case: chained_call_resolved_get_zero ===
+// imports: java.util.Collections
+// imports: java.util.List
+class InputSpecificApiReflectionChainedCallResolvedGetZeroSliceViolation {
+	void chainedCallResolvedGetZero(List<String> list) {
+		System.out.println(Collections.synchronizedList(list).getFirst());
+	}
+}
+// === end ===
+
+// === case: chained_call_resolved_index_of_char ===
+class InputSpecificApiIndexOfCharChainedCallResolvedIndexOfCharSliceViolation {
+	void chainedCallResolvedIndexOfChar(Object obj) {
+		final var i = obj.toString().indexOf('x');
+		System.out.println(i);
+	}
+}
+// === end ===
+
+// === case: chained_call_resolved_remove_first ===
+// imports: java.util.Collections
+// imports: java.util.List
+class InputSpecificApiReflectionChainedCallResolvedRemoveFirstSliceViolation {
+	void chainedCallResolvedRemoveFirst(List<String> list) {
+		Collections.synchronizedList(list).removeFirst();
+	}
+}
+// === end ===
+
+// === case: char_sequence_length_equals_zero ===
+class InputSpecificApiIsEmptyCharSequenceLengthEqualsZeroSliceViolation {
+	void m(CharSequence cs) {
+		if (cs.isEmpty())
+			System.out.println("empty");
+	}
+}
+// === end ===
+
+// === case: clean_char_arg ===
+class InputSpecificApiIndexOfCharCleanCharArgSliceViolation {
+	void cleanCharArg(String s) {
+		final var i = s.indexOf('x');
+		System.out.println(i);
+	}
+}
+// === end ===
+
+// === case: clean_empty_string ===
+class InputSpecificApiIndexOfCharCleanEmptyStringSliceViolation {
+	void cleanEmptyString(String s) {
+		// empty string has no char-literal equivalent
+		final var i = s.indexOf("");
+		System.out.println(i);
+	}
+}
+// === end ===
+
+// === case: clean_multi_char_string ===
+class InputSpecificApiIndexOfCharCleanMultiCharStringSliceViolation {
+	void cleanMultiCharString(String s) {
+		final var i = s.indexOf("xy");
+		System.out.println(i);
+	}
+}
+// === end ===
+
+// === case: clean_variable_arg ===
+class InputSpecificApiIndexOfCharCleanVariableArgSliceViolation {
+	void cleanVariableArg(String s, String needle) {
+		final var i = s.indexOf(needle);
+		System.out.println(i);
+	}
+}
+// === end ===
+
+// === case: collect_pattern_in_string_not_anchored ===
+// imports: java.util.List
+// imports: java.util.stream.Collectors
+class InputSpecificApiToListCollectPatternInStringNotAnchoredSliceViolation {
+	void m(List<String> list) {
+		final var result = ".collect(Collectors.toUnmodifiableList())" + list.stream().toList();
+	}
+}
+// === end ===
+
+// === case: collect_to_list_not_reported ===
+// imports: java.util.List
+// imports: java.util.stream.Collectors
+class InputSpecificApiToListCollectToListNotReportedSliceViolation {
+	void collectToList(List<String> list) {
+		final var result = list.stream()
+				.filter(s -> !s.isEmpty())
+				.collect(Collectors.toList());
+	}
+}
+// === end ===
+
+// === case: collect_to_unmodifiable_list ===
+// imports: java.util.List
+// imports: java.util.stream.Collectors
+class InputSpecificApiToListCollectToUnmodifiableListSliceViolation {
+	void collectToUnmodifiableList(List<String> list) {
+		final var result = list.stream()
+				.filter(s -> !s.isEmpty())
+				.toList();
+	}
+}
+// === end ===
+
+// === case: compact_constructor_scope ===
+// skip-reason: cannot rewrite: unrecognized API pattern
+record InputSpecificApiIndexOfCompactConstructorScopeSliceViolation(String value) {
+	InputSpecificApiIndexOfCompactConstructorScopeSliceViolation {
+		if (value.indexOf("foo") != -1)
+			throw new IllegalArgumentException();
+	}
+}
+// === end ===
+
+// === case: constructor_scope ===
+class InputSpecificApiIsEmptyConstructorScopeSliceViolation {
+	InputSpecificApiIsEmptyConstructorScopeSliceViolation(String value) {
+		if (value.isEmpty())
+			throw new IllegalArgumentException();
+	}
+}
+// === end ===
+
+// === case: double_quote_escape ===
+class InputSpecificApiIndexOfCharDoubleQuoteEscapeSliceViolation {
+	void doubleQuoteEscape(String s) {
+		final var i = s.indexOf('"');
+		System.out.println(i);
+	}
+}
+// === end ===
+
+// === case: empty_list ===
+// imports: java.util.Collections
+// imports: java.util.List
+class InputSpecificApiCollectionsEmptyEmptyListSliceViolation {
+	void emptyList() {
+		final var list = List.of();
+	}
+}
+// === end ===
+
+// === case: empty_list_pattern_in_string_not_anchored ===
+// imports: java.util.Collections
+// imports: java.util.List
+class InputSpecificApiCollectionsEmptyEmptyListPatternInStringNotAnchoredSliceViolation {
+	void m() {
+		final var x = "Collections.emptyList()" + List.of();
+	}
+}
+// === end ===
+
+// === case: empty_map ===
+// imports: java.util.Collections
+// imports: java.util.Map
+class InputSpecificApiCollectionsEmptyEmptyMapSliceViolation {
+	void emptyMap() {
+		final var map = Map.of();
+	}
+}
+// === end ===
+
+// === case: empty_set ===
+// imports: java.util.Collections
+// imports: java.util.Set
+class InputSpecificApiCollectionsEmptyEmptySetSliceViolation {
+	void emptySet() {
+		final var set = Set.of();
+	}
+}
+// === end ===
+
+// === case: enum_constant_receiver_chained_call_returning_a_list ===
+// imports: java.util.List
+class InputSpecificApiEnumConstantReceiverChainedCallReturningAListSliceViolation {
+	enum Palette {
+		LIGHT;
+
+		int first() {
+			return LIGHT.items().getFirst().length();
+		}
+
+		List<String> items() {
+			return List.of("a");
+		}
+	}
+}
+// === end ===
+
+// === case: enum_constant_receiver_not_reported_annotated_constant ===
+class InputSpecificApiEnumConstantReceiverNotReportedAnnotatedConstantSliceViolation {
+	enum Palette {
+		@Deprecated
+		LIGHT;
+
+		int first() {
+			return LIGHT.get(0);
+		}
+
+		int get(int index) {
+			return index;
+		}
+	}
+}
+// === end ===
+
+// === case: enum_constant_receiver_not_reported_fail_closed_rules ===
+class InputSpecificApiEnumConstantReceiverNotReportedFailClosedRulesSliceViolation {
+	enum Palette {
+		LIGHT;
+
+		boolean empty() {
+			return LIGHT.size() == 0;
+		}
+
+		int first() {
+			return LIGHT.remove(0) + LIGHT.indexOf("x");
+		}
+
+		int indexOf(String text) {
+			return -1;
+		}
+
+		int remove(int index) {
+			return index;
+		}
+
+		int size() {
+			return 1;
+		}
+	}
+}
+// === end ===
+
+// === case: enum_constant_receiver_not_reported_in_a_constant_body ===
+class InputSpecificApiEnumConstantReceiverNotReportedInAConstantBodySliceViolation {
+	enum Palette {
+		LIGHT {
+			@Override
+			int pick() {
+				return DARK.get(0) + DARK.get(DARK.size() - 1) + (DARK.indexOf("xy") != -1 ? 1 : 0);
+			}
+		},
+		DARK;
+
+		int get(int index) {
+			return index;
+		}
+
+		int indexOf(String text) {
+			return -1;
+		}
+
+		int pick() {
+			return 0;
+		}
+
+		int size() {
+			return 1;
+		}
+	}
+}
+// === end ===
+
+// === case: enum_constant_receiver_not_reported_in_a_lambda ===
+// imports: java.util.function.IntSupplier
+class InputSpecificApiEnumConstantReceiverNotReportedInALambdaSliceViolation {
+	enum Palette {
+		LIGHT;
+
+		IntSupplier first() {
+			return () -> LIGHT.get(0);
+		}
+
+		int get(int index) {
+			return index;
+		}
+	}
+}
+// === end ===
+
+// === case: enum_constant_receiver_not_reported_in_a_local_enum ===
+class InputSpecificApiEnumConstantReceiverNotReportedInALocalEnumSliceViolation {
+	int m() {
+		enum Local {
+			A;
+
+			int first() {
+				return A.get(0);
+			}
+
+			int get(int index) {
+				return index;
+			}
+		}
+
+		return Local.A.first();
+	}
+}
+// === end ===
+
+// === case: enum_constant_receiver_not_reported_in_an_anonymous_class ===
+class InputSpecificApiEnumConstantReceiverNotReportedInAnAnonymousClassSliceViolation {
+	enum Palette {
+		LIGHT;
+
+		Object first() {
+			return new Object() {
+				@Override
+				public String toString() {
+					return String.valueOf(LIGHT.get(0));
+				}
+			};
+		}
+
+		int get(int index) {
+			return index;
+		}
+	}
+}
+// === end ===
+
+// === case: enum_constant_receiver_not_reported_in_enum_method ===
+class InputSpecificApiEnumConstantReceiverNotReportedInEnumMethodSliceViolation {
+	enum Palette {
+		LIGHT;
+
+		int get(int index) {
+			return index;
+		}
+
+		int indexOf(String text) {
+			return -1;
+		}
+
+		int pick() {
+			return LIGHT.get(0) + LIGHT.get(LIGHT.size() - 1) + (LIGHT.indexOf("xy") != -1 ? 1 : 0);
+		}
+
+		int size() {
+			return 1;
+		}
+	}
+}
+// === end ===
+
+// === case: enum_constant_receiver_not_reported_in_nested_class ===
+class InputSpecificApiEnumConstantReceiverNotReportedInNestedClassSliceViolation {
+	enum Palette {
+		LIGHT;
+
+		static class Reader {
+			int pick() {
+				return LIGHT.get(0) + LIGHT.get(LIGHT.size() - 1) + (LIGHT.indexOf("xy") != -1 ? 1 : 0);
+			}
+		}
+
+		int get(int index) {
+			return index;
+		}
+
+		int indexOf(String text) {
+			return -1;
+		}
+
+		int size() {
+			return 1;
+		}
+	}
+}
+// === end ===
+
+// === case: enum_constant_receiver_not_reported_in_static_method ===
+class InputSpecificApiEnumConstantReceiverNotReportedInStaticMethodSliceViolation {
+	enum Palette {
+		LIGHT;
+
+		static int pick() {
+			return LIGHT.get(0) + LIGHT.get(LIGHT.size() - 1) + (LIGHT.indexOf("xy") != -1 ? 1 : 0);
+		}
+
+		int get(int index) {
+			return index;
+		}
+
+		int indexOf(String text) {
+			return -1;
+		}
+
+		int size() {
+			return 1;
+		}
+	}
+}
+// === end ===
+
+// === case: enum_constant_receiver_not_reported_qualified ===
+class InputSpecificApiEnumConstantReceiverNotReportedQualifiedSliceViolation {
+	enum Palette {
+		LIGHT;
+
+		int get(int index) {
+			return index;
+		}
+	}
+
+	int first() {
+		return Palette.LIGHT.get(0);
+	}
+}
+// === end ===
+
+// === case: enum_constant_receiver_var_local_partner ===
+// imports: java.util.List
+class InputSpecificApiEnumConstantReceiverVarLocalPartnerSliceViolation {
+	enum Palette {
+		LIGHT;
+
+		static int ends(List<String> source) {
+			final var names = List.copyOf(source);
+			return names.getFirst().length() + names.getLast().length();
+		}
+	}
+}
+// === end ===
+
+// === case: enum_constant_string_builder_field_not_reported ===
+class InputSpecificApiEnumConstantStringBuilderFieldNotReportedSliceViolation {
+	enum Palette {
+		LIGHT;
+
+		static boolean blank() {
+			return LIGHT.text.equals("");
+		}
+
+		final StringBuilder text = new StringBuilder();
+	}
+}
+// === end ===
+
+// === case: enum_constant_string_reads ===
+class InputSpecificApiEnumConstantStringReadsSliceViolation {
+	enum Palette {
+		LIGHT;
+
+		static boolean blank() {
+			return LIGHT.text.isEmpty() || LIGHT.name().isBlank();
+		}
+
+		final String text = "";
+	}
+
+	String spaced() {
+		return Palette.LIGHT.text.replace("x", "y");
+	}
+}
+// === end ===
+
+// === case: equals_empty ===
+class InputSpecificApiStringMethodEqualsEmptySliceViolation {
+	void equalsEmpty(String s) {
+		if (s.isEmpty())
+			System.out.println("empty");
+	}
+}
+// === end ===
+
+// === case: equals_empty_beside_a_class_type_parameter_not_named_string ===
+class InputSpecificApiEqualsEmptyBesideAClassTypeParameterNotNamedStringSliceViolation {
+	static class Box<T> {
+		boolean m(String s) {
+			return s.isEmpty();
+		}
+	}
+}
+// === end ===
+
+// === case: equals_empty_beside_an_annotation_type_not_named_string ===
+class InputSpecificApiEqualsEmptyBesideAnAnnotationTypeNotNamedStringSliceViolation {
+	@interface Strings {
+	}
+
+	boolean m(String s) {
+		return s.isEmpty();
+	}
+}
+// === end ===
+
+// === case: equals_empty_field_read_through_a_same_file_variable ===
+class InputSpecificApiStringMethodEqualsEmptyFieldReadThroughASameFileVariableSliceViolation {
+	String name = "";
+
+	void m(InputSpecificApiStringMethodEqualsEmptyFieldReadThroughASameFileVariableSliceViolation other) {
+		System.out.println(other.name.isEmpty());
+	}
+}
+// === end ===
+
+// === case: equals_empty_for_each_var_over_a_parameterized_iterable ===
+// imports: java.util.Iterator
+// imports: java.util.List
+class InputSpecificApiStringMethodEqualsEmptyForEachVarOverAParameterizedIterableSliceViolation {
+	static class Rows implements Iterable<String> {
+		@Override
+		public Iterator<String> iterator() {
+			return List.of("a").iterator();
+		}
+	}
+
+	boolean anyEmpty(Rows rows) {
+		for (var row : rows) {
+			if (row.isEmpty())
+				return true;
+		}
+		return false;
+	}
+}
+// === end ===
+
+// === case: equals_empty_foreign_receiver_rejected ===
+class InputSpecificApiStringMethodEqualsEmptyForeignReceiverRejectedSliceViolation {
+	void m(Object o, String s) {
+		if (o.equals("") || s.isEmpty())
+			System.out.println("empty");
+	}
+}
+// === end ===
+
+// === case: equals_empty_not_reported_annotation_type_named_string ===
+class InputSpecificApiEqualsEmptyNotReportedAnnotationTypeNamedStringSliceViolation {
+	@interface String {
+	}
+
+	boolean m(String s) {
+		return s.equals("");
+	}
+}
+// === end ===
+
+// === case: equals_empty_not_reported_class_type_parameter_named_string ===
+class InputSpecificApiEqualsEmptyNotReportedClassTypeParameterNamedStringSliceViolation {
+	static class Box<String> {
+		boolean m(String s) {
+			return s.equals("");
+		}
+	}
+}
+// === end ===
+
+// === case: equals_empty_not_reported_for_each_var_over_a_raw_iterable ===
+// imports: java.util.Iterator
+// imports: java.util.List
+class InputSpecificApiStringMethodEqualsEmptyNotReportedForEachVarOverARawIterableSliceViolation {
+	static class Rows implements Iterable {
+		@Override
+		public Iterator<String> iterator() {
+			return List.of("a").iterator();
+		}
+	}
+
+	boolean anyEmpty(Rows rows) {
+		for (var row : rows) {
+			if (row.equals(""))
+				return true;
+		}
+		return false;
+	}
+}
+// === end ===
+
+// === case: equals_empty_package_private_member_string_other_package ===
+// imports: com.etk2000.checkstyle.testhelpers.ClasspathPackagePrivateString
+class InputSpecificApiStringMethodEqualsEmptyPackagePrivateMemberStringOtherPackageSliceViolation extends ClasspathPackagePrivateString {
+	boolean empty(String s) {
+		return s.isEmpty();
+	}
+}
+// === end ===
+
+// === case: equals_empty_package_private_member_string_same_package ===
+// package: com.etk2000.checkstyle.testhelpers
+class InputSpecificApiStringMethodEqualsEmptyPackagePrivateMemberStringSamePackageSliceViolation extends ClasspathPackagePrivateString {
+	boolean empty(String s) {
+		return s.equals("");
+	}
+
+	boolean emptyOf(Object o) {
+		return o.toString().isEmpty();
+	}
+}
+// === end ===
+
+// === case: equals_empty_pattern_in_comment_not_anchored ===
+class InputSpecificApiStringMethodEqualsEmptyPatternInCommentNotAnchoredSliceViolation {
+	void m(String s) {
+		if (/* .equals("") */ s.isEmpty())
+			System.out.println("x");
+	}
+}
+// === end ===
+
+// === case: equals_empty_qualified_string_parameter ===
+class InputSpecificApiStringMethodEqualsEmptyQualifiedStringParameterSliceViolation {
+	void m(java.lang.String s) {
+		if (s.isEmpty())
+			System.out.println("empty");
+	}
+}
+// === end ===
+
+// === case: equals_empty_same_file_call_returning_string ===
+class InputSpecificApiStringMethodEqualsEmptySameFileCallReturningStringSliceViolation {
+	String getName() {
+		return "";
+	}
+
+	void m() {
+		System.out.println(getName().isEmpty());
+	}
+}
+// === end ===
+
+// === case: equals_empty_string_builder_to_string ===
+class InputSpecificApiStringMethodEqualsEmptyStringBuilderToStringSliceViolation {
+	void m(StringBuilder sb) {
+		if (sb.toString().isEmpty())
+			System.out.println("empty");
+	}
+}
+// === end ===
+
+// === case: equals_empty_this_qualified_string_field ===
+class InputSpecificApiStringMethodEqualsEmptyThisQualifiedStringFieldSliceViolation {
+	String name = "";
+
+	void m(String name) {
+		if (this.name.isEmpty())
+			System.out.println("empty");
+	}
+}
+// === end ===
+
+// === case: escape_backslash ===
+class InputSpecificApiIndexOfCharEscapeBackslashSliceViolation {
+	void escapeBackslash(String s) {
+		final var i = s.indexOf('\\');
+		System.out.println(i);
+	}
+}
+// === end ===
+
+// === case: escape_newline ===
+class InputSpecificApiIndexOfCharEscapeNewlineSliceViolation {
+	void escapeNewline(String s) {
+		final var i = s.indexOf('\n');
+		System.out.println(i);
+	}
+}
+// === end ===
+
+// === case: for_each_var_receiver_get_zero_list_element ===
+// imports: java.util.List
+class InputSpecificApiForEachVarReceiverGetZeroListElementSliceViolation {
+	void first(List<List<String>> rows) {
+		for (var row : rows)
+			System.out.println(row.getFirst());
+	}
+}
+// === end ===
+
+// === case: for_each_var_receiver_get_zero_not_reported_map_element ===
+// imports: java.util.List
+// imports: java.util.Map
+class InputSpecificApiForEachVarReceiverGetZeroNotReportedMapElementSliceViolation {
+	void first(List<Map<Integer, String>> rows) {
+		for (var row : rows)
+			System.out.println(row.get(0));
+	}
+}
+// === end ===
+
+// === case: for_each_var_receiver_get_zero_not_reported_unproven_iterable ===
+// imports: java.util.ArrayList
+// imports: java.util.List
+class InputSpecificApiForEachVarReceiverGetZeroNotReportedUnprovenIterableSliceViolation {
+	void first(boolean flag, List<List<String>> a, ArrayList<List<String>> b) {
+		for (var row : flag ? a : b)
+			System.out.println(row.get(0));
+	}
+}
+// === end ===
+
+// === case: format_block_comment ===
+class InputSpecificApiStringFormatFormatBlockCommentSliceViolation {
+	void formatBlockComment(String name) {
+		final var s = "Hi %s".formatted(name /* ) */);
+	}
+}
+// === end ===
+
+// === case: format_char_literal_in_args ===
+class InputSpecificApiStringFormatFormatCharLiteralInArgsSliceViolation {
+	void formatCharLiteralInArgs() {
+		final var s = "%c".formatted(')');
+	}
+}
+// === end ===
+
+// === case: format_escaped_quotes ===
+class InputSpecificApiStringFormatFormatEscapedQuotesSliceViolation {
+	void formatEscapedQuotes(String name) {
+		final var s = "Say \"hi\"".formatted(name);
+	}
+}
+// === end ===
+
+// === case: format_nested_parens ===
+class InputSpecificApiStringFormatFormatNestedParensSliceViolation {
+	void formatNestedParens() {
+		final var s = "Hello %s".formatted(getName());
+	}
+
+	String getName() {
+		return "x";
+	}
+}
+// === end ===
+
+// === case: format_non_literal_first_rejected ===
+class InputSpecificApiStringFormatNonLiteralFirstRejectedSliceViolation {
+	void m(String fmt, String a) {
+		final var s = String.format(fmt, a) + "%s".formatted(a);
+	}
+}
+// === end ===
+
+// === case: format_one_arg ===
+class InputSpecificApiStringFormatFormatOneArgSliceViolation {
+	void formatOneArg(String name) {
+		final var s = "Hello %s".formatted(name);
+	}
+}
+// === end ===
+
+// === case: format_pattern_in_string_not_anchored ===
+class InputSpecificApiStringFormatFormatPatternInStringNotAnchoredSliceViolation {
+	void m(int n) {
+		final var s = "String.format(" + "%d".formatted(n);
+	}
+}
+// === end ===
+
+// === case: format_single_literal ===
+class InputSpecificApiStringFormatFormatSingleLiteralSliceViolation {
+	void formatSingleLiteral() {
+		final var s = "literal";
+	}
+}
+// === end ===
+
+// === case: format_string_literal_paren ===
+class InputSpecificApiStringFormatFormatStringLiteralParenSliceViolation {
+	void formatStringLiteralParen(String name) {
+		final var s = "Result (%s)".formatted(name);
+	}
+}
+// === end ===
+
+// === case: format_strip_empty_literal ===
+class InputSpecificApiStringFormatFormatStripEmptyLiteralSliceViolation {
+	void formatStripEmptyLiteral() {
+		final var s = "";
+	}
+}
+// === end ===
+
+// === case: format_strip_escape_backslash ===
+class InputSpecificApiStringFormatFormatStripEscapeBackslashSliceViolation {
+	void formatStripEscapeBackslash() {
+		final var s = "dir\\";
+	}
+}
+// === end ===
+
+// === case: format_strip_escape_newline ===
+class InputSpecificApiStringFormatFormatStripEscapeNewlineSliceViolation {
+	void formatStripEscapeNewline() {
+		final var s = "a\nb";
+	}
+}
+// === end ===
+
+// === case: format_strip_escape_space ===
+class InputSpecificApiStringFormatFormatStripEscapeSpaceSliceViolation {
+	void formatStripEscapeSpace() {
+		final var s = "\s";
+	}
+}
+// === end ===
+
+// === case: format_strip_escaped_apostrophe ===
+class InputSpecificApiStringFormatFormatStripEscapedApostropheSliceViolation {
+	void formatStripEscapedApostrophe() {
+		final var s = "it\'s";
+	}
+}
+// === end ===
+
+// === case: format_strip_escaped_quotes ===
+class InputSpecificApiStringFormatFormatStripEscapedQuotesSliceViolation {
+	void formatStripEscapedQuotes() {
+		final var s = "say \"hi\"";
+	}
+}
+// === end ===
+
+// === case: format_strip_octal_dollar ===
+class InputSpecificApiStringFormatFormatStripOctalDollarSliceViolation {
+	void formatStripOctalDollar() {
+		final var s = "\044";
+	}
+}
+// === end ===
+
+// === case: format_strip_unicode_dollar ===
+class InputSpecificApiStringFormatFormatStripUnicodeDollarSliceViolation {
+	void formatStripUnicodeDollar() {
+		final var s = "\u0024";
+	}
+}
+// === end ===
+
+// === case: format_strip_unicode_escaped_backslash_newline ===
+class InputSpecificApiStringFormatFormatStripUnicodeEscapedBackslashNewlineSliceViolation {
+	void m() {
+		final var s = "\u005cn";
+	}
+}
+// === end ===
+
+// === case: format_trailing_backslash_in_literal ===
+class InputSpecificApiStringFormatFormatTrailingBackslashInLiteralSliceViolation {
+	void formatTrailingBackslashInLiteral(String path) {
+		final var s = "dir\\".formatted(path);
+	}
+}
+// === end ===
+
+// === case: format_two_args ===
+class InputSpecificApiStringFormatFormatTwoArgsSliceViolation {
+	void formatTwoArgs(String name, int age) {
+		final var s = "Hello %s, age %d".formatted(name, age);
+	}
+}
+// === end ===

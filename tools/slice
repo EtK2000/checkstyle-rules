@@ -2,7 +2,7 @@
 # Read one case slice out of a fixture file instead of the whole file.
 #
 #   tools/slice list                     topics and their slice counts
-#   tools/slice list <topic|file>        slice names in the topic's canonical input (--all for every file)
+#   tools/slice list <topic|file>        slice names in the topic's input, base plus parts (--all for every file)
 #   tools/slice show <topic|file> <name> the slice, from every sliced file in the topic
 #   tools/slice find <pattern>           slice names matching a regex, across all topics
 #
@@ -49,6 +49,21 @@ canonical_file() {
 	sliced_files "$dir" | head -1
 }
 
+# A split topic's slices are the union of cases.in.java and its cases.part-<concern>.in.java files.
+topic_inputs() {
+	local dir="$1" f found=0
+	if [ -f "$dir/cases.in.java" ]; then
+		printf '%s\n' "$dir/cases.in.java"
+		found=1
+	fi
+	for f in "$dir"/cases.part-*.in.java; do
+		[[ "$(basename "$f")" =~ ^cases\.part-[a-z0-9]+\.in\.java$ ]] || continue
+		printf '%s\n' "$f"
+		found=1
+	done
+	[ "$found" = 1 ] || canonical_file "$dir"
+}
+
 # Echoes "start end" (body line numbers, markers excluded), or nothing when absent.
 slice_range() {
 	local file="$1" name="$2" start offset
@@ -82,7 +97,7 @@ cmd_list() {
 	dir=$(resolve_dir "$target")
 	if [ -f "$target" ]; then files="$target"
 	elif [ "$all" = 1 ]; then files=$(sliced_files "$dir")
-	else files=$(canonical_file "$dir")
+	else files=$(topic_inputs "$dir")
 	fi
 
 	[ -n "$files" ] || die "no sliced fixtures in ${dir#"$ROOT"/} (clean files carry no case markers)"

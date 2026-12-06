@@ -1,0 +1,4 @@
+27 error: Field 'alpha' must appear before 'prevName' (alphabetical order, same type).
+35 error: Field 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' must appear before 'prevName' (alphabetical order, same type).
+43 error: Field 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' must appear before 'prevName' (alphabetical order, same type).
+163 error: Field 'v04' must appear before 'zz' (alphabetical order, same type).

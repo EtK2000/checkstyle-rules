@@ -5,57 +5,56 @@
 <suppressions>
 	<!-- Suppress each check in the directory whose test inputs intentionally violate it -->
 	<suppress checks="AnnotationOwnLineCheck" files="inputs[\\/]annotationownline[\\/]" />
-	<suppress checks="AnnotationOwnLineCheck" files="inputs[\\/]fieldsorting[\\/]cases\.(clean|in|out)\.java" />
+	<suppress checks="AnnotationOwnLineCheck" files="inputs[\\/]fieldsorting[\\/]cases\.(part-(enum1|enumspan|field1|name)\.(in|out)|part-(enum2|misc1)\.in|part-misc2\.clean)\.java" />
 	<suppress checks="AvoidNoArgumentSuperConstructorCall" files="inputs[\\/]avoidnoargumentsuperconstructorcall[\\/]" />
 	<suppress checks="ArrayTypeStyleCheck" files="inputs[\\/]arraytypestyle[\\/]" />
-	<suppress checks="ArrayTypeStyleCheck" files="inputs[\\/]fieldconsolidation[\\/]cases\.(clean|in|out)\.java" />
 	<suppress checks="ArrayTypeStyleCheck" files="inputs[\\/]fieldsorting[\\/]" />
-	<suppress checks="ArrayTypeStyleCheck" files="inputs[\\/]lambdaparametertype[\\/]cases\.in\.java" />
-	<suppress checks="BraceOwnLineCheck" files="inputs[\\/]arraytypestyle[\\/]cases\.(in|out)\.java" />
+	<suppress checks="ArrayTypeStyleCheck" files="inputs[\\/]lambdaparametertype[\\/]cases\.part-(misc|remove)\.in\.java" />
+	<suppress checks="BraceOwnLineCheck" files="inputs[\\/]arraytypestyle[\\/]cases\.(part-(annotated|misc)\.(in|out)|part-multi1\.in)\.java" />
 	<suppress checks="BraceOwnLineCheck" files="inputs[\\/]braceownline[\\/]" />
-	<suppress checks="BraceOwnLineCheck" files="inputs[\\/]controlflowbraces[\\/]cases\.(clean|in|out)\.java" />
-	<suppress checks="ControlFlowBracesCheck" files="inputs[\\/]braceownline[\\/]cases\.(clean|in|out)\.java" />
-	<suppress checks="EmptyBodyCheck" files="inputs[\\/]braceownline[\\/]cases\.(in|out)\.java" />
-	<suppress checks="EmptySwitchCheck" files="inputs[\\/]braceownline[\\/]cases\.(in|out)\.java" />
-	<suppress checks="OneStatementPerLine" files="inputs[\\/]braceownline[\\/]cases\.(in|out)\.java" />
+	<suppress checks="BraceOwnLineCheck" files="inputs[\\/]controlflowbraces[\\/]cases\.(part-else\.(in|out)|part-misc\.(clean|in|out))\.java" />
+	<suppress checks="ControlFlowBracesCheck" files="inputs[\\/]braceownline[\\/]cases\.(part-fallback\.(in|out)|part-misc1\.clean)\.java" />
+	<suppress checks="EmptyBodyCheck" files="inputs[\\/]braceownline[\\/]cases\.part-(fallback|misc1|misc2)\.(in|out)\.java" />
+	<suppress checks="EmptySwitchCheck" files="inputs[\\/]braceownline[\\/]cases\.part-misc2\.(in|out)\.java" />
+	<suppress checks="OneStatementPerLine" files="inputs[\\/]braceownline[\\/]cases\.part-(header|misc1|misc2)\.(in|out)\.java" />
 	<suppress checks="ClassStructureOrderCheck" files="inputs[\\/]fieldsorting[\\/]" />
-	<suppress checks="FieldSortingCheck" files="inputs[\\/]arraytypestyle[\\/](cases\.(clean|in|out)\.java|InputLocatorPositions\.java)" />
-	<suppress checks="PreferVarCheck" files="inputs[\\/]arraytypestyle[\\/]cases\.(clean|in|out)\.java" />
-	<suppress checks="AnnotationOwnLineCheck" files="inputs[\\/]fieldconsolidation[\\/]cases\.(clean|in|out)\.java" />
-	<suppress checks="ControlFlowBracesCheck" files="inputs[\\/]preferbulkoperation[\\/]cases\.(clean|in|out)\.java" />
-	<suppress checks="EmptyBodyCheck" files="inputs[\\/]preferbulkoperation[\\/]cases\.(in|out)\.java" />
-	<suppress checks="PreferPrefixIncrementCheck" files="inputs[\\/]preferbulkoperation[\\/]cases\.in\.java" />
-	<suppress id="NoDoubleBlankLines" files="inputs[\\/]preferbulkoperation[\\/]cases\.in\.java" />
+	<suppress checks="FieldSortingCheck" files="inputs[\\/]arraytypestyle[\\/](cases\.(part-(multi1|multi2)\.(in|out)|part-misc\.(clean|in|out))\.java|InputLocatorPositions\.java)" />
+	<suppress checks="PreferVarCheck" files="inputs[\\/]arraytypestyle[\\/]cases\.(part-(annotated|multi1|multi2)\.(in|out)|part-misc\.(clean|in|out))\.java" />
+	<suppress checks="AnnotationOwnLineCheck" files="inputs[\\/]fieldconsolidation[\\/]cases\.(part-(misc1|misc3)\.(in|out)|part-misc2\.(clean|in))\.java" />
+	<suppress checks="ControlFlowBracesCheck" files="inputs[\\/]preferbulkoperation[\\/]cases\.(part-(array1|array2|for1)\.in|part-(for2|misc)\.(in|out)|part-misc\.clean)\.java" />
+	<suppress checks="EmptyBodyCheck" files="inputs[\\/]preferbulkoperation[\\/]cases\.(part-(array1|for1)\.in|part-(array2|for2)\.(in|out))\.java" />
+	<suppress checks="PreferPrefixIncrementCheck" files="inputs[\\/]preferbulkoperation[\\/]cases\.part-(array1|array2|misc)\.in\.java" />
+	<suppress id="NoDoubleBlankLines" files="inputs[\\/]preferbulkoperation[\\/]cases\.part-for2\.in\.java" />
 	<suppress checks="AnnotationSameLineCheck" files="inputs[\\/]annotationsameline[\\/]" />
-	<suppress checks="AnnotationSameLineCheck" files="inputs[\\/]prefervar[\\/]cases\.in\.java" />
+	<suppress checks="AnnotationSameLineCheck" files="inputs[\\/]prefervar[\\/]cases\.part-for\.in\.java" />
 	<suppress checks="AnnotationSameLineCheck" files="inputs[\\/]recordformatting[\\/]cases\.(in|out)\.java" />
-	<suppress checks="AnnotationOwnLineCheck" files="inputs[\\/]prefervar[\\/]cases\.(in|out)\.java" />
-	<suppress checks="FinalLocalVariable" files="inputs[\\/]prefervar[\\/](cases\.(in|out)\.java|siblinghomonym[\\/]InputExplicitImportBeatsSiblingHomonym\.java|siblinghomonym[\\/]cases\.clean\.java)" />
-	<suppress checks="RedundantAnnotationSyntaxCheck" files="inputs[\\/]prefervar[\\/]cases\.(in|out)\.java" />
-	<suppress checks="RedundantArrayCreationCheck" files="inputs[\\/]prefervar[\\/]cases\.(in|out)\.java" />
+	<suppress checks="AnnotationOwnLineCheck" files="inputs[\\/]prefervar[\\/]cases\.part-(diamond|explicit|misc1)\.(in|out)\.java" />
+	<suppress checks="FinalLocalVariable" files="inputs[\\/]prefervar[\\/](cases\.part-(diamond|explicit|misc1|misc2|misc3|same)\.(in|out)\.java|siblinghomonym[\\/]InputExplicitImportBeatsSiblingHomonym\.java|siblinghomonym[\\/]cases\.clean\.java)" />
+	<suppress checks="RedundantAnnotationSyntaxCheck" files="inputs[\\/]prefervar[\\/]cases\.part-(diamond|explicit)\.(in|out)\.java" />
+	<suppress checks="RedundantArrayCreationCheck" files="inputs[\\/]prefervar[\\/]cases\.part-explicit\.(in|out)\.java" />
 	<suppress checks="ClassStructureOrderCheck" files="inputs[\\/]recordformatting[\\/]cases\.(in|out)\.java" />
-	<suppress id="NoBlankLineBeforeClosingBrace" files="inputs[\\/]controlflowbraces[\\/]cases\.clean\.java" />
-	<suppress checks="UpperEll" files="inputs[\\/]explicitinitialization[\\/]cases\.(clean|in)\.java" />
-	<suppress checks="RedundantAnnotationSyntaxCheck" files="inputs[\\/]annotationownline[\\/]cases\.(in|out)\.java" />
-	<suppress checks="PreferImportCheck" files="inputs[\\/]annotationownline[\\/](cases\.(clean|in|out)\.java|InputOwnLineLocatorPositions\.java)" />
-	<suppress id="NoDoubleBlankLines" files="inputs[\\/]annotationownline[\\/]cases\.in\.java" />
+	<suppress id="NoBlankLineBeforeClosingBrace" files="inputs[\\/]controlflowbraces[\\/]cases\.part-misc\.clean\.java" />
+	<suppress checks="UpperEll" files="inputs[\\/]explicitinitialization[\\/]cases\.(part-misc\.clean|part-remove\.in)\.java" />
+	<suppress checks="RedundantAnnotationSyntaxCheck" files="inputs[\\/]annotationownline[\\/]cases\.part-misc\.(in|out)\.java" />
+	<suppress checks="PreferImportCheck" files="inputs[\\/]annotationownline[\\/](cases\.(part-misc\.(clean|in|out)|part-order\.(in|out))\.java|InputOwnLineLocatorPositions\.java)" />
+	<suppress id="NoDoubleBlankLines" files="inputs[\\/]annotationownline[\\/]cases\.part-multi\.in\.java" />
 	<suppress checks="ClassStructureOrderCheck" files="inputs[\\/]classstructureorder[\\/]" />
 	<suppress checks="ConstructorAssignmentOrderCheck" files="inputs[\\/]constructorassignmentorder[\\/]" />
 	<suppress checks="ControlFlowBracesCheck" files="inputs[\\/]controlflowbraces[\\/]" />
-	<suppress checks="NoUnnecessaryThisCheck" files="inputs[\\/]controlflowbraces[\\/]cases\.(in|out)\.java" />
+	<suppress checks="NoUnnecessaryThisCheck" files="inputs[\\/]controlflowbraces[\\/]cases\.part-misc\.(in|out)\.java" />
 	<suppress checks="EmptyBodyCheck" files="inputs[\\/]classstructureorder[\\/]cases\.(clean|in|out)\.java" />
-	<suppress checks="EmptyBodyCheck" files="inputs[\\/]constructorassignmentorder[\\/]cases\.clean\.java" />
+	<suppress checks="EmptyBodyCheck" files="inputs[\\/]constructorassignmentorder[\\/]cases\.part-misc\.clean\.java" />
 	<suppress checks="EmptyBodyCheck" files="inputs[\\/]emptybody[\\/]" />
 	<suppress checks="EmptySwitchCheck" files="inputs[\\/]emptyswitch[\\/]" />
 	<suppress checks="PreferExactAssertionCheck" files="inputs[\\/]preferexactassertion[\\/]" />
-	<suppress checks="PreferImportCheck" files="inputs[\\/]preferexactassertion[\\/]cases\.(clean|in|out|unknownreceiver\.clean)\.java" />
+	<suppress checks="PreferImportCheck" files="inputs[\\/]preferexactassertion[\\/]cases\.(part-(assert|misc|negation)\.(in|out)|part-misc\.clean|unknownreceiver\.clean)\.java" />
 	<suppress checks="ExplicitInitialization" files="inputs[\\/]explicitinitialization[\\/]" />
-	<suppress checks="RedundantNumericSuffixCheck" files="inputs[\\/]explicitinitialization[\\/]cases\.(clean|in|out)\.java" />
-	<suppress checks="NumericalPrefixesInfixesSuffixesCharacterCase" files="inputs[\\/]explicitinitialization[\\/]cases\.(clean|in)\.java" />
-	<suppress checks="FieldConsolidationCheck" files="inputs[\\/]explicitinitialization[\\/]cases\.(clean|in|out)\.java" />
+	<suppress checks="RedundantNumericSuffixCheck" files="inputs[\\/]explicitinitialization[\\/]cases\.(part-misc\.(clean|in|out)|part-(remove|wrapped)\.in)\.java" />
+	<suppress checks="NumericalPrefixesInfixesSuffixesCharacterCase" files="inputs[\\/]explicitinitialization[\\/]cases\.(part-misc\.clean|part-remove\.in)\.java" />
+	<suppress checks="FieldConsolidationCheck" files="inputs[\\/]explicitinitialization[\\/]cases\.(part-(earlier1|earlier2|static)\.(in|out)|part-misc\.(clean|in|out))\.java" />
 	<suppress checks="FieldConsolidationCheck" files="inputs[\\/]fieldconsolidation[\\/]" />
-	<suppress checks="FieldConsolidationCheck" files="inputs[\\/]fieldsorting[\\/]cases\.(clean|in|out)\.java" />
-	<suppress checks="FieldConsolidationCheck" files="inputs[\\/]jitinefficiency[\\/]cases\.(in|out)\.java" />
+	<suppress checks="FieldConsolidationCheck" files="inputs[\\/]fieldsorting[\\/]cases\.(part-(anonclass1|anonclass2|field1|field2)\.(in|out)|part-(enum1|enum2|name)\.in|part-(misc1|misc2)\.(clean|in|out))\.java" />
+	<suppress checks="FieldConsolidationCheck" files="inputs[\\/]jitinefficiency[\\/]cases\.part-empty2\.(in|out)\.java" />
 	<suppress checks="FieldConsolidationCheck" files="inputs[\\/]noarraytrailingcomma[\\/]cases\.clean\.java" />
 	<suppress checks="FieldConsolidationCheck" files="inputs[\\/]redundantnumericsuffix[\\/](cases\.(clean|in|out)\.java|InputLocatorPositions\.java)" />
 	<suppress checks="FieldSortingCheck" files="inputs[\\/]fieldsorting[\\/]" />
@@ -66,44 +65,43 @@
 	<suppress checks="ControlFlowBracesCheck" files="inputs[\\/]infiniteemptyloop[\\/]cases\.clean\.java" />
 	<suppress checks="InfiniteEmptyLoopCheck" files="inputs[\\/]infiniteemptyloop[\\/]" />
 	<suppress checks="InstanceofBeforeCastCheck" files="inputs[\\/]instanceofbeforecast[\\/]" />
-	<suppress checks="ControlFlowBracesCheck" files="inputs[\\/]jitinefficiency[\\/]cases\.(in|out)\.java" />
+	<suppress checks="ControlFlowBracesCheck" files="inputs[\\/]jitinefficiency[\\/]cases\.part-(misc|string1|string2|string3)\.(in|out)\.java" />
 	<suppress checks="JitInefficiencyCheck" files="inputs[\\/]jitinefficiency[\\/]" />
-	<suppress checks="JitInefficiencyCheck" files="inputs[\\/]preferspecificapi[\\/]cases\.(clean|in|out)\.java" />
-	<suppress checks="MethodAlphabeticalOrderCheck" files="inputs[\\/]jitinefficiency[\\/]cases\.(clean|fixed|in|out)\.java" />
-	<suppress checks="OneStatementPerLine" files="inputs[\\/]jitinefficiency[\\/]cases\.(fixed|in|out)\.java" />
-	<suppress checks="PreferImportCheck" files="inputs[\\/]jitinefficiency[\\/](cases\.(clean|in|out)\.java|InputLocatorPositions\.java)" />
-	<suppress checks="PreferPrefixIncrementCheck" files="inputs[\\/]jitinefficiency[\\/]cases\.(in|out)\.java" />
-	<suppress checks="PreferSpecificApiCheck" files="inputs[\\/]jitinefficiency[\\/]cases\.(clean|in|out)\.java" />
-	<suppress checks="PreferVarCheck" files="inputs[\\/]jitinefficiency[\\/]cases\.(clean|in|out)\.java" />
+	<suppress checks="JitInefficiencyCheck" files="inputs[\\/]preferspecificapi[\\/]cases\.part-(misc1\.clean|misc3\.(in|out))\.java" />
+	<suppress checks="MethodAlphabeticalOrderCheck" files="inputs[\\/]jitinefficiency[\\/]cases\.(clean|part-(array|empty2|string1|string2|string3)\.(fixed|in|out)|part-(allocation|empty1|loop|misc|type2)\.(in|out))\.java" />
+	<suppress checks="OneStatementPerLine" files="inputs[\\/]jitinefficiency[\\/]cases\.(part-(array|empty2|string2)\.(fixed|in|out)|part-string1\.(in|out))\.java" />
+	<suppress checks="PreferImportCheck" files="inputs[\\/]jitinefficiency[\\/](cases\.(clean|part-(allocation|empty2|loop|misc|type1|type2)\.(in|out))\.java|InputLocatorPositions\.java)" />
+	<suppress checks="PreferPrefixIncrementCheck" files="inputs[\\/]jitinefficiency[\\/]cases\.part-string1\.(in|out)\.java" />
+	<suppress checks="PreferSpecificApiCheck" files="inputs[\\/]jitinefficiency[\\/]cases\.(clean|part-(allocation|loop)\.(in|out))\.java" />
+	<suppress checks="PreferVarCheck" files="inputs[\\/]jitinefficiency[\\/]cases\.(clean|part-(allocation|empty1|empty2|loop|misc|string1|string2|string3|type2)\.(in|out))\.java" />
 	<suppress checks="MethodAlphabeticalOrderCheck" files="inputs[\\/]methodalphabeticalorder[\\/]" />
 	<suppress checks="MethodAlphabeticalOrderCheck" files="inputs[\\/]overloadmethodorder[\\/]" />
 	<suppress checks="MultilineCallFormattingCheck" files="inputs[\\/]multilinecallformatting[\\/]" />
-	<suppress checks="MultilineCallFormattingCheck" files="inputs[\\/]preferexactassertion[\\/]cases\.(in|junit5\.clean)\.java" />
-	<suppress checks="MultilineCallFormattingCheck" files="inputs[\\/]redundantarraycreation[\\/]cases\.(in|out)\.java" />
+	<suppress checks="MultilineCallFormattingCheck" files="inputs[\\/]preferexactassertion[\\/]cases\.(junit5\.clean|part-(misc|multiline)\.in)\.java" />
+	<suppress checks="MultilineCallFormattingCheck" files="inputs[\\/]redundantarraycreation[\\/]cases\.part-misc\.(in|out)\.java" />
 	<suppress checks="NoArrayTrailingCommaCheck" files="inputs[\\/]noarraytrailingcomma[\\/]" />
-	<suppress checks="NoEnumTrailingComma" files="inputs[\\/]fieldsorting[\\/]cases\.(in|out)\.java" />
-	<suppress checks="NoEnumTrailingComma" files="inputs[\\/]fieldconsolidation[\\/]cases\.(in|out)\.java" />
+	<suppress checks="NoEnumTrailingComma" files="inputs[\\/]fieldsorting[\\/]cases\.(part-enum2\.in|part-enumspan\.(in|out))\.java" />
+	<suppress checks="NoEnumTrailingComma" files="inputs[\\/]fieldconsolidation[\\/]cases\.part-misc1\.(in|out)\.java" />
 	<suppress checks="NoEnumTrailingSemicolonCheck" files="inputs[\\/]noenumtrailingsemicolon[\\/]" />
 	<suppress checks="UpperEll" files="inputs[\\/]upperell[\\/]" />
 	<suppress checks="NoBlankLineBetweenSingleCasesCheck" files="inputs[\\/]noblanklinebetweensinglecases[\\/]" />
 	<suppress checks="NoCaseBracesCheck" files="inputs[\\/]nocasebraces[\\/]" />
 	<suppress checks="NoCaseBracesCheck" files="inputs[\\/]noblanklinebetweensinglecases[\\/]cases\.(in|out)\.java" />
-	<suppress checks="LambdaParameterTypeCheck" files="inputs[\\/]arraytypestyle[\\/]cases\.(in|out)\.java" />
+	<suppress checks="LambdaParameterTypeCheck" files="inputs[\\/]arraytypestyle[\\/]cases\.part-(annotated|misc)\.(in|out)\.java" />
 	<suppress checks="LambdaParameterTypeCheck" files="inputs[\\/]nofinalparameters[\\/]cases\.(in|out)\.java" />
-	<suppress checks="LambdaParameterTypeCheck" files="inputs[\\/]preferbulkoperation[\\/]cases\.in\.java" />
 	<suppress checks="NoFinalParametersCheck" files="inputs[\\/]nofinalparameters[\\/]" />
-	<suppress checks="NoFinalParametersCheck" files="inputs[\\/]prefervar[\\/]cases\.(clean|in|out)\.java" />
-	<suppress checks="NoUnnecessaryThisCheck" files="inputs[\\/]constructorassignmentorder[\\/]cases\.(clean|in|out)\.java" />
-	<suppress checks="NoUnnecessaryThisCheck" files="inputs[\\/]fieldsorting[\\/]cases\.(clean|in|out)\.java" />
-	<suppress checks="NoUnnecessaryThisCheck" files="inputs[\\/]jitinefficiency[\\/]cases\.(clean|in|out)\.java" />
+	<suppress checks="NoFinalParametersCheck" files="inputs[\\/]prefervar[\\/]cases\.(clean|part-(for|misc1|misc3)\.(in|out))\.java" />
+	<suppress checks="NoUnnecessaryThisCheck" files="inputs[\\/]constructorassignmentorder[\\/]cases\.(part-misc\.(clean|in|out)|part-var\.(in|out))\.java" />
+	<suppress checks="NoUnnecessaryThisCheck" files="inputs[\\/]fieldsorting[\\/]cases\.(part-(anonclass1|field2)\.out|part-(anonclass2|misc1)\.(in|out)|part-misc2\.clean)\.java" />
+	<suppress checks="NoUnnecessaryThisCheck" files="inputs[\\/]jitinefficiency[\\/]cases\.(clean|part-(allocation|array|empty1|empty2|misc|string1|string2|string3)\.(in|out))\.java" />
 	<suppress checks="NoUnnecessaryThisCheck" files="inputs[\\/]markermatcher[\\/]cases\.(in|out)\.java" />
 	<suppress checks="NoUnnecessaryThisCheck" files="inputs[\\/]nounnecessarythis[\\/]" />
-	<suppress checks="NoUnnecessaryThisCheck" files="inputs[\\/]preferbulkoperation[\\/]cases\.(in|out)\.java" />
+	<suppress checks="NoUnnecessaryThisCheck" files="inputs[\\/]preferbulkoperation[\\/]cases\.part-(for1|for2)\.(in|out)\.java" />
 	<suppress checks="OverloadMethodOrderCheck" files="inputs[\\/]overloadmethodorder[\\/]" />
 	<suppress checks="PreferBulkOperationCheck" files="inputs[\\/]preferbulkoperation[\\/]" />
 	<suppress checks="PreferCollectionInterfaceCheck" files="inputs[\\/]prefercollectioninterface[\\/]" />
-	<suppress checks="ControlFlowBracesCheck" files="inputs[\\/]preferdirectbooleanreturn[\\/]cases\.(clean|in|out)\.java" />
-	<suppress checks="EmptyBodyCheck" files="inputs[\\/]preferdirectbooleanreturn[\\/]cases\.clean\.java" />
+	<suppress checks="ControlFlowBracesCheck" files="inputs[\\/]preferdirectbooleanreturn[\\/]cases\.(part-(combine|masked|same1)\.in|part-(misc|multiline|opposite|same2)\.(in|out)|part-misc\.clean)\.java" />
+	<suppress checks="EmptyBodyCheck" files="inputs[\\/]preferdirectbooleanreturn[\\/]cases\.part-misc\.clean\.java" />
 	<suppress checks="PreferDirectBooleanReturnCheck" files="inputs[\\/]preferdirectbooleanreturn[\\/]" />
 	<suppress checks="ControlFlowBracesCheck" files="inputs[\\/]preferdowhile[\\/]cases\.(clean|in|out)\.java" />
 	<suppress checks="EmptyBodyCheck" files="inputs[\\/]preferdowhile[\\/]cases\.clean\.java" />
@@ -111,9 +109,9 @@
 	<suppress checks="PreferImportCheck" files="inputs[\\/]preferimport[\\/]" />
 	<suppress checks="PreferLambdaCheck" files="inputs[\\/]preferlambda[\\/]" />
 	<suppress checks="PreferLiteralSuffixCheck" files="inputs[\\/]preferliteralsuffix[\\/]" />
-	<suppress checks="ControlFlowBracesCheck" files="inputs[\\/]prefermathmethod[\\/](cases\.(clean|in|out|out\.minSdk-34|out\.minSdk-35)\.java|InputLocatorPositions\.java)" />
-	<suppress checks="EmptyBodyCheck" files="inputs[\\/]prefermathmethod[\\/]cases\.clean\.java" />
-	<suppress checks="FinalLocalVariable" files="inputs[\\/]prefermathmethod[\\/]cases\.(clean|in|out|out\.minSdk-34|out\.minSdk-35)\.java" />
+	<suppress checks="ControlFlowBracesCheck" files="inputs[\\/]prefermathmethod[\\/](cases\.(part-(if1|if2)\.(in|out|out\.minSdk-34|out\.minSdk-35)|part-misc\.clean)\.java|InputLocatorPositions\.java)" />
+	<suppress checks="EmptyBodyCheck" files="inputs[\\/]prefermathmethod[\\/]cases\.part-misc\.clean\.java" />
+	<suppress checks="FinalLocalVariable" files="inputs[\\/]prefermathmethod[\\/]cases\.(part-(if1|if2)\.(in|out|out\.minSdk-34|out\.minSdk-35)|part-misc\.clean)\.java" />
 	<suppress checks="PreferMathMethodCheck" files="inputs[\\/]prefermathmethod[\\/]" />
 	<suppress checks="PreferPatternMatchingInstanceofCheck" files="inputs[\\/]preferpatternmatchinginstanceof[\\/]" />
 	<suppress checks="PreferPrefixIncrementCheck" files="inputs[\\/]preferprefixincrement[\\/]" />
@@ -122,45 +120,45 @@
 	<suppress checks="PreferStandardCharsetsCheck" files="inputs[\\/]preferstandardcharsets[\\/]" />
 	<suppress checks="PreferStaticImportCheck" files="inputs[\\/]preferstaticimport[\\/]" />
 	<suppress checks="PreferStaticImportConstantCheck" files="inputs[\\/]preferstaticimportconstant[\\/]" />
-	<suppress checks="PreferStaticImportConstantCheck" files="inputs[\\/]preferstandardcharsets[\\/]cases\.clean\.java" />
-	<suppress checks="FieldConsolidationCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(clean|in|out)\.java" />
+	<suppress checks="PreferStaticImportConstantCheck" files="inputs[\\/]preferstandardcharsets[\\/]cases\.part-misc\.clean\.java" />
+	<suppress checks="FieldConsolidationCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(clean|part-cinit2\.(in|out))\.java" />
 	<suppress checks="JitInefficiencyCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.clean\.java" />
-	<suppress checks="RedundantAnnotationSyntaxCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(clean|in|out)\.java" />
-	<suppress checks="NoEnumTrailingSemicolonCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.out\.java" />
-	<suppress checks="RecordFormattingCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.out\.java" />
-	<suppress id="NoBlankLineAfterClassBrace" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.out\.java" />
-	<suppress id="NoBlankLineBeforeClosingBrace" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.out\.java" />
-	<suppress id="NoDoubleBlankLines" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(in|out)\.java" />
-	<suppress checks="AnnotationOwnLineCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(in|out)\.java" />
-	<suppress checks="ClassStructureOrderCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(fixed|in|out)\.java" />
-	<suppress checks="EmptyBodyCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(fixed|in|out)\.java" />
-	<suppress checks="EmptyLineSeparatorCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(fixed|in|out)\.java" />
-	<suppress checks="FieldSortingCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(clean|in|out)\.java" />
-	<suppress checks="FinalLocalVariableCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(in|out)\.java" />
-	<suppress checks="OneStatementPerLineCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(fixed|in|out)\.java" />
-	<suppress checks="PreferImportCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(in|out)\.java" />
-	<suppress checks="PreferVarCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(in|out)\.java" />
-	<suppress checks="RightCurlyCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(in|out)\.java" />
-	<suppress checks="UseEnhancedSwitchCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(fixed|in|out)\.java" />
+	<suppress checks="RedundantAnnotationSyntaxCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(clean|part-(cinit2|renamed)\.(in|out)|part-(misc1|misc2)\.in)\.java" />
+	<suppress checks="NoEnumTrailingSemicolonCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.part-misc1\.out\.java" />
+	<suppress checks="RecordFormattingCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.part-cinit2\.out\.java" />
+	<suppress id="NoBlankLineAfterClassBrace" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.part-(cinit1|cinit2|leading|misc1|misc2|multi1|multi2|renamed)\.out\.java" />
+	<suppress id="NoBlankLineBeforeClosingBrace" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.part-(cinit2|misc2)\.out\.java" />
+	<suppress id="NoDoubleBlankLines" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(part-cinit2\.out|part-misc1\.in)\.java" />
+	<suppress checks="AnnotationOwnLineCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(part-(cinit2|misc1|multi1|multi2)\.(in|out)|part-(leading|misc2|renamed)\.in)\.java" />
+	<suppress checks="ClassStructureOrderCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(part-(cinit1|misc1)\.in|part-cinit2\.(fixed|in|out)|part-(leading|misc2|multi1|multi2)\.(in|out))\.java" />
+	<suppress checks="EmptyBodyCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(part-(cinit1|misc2)\.(fixed|in|out)|part-cinit2\.out)\.java" />
+	<suppress checks="EmptyLineSeparatorCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(part-(cinit1|multi1)\.(in|out)|part-(cinit2|misc2|renamed)\.(fixed|in|out)|part-misc1\.in)\.java" />
+	<suppress checks="FieldSortingCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(clean|part-(cinit1|cinit2|misc1|multi1|multi2)\.(in|out)|part-misc2\.in)\.java" />
+	<suppress checks="FinalLocalVariableCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.part-(cinit1|cinit2|misc1|misc2|multi2)\.(in|out)\.java" />
+	<suppress checks="OneStatementPerLineCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(part-(cinit1|cinit2|misc1|multi1)\.(fixed|in|out)|part-(leading|multi2)\.(in|out)|part-misc2\.in)\.java" />
+	<suppress checks="PreferImportCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.part-(misc2|multi2)\.(in|out)\.java" />
+	<suppress checks="PreferVarCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.part-(cinit1|cinit2|misc1|misc2|multi2|renamed)\.(in|out)\.java" />
+	<suppress checks="RightCurlyCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.part-misc2\.(in|out)\.java" />
+	<suppress checks="UseEnhancedSwitchCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.part-misc2\.(fixed|in|out)\.java" />
 	<suppress checks="UseEnhancedSwitchCheck" files="inputs[\\/]prefervar[\\/]cases\.clean\.java" />
 	<suppress checks="RecordFormattingCheck" files="inputs[\\/]recordformatting[\\/]" />
 	<suppress checks="PreferImportCheck" files="inputs[\\/]recordformatting[\\/]cases\.(in|out)\.java" />
 	<suppress checks="RedundantArrayCreationCheck" files="inputs[\\/]redundantarraycreation[\\/]" />
-	<suppress checks="PreferSpecificApiCheck" files="inputs[\\/]redundantarraycreation[\\/]cases\.(clean|in|out)\.java" />
-	<suppress checks="NoArrayTrailingCommaCheck" files="inputs[\\/]redundantarraycreation[\\/]cases\.(clean|in)\.java" />
+	<suppress checks="PreferSpecificApiCheck" files="inputs[\\/]redundantarraycreation[\\/]cases\.(part-misc\.(clean|in|out)|part-type\.(in|out))\.java" />
+	<suppress checks="NoArrayTrailingCommaCheck" files="inputs[\\/]redundantarraycreation[\\/]cases\.part-misc\.(clean|in)\.java" />
 	<suppress checks="RedundantEqualityBranchCheck" files="inputs[\\/]redundantequalitybranch[\\/]" />
 	<suppress checks="PreferMathMethodCheck" files="inputs[\\/]redundantequalitybranch[\\/]cases\.clean\.java" />
 	<suppress checks="ControlFlowBracesCheck" files="inputs[\\/]redundantequalitybranch[\\/]cases\.(clean|in|out)\.java" />
 	<suppress checks="RedundantAnnotationSyntaxCheck" files="inputs[\\/]redundantannotationsyntax[\\/]" />
-	<suppress checks="AnnotationOwnLineCheck" files="inputs[\\/]redundantannotationsyntax[\\/](cases\.(in|out)\.java|InputLocatorPositions\.java)" />
-	<suppress checks="PreferImportCheck" files="inputs[\\/]redundantannotationsyntax[\\/](cases\.(clean|in|out)\.java|InputLocatorPositions\.java)" />
+	<suppress checks="AnnotationOwnLineCheck" files="inputs[\\/]redundantannotationsyntax[\\/](cases\.(part-misc\.(in|out)|part-multilinevalue\.in)\.java|InputLocatorPositions\.java)" />
+	<suppress checks="PreferImportCheck" files="inputs[\\/]redundantannotationsyntax[\\/](cases\.part-misc\.(clean|in|out)\.java|InputLocatorPositions\.java)" />
 	<suppress checks="PreferImportCheck" files="inputs[\\/]annotationsameline[\\/](cases\.(clean|in|out)\.java|InputLocatorPositions\.java)" />
 	<suppress checks="NoFinalParametersCheck" files="inputs[\\/]annotationsameline[\\/]cases\.(in|out)\.java" />
-	<suppress checks="RedundantAnnotationSyntaxCheck" files="inputs[\\/]fieldconsolidation[\\/]cases\.(clean|in|out)\.java" />
-	<suppress checks="RedundantAnnotationSyntaxCheck" files="inputs[\\/]fieldsorting[\\/]cases\.(clean|in|out)\.java" />
+	<suppress checks="RedundantAnnotationSyntaxCheck" files="inputs[\\/]fieldconsolidation[\\/]cases\.(part-(misc1|misc2)\.(clean|in|out)|part-misc3\.in|part-sorting\.(in|out))\.java" />
+	<suppress checks="RedundantAnnotationSyntaxCheck" files="inputs[\\/]fieldsorting[\\/]cases\.(part-(enum1|enumspan|field1)\.(in|out)|part-(misc1|misc2)\.(clean|in|out))\.java" />
 	<suppress checks="RedundantAnnotationSyntaxCheck" files="inputs[\\/]preferrecord[\\/]cases\.(clean|in)\.java" />
 	<suppress checks="RedundantCastCheck" files="inputs[\\/]redundantcast[\\/]" />
-	<suppress checks="RedundantModifier" files="inputs[\\/]fieldconsolidation[\\/]cases\.clean\.java" />
+	<suppress checks="RedundantModifier" files="inputs[\\/]fieldconsolidation[\\/]cases\.part-misc2\.clean\.java" />
 	<suppress checks="RedundantModifier" files="inputs[\\/]redundantmodifier[\\/]" />
 	<suppress checks="PreferVarCheck" files="inputs[\\/]redundantmodifier[\\/]cases\.(clean|in|out)\.java" />
 	<suppress checks="RedundantNumericSuffixCheck" files="inputs[\\/]redundantnumericsuffix[\\/]" />
@@ -189,7 +187,7 @@
 	<suppress checks="FieldConsolidationCheck" files="inputs[\\/]preferrecord[\\/]cases\.(clean|in)\.java" />
 	<suppress checks="FieldConsolidationCheck" files="inputs[\\/]regex[\\/]cases\.(nodoubleblanklines\.clean|nodoubleblanklines\.in|nodoubleblanklines\.out)\.java" />
 
-	<suppress checks="PreferExactAssertionCheck" files="inputs[\\/]preferspecificapi[\\/]cases\.(clean|out)\.java" />
+	<suppress checks="PreferExactAssertionCheck" files="inputs[\\/]preferspecificapi[\\/]cases\.part-(misc1\.clean|misc2\.out)\.java" />
 
 	<!-- Cross-check suppressions: test inputs for one check that naturally use constructs violating another -->
 	<suppress checks="ClassStructureOrderCheck" files="inputs[\\/]annotationsameline[\\/]cases\.clean\.java" />
@@ -200,35 +198,35 @@
 	<suppress checks="ControlFlowBracesCheck" files="inputs[\\/]regex[\\/]cases\.noblanklinebeforeclosingbrace\.clean\.java" />
 	<suppress checks="CovariantEquals" files="inputs[\\/]preferrecord[\\/]cases\.(in|out)\.java" />
 	<suppress checks="EmptyBodyCheck" files="inputs[\\/]astutil[\\/]" />
-	<suppress checks="EmptyBodyCheck" files="inputs[\\/]controlflowbraces[\\/]cases\.(clean|in|out)\.java" />
+	<suppress checks="EmptyBodyCheck" files="inputs[\\/]controlflowbraces[\\/]cases\.(part-dowhile\.out|part-(else|unnecessary)\.(in|out)|part-misc\.clean)\.java" />
 	<suppress checks="EmptyBodyCheck" files="inputs[\\/]preferrecord[\\/]cases\.clean\.java" />
-	<suppress checks="EmptyBodyCheck" files="inputs[\\/]preferspecificapi[\\/]cases\.clean\.java" />
+	<suppress checks="EmptyBodyCheck" files="inputs[\\/]preferspecificapi[\\/]cases\.part-misc1\.clean\.java" />
 	<suppress checks="EmptyBodyCheck" files="inputs[\\/]nounnecessarythis[\\/]cases\.clean\.java" />
-	<suppress checks="EmptyLineSeparator" files="inputs[\\/]annotationownline[\\/]cases\.in\.java" />
-	<suppress checks="EmptyLineSeparator" files="inputs[\\/]fieldconsolidation[\\/]cases\.clean\.java" />
-	<suppress checks="EmptyLineSeparator" files="inputs[\\/]preferbulkoperation[\\/]cases\.in\.java" />
+	<suppress checks="EmptyLineSeparator" files="inputs[\\/]annotationownline[\\/]cases\.part-multi\.in\.java" />
+	<suppress checks="EmptyLineSeparator" files="inputs[\\/]fieldconsolidation[\\/]cases\.part-misc2\.clean\.java" />
+	<suppress checks="EmptyLineSeparator" files="inputs[\\/]preferbulkoperation[\\/]cases\.part-for2\.in\.java" />
 	<suppress checks="EmptyLineSeparator" files="inputs[\\/]redundantnumericsuffix[\\/]cases\.clean\.java" />
 	<suppress checks="EmptyLineSeparator" files="inputs[\\/]regex[\\/]cases\.nodoubleblanklines\.in\.java" />
-	<suppress checks="ModifierOrder" files="inputs[\\/]fieldconsolidation[\\/]cases\.(in|clean)\.java" />
+	<suppress checks="ModifierOrder" files="inputs[\\/]fieldconsolidation[\\/]cases\.part-misc2\.(clean|in)\.java" />
 	<suppress checks="EmptySwitchCheck" files="inputs[\\/]switchcaseorder[\\/]cases\.clean\.java" />
 	<suppress checks="ExplicitInitialization" files="inputs[\\/]prefervar[\\/]cases\.clean\.java" />
 	<suppress checks="ExplicitInitialization" files="inputs[\\/]redundantnumericsuffix[\\/]cases\.(clean|in|out)\.java" />
-	<suppress checks="ClassStructureOrderCheck" files="inputs[\\/]fieldconsolidation[\\/]cases\.(clean|in|out)\.java" />
-	<suppress checks="FieldSortingCheck" files="inputs[\\/]redundantannotationsyntax[\\/]cases\.(clean|in|out)\.java" />
-	<suppress checks="FieldSortingCheck" files="inputs[\\/]fieldconsolidation[\\/]cases\.(clean|fixed|in|out)\.java" />
-	<suppress checks="FieldSortingCheck" files="inputs[\\/]annotationownline[\\/]cases\.clean\.java" />
-	<suppress checks="FieldSortingCheck" files="inputs[\\/]multilinecallformatting[\\/]cases\.clean\.java" />
+	<suppress checks="ClassStructureOrderCheck" files="inputs[\\/]fieldconsolidation[\\/]cases\.(part-misc1\.clean|part-misc2\.(clean|in|out)|part-sorting\.(in|out))\.java" />
+	<suppress checks="FieldSortingCheck" files="inputs[\\/]redundantannotationsyntax[\\/]cases\.part-misc\.(clean|in|out)\.java" />
+	<suppress checks="FieldSortingCheck" files="inputs[\\/]fieldconsolidation[\\/]cases\.(part-directive\.(fixed|in|out)|part-(misc1|misc2)\.(clean|in|out)|part-(long|misc3)\.(in|out)|part-(sorting|wrap)\.in)\.java" />
+	<suppress checks="FieldSortingCheck" files="inputs[\\/]annotationownline[\\/]cases\.part-misc\.clean\.java" />
+	<suppress checks="FieldSortingCheck" files="inputs[\\/]multilinecallformatting[\\/]cases\.part-misc1\.clean\.java" />
 	<suppress checks="FieldSortingCheck" files="inputs[\\/]preferrecord[\\/]cases\.clean\.java" />
 	<suppress checks="FieldSortingCheck" files="inputs[\\/]redundantnumericsuffix[\\/](cases\.(clean|in|out)\.java|InputLocatorPositions\.java)" />
 	<suppress checks="InstanceofBeforeCastCheck" files="inputs[\\/]preferpatternmatchinginstanceof[\\/]cases\.clean\.java" />
 	<suppress checks="NoBlankLineBetweenSingleCasesCheck" files="inputs[\\/]switchcaseorder[\\/]cases\.in\.java" />
 	<suppress checks="NumericalPrefixesInfixesSuffixesCharacterCase" files="inputs[\\/]redundantnumericsuffix[\\/](cases\.(clean|fixed|in|out)\.java|InputLocatorPositions\.java)" />
-	<suppress checks="NumericalPrefixesInfixesSuffixesCharacterCase" files="inputs[\\/]prefervar[\\/]cases\.(clean|in|out)\.java" />
+	<suppress checks="NumericalPrefixesInfixesSuffixesCharacterCase" files="inputs[\\/]prefervar[\\/]cases\.(clean|part-same\.(in|out))\.java" />
 	<suppress checks="OneStatementPerLine" files="inputs[\\/]avoidnoargumentsuperconstructorcall[\\/]cases\.in\.java" />
-	<suppress checks="OneStatementPerLine" files="inputs[\\/]constructorassignmentorder[\\/]cases\.(in|out)\.java" />
+	<suppress checks="OneStatementPerLine" files="inputs[\\/]constructorassignmentorder[\\/]cases\.part-misc\.(in|out)\.java" />
 	<!-- FieldConsolidationCheck's same-line field pair guard is about two declarations sharing one
 	     physical line, so the fixture that pins it is two statements on one line by construction -->
-	<suppress checks="OneStatementPerLine" files="inputs[\\/]fieldconsolidation[\\/]cases\.(clean|out)\.java" />
+	<suppress checks="OneStatementPerLine" files="inputs[\\/]fieldconsolidation[\\/]cases\.(part-misc1\.(clean|out)|part-misc2\.clean)\.java" />
 	<!-- PreferDoWhileFixer replaces a span running from the pre-loop statement to the loop's last
 	     token, so what shares those two lines decides the rewrite: text ahead of the span moves to
 	     its own line, text after it is re-emitted as the suffix. Each of the three shapes that pins
@@ -238,51 +236,51 @@
 	<!-- a member sharing the enum's constant-list terminator line (`ALPHA; static final int VAL = 1;`)
 	     is two statements on one line by construction; it is the only shape that reproduces the
 	     suffix indent and code-bearing-suffix defects those slices pin -->
-	<suppress checks="OneStatementPerLine" files="inputs[\\/]fieldsorting[\\/]cases\.(in|out)\.java" />
-	<suppress checks="OneStatementPerLine" files="inputs[\\/]controlflowbraces[\\/]cases\.(clean|in|out)\.java" />
-	<suppress checks="OneStatementPerLine" files="inputs[\\/]preferexactassertion[\\/]cases\.in\.java" />
-	<suppress checks="OneStatementPerLine" files="inputs[\\/]preferbulkoperation[\\/]cases\.(in|out)\.java" />
-	<suppress checks="OneStatementPerLine" files="inputs[\\/]prefervar[\\/]cases\.(clean|fixed|in|out)\.java" />
+	<suppress checks="OneStatementPerLine" files="inputs[\\/]fieldsorting[\\/]cases\.(part-(enumspan|field2)\.(in|out)|part-enum2\.in)\.java" />
+	<suppress checks="OneStatementPerLine" files="inputs[\\/]controlflowbraces[\\/]cases\.(part-(dowhile|misc)\.(in|out)|part-misc\.clean|part-(missing|oneliner)\.in)\.java" />
+	<suppress checks="OneStatementPerLine" files="inputs[\\/]preferexactassertion[\\/]cases\.part-misc\.in\.java" />
+	<suppress checks="OneStatementPerLine" files="inputs[\\/]preferbulkoperation[\\/]cases\.(part-array2\.out|part-for2\.(in|out))\.java" />
+	<suppress checks="OneStatementPerLine" files="inputs[\\/]prefervar[\\/]cases\.(clean|part-diamond\.fixed|part-(diamond|generic|misc3|same)\.(in|out))\.java" />
 	<suppress checks="OneStatementPerLine" files="inputs[\\/]redundantequalitybranch[\\/]cases\.(in|out)\.java" />
-	<suppress checks="MethodAlphabeticalOrderCheck" files="inputs[\\/]preferexactassertion[\\/]cases\.(in|out|unknownreceiver\.clean)\.java" />
-	<suppress id="NoSpaceIndent" files="inputs[\\/]fieldconsolidation[\\/]cases\.in\.java" />
+	<suppress checks="MethodAlphabeticalOrderCheck" files="inputs[\\/]preferexactassertion[\\/]cases\.(part-misc\.(in|out)|unknownreceiver\.clean)\.java" />
+	<suppress id="NoSpaceIndent" files="inputs[\\/]fieldconsolidation[\\/]cases\.part-misc1\.in\.java" />
 	<suppress checks="PreferImportCheck" files="inputs[\\/]astutil[\\/]" />
-	<suppress checks="PreferImportCheck" files="inputs[\\/]prefercollectioninterface[\\/](cases\.(clean|in|out)\.java|siblinglist[\\/]cases\.clean\.java)" />
-	<suppress checks="PreferImportCheck" files="inputs[\\/]fieldconsolidation[\\/]cases\.(clean|in|out)\.java" />
-	<suppress checks="PreferImportCheck" files="inputs[\\/]fieldsorting[\\/]cases\.(clean|in|out)\.java" />
+	<suppress checks="PreferImportCheck" files="inputs[\\/]prefercollectioninterface[\\/](cases\.(part-misc\.(clean|in|out)|part-record\.(in|out))\.java|siblinglist[\\/]cases\.clean\.java)" />
+	<suppress checks="PreferImportCheck" files="inputs[\\/]fieldconsolidation[\\/]cases\.(part-(misc1|misc2)\.(clean|in|out)|part-(misc3|sorting)\.(in|out))\.java" />
+	<suppress checks="PreferImportCheck" files="inputs[\\/]fieldsorting[\\/]cases\.(part-(anonclass2|enum1|field1|field2|name)\.(in|out)|part-(misc1|misc2)\.(clean|in|out))\.java" />
 	<suppress checks="PreferImportCheck" files="inputs[\\/]preferlambda[\\/]cases\.(in|out)\.java" />
 	<suppress checks="PreferImportCheck" files="inputs[\\/]preferrecord[\\/]cases\.clean\.java" />
-	<suppress checks="PreferImportCheck" files="inputs[\\/]multilinecallformatting[\\/]cases\.(clean|in|out)\.java" />
-	<suppress checks="PreferImportCheck" files="inputs[\\/]prefervar[\\/]cases\.(allowedMethods-genericMethod\.in|allowedMethods-genericMethod\.out|clean\.allowedMethods-genericMethod|clean|fixed|in|out)\.java" />
+	<suppress checks="PreferImportCheck" files="inputs[\\/]multilinecallformatting[\\/]cases\.part-(misc1\.(clean|in|out)|misc2\.clean)\.java" />
+	<suppress checks="PreferImportCheck" files="inputs[\\/]prefervar[\\/]cases\.(allowedMethods-genericMethod\.in|allowedMethods-genericMethod\.out|clean\.allowedMethods-genericMethod|clean|part-(explicit|for|misc3)\.fixed|part-(diamond|explicit|for|generic|misc1|misc2|misc3|overload1|receiver3|receiver4|same|try)\.(in|out))\.java" />
 	<suppress checks="PreferImportCheck" files="inputs[\\/]redundantcast[\\/](cases\.clean\.java|InputLocatorPositions\.java)" />
-	<suppress checks="PreferImportCheck" files="inputs[\\/]preferspecificapi[\\/](cases\.(clean|in|out)\.java|importcollisions[\\/]InputSingleTypeImportOfAnotherMap\.java|importcollisions[\\/]InputSingleTypeImportOfAnotherSet\.java|importcollisions[\\/]InputSingleTypeImportOfAwtList\.java)" />
-	<suppress checks="PreferImportCheck" files="inputs[\\/]preferstandardcharsets[\\/]cases\.(clean|in|out|out\.minSdk-18|out\.minSdk-19|out\.minSdk-32|out\.minSdk-33|out\.minSdk-34)\.java" />
-	<suppress checks="PreferLambdaCheck" files="inputs[\\/]fieldsorting[\\/]cases\.(clean|in|out)\.java" />
-	<suppress checks="PreferVarCheck" files="inputs[\\/]fieldsorting[\\/]cases\.(in|out)\.java" />
-	<suppress checks="FinalLocalVariable" files="inputs[\\/]fieldsorting[\\/]cases\.(in|out)\.java" />
-	<suppress checks="ExplicitInitialization" files="inputs[\\/]fieldsorting[\\/]cases\.clean\.java" />
-	<suppress checks="PreferRecordCheck" files="inputs[\\/]fieldconsolidation[\\/]cases\.(in|out)\.java" />
-	<suppress checks="PreferLambdaCheck" files="inputs[\\/]multilinecallformatting[\\/]cases\.(clean|in|out)\.java" />
-	<suppress checks="JitInefficiencyCheck" files="inputs[\\/]prefervar[\\/]cases\.(clean|in|out)\.java" />
-	<suppress checks="PreferLambdaCheck" files="inputs[\\/]prefervar[\\/]cases\.(clean|in|out)\.java" />
+	<suppress checks="PreferImportCheck" files="inputs[\\/]preferspecificapi[\\/](cases\.part-((misc2|type1)\.clean|misc3\.in|(misc1|replace|strip|type1|type2)\.(in|out))\.java|importcollisions[\\/]InputSingleTypeImportOfAnotherMap\.java|importcollisions[\\/]InputSingleTypeImportOfAnotherSet\.java|importcollisions[\\/]InputSingleTypeImportOfAwtList\.java)" />
+	<suppress checks="PreferImportCheck" files="inputs[\\/]preferstandardcharsets[\\/]cases\.(part-(forname|literal|misc|type)\.(in|out|out\.minSdk-18|out\.minSdk-19|out\.minSdk-32|out\.minSdk-33|out\.minSdk-34)|part-misc\.clean)\.java" />
+	<suppress checks="PreferLambdaCheck" files="inputs[\\/]fieldsorting[\\/]cases\.(part-(misc1|misc2)\.clean|part-anonclass1\.(in|out))\.java" />
+	<suppress checks="PreferVarCheck" files="inputs[\\/]fieldsorting[\\/]cases\.part-(field1|field2)\.(in|out)\.java" />
+	<suppress checks="FinalLocalVariable" files="inputs[\\/]fieldsorting[\\/]cases\.part-(field1|field2|misc1)\.(in|out)\.java" />
+	<suppress checks="ExplicitInitialization" files="inputs[\\/]fieldsorting[\\/]cases\.part-misc2\.clean\.java" />
+	<suppress checks="PreferRecordCheck" files="inputs[\\/]fieldconsolidation[\\/]cases\.part-misc1\.(in|out)\.java" />
+	<suppress checks="PreferLambdaCheck" files="inputs[\\/]multilinecallformatting[\\/]cases\.part-(misc1\.(clean|in|out)|(open|postdelayed|put|shared)\.(in|out))\.java" />
+	<suppress checks="JitInefficiencyCheck" files="inputs[\\/]prefervar[\\/]cases\.(clean|part-(misc1|misc3)\.(in|out))\.java" />
+	<suppress checks="PreferLambdaCheck" files="inputs[\\/]prefervar[\\/]cases\.(clean|part-(generic|overload2)\.(in|out))\.java" />
 	<suppress checks="PreferLiteralSuffixCheck" files="inputs[\\/]redundantcast[\\/]cases\.clean\.java" />
 	<suppress checks="PreferPatternMatchingInstanceofCheck" files="inputs[\\/]instanceofbeforecast[\\/]cases\.clean\.java" />
 	<suppress checks="PreferPrefixIncrementCheck" files="inputs[\\/]redundantcast[\\/]cases\.(in|out)\.java" />
 	<suppress checks="PreferVarCheck" files="inputs[\\/]astutil[\\/]" />
-	<suppress checks="PreferVarCheck" files="inputs[\\/]controlflowbraces[\\/]cases\.(clean|in|out)\.java" />
+	<suppress checks="PreferVarCheck" files="inputs[\\/]controlflowbraces[\\/]cases\.(part-(dowhile|misc|missing|oneliner|unnecessary)\.(in|out)|part-misc\.clean)\.java" />
 	<suppress checks="PreferVarCheck" files="inputs[\\/]emptybody[\\/]cases\.(clean|in|out)\.java" />
-	<suppress checks="RedundantCastCheck" files="inputs[\\/]prefervar[\\/]cases\.(clean|in|out)\.java" />
+	<suppress checks="RedundantCastCheck" files="inputs[\\/]prefervar[\\/]cases\.(clean|part-(misc1|misc3)\.in|part-(overload2|receiver1|receiver2)\.(in|out))\.java" />
 	<suppress checks="RedundantCastCheck" files="inputs[\\/]upperell[\\/]cases\.(in|out)\.java" />
-	<suppress checks="RedundantNumericSuffixCheck" files="inputs[\\/]prefervar[\\/]cases\.(in|out)\.java" />
+	<suppress checks="RedundantNumericSuffixCheck" files="inputs[\\/]prefervar[\\/]cases\.part-misc3\.(in|out)\.java" />
 	<suppress checks="RedundantNumericSuffixCheck" files="inputs[\\/]upperell[\\/]cases\.(clean|in|out)\.java" />
-	<suppress checks="PreferVarCheck" files="inputs[\\/]preferliteralsuffix[\\/]cases\.(clean|in|out)\.java" />
+	<suppress checks="PreferVarCheck" files="inputs[\\/]preferliteralsuffix[\\/]cases\.(part-cast\.(in|out)|part-misc\.(clean|in|out))\.java" />
 	<suppress checks="PreferVarCheck" files="inputs[\\/]prefervar[\\/]" />
 	<suppress checks="PreferVarCheck" files="inputs[\\/]redundantcast[\\/]cases\.(clean|in|out)\.java" />
 	<suppress checks="PreferVarCheck" files="inputs[\\/]redundantnumericsuffix[\\/]cases\.(clean|in|out)\.java" />
-	<suppress checks="PreferVarCheck" files="inputs[\\/]preferstandardcharsets[\\/]cases\.(clean|in|out|out\.minSdk-18|out\.minSdk-19|out\.minSdk-32|out\.minSdk-33|out\.minSdk-34)\.java" />
+	<suppress checks="PreferVarCheck" files="inputs[\\/]preferstandardcharsets[\\/]cases\.part-misc\.(clean|in|out|out\.minSdk-18|out\.minSdk-19|out\.minSdk-32|out\.minSdk-33|out\.minSdk-34)\.java" />
 	<suppress checks="PreferSpecificApiCheck" files="inputs[\\/]instanceofbeforecast[\\/]cases\.clean\.java" />
-	<suppress checks="PreferSpecificApiCheck" files="inputs[\\/]preferbulkoperation[\\/]cases\.clean\.java" />
-	<suppress checks="PreferSpecificApiCheck" files="inputs[\\/]multilinecallformatting[\\/]cases\.clean\.java" />
+	<suppress checks="PreferSpecificApiCheck" files="inputs[\\/]preferbulkoperation[\\/]cases\.part-misc\.clean\.java" />
+	<suppress checks="PreferSpecificApiCheck" files="inputs[\\/]multilinecallformatting[\\/]cases\.part-misc1\.clean\.java" />
 	<suppress checks="PreferSpecificApiCheck" files="inputs[\\/]preferstaticimport[\\/]cases\.(clean|minOccurrences-1\.clean)\.java" />
 	<!--
 		InputLocatorPositions.java has to write `java.util.Objects.isNull(text)` fully qualified: it is
@@ -297,11 +295,11 @@
 	-->
 	<suppress checks="PreferImportCheck" files="inputs[\\/]preferstaticimport[\\/]InputLocatorPositions\.java" />
 	<suppress checks="PreferSpecificApiCheck" files="inputs[\\/]prefervar[\\/](cases\.clean\.java|InputForEachStringReceiver\.java|InputSupertypeChainInheritedText\.java)" />
-	<suppress checks="RedundantCastCheck" files="inputs[\\/]preferliteralsuffix[\\/](cases\.(clean|in|out)\.java|InputLocatorPositions\.java)" />
-	<suppress checks="RedundantNumericSuffixCheck" files="inputs[\\/]preferliteralsuffix[\\/]cases\.out\.java" />
+	<suppress checks="RedundantCastCheck" files="inputs[\\/]preferliteralsuffix[\\/](cases\.(part-cast\.in|part-misc\.(clean|in|out))\.java|InputLocatorPositions\.java)" />
+	<suppress checks="RedundantNumericSuffixCheck" files="inputs[\\/]preferliteralsuffix[\\/]cases\.part-misc\.out\.java" />
 	<suppress checks="RedundantCastCheck" files="inputs[\\/]redundantnumericsuffix[\\/]cases\.(clean|in|out)\.java" />
 	<suppress checks="RedundantNumericSuffixCheck" files="inputs[\\/]redundantcast[\\/]cases\.(in|out)\.java" />
-	<suppress checks="SimplifyBooleanExpression" files="inputs[\\/]multilinecallformatting[\\/]cases\.(clean|in|out)\.java" />
+	<suppress checks="SimplifyBooleanExpression" files="inputs[\\/]multilinecallformatting[\\/]cases\.part-(misc1\.clean|ternary\.(in|out))\.java" />
 	<suppress checks="SimplifyBooleanExpression" files="inputs[\\/]preferpatternmatchinginstanceof[\\/]cases\.clean\.java" />
 	<suppress checks="UnnecessaryNullCheckWithInstanceOf" files="inputs[\\/]instanceofbeforecast[\\/]cases\.(in|out)\.java" />
 	<suppress checks="UseEnhancedSwitch" files="inputs[\\/]nocasebraces[\\/]" />

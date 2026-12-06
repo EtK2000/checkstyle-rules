@@ -25,7 +25,7 @@ import javax.annotation.Nullable;
  * missing edge from a suppressed one, so the graph's own answers are asserted here.
  */
 public class TypeGraphTest {
-	private static final String FIXTURE = "prefercollectioninterface/cases.clean.java";
+	private static final String FIXTURE = "prefercollectioninterface/cases.part-misc.clean.java";
 
 	@CheckReturnValue
 	@Nullable

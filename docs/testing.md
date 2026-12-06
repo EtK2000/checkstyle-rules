@@ -61,7 +61,8 @@ fixable checks its cases exercise, and `FullPipelineRegressionTest` runs each sl
 
 ## Reading fixtures
 
-Fixture files are large (`jitinefficiency/cases.in.java` holds 465 cases in 6,180 lines), but
+Fixture files are large (`jitinefficiency/cases.part-*.in.java` hold 612 cases in 8,180 lines
+across 11 part files, the largest being `cases.part-allocation.in.java` at 996 lines), but
 every case is delimited:
 
 ```java

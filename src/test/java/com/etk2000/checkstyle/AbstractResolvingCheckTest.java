@@ -260,11 +260,15 @@ public class AbstractResolvingCheckTest {
 	public void minSdkIsInertOnPureResolvingCheck(
 			@Nonnull Class<? extends AbstractCheck> checkClass
 	) throws Exception {
-		final var fixture = BaseCheckTest.deriveTopic(checkClass) + "/cases.in.java";
-		final var low = BaseCheckTest.runCheck(checkClass, fixture, "minSdk", "1");
-		final var high = BaseCheckTest.runCheck(checkClass, fixture, "minSdk", "99");
-		assertFalse(low.isEmpty(), "fixture must report violations for this comparison to mean anything");
-		assertEquals(descriptors(low), descriptors(high));
+		final var topic = BaseCheckTest.deriveTopic(checkClass);
+		final var fixtures = TestResources.fixtureGroup(topic, "cases", "in");
+		assertFalse(fixtures.isEmpty(), "no cases.in.java or cases.part-<concern>.in.java for " + topic);
+		for (var fixture : fixtures) {
+			final var low = BaseCheckTest.runCheck(checkClass, topic + "/" + fixture, "minSdk", "1");
+			final var high = BaseCheckTest.runCheck(checkClass, topic + "/" + fixture, "minSdk", "99");
+			assertFalse(low.isEmpty(), fixture + " must report violations for this comparison to mean anything");
+			assertEquals(descriptors(low), descriptors(high), fixture);
+		}
 	}
 
 	@Test

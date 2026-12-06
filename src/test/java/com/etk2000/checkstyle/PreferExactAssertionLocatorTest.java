@@ -43,7 +43,7 @@ import javax.annotation.Nonnull;
  * to a fixture-driven test, which only sees the output.
  */
 public class PreferExactAssertionLocatorTest {
-	private static final String CORPUS = "preferexactassertion/cases.in.java";
+	private static final String CORPUS_TOPIC = "preferexactassertion";
 	private static final String FIXTURE = "preferexactassertion/InputLocatorPositions.java";
 
 	/** An AST column counts code points, so a char index into a line carrying one must be converted. */
@@ -164,9 +164,9 @@ public class PreferExactAssertionLocatorTest {
 
 	/**
 	 * Every target the check's own output over {@link #FIXTURE} drives. Over the fixture rather than
-	 * {@link #CORPUS}, because a slice's {@code // imports:} directives are applied to a translated copy
-	 * the check runs on, so the tree parsed from the corpus as written has none of those imports in
-	 * scope and the framework gate refuses targets the check reported.
+	 * the {@link #CORPUS_TOPIC} slices, because a slice's {@code // imports:} directives are applied to
+	 * a translated copy the check runs on, so the tree parsed from the corpus as written has none of
+	 * those imports in scope and the framework gate refuses targets the check reported.
 	 */
 	@CheckReturnValue
 	@Nonnull
@@ -312,8 +312,10 @@ public class PreferExactAssertionLocatorTest {
 	@Test
 	public void theCorpusCarriesTwoMultiTargetPositions() throws Exception {
 		final var perPosition = new TreeMap<String, Integer>();
-		for (var event : BaseCheckTest.runCheck(PreferExactAssertionCheck.class, CORPUS))
-			perPosition.merge(event.getLine() + ":" + event.getColumn(), 1, Integer::sum);
+		for (var part : TestResources.fixtureGroup(CORPUS_TOPIC, "cases", "in")) {
+			for (var event : BaseCheckTest.runCheck(PreferExactAssertionCheck.class, CORPUS_TOPIC + "/" + part))
+				perPosition.merge(part + ":" + event.getLine() + ":" + event.getColumn(), 1, Integer::sum);
+		}
 
 		final var multi = perPosition.entrySet().stream()
 				.filter(entry -> entry.getValue() > 1)
@@ -328,7 +330,7 @@ public class PreferExactAssertionLocatorTest {
 	 * hoisting emits the body at the header's own indent.
 	 *
 	 * <p>The control-flow shape itself cannot be a slice: a one-line {@code if} body is a
-	 * {@code ControlFlowBraces} violation, so the full-config lint over {@code cases.in.java} refuses
+	 * {@code ControlFlowBraces} violation, so the full-config lint over the fixtures refuses
 	 * it. Both polarities of the predicate are pinned here instead.
 	 */
 	@Test

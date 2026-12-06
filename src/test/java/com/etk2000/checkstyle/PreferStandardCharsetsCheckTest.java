@@ -415,10 +415,10 @@ public class PreferStandardCharsetsCheckTest {
 	void checkMatchesEverySliceMarkerUnderForeignDefaultLocale(@Nonnull String languageTag) throws Exception {
 		final var topic = BaseCheckTest.deriveTopic(PreferStandardCharsetsCheck.class);
 		// caseNames() lists the fragments file, which carries synthetic-target cases the slice
-		// loader cannot resolve; the slice names come from cases.in.java itself
-		final var caseNames = TestResources.caseNamesIn(
-				TestResources.readResourceLines("/com/etk2000/checkstyle/inputs/" + topic + "/cases.in.java")
-		);
+		// loader cannot resolve; the slice names come from the cases.in.java group itself
+		final var caseNames = new ArrayList<String>();
+		for (var fixture : TestResources.fixtureGroup(topic, "cases", "in"))
+			caseNames.addAll(TestResources.caseNamesIn(TestResources.readResourceLines("/com/etk2000/checkstyle/inputs/" + topic + "/" + fixture)));
 		// guard: without a locale-sensitive name in the corpus this test would pass on UTF-8 slices
 		// alone, which no locale can break
 		final var localeSensitiveSlice = StandardCharsets.ISO_8859_1.name().toLowerCase(Locale.ROOT).replace('-', '_');

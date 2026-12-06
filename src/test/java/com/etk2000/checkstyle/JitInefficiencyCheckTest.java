@@ -42,7 +42,7 @@ public class JitInefficiencyCheckTest {
 	private static final String BS = "\\";
 	private static final String CLEAN_FIXTURE = "jitinefficiency/cases.clean.java";
 	private static final String POSITIONS_FIXTURE = "jitinefficiency/InputLocatorPositions.java";
-	private static final String VIOLATION_FIXTURE = "jitinefficiency/cases.in.java";
+	private static final String VIOLATION_FIXTURE = "jitinefficiency/cases.part-allocation.in.java";
 
 	/** Literal texts whose escapes decide the outcome: the raw spelling alone would classify them the other way. */
 	@Nonnull

@@ -478,7 +478,7 @@ public class PreferMathMethodFixerTest {
 
 	/**
 	 * Ternary shapes the check declines, each asked at its own {@code ?}.
-	 * {@code cases.clean.java} holds the same shapes for the check's side.
+	 * {@code cases.part-misc.clean.java} holds the same shapes for the check's side.
 	 */
 	@CsvSource(delimiter = '|', value = {
 			"boolean flag, int a, int b | return flag ? a : b;",

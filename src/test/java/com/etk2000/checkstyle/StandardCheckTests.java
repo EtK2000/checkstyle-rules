@@ -1,10 +1,8 @@
 package com.etk2000.checkstyle;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.junit.jupiter.api.DynamicContainer.dynamicContainer;
-import static org.junit.jupiter.api.DynamicTest.dynamicTest;
-import static java.util.Objects.requireNonNull;
 
 import com.etk2000.checkstyle.gradle.fix.CheckModule;
 import com.etk2000.checkstyle.gradle.fix.PropertiesUtil;
@@ -25,8 +23,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
-import java.io.File;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
@@ -40,7 +39,6 @@ import java.util.stream.Stream;
 
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
 
 /**
  * Parameterized fixture for checks that follow the standard test pattern:
@@ -56,7 +54,8 @@ import javax.annotation.Nullable;
  * keyed by its module id. Each entry expands to dynamic tests:
  * <ul>
  *   <li>{@code <topic> > clean} - runs the check against
- *       {@code cases.clean.java} and asserts no violations
+ *       {@code cases.clean.java} and every {@code cases.part-<concern>.clean.java},
+ *       and asserts no violations
  *   <li>{@code <topic> > <slice-name> > violations} - one per slice, runs
  *       the check against the slice content alone, the same input the fix
  *       sub-tests run it on, so a message naming a line number reads the same
@@ -217,21 +216,6 @@ public class StandardCheckTests {
 	// `pipeline` holds the cross-check and mechanics cases the CheckstyleFix* tests run whole.
 	private static final Set<String> NON_CHECK_CASES_TOPICS = Set.of("markermatcher", "pipeline", "regex");
 
-	private static void assertClean(@Nonnull Entry e, @Nonnull String fixtureKey) throws Exception {
-		final var topic = e.topic();
-		final var propSuffix = PropertiesUtil.variantSuffix(e.properties());
-		final var cleanFile = resolveVariantFile(topic, "cases.clean", propSuffix, fixtureKey);
-		if (cleanFile == null)
-			return;
-		final var url = StandardCheckTests.class.getResource("/com/etk2000/checkstyle/inputs/" + topic + "/" + cleanFile);
-		requireNonNull(url, "Test input file not found: " + topic + "/" + cleanFile);
-		final var violations = e.module().run(new File(url.toURI()), PropertiesUtil.propertiesAsArray(e.properties()));
-		final var reported = violations.stream().map(v -> v.getLine() + ": " + v.getMessage()).toList();
-		assertTrue(violations.isEmpty(), "unexpected violations in " + cleanFile + ": " + reported);
-		if (e.hasFixer())
-			StandardFixerCases.assertCleanFixerFixedPoint(e.module(), e.properties(), topic, cleanFile);
-	}
-
 	@CheckReturnValue
 	@Nonnull
 	private static String containerLabel(@Nonnull Entry e, @Nonnull String fixtureKey) {
@@ -256,25 +240,10 @@ public class StandardCheckTests {
 		return propSuffix + "." + fixtureKey;
 	}
 
+	/** Whether a file makes its directory a cases topic: any {@code cases.*.java}, a {@code part-<concern>} one included. */
 	@CheckReturnValue
-	@Nullable
-	private static String resolveVariantFile(@Nonnull String topic, @Nonnull String stem, @Nonnull String propSuffix, @Nonnull String fixtureKey) {
-		final var variantSuffix = fileVariant(propSuffix, fixtureKey);
-		final var stemTail = stem.substring("cases.".length());
-		if (!variantSuffix.isEmpty()) {
-			final var variantName = "cases." + variantSuffix + "." + stemTail + ".java";
-			if (StandardCheckTests.class.getResource("/com/etk2000/checkstyle/inputs/" + topic + "/" + variantName) != null)
-				return variantName;
-		}
-		if (!fixtureKey.isEmpty()) {
-			if (!propSuffix.isEmpty()) {
-				final var fixtureName = "cases." + fixtureKey + "." + stemTail + ".java";
-				if (StandardCheckTests.class.getResource("/com/etk2000/checkstyle/inputs/" + topic + "/" + fixtureName) != null)
-					return fixtureName;
-			}
-			return null;
-		}
-		return stem + ".java";
+	private static boolean isCasesFixture(@Nonnull String fileName) {
+		return fileName.startsWith("cases.") && fileName.endsWith(".java");
 	}
 
 	@CheckReturnValue
@@ -292,18 +261,13 @@ public class StandardCheckTests {
 	@CheckReturnValue
 	@Nonnull
 	private static DynamicNode toContainer(@Nonnull Entry e, @Nonnull String fixtureKey) {
-		final var topic = e.topic();
-		final var propSuffix = PropertiesUtil.variantSuffix(e.properties());
-		final var hasCleanFile = resolveVariantFile(topic, "cases.clean", propSuffix, fixtureKey) != null;
-		final var children = new ArrayList<DynamicNode>();
-		if (hasCleanFile)
-			children.add(dynamicTest("clean", () -> assertClean(e, fixtureKey)));
-		StandardFixerCases.casesFor(e.module(), e.hasFixer(), e.properties(), e.topic(), fixtureKey)
-				.forEach(children::add);
 		return dynamicContainer(
 				containerLabel(e, fixtureKey),
 				testSourceUri(e, fixtureKey),
-				children.stream()
+				Stream.concat(
+						StandardFixerCases.cleanFor(e.module(), e.hasFixer(), e.properties(), e.topic(), fixtureKey),
+						StandardFixerCases.casesFor(e.module(), e.hasFixer(), e.properties(), e.topic(), fixtureKey)
+				)
 		);
 	}
 
@@ -322,7 +286,7 @@ public class StandardCheckTests {
 		try (var topics = Files.newDirectoryStream(INPUTS_ROOT, Files::isDirectory)) {
 			for (var topicDir : topics) {
 				try (var files = Files.list(topicDir)) {
-					if (files.map(p -> p.getFileName().toString()).anyMatch(n -> n.startsWith("cases.") && n.endsWith(".java")))
+					if (files.map(p -> p.getFileName().toString()).anyMatch(StandardCheckTests::isCasesFixture))
 						onDisk.add(topicDir.getFileName().toString());
 				}
 			}
@@ -340,6 +304,22 @@ public class StandardCheckTests {
 		}
 		if (!issues.isEmpty())
 			fail("cases topic registry drift:\n  " + String.join("\n  ", issues));
+	}
+
+	@CsvSource({
+			"cases.clean.java, true",
+			"cases.in.java, true",
+			"cases.keyed.part-loop.in.java, true",
+			"cases.out.fieldsorting.events, false",
+			"cases.part-loop.clean.java, true",
+			"cases.part-loop.in.java, true",
+			"cases.part-loop.out.minSdk-34.java, true",
+			"fragments.in.java, false",
+			"InputLocatorPositions.java, false"
+	})
+	@ParameterizedTest
+	public void isCasesFixtureAcceptsEveryCasesFileAPartIncluded(@Nonnull String fileName, boolean expected) {
+		assertEquals(expected, isCasesFixture(fileName));
 	}
 
 	/**

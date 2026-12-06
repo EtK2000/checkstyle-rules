@@ -160,7 +160,7 @@ public class BraceOwnLineCheckTest {
 
 	@Test
 	public void testBraceOwnLineFiresOnlyOnControlFlowBracesAllmanCleanSnippets() throws Exception {
-		final var path = "controlflowbraces/cases.clean.java";
+		final var path = "controlflowbraces/cases.part-misc.clean.java";
 		final var expected = new TreeSet<Integer>();
 		expected.addAll(ownLineBraceHeaders(path, "blockWithStatementOnBraceLine"));
 		expected.addAll(ownLineBraceHeaders(path, "bracedBodyWithOwnMultiLineBraces"));
@@ -170,16 +170,22 @@ public class BraceOwnLineCheckTest {
 	}
 
 	/**
-	 * Besides the fallback slices, the two else-if slices whose inner {@code if} has an own-line brace,
-	 * reported at that {@code if}, the line after the {@code else} the slice's marker is on.
+	 * The two else-if slices whose inner {@code if} has an own-line brace, reported at that {@code if},
+	 * the line after the {@code else} the slice's marker is on.
 	 */
 	@Test
-	public void testBraceOwnLineFiresOnlyOnControlFlowBracesOwnLineBraceSlices() throws Exception {
-		final var path = "controlflowbraces/cases.in.java";
-		final var expected = new TreeSet<>(markerLines(path, CONTROL_FLOW_FALLBACK_CASES));
+	public void testBraceOwnLineFiresOnlyOnControlFlowBracesElseIfAllmanSlices() throws Exception {
+		final var path = "controlflowbraces/cases.part-else.in.java";
+		final var expected = new TreeSet<Integer>();
 		for (var elseLine : markerLines(path, CONTROL_FLOW_ELSE_IF_ALLMAN_CASES))
 			expected.add(elseLine + 1);
 		assertEquals(expected, firedLines(BraceOwnLineCheck.class, path));
+	}
+
+	@Test
+	public void testBraceOwnLineFiresOnlyOnControlFlowBracesFallbackSlices() throws Exception {
+		final var path = "controlflowbraces/cases.part-misc.in.java";
+		assertEquals(markerLines(path, CONTROL_FLOW_FALLBACK_CASES), firedLines(BraceOwnLineCheck.class, path));
 	}
 
 	@Test
@@ -199,7 +205,7 @@ public class BraceOwnLineCheckTest {
 
 	@Test
 	public void testControlFlowBracesFiresOnlyOnBraceOwnLineFallbackSlices() throws Exception {
-		final var path = "braceownline/cases.in.java";
+		final var path = "braceownline/cases.part-fallback.in.java";
 		final var fallbackCases = resourceLines(path).stream()
 				.filter(line -> line.startsWith("// === case: fallback_"))
 				.map(line -> line.substring("// === case: ".length(), line.length() - " ===".length()))
@@ -208,11 +214,17 @@ public class BraceOwnLineCheckTest {
 		// ControlFlowBraces stays quiet on a block whose unwrap would hand a following else to an if inside it
 		final var unwrapReported = fallbackCases.stream().filter(name -> !"fallback_else_rebind".equals(name)).toList();
 		assertEquals(markerLines(path, unwrapReported), firedLines(ControlFlowBracesCheck.class, path));
+		BaseCheckTest.assertNoViolations(
+				ControlFlowBracesCheck.class,
+				"braceownline/cases.part-header.in.java",
+				"braceownline/cases.part-misc1.in.java",
+				"braceownline/cases.part-misc2.in.java"
+		);
 	}
 
 	@Test
 	public void testControlFlowBracesFiresOnlyOnBraceOwnLineUnwrapWinsCleanMethods() throws Exception {
-		final var path = "braceownline/cases.clean.java";
+		final var path = "braceownline/cases.part-misc1.clean.java";
 		final var expected = new TreeSet<Integer>();
 		expected.addAll(ownLineBraceHeaders(path, "singleStatementCommentBeforeBraceUnwrapWins"));
 		expected.addAll(ownLineBraceHeaders(path, "singleStatementDoUnwrapWins"));
@@ -236,12 +248,12 @@ public class BraceOwnLineCheckTest {
 	 */
 	@Test
 	public void testLinesDoNotLeakBetweenFiles() throws Exception {
-		final var expected = BaseCheckTest.runCheck(BraceOwnLineCheck.class, "braceownline/cases.clean.java").size()
-				+ BaseCheckTest.runCheck(BraceOwnLineCheck.class, "braceownline/cases.in.java").size();
+		final var expected = BaseCheckTest.runCheck(BraceOwnLineCheck.class, "braceownline/cases.part-misc1.clean.java").size()
+				+ BaseCheckTest.runCheck(BraceOwnLineCheck.class, "braceownline/cases.part-misc1.in.java").size();
 		final var events = BaseCheckTest.runCheckOnFiles(
 				BraceOwnLineCheck.class,
-				"braceownline/cases.clean.java",
-				"braceownline/cases.in.java"
+				"braceownline/cases.part-misc1.clean.java",
+				"braceownline/cases.part-misc1.in.java"
 		);
 		assertEquals(expected, events.size());
 	}

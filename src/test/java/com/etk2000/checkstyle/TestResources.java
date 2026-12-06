@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
 
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
@@ -70,11 +71,14 @@ public final class TestResources {
 	private static final Map<String, CaseSlice> CASE_SLICE_CACHE = new ConcurrentHashMap<>();
 	private static final Map<String, List<String>> RESOURCE_LINES_CACHE = new ConcurrentHashMap<>();
 	private static final Map<String, ParsedTopic> TOPIC_CACHE = new ConcurrentHashMap<>();
+	private static final Pattern PART_SEGMENT = Pattern.compile("part-[a-z0-9]+");
 	private static final String CASE_MARKER = "// === case:";
+	private static final String CASES_PREFIX = "cases.";
 	private static final String END_MARKER = "// === end ===";
 	private static final String FRAGMENTS_IN = "fragments.in.java";
 	private static final String FRAGMENTS_OUT = "fragments.out.java";
 	private static final String IMPORTS_DIRECTIVE_PREFIX = "// imports: ";
+	private static final String INPUT_SUFFIX = ".in.java";
 	private static final String INPUTS_BASE = "/com/etk2000/checkstyle/inputs/";
 	private static final String PACKAGE_DIRECTIVE_PREFIX = "// package: ";
 	private static final String TARGET_COL_PREFIX = "// target: col=";
@@ -151,10 +155,73 @@ public final class TestResources {
 		return orphans;
 	}
 
+	/**
+	 * The fixture {@code <stem>.<kind>.java} in {@code topicDir} and its parts
+	 * {@code <stem>.part-<concern>.<kind>.java} ({@code <concern>} is {@code [a-z0-9]+}), those that
+	 * exist: the base first, then the parts in name order. A topic's slices are the union of these files.
+	 */
 	@CheckReturnValue
-	private static boolean isViolationFile(@Nonnull Path p) {
+	@Nonnull
+	static List<String> fixtureGroup(@Nonnull Path topicDir, @Nonnull String stem, @Nonnull String kind) throws IOException {
+		final var tail = "." + kind + ".java";
+		final var names = new ArrayList<String>();
+		if (Files.exists(topicDir.resolve(stem + tail)))
+			names.add(stem + tail);
+		try (var files = Files.list(topicDir)) {
+			files.map(path -> path.getFileName().toString())
+					.filter(name -> isPartName(name, stem + ".", tail))
+					.sorted()
+					.forEach(names::add);
+		}
+		return names;
+	}
+
+	/** {@link #fixtureGroup(Path, String, String)} for {@code inputs/<topic>}, empty when the topic does not exist. */
+	@CheckReturnValue
+	@Nonnull
+	public static List<String> fixtureGroup(@Nonnull String topic, @Nonnull String stem, @Nonnull String kind) throws IOException, URISyntaxException {
+		final var url = TestResources.class.getResource(INPUTS_BASE + topic + "/");
+		return url == null ? List.of() : fixtureGroup(Path.of(url.toURI()), stem, kind);
+	}
+
+	/** The middle slot of {@code cases.<middle>.in.java}; empty for {@code cases.in.java} and for any other name. */
+	@CheckReturnValue
+	@Nonnull
+	public static String inputMiddle(@Nonnull String inputFileName) {
+		final var end = inputFileName.length() - INPUT_SUFFIX.length();
+		if (!inputFileName.startsWith(CASES_PREFIX) || !inputFileName.endsWith(INPUT_SUFFIX) || end <= CASES_PREFIX.length())
+			return "";
+		return inputFileName.substring(CASES_PREFIX.length(), end);
+	}
+
+	/**
+	 * The fixture key or property variant an input file belongs to: its {@link #inputMiddle} without a
+	 * trailing {@code part-<concern>} segment, so {@code cases.part-loop.in.java} belongs to the base
+	 * fixture and {@code cases.objects.part-loop.in.java} to {@code objects}.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	public static String inputVariant(@Nonnull String inputFileName) {
+		final var middle = inputMiddle(inputFileName);
+		if (PART_SEGMENT.matcher(middle).matches())
+			return "";
+		final var lastDot = middle.lastIndexOf('.');
+		if (lastDot >= 0 && PART_SEGMENT.matcher(middle.substring(lastDot + 1)).matches())
+			return middle.substring(0, lastDot);
+		return middle;
+	}
+
+	@CheckReturnValue
+	private static boolean isPartName(@Nonnull String name, @Nonnull String prefix, @Nonnull String tail) {
+		if (!name.startsWith(prefix) || !name.endsWith(tail) || name.length() <= prefix.length() + tail.length())
+			return false;
+		return PART_SEGMENT.matcher(name.substring(prefix.length(), name.length() - tail.length())).matches();
+	}
+
+	@CheckReturnValue
+	static boolean isViolationFile(@Nonnull Path p) {
 		final var name = p.getFileName().toString();
-		return name.startsWith("cases.") && name.endsWith(".in.java");
+		return name.startsWith(CASES_PREFIX) && name.endsWith(INPUT_SUFFIX);
 	}
 
 	@CheckReturnValue
@@ -490,11 +557,11 @@ public final class TestResources {
 		final var propSuffix = stripFixtureKeySuffix(variantSuffix, inputFileName);
 		if (!propSuffix.isEmpty()) {
 			final var variantReplacement = ".out." + propSuffix + ".java";
-			final var variantPath = topicDir.resolve(StringUtil.replaceSuffix(inputFileName, ".in.java", variantReplacement));
+			final var variantPath = topicDir.resolve(StringUtil.replaceSuffix(inputFileName, INPUT_SUFFIX, variantReplacement));
 			if (Files.exists(variantPath))
 				return variantPath;
 		}
-		return topicDir.resolve(StringUtil.replaceSuffix(inputFileName, ".in.java", ".out.java"));
+		return topicDir.resolve(StringUtil.replaceSuffix(inputFileName, INPUT_SUFFIX, ".out.java"));
 	}
 
 	@CheckReturnValue
@@ -555,13 +622,9 @@ public final class TestResources {
 	@CheckReturnValue
 	@Nonnull
 	private static String stripFixtureKeySuffix(@Nonnull String variantSuffix, @Nonnull String inputFileName) {
-		if (variantSuffix.isEmpty() || !inputFileName.startsWith("cases.") || !inputFileName.endsWith(".in.java"))
+		final var middle = inputVariant(inputFileName);
+		if (variantSuffix.isEmpty() || middle.isEmpty())
 			return variantSuffix;
-		final var start = "cases.".length();
-		final var end = inputFileName.length() - ".in.java".length();
-		if (start >= end)
-			return variantSuffix;
-		final var middle = inputFileName.substring(start, end);
 		if (variantSuffix.equals(middle))
 			return "";
 		final var suffix = "." + middle;

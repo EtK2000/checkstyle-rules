@@ -1,0 +1,23 @@
+6 error: Fields 'alpha' and 'zeta' (type 'String') must be declared on one line.
+15 error: Fields 'beta' and 'zeta' (type 'int') must be declared on one line.
+23 error: Fields 'zeta' and 'alpha' (type 'int') must be declared on one line.
+24 error: Fields 'beta' and 'zeta' (type 'int') must be declared on one line.
+53 error: Fields 'beta' and 'zeta' (type 'int') must be declared on one line.
+54 error: Fields 'alpha' and 'beta' (type 'int') must be declared on one line.
+61 error: Fields 'alpha' and 'zeta' (type 'int') must be declared on one line.
+68 error: Fields 'beta' and 'zeta' (type 'int') must be declared on one line.
+69 error: Fields 'alpha' and 'beta' (type 'int') must be declared on one line.
+76 error: Fields 'alpha' and 'zeta' (type 'int') must be declared on one line.
+83 error: Fields 'beta' and 'zeta' (type 'int') must be declared on one line.
+84 error: Fields 'alpha' and 'beta' (type 'int') must be declared on one line.
+91 error: Fields 'alpha' and 'beta' (type 'int') must be declared on one line.
+232 error: Fields 'alpha' and 'zeta' (type 'int') must be declared on one line.
+239 error: Fields 'alpha' and 'zeta' (type 'int') must be declared on one line.
+278 error: Fields 'alpha' and 'zeta' (type 'int') must be declared on one line.
+285 error: Fields 'a' and 'b' (type 'int') must be declared on one line.
+361 error: Fields 'alpha' and 'zeta' (type 'int') must be declared on one line.
+626 error: Fields 'beta' and 'zeta' (type 'int') must be declared on one line.
+642 error: Fields 'zeta' and 'alpha' (type 'int') must be declared on one line.
+643 error: Fields 'beta' and 'zeta' (type 'int') must be declared on one line.
+654 error: Fields 'beta' and 'zeta' (type 'int') must be declared on one line.
+869 error: Fields 'alpha' and 'zebra' (type 'List<@TAnnA String>') must be declared on one line.

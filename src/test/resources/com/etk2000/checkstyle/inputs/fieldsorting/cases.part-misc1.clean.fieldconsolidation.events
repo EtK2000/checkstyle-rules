@@ -1,0 +1,6 @@
+204 error: Fields 'indices' and 'elements' (type 'int[]') must be declared on one line.
+331 error: Fields 'beta' and 'alpha' (type 'String') must be declared on one line.
+355 error: Fields 'name' and 'label' (type 'String') must be declared on one line.
+361 error: Fields 'helper' and 'worker' (type 'Thread') must be declared on one line.
+454 error: Fields 'seed' and 'counter' (type 'long') must be declared on one line.
+464 error: Fields 'copy' and 'label' (type 'String') must be declared on one line.

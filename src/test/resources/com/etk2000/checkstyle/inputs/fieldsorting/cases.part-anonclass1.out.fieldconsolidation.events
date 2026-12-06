@@ -1,0 +1,3 @@
+25 error: Fields 'second' and 'first' (type 'Thread') must be declared on one line.
+133 error: Fields 'alpha' and 'beta' (type 'Thread') must be declared on one line.
+515 error: Fields 'alpha' and 'aLPHA' (type 'Thread') must be declared on one line.

@@ -1,0 +1,27 @@
+339 error: Field 'beta' (type 'int') must appear before 'label' (type 'String').
+532 error: Field 'alpha' must appear before 'zeta' (alphabetical order, same type).
+539 error: Field 'alpha' must appear before 'zeta' (alphabetical order, same type).
+638 error: Field 'alpha' must appear before 'zeta' (alphabetical order, same type).
+663 error: Field 'LIMIT' (final with inline value) must appear before non-final fields.
+672 error: Field 'LIMIT' (final with inline value) must appear before final without inline value fields.
+685 error: Field 'LIMIT' (final with inline value) must appear before non-final fields.
+693 error: Field 'A' (final with inline value) must appear before non-final fields.
+695 error: Field 'B' (final with inline value) must appear before non-final fields.
+702 error: Field 'LIMIT' (final with inline value) must appear before non-final fields.
+710 error: Field 'LIMIT' (final with inline value) must appear before non-final fields.
+718 error: Field 'LIMIT' (final with inline value) must appear before non-final fields.
+727 error: Field 'LIMIT' (final with inline value) must appear before non-final fields.
+743 error: Field 'delta' must appear before 'gamma' (alphabetical order, same type).
+752 error: Field 'alpha' must appear before 'prevName' (alphabetical order, same type).
+762 error: Field 'delta' must appear before 'gamma' (alphabetical order, same type).
+787 error: Field 'alpha' must appear before 'prevName' (alphabetical order, same type).
+795 error: Field 'alpha' must appear before 'prevName' (alphabetical order, same type).
+803 error: Field 'alpha' must appear before 'prevName' (alphabetical order, same type).
+812 error: Field 'alpha' must appear before 'prevName' (alphabetical order, same type).
+822 error: Field 'alpha' must appear before 'prevName' (alphabetical order, same type).
+831 error: Field 'alpha' must appear before 'prevName' (alphabetical order, same type).
+840 error: Field 'alpha' must appear before 'prevName' (alphabetical order, same type).
+849 error: Field 'alpha' must appear before 'prevName' (alphabetical order, same type).
+871 error: Field 'alpha' must appear before 'prevName' (alphabetical order, same type).
+882 error: Field 'base' (type 'int') must appear before 'label' (type 'String').
+901 error: Field 'gamma' (type 'int') must appear before 'label' (type 'String').

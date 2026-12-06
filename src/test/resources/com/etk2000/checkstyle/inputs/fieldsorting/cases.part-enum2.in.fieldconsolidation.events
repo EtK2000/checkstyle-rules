@@ -1,0 +1,3 @@
+25 error: Fields 'alpha' and 'beta' (type 'int') must be declared on one line.
+155 error: Fields 'alpha' and 'beta' (type 'int') must be declared on one line.
+166 error: Fields 'alpha' and 'beta' (type 'int') must be declared on one line.

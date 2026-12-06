@@ -45,10 +45,9 @@ import javax.annotation.Nullable;
  */
 public class PreferSpecificApiLocatorTest {
 	private static final List<String> ASSERTION_METHODS = List.of("assertEquals", "assertNotEquals", "assertNotSame", "assertSame");
-	private static final String CLEAN_CORPUS = "preferspecificapi/cases.clean.java";
-	private static final String CORPUS = "preferspecificapi/cases.in.java";
 	private static final String FIXTURE = "preferspecificapi/InputLocatorPositions.java";
 	private static final String JUNIT5_CORPUS = "preferspecificapi/cases.junit5.in.java";
+	private static final String TOPIC = "preferspecificapi";
 
 	/** Every minSdk the topic's {@code ENTRIES} rows register, so every gated rule is reached. */
 	private static final String[] MIN_SDKS = {"23", "24", "29", "30", "31", "32", "33", "34", "35"};
@@ -72,6 +71,15 @@ public class PreferSpecificApiLocatorTest {
 		throw new IllegalArgumentException("no method named " + method + " in " + FIXTURE);
 	}
 
+	@CheckReturnValue
+	@Nonnull
+	private static List<String> caseNamesIn(@Nonnull List<String> files) throws Exception {
+		final var caseNames = new ArrayList<String>();
+		for (var file : files)
+			caseNames.addAll(TestResources.caseNamesIn(Files.readAllLines(Path.of(resource(file).toURI()), StandardCharsets.UTF_8)));
+		return caseNames;
+	}
+
 	/** An AST column counts code points, so a char index into a line carrying a supplementary character must be converted. */
 	@CheckReturnValue
 	private static int codePointColumnOf(@Nonnull String line, int charIndex) {
@@ -90,10 +98,15 @@ public class PreferSpecificApiLocatorTest {
 	@CheckReturnValue
 	@Nonnull
 	private static List<String> corpusCaseNames() throws Exception {
-		final var caseNames = new ArrayList<String>();
-		for (var file : List.of(CORPUS, JUNIT5_CORPUS))
-			caseNames.addAll(TestResources.caseNamesIn(Files.readAllLines(Path.of(resource(file).toURI()), StandardCharsets.UTF_8)));
-		return caseNames;
+		final var files = new ArrayList<>(corpusFiles("in"));
+		files.add(JUNIT5_CORPUS);
+		return caseNamesIn(files);
+	}
+
+	@CheckReturnValue
+	@Nonnull
+	private static List<String> corpusFiles(@Nonnull String kind) throws Exception {
+		return TestResources.fixtureGroup(TOPIC, "cases", kind).stream().map(name -> TOPIC + "/" + name).toList();
 	}
 
 	@CheckReturnValue
@@ -245,8 +258,8 @@ public class PreferSpecificApiLocatorTest {
 		final var seen = EnumSet.noneOf(ApiRule.class);
 		final var misses = new ArrayList<String>();
 		var located = 0;
-		for (var caseName : TestResources.caseNamesIn(Files.readAllLines(Path.of(resource(CORPUS).toURI()), StandardCharsets.UTF_8))) {
-			final var lines = TestResources.translateDirectives(TestResources.loadCaseSlice("preferspecificapi", caseName).inputLines());
+		for (var caseName : caseNamesIn(corpusFiles("in"))) {
+			final var lines = TestResources.translateDirectives(TestResources.loadCaseSlice(TOPIC, caseName).inputLines());
 			final var source = String.join("\n", lines);
 			final var root = JavaParser.parseFileText(new FileText(new File(caseName + ".java"), lines), JavaParser.Options.WITHOUT_COMMENTS);
 			for (var minSdk : MIN_SDKS) {
@@ -346,18 +359,20 @@ public class PreferSpecificApiLocatorTest {
 		for (var caseName : corpusCaseNames()) {
 			if (!caseName.startsWith("assert_not_reported_"))
 				continue;
-			final var lines = TestResources.translateDirectives(TestResources.loadCaseSlice("preferspecificapi", caseName).inputLines());
+			final var lines = TestResources.translateDirectives(TestResources.loadCaseSlice(TOPIC, caseName).inputLines());
 			final var root = JavaParser.parseFileText(
 					new FileText(new File(caseName + ".java"), lines),
 					JavaParser.Options.WITHOUT_COMMENTS
 			);
 			calls += sweepUnreportedAssertions(caseName, root, answered);
 		}
-		final var clean = JavaParser.parseFileText(
-				new FileText(new File(CLEAN_CORPUS), Files.readAllLines(Path.of(resource(CLEAN_CORPUS).toURI()), StandardCharsets.UTF_8)),
-				JavaParser.Options.WITHOUT_COMMENTS
-		);
-		calls += sweepUnreportedAssertions(CLEAN_CORPUS, clean, answered);
+		for (var cleanFile : corpusFiles("clean")) {
+			final var clean = JavaParser.parseFileText(
+					new FileText(new File(cleanFile), Files.readAllLines(Path.of(resource(cleanFile).toURI()), StandardCharsets.UTF_8)),
+					JavaParser.Options.WITHOUT_COMMENTS
+			);
+			calls += sweepUnreportedAssertions(cleanFile, clean, answered);
+		}
 
 		assertEquals(List.of(), answered, "unreported assertions the locator still answers for");
 		assertEquals(104, calls, "assertion calls across the not-reported slices and the clean corpus; update when they change");
@@ -375,7 +390,7 @@ public class PreferSpecificApiLocatorTest {
 		for (var caseName : corpusCaseNames()) {
 			if (!caseName.startsWith("assert_") || caseName.startsWith("assert_not_reported_"))
 				continue;
-			final var lines = TestResources.translateDirectives(TestResources.loadCaseSlice("preferspecificapi", caseName).inputLines());
+			final var lines = TestResources.translateDirectives(TestResources.loadCaseSlice(TOPIC, caseName).inputLines());
 			final var root = JavaParser.parseFileText(
 					new FileText(new File(caseName + ".java"), lines),
 					JavaParser.Options.WITHOUT_COMMENTS

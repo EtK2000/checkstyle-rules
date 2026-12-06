@@ -42,8 +42,8 @@ import javax.annotation.Nullable;
  * invisible to a fixture-driven test, which only sees the output.
  */
 public class PreferDirectBooleanReturnLocatorTest {
-	private static final String CORPUS = "preferdirectbooleanreturn/cases.in.java";
 	private static final String FIXTURE = "preferdirectbooleanreturn/InputLocatorPositions.java";
+	private static final String TOPIC = "preferdirectbooleanreturn";
 
 	/** An AST column counts code points, so a char index into a line carrying one must be converted. */
 	@CheckReturnValue
@@ -158,26 +158,29 @@ public class PreferDirectBooleanReturnLocatorTest {
 		return line.length();
 	}
 
-	/** Every target the check's own output over {@link #CORPUS} drives. */
+	/** Every target the check's own output over the topic's violation parts drives. */
 	@CheckReturnValue
 	@Nonnull
 	private static List<DirectBooleanTarget> targetsOverTheCorpus(@Nonnull List<String> misses) throws Exception {
-		// the check run packs each slice's `// imports:` onto the package line, and the short-circuit
-		// rule resolves a lambda's target type through them, so the locator has to read the same text
-		final var lines = BaseCheckTest.inlineImportsDirectives(linesOf(CORPUS));
-		final var root = JavaParser.parseFileText(
-				new FileText(new File(resource(CORPUS).toURI()), lines), JavaParser.Options.WITHOUT_COMMENTS
-		);
 		final var targets = new ArrayList<DirectBooleanTarget>();
-		for (var event : BaseCheckTest.runCheck(PreferDirectBooleanReturnCheck.class, CORPUS)) {
-			final var text = lines.get(event.getLine() - 1);
-			final var target = PreferDirectBooleanReturnCheck.locateAt(
-					root, lines, event.getLine() - 1, tabColumnToCodePointColumn(text, event.getColumn() - 1)
+		for (var name : TestResources.fixtureGroup(TOPIC, "cases", "in")) {
+			final var corpus = TOPIC + "/" + name;
+			// the check run packs each slice's `// imports:` onto the package line, and the short-circuit
+			// rule resolves a lambda's target type through them, so the locator has to read the same text
+			final var lines = BaseCheckTest.inlineImportsDirectives(linesOf(corpus));
+			final var root = JavaParser.parseFileText(
+					new FileText(new File(resource(corpus).toURI()), lines), JavaParser.Options.WITHOUT_COMMENTS
 			);
-			if (target == null)
-				misses.add("line " + event.getLine() + ": " + text.strip());
-			else
-				targets.add(target);
+			for (var event : BaseCheckTest.runCheck(PreferDirectBooleanReturnCheck.class, corpus)) {
+				final var text = lines.get(event.getLine() - 1);
+				final var target = PreferDirectBooleanReturnCheck.locateAt(
+						root, lines, event.getLine() - 1, tabColumnToCodePointColumn(text, event.getColumn() - 1)
+				);
+				if (target == null)
+					misses.add(name + " line " + event.getLine() + ": " + text.strip());
+				else
+					targets.add(target);
+			}
 		}
 		return targets;
 	}
@@ -275,10 +278,12 @@ public class PreferDirectBooleanReturnLocatorTest {
 	public void noPositionCarriesTwoViolations() throws Exception {
 		final var seen = new HashSet<String>();
 		final var repeated = new TreeSet<String>();
-		for (var event : BaseCheckTest.runCheck(PreferDirectBooleanReturnCheck.class, CORPUS)) {
-			final var position = event.getLine() + ":" + event.getColumn();
-			if (!seen.add(position))
-				repeated.add(position);
+		for (var name : TestResources.fixtureGroup(TOPIC, "cases", "in")) {
+			for (var event : BaseCheckTest.runCheck(PreferDirectBooleanReturnCheck.class, TOPIC + "/" + name)) {
+				final var position = name + ":" + event.getLine() + ":" + event.getColumn();
+				if (!seen.add(position))
+					repeated.add(position);
+			}
 		}
 		assertEquals(List.of(), List.copyOf(repeated), "positions carrying more than one violation");
 	}

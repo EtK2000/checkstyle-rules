@@ -65,7 +65,11 @@ public class EmptyOutputFixtureGuardTest {
 			"fragments.out.java",
 			"cases.junit4.out.java",
 			"cases.out.minSdk-18.java",
-			"cases.minOccurrences-1.fixed.java"
+			"cases.minOccurrences-1.fixed.java",
+			"cases.part-loop.out.java",
+			"cases.part-loop.fixed.java",
+			"cases.part-loop.out.minSdk-34.java",
+			"cases.keyed.part-loop.out.java"
 	})
 	public void isOutputFixtureAcceptsOutputNames(@Nonnull String fileName) {
 		assertTrue(isOutputFixture(fileName), fileName);
@@ -78,7 +82,9 @@ public class EmptyOutputFixtureGuardTest {
 			"fragments.in.java",
 			"cases.layout.in.java",
 			"InputAstUtil.java",
-			"cases.out.txt"
+			"cases.out.txt",
+			"cases.part-loop.in.java",
+			"cases.part-loop.clean.java"
 	})
 	public void isOutputFixtureRejectsNonOutputNames(@Nonnull String fileName) {
 		assertFalse(isOutputFixture(fileName), fileName);

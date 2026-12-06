@@ -220,18 +220,9 @@ public class PreferExactAssertionCheckTest {
 	@Nonnull
 	private static Stream<Arguments> specificApiFixtures() {
 		return Stream.of(
-				Arguments.of(
-						"preferspecificapi/cases.clean.java",
-						List.of(
-								"66 error: Use 'assertNotEquals' instead of 'assertFalse' with '=='.",
-								"122 error: Use 'assertEquals' instead of 'assertTrue' with '=='."
-						)
-				),
-				Arguments.of("preferspecificapi/cases.fixed.java", List.of()),
 				Arguments.of("preferspecificapi/cases.importshadows.fixed.java", List.of()),
 				Arguments.of("preferspecificapi/cases.importshadows.in.java", List.of()),
 				Arguments.of("preferspecificapi/cases.importshadows.out.java", List.of()),
-				Arguments.of("preferspecificapi/cases.in.java", List.of()),
 				Arguments.of("preferspecificapi/cases.junit5.in.java", List.of()),
 				Arguments.of(
 						"preferspecificapi/cases.junit5.out.java",
@@ -242,40 +233,85 @@ public class PreferExactAssertionCheckTest {
 								"154 error: Use 'assertNotEquals' instead of 'assertFalse' with '=='."
 						)
 				),
+				Arguments.of("preferspecificapi/cases.part-assert1.in.java", List.of()),
 				Arguments.of(
-						"preferspecificapi/cases.out.java",
+						"preferspecificapi/cases.part-assert1.out.java",
 						List.of(
-								"729 error: Use 'assertNotEquals' instead of 'assertFalse' with '=='.",
-								"749 error: Use 'assertNotEquals' instead of 'assertFalse' with '=='.",
-								"808 error: Use 'assertEquals' instead of 'assertTrue' with '=='.",
-								"966 error: Use 'assertEquals' instead of 'assertTrue' with '>='.",
-								"976 error: Use 'assertEquals' instead of 'assertTrue' with '>'.",
-								"1006 error: Use 'assertEquals' instead of 'assertTrue' with '<='.",
-								"1016 error: Use 'assertEquals' instead of 'assertTrue' with '<'.",
-								"1026 error: Use 'assertEquals' instead of 'assertTrue' with '<'.",
-								"1046 error: Use 'assertFalse' instead of 'assertTrue' with a negated argument.",
-								"1092 error: Use 'assertFalse' instead of 'assertTrue' with a negated argument.",
-								"1102 error: Use 'assertNotEquals' instead of 'assertTrue' with '!='.",
-								"1112 error: Use 'assertEquals' instead of 'assertTrue' with '<'.",
-								"1132 error: Use 'assertEquals' instead of 'assertTrue' with '=='.",
-								"1231 error: Use 'assertNotEquals' instead of 'assertFalse' with '=='.",
-								"1241 error: Use 'assertNotEquals' instead of 'assertFalse' with '=='.",
-								"1271 error: Use 'assertEquals' instead of 'assertTrue' with '=='.",
-								"1291 error: Use 'assertEquals' instead of 'assertTrue' with '=='.",
-								"1327 error: Use 'assertEquals' instead of 'assertTrue' with '=='.",
-								"1357 error: Use 'assertEquals' instead of 'assertTrue' with '=='.",
-								"1367 error: Use 'assertEquals' instead of 'assertTrue' with '=='.",
-								"1407 error: Use 'assertNotEquals' instead of 'assertFalse' with '=='.",
-								"1417 error: Use 'assertNotEquals' instead of 'assertFalse' with '=='.",
-								"1427 error: Use 'assertEquals' instead of 'assertTrue' with '=='.",
-								"1437 error: Use 'assertEquals' instead of 'assertTrue' with '=='.",
-								"1467 error: Use 'assertNotEquals' instead of 'assertFalse' with '=='.",
-								"1477 error: Use 'assertNotEquals' instead of 'assertFalse' with '=='.",
-								"5249 error: Use 'assertEquals' instead of 'assertTrue' with '=='.",
-								"5257 error: Use 'assertEquals' instead of 'assertTrue' with '=='.",
-								"5282 error: Use 'assertEquals' instead of 'assertTrue' with '=='."
+								"678 error: Use 'assertNotEquals' instead of 'assertFalse' with '=='.",
+								"698 error: Use 'assertNotEquals' instead of 'assertFalse' with '=='.",
+								"757 error: Use 'assertEquals' instead of 'assertTrue' with '=='."
 						)
 				),
+				Arguments.of("preferspecificapi/cases.part-assert2.fixed.java", List.of()),
+				Arguments.of("preferspecificapi/cases.part-assert2.in.java", List.of()),
+				Arguments.of(
+						"preferspecificapi/cases.part-assert2.out.java",
+						List.of(
+								"33 error: Use 'assertEquals' instead of 'assertTrue' with '>='.",
+								"43 error: Use 'assertEquals' instead of 'assertTrue' with '>'.",
+								"73 error: Use 'assertEquals' instead of 'assertTrue' with '<='.",
+								"83 error: Use 'assertEquals' instead of 'assertTrue' with '<'.",
+								"93 error: Use 'assertEquals' instead of 'assertTrue' with '<'.",
+								"113 error: Use 'assertFalse' instead of 'assertTrue' with a negated argument.",
+								"159 error: Use 'assertFalse' instead of 'assertTrue' with a negated argument.",
+								"169 error: Use 'assertNotEquals' instead of 'assertTrue' with '!='.",
+								"179 error: Use 'assertEquals' instead of 'assertTrue' with '<'.",
+								"199 error: Use 'assertEquals' instead of 'assertTrue' with '=='.",
+								"298 error: Use 'assertNotEquals' instead of 'assertFalse' with '=='.",
+								"308 error: Use 'assertNotEquals' instead of 'assertFalse' with '=='.",
+								"338 error: Use 'assertEquals' instead of 'assertTrue' with '=='.",
+								"358 error: Use 'assertEquals' instead of 'assertTrue' with '=='.",
+								"394 error: Use 'assertEquals' instead of 'assertTrue' with '=='.",
+								"424 error: Use 'assertEquals' instead of 'assertTrue' with '=='.",
+								"434 error: Use 'assertEquals' instead of 'assertTrue' with '=='.",
+								"474 error: Use 'assertNotEquals' instead of 'assertFalse' with '=='.",
+								"484 error: Use 'assertNotEquals' instead of 'assertFalse' with '=='.",
+								"494 error: Use 'assertEquals' instead of 'assertTrue' with '=='.",
+								"504 error: Use 'assertEquals' instead of 'assertTrue' with '=='.",
+								"534 error: Use 'assertNotEquals' instead of 'assertFalse' with '=='.",
+								"544 error: Use 'assertNotEquals' instead of 'assertFalse' with '=='."
+						)
+				),
+				Arguments.of("preferspecificapi/cases.part-assert3.in.java", List.of()),
+				Arguments.of("preferspecificapi/cases.part-assert3.out.java", List.of()),
+				Arguments.of("preferspecificapi/cases.part-get.in.java", List.of()),
+				Arguments.of("preferspecificapi/cases.part-get.out.java", List.of()),
+				Arguments.of(
+						"preferspecificapi/cases.part-misc1.clean.java",
+						List.of(
+								"43 error: Use 'assertNotEquals' instead of 'assertFalse' with '=='.",
+								"99 error: Use 'assertEquals' instead of 'assertTrue' with '=='."
+						)
+				),
+				Arguments.of("preferspecificapi/cases.part-misc1.fixed.java", List.of()),
+				Arguments.of("preferspecificapi/cases.part-misc1.in.java", List.of()),
+				Arguments.of("preferspecificapi/cases.part-misc1.out.java", List.of()),
+				Arguments.of("preferspecificapi/cases.part-misc2.clean.java", List.of()),
+				Arguments.of("preferspecificapi/cases.part-misc2.fixed.java", List.of()),
+				Arguments.of("preferspecificapi/cases.part-misc2.in.java", List.of()),
+				Arguments.of(
+						"preferspecificapi/cases.part-misc2.out.java",
+						List.of(
+								"611 error: Use 'assertEquals' instead of 'assertTrue' with '=='.",
+								"619 error: Use 'assertEquals' instead of 'assertTrue' with '=='.",
+								"644 error: Use 'assertEquals' instead of 'assertTrue' with '=='."
+						)
+				),
+				Arguments.of("preferspecificapi/cases.part-misc3.fixed.java", List.of()),
+				Arguments.of("preferspecificapi/cases.part-misc3.in.java", List.of()),
+				Arguments.of("preferspecificapi/cases.part-misc3.out.java", List.of()),
+				Arguments.of("preferspecificapi/cases.part-pattern.in.java", List.of()),
+				Arguments.of("preferspecificapi/cases.part-pattern.out.java", List.of()),
+				Arguments.of("preferspecificapi/cases.part-replace.in.java", List.of()),
+				Arguments.of("preferspecificapi/cases.part-replace.out.java", List.of()),
+				Arguments.of("preferspecificapi/cases.part-strip.fixed.java", List.of()),
+				Arguments.of("preferspecificapi/cases.part-strip.in.java", List.of()),
+				Arguments.of("preferspecificapi/cases.part-strip.out.java", List.of()),
+				Arguments.of("preferspecificapi/cases.part-type1.clean.java", List.of()),
+				Arguments.of("preferspecificapi/cases.part-type1.in.java", List.of()),
+				Arguments.of("preferspecificapi/cases.part-type1.out.java", List.of()),
+				Arguments.of("preferspecificapi/cases.part-type2.in.java", List.of()),
+				Arguments.of("preferspecificapi/cases.part-type2.out.java", List.of()),
 				Arguments.of("preferspecificapi/cases.staticimportbindings.in.java", List.of()),
 				Arguments.of("preferspecificapi/cases.staticimportbindings.out.java", List.of()),
 				Arguments.of("preferspecificapi/InputDeclaredNamesObscuredAssertions.java", List.of()),

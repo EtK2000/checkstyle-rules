@@ -5,8 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.etk2000.checkstyle.NoUnnecessaryThisCheck;
+import com.etk2000.checkstyle.PreferStaticImportCheck;
 
 import org.junit.jupiter.api.DynamicContainer;
+import org.junit.jupiter.api.DynamicNode;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
@@ -23,11 +25,35 @@ import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
 
 public class StandardFixerCasesTest {
+	private static final CheckModule PARTS_MODULE = new TreeWalkerCheck(PreferStaticImportCheck.class);
+	private static final Map<String, String> PARTS_PROPERTIES = Map.of("minOccurrences", "1");
 	private static final String DEAD_MULTI_FIX = "markermatcher/cases.in.java > multi_fix_dead_directive, slice line 1: // multi-fix-expected";
 	private static final String ONE_LINE_MULTI_FIX = "markermatcher/cases.in.java > multi_fix_one_line, slice line 1: // multi-fix-expected";
+	private static final String PARTS_TOPIC = "markermatcher/parts";
 	private static final String SKIP_REASON = "markermatcher/cases.in.java > multi_fix_skip, slice line 1: // skip-reason: "
 			+ SkipMessages.NO_UNNECESSARY_THIS_SKIP_UNSLICEABLE;
 	private static final String TOPIC = "markermatcher";
+
+	/**
+	 * Runs every sub-test {@code nodes} holds, and returns their names keyed by the name of the node holding them: a
+	 * container's children, or a bare test as its own one child.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static Map<String, List<String>> runAll(@Nonnull Stream<DynamicNode> nodes) throws Throwable {
+		final var names = new LinkedHashMap<String, List<String>>();
+		for (var node : nodes.toList()) {
+			final var tests = switch (node) {
+				case DynamicContainer container -> container.getChildren().map(DynamicTest.class::cast).toList();
+				case DynamicTest test -> List.of(test);
+				default -> throw new IllegalStateException("unexpected node: " + node);
+			};
+			for (var test : tests)
+				test.getExecutable().execute();
+			names.put(node.getDisplayName(), tests.stream().map(DynamicTest::getDisplayName).toList());
+		}
+		return names;
+	}
 
 	/** The sub-tests {@link StandardFixerCases#casesFor} emits for {@code topic}'s slice {@code caseName}, by name. */
 	@CheckReturnValue
@@ -41,6 +67,35 @@ public class StandardFixerCasesTest {
 		final var subTests = new LinkedHashMap<String, Executable>();
 		container.getChildren().map(DynamicTest.class::cast).forEach(test -> subTests.put(test.getDisplayName(), test.getExecutable()));
 		return subTests;
+	}
+
+	@Test
+	public void testCasesForAKeyedPartRunsItsSlices() throws Throwable {
+		assertEquals(
+				Map.of("gamma_objects_is_null", List.of("violations", "fix", "fix-supplementary")),
+				runAll(StandardFixerCases.casesFor(PARTS_MODULE, true, PARTS_PROPERTIES, PARTS_TOPIC, "keyed"))
+		);
+	}
+
+	@Test
+	public void testCasesForASplitTopicRunsEverySliceOfEveryPart() throws Throwable {
+		assertEquals(
+				List.of("alpha_objects_require_non_null", "beta_predicate_not"),
+				List.copyOf(runAll(StandardFixerCases.casesFor(PARTS_MODULE, true, PARTS_PROPERTIES, PARTS_TOPIC)).keySet())
+		);
+	}
+
+	@Test
+	public void testCleanForAKeyWithoutCleanFilesIsEmpty() throws Throwable {
+		assertEquals(Map.of(), runAll(StandardFixerCases.cleanFor(PARTS_MODULE, true, PARTS_PROPERTIES, PARTS_TOPIC, "keyed")));
+	}
+
+	@Test
+	public void testCleanForASplitTopicRunsOneCleanSubTestOverEveryPart() throws Throwable {
+		assertEquals(
+				Map.of("clean", List.of("clean")),
+				runAll(StandardFixerCases.cleanFor(PARTS_MODULE, true, PARTS_PROPERTIES, PARTS_TOPIC, ""))
+		);
 	}
 
 	@Test
@@ -107,6 +162,32 @@ public class StandardFixerCasesTest {
 	) {
 		assertEquals(readsMultiFix, route.readsMultiFixDirective());
 		assertEquals(readsSkipReason, route.readsSkipReason());
+	}
+
+	@CsvSource({
+			"markermatcher, '', '', clean, cases.clean.java",
+			"markermatcher, '', '', in, cases.in.java",
+			"markermatcher/parts, '', '', clean, cases.part-alpha.clean.java cases.part-beta.clean.java",
+			"markermatcher/parts, '', keyed, in, cases.keyed.part-gamma.in.java",
+			"markermatcher/parts, minOccurrences-1, '', in, cases.part-alpha.in.java cases.part-beta.in.java",
+			"markermatcher/parts, minOccurrences-1, keyed, clean, ''",
+			"markermatcher/parts, minOccurrences-1, keyed, in, cases.keyed.part-gamma.in.java",
+			"markermatcher/parts, minOccurrences-1, nokey, in, ''",
+			"preferstaticimport, minOccurrences-1, '', in, cases.minOccurrences-1.in.java",
+			"preferstaticimport, minSdk-18, objects, in, cases.objects.in.java"
+	})
+	@ParameterizedTest
+	public void testFixtureFilesResolveTheVariantKeyOrBaseWithItsParts(
+			@Nonnull String topic,
+			@Nonnull String propSuffix,
+			@Nonnull String fixtureKey,
+			@Nonnull String kind,
+			@Nonnull String expected
+	) {
+		assertEquals(
+				expected.isEmpty() ? List.of() : List.of(expected.split(" ")),
+				StandardFixerCases.fixtureFiles(topic, propSuffix, fixtureKey, kind)
+		);
 	}
 
 	@Test

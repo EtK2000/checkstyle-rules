@@ -1,0 +1,9 @@
+569 error: Field 'LIMIT' (final with inline value) must appear before non-final fields.
+576 error: Field 'LIMIT' (final with inline value) must appear before final without inline value fields.
+588 error: Field 'LIMIT' (final with inline value) must appear before non-final fields.
+595 error: Field 'A' (final with inline value) must appear before non-final fields.
+603 error: Field 'LIMIT' (final with inline value) must appear before non-final fields.
+610 error: Field 'LIMIT' (final with inline value) must appear before non-final fields.
+617 error: Field 'LIMIT' (final with inline value) must appear before non-final fields.
+625 error: Field 'LIMIT' (final with inline value) must appear before non-final fields.
+744 error: Field 'alpha' must appear before 'prevName' (alphabetical order, same type).

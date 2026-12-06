@@ -1,0 +1,23 @@
+39 error: Field 'gamma' (type 'int') must appear before 'zebra' (type 'int[]').
+43 error: Field 'beta' (type 'int') must appear before 'alpha' (type 'int[]').
+44 error: Field 'zebra' (type 'int') must appear before 'alpha' (type 'int[]').
+179 error: Field 'zebra' (type 'int') must appear before 's' (type 'String').
+180 error: Field 'alpha' must appear before 'zebra' (alphabetical order, same type).
+241 error: Field 'alpha' must appear before 'beta' (alphabetical order, same type).
+318 error: Field 'total' must appear after 'count' (dependency order).
+347 error: Field 'alpha' must appear before 'gamma' (alphabetical order, same type).
+368 error: Field 'total' must appear after 'label' (dependency order).
+373 error: Field 't' must appear after 'c' (dependency order).
+379 error: Field 'total' must appear after 'count' (dependency order).
+386 error: Field 'total' must appear after 'count' (dependency order).
+393 error: Field 'abcd' must appear before 'alpha' (alphabetical order, same type).
+495 error: Field 'b' must appear before 'first' (alphabetical order, same type).
+574 error: Field 'A' (final with inline value) must appear before final without inline value fields.
+597 error: Field 'B' (final without inline value) must appear before non-final fields.
+598 error: Field 'A' (final with inline value) must appear before final without inline value fields.
+612 error: Field 'LIMIT' (final with inline value) must appear before non-final fields.
+612 error: Field 'LIMIT' must appear after 'gamma' (dependency order).
+618 error: Field 'LIMIT' (final with inline value) must appear before non-final fields.
+624 error: Field 'LIMIT' (final with inline value) must appear before non-final fields.
+638 error: Field 'LIMIT' (final with inline value) must appear before non-final fields.
+753 error: Field 'total' must appear after 'label' (dependency order).

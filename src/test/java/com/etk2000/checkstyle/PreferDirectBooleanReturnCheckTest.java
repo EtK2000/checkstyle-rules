@@ -7,15 +7,15 @@ import org.junit.jupiter.api.Test;
  * {@code if}-with-boolean-return shapes this check collapses, in both directions.
  */
 public class PreferDirectBooleanReturnCheckTest {
-	private static final String TOPIC_CLEAN = "preferdirectbooleanreturn/cases.clean.java";
-	private static final String TOPIC_IN = "preferdirectbooleanreturn/cases.in.java";
-
 	@Test
 	public void testBraceOwnLineResourcesAreNotCollapsible() throws Exception {
 		BaseCheckTest.assertNoViolations(
 				PreferDirectBooleanReturnCheck.class,
-				"braceownline/cases.clean.java",
-				"braceownline/cases.in.java"
+				"braceownline/cases.part-fallback.in.java",
+				"braceownline/cases.part-header.in.java",
+				"braceownline/cases.part-misc1.clean.java",
+				"braceownline/cases.part-misc1.in.java",
+				"braceownline/cases.part-misc2.in.java"
 		);
 	}
 
@@ -23,8 +23,13 @@ public class PreferDirectBooleanReturnCheckTest {
 	public void testControlFlowBracesResourcesAreNotCollapsible() throws Exception {
 		BaseCheckTest.assertNoViolations(
 				PreferDirectBooleanReturnCheck.class,
-				"controlflowbraces/cases.clean.java",
-				"controlflowbraces/cases.in.java"
+				"controlflowbraces/cases.part-dowhile.in.java",
+				"controlflowbraces/cases.part-else.in.java",
+				"controlflowbraces/cases.part-misc.clean.java",
+				"controlflowbraces/cases.part-misc.in.java",
+				"controlflowbraces/cases.part-missing.in.java",
+				"controlflowbraces/cases.part-oneliner.in.java",
+				"controlflowbraces/cases.part-unnecessary.in.java"
 		);
 	}
 
@@ -53,7 +58,17 @@ public class PreferDirectBooleanReturnCheckTest {
 
 	@Test
 	public void testRedundantEqualityBranchCheckDoesNotFireOnDirectBooleanReturnResources() throws Exception {
-		BaseCheckTest.assertNoViolations(RedundantEqualityBranchCheck.class, TOPIC_CLEAN, TOPIC_IN);
+		BaseCheckTest.assertNoViolations(
+				RedundantEqualityBranchCheck.class,
+				"preferdirectbooleanreturn/cases.part-combine.in.java",
+				"preferdirectbooleanreturn/cases.part-masked.in.java",
+				"preferdirectbooleanreturn/cases.part-misc.clean.java",
+				"preferdirectbooleanreturn/cases.part-misc.in.java",
+				"preferdirectbooleanreturn/cases.part-multiline.in.java",
+				"preferdirectbooleanreturn/cases.part-opposite.in.java",
+				"preferdirectbooleanreturn/cases.part-same1.in.java",
+				"preferdirectbooleanreturn/cases.part-same2.in.java"
+		);
 	}
 
 	@Test

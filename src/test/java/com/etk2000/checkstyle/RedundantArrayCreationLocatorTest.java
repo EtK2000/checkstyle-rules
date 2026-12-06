@@ -33,7 +33,7 @@ import javax.annotation.Nullable;
  */
 public class RedundantArrayCreationLocatorTest {
 	/** The topic's clean file, read whole: the positions the check never reports. */
-	private static final String CLEAN = "cases.clean.java";
+	private static final String CLEAN = "cases.part-misc.clean.java";
 	private static final String SIBLING_DIRECTORY = "redundantarraycreation/siblinghomonym/";
 	private static final String TOPIC = "redundantarraycreation";
 

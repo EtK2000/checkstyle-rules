@@ -1,0 +1,11 @@
+64 error: Field 'label' must appear after 'beta' (dependency order).
+69 error: Field 'total' must appear after 'count' (dependency order).
+74 error: Field 'total' must appear after 'count' (dependency order).
+125 error: Field 'alpha' must appear before 'max' (alphabetical order, same type).
+138 error: Field 'total' must appear after 'count' (dependency order).
+143 error: Field 'total' must appear after 'count' (dependency order).
+144 error: Field 'other' must appear before 'total' (alphabetical order, same type).
+148 error: Field 'total' must appear after 'count' (dependency order).
+248 error: Field 'label' must appear before 'query' (alphabetical order, same type).
+303 error: Field 'alpha' (type 'int') must appear before 'label' (type 'String').
+525 error: Field 'alpha' must appear before 'zeta' (alphabetical order, same type).

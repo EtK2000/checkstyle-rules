@@ -1,0 +1,264 @@
+package com.etk2000.checkstyle.inputs.multilinecallformatting;
+
+// === case: text_block_paren_line_cast_sole ===
+class InputMultilineCallTextBlockParenLineCastSoleSliceViolation {
+	void m() {
+		method(
+				(CharSequence) """
+				text"""
+		);
+	}
+
+	void method(Object a) {
+	}
+}
+// === end ===
+
+// === case: text_block_paren_line_closer_off_close_line ===
+class InputMultilineCallTextBlockParenLineCloserOffCloseLineSliceViolation {
+	void m() {
+		method(
+				"""
+				text"""
+		);
+	}
+
+	void method(Object a) {
+	}
+}
+// === end ===
+
+// === case: text_block_paren_line_closer_off_close_line_tricky_content ===
+class InputMultilineCallTextBlockParenLineCloserOffCloseLineTrickyContentSliceViolation {
+	void m() {
+		method(
+				"""
+				don't (stop) http://x, y
+				"""
+		);
+	}
+
+	void method(Object a) {
+	}
+}
+// === end ===
+
+// === case: text_block_paren_line_concat_sole ===
+class InputMultilineCallTextBlockParenLineConcatSoleSliceViolation {
+	Object x;
+
+	void m() {
+		method(
+				"""
+				text""" + x
+		);
+	}
+
+	void method(Object a) {
+	}
+}
+// === end ===
+
+// === case: text_block_paren_line_continuation_args_close_only ===
+class InputMultilineCallTextBlockParenLineContinuationArgsCloseOnlySliceViolation {
+	Object a;
+
+	void m() {
+		method(
+				a,
+				"""
+				text"""
+		);
+	}
+
+	void method(Object... args) {
+	}
+}
+// === end ===
+
+// === case: text_block_paren_line_first_arg_shared_close ===
+class InputMultilineCallTextBlockParenLineFirstArgSharedCloseSliceViolation {
+	Object b;
+
+	void m() {
+		method(
+				"""
+				text""",
+				b
+		);
+	}
+
+	void method(Object... args) {
+	}
+}
+// === end ===
+
+// === case: text_block_paren_line_first_arg_then_more ===
+class InputMultilineCallTextBlockParenLineFirstArgThenMoreSliceViolation {
+	Object b;
+
+	void m() {
+		method(
+				"""
+				text""",
+				b
+		);
+	}
+
+	void method(Object... args) {
+	}
+}
+// === end ===
+
+// === case: text_block_paren_line_formatted_after_arg ===
+class InputMultilineCallTextBlockParenLineFormattedAfterArgSliceViolation {
+	Object a, x;
+
+	void m() {
+		method(
+				a,
+				"""
+				text %s""".formatted(x)
+		);
+	}
+
+	void method(Object... args) {
+	}
+}
+// === end ===
+
+// === case: text_block_paren_line_in_braceless_lambda_arg ===
+class InputMultilineCallTextBlockParenLineInBracelessLambdaArgSliceViolation {
+	void doThing(String s) {
+	}
+
+	void m() {
+		method(() -> doThing("""
+				text""")
+		);
+	}
+
+	void method(Runnable r) {
+	}
+}
+// === end ===
+
+// === case: text_block_paren_line_nested_outer_two_args ===
+class InputMultilineCallTextBlockParenLineNestedOuterTwoArgsSliceViolation {
+	Object a;
+
+	void m() {
+		method(
+				a,
+				String.valueOf("""
+				text""")
+		);
+	}
+
+	void method(Object... args) {
+	}
+}
+// === end ===
+
+// === case: text_block_paren_line_new_owner_closer_off_close_line ===
+class InputMultilineCallTextBlockParenLineNewOwnerCloserOffCloseLineSliceViolation {
+	Object m() {
+		return new StringBuilder(
+				"""
+				text"""
+		);
+	}
+}
+// === end ===
+
+// === case: text_block_paren_line_opener_off_open_line ===
+class InputMultilineCallTextBlockParenLineOpenerOffOpenLineSliceViolation {
+	void m() {
+		method(
+				"""
+				text"""
+		);
+	}
+
+	void method(Object a) {
+	}
+}
+// === end ===
+
+// === case: text_block_paren_line_opener_on_shared_continuation ===
+class InputMultilineCallTextBlockParenLineOpenerOnSharedContinuationSliceViolation {
+	Object a, b;
+
+	void m() {
+		method(
+				a,
+				b,
+				"""
+				text"""
+		);
+	}
+
+	void method(Object... args) {
+	}
+}
+// === end ===
+
+// === case: text_block_paren_line_parenthesized_sole ===
+class InputMultilineCallTextBlockParenLineParenthesizedSoleSliceViolation {
+	void m() {
+		method(
+				("""
+				text""")
+		);
+	}
+
+	void method(Object a) {
+	}
+}
+// === end ===
+
+// === case: text_block_paren_line_super_owner_closer_off_close_line ===
+class InputMultilineCallTextBlockParenLineSuperOwnerCloserOffCloseLineSliceViolation {
+	static class Failure extends Exception {
+		Failure() {
+			super(
+					"""
+					text"""
+			);
+		}
+	}
+}
+// === end ===
+
+// === case: text_block_paren_line_trailing_closer_off_close_line ===
+class InputMultilineCallTextBlockParenLineTrailingCloserOffCloseLineSliceViolation {
+	Object a;
+
+	void m() {
+		method(
+				a,
+				"""
+				text"""
+		);
+	}
+
+	void method(Object... args) {
+	}
+}
+// === end ===
+
+// === case: text_block_paren_line_two_text_blocks ===
+class InputMultilineCallTextBlockParenLineTwoTextBlocksSliceViolation {
+	void m() {
+		method(
+				"""
+				a""",
+				"""
+				b"""
+		);
+	}
+
+	void method(Object... args) {
+	}
+}
+// === end ===

@@ -45,8 +45,8 @@ import javax.annotation.Nullable;
  */
 public class JitInefficiencyLocatorTest {
 	private static final Map<JitInefficiencyCategory, Set<Integer>> REPORTED_ON = reportedOn();
-	private static final String CORPUS = "jitinefficiency/cases.in.java";
 	private static final String FIXTURE = "jitinefficiency/InputLocatorPositions.java";
+	private static final String TOPIC = "jitinefficiency";
 
 	/** The 0-based line of the first statement in the fixture method named {@code method}. */
 	@CheckReturnValue
@@ -162,21 +162,24 @@ public class JitInefficiencyLocatorTest {
 	@CheckReturnValue
 	@Nonnull
 	private static List<JitTarget> targetsOverTheCorpus(@Nonnull List<String> misses) throws Exception {
-		final var url = resource(CORPUS);
-		final var lines = Files.readAllLines(Path.of(url.toURI()), StandardCharsets.UTF_8);
-		final var root = JavaParser.parseFileText(
-				new FileText(new File(url.toURI()), lines), JavaParser.Options.WITHOUT_COMMENTS
-		);
 		final var targets = new ArrayList<JitTarget>();
-		for (var event : BaseCheckTest.runCheck(JitInefficiencyCheck.class, CORPUS)) {
-			final var text = lines.get(event.getLine() - 1);
-			final var target = JitInefficiencyCheck.locateAt(
-					root, event.getLine() - 1, tabColumnToCodePointColumn(text, event.getColumn() - 1)
+		for (var name : TestResources.fixtureGroup(TOPIC, "cases", "in")) {
+			final var corpus = TOPIC + "/" + name;
+			final var url = resource(corpus);
+			final var lines = Files.readAllLines(Path.of(url.toURI()), StandardCharsets.UTF_8);
+			final var root = JavaParser.parseFileText(
+					new FileText(new File(url.toURI()), lines), JavaParser.Options.WITHOUT_COMMENTS
 			);
-			if (target == null)
-				misses.add("line " + event.getLine() + ": " + text.strip());
-			else
-				targets.add(target);
+			for (var event : BaseCheckTest.runCheck(JitInefficiencyCheck.class, corpus)) {
+				final var text = lines.get(event.getLine() - 1);
+				final var target = JitInefficiencyCheck.locateAt(
+						root, event.getLine() - 1, tabColumnToCodePointColumn(text, event.getColumn() - 1)
+				);
+				if (target == null)
+					misses.add(name + " line " + event.getLine() + ": " + text.strip());
+				else
+					targets.add(target);
+			}
 		}
 		return targets;
 	}

@@ -1,0 +1,4 @@
+443 error: Fields 'alpha' and 'beta' (type 'int') must be declared on one line.
+507 error: Fields 'alpha' and 'beta' (type 'int') must be declared on one line.
+518 error: Fields 'alpha' and 'beta' (type 'int') must be declared on one line.
+525 error: Fields 'alpha' and 'docs' (type 'String') must be declared on one line.

@@ -1,0 +1,25 @@
+226 error: Fields 'b' and 'a' (type 'int') must be declared on one line.
+237 error: Fields 'beta' and 'zebra' (type 'int') must be declared on one line.
+242 error: Fields 'a' and 'z' (type 'int') must be declared on one line.
+247 error: Fields 'beta' and 'zeta' (type 'long') must be declared on one line.
+252 error: Fields 'beta' and 'zeta' (type 'long') must be declared on one line.
+257 error: Fields 'alpha' and 'beta' (type 'long') must be declared on one line.
+262 error: Fields 'alpha' and 'beta' (type 'long') must be declared on one line.
+267 error: Fields 'charlie' and 'gamma' (type 'long') must be declared on one line.
+487 error: Fields 'alpha' and 'beta' (type 'Thread') must be declared on one line.
+520 error: Fields 'helper' and 'worker' (type 'Thread') must be declared on one line.
+530 error: Fields 'copy' and 'zeta' (type 'Object') must be declared on one line.
+572 error: Fields 'seen' and 'count' (type 'int') must be declared on one line.
+624 error: Fields 'alpha' and 'zeta' (type 'int') must be declared on one line.
+629 error: Fields 'alpha' and 'zeta' (type 'int') must be declared on one line.
+634 error: Fields 'alpha' and 'zeta' (type 'int') must be declared on one line.
+639 error: Fields 'alpha' and 'zeta' (type 'int') must be declared on one line.
+644 error: Fields 'alpha' and 'zeta' (type 'String') must be declared on one line.
+805 error: Fields 'alpha' and 'max' (type 'int') must be declared on one line.
+812 error: Fields 'alpha' and 'zebra' (type 'List<@TAnnA String>') must be declared on one line.
+857 error: Fields 'size' and 'total' (type 'int') must be declared on one line.
+862 error: Fields 'size' and 'total' (type 'int') must be declared on one line.
+868 error: Fields 'count' and 'total' (type 'int') must be declared on one line.
+873 error: Fields 'out' and 'total' (type 'Object') must be declared on one line.
+878 error: Fields 'out' and 'total' (type 'Object') must be declared on one line.
+887 error: Fields 'count' and 'total' (type 'int') must be declared on one line.

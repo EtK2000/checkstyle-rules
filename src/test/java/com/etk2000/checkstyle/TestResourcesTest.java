@@ -6,6 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileAlreadyExistsException;
@@ -14,7 +17,11 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 
+import javax.annotation.Nonnull;
+
 public class TestResourcesTest {
+	private static final String PARTS_TOPIC = "markermatcher/parts";
+
 	@TempDir
 	Path tempDir;
 
@@ -107,6 +114,120 @@ public class TestResourcesTest {
 		assertEquals(2, orphans.size());
 		assertTrue(orphans.contains("a"));
 		assertTrue(orphans.contains("b"));
+	}
+
+	@Test
+	public void testFixtureGroupListsTheBaseThenItsPartsInNameOrder() throws Exception {
+		for (var name : List.of("cases.part-b.in.java", "cases.in.java", "cases.part-a.in.java"))
+			Files.writeString(tempDir.resolve(name), "");
+		assertEquals(
+				List.of("cases.in.java", "cases.part-a.in.java", "cases.part-b.in.java"),
+				TestResources.fixtureGroup(tempDir, "cases", "in")
+		);
+	}
+
+	@Test
+	public void testFixtureGroupOfAKeyListsOnlyThatKeysFiles() throws Exception {
+		for (var name : List.of("cases.in.java", "cases.part-a.in.java", "cases.keyed.in.java", "cases.keyed.part-a.in.java", "cases.other.part-a.in.java"))
+			Files.writeString(tempDir.resolve(name), "");
+		assertEquals(List.of("cases.keyed.in.java", "cases.keyed.part-a.in.java"), TestResources.fixtureGroup(tempDir, "cases.keyed", "in"));
+	}
+
+	@Test
+	public void testFixtureGroupOfAMissingTopicIsEmpty() throws Exception {
+		assertEquals(List.of(), TestResources.fixtureGroup("nonexistent_topic_xyz", "cases", "in"));
+	}
+
+	@Test
+	public void testFixtureGroupOfAnEmptyDirectoryIsEmpty() throws Exception {
+		assertEquals(List.of(), TestResources.fixtureGroup(tempDir, "cases", "in"));
+	}
+
+	@Test
+	public void testFixtureGroupOfTheSyntheticSplitTopicListsEveryPart() throws Exception {
+		assertEquals(List.of("cases.part-alpha.in.java", "cases.part-beta.in.java"), TestResources.fixtureGroup(PARTS_TOPIC, "cases", "in"));
+		assertEquals(List.of("cases.part-alpha.clean.java", "cases.part-beta.clean.java"), TestResources.fixtureGroup(PARTS_TOPIC, "cases", "clean"));
+		assertEquals(List.of("cases.keyed.part-gamma.in.java"), TestResources.fixtureGroup(PARTS_TOPIC, "cases.keyed", "in"));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {
+			"cases.keyed.part-a.in.java",
+			"cases.minSdk-34.in.java",
+			"cases.part-.in.java",
+			"cases.part-Upper.in.java",
+			"cases.part-a.in.java.bak",
+			"cases.part-a.out.java",
+			"cases.part-a_b.in.java",
+			"cases.partx.in.java",
+			"fragments.part-a.in.java"
+	})
+	public void testFixtureGroupSkipsANameOutsideTheRule(@Nonnull String name) throws Exception {
+		Files.writeString(tempDir.resolve(name), "");
+		assertEquals(List.of(), TestResources.fixtureGroup(tempDir, "cases", "in"));
+	}
+
+	@Test
+	public void testFixtureGroupWithoutABaseListsOnlyTheParts() throws Exception {
+		for (var name : List.of("cases.in.java", "cases.part-a.clean.java", "cases.part-a.in.java"))
+			Files.writeString(tempDir.resolve(name), "");
+		assertEquals(List.of("cases.part-a.clean.java"), TestResources.fixtureGroup(tempDir, "cases", "clean"));
+	}
+
+	@CsvSource({
+			"cases.in.java, '', ''",
+			"cases.keyed.in.java, keyed, keyed",
+			"cases.keyed.part-a.in.java, keyed.part-a, keyed",
+			"cases.minSdk-35.staticimportbindings.in.java, minSdk-35.staticimportbindings, minSdk-35.staticimportbindings",
+			"cases.out.java, '', ''",
+			"cases.part-.in.java, part-, part-",
+			"cases.part-A.in.java, part-A, part-A",
+			"cases.part-a.in.java, part-a, ''",
+			"cases.part-a.keyed.in.java, part-a.keyed, part-a.keyed",
+			"cases.partx.in.java, partx, partx",
+			"fragments.in.java, '', ''"
+	})
+	@ParameterizedTest
+	public void testInputMiddleAndVariantSplitThePartFromTheKey(@Nonnull String fileName, @Nonnull String middle, @Nonnull String variant) {
+		assertEquals(middle, TestResources.inputMiddle(fileName));
+		assertEquals(variant, TestResources.inputVariant(fileName));
+	}
+
+	@CsvSource({
+			"cases.clean.java, false",
+			"cases.in.java, true",
+			"cases.keyed.in.java, true",
+			"cases.keyed.part-loop.in.java, true",
+			"cases.part-loop.clean.java, false",
+			"cases.part-loop.in.java, true",
+			"cases.part-loop.out.java, false",
+			"fragments.in.java, false"
+	})
+	@ParameterizedTest
+	public void testIsViolationFileAcceptsEveryInputAPartIncluded(@Nonnull String fileName, boolean expected) {
+		assertEquals(expected, TestResources.isViolationFile(Path.of(fileName)));
+	}
+
+	@Test
+	public void testLoadCaseSliceKeyedPartReadsItsOwnMinSdkOutput() throws Exception {
+		final var gatedOff = TestResources.loadCaseSlice(PARTS_TOPIC, "gamma_objects_is_null", "minSdk-18.keyed");
+		assertTrue(gatedOff.fixedLines().stream().anyMatch(line -> line.contains("= Objects.isNull(x);")), gatedOff.fixedLines()::toString);
+		final var base = TestResources.loadCaseSlice(PARTS_TOPIC, "gamma_objects_is_null", "keyed");
+		assertTrue(base.fixedLines().stream().anyMatch(line -> line.contains("= isNull(x);")), base.fixedLines()::toString);
+	}
+
+	@Test
+	public void testLoadCaseSlicePartReadsItsOwnMinSdkOutput() throws Exception {
+		final var gatedOff = TestResources.loadCaseSlice(PARTS_TOPIC, "beta_predicate_not", "minSdk-32");
+		assertTrue(gatedOff.fixedLines().stream().anyMatch(line -> line.contains("filter(Predicate.not(")), gatedOff.fixedLines()::toString);
+		final var noVariantFile = TestResources.loadCaseSlice(PARTS_TOPIC, "beta_predicate_not", "minSdk-33");
+		assertTrue(noVariantFile.fixedLines().stream().anyMatch(line -> line.contains("filter(not(")), noVariantFile.fixedLines()::toString);
+	}
+
+	@Test
+	public void testLoadCaseSlicePartWithoutAVariantReadsItsOwnOutput() throws Exception {
+		final var slice = TestResources.loadCaseSlice(PARTS_TOPIC, "alpha_objects_require_non_null");
+		assertTrue(slice.fixedLines().stream().anyMatch(line -> line.contains("= requireNonNull(x);")), slice.fixedLines()::toString);
 	}
 
 	@Test

@@ -1,0 +1,102 @@
+package com.etk2000.checkstyle.inputs.fieldsorting;
+
+// === case: field_extract_all_names_no_match_fallback ===
+class InputFieldSortingFieldExtractAllNamesNoMatchFallbackSliceViolation {
+	int alpha = 1, zebra;
+}
+// === end ===
+
+// === case: field_interleaved_dependency_bail ===
+// skip-reason: cannot reorder fields: an interleaved static or instance field is in the way
+class InputFieldSortingFieldInterleavedDependencyBailSliceViolation {
+	int alpha, zebra = alpha + 1;
+	static int s;
+}
+// === end ===
+
+// === case: field_interleaved_opposite_static_bail ===
+class InputFieldSortingFieldInterleavedOppositeStaticBailSliceViolation {
+	int alpha, zebra;
+	static int x;
+}
+// === end ===
+
+// === case: field_interleaved_opposite_static_bail_static_group ===
+class InputFieldSortingFieldInterleavedOppositeStaticBailStaticGroupSliceViolation {
+	static int alpha, zebra;
+	int x;
+}
+// === end ===
+
+// === case: field_local_in_method_body_not_treated_as_field ===
+@SuppressWarnings("unused")
+class InputFieldSortingFieldLocalInMethodBodyNotTreatedAsFieldSliceViolation {
+	int alpha = 2, beta = 1;
+
+	void method() {
+		final var charlie = 3;
+		System.out.println(charlie);
+	}
+}
+// === end ===
+
+// === case: field_lookback_past_non_annotation_parens ===
+class InputFieldSortingFieldLookbackPastNonAnnotationParensSliceViolation {
+	final int x = Math.max(
+			1,
+			2
+	);
+	int alpha = 2, beta = 1;
+}
+// === end ===
+
+// === case: field_multivar_secondary_name_dependency_pinned_reorders ===
+@SuppressWarnings("unused")
+class InputFieldSortingFieldMultiVarSecondaryNameDependencyPinnedReordersSliceViolation {
+	int x, y, z = 1, a = y + 1;
+}
+// === end ===
+
+// === case: field_multivar_secondary_name_dependency_reorders ===
+@SuppressWarnings("unused")
+class InputFieldSortingFieldMultiVarSecondaryNameDependencyReordersSliceViolation {
+	int x, y, a = y + 1, z;
+}
+// === end ===
+
+// === case: field_shared_line_comment_blank_line_inside_closes_before_field ===
+// skip-reason: cannot reorder fields: a field shares a line with other code
+class InputFieldSortingFieldSharedLineCommentBlankLineInsideClosesBeforeFieldSliceViolation {
+	/* note
+
+	 */ int alpha, zebra;
+}
+// === end ===
+
+// === case: field_shared_line_comment_opener_on_other_group_field ===
+// skip-reason: cannot reorder fields: a field shares a line with other code
+class InputFieldSortingFieldSharedLineCommentOpenerOnOtherGroupFieldSliceViolation {
+	static int q; /* c
+	 */ int alpha, zebra;
+}
+// === end ===
+
+// === case: field_shared_line_prefix_closes_earlier_comment ===
+class InputFieldSortingFieldSharedLinePrefixClosesEarlierCommentSliceViolation {
+	/* note
+	 */ String alpha, zebra;
+}
+// === end ===
+
+// === case: field_text_block_between_fields_in_class_body ===
+class InputFieldSortingFieldTextBlockBetweenFieldsInClassBodySliceViolation {
+	final String alpha = "a", zebra = "z";
+
+	@SuppressWarnings("unused")
+	final String docs = """
+			line one
+			contains } and { fake braces
+			line three
+			""";
+}
+// === end ===

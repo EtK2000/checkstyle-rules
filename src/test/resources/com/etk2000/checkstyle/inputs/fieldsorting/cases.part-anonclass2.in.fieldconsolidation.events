@@ -1,0 +1,9 @@
+63 error: Fields 'copy' and 'label' (type 'String') must be declared on one line.
+151 error: Fields 'copy' and 'label' (type 'String') must be declared on one line.
+194 error: Fields 'copy' and 'label' (type 'String') must be declared on one line.
+205 error: Fields 'copy' and 'label' (type 'String') must be declared on one line.
+208 error: Fields 'name' and 'label' (type 'String') must be declared on one line.
+228 error: Fields 'copy' and 'label' (type 'String') must be declared on one line.
+297 error: Fields 'copy' and 'label' (type 'String') must be declared on one line.
+441 error: Fields 'beta' and 'alpha' (type 'String') must be declared on one line.
+449 error: Fields 'copy' and 'own' (type 'String') must be declared on one line.

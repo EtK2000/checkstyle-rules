@@ -1,0 +1,15 @@
+6 error: Fields 'zebra' and 'alpha' (type 'int') must be declared on one line.
+145 error: Fields 'alpha' and 'zebra' (type 'int') must be declared on one line.
+153 error: Fields 'zebra' and 'alpha' (type 'int') must be declared on one line.
+161 error: Fields 'zebra' and 'alpha' (type 'int') must be declared on one line.
+310 error: Fields 'a' and 'z' (type 'int') must be declared on one line.
+318 error: Fields 'a' and 'y' (type 'int') must be declared on one line.
+319 error: Fields 'z' and 'a' (type 'int') must be declared on one line.
+404 error: Fields 'alpha' and 'zebra' (type 'int') must be declared on one line.
+412 error: Fields 'alpha' and 'zebra' (type 'int') must be declared on one line.
+420 error: Fields 'alpha' and 'zebra' (type 'String') must be declared on one line.
+421 error: Fields 'beta' and 'alpha' (type 'String') must be declared on one line.
+431 error: Fields 'alpha' and 'zebra' (type 'int') must be declared on one line.
+439 error: Fields 'alpha' and 'zeta' (type 'int') must be declared on one line.
+440 error: Fields 'beta' and 'alpha' (type 'int') must be declared on one line.
+577 error: Fields 'alpha' and 'zeta' (type 'String') must be declared on one line.

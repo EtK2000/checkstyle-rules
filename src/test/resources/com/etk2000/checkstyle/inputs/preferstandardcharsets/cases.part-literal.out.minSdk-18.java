@@ -1,0 +1,646 @@
+package com.etk2000.checkstyle.inputs.preferstandardcharsets;
+
+// === case: literal_cast_and_ternary_receivers ===
+// imports: java.io.ByteArrayOutputStream
+class InputStandardCharsetsLiteralCastAndTernaryReceiversSliceViolation {
+	void m(Object stream, boolean flag, String first, String second) throws Exception {
+		final var a = ((ByteArrayOutputStream) stream).toString("UTF-8");
+		final var b = (flag ? first : second).getBytes("UTF-8");
+	}
+}
+// === end ===
+
+// === case: literal_charset_overload_widens_checked_exceptions ===
+// imports: java.io.File
+// imports: java.io.FileNotFoundException
+// imports: java.io.PrintStream
+// imports: java.io.PrintWriter
+// imports: java.io.UnsupportedEncodingException
+// imports: java.util.Formatter
+// imports: java.util.Locale
+// imports: java.util.Scanner
+class InputStandardCharsetsLiteralCharsetOverloadWidensCheckedExceptionsSliceViolation {
+	Object fileFormatter(File file) throws FileNotFoundException, UnsupportedEncodingException {
+		return new Formatter(file, "UTF-8", Locale.ROOT);
+	}
+
+	Object filePrintStream(File file) throws FileNotFoundException, UnsupportedEncodingException {
+		return new PrintStream(file, "UTF-8");
+	}
+
+	Object filePrintWriter(File file) throws FileNotFoundException, UnsupportedEncodingException {
+		return new PrintWriter(file, "UTF-8");
+	}
+
+	Object fileScanner(File file) {
+		try {
+			return new Scanner(file, "UTF-8");
+		}
+		catch (FileNotFoundException e) {
+			return null;
+		}
+	}
+
+	Object nameFormatter() throws FileNotFoundException, UnsupportedEncodingException {
+		return new Formatter("out.txt", "UTF-8", Locale.ROOT);
+	}
+
+	Object namePrintStream() throws FileNotFoundException, UnsupportedEncodingException {
+		return new PrintStream("out.txt", "UTF-8");
+	}
+
+	Object namePrintWriter() throws FileNotFoundException, UnsupportedEncodingException {
+		return new PrintWriter("out.txt", "UTF-8");
+	}
+}
+// === end ===
+
+// === case: literal_for_name_charset_classpath_supertype ===
+// imports: com.etk2000.checkstyle.testhelpers.ClasspathCharsetHolder
+// imports: java.nio.charset.Charset
+class InputStandardCharsetsLiteralForNameCharsetClasspathSupertypeSliceViolation {
+	static class Sub extends ClasspathCharsetHolder {
+		Object lookup() {
+			return Charset.forName("UTF-8");
+		}
+	}
+}
+// === end ===
+
+// === case: literal_for_name_charset_enum_constant ===
+// imports: java.nio.charset.Charset
+class InputStandardCharsetsLiteralForNameCharsetEnumConstantSliceViolation {
+	enum Lookup {
+		Charset;
+
+		Object forName(String name) {
+			return name;
+		}
+
+		Object lookup() {
+			return Charset.forName("UTF-8");
+		}
+	}
+}
+// === end ===
+
+// === case: literal_for_name_charset_pattern_flow_scope ===
+// imports: com.etk2000.checkstyle.testhelpers.ClasspathForName
+// imports: java.nio.charset.Charset
+class InputStandardCharsetsLiteralForNameCharsetPatternFlowScopeSliceViolation {
+	Object lookup(Object o) {
+		if (!(o instanceof ClasspathForName Charset))
+			return null;
+		return Charset.forName("UTF-8");
+	}
+}
+// === end ===
+
+// === case: literal_for_name_inherited_from_same_file_superclass ===
+// imports: java.nio.charset.Charset
+// imports: static java.nio.charset.Charset.forName
+class InputStandardCharsetsLiteralForNameInheritedFromSameFileSuperclassSliceViolation {
+	static class Base {
+		static class Charset {
+			static Object forName(String name) {
+				return name;
+			}
+		}
+
+		static class StandardCharsets {
+			static final Object UTF_8 = "shim";
+		}
+
+		static Object forName(String name) {
+			return name;
+		}
+	}
+
+	static class Middle extends Base {
+	}
+
+	static class Derived extends Middle {
+		Object bareForName() {
+			return forName("UTF-8");
+		}
+
+		Object memberType() {
+			return Charset.forName("UTF-8");
+		}
+
+		byte[] standardCharsetsMember(String s) throws Exception {
+			return s.getBytes("UTF-8");
+		}
+	}
+}
+// === end ===
+
+// === case: literal_for_name_near_misses ===
+// imports: java.nio.charset.Charset
+// imports: java.nio.charset.StandardCharsets
+class InputStandardCharsetsLiteralForNameNearMissesSliceViolation {
+	void m(Charset fallback) {
+		final var a = Charset.forName("UTF-8", StandardCharsets.US_ASCII);
+		final var b = fallback.forName("UTF-8");
+		final var c = Charset.<String>forName("UTF-8");
+	}
+}
+// === end ===
+
+// === case: literal_for_name_qualified_by_enclosing_class ===
+// imports: java.nio.charset.Charset
+class InputStandardCharsetsLiteralForNameQualifiedByEnclosingClassSliceViolation {
+	static class Charset {
+		static Object forName(String name) {
+			return name;
+		}
+	}
+
+	Object m() {
+		return InputStandardCharsetsLiteralForNameQualifiedByEnclosingClassSliceViolation.Charset.forName("UTF-8");
+	}
+
+	Object n() {
+		return java.nio.charset.Charset.defaultCharset().forName("UTF-8");
+	}
+}
+// === end ===
+
+// === case: literal_for_name_shadowed_by_local_class ===
+// imports: java.nio.charset.Charset
+class InputStandardCharsetsLiteralForNameShadowedByLocalClassSliceViolation {
+	Object declaredBefore() {
+		class Charset {
+			static Object forName(String name) {
+				return name;
+			}
+		}
+
+		return Charset.forName("UTF-8");
+	}
+
+	Object insideIt() {
+		class Charset {
+			static Object forName(String name) {
+				return name;
+			}
+
+			Object get() {
+				return Charset.forName("UTF-8");
+			}
+		}
+
+		return new Charset().get();
+	}
+}
+// === end ===
+
+// === case: literal_for_name_shadowed_by_local_class_in_outer_block ===
+// imports: java.nio.charset.Charset
+class InputStandardCharsetsLiteralForNameShadowedByLocalClassInOuterBlockSliceViolation {
+	Object m(boolean flag) {
+		class Charset {
+			static Object forName(String name) {
+				return name;
+			}
+		}
+
+		if (flag) {
+			System.out.println(flag);
+			return Charset.forName("UTF-8");
+		}
+		return new Charset();
+	}
+}
+// === end ===
+
+// === case: literal_for_name_shadowed_by_member_type_kinds ===
+// imports: java.nio.charset.Charset
+class InputStandardCharsetsLiteralForNameShadowedByMemberTypeKindsSliceViolation {
+	static class EnumMember {
+		enum Charset {
+			A;
+
+			static Object forName(String name) {
+				return name;
+			}
+		}
+
+		Object m() {
+			return Charset.forName("UTF-8");
+		}
+	}
+
+	static class InterfaceMember {
+		interface Charset {
+			static Object forName(String name) {
+				return name;
+			}
+		}
+
+		Object m() {
+			return Charset.forName("UTF-8");
+		}
+	}
+
+	static class RecordMember {
+		record Charset() {
+			static Object forName(String name) {
+				return name;
+			}
+		}
+
+		Object m() {
+			return Charset.forName("UTF-8");
+		}
+	}
+}
+// === end ===
+
+// === case: literal_for_name_shadowed_from_outer_class ===
+// imports: java.nio.charset.Charset
+class InputStandardCharsetsLiteralForNameShadowedFromOuterClassSliceViolation {
+	static class Charset {
+		static Object forName(String name) {
+			return name;
+		}
+	}
+
+	static class Inner {
+		Object m() {
+			return Charset.forName("UTF-8");
+		}
+	}
+}
+// === end ===
+
+// === case: literal_for_name_shadowed_in_anonymous_class_body ===
+// imports: java.nio.charset.Charset
+// imports: static java.nio.charset.Charset.forName
+class InputStandardCharsetsLiteralForNameShadowedInAnonymousClassBodySliceViolation {
+	final Runnable runnable = new Runnable() {
+		Charset forName(String name) {
+			return Charset.defaultCharset();
+		}
+
+		@Override
+		public void run() {
+			System.out.println(forName("UTF-8"));
+		}
+	};
+}
+// === end ===
+
+// === case: literal_for_name_shadowed_in_enum_constant_body ===
+// imports: java.nio.charset.Charset
+enum InputStandardCharsetsLiteralForNameShadowedInEnumConstantBodySliceViolation {
+	A {
+		static class Charset {
+			static Object forName(String name) {
+				return name;
+			}
+		}
+
+		@Override
+		Object charset() {
+			return Charset.forName("UTF-8");
+		}
+	};
+
+	abstract Object charset();
+}
+// === end ===
+
+// === case: literal_for_name_static_import_shadowed_by_method ===
+// imports: java.nio.charset.Charset
+// imports: static java.nio.charset.Charset.forName
+class InputStandardCharsetsLiteralForNameStaticImportShadowedByMethodSliceViolation {
+	static Charset forName(String name) {
+		return Charset.defaultCharset();
+	}
+
+	Charset m() {
+		return forName("UTF-8");
+	}
+}
+// === end ===
+
+// === case: literal_for_name_user_charset_class ===
+// imports: java.nio.charset.Charset
+class InputStandardCharsetsLiteralForNameUserCharsetClassSliceViolation {
+	static class Charset {
+		static Charset forName(String name) {
+			return new Charset();
+		}
+	}
+
+	Charset m() {
+		return Charset.forName("UTF-8");
+	}
+}
+// === end ===
+
+// === case: literal_for_name_variable_named_charset ===
+// imports: java.nio.charset.Charset
+class InputStandardCharsetsLiteralForNameVariableNamedCharsetSliceViolation {
+	Charset m(Charset Charset) {
+		return Charset.forName("UTF-8");
+	}
+}
+// === end ===
+
+// === case: literal_names_taken_by_fields_and_locals ===
+// imports: java.nio.charset.Charset
+// imports: java.util.List
+class InputStandardCharsetsLiteralNamesTakenByFieldsAndLocalsSliceViolation {
+	static class CharsetField {
+		Charset Charset;
+
+		Object m() {
+			return Charset.forName("UTF-8");
+		}
+	}
+
+	static class StandardCharsetsField {
+		final Object StandardCharsets = "field";
+
+		byte[] m(String s) throws Exception {
+			return s.getBytes("UTF-8");
+		}
+	}
+
+	Object charsetVarLocal(List<Charset> charsets) {
+		final var Charset = charsets.getLast();
+		return Charset.forName("UTF-8");
+	}
+
+	byte[] standardCharsetsLocal(String s) throws Exception {
+		final Object StandardCharsets = "local";
+		return s.getBytes("UTF-8");
+	}
+
+	byte[] standardCharsetsVarLocal(String s, List<Object> values) throws Exception {
+		final var StandardCharsets = values.getLast();
+		return s.getBytes("UTF-8");
+	}
+}
+// === end ===
+
+// === case: literal_package_name_shadowed_by_a_variable ===
+class InputStandardCharsetsLiteralPackageNameShadowedByAVariableSliceViolation {
+	static class Encoder {
+		String encode(String s, String charset) {
+			return s;
+		}
+	}
+
+	static class FieldHolder {
+		Root java;
+
+		void m() {
+			final var a = java.net.URLEncoder.encode("x", "UTF-8");
+		}
+	}
+
+	static class Net {
+		Encoder URLEncoder;
+	}
+
+	static class ParameterHolder {
+		void m(Root java) {
+			final var a = java.net.URLEncoder.encode("x", "UTF-8");
+		}
+	}
+
+	static class Root {
+		Net net;
+	}
+}
+// === end ===
+
+// === case: literal_plain_string_parameters ===
+// imports: java.io.File
+// imports: java.nio.charset.Charset
+// imports: java.util.Formatter
+class InputStandardCharsetsLiteralPlainStringParametersSliceViolation {
+	void consume(String name) {
+	}
+
+	void m(File file, String name) throws Exception {
+		final var a = Charset.isSupported("UTF-8");
+		final var b = new IllegalArgumentException("UTF-8");
+		consume("UTF-8");
+		System.out.println("UTF-8");
+		final var c = name.equals("UTF-8");
+		final var d = new Formatter(file, "UTF-8");
+		final var e = name.startsWith("UTF-8");
+		final var f = Charset.isSupported("latin1");
+		final var g = new <String>StringBuilder("UTF-8");
+	}
+}
+// === end ===
+
+// === case: literal_standard_charsets_classpath_supertype ===
+// imports: com.etk2000.checkstyle.testhelpers.ClasspathStandardCharsetsHolder
+class InputStandardCharsetsLiteralStandardCharsetsClasspathSupertypeSliceViolation {
+	static class Leaf extends Middle {
+		byte[] encode(String s) throws Exception {
+			return s.getBytes("UTF-8");
+		}
+	}
+
+	static class Middle extends ClasspathStandardCharsetsHolder {}
+
+	static class Sub extends ClasspathStandardCharsetsHolder {
+		class Inner {
+			byte[] encode(String s) throws Exception {
+				return s.getBytes("UTF-8");
+			}
+		}
+
+		byte[] encode(String s) throws Exception {
+			return s.getBytes("UTF-8");
+		}
+	}
+
+	Object anonymous() {
+		return new ClasspathStandardCharsetsHolder() {
+			byte[] encode(String s) throws Exception {
+				return s.getBytes("UTF-8");
+			}
+		};
+	}
+}
+// === end ===
+
+// === case: literal_standard_charsets_enum_constant ===
+class InputStandardCharsetsLiteralStandardCharsetsEnumConstantSliceViolation {
+	enum Names {
+		StandardCharsets,
+		WithBody {
+			@Override
+			byte[] encode(String s) throws Exception {
+				return s.getBytes("UTF-8");
+			}
+		};
+
+		byte[] encode(String s) throws Exception {
+			return s.getBytes("UTF-8");
+		}
+	}
+}
+// === end ===
+
+// === case: literal_standard_charsets_member_annotation ===
+class InputStandardCharsetsLiteralStandardCharsetsMemberAnnotationSliceViolation {
+	@interface StandardCharsets {}
+
+	byte[] m(String s) throws Exception {
+		return s.getBytes("UTF-8");
+	}
+}
+// === end ===
+
+// === case: literal_standard_charsets_name_taken ===
+// imports: java.nio.charset.Charset
+class InputStandardCharsetsLiteralStandardCharsetsNameTakenSliceViolation {
+	static final class StandardCharsets {
+		static final Charset UTF_8 = Charset.forName("UTF-8");
+	}
+
+	byte[] m(String s) throws Exception {
+		return s.getBytes("UTF-8");
+	}
+}
+// === end ===
+
+// === case: literal_standard_charsets_patterns ===
+class InputStandardCharsetsLiteralStandardCharsetsPatternsSliceViolation {
+	record Box(Object value) {}
+
+	byte[] conservativeElseOfPositive(Object o, String s) throws Exception {
+		if (o instanceof String StandardCharsets)
+			System.out.println(StandardCharsets);
+		else
+			return s.getBytes("UTF-8");
+		return new byte[0];
+	}
+
+	byte[] conservativeOtherCase(Object o, String s) throws Exception {
+		return switch (o) {
+			case String StandardCharsets -> new byte[0];
+			default -> s.getBytes("UTF-8");
+		};
+	}
+
+	byte[] flowScope(Object o, String s) throws Exception {
+		if (!(o instanceof String StandardCharsets))
+			return new byte[0];
+		return s.getBytes("UTF-8");
+	}
+
+	byte[] recordPatternInIf(Object o, String s) throws Exception {
+		if (o instanceof Box(Object StandardCharsets))
+			return s.getBytes("UTF-8");
+		return new byte[0];
+	}
+
+	byte[] switchGuard(Object o, String s) throws Exception {
+		return switch (o) {
+			case String StandardCharsets when s.isEmpty() -> s.getBytes("UTF-8");
+			default -> new byte[0];
+		};
+	}
+
+	byte[] switchRecordPattern(Object o, String s) throws Exception {
+		return switch (o) {
+			case Box(Object StandardCharsets) -> s.getBytes("UTF-8");
+			default -> new byte[0];
+		};
+	}
+
+	byte[] switchTypePattern(Object o, String s) throws Exception {
+		return switch (o) {
+			case String StandardCharsets -> s.getBytes("UTF-8");
+			default -> new byte[0];
+		};
+	}
+
+	byte[] ternary(Object o, String s) throws Exception {
+		return o instanceof String StandardCharsets ? s.getBytes("UTF-8") : new byte[0];
+	}
+}
+// === end ===
+
+// === case: literal_standard_charsets_qualified_classpath_supertype ===
+class InputStandardCharsetsLiteralStandardCharsetsQualifiedClasspathSupertypeSliceViolation {
+	static class Qualified extends com.etk2000.checkstyle.testhelpers.ClasspathStandardCharsetsHolder {
+		byte[] encode(String s) throws Exception {
+			return s.getBytes("UTF-8");
+		}
+	}
+}
+// === end ===
+
+// === case: literal_standard_charsets_supertype_through_wildcard_import ===
+// imports: com.etk2000.checkstyle.testhelpers.*
+class InputStandardCharsetsLiteralStandardCharsetsSupertypeThroughWildcardImportSliceViolation {
+	static class Sub extends ClasspathStandardCharsetsHolder {
+		byte[] encode(String s) throws Exception {
+			return s.getBytes("UTF-8");
+		}
+	}
+}
+// === end ===
+
+// === case: literal_standard_charsets_type_parameter ===
+class InputStandardCharsetsLiteralStandardCharsetsTypeParameterSliceViolation {
+	static class Generic<StandardCharsets> {
+		byte[] m(String s) throws Exception {
+			return s.getBytes("UTF-8");
+		}
+	}
+
+	<StandardCharsets> byte[] m(String s) throws Exception {
+		return s.getBytes("UTF-8");
+	}
+}
+// === end ===
+
+// === case: literal_standard_charsets_variable_in_scope ===
+class InputStandardCharsetsLiteralStandardCharsetsVariableInScopeSliceViolation {
+	byte[] m(String s, Object StandardCharsets) throws Exception {
+		return s.getBytes("UTF-8");
+	}
+}
+// === end ===
+
+// === case: literal_unresolvable_receivers ===
+// imports: java.io.ByteArrayOutputStream
+// imports: java.util.Properties
+// imports: static java.net.URLEncoder.encode
+class InputStandardCharsetsLiteralUnresolvableReceiversSliceViolation {
+	static class MyProperties extends Properties {
+	}
+
+	void m(UnknownType unknown) throws Exception {
+		final var a = encode("x", "UTF-8");
+		new MyProperties().storeToXML(new ByteArrayOutputStream(), null, "UTF-8");
+		final var b = new Thread("UTF-8");
+		unknown.call("UTF-8");
+	}
+}
+// === end ===
+
+// === case: literal_unresolvable_receivers_newer_overloads ===
+// imports: java.util.Formatter
+// imports: java.util.Locale
+// imports: java.util.Scanner
+class InputStandardCharsetsLiteralUnresolvableReceiversNewerOverloadsSliceViolation {
+	void m(UnknownType unknown) throws Exception {
+		final var a = unknown.toString("UTF-8");
+		final var b = new Scanner(unknown, "UTF-8");
+		final var c = new Formatter(unknown, "UTF-8", Locale.ROOT);
+	}
+}
+// === end ===

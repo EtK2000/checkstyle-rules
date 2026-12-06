@@ -1,0 +1,8 @@
+14 error: Field 'beta' must appear before 'zeta' (alphabetical order, same type).
+16 error: Field 'alpha' must appear before 'zeta' (alphabetical order, same type).
+114 error: Field 'alpha' must appear before 'zeta' (alphabetical order, same type).
+122 error: Field 'alpha' must appear before 'zeta' (alphabetical order, same type).
+139 error: Field 'beta' (type 'int') must appear before 'label' (type 'String').
+173 error: Field 'label' must appear before 'query' (alphabetical order, same type).
+282 error: Field 'beta' (type 'int') must appear before 'label' (type 'String').
+299 error: Field 'alpha' must appear before 'zeta' (alphabetical order, same type).

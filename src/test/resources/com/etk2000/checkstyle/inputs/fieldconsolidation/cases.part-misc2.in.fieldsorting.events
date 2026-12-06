@@ -1,0 +1,20 @@
+14 error: Field 'gamma' (final with inline value) must appear before final without inline value fields.
+111 error: Field 'delta' must appear before 'gamma' (alphabetical order, same type).
+158 error: Field 'total' must appear after 'count' (dependency order).
+165 error: Field 'total' must appear after 'count' (dependency order).
+166 error: Field 'base' (type 'int') must appear before 'total' (type 'long').
+181 error: Field 'delta' must appear before 'gamma' (alphabetical order, same type).
+243 error: Field 'beta' (type 'int') must appear before 'label' (type 'String').
+251 error: Field 'abc' must appear before 'alpha' (alphabetical order, same type).
+394 error: Field 'b' must appear before 'first' (alphabetical order, same type).
+504 error: Field 'gamma' (type 'int') must appear before 'other' (type 'long').
+512 error: Field 'alpha' (type 'int') must appear before 'other' (type 'long').
+594 error: Field 'beta' (type 'int') must appear before 'zulu' (type 'long').
+603 error: Field 'beta' (type 'int') must appear before 'zulu' (type 'long').
+618 error: Field 'alpha' must appear before 'prevName' (alphabetical order, same type).
+694 error: Field 'beta' (type 'int') must appear before 'label' (type 'String').
+847 error: Field 'alpha' must appear before 'max' (alphabetical order, same type).
+863 error: Field 'max' (type 'int') must appear before 'report' (type 'String').
+870 error: Field 'alpha' must appear before 'zeta' (alphabetical order, same type).
+878 error: Field 'max' (type 'int') must appear before 'label' (type 'String').
+942 error: Field 'max' (type 'int') must appear before 'label' (type 'String').

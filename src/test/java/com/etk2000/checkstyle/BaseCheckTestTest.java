@@ -310,7 +310,7 @@ public class BaseCheckTestTest {
 	public void assertCheckMatchesMarkersMatchesMultiDirectiveFixture() throws Exception {
 		BaseCheckTest.assertCheckMatchesMarkers(
 				PreferStandardCharsetsCheck.class,
-				"preferstandardcharsets/cases.in.java",
+				"preferstandardcharsets/cases.part-misc.in.java",
 				"minSdk",
 				"19"
 		);
@@ -808,8 +808,8 @@ public class BaseCheckTestTest {
 				List.of(
 						"preferexactassertion/cases.commentimports.in.java",
 						"preferexactassertion/cases.commentimports.out.java",
-						"preferstaticimportconstant/cases.in.java",
-						"preferstaticimportconstant/cases.out.java",
+						"preferstaticimportconstant/cases.part-misc1.in.java",
+						"preferstaticimportconstant/cases.part-misc1.out.java",
 						"redundantimport/cases.in.java",
 						"unusedimports/cases.in.java"
 				),
@@ -1715,7 +1715,7 @@ public class BaseCheckTestTest {
 				IllegalArgumentException.class,
 				() -> BaseCheckTest.runCheck(
 						PreferSpecificApiCheck.class,
-						"preferspecificapi/cases.in.java",
+						"preferspecificapi/cases.part-misc1.in.java",
 						"minSdk"
 				)
 		);

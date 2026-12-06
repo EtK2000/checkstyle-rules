@@ -9,8 +9,10 @@ import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertCaseSkipSupp
 import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.collectImportFqcns;
 import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.supplementaryApplies;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.DynamicContainer.dynamicContainer;
 import static org.junit.jupiter.api.DynamicTest.dynamicTest;
+import static java.util.Objects.requireNonNull;
 
 import com.etk2000.checkstyle.BaseCheckTest;
 import com.etk2000.checkstyle.TestResources;
@@ -19,6 +21,7 @@ import com.etk2000.checkstyle.TestResources.CaseSlice;
 import org.junit.jupiter.api.DynamicNode;
 import org.junit.jupiter.api.DynamicTest;
 
+import java.io.File;
 import java.io.IOException;
 import java.net.URISyntaxException;
 import java.nio.file.Files;
@@ -42,6 +45,22 @@ public final class StandardFixerCases {
 	private static final String MULTI_FIX_DIRECTIVE_STEM = "// multi-fix";
 	private static final String SKIP_REASON_PREFIX = "// skip-reason: ";
 	private static final String SKIP_REASON_STEM = "// skip-reason";
+
+	private static void assertClean(
+			@Nonnull CheckModule module,
+			boolean hasFixer,
+			@Nonnull Map<String, String> properties,
+			@Nonnull String topic,
+			@Nonnull String cleanFileName
+	) throws Exception {
+		final var url = StandardFixerCases.class.getResource(INPUTS_BASE + topic + "/" + cleanFileName);
+		requireNonNull(url, "Test input file not found: " + topic + "/" + cleanFileName);
+		final var violations = module.run(new File(url.toURI()), PropertiesUtil.propertiesAsArray(properties));
+		final var reported = violations.stream().map(v -> v.getLine() + ": " + v.getMessage()).toList();
+		assertTrue(violations.isEmpty(), "unexpected violations in " + cleanFileName + ": " + reported);
+		if (hasFixer)
+			assertCleanFixerFixedPoint(module, properties, topic, cleanFileName);
+	}
 
 	/**
 	 * Asserts that running only {@code module}'s own fixer over its
@@ -124,12 +143,12 @@ public final class StandardFixerCases {
 			fixer = null;
 		final var propSuffix = PropertiesUtil.variantSuffix(properties);
 		final var variantSuffix = combineSuffix(propSuffix, fixtureKey);
-		final var inputFileName = resolveInputFileName(topic, propSuffix, fixtureKey);
-		if (inputFileName == null)
-			return Stream.empty();
+		final var caseNames = fixtureFiles(topic, propSuffix, fixtureKey, "in").stream()
+				.flatMap(inputFileName -> readCaseNames(topic, inputFileName).stream())
+				.toList();
 		final var propertyArgs = PropertiesUtil.propertiesAsArray(properties);
 		final var nodes = new ArrayList<DynamicNode>();
-		for (var name : readCaseNames(topic, inputFileName)) {
+		for (var name : caseNames) {
 			final var slice = loadSlice(topic, name, variantSuffix);
 			final var sliceLines = slice.inputLines();
 			final var perCase = new ArrayList<DynamicNode>();
@@ -200,6 +219,31 @@ public final class StandardFixerCases {
 		return nodes.stream();
 	}
 
+	/**
+	 * The {@code clean} sub-test, or nothing when the run has no clean file: the module reports nothing on any of
+	 * the run's clean files (the base and its parts), and a topic with a fixer leaves each one unchanged.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	public static Stream<DynamicNode> cleanFor(
+			@Nonnull CheckModule module,
+			boolean hasFixer,
+			@Nonnull Map<String, String> properties,
+			@Nonnull String topic,
+			@Nonnull String fixtureKey
+	) {
+		final var cleanFileNames = fixtureFiles(topic, PropertiesUtil.variantSuffix(properties), fixtureKey, "clean");
+		if (cleanFileNames.isEmpty())
+			return Stream.empty();
+		return Stream.of(dynamicTest(
+				"clean",
+				() -> {
+					for (var cleanFileName : cleanFileNames)
+						assertClean(module, hasFixer, properties, topic, cleanFileName);
+				}
+		));
+	}
+
 	@CheckReturnValue
 	@Nonnull
 	private static String combineSuffix(@Nonnull String propSuffix, @Nonnull String fixtureKey) {
@@ -245,31 +289,30 @@ public final class StandardFixerCases {
 			@Nonnull String fixtureKey
 	) {
 		final var propSuffix = PropertiesUtil.variantSuffix(properties);
-		final var inputFileName = resolveInputFileName(topic, propSuffix, fixtureKey);
-		if (inputFileName == null)
-			return Map.of();
 		final var variantSuffix = combineSuffix(propSuffix, fixtureKey);
 		final var uses = new LinkedHashMap<String, Boolean>();
-		for (var name : readCaseNames(topic, inputFileName)) {
-			final var sliceLines = loadSlice(topic, name, variantSuffix).inputLines();
-			final var skipReason = findSkipReason(sliceLines);
-			final var route = FixRoute.of(hasFixer, countLinesWithGatedInMarkers(sliceLines, properties), skipReason != null);
-			var multiFixRead = false;
-			var skipReasonRead = false;
-			for (var i = 0; i < sliceLines.size(); ++i) {
-				final var trimmed = sliceLines.get(i).trim();
-				final boolean read;
-				if (trimmed.startsWith(MULTI_FIX_DIRECTIVE_STEM)) {
-					read = !multiFixRead && trimmed.startsWith(FixerTestUtil.MULTI_FIX_DIRECTIVE) && route.readsMultiFixDirective();
-					multiFixRead |= read;
+		for (var inputFileName : fixtureFiles(topic, propSuffix, fixtureKey, "in")) {
+			for (var name : readCaseNames(topic, inputFileName)) {
+				final var sliceLines = loadSlice(topic, name, variantSuffix).inputLines();
+				final var skipReason = findSkipReason(sliceLines);
+				final var route = FixRoute.of(hasFixer, countLinesWithGatedInMarkers(sliceLines, properties), skipReason != null);
+				var multiFixRead = false;
+				var skipReasonRead = false;
+				for (var i = 0; i < sliceLines.size(); ++i) {
+					final var trimmed = sliceLines.get(i).trim();
+					final boolean read;
+					if (trimmed.startsWith(MULTI_FIX_DIRECTIVE_STEM)) {
+						read = !multiFixRead && trimmed.startsWith(FixerTestUtil.MULTI_FIX_DIRECTIVE) && route.readsMultiFixDirective();
+						multiFixRead |= read;
+					}
+					else if (trimmed.startsWith(SKIP_REASON_STEM)) {
+						read = !skipReasonRead && trimmed.startsWith(SKIP_REASON_PREFIX) && route.readsSkipReason();
+						skipReasonRead |= read;
+					}
+					else
+						continue;
+					uses.put(topic + "/" + inputFileName + " > " + name + ", slice line " + (i + 1) + ": " + trimmed, read);
 				}
-				else if (trimmed.startsWith(SKIP_REASON_STEM)) {
-					read = !skipReasonRead && trimmed.startsWith(SKIP_REASON_PREFIX) && route.readsSkipReason();
-					skipReasonRead |= read;
-				}
-				else
-					continue;
-				uses.put(topic + "/" + inputFileName + " > " + name + ", slice line " + (i + 1) + ": " + trimmed, read);
 			}
 		}
 		return uses;
@@ -295,6 +338,32 @@ public final class StandardFixerCases {
 		};
 	}
 
+	/**
+	 * The {@code kind} ({@code in} or {@code clean}) files a run with these properties and fixture key reads: the
+	 * property variant's own files when it has any, else the fixture key's, each one a base file plus its
+	 * {@code part-<concern>} siblings. A fixture key without files of its own reads nothing. A run without a key
+	 * always reads the base, so a missing base file still fails the sub-test that needs it.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	static List<String> fixtureFiles(@Nonnull String topic, @Nonnull String propSuffix, @Nonnull String fixtureKey, @Nonnull String kind) {
+		try {
+			final var variantSuffix = combineSuffix(propSuffix, fixtureKey);
+			if (!variantSuffix.isEmpty()) {
+				final var variantFiles = TestResources.fixtureGroup(topic, "cases." + variantSuffix, kind);
+				if (!variantFiles.isEmpty())
+					return variantFiles;
+			}
+			if (!fixtureKey.isEmpty())
+				return propSuffix.isEmpty() ? List.of() : TestResources.fixtureGroup(topic, "cases." + fixtureKey, kind);
+			final var baseFiles = TestResources.fixtureGroup(topic, "cases", kind);
+			return baseFiles.isEmpty() ? List.of("cases." + kind + ".java") : baseFiles;
+		}
+		catch (IOException | URISyntaxException e) {
+			throw new IllegalStateException("Failed to list the " + kind + " fixtures of topic: " + topic, e);
+		}
+	}
+
 	@CheckReturnValue
 	@Nonnull
 	private static CaseSlice loadSlice(@Nonnull String topic, @Nonnull String caseName, @Nonnull String variantSuffix) {
@@ -318,26 +387,6 @@ public final class StandardFixerCases {
 		catch (URISyntaxException e) {
 			throw new IllegalStateException("Failed to read case names for topic: " + topic, e);
 		}
-	}
-
-	@CheckReturnValue
-	@Nullable
-	private static String resolveInputFileName(@Nonnull String topic, @Nonnull String propSuffix, @Nonnull String fixtureKey) {
-		final var variantSuffix = combineSuffix(propSuffix, fixtureKey);
-		if (!variantSuffix.isEmpty()) {
-			final var variantName = "cases." + variantSuffix + ".in.java";
-			if (StandardFixerCases.class.getResource(INPUTS_BASE + topic + "/" + variantName) != null)
-				return variantName;
-		}
-		if (!fixtureKey.isEmpty()) {
-			if (!propSuffix.isEmpty()) {
-				final var fixtureName = "cases." + fixtureKey + ".in.java";
-				if (StandardFixerCases.class.getResource(INPUTS_BASE + topic + "/" + fixtureName) != null)
-					return fixtureName;
-			}
-			return null;
-		}
-		return "cases.in.java";
 	}
 
 	private StandardFixerCases() {

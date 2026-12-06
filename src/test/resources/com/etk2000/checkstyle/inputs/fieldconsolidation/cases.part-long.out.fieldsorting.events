@@ -1,0 +1,2 @@
+122 error: Field 'beta' (type 'int') must appear before 'first' (type 'String').
+143 error: Field 'epsilon' must appear before 'gamma' (alphabetical order, same type).

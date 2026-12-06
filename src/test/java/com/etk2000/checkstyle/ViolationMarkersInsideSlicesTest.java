@@ -52,10 +52,7 @@ public class ViolationMarkersInsideSlicesTest {
 		try (var stream = Files.walk(INPUTS_ROOT)) {
 			final var inputs = stream
 					.filter(Files::isRegularFile)
-					.filter(p -> {
-						final var name = p.getFileName().toString();
-						return name.startsWith("cases.") && name.endsWith(".in.java");
-					})
+					.filter(TestResources::isViolationFile)
 					.sorted()
 					.toList();
 			for (var input : inputs) {

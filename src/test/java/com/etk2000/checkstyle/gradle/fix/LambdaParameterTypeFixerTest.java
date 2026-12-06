@@ -59,7 +59,7 @@ public class LambdaParameterTypeFixerTest {
 	public void testAnnotatedListAlreadyOnVarIsAlreadyFixed() throws Exception {
 		assertEquals(
 				new SkipResult(SkipMessages.LAMBDA_PARAM_SKIP_ALREADY_FIXED),
-				fixAt("cases.clean.java", "(@A var x, @B var y)", "@A var x")
+				fixAt("cases.part-misc.clean.java", "(@A var x, @B var y)", "@A var x")
 		);
 	}
 
@@ -91,7 +91,7 @@ public class LambdaParameterTypeFixerTest {
 	public void testImplicitListIsAlreadyFixed() throws Exception {
 		assertEquals(
 				new SkipResult(SkipMessages.LAMBDA_PARAM_SKIP_ALREADY_FIXED),
-				fixAt("cases.clean.java", "list.sort((x, y) ->", "x, y")
+				fixAt("cases.part-misc.clean.java", "list.sort((x, y) ->", "x, y")
 		);
 	}
 
@@ -100,7 +100,7 @@ public class LambdaParameterTypeFixerTest {
 		assertEquals(
 				new SkipResult(SkipMessages.LAMBDA_PARAM_SKIP_UNCOLLAPSIBLE),
 				fixAt(
-						"cases.clean.java",
+						"cases.part-misc.clean.java",
 						"(String firstParameterPaddedTo37CharactersAbc,",
 						"String firstParameterPaddedTo37CharactersAbc"
 				)

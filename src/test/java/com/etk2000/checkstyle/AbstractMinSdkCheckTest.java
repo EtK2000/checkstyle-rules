@@ -48,7 +48,7 @@ public class AbstractMinSdkCheckTest {
 	public void nonPositiveMinSdkIsRejectedThroughConfig(@Nonnull String minSdk) {
 		final var thrown = assertThrows(
 				IllegalStateException.class,
-				() -> BaseCheckTest.runCheck(PreferMathMethodCheck.class, "cases.in.java", "minSdk", minSdk)
+				() -> BaseCheckTest.runCheck(PreferMathMethodCheck.class, "cases.part-misc.in.java", "minSdk", minSdk)
 		);
 
 		// walk the chain rather than pin a depth: what matters is that the rejection is the

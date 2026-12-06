@@ -1,0 +1,5 @@
+135 error: Field 'total' must appear after 'count' (dependency order).
+142 error: Field 'total' must appear after 'count' (dependency order).
+210 error: Field 'copy' (type 'long') must appear before 'label' (type 'String').
+439 error: Field 'gamma' (type 'int') must appear before 'other' (type 'long').
+447 error: Field 'alpha' (type 'int') must appear before 'other' (type 'long').

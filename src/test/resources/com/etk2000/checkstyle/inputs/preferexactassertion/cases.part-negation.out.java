@@ -1,0 +1,438 @@
+package com.etk2000.checkstyle.inputs.preferexactassertion;
+
+// === case: negation_cast_operand_parens_kept ===
+// imports: static org.junit.jupiter.api.Assertions.assertFalse
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class NegationCastOperandParensKeptSlice {
+	void m(Object o) {
+		assertFalse((Boolean) o);
+	}
+}
+// === end ===
+
+// === case: negation_chain_array_element ===
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class NegationChainArrayElementSlice {
+	void m(boolean[] flags) {
+		assertTrue(flags[0]);
+	}
+}
+// === end ===
+
+// === case: negation_chain_budget_even_at_limit ===
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class NegationChainBudgetEvenAtLimitSlice {
+	interface Provider {
+		boolean hasCurrentValue();
+	}
+
+	interface Section {
+		Provider resolveDefaultValueProviderInstance();
+	}
+
+	interface Settings {
+		Section getNestedConfigurationSection();
+	}
+
+	void m(Settings appSettings) {
+		assertTrue(appSettings.getNestedConfigurationSection().resolveDefaultValueProviderInstance().hasCurrentValue());
+	}
+}
+// === end ===
+
+// === case: negation_chain_budget_odd_at_limit ===
+// imports: static org.junit.jupiter.api.Assertions.assertFalse
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class NegationChainBudgetOddAtLimitSlice {
+	interface Provider {
+		boolean hasCurrentValue();
+	}
+
+	interface Section {
+		Provider resolveDefaultValueProviderInstance();
+	}
+
+	interface Settings {
+		Section getNestedConfigurationSection();
+	}
+
+	void m(Settings appSettings) {
+		assertTrue(appSettings.getNestedConfigurationSection().resolveDefaultValueProviderInstance().hasCurrentValue());
+	}
+}
+// === end ===
+
+// === case: negation_chain_cast_parens_kept ===
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class NegationChainCastParensKeptSlice {
+	void m(Object o) {
+		assertTrue((Boolean) o);
+	}
+}
+// === end ===
+
+// === case: negation_chain_comment_after_operand_kept ===
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class NegationChainCommentAfterOperandKeptSlice {
+	void m(boolean flag) {
+		assertTrue(flag /* why */);
+	}
+}
+// === end ===
+
+// === case: negation_chain_comment_between_bangs ===
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class NegationChainCommentBetweenBangsSlice {
+	void m(boolean flag) {
+		assertTrue(flag); // why
+	}
+}
+// === end ===
+
+// === case: negation_chain_comment_between_closing_parens ===
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class NegationChainCommentBetweenClosingParensSlice {
+	void m(boolean flag) {
+		assertTrue(flag); // why
+	}
+}
+// === end ===
+
+// === case: negation_chain_comment_inside_innermost_parens_kept ===
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class NegationChainCommentInsideInnermostParensKeptSlice {
+	void m(boolean flag) {
+		assertTrue(/* why */ flag);
+	}
+}
+// === end ===
+
+// === case: negation_chain_comment_inside_level_parens ===
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class NegationChainCommentInsideLevelParensSlice {
+	void m(boolean flag) {
+		assertTrue(flag); // why
+	}
+}
+// === end ===
+
+// === case: negation_chain_comments_merged ===
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class NegationChainCommentsMergedSlice {
+	void m(boolean flag) {
+		assertTrue(flag); // a b
+	}
+}
+// === end ===
+
+// === case: negation_chain_compound_inner_parens_dropped ===
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class NegationChainCompoundInnerParensDroppedSlice {
+	void m(boolean a, boolean b) {
+		assertTrue(a && b);
+	}
+}
+// === end ===
+
+// === case: negation_chain_double_parens_between_bangs ===
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class NegationChainDoubleParensBetweenBangsSlice {
+	void m(boolean flag) {
+		assertTrue(flag);
+	}
+}
+// === end ===
+
+// === case: negation_chain_field_access ===
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class NegationChainFieldAccessSlice {
+	static class State {
+		boolean ready;
+	}
+
+	void m(State state) {
+		assertTrue(state.ready);
+	}
+}
+// === end ===
+
+// === case: negation_chain_fqn_odd ===
+class NegationChainFqnOddSlice {
+	void m(boolean flag) {
+		org.junit.jupiter.api.Assertions.assertFalse(flag);
+	}
+}
+// === end ===
+
+// === case: negation_chain_junit4_message_first_even ===
+// imports: static org.junit.Assert.assertTrue
+class NegationChainJunit4MessageFirstEvenSlice {
+	void m(boolean flag) {
+		assertTrue("msg", flag);
+	}
+}
+// === end ===
+
+// === case: negation_chain_junit4_message_first_odd ===
+// imports: static org.junit.Assert.assertFalse
+// imports: static org.junit.Assert.assertTrue
+class NegationChainJunit4MessageFirstOddSlice {
+	void m(boolean flag) {
+		assertFalse("msg", flag);
+	}
+}
+// === end ===
+
+// === case: negation_chain_junit4_qualified_instance_of_even ===
+class NegationChainJunit4QualifiedInstanceOfEvenSlice {
+	void m(Object o) {
+		org.junit.Assert.assertTrue(o instanceof String);
+	}
+}
+// === end ===
+
+// === case: negation_chain_junit4_qualified_instance_of_odd ===
+class NegationChainJunit4QualifiedInstanceOfOddSlice {
+	void m(Object o) {
+		org.junit.Assert.assertTrue(o instanceof String);
+	}
+}
+// === end ===
+
+// === case: negation_chain_line_comment_between_bangs ===
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class NegationChainLineCommentBetweenBangsSlice {
+	void m(boolean flag) {
+		assertTrue(flag); // why
+	}
+}
+// === end ===
+
+// === case: negation_chain_message_last_even ===
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class NegationChainMessageLastEvenSlice {
+	void m(boolean flag) {
+		assertTrue(flag, "msg");
+	}
+}
+// === end ===
+
+// === case: negation_chain_message_last_odd ===
+// imports: static org.junit.jupiter.api.Assertions.assertFalse
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class NegationChainMessageLastOddSlice {
+	void m(boolean flag) {
+		assertFalse(flag, "msg");
+	}
+}
+// === end ===
+
+// === case: negation_chain_method_call ===
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class NegationChainMethodCallSlice {
+	void m(java.util.List<String> list) {
+		assertTrue(list.isEmpty());
+	}
+}
+// === end ===
+
+// === case: negation_chain_multi_line_arg_own_line ===
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class NegationChainMultiLineArgOwnLineSlice {
+	void m(boolean flag) {
+		assertTrue(flag);
+	}
+}
+// === end ===
+
+// === case: negation_chain_multi_line_bang_per_line ===
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class NegationChainMultiLineBangPerLineSlice {
+	void m(boolean flag) {
+		assertTrue(flag);
+	}
+}
+// === end ===
+
+// === case: negation_chain_multi_line_innermost_parens ===
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class NegationChainMultiLineInnermostParensSlice {
+	void m(boolean flag) {
+		assertTrue(flag);
+	}
+}
+// === end ===
+
+// === case: negation_chain_multi_line_operand_kept ===
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class NegationChainMultiLineOperandKeptSlice {
+	void m(java.util.List<String> list) {
+		assertTrue(list
+						.isEmpty());
+	}
+}
+// === end ===
+
+// === case: negation_chain_multi_target_skipped ===
+// skip-reason: cannot rewrite the assertion: more than one assertion violation at this position
+// imports: com.etk2000.checkstyle.testhelpers.ClasspathAssertMemberType
+class NegationChainMultiTargetSkippedSlice extends ClasspathAssertMemberType {
+	void m(boolean flag, int a, int b) {
+		Assert.assertTrue(!!flag, a == b);
+	}
+}
+// === end ===
+
+// === case: negation_chain_odd_parens_assert_false ===
+// imports: static org.junit.jupiter.api.Assertions.assertFalse
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class NegationChainOddParensAssertFalseSlice {
+	void m(boolean flag) {
+		assertTrue(flag);
+	}
+}
+// === end ===
+
+// === case: negation_chain_outer_parens ===
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class NegationChainOuterParensSlice {
+	void m(boolean flag) {
+		assertTrue(flag);
+	}
+}
+// === end ===
+
+// === case: negation_chain_parens_around_each_level ===
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class NegationChainParensAroundEachLevelSlice {
+	void m(boolean flag) {
+		assertTrue(flag);
+	}
+}
+// === end ===
+
+// === case: negation_chain_parens_between_bangs ===
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class NegationChainParensBetweenBangsSlice {
+	void m(boolean flag) {
+		assertTrue(flag);
+	}
+}
+// === end ===
+
+// === case: negation_chain_parenthesized_receiver_kept ===
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class NegationChainParenthesizedReceiverKeptSlice {
+	void m(java.util.List<String> list) {
+		assertTrue((list).isEmpty());
+	}
+}
+// === end ===
+
+// === case: negation_chain_pattern_binding_assert_false ===
+// imports: static org.junit.jupiter.api.Assertions.assertFalse
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class NegationChainPatternBindingAssertFalseSlice {
+	void m(Object o) {
+		assertTrue(o instanceof String s);
+	}
+}
+// === end ===
+
+// === case: negation_chain_pattern_binding_assert_true ===
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class NegationChainPatternBindingAssertTrueSlice {
+	void m(Object o) {
+		assertTrue(o instanceof String s);
+	}
+}
+// === end ===
+
+// === case: negation_chain_qualified_junit5 ===
+// imports: org.junit.jupiter.api.Assertions
+class NegationChainQualifiedJunit5Slice {
+	void m(boolean flag) {
+		Assertions.assertTrue(flag);
+	}
+}
+// === end ===
+
+// === case: negation_chain_stops_at_compound ===
+// imports: static org.junit.jupiter.api.Assertions.assertFalse
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class NegationChainStopsAtCompoundSlice {
+	void m(boolean a, boolean b) {
+		assertFalse(!a && b);
+	}
+}
+// === end ===
+
+// === case: negation_chain_ternary_operand ===
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class NegationChainTernaryOperandSlice {
+	void m(boolean ready, boolean a, boolean b) {
+		assertTrue(ready ? a : b);
+	}
+}
+// === end ===
+
+// === case: negation_chain_three_args_arity_skipped ===
+// skip-reason: cannot rewrite the assertion: it has more arguments than a condition and a message
+// imports: com.etk2000.checkstyle.testhelpers.ClasspathAssertionHelpers
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class NegationChainThreeArgsAritySkippedSlice extends ClasspathAssertionHelpers {
+	void m(boolean flag) {
+		assertTrue(!!flag, "msg", "extra");
+	}
+}
+// === end ===
+
+// === case: negation_chain_unknown_member_even_fixed ===
+// imports: com.etk2000.checkstyle.testhelpers.ClasspathAssertionHelpers
+// imports: static org.junit.jupiter.api.Assertions.assertThrowsExactly
+class NegationChainUnknownMemberEvenFixedSlice extends ClasspathAssertionHelpers {
+	void m(boolean flag) {
+		assertTrue(flag);
+	}
+}
+// === end ===
+
+// === case: negation_chain_unknown_member_odd_skipped ===
+// skip-reason: cannot rewrite the assertion: no static import says which class the replacement comes from
+// imports: com.etk2000.checkstyle.testhelpers.ClasspathAssertionHelpers
+// imports: static org.junit.jupiter.api.Assertions.assertThrowsExactly
+class NegationChainUnknownMemberOddSkippedSlice extends ClasspathAssertionHelpers {
+	void m(boolean flag) {
+		assertTrue(!!!flag);
+	}
+}
+// === end ===
+
+// === case: negation_chain_whitespace_between_bangs ===
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class NegationChainWhitespaceBetweenBangsSlice {
+	void m(boolean flag) {
+		assertTrue(flag);
+	}
+}
+// === end ===
+
+// === case: negation_instance_of_junit4_fallback ===
+// imports: static org.junit.Assert.assertFalse
+// imports: static org.junit.Assert.assertTrue
+class NegationInstanceOfJunit4FallbackSlice {
+	void m(Object o) {
+		assertFalse(o instanceof String);
+	}
+}
+// === end ===
+
+// === case: negation_parenthesized_receiver_kept ===
+// imports: static org.junit.jupiter.api.Assertions.assertFalse
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class NegationParenthesizedReceiverKeptSlice {
+	void m(java.util.List<String> list) {
+		assertFalse((list).isEmpty());
+	}
+}
+// === end ===

@@ -137,7 +137,7 @@ public class PreferImportFixerTest {
 
 	@Test
 	public void testTextBlockMaskResetsAfterClose() throws Exception {
-		final var lines = TestResources.readResourceLines("/com/etk2000/checkstyle/inputs/" + TOPIC + "/cases.clean.java");
+		final var lines = TestResources.readResourceLines("/com/etk2000/checkstyle/inputs/" + TOPIC + "/cases.part-misc.clean.java");
 		final var mask = FqnResolver.computeLineMasks(lines).inTextBlock();
 		var opener = -1;
 		for (var i = 0; i < lines.size(); ++i) {
@@ -146,7 +146,7 @@ public class PreferImportFixerTest {
 				break;
 			}
 		}
-		assertNotEquals(-1, opener, "text-block opener not found in cases.clean.java");
+		assertNotEquals(-1, opener, "text-block opener not found in cases.part-misc.clean.java");
 		assertFalse(mask[opener], "text-block opener line begins outside the block");
 		assertTrue(mask[opener + 1], "body line begins inside the text block");
 		assertTrue(mask[opener + 2], "closing line begins inside the text block");

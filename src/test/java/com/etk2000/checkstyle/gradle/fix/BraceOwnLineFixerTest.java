@@ -16,7 +16,7 @@ public class BraceOwnLineFixerTest {
 	@Test
 	public void testCheckReleasesFixerCachesAfterAFile() throws Exception {
 		FixerAst.clearCache();
-		BaseCheckTest.runCheck(BraceOwnLineCheck.class, "braceownline/cases.clean.java");
+		BaseCheckTest.runCheck(BraceOwnLineCheck.class, "braceownline/cases.part-misc1.clean.java");
 		final var cachedMask = FixerAst.class.getDeclaredField("CACHED_MASK");
 		cachedMask.setAccessible(true);
 		assertNull(((ThreadLocal<?>) cachedMask.get(null)).get());

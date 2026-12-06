@@ -32,9 +32,11 @@ import javax.annotation.Nullable;
 public class ArrayTypeStyleCheckTest {
 	private record Site(@Nonnull DetailAST root, int line, int column) {}
 
+	private static final String ANNOTATED_FIXTURE = "arraytypestyle/cases.part-annotated.in.java";
 	private static final String BRACKETED_TYPE_LINE = "alpha[], beta[];";
-	private static final String FIXTURE = "arraytypestyle/cases.in.java";
+	private static final String MISC_FIXTURE = "arraytypestyle/cases.part-misc.in.java";
 	private static final String MIXED_DEPTH = "int alpha[], beta[][];";
+	private static final String MULTI_FIXTURE = "arraytypestyle/cases.part-multi1.in.java";
 	private static final String PLAIN_TYPE_LINE = "gamma[], delta[];";
 	private static final String POSITIONS = "arraytypestyle/InputLocatorPositions.java";
 
@@ -57,8 +59,8 @@ public class ArrayTypeStyleCheckTest {
 	}
 
 	@CheckReturnValue
-	private static boolean multiVariableAt(@Nonnull String linePrefix, @Nonnull String needle) throws Exception {
-		final var site = siteOf(FIXTURE, linePrefix, needle);
+	private static boolean multiVariableAt(@Nonnull String path, @Nonnull String linePrefix, @Nonnull String needle) throws Exception {
+		final var site = siteOf(path, linePrefix, needle);
 		return ArrayTypeStyleCheck.inMultiVariableDeclarationAt(site.root(), site.line(), site.column());
 	}
 
@@ -90,37 +92,37 @@ public class ArrayTypeStyleCheckTest {
 
 	@Test
 	public void testAdjacentSingleDeclaratorIsNotInAMultiVariableDeclaration() throws Exception {
-		assertFalse(multiVariableAt("long delta[];", "delta["));
+		assertFalse(multiVariableAt(MULTI_FIXTURE, "long delta[];", "delta["));
 	}
 
 	@Test
 	public void testAnnotatedBaseDimensionIsNoAnnotatedDimensionAfterTheName() throws Exception {
-		assertFalse(requireNonNull(reportedAt(FIXTURE, "int @A [] x[];", "x[")).annotatedDimension());
+		assertFalse(requireNonNull(reportedAt(ANNOTATED_FIXTURE, "int @A [] x[];", "x[")).annotatedDimension());
 	}
 
 	@Test
 	public void testAnnotatedBaseDimensionIsReported() throws Exception {
-		assertTrue(requireNonNull(reportedAt(FIXTURE, "int @A [] x[];", "x[")).annotatedBaseDimension());
+		assertTrue(requireNonNull(reportedAt(ANNOTATED_FIXTURE, "int @A [] x[];", "x[")).annotatedBaseDimension());
 	}
 
 	@Test
 	public void testAnnotationOnTheNamesOwnBracketsIsAnAnnotatedDimension() throws Exception {
-		assertTrue(requireNonNull(reportedAt(FIXTURE, "int x @Anno [];", "@Anno [")).annotatedDimension());
+		assertTrue(requireNonNull(reportedAt(MISC_FIXTURE, "int x @Anno [];", "@Anno [")).annotatedDimension());
 	}
 
 	@Test
 	public void testAnnotationOnTheNamesOwnBracketsIsNoBaseDimension() throws Exception {
-		assertFalse(requireNonNull(reportedAt(FIXTURE, "int x @Anno [];", "@Anno [")).annotatedBaseDimension());
+		assertFalse(requireNonNull(reportedAt(MISC_FIXTURE, "int x @Anno [];", "@Anno [")).annotatedBaseDimension());
 	}
 
 	@Test
 	public void testBaseTypeBracketIsNotADimensionAfterTheName() throws Exception {
-		assertEquals(1, requireNonNull(reportedAt(FIXTURE, "int[] x[];", "x[")).dimensions().size());
+		assertEquals(1, requireNonNull(reportedAt(MISC_FIXTURE, "int[] x[];", "x[")).dimensions().size());
 	}
 
 	@Test
 	public void testBaseTypeBracketIsNotReported() throws Exception {
-		assertNull(reportedAt(FIXTURE, "int[] x[];", "int["));
+		assertNull(reportedAt(MISC_FIXTURE, "int[] x[];", "int["));
 	}
 
 	@Test
@@ -140,33 +142,33 @@ public class ArrayTypeStyleCheckTest {
 
 	@Test
 	public void testEveryDimensionAfterTheNameIsListedFromTheReportedOne() throws Exception {
-		final var dimensions = requireNonNull(reportedAt(FIXTURE, "int x[][];", "x[")).dimensions();
+		final var dimensions = requireNonNull(reportedAt(MISC_FIXTURE, "int x[][];", "x[")).dimensions();
 		assertEquals(List.of(6, 8), dimensions.stream().map(DetailAST::getColumnNo).toList());
 	}
 
 	@Test
 	public void testFirstDeclaratorIsInAMultiVariableDeclaration() throws Exception {
-		assertTrue(multiVariableAt(MIXED_DEPTH, "alpha["));
+		assertTrue(multiVariableAt(MULTI_FIXTURE, MIXED_DEPTH, "alpha["));
 	}
 
 	@Test
 	public void testLaterDeclaratorIsInAMultiVariableDeclaration() throws Exception {
-		assertTrue(multiVariableAt(MIXED_DEPTH, "beta["));
+		assertTrue(multiVariableAt(MULTI_FIXTURE, MIXED_DEPTH, "beta["));
 	}
 
 	@Test
 	public void testParameterIsNotInAMultiVariableDeclaration() throws Exception {
-		assertFalse(multiVariableAt("void m(int x[])", "x["));
+		assertFalse(multiVariableAt(MISC_FIXTURE, "void m(int x[])", "x["));
 	}
 
 	@Test
 	public void testSecondDimensionIsNotReported() throws Exception {
-		assertNull(reportedAt(FIXTURE, "int x[][];", "x[]["));
+		assertNull(reportedAt(MISC_FIXTURE, "int x[][];", "x[]["));
 	}
 
 	@Test
 	public void testSingleDeclaratorIsNotInAMultiVariableDeclaration() throws Exception {
-		assertFalse(multiVariableAt("int field[];", "field["));
+		assertFalse(multiVariableAt(MISC_FIXTURE, "int field[];", "field["));
 	}
 
 	@Test
@@ -176,7 +178,7 @@ public class ArrayTypeStyleCheckTest {
 
 	@Test
 	public void testUnannotatedDeclaratorIsReportedByItsName() throws Exception {
-		final var reported = requireNonNull(reportedAt(FIXTURE, "int field[];", "field["));
+		final var reported = requireNonNull(reportedAt(MISC_FIXTURE, "int field[];", "field["));
 		assertEquals(
 				List.of("field", false, false),
 				List.of(reported.name().getText(), reported.annotatedBaseDimension(), reported.annotatedDimension())

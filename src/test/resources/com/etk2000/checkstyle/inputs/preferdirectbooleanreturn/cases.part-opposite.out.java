@@ -1,0 +1,136 @@
+package com.etk2000.checkstyle.inputs.preferdirectbooleanreturn;
+
+// === case: opposite_grid_inline_else_unbraced ===
+class InputPreferDirectBooleanReturnOppositeGridInlineElseUnbracedSliceViolation {
+	boolean m(boolean flag) {
+		return flag;
+	}
+}
+// === end ===
+
+// === case: opposite_grid_parent_if_then_unbraced ===
+class InputPreferDirectBooleanReturnOppositeGridParentIfThenUnbracedSliceViolation {
+	boolean m(boolean flag, boolean other) {
+		if (flag)
+			return other;
+		throw new IllegalStateException();
+	}
+}
+// === end ===
+
+// === case: opposite_lambda_boxed_condition_bails ===
+// imports: java.util.function.Supplier
+// skip-reason: cannot return the condition directly: it may be a null 'Boolean', which the 'if' throws on but a direct return would hand back
+class InputPreferDirectBooleanReturnOppositeLambdaBoxedConditionBailsSliceViolation {
+	Supplier<Boolean> m(Boolean flag) {
+		return () -> {
+			if (flag)
+				return true;
+			return false;
+		};
+	}
+}
+// === end ===
+
+// === case: opposite_length_exactly_max ===
+class InputPreferDirectBooleanReturnOppositeLengthExactlyMaxSliceViolation {
+	boolean m(
+			boolean conditionFlagWithAVeryLongDescriptiveParameterName,
+			boolean valueFlagWithAnEquallyLongDescriptiveParameterName
+	) {
+		return conditionFlagWithAVeryLongDescriptiveParameterName && valueFlagWithAnEquallyLongDescriptiveParameterName;
+	}
+}
+// === end ===
+
+// === case: opposite_masked_atomic_length_exactly_max ===
+class InputPreferDirectBooleanReturnOppositeMaskedAtomicLengthExactlyMaxSliceViolation {
+	boolean m(String s) {
+		return !s.equals("(aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+	}
+}
+// === end ===
+
+// === case: opposite_paren_literal ===
+class InputPreferDirectBooleanReturnOppositeParenLiteralSliceViolation {
+	boolean m(boolean flag) {
+		return flag;
+	}
+}
+// === end ===
+
+// === case: opposite_prefix_length_exactly_max ===
+class InputPreferDirectBooleanReturnOppositePrefixLengthExactlyMaxSliceViolation {
+	boolean m(boolean flag, String s) {
+		if (flag) return s.equals("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+		throw new IllegalStateException();
+	}
+}
+// === end ===
+
+// === case: opposite_return_type_boxed_boolean_condition_bails ===
+// skip-reason: cannot return the condition directly: it may be a null 'Boolean', which the 'if' throws on but a direct return would hand back
+class InputPreferDirectBooleanReturnOppositeReturnTypeBoxedBooleanConditionBailsSliceViolation {
+	Boolean m(Boolean a) {
+		if (a)
+			return true;
+		return false;
+	}
+}
+// === end ===
+
+// === case: opposite_return_type_boxed_boolean_condition_negated_emits_not ===
+class InputPreferDirectBooleanReturnOppositeReturnTypeBoxedBooleanConditionNegatedEmitsNotSliceViolation {
+	Boolean m(Boolean a) {
+		return !a;
+	}
+}
+// === end ===
+
+// === case: opposite_return_type_boxed_boolean_method_reported ===
+class InputPreferDirectBooleanReturnOppositeReturnTypeBoxedBooleanMethodReportedSliceViolation {
+	Boolean m(boolean a) {
+		return a;
+	}
+}
+// === end ===
+
+// === case: opposite_return_type_boxed_boolean_negated_condition_bails ===
+// skip-reason: cannot return the condition directly: it may be a null 'Boolean', which the 'if' throws on but a direct return would hand back
+class InputPreferDirectBooleanReturnOppositeReturnTypeBoxedBooleanNegatedConditionBailsSliceViolation {
+	Boolean m(Boolean a) {
+		if (!a)
+			return false;
+		return true;
+	}
+}
+// === end ===
+
+// === case: opposite_return_type_object_boxed_condition_bails ===
+// skip-reason: cannot return the condition directly: it may be a null 'Boolean', which the 'if' throws on but a direct return would hand back
+class InputPreferDirectBooleanReturnOppositeReturnTypeObjectBoxedConditionBailsSliceViolation {
+	Object m(Boolean a) {
+		if (a)
+			return true;
+		return false;
+	}
+}
+// === end ===
+
+// === case: opposite_return_type_primitive_boxed_condition_reported ===
+class InputPreferDirectBooleanReturnOppositeReturnTypePrimitiveBoxedConditionReportedSliceViolation {
+	boolean m(Boolean a) {
+		return a;
+	}
+}
+// === end ===
+
+// === case: opposite_suffix_length_exactly_max ===
+class InputPreferDirectBooleanReturnOppositeSuffixLengthExactlyMaxSliceViolation {
+	boolean m(boolean flag, String s) {
+		if (flag) {
+			return s.equals("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"); }
+		throw new IllegalStateException();
+	}
+}
+// === end ===

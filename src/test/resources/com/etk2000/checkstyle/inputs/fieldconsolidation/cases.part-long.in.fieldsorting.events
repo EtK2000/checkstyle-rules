@@ -1,0 +1,5 @@
+28 error: Field 'delta' must appear before 'gamma' (alphabetical order, same type).
+139 error: Field 'beta' (type 'int') must appear before 'first' (type 'String').
+164 error: Field 'epsilon' must appear before 'gamma' (alphabetical order, same type).
+192 error: Field 'max' must appear before 'mid' (alphabetical order, same type).
+265 error: Field 'delta' must appear before 'gamma' (alphabetical order, same type).

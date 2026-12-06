@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 /**
  * A published signature is reported but never auto-fixed: another file may override it or call it,
  * and this run cannot see that file. Every member here is therefore a warning, which the fix
- * pipeline skips. This lives outside {@code cases.clean.java} because the shapes it carries need a
+ * pipeline skips. This lives outside {@code cases.part-misc.clean.java} because the shapes it carries need a
  * public top-level type, and Java allows only one of those per file, named after the file.
  */
 public class PreferCollectionInterfacePublishedApiTest {

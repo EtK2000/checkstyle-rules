@@ -1,0 +1,7 @@
+257 error: Field 'alpha' (type 'int') must appear before 'header' (type 'String').
+259 error: Field 'beta' (type 'int') must appear before 'footer' (type 'long').
+267 error: Field 'alpha' (type 'int') must appear before 'header' (type 'String').
+269 error: Field 'beta' (type 'int') must appear before 'footer' (type 'long').
+278 error: Field 'beta' (type 'int') must appear before 'footer' (type 'long').
+293 error: Field 'alpha' (type 'int') must appear before 'header' (type 'String').
+295 error: Field 'beta' (type 'int') must appear before 'footer' (type 'long').
