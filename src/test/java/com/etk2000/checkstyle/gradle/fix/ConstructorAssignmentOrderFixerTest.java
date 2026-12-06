@@ -46,7 +46,7 @@ public class ConstructorAssignmentOrderFixerTest {
 	public void testDependencyCycleSkips() throws Exception {
 		final var slice = TestResources.loadCaseSlice(TOPIC, "dependency_cycle");
 		assertCaseSkip(
-				ConstructorAssignmentOrderCheck.class,
+				new TreeWalkerCheck(ConstructorAssignmentOrderCheck.class),
 				fixer,
 				TOPIC,
 				"dependency_cycle",

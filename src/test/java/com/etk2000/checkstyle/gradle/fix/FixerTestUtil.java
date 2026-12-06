@@ -12,10 +12,10 @@ import com.etk2000.checkstyle.JavaLangClasses;
 import com.etk2000.checkstyle.JavaLineScanner;
 import com.etk2000.checkstyle.LineText;
 import com.etk2000.checkstyle.TestResources;
+import com.etk2000.checkstyle.TestResources.CaseSlice;
 import com.etk2000.checkstyle.TestResources.SnippetFixture;
 import com.etk2000.checkstyle.ast.AstQuery;
 import com.puppycrawl.tools.checkstyle.JavaParser;
-import com.puppycrawl.tools.checkstyle.api.AbstractCheck;
 import com.puppycrawl.tools.checkstyle.api.AuditEvent;
 import com.puppycrawl.tools.checkstyle.api.CheckstyleException;
 import com.puppycrawl.tools.checkstyle.api.DetailAST;
@@ -82,7 +82,7 @@ final class FixerTestUtil {
 	@CheckReturnValue
 	@Nonnull
 	private static Set<String> applyFixSweeps(
-			@Nonnull Class<? extends AbstractCheck> checkClass,
+			@Nonnull CheckModule module,
 			@Nonnull CheckstyleFixer fixer,
 			@Nonnull List<String> lines,
 			@Nonnull List<AuditEvent> violations,
@@ -118,7 +118,7 @@ final class FixerTestUtil {
 			}
 			if (!untilStable || applied == appliedBefore)
 				break;
-			reportedEvents = BaseCheckTest.runCheckInline(checkClass, String.join("\n", lines), checkProperties);
+			reportedEvents = module.runInline(String.join("\n", lines), checkProperties);
 			events = errorsOf(reportedEvents);
 		}
 		return importsToAdd;
@@ -153,17 +153,17 @@ final class FixerTestUtil {
 	}
 
 	static void assertCaseFix(
-			@Nonnull Class<? extends AbstractCheck> checkClass,
+			@Nonnull CheckModule module,
 			@Nonnull CheckstyleFixer fixer,
 			@Nonnull String topic,
 			@Nonnull String caseName,
 			@Nonnull Map<String, String> properties
 	) throws Exception {
-		assertCaseFix(checkClass, fixer, topic, caseName, PropertiesUtil.propertiesAsArray(properties));
+		assertCaseFix(module, fixer, topic, caseName, PropertiesUtil.propertiesAsArray(properties));
 	}
 
 	static void assertCaseFix(
-			@Nonnull Class<? extends AbstractCheck> checkClass,
+			@Nonnull CheckModule module,
 			@Nonnull CheckstyleFixer fixer,
 			@Nonnull String topic,
 			@Nonnull String caseName,
@@ -176,25 +176,24 @@ final class FixerTestUtil {
 				expectedViolations.isEmpty(),
 				"Case '" + topic + "/" + caseName + "': slice must contain at least one violation marker"
 		);
-		final var inputImportFqcns = collectImportFqcns(slice.inputLines());
+		final var strippedInput = FullPipelineRunner.stripViolationComments(String.join("\n", slice.inputLines()));
+		final var lines = new ArrayList<>(List.of(strippedInput.split("\n", -1)));
+		final var inputImportFqcns = inputImports(topic, caseName, slice, lines);
 		final var fixedImportFqcns = collectImportFqcns(slice.fixedLines());
-		assertAdditiveImports(topic, caseName, inputImportFqcns, fixedImportFqcns);
 		final var expectedImports = new TreeSet<String>();
 		for (var fqcn : fixedImportFqcns) {
 			if (!inputImportFqcns.contains(fqcn))
 				expectedImports.add(fqcn);
 		}
 
-		final var strippedInput = FullPipelineRunner.stripViolationComments(String.join("\n", slice.inputLines()));
-		final var violations = BaseCheckTest.runCheckInline(checkClass, strippedInput, checkProperties);
+		final var violations = module.runInline(strippedInput, checkProperties);
 		assertEquals(
 				expectedViolations.size(),
 				violations.size(),
 				"Case '" + topic + "/" + caseName + "': expected " + expectedViolations.size()
-						+ " violation(s) from " + checkClass.getSimpleName() + ", got " + violations.size()
+						+ " violation(s) from " + module.name() + ", got " + violations.size()
 		);
 
-		final var lines = new ArrayList<>(List.of(strippedInput.split("\n", -1)));
 		for (var i = 0; i < violations.size(); ++i) {
 			final var v = violations.get(i);
 			final var exp = expectedViolations.get(i);
@@ -218,7 +217,7 @@ final class FixerTestUtil {
 		// one interface member), and a fixer resolves one per fix() call. A `// multi-fix-expected` slice
 		// whose one fix exposes another violation (a cascade) is swept again, as the fix task's passes do
 		final var cascades = slice.inputLines().stream().anyMatch(line -> line.trim().startsWith(MULTI_FIX_DIRECTIVE));
-		final var actualImportsToAdd = applyFixSweeps(checkClass, fixer, lines, violations, cascades, checkProperties);
+		final var actualImportsToAdd = applyFixSweeps(module, fixer, lines, violations, cascades, checkProperties);
 		// A fixer may report an import the file already has (e.g. List.copyOf
 		// when a List<> parameter already imports java.util.List); production's
 		// insertMissingImports drops those, so compare net-new imports only.
@@ -232,7 +231,7 @@ final class FixerTestUtil {
 		);
 		insertAddedImportsAtFixedPositions(lines, slice.fixedLines(), inputImportFqcns);
 		assertEquals(slice.fixedLines(), lines, "Case '" + topic + "/" + caseName + "' output mismatch");
-		assertFixedPoint(checkClass, lines, topic, caseName, checkProperties);
+		assertFixedPoint(module, lines, topic, caseName, checkProperties);
 	}
 
 	/**
@@ -241,23 +240,23 @@ final class FixerTestUtil {
 	 * (dropping a {@code // multi-fix-expected} directive line first), and asserts no error is left.
 	 */
 	static void assertCaseFixMultiViolation(
-			@Nonnull Class<? extends AbstractCheck> checkClass,
+			@Nonnull CheckModule module,
 			@Nonnull CheckstyleFixer fixer,
 			@Nonnull String topic,
 			@Nonnull String caseName,
 			@Nonnull Map<String, String> properties
 	) throws Exception {
-		assertMultiViolationFix(checkClass, fixer, topic, caseName, null, PropertiesUtil.propertiesAsArray(properties));
+		assertMultiViolationFix(module, fixer, topic, caseName, null, PropertiesUtil.propertiesAsArray(properties));
 	}
 
 	static void assertCaseFixMultiViolation(
-			@Nonnull Class<? extends AbstractCheck> checkClass,
+			@Nonnull CheckModule module,
 			@Nonnull CheckstyleFixer fixer,
 			@Nonnull String topic,
 			@Nonnull String caseName,
 			@Nonnull String... checkProperties
 	) throws Exception {
-		assertMultiViolationFix(checkClass, fixer, topic, caseName, null, checkProperties);
+		assertMultiViolationFix(module, fixer, topic, caseName, null, checkProperties);
 	}
 
 	/**
@@ -267,25 +266,25 @@ final class FixerTestUtil {
 	 * slice whose fixes leave a refused site behind.
 	 */
 	static void assertCaseFixMultiViolationSkip(
-			@Nonnull Class<? extends AbstractCheck> checkClass,
+			@Nonnull CheckModule module,
 			@Nonnull CheckstyleFixer fixer,
 			@Nonnull String topic,
 			@Nonnull String caseName,
 			@Nonnull Map<String, String> properties,
 			@Nonnull String skipReason
 	) throws Exception {
-		assertMultiViolationFix(checkClass, fixer, topic, caseName, skipReason, PropertiesUtil.propertiesAsArray(properties));
+		assertMultiViolationFix(module, fixer, topic, caseName, skipReason, PropertiesUtil.propertiesAsArray(properties));
 	}
 
 	/** {@link #assertSupplementary} for a slice the fixer fixes. */
 	static void assertCaseFixSupplementary(
-			@Nonnull Class<? extends AbstractCheck> checkClass,
+			@Nonnull CheckModule module,
 			@Nonnull CheckstyleFixer fixer,
 			@Nonnull String topic,
 			@Nonnull String caseName,
 			@Nonnull Map<String, String> properties
 	) throws Exception {
-		assertSupplementary(checkClass, fixer, topic, caseName, properties, null);
+		assertSupplementary(module, fixer, topic, caseName, properties, null);
 	}
 
 	/**
@@ -295,7 +294,7 @@ final class FixerTestUtil {
 	 * {@code expectedReason} (the slice's {@code // skip-reason:} directive).
 	 */
 	static void assertCaseSkip(
-			@Nonnull Class<? extends AbstractCheck> checkClass,
+			@Nonnull CheckModule module,
 			@Nonnull CheckstyleFixer fixer,
 			@Nonnull String topic,
 			@Nonnull String caseName,
@@ -311,7 +310,7 @@ final class FixerTestUtil {
 		);
 
 		final var strippedInput = FullPipelineRunner.stripViolationComments(String.join("\n", sliceInputLines));
-		final var events = BaseCheckTest.runCheckInline(checkClass, strippedInput, checkProperties);
+		final var events = module.runInline(strippedInput, checkProperties);
 		final var violations = errorsOf(events);
 		assertFalse(
 				violations.isEmpty(),
@@ -341,14 +340,14 @@ final class FixerTestUtil {
 	 * ASCII stand-in, so a code-point column used as a char index cannot turn the refusal into an edit.
 	 */
 	static void assertCaseSkipSupplementary(
-			@Nonnull Class<? extends AbstractCheck> checkClass,
+			@Nonnull CheckModule module,
 			@Nonnull CheckstyleFixer fixer,
 			@Nonnull String topic,
 			@Nonnull String caseName,
 			@Nonnull Map<String, String> properties,
 			@Nonnull String skipReason
 	) throws Exception {
-		assertSupplementary(checkClass, fixer, topic, caseName, properties, skipReason);
+		assertSupplementary(module, fixer, topic, caseName, properties, skipReason);
 	}
 
 	/**
@@ -358,14 +357,14 @@ final class FixerTestUtil {
 	 * text the group rewrite already moved.
 	 */
 	static void assertEachEventFixesCase(
-			@Nonnull Class<? extends AbstractCheck> checkClass,
+			@Nonnull CheckModule module,
 			@Nonnull CheckstyleFixer fixer,
 			@Nonnull String topic,
 			@Nonnull String caseName
 	) throws Exception {
 		// the directive has no counterpart in the Fixed slice, so it leaves the input up front
 		final var input = strippedSlice(topic, caseName).stream().filter(line -> !line.trim().startsWith(MULTI_FIX_DIRECTIVE)).toList();
-		final var reportedEvents = BaseCheckTest.runCheckInline(checkClass, String.join("\n", input));
+		final var reportedEvents = module.runInline(String.join("\n", input));
 		final var events = errorsOf(reportedEvents);
 		final var reported = reportedPositionsOf(input, reportedEvents);
 		final var fixedLines = TestResources.loadCaseSlice(topic, caseName).fixedLines();
@@ -401,13 +400,13 @@ final class FixerTestUtil {
 	 * lines, where a rewrite reaching past its own statement would edit a neighbour's text.
 	 */
 	static void assertEachEventFixesOnlyItsOwnLine(
-			@Nonnull Class<? extends AbstractCheck> checkClass,
+			@Nonnull CheckModule module,
 			@Nonnull CheckstyleFixer fixer,
 			@Nonnull String topic,
 			@Nonnull String caseName
 	) throws Exception {
 		final var input = strippedSlice(topic, caseName).stream().filter(line -> !line.trim().startsWith(MULTI_FIX_DIRECTIVE)).toList();
-		final var reportedEvents = BaseCheckTest.runCheckInline(checkClass, String.join("\n", input));
+		final var reportedEvents = module.runInline(String.join("\n", input));
 		final var events = errorsOf(reportedEvents);
 		final var reported = reportedPositionsOf(input, reportedEvents);
 		assertFalse(events.isEmpty(), "Case '" + topic + "/" + caseName + "': slice must report an error");
@@ -428,14 +427,14 @@ final class FixerTestUtil {
 	 * asserts the {@code i}th refuses with {@code reasons.get(i)}.
 	 */
 	static void assertEachEventSkips(
-			@Nonnull Class<? extends AbstractCheck> checkClass,
+			@Nonnull CheckModule module,
 			@Nonnull CheckstyleFixer fixer,
 			@Nonnull String topic,
 			@Nonnull String caseName,
 			@Nonnull List<String> reasons
 	) throws Exception {
 		final var input = strippedSlice(topic, caseName);
-		final var reportedEvents = BaseCheckTest.runCheckInline(checkClass, String.join("\n", input));
+		final var reportedEvents = module.runInline(String.join("\n", input));
 		final var events = errorsOf(reportedEvents);
 		final var reported = reportedPositionsOf(input, reportedEvents);
 		assertEquals(reasons.size(), events.size(), "Case '" + topic + "/" + caseName + "': one reason per error");
@@ -453,28 +452,28 @@ final class FixerTestUtil {
 	}
 
 	/**
-	 * Asserts {@code checkClass} reports no error on {@code lines}. A warning is no residual, since
+	 * Asserts {@code module} reports no error on {@code lines}. A warning is no residual, since
 	 * {@link CheckstyleFixAction#applyFixes} never hands one to a fixer, so no fix could clear it.
 	 */
 	static void assertFixedPoint(
-			@Nonnull Class<? extends AbstractCheck> checkClass,
+			@Nonnull CheckModule module,
 			@Nonnull List<String> lines,
 			@Nonnull String topic,
 			@Nonnull String caseName,
 			@Nonnull String... checkProperties
 	) throws Exception {
-		final var residualErrors = errorsOf(BaseCheckTest.runCheckInline(checkClass, String.join("\n", lines), checkProperties));
+		final var residualErrors = errorsOf(module.runInline(String.join("\n", lines), checkProperties));
 		assertEquals(
 				0,
 				residualErrors.size(),
 				() -> "Case '" + topic + "/" + caseName + "': fixed content is not a fixed point (" + residualErrors.size()
-						+ " residual errors from " + checkClass.getSimpleName() + ": "
+						+ " residual errors from " + module.name() + ": "
 						+ residualErrors.stream().map(event -> event.getLine() + ": " + event.getMessage()).toList() + ")"
 		);
 	}
 
 	private static void assertMultiViolationFix(
-			@Nonnull Class<? extends AbstractCheck> checkClass,
+			@Nonnull CheckModule module,
 			@Nonnull CheckstyleFixer fixer,
 			@Nonnull String topic,
 			@Nonnull String caseName,
@@ -488,22 +487,22 @@ final class FixerTestUtil {
 				expectedViolations.isEmpty(),
 				"Case '" + topic + "/" + caseName + "': slice must contain at least one violation marker"
 		);
-		final var inputImportFqcns = collectImportFqcns(slice.inputLines());
+		final var strippedInput = FullPipelineRunner.stripViolationComments(String.join("\n", slice.inputLines()));
+		final var lines = new ArrayList<>(List.of(strippedInput.split("\n", -1)));
+		final var inputImportFqcns = inputImports(topic, caseName, slice, lines);
 		final var fixedImportFqcns = collectImportFqcns(slice.fixedLines());
-		assertAdditiveImports(topic, caseName, inputImportFqcns, fixedImportFqcns);
 		final var expectedImports = new TreeSet<String>();
 		for (var fqcn : fixedImportFqcns) {
 			if (!inputImportFqcns.contains(fqcn))
 				expectedImports.add(fqcn);
 		}
 
-		final var strippedInput = FullPipelineRunner.stripViolationComments(String.join("\n", slice.inputLines()));
-		final var violations = BaseCheckTest.runCheckInline(checkClass, strippedInput, checkProperties);
+		final var violations = module.runInline(strippedInput, checkProperties);
 		assertEquals(
 				expectedViolations.size(),
 				violations.size(),
 				"Case '" + topic + "/" + caseName + "': expected " + expectedViolations.size()
-						+ " violation(s) from " + checkClass.getSimpleName() + ", got " + violations.size()
+						+ " violation(s) from " + module.name() + ", got " + violations.size()
 		);
 		for (var i = 0; i < violations.size(); ++i) {
 			final var v = violations.get(i);
@@ -513,10 +512,9 @@ final class FixerTestUtil {
 			assertEquals(exp.message(), v.getMessage(), "Case '" + topic + "/" + caseName + "': violation[" + i + "] message mismatch");
 		}
 
-		final var lines = new ArrayList<>(List.of(strippedInput.split("\n", -1)));
 		// some violations in a multi-violation file may be skipped while others are fixed, as in production;
 		// the Fixed slice text comparison below catches any divergence
-		final var actualImportsToAdd = applyFixSweeps(checkClass, fixer, lines, violations, true, checkProperties);
+		final var actualImportsToAdd = applyFixSweeps(module, fixer, lines, violations, true, checkProperties);
 		// net-new for the same reason as the single-violation path: a fixer may report an import
 		// the file already has, and production's insertMissingImports drops those
 		final var netNewImportsToAdd = new TreeSet<>(actualImportsToAdd);
@@ -533,17 +531,17 @@ final class FixerTestUtil {
 		insertAddedImportsAtFixedPositions(lines, slice.fixedLines(), inputImportFqcns);
 		assertEquals(slice.fixedLines(), lines, "Case '" + topic + "/" + caseName + "' output mismatch (after multi-violation fix)");
 		if (skipReason == null)
-			assertFixedPoint(checkClass, lines, topic, caseName, checkProperties);
+			assertFixedPoint(module, lines, topic, caseName, checkProperties);
 		else
-			assertResidualErrorsRefuse(checkClass, fixer, lines, topic, caseName, skipReason, checkProperties);
+			assertResidualErrorsRefuse(module, fixer, lines, topic, caseName, skipReason, checkProperties);
 	}
 
 	/**
-	 * Asserts {@code checkClass} still reports an error on {@code lines}, that {@code fixer} refuses
+	 * Asserts {@code module} still reports an error on {@code lines}, that {@code fixer} refuses
 	 * every one of them with a {@link SkipResult}, and that {@code skipReason} is among the reasons.
 	 */
 	private static void assertResidualErrorsRefuse(
-			@Nonnull Class<? extends AbstractCheck> checkClass,
+			@Nonnull CheckModule module,
 			@Nonnull CheckstyleFixer fixer,
 			@Nonnull List<String> lines,
 			@Nonnull String topic,
@@ -552,7 +550,7 @@ final class FixerTestUtil {
 			@Nonnull String... checkProperties
 	) throws Exception {
 		final var label = "Case '" + topic + "/" + caseName + "': ";
-		final var reportedEvents = BaseCheckTest.runCheckInline(checkClass, String.join("\n", lines), checkProperties);
+		final var reportedEvents = module.runInline(String.join("\n", lines), checkProperties);
 		final var residuals = errorsOf(reportedEvents);
 		final var reported = reportedPositionsOf(lines, reportedEvents);
 		assertFalse(residuals.isEmpty(), label + "a // skip-reason: slice must leave an error its fixer refuses, since no warning reaches the fixer");
@@ -640,7 +638,7 @@ final class FixerTestUtil {
 	 * where no spot parses fails, naming what each attempt changed.
 	 */
 	private static void assertSupplementary(
-			@Nonnull Class<? extends AbstractCheck> checkClass,
+			@Nonnull CheckModule module,
 			@Nonnull CheckstyleFixer fixer,
 			@Nonnull String topic,
 			@Nonnull String caseName,
@@ -651,24 +649,24 @@ final class FixerTestUtil {
 		final var violationLine = violationLineOf(topic, caseName, properties);
 		final var stripped = strippedSlice(topic, caseName, checkProperties);
 		final var plainSkips = new ArrayList<String>();
-		final var plain = fixAll(checkClass, fixer, new ArrayList<>(stripped), plainSkips, checkProperties);
+		final var plain = fixAll(module, fixer, new ArrayList<>(stripped), plainSkips, checkProperties);
 		final var label = "Case '" + topic + "/" + caseName + "': ";
 		if (skipReason != null)
 			assertTrue(plainSkips.contains(skipReason), label + "expected a skip for '" + skipReason + "', got " + plainSkips);
-		final var column = eventColumn(checkClass, stripped, violationLine, checkProperties);
+		final var column = eventColumn(module, stripped, violationLine, checkProperties);
 		final var changed = new ArrayList<String>();
 		for (var name : renameCandidates(stripped, violationLine, column)) {
 			final var asciiName = name + IDENTIFIER_STAND_IN;
 			final var wideName = name + SUPPLEMENTARY_TEXT;
 			final var ascii = renamed(stripped, name, asciiName);
-			if (shiftKeepsOutcome(checkClass, fixer, ascii, renamed(stripped, name, wideName), asciiName, wideName, name, plain, plainSkips, label, checkProperties))
+			if (shiftKeepsOutcome(module, fixer, ascii, renamed(stripped, name, wideName), asciiName, wideName, name, plain, plainSkips, label, checkProperties))
 				return;
 			changed.add("renaming " + name + " changed the outcome");
 		}
 		for (var at : literalEnds(stripped, violationLine, column)) {
 			final var ascii = withInsertion(stripped, violationLine, at, SUPPLEMENTARY_STAND_IN);
 			final var wide = withInsertion(stripped, violationLine, at, SUPPLEMENTARY_TEXT);
-			if (shiftKeepsOutcome(checkClass, fixer, ascii, wide, SUPPLEMENTARY_STAND_IN, SUPPLEMENTARY_TEXT, "", plain, plainSkips, label, checkProperties))
+			if (shiftKeepsOutcome(module, fixer, ascii, wide, SUPPLEMENTARY_STAND_IN, SUPPLEMENTARY_TEXT, "", plain, plainSkips, label, checkProperties))
 				return;
 			changed.add("lengthening the string literal ending at " + at + " changed the outcome");
 		}
@@ -680,7 +678,7 @@ final class FixerTestUtil {
 				continue;
 			final var ascii = overwritten(stripped, violationLine, from, SUPPLEMENTARY_STAND_IN);
 			final var wide = overwritten(stripped, violationLine, from, SUPPLEMENTARY_TEXT);
-			if (shiftKeepsOutcome(checkClass, fixer, ascii, wide, SUPPLEMENTARY_STAND_IN, SUPPLEMENTARY_TEXT, replaced, plain, plainSkips, label, checkProperties))
+			if (shiftKeepsOutcome(module, fixer, ascii, wide, SUPPLEMENTARY_STAND_IN, SUPPLEMENTARY_TEXT, replaced, plain, plainSkips, label, checkProperties))
 				return;
 			changed.add("overwriting the end of the string literal ending at " + at + " changed the outcome");
 		}
@@ -690,7 +688,7 @@ final class FixerTestUtil {
 			final var asciiSkips = new ArrayList<String>();
 			final String ascii;
 			try {
-				ascii = fixAll(checkClass, fixer, withComment(stripped, violationLine, spot, SUPPLEMENTARY_STAND_IN), asciiSkips, checkProperties);
+				ascii = fixAll(module, fixer, withComment(stripped, violationLine, spot, SUPPLEMENTARY_STAND_IN), asciiSkips, checkProperties);
 			}
 			catch (CheckstyleException e) {
 				changed.add(spot + ": no longer parses");
@@ -706,13 +704,13 @@ final class FixerTestUtil {
 				dropping.add(spot);
 				continue;
 			}
-			assertWideRunMatches(checkClass, fixer, stripped, violationLine, spot, label, checkProperties);
+			assertWideRunMatches(module, fixer, stripped, violationLine, spot, label, checkProperties);
 			return;
 		}
 		if (!dropping.isEmpty())
-			assertWideRunMatches(checkClass, fixer, stripped, violationLine, dropping.getFirst(), label, checkProperties);
+			assertWideRunMatches(module, fixer, stripped, violationLine, dropping.getFirst(), label, checkProperties);
 		else if (!parseable.isEmpty())
-			assertWideRunMatches(checkClass, fixer, stripped, violationLine, parseable.getFirst(), label, checkProperties);
+			assertWideRunMatches(module, fixer, stripped, violationLine, parseable.getFirst(), label, checkProperties);
 		else
 			fail(label + "no rename, literal or comment on the violation line parses: " + changed);
 	}
@@ -723,7 +721,7 @@ final class FixerTestUtil {
 	 * is swapped, with the same skip reasons.
 	 */
 	private static void assertWideRunMatches(
-			@Nonnull Class<? extends AbstractCheck> checkClass,
+			@Nonnull CheckModule module,
 			@Nonnull CheckstyleFixer fixer,
 			@Nonnull List<String> lines,
 			int lineIndex,
@@ -732,13 +730,18 @@ final class FixerTestUtil {
 			@Nonnull String... checkProperties
 	) throws Exception {
 		final var asciiSkips = new ArrayList<String>();
-		final var ascii = fixAll(checkClass, fixer, withComment(lines, lineIndex, spot, SUPPLEMENTARY_STAND_IN), asciiSkips, checkProperties);
+		final var ascii = fixAll(module, fixer, withComment(lines, lineIndex, spot, SUPPLEMENTARY_STAND_IN), asciiSkips, checkProperties);
 		final var wideSkips = new ArrayList<String>();
-		final var wide = fixAll(checkClass, fixer, withComment(lines, lineIndex, spot, SUPPLEMENTARY_TEXT), wideSkips, checkProperties);
+		final var wide = fixAll(module, fixer, withComment(lines, lineIndex, spot, SUPPLEMENTARY_TEXT), wideSkips, checkProperties);
 		assertEquals(ascii.replace(SUPPLEMENTARY_STAND_IN, SUPPLEMENTARY_TEXT), wide, label + "supplementary characters at " + spot + " changed the fix");
 		assertEquals(asciiSkips, wideSkips, label + "supplementary characters at " + spot + " changed a skip");
 	}
 
+	/**
+	 * The imports declared on the lines of {@code lines} that end in {@code ;}, every statement of a
+	 * line counted. A line ending in a comment, such as a {@code // violation:} marker, is not read, so
+	 * on a raw slice this answers only the imports no violation sits on.
+	 */
 	@CheckReturnValue
 	@Nonnull
 	static Set<String> collectImportFqcns(@Nonnull List<String> lines) {
@@ -748,15 +751,8 @@ final class FixerTestUtil {
 			final var trimmed = line.trim();
 			final var insideCommentOrTextBlock = lexer.inBlockComment() || lexer.inTextBlock();
 			lexer = JavaLineScanner.stateAfter(line, lexer);
-			if (insideCommentOrTextBlock || !trimmed.startsWith("import ") || !trimmed.endsWith(";"))
-				continue;
-			final var fqcn = trimmed.substring("import ".length(), trimmed.length() - 1).trim();
-			if (fqcn.isEmpty()) {
-				throw new IllegalStateException(
-						"collectImportFqcns: malformed import line (empty FQCN): '" + line + "'"
-				);
-			}
-			imports.add(fqcn);
+			if (!insideCommentOrTextBlock && trimmed.endsWith(";"))
+				imports.addAll(importsOn(trimmed));
 		}
 		return imports;
 	}
@@ -793,13 +789,13 @@ final class FixerTestUtil {
 	@CheckReturnValue
 	@Nonnull
 	static List<FixAttempt> eachEventResults(
-			@Nonnull Class<? extends AbstractCheck> checkClass,
+			@Nonnull CheckModule module,
 			@Nonnull CheckstyleFixer fixer,
 			@Nonnull String topic,
 			@Nonnull String caseName
 	) throws Exception {
 		final var input = strippedSlice(topic, caseName);
-		final var reportedEvents = BaseCheckTest.runCheckInline(checkClass, String.join("\n", input));
+		final var reportedEvents = module.runInline(String.join("\n", input));
 		final var reported = reportedPositionsOf(input, reportedEvents);
 		final var results = new ArrayList<FixAttempt>();
 		for (var event : errorsOf(reportedEvents)) {
@@ -822,17 +818,17 @@ final class FixerTestUtil {
 	}
 
 	/**
-	 * The char index on line {@code lineIndex} of {@code lines} at which {@code checkClass} first
+	 * The char index on line {@code lineIndex} of {@code lines} at which {@code module} first
 	 * reports an error on that line, or -1 when it reports none there.
 	 */
 	@CheckReturnValue
 	private static int eventColumn(
-			@Nonnull Class<? extends AbstractCheck> checkClass,
+			@Nonnull CheckModule module,
 			@Nonnull List<String> lines,
 			int lineIndex,
 			@Nonnull String... checkProperties
 	) throws Exception {
-		for (var event : errorsOf(BaseCheckTest.runCheckInline(checkClass, String.join("\n", lines), checkProperties))) {
+		for (var event : errorsOf(module.runInline(String.join("\n", lines), checkProperties))) {
 			if (event.getLine() == lineIndex + 1)
 				return CheckstyleFixAction.eventCharIndex(lines.get(lineIndex), event);
 		}
@@ -840,20 +836,20 @@ final class FixerTestUtil {
 	}
 
 	/**
-	 * Runs {@code checkClass} on {@code lines} and applies {@code fixer} to every violation
+	 * Runs {@code module} on {@code lines} and applies {@code fixer} to every violation
 	 * bottom-up the way {@link #assertCaseFix} does, returning the text it ends with and adding
 	 * each skip reason to {@code skips}.
 	 */
 	@CheckReturnValue
 	@Nonnull
 	private static String fixAll(
-			@Nonnull Class<? extends AbstractCheck> checkClass,
+			@Nonnull CheckModule module,
 			@Nonnull CheckstyleFixer fixer,
 			@Nonnull List<String> lines,
 			@Nonnull List<String> skips,
 			@Nonnull String... checkProperties
 	) throws Exception {
-		final var reportedEvents = BaseCheckTest.runCheckInline(checkClass, String.join("\n", lines), checkProperties);
+		final var reportedEvents = module.runInline(String.join("\n", lines), checkProperties);
 		final var reported = reportedPositionsOf(lines, reportedEvents);
 		final var violations = new ArrayList<>(errorsOf(reportedEvents));
 		violations.sort(
@@ -875,6 +871,41 @@ final class FixerTestUtil {
 				skips.add(skip.reason());
 		}
 		return String.join("\n", lines);
+	}
+
+	/** The name each {@code import} statement on {@code trimmed}, a trimmed line ending in {@code ;}, imports. */
+	@CheckReturnValue
+	@Nonnull
+	private static List<String> importsOn(@Nonnull String trimmed) {
+		final var imports = new ArrayList<String>();
+		for (var statement : trimmed.substring(0, trimmed.length() - 1).split(";", -1)) {
+			final var stripped = statement.stripLeading();
+			if (!stripped.startsWith("import "))
+				continue;
+			final var fqcn = stripped.substring("import ".length()).trim();
+			if (fqcn.isEmpty())
+				throw new IllegalStateException("collectImportFqcns: malformed import line (empty FQCN): '" + trimmed + "'");
+			imports.add(fqcn);
+		}
+		return imports;
+	}
+
+	/**
+	 * The imports {@code slice}'s input declares, read from {@code strippedInput} so that an import line
+	 * carrying a {@code // violation:} marker counts too. First asserts the imports outside the
+	 * violation lines all survive into the Fixed slice: an import a violation sits on is that fix's own
+	 * target, which an import-deleting fixer removes.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static Set<String> inputImports(
+			@Nonnull String topic,
+			@Nonnull String caseName,
+			@Nonnull CaseSlice slice,
+			@Nonnull List<String> strippedInput
+	) {
+		assertAdditiveImports(topic, caseName, collectImportFqcns(slice.inputLines()), collectImportFqcns(slice.fixedLines()));
+		return collectImportFqcns(strippedInput);
 	}
 
 	/**
@@ -941,8 +972,7 @@ final class FixerTestUtil {
 			annotationDepth = scan.depth();
 			inBlockComment = scan.inBlockComment();
 			if (isImport) {
-				final var fqcn = trimmed.substring("import ".length(), trimmed.length() - 1).trim();
-				if (!inputImportFqcns.contains(fqcn)) {
+				if (!inputImportFqcns.containsAll(importsOn(trimmed))) {
 					if (i > lines.size()) {
 						throw new IllegalStateException(
 								"insertAddedImportsAtFixedPositions: import '" + line + "' at fixed-slice index "
@@ -1273,7 +1303,7 @@ final class FixerTestUtil {
 	 */
 	@CheckReturnValue
 	private static boolean shiftKeepsOutcome(
-			@Nonnull Class<? extends AbstractCheck> checkClass,
+			@Nonnull CheckModule module,
 			@Nonnull CheckstyleFixer fixer,
 			@Nonnull List<String> ascii,
 			@Nonnull List<String> wide,
@@ -1288,7 +1318,7 @@ final class FixerTestUtil {
 		final var asciiSkips = new ArrayList<String>();
 		final String asciiOutput;
 		try {
-			asciiOutput = fixAll(checkClass, fixer, new ArrayList<>(ascii), asciiSkips, checkProperties).replace(asciiText, original);
+			asciiOutput = fixAll(module, fixer, new ArrayList<>(ascii), asciiSkips, checkProperties).replace(asciiText, original);
 		}
 		catch (CheckstyleException e) {
 			return false;
@@ -1297,7 +1327,7 @@ final class FixerTestUtil {
 		if (!asciiOutput.equals(plain) || !asciiMapped.equals(plainSkips))
 			return false;
 		final var wideSkips = new ArrayList<String>();
-		final var wideOutput = fixAll(checkClass, fixer, new ArrayList<>(wide), wideSkips, checkProperties).replace(wideText, original);
+		final var wideOutput = fixAll(module, fixer, new ArrayList<>(wide), wideSkips, checkProperties).replace(wideText, original);
 		assertEquals(asciiOutput, wideOutput, label + "supplementary characters ahead of the column changed the fix");
 		assertEquals(asciiMapped, wideSkips.stream().map(skip -> skip.replace(wideText, original)).toList(), label + "supplementary characters ahead of the column changed a skip");
 		return true;
@@ -1319,7 +1349,7 @@ final class FixerTestUtil {
 	 */
 	@CheckReturnValue
 	static boolean supplementaryApplies(
-			@Nonnull Class<? extends AbstractCheck> checkClass,
+			@Nonnull CheckModule module,
 			@Nonnull String topic,
 			@Nonnull String caseName,
 			@Nonnull Map<String, String> properties
@@ -1328,7 +1358,7 @@ final class FixerTestUtil {
 			final var checkProperties = PropertiesUtil.propertiesAsArray(properties);
 			final var violationLine = violationLineOf(topic, caseName, properties);
 			final var stripped = strippedSlice(topic, caseName, checkProperties);
-			return eventColumn(checkClass, stripped, violationLine, checkProperties) > LineText.extractIndent(stripped.get(violationLine)).length();
+			return eventColumn(module, stripped, violationLine, checkProperties) > LineText.extractIndent(stripped.get(violationLine)).length();
 		}
 		catch (Exception e) {
 			return true;

@@ -11,6 +11,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 public class RecordFormattingFixerTest {
+	private static final CheckModule CHECK = new TreeWalkerCheck(RecordFormattingCheck.class);
 	private static final String TOPIC = "recordformatting";
 
 	private final CheckstyleFixer fixer = new RecordFormattingFixer();
@@ -54,12 +55,12 @@ public class RecordFormattingFixerTest {
 
 	@Test
 	public void testFixComponentBitshiftInAnnotation() throws Exception {
-		assertCaseFixMultiViolation(RecordFormattingCheck.class, fixer, TOPIC, "fix_component_bitshift_in_annotation");
+		assertCaseFixMultiViolation(CHECK,fixer, TOPIC, "fix_component_bitshift_in_annotation");
 	}
 
 	@Test
 	public void testFixComponentBlockCommentWithCommaInAnnotation() throws Exception {
-		assertCaseFixMultiViolation(RecordFormattingCheck.class, fixer, TOPIC, "fix_component_block_comment_with_comma_in_annotation");
+		assertCaseFixMultiViolation(CHECK,fixer, TOPIC, "fix_component_block_comment_with_comma_in_annotation");
 	}
 
 	@Test
@@ -87,12 +88,12 @@ public class RecordFormattingFixerTest {
 
 	@Test
 	public void testFixComponentCollapseMixedToSingleLine() throws Exception {
-		assertCaseFixMultiViolation(RecordFormattingCheck.class, fixer, TOPIC, "fix_component_collapse_mixed_to_single_line");
+		assertCaseFixMultiViolation(CHECK,fixer, TOPIC, "fix_component_collapse_mixed_to_single_line");
 	}
 
 	@Test
 	public void testFixComponentCommaInAnnotationParens() throws Exception {
-		assertCaseFixMultiViolation(RecordFormattingCheck.class, fixer, TOPIC, "fix_component_comma_in_annotation_parens");
+		assertCaseFixMultiViolation(CHECK,fixer, TOPIC, "fix_component_comma_in_annotation_parens");
 	}
 
 	@Test
@@ -107,22 +108,22 @@ public class RecordFormattingFixerTest {
 
 	@Test
 	public void testFixComponentExpandWideLineToStyleB() throws Exception {
-		assertCaseFixMultiViolation(RecordFormattingCheck.class, fixer, TOPIC, "fix_component_expand_wide_line_to_style_b");
+		assertCaseFixMultiViolation(CHECK,fixer, TOPIC, "fix_component_expand_wide_line_to_style_b");
 	}
 
 	@Test
 	public void testFixComponentGreaterEqualInAnnotation() throws Exception {
-		assertCaseFixMultiViolation(RecordFormattingCheck.class, fixer, TOPIC, "fix_component_greater_equal_in_annotation");
+		assertCaseFixMultiViolation(CHECK,fixer, TOPIC, "fix_component_greater_equal_in_annotation");
 	}
 
 	@Test
 	public void testFixComponentGreaterThanInAnnotationInsideGenerics() throws Exception {
-		assertCaseFixMultiViolation(RecordFormattingCheck.class, fixer, TOPIC, "fix_component_greater_than_in_annotation_inside_generics");
+		assertCaseFixMultiViolation(CHECK,fixer, TOPIC, "fix_component_greater_than_in_annotation_inside_generics");
 	}
 
 	@Test
 	public void testFixComponentLessThanInAnnotation() throws Exception {
-		assertCaseFixMultiViolation(RecordFormattingCheck.class, fixer, TOPIC, "fix_component_less_than_in_annotation");
+		assertCaseFixMultiViolation(CHECK,fixer, TOPIC, "fix_component_less_than_in_annotation");
 	}
 
 	@Test
@@ -132,7 +133,7 @@ public class RecordFormattingFixerTest {
 
 	@Test
 	public void testFixComponentNestedGenerics() throws Exception {
-		assertCaseFixMultiViolation(RecordFormattingCheck.class, fixer, TOPIC, "fix_component_nested_generics");
+		assertCaseFixMultiViolation(CHECK,fixer, TOPIC, "fix_component_nested_generics");
 	}
 
 	@Test
@@ -147,7 +148,7 @@ public class RecordFormattingFixerTest {
 
 	@Test
 	public void testFixComponentRightShiftInAnnotation() throws Exception {
-		assertCaseFixMultiViolation(RecordFormattingCheck.class, fixer, TOPIC, "fix_component_right_shift_in_annotation");
+		assertCaseFixMultiViolation(CHECK,fixer, TOPIC, "fix_component_right_shift_in_annotation");
 	}
 
 	@Test
@@ -177,32 +178,32 @@ public class RecordFormattingFixerTest {
 
 	@Test
 	public void testFixComponentWithAnnotationComparisonInGenericBound() throws Exception {
-		assertCaseFixMultiViolation(RecordFormattingCheck.class, fixer, TOPIC, "fix_component_with_annotation_comparison_in_generic_bound");
+		assertCaseFixMultiViolation(CHECK,fixer, TOPIC, "fix_component_with_annotation_comparison_in_generic_bound");
 	}
 
 	@Test
 	public void testFixComponentWithAnnotationGreaterThanInGenericBound() throws Exception {
-		assertCaseFixMultiViolation(RecordFormattingCheck.class, fixer, TOPIC, "fix_component_with_annotation_greater_than_in_generic_bound");
+		assertCaseFixMultiViolation(CHECK,fixer, TOPIC, "fix_component_with_annotation_greater_than_in_generic_bound");
 	}
 
 	@Test
 	public void testFixComponentWithBlockCommentInHeader() throws Exception {
-		assertCaseFixMultiViolation(RecordFormattingCheck.class, fixer, TOPIC, "fix_component_with_block_comment_in_header");
+		assertCaseFixMultiViolation(CHECK,fixer, TOPIC, "fix_component_with_block_comment_in_header");
 	}
 
 	@Test
 	public void testFixComponentWithBoundedGeneric() throws Exception {
-		assertCaseFixMultiViolation(RecordFormattingCheck.class, fixer, TOPIC, "fix_component_with_bounded_generic");
+		assertCaseFixMultiViolation(CHECK,fixer, TOPIC, "fix_component_with_bounded_generic");
 	}
 
 	@Test
 	public void testFixComponentWithGenericTypeArg() throws Exception {
-		assertCaseFixMultiViolation(RecordFormattingCheck.class, fixer, TOPIC, "fix_component_with_generic_type_arg");
+		assertCaseFixMultiViolation(CHECK,fixer, TOPIC, "fix_component_with_generic_type_arg");
 	}
 
 	@Test
 	public void testFixComponentWithStringContainingRecordOnPriorLine() throws Exception {
-		assertCaseFixMultiViolation(RecordFormattingCheck.class, fixer, TOPIC, "fix_component_with_string_containing_record_on_prior_line");
+		assertCaseFixMultiViolation(CHECK,fixer, TOPIC, "fix_component_with_string_containing_record_on_prior_line");
 	}
 
 	@Test

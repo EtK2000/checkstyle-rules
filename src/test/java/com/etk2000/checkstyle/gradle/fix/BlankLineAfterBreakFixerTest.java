@@ -19,12 +19,6 @@ public class BlankLineAfterBreakFixerTest {
 	}
 
 	@Test
-	public void testInsertBlankBeforeCase() throws Exception {
-		// can't migrate: BlankLineAfterBreak is a RegexpMultiline check, no AbstractCheck class for assertCaseFix
-		assertSimpleFix(fixer, TOPIC, "insert_blank_before_case");
-	}
-
-	@Test
 	public void testInsertBlankBeforeDefault() throws Exception {
 		// can't migrate: BlankLineAfterBreak is a RegexpMultiline check, no AbstractCheck class for assertCaseFix
 		assertSimpleFix(fixer, TOPIC, "insert_blank_before_default");

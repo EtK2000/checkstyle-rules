@@ -41,12 +41,6 @@ public class DeleteLineFixerTest {
 	}
 
 	@Test
-	public void testDeleteFirstLine() throws Exception {
-		// can't migrate: fixer-internal line-deletion probe; DeleteLineFixer is shared by RegexpMultiline/RegexpSingleline (AbstractFileSetCheck) and UnusedImports/RedundantImport, no single AbstractCheck class drives this case
-		assertSimpleFix(fixer, TOPIC, "delete_first_line");
-	}
-
-	@Test
 	public void testDeleteFirstLineBlankBelow() throws Exception {
 		// can't migrate: fixer-internal line-deletion probe with synthetic non-parseable input (`import A;` is not a resolvable import)
 		assertSimpleFix(fixer, TOPIC, "delete_first_line_blank_below");
@@ -88,12 +82,6 @@ public class DeleteLineFixerTest {
 		assertSimpleFix(fixer, TOPIC, "delete_orphaned_import_blank_above_and_below");
 	}
 
-	@Test
-	public void testDuplicateOnTheSameLineDeletesOnlyTheReportedImport() {
-		final var lines = List.of("import java.util.List; import java.util.List;", "class T {}");
-		assertEquals(new FixResult(0, 0, List.of("import java.util.List;")), fixer.fix(lines, 0, 23));
-	}
-
 	/** The cascade's pass-through hands over the blank line a same-line delete left, at that event's column. */
 	@Test
 	public void testEmptyLineIsDeletedWhateverTheColumn() {
@@ -131,15 +119,10 @@ public class DeleteLineFixerTest {
 		assertEquals(new SkipResult(SkipMessages.REDUNDANT_IMPORT_SKIP_MALFORMED), fixer.fix(List.of("line1", "line2", "line3"), 1, 0));
 	}
 
+	/** The check reports only the java.lang import; column 0 points at the other one. */
 	@Test
-	public void testTrailingLineCommentGoesWithTheImport() {
-		assertEquals(new FixResult(0, 0, List.of()), fixer.fix(List.of("import java.lang.String; // note", "class T {}"), 0, 0));
-	}
-
-	@Test
-	public void testTwoImportsOnALineDeleteOnlyTheReportedOne() {
+	public void testTwoImportsOnALineAtTheFirstDeletesOnlyTheFirst() {
 		final var lines = List.of("import java.util.List; import java.lang.String;", "class T {}");
-		assertEquals(new FixResult(0, 0, List.of("import java.util.List;")), fixer.fix(lines, 0, 23));
 		assertEquals(new FixResult(0, 0, List.of("import java.lang.String;")), fixer.fix(lines, 0, 0));
 	}
 

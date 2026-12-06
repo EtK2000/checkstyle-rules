@@ -134,7 +134,7 @@ public class JitInefficiencyFixerTest {
 		final var input = FixerTestUtil.strippedSlice(TOPIC, caseName);
 		final var root = FixerAst.parseOrNull(input);
 		assertNotNull(root);
-		final var results = FixerTestUtil.eachEventResults(JitInefficiencyCheck.class, fixer, TOPIC, caseName);
+		final var results = FixerTestUtil.eachEventResults(new TreeWalkerCheck(JitInefficiencyCheck.class),fixer, TOPIC, caseName);
 		assertEquals(1, results.size());
 		assertInstanceOf(FixResult.class, results.getFirst());
 		assertSame(root, FixerAst.parseOrNull(input));

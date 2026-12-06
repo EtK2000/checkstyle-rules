@@ -4,8 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static java.util.Objects.requireNonNull;
 
+import com.etk2000.checkstyle.gradle.fix.CheckModule;
 import com.etk2000.checkstyle.gradle.fix.LineLength;
 import com.etk2000.checkstyle.gradle.fix.PropertiesUtil;
+import com.etk2000.checkstyle.gradle.fix.TreeWalkerCheck;
 import com.puppycrawl.tools.checkstyle.Checker;
 import com.puppycrawl.tools.checkstyle.DefaultConfiguration;
 import com.puppycrawl.tools.checkstyle.TreeWalker;
@@ -55,14 +57,23 @@ public class BaseCheckTest {
 	}
 
 	public static void assertCheckMatchesMarkers(
-			@Nonnull Class<? extends AbstractCheck> checkClass,
+			@Nonnull CheckModule module,
 			@Nonnull List<String> lines,
 			@Nonnull String context,
 			@Nonnull String... properties
 	) throws Exception {
 		final var expected = parseViolationMarkers(lines, PropertiesUtil.arrayToMap(properties));
-		final var violations = runCheckInline(checkClass, stripViolationMarkers(String.join("\n", lines)), properties);
+		final var violations = module.runInline(stripViolationMarkers(String.join("\n", lines)), properties);
 		assertExpectedViolationsMatch(expected, violations, context);
+	}
+
+	public static void assertCheckMatchesMarkers(
+			@Nonnull Class<? extends AbstractCheck> checkClass,
+			@Nonnull List<String> lines,
+			@Nonnull String context,
+			@Nonnull String... properties
+	) throws Exception {
+		assertCheckMatchesMarkers(new TreeWalkerCheck(checkClass), lines, context, properties);
 	}
 
 	public static void assertCheckMatchesMarkersInline(

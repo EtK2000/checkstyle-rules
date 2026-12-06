@@ -490,7 +490,7 @@ public class ExplicitInitializationFixerTest {
 	public void testEarlierWriteMultiDeclaratorFirstWritten() throws Exception {
 		assertEquals(
 				List.of(EARLIER_WRITE, new FixResult(4, 4, List.of("\t\t\ttotal;"))),
-				eachEventResults(ExplicitInitializationCheck.class, fixer, TOPIC, "earlier_write_multi_declarator_first_written")
+				eachEventResults(new TreeWalkerCheck(ExplicitInitializationCheck.class),fixer, TOPIC, "earlier_write_multi_declarator_first_written")
 		);
 	}
 
@@ -498,7 +498,7 @@ public class ExplicitInitializationFixerTest {
 	public void testEarlierWriteMultiDeclaratorMiddleWritten() throws Exception {
 		assertEquals(
 				List.of(new FixResult(3, 3, List.of("\tint count,")), EARLIER_WRITE, new FixResult(5, 5, List.of("\t\t\ttotal;"))),
-				eachEventResults(ExplicitInitializationCheck.class, fixer, TOPIC, "earlier_write_multi_declarator_middle_written")
+				eachEventResults(new TreeWalkerCheck(ExplicitInitializationCheck.class),fixer, TOPIC, "earlier_write_multi_declarator_middle_written")
 		);
 	}
 
@@ -506,7 +506,7 @@ public class ExplicitInitializationFixerTest {
 	public void testEarlierWriteMultiDeclaratorSecondWritten() throws Exception {
 		assertEquals(
 				List.of(new FixResult(3, 3, List.of("\tint count,")), EARLIER_WRITE),
-				eachEventResults(ExplicitInitializationCheck.class, fixer, TOPIC, "earlier_write_multi_declarator_second_written")
+				eachEventResults(new TreeWalkerCheck(ExplicitInitializationCheck.class),fixer, TOPIC, "earlier_write_multi_declarator_second_written")
 		);
 	}
 

@@ -33,7 +33,7 @@ public class StandardFixerCasesTest {
 	@CheckReturnValue
 	@Nonnull
 	private static Map<String, Executable> subTestsOf(@Nonnull String topic, @Nonnull String caseName) {
-		final var container = StandardFixerCases.casesFor(NoUnnecessaryThisCheck.class, true, Map.of(), topic)
+		final var container = StandardFixerCases.casesFor(new TreeWalkerCheck(NoUnnecessaryThisCheck.class), true, Map.of(), topic)
 				.map(DynamicContainer.class::cast)
 				.filter(node -> node.getDisplayName().equals(caseName))
 				.findFirst()
@@ -136,5 +136,27 @@ public class StandardFixerCasesTest {
 		final var fix = subTestsOf(TOPIC, "multi_fix_stale_out").get("fix-multi");
 		final var error = assertThrows(AssertionFailedError.class, fix::execute);
 		assertTrue(error.getMessage().startsWith("Case 'markermatcher/multi_fix_stale_out' output mismatch"), error.getMessage());
+	}
+
+	@Test
+	public void testRegexRuleSliceGetsItsViolationsAndFixSubTests() throws Throwable {
+		final var container = StandardFixerCases.casesFor(new RegexRule("NoTrailingNewline", "trailingnewline"), true, Map.of(), "trailingnewline")
+				.map(DynamicContainer.class::cast)
+				.filter(node -> node.getDisplayName().equals("delete_single_trailing_empty_line"))
+				.findFirst()
+				.orElseThrow();
+		final var subTests = container.getChildren().map(DynamicTest.class::cast).toList();
+		assertEquals(List.of("violations", "fix"), subTests.stream().map(DynamicTest::getDisplayName).toList());
+		for (var subTest : subTests)
+			subTest.getExecutable().execute();
+	}
+
+	@Test
+	public void testRegexRuleWithoutAFixerIsRejected() {
+		final var ex = assertThrows(
+				IllegalStateException.class,
+				() -> StandardFixerCases.casesFor(new RegexRule("NoSpaceIndent", "regex"), true, Map.of(), "regex")
+		);
+		assertTrue(ex.getMessage().contains("No fixer registered"), ex.getMessage());
 	}
 }

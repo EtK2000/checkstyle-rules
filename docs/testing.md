@@ -32,6 +32,12 @@ Regex rules (RegexpSingleline/RegexpMultiline) use `BaseCheckTest.runRegexCheck(
 `runRegexCheckInline()`. These test the regex pattern in isolation, not through the full
 checkstyle.xml config. The format string must match the one in checkstyle.xml exactly.
 
+A regex rule with a fixer (`CheckstyleFixAction.MODULE_ID_FIXERS`) also gets an `ENTRIES` row in
+`StandardCheckTests`, as a `RegexRule` keyed by its module id and topic. Its slices then run like any
+check's: the rule runs as the fix pipeline configures it, so markers carry the pipeline's message.
+Each such topic directory suppresses its own rule, and only that rule, in
+`suppressions-test-resources.xml`.
+
 ### Fixer tests
 
 Fixers are unit-tested by calling `fix()` directly with crafted input lines. Integration tests

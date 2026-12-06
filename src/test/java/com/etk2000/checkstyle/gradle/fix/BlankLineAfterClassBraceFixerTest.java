@@ -32,12 +32,6 @@ public class BlankLineAfterClassBraceFixerTest {
 	}
 
 	@Test
-	public void testDeleteSingleBlankAfterClassBrace() throws Exception {
-		// can't migrate: NoBlankLineAfterClassBrace is a RegexpMultiline check, no AbstractCheck class for assertCaseFix
-		assertSimpleFix(fixer, TOPIC, "delete_single_blank_after_class_brace");
-	}
-
-	@Test
 	public void testDeleteWhitespaceOnlyBlank() throws Exception {
 		// can't migrate: NoBlankLineAfterClassBrace is a RegexpMultiline check, no AbstractCheck class for assertCaseFix
 		assertSimpleFix(fixer, TOPIC, "delete_whitespace_only_blank");

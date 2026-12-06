@@ -168,6 +168,10 @@
 	<suppress checks="SwitchCaseOrderCheck" files="inputs[\\/]switchcaseorder[\\/]" />
 	<suppress checks="UnusedImports" files="inputs[\\/]unusedimports[\\/]" />
 
+	<!-- Each regex-rule topic's inputs intentionally break that topic's own rule -->
+	<suppress id="NoBlankLineBeforeClosingBrace" files="inputs[\\/]blanklinebeforeclosingbrace[\\/]" />
+	<suppress id="NoDoubleBlankLines" files="inputs[\\/]doubleblankline[\\/]" />
+	<suppress id="NoTrailingWhitespace" files="inputs[\\/]trailingwhitespace[\\/]" />
 	<!-- Suppress regex-based checks in the regex test directory (violation files intentionally break them) -->
 	<suppress id="BlankLineAfterBreak" files="inputs[\\/]regex[\\/]" />
 	<suppress id="NoBlankLineAfterClassBrace" files="inputs[\\/]regex[\\/]" />

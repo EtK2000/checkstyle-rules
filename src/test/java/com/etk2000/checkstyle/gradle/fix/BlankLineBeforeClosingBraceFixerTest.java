@@ -20,12 +20,6 @@ public class BlankLineBeforeClosingBraceFixerTest {
 	}
 
 	@Test
-	public void testDeleteSingleBlankBeforeCloseBrace() throws Exception {
-		// can't migrate: NoBlankLineBeforeClosingBrace is a RegexpMultiline check, no AbstractCheck class for assertCaseFix
-		assertSimpleFix(fixer, TOPIC, "delete_single_blank_before_close_brace");
-	}
-
-	@Test
 	public void testDeleteWhenLineIndexIsBlank() throws Exception {
 		// can't migrate: NoBlankLineBeforeClosingBrace is a RegexpMultiline check, no AbstractCheck class for assertCaseFix
 		assertSimpleFix(fixer, TOPIC, "delete_when_line_index_is_blank");

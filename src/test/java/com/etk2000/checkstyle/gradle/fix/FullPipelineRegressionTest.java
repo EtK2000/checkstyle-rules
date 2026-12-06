@@ -588,11 +588,12 @@ public class FullPipelineRegressionTest {
 		final var inputPreamble = readPreamble(topic, violationFileName);
 		final var variantSuffix = extractVariantSuffix(violationFileName);
 		final var slice = TestResources.loadCaseSlice(topic, sliceName, variantSuffix);
-		final var synthesizedInput = synthesizeSliceFile(inputPreamble, slice.inputLines());
-		final var strippedInput = FullPipelineRunner.stripViolationComments(synthesizedInput);
+		// stripped before synthesizing, so an import line carrying a marker still ends in its ';' and is hoisted
+		final var strippedSlice = FullPipelineRunner.stripViolationComments(String.join("\n", slice.inputLines()));
+		final var synthesizedInput = synthesizeSliceFile(inputPreamble, List.of(strippedSlice.split("\n", -1)));
 		final var fileName = topic + "__" + StringUtil.replaceSuffix(violationFileName, ".in.java", "__" + sliceName + ".java");
 		final var file = tempDir.resolve(fileName).toFile();
-		Files.writeString(file.toPath(), strippedInput);
+		Files.writeString(file.toPath(), synthesizedInput);
 		final var fixedOverride = loadFixedOverrideSlice(topic, violationFileName, sliceName);
 		final var pipelineIsANoOp = fixedOverride == null
 				&& allViolationsAreWarnings(slice.inputLines())

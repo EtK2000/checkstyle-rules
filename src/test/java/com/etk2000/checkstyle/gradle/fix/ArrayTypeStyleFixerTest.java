@@ -315,18 +315,18 @@ public class ArrayTypeStyleFixerTest {
 			"multi_var_same_depth_wildcard_generic"
 	})
 	public void testEachEventFixesTheWholeGroup(@Nonnull String caseName) throws Exception {
-		assertEachEventFixesCase(ArrayTypeStyleCheck.class, fixer, TOPIC, caseName);
+		assertEachEventFixesCase(new TreeWalkerCheck(ArrayTypeStyleCheck.class), fixer, TOPIC, caseName);
 	}
 
 	@Test
 	public void testEachEventOfAdjacentDeclarationsFixesOnlyItsOwnLine() throws Exception {
-		assertEachEventFixesOnlyItsOwnLine(ArrayTypeStyleCheck.class, fixer, TOPIC, "multi_var_same_depth_adjacent_declarations");
+		assertEachEventFixesOnlyItsOwnLine(new TreeWalkerCheck(ArrayTypeStyleCheck.class), fixer, TOPIC, "multi_var_same_depth_adjacent_declarations");
 	}
 
 	@MethodSource("refusedGroups")
 	@ParameterizedTest
 	public void testEachEventOfARefusedGroupSkips(@Nonnull String caseName, @Nonnull List<String> reasons) throws Exception {
-		assertEachEventSkips(ArrayTypeStyleCheck.class, fixer, TOPIC, caseName, reasons);
+		assertEachEventSkips(new TreeWalkerCheck(ArrayTypeStyleCheck.class), fixer, TOPIC, caseName, reasons);
 	}
 
 	@Test

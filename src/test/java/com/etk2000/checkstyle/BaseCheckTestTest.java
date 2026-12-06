@@ -810,6 +810,7 @@ public class BaseCheckTestTest {
 						"preferexactassertion/cases.commentimports.out.java",
 						"preferstaticimportconstant/cases.in.java",
 						"preferstaticimportconstant/cases.out.java",
+						"redundantimport/cases.in.java",
 						"unusedimports/cases.in.java"
 				),
 				skipped,

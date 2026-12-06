@@ -14,12 +14,6 @@ public class DoubleBlankLineFixerTest {
 	private final CheckstyleFixer fixer = new DoubleBlankLineFixer();
 
 	@Test
-	public void testCollapseBlankInsideBlockComment() throws Exception {
-		// can't migrate: NoDoubleBlankLines is a RegexpMultiline check, no AbstractCheck class for assertCaseFix
-		assertSimpleFix(fixer, TOPIC, "collapse_blank_inside_block_comment");
-	}
-
-	@Test
 	public void testCollapseDoubleBlankToSingle() throws Exception {
 		// can't migrate: NoDoubleBlankLines is a RegexpMultiline check, no AbstractCheck class for assertCaseFix
 		assertSimpleFix(fixer, TOPIC, "collapse_double_blank_to_single");

@@ -4,14 +4,19 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.junit.jupiter.api.DynamicContainer.dynamicContainer;
 import static org.junit.jupiter.api.DynamicTest.dynamicTest;
+import static java.util.Objects.requireNonNull;
 
+import com.etk2000.checkstyle.gradle.fix.CheckModule;
 import com.etk2000.checkstyle.gradle.fix.PropertiesUtil;
+import com.etk2000.checkstyle.gradle.fix.RegexRule;
 import com.etk2000.checkstyle.gradle.fix.StandardFixerCases;
+import com.etk2000.checkstyle.gradle.fix.TreeWalkerCheck;
 import com.puppycrawl.tools.checkstyle.api.AbstractCheck;
 import com.puppycrawl.tools.checkstyle.checks.UpperEllCheck;
 import com.puppycrawl.tools.checkstyle.checks.coding.AvoidNoArgumentSuperConstructorCallCheck;
 import com.puppycrawl.tools.checkstyle.checks.coding.ExplicitInitializationCheck;
 import com.puppycrawl.tools.checkstyle.checks.coding.FinalLocalVariableCheck;
+import com.puppycrawl.tools.checkstyle.checks.imports.RedundantImportCheck;
 import com.puppycrawl.tools.checkstyle.checks.imports.UnusedImportsCheck;
 import com.puppycrawl.tools.checkstyle.checks.modifier.RedundantModifierCheck;
 
@@ -21,6 +26,7 @@ import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 
+import java.io.File;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
@@ -45,16 +51,16 @@ import javax.annotation.Nullable;
  * {@code hasFixer} additionally run a per-case fixer test, sourced via
  * {@link StandardFixerCases#casesFor}.
  *
- * <p>Add a check by appending an entry to {@link #ENTRIES}. Each entry
- * expands to dynamic tests:
+ * <p>Add a check by appending an entry to {@link #ENTRIES}: a TreeWalker check
+ * by its class, or one of the fix pipeline's regex rules as a {@link RegexRule}
+ * keyed by its module id. Each entry expands to dynamic tests:
  * <ul>
  *   <li>{@code <topic> > clean} - runs the check against
  *       {@code cases.clean.java} and asserts no violations
  *   <li>{@code <topic> > <slice-name> > violations} - one per slice, runs
- *       the check against the slice content (with the file's
- *       {@code package} + {@code import} lines prepended so type-resolving
- *       checks see the right context) via {@link BaseCheckTest#runCheckInline}
- *       and asserts the slice's {@code // violation:} markers match 1:1
+ *       the check against the slice content alone, the same input the fix
+ *       sub-tests run it on, so a message naming a line number reads the same
+ *       in both, and asserts the slice's {@code // violation:} markers match 1:1
  *   <li>{@code <topic> > <slice-name> > fix} (one violation-bearing line) or
  *       {@code fix-multi} (several) - emitted when {@code hasFixer} is set;
  *       applies the fixer and compares against the {@code cases.out.java}
@@ -66,13 +72,17 @@ import javax.annotation.Nullable;
  */
 public class StandardCheckTests {
 	private record Entry(
-			@Nonnull Class<? extends AbstractCheck> checkClass,
+			@Nonnull CheckModule module,
 			boolean hasFixer,
 			@Nonnull Map<String, String> properties,
 			@Nonnull List<String> fixtureKeys
 	) {
 		Entry(@Nonnull Class<? extends AbstractCheck> checkClass) {
 			this(checkClass, false, Map.of(), List.of());
+		}
+
+		Entry(@Nonnull CheckModule module, boolean hasFixer) {
+			this(module, hasFixer, Map.of(), List.of());
 		}
 
 		Entry(@Nonnull Class<? extends AbstractCheck> checkClass, boolean hasFixer) {
@@ -87,10 +97,19 @@ public class StandardCheckTests {
 			this(checkClass, hasFixer, properties, List.of());
 		}
 
+		Entry(
+				@Nonnull Class<? extends AbstractCheck> checkClass,
+				boolean hasFixer,
+				@Nonnull Map<String, String> properties,
+				@Nonnull List<String> fixtureKeys
+		) {
+			this(new TreeWalkerCheck(checkClass), hasFixer, properties, fixtureKeys);
+		}
+
 		@CheckReturnValue
 		@Nonnull
 		String topic() {
-			return BaseCheckTest.deriveTopic(checkClass);
+			return module.topic();
 		}
 	}
 
@@ -99,6 +118,7 @@ public class StandardCheckTests {
 			new Entry(AnnotationSameLineCheck.class, true),
 			new Entry(ArrayTypeStyleCheck.class, true),
 			new Entry(AvoidNoArgumentSuperConstructorCallCheck.class, true),
+			new Entry(new RegexRule("BlankLineAfterBreak", "blanklineafterbreak"), true),
 			new Entry(BraceOwnLineCheck.class, true),
 			new Entry(ClassStructureOrderCheck.class),
 			new Entry(ConstructorAssignmentOrderCheck.class, true),
@@ -117,10 +137,15 @@ public class StandardCheckTests {
 			new Entry(MethodAlphabeticalOrderCheck.class),
 			new Entry(MultilineCallFormattingCheck.class, true),
 			new Entry(NoArrayTrailingCommaCheck.class, true),
+			new Entry(new RegexRule("NoBlankLineAfterClassBrace", "blanklineafterclassbrace"), true),
+			new Entry(new RegexRule("NoBlankLineBeforeClosingBrace", "blanklinebeforeclosingbrace"), true),
 			new Entry(NoBlankLineBetweenSingleCasesCheck.class, true),
 			new Entry(NoCaseBracesCheck.class),
+			new Entry(new RegexRule("NoDoubleBlankLines", "doubleblankline"), true),
 			new Entry(NoEnumTrailingSemicolonCheck.class, true),
 			new Entry(NoFinalParametersCheck.class, true),
+			new Entry(new RegexRule("NoTrailingNewline", "trailingnewline"), true),
+			new Entry(new RegexRule("NoTrailingWhitespace", "trailingwhitespace"), true),
 			new Entry(NoUnnecessaryThisCheck.class, true),
 			new Entry(OverloadMethodOrderCheck.class),
 			new Entry(PreferBulkOperationCheck.class, true),
@@ -173,6 +198,7 @@ public class StandardCheckTests {
 			new Entry(RedundantArrayCreationCheck.class, true),
 			new Entry(RedundantCastCheck.class, true),
 			new Entry(RedundantEqualityBranchCheck.class, true),
+			new Entry(RedundantImportCheck.class, true),
 			new Entry(RedundantModifierCheck.class, true),
 			new Entry(RedundantNumericSuffixCheck.class, true),
 			new Entry(SwitchCaseOrderCheck.class),
@@ -196,18 +222,20 @@ public class StandardCheckTests {
 		final var cleanFile = resolveVariantFile(topic, "cases.clean", propSuffix, fixtureKey);
 		if (cleanFile == null)
 			return;
-		final var violations = BaseCheckTest.runCheck(e.checkClass(), topic + "/" + cleanFile, PropertiesUtil.propertiesAsArray(e.properties()));
+		final var url = StandardCheckTests.class.getResource("/com/etk2000/checkstyle/inputs/" + topic + "/" + cleanFile);
+		requireNonNull(url, "Test input file not found: " + topic + "/" + cleanFile);
+		final var violations = e.module().run(new File(url.toURI()), PropertiesUtil.propertiesAsArray(e.properties()));
 		final var reported = violations.stream().map(v -> v.getLine() + ": " + v.getMessage()).toList();
 		assertTrue(violations.isEmpty(), "unexpected violations in " + cleanFile + ": " + reported);
 		if (e.hasFixer())
-			StandardFixerCases.assertCleanFixerFixedPoint(e.checkClass(), e.properties(), topic, cleanFile);
+			StandardFixerCases.assertCleanFixerFixedPoint(e.module(), e.properties(), topic, cleanFile);
 	}
 
 	@CheckReturnValue
 	@Nonnull
 	private static String containerLabel(@Nonnull Entry e, @Nonnull String fixtureKey) {
 		final var variant = PropertiesUtil.variantSuffix(e.properties());
-		final var base = variant.isEmpty() ? e.checkClass().getSimpleName() : e.checkClass().getSimpleName() + "." + variant;
+		final var base = variant.isEmpty() ? e.module().name() : e.module().name() + "." + variant;
 		return fixtureKey.isEmpty() ? base : base + "." + fixtureKey;
 	}
 
@@ -252,9 +280,11 @@ public class StandardCheckTests {
 	@Nonnull
 	private static URI testSourceUri(@Nonnull Entry e, @Nonnull String fixtureKey) {
 		final var fileVariant = fileVariant(e.properties(), fixtureKey);
-		final var fqcn = fileVariant.isEmpty()
-				? e.checkClass().getName()
-				: e.checkClass().getName() + "_" + fileVariant.replace('-', '_').replace('.', '_');
+		final var source = switch (e.module()) {
+			case RegexRule rule -> RegexRule.class.getName() + "_" + rule.id();
+			case TreeWalkerCheck check -> check.checkClass().getName();
+		};
+		final var fqcn = fileVariant.isEmpty() ? source : source + "_" + fileVariant.replace('-', '_').replace('.', '_');
 		return URI.create("class:" + fqcn);
 	}
 
@@ -267,7 +297,7 @@ public class StandardCheckTests {
 		final var children = new ArrayList<DynamicNode>();
 		if (hasCleanFile)
 			children.add(dynamicTest("clean", () -> assertClean(e, fixtureKey)));
-		StandardFixerCases.casesFor(e.checkClass(), e.hasFixer(), e.properties(), e.topic(), fixtureKey)
+		StandardFixerCases.casesFor(e.module(), e.hasFixer(), e.properties(), e.topic(), fixtureKey)
 				.forEach(children::add);
 		return dynamicContainer(
 				containerLabel(e, fixtureKey),

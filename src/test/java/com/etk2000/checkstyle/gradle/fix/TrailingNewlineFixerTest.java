@@ -23,11 +23,6 @@ public class TrailingNewlineFixerTest {
 	}
 
 	@Test
-	public void testDeleteSingleTrailingEmptyLine() throws Exception {
-		assertSimpleFix(fixer, TOPIC, "delete_single_trailing_empty_line");
-	}
-
-	@Test
 	public void testDeleteTrailingWhitespaceOnlyLine() throws Exception {
 		assertSimpleFix(fixer, TOPIC, "delete_trailing_whitespace_only_line");
 	}

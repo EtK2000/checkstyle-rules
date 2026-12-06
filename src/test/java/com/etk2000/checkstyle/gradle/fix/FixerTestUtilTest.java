@@ -69,10 +69,10 @@ public class FixerTestUtilTest {
 			@Nonnull String caseName,
 			@Nonnull String failure
 	) throws Exception {
-		FixerTestUtil.assertCaseFixSupplementary(checkClass, fixer, topic, caseName, Map.of());
+		FixerTestUtil.assertCaseFixSupplementary(new TreeWalkerCheck(checkClass), fixer, topic, caseName, Map.of());
 		final var error = assertThrows(
 				AssertionFailedError.class,
-				() -> FixerTestUtil.assertCaseFixSupplementary(checkClass, convertingTwice(fixer), topic, caseName, Map.of())
+				() -> FixerTestUtil.assertCaseFixSupplementary(new TreeWalkerCheck(checkClass), convertingTwice(fixer), topic, caseName, Map.of())
 		);
 		assertTrue(error.getMessage().startsWith("Case '" + topic + "/" + caseName + "': " + failure), error.getMessage());
 	}
@@ -117,7 +117,7 @@ public class FixerTestUtilTest {
 	public void testAssertCaseFixExposesViolationKeyToFixer() throws Exception {
 		final var fixer = new KeyRecordingFixer(new PreferMathMethodFixer());
 		FixerTestUtil.assertCaseFix(
-				PreferMathMethodCheck.class,
+				new TreeWalkerCheck(PreferMathMethodCheck.class),
 				fixer,
 				"prefermathmethod",
 				"if_abs_decl_array_target"
@@ -129,7 +129,7 @@ public class FixerTestUtilTest {
 	public void testAssertCaseFixMultiFixDirectiveSweepsAgainOverTheViolationAFixExposes() throws Exception {
 		final var fixer = new KeyRecordingFixer(new ControlFlowBracesFixer());
 		FixerTestUtil.assertCaseFix(
-				ControlFlowBracesCheck.class,
+				new TreeWalkerCheck(ControlFlowBracesCheck.class),
 				fixer,
 				"controlflowbraces",
 				"unnecessary_braces_else_rebind_through_while"
@@ -140,7 +140,7 @@ public class FixerTestUtilTest {
 	@Test
 	public void testAssertCaseFixMultiViolationExposesEachViolationKey() throws Exception {
 		final var fixer = new KeyRecordingFixer(new EmptyBodyFixer());
-		FixerTestUtil.assertCaseFixMultiViolation(EmptyBodyCheck.class, fixer, "emptybody", "body");
+		FixerTestUtil.assertCaseFixMultiViolation(new TreeWalkerCheck(EmptyBodyCheck.class),fixer, "emptybody", "body");
 		assertEquals(
 				List.of(
 						"empty.if",
@@ -162,7 +162,7 @@ public class FixerTestUtilTest {
 	public void testAssertCaseFixMultiViolationFailsOnANullFix() {
 		final var error = assertThrows(
 				AssertionFailedError.class,
-				() -> FixerTestUtil.assertCaseFixMultiViolation(EmptyBodyCheck.class, (lines, lineIndex, column) -> null, "emptybody", "body")
+				() -> FixerTestUtil.assertCaseFixMultiViolation(new TreeWalkerCheck(EmptyBodyCheck.class),(lines, lineIndex, column) -> null, "emptybody", "body")
 		);
 		assertTrue(error.getMessage().startsWith("fix returned null at line index "), error.getMessage());
 	}
@@ -183,14 +183,14 @@ public class FixerTestUtilTest {
 		final var addedImports = new TreeSet<>(FixerTestUtil.collectImportFqcns(slice.fixedLines()));
 		addedImports.removeAll(FixerTestUtil.collectImportFqcns(inputLines));
 		assertFalse(addedImports.isEmpty(), "the slice must add an import, or the splice this pins never runs");
-		FixerTestUtil.assertCaseFixMultiViolation(PreferStandardCharsetsCheck.class, new PreferStandardCharsetsFixer(), topic, caseName, Map.of("minSdk", "34"));
+		FixerTestUtil.assertCaseFixMultiViolation(new TreeWalkerCheck(PreferStandardCharsetsCheck.class),new PreferStandardCharsetsFixer(), topic, caseName, Map.of("minSdk", "34"));
 	}
 
 	@Test
 	public void testAssertCaseFixMultiViolationSkipExposesViolationKey() throws Exception {
 		final var fixer = new KeyRecordingFixer(new ConstructorAssignmentOrderFixer());
 		FixerTestUtil.assertCaseFixMultiViolationSkip(
-				ConstructorAssignmentOrderCheck.class,
+				new TreeWalkerCheck(ConstructorAssignmentOrderCheck.class),
 				fixer,
 				"constructorassignmentorder",
 				"dependency_cycle",
@@ -239,7 +239,7 @@ public class FixerTestUtilTest {
 		final var caseName = "if_braced_with_block_comment_inside_returns_skip";
 		final var slice = TestResources.loadCaseSlice("emptybody", caseName);
 		FixerTestUtil.assertCaseSkip(
-				EmptyBodyCheck.class,
+				new TreeWalkerCheck(EmptyBodyCheck.class),
 				fixer,
 				"emptybody",
 				caseName,
@@ -256,7 +256,7 @@ public class FixerTestUtilTest {
 		final var error = assertThrows(
 				AssertionFailedError.class,
 				() -> FixerTestUtil.assertCaseSkip(
-						EmptyBodyCheck.class,
+						new TreeWalkerCheck(EmptyBodyCheck.class),
 						(lines, lineIndex, column) -> null,
 						"emptybody",
 						caseName,
@@ -272,7 +272,7 @@ public class FixerTestUtilTest {
 		final var lines = TestResources.loadCase("integration", "upper_ell").inputLines();
 		final var error = assertThrows(
 				AssertionFailedError.class,
-				() -> FixerTestUtil.assertFixedPoint(UpperEllCheck.class, lines, "integration", "upper_ell")
+				() -> FixerTestUtil.assertFixedPoint(new TreeWalkerCheck(UpperEllCheck.class),lines, "integration", "upper_ell")
 		);
 		assertTrue(
 				error.getMessage().startsWith("Case 'integration/upper_ell': fixed content is not a fixed point (1 residual errors from UpperEllCheck: ["),
@@ -287,7 +287,12 @@ public class FixerTestUtilTest {
 				List.of(SeverityLevel.WARNING),
 				BaseCheckTest.runCheckInline(FieldSortingCheck.class, String.join("\n", lines)).stream().map(AuditEvent::getSeverityLevel).toList()
 		);
-		FixerTestUtil.assertFixedPoint(FieldSortingCheck.class, lines, "integration", "field_sorting_enum_reorder");
+		FixerTestUtil.assertFixedPoint(new TreeWalkerCheck(FieldSortingCheck.class),lines, "integration", "field_sorting_enum_reorder");
+	}
+
+	@Test
+	public void testCollectImportFqcnsAcceptsAnImportBehindThePackage() {
+		assertEquals(Set.of("a.B"), FixerTestUtil.collectImportFqcns(List.of("package x; import a.B;")));
 	}
 
 	@Test
@@ -299,11 +304,25 @@ public class FixerTestUtilTest {
 	}
 
 	@Test
+	public void testCollectImportFqcnsAcceptsTwoImportsOnALine() {
+		assertEquals(Set.of("a.B", "c.D"), FixerTestUtil.collectImportFqcns(List.of("import a.B; import c.D;")));
+	}
+
+	@Test
 	public void testCollectImportFqcnsAcceptsWildcard() {
 		assertEquals(
 				Set.of("java.util.*"),
 				FixerTestUtil.collectImportFqcns(List.of("import java.util.*;"))
 		);
+	}
+
+	@Test
+	public void testCollectImportFqcnsEmptyFqcnAfterAnotherImportThrows() {
+		final var ex = assertThrows(
+				IllegalStateException.class,
+				() -> FixerTestUtil.collectImportFqcns(List.of("import a.B; import ;"))
+		);
+		assertTrue(ex.getMessage().contains("empty FQCN"));
 	}
 
 	@Test
@@ -313,6 +332,16 @@ public class FixerTestUtilTest {
 				() -> FixerTestUtil.collectImportFqcns(List.of("import ;"))
 		);
 		assertTrue(ex.getMessage().contains("empty FQCN"));
+	}
+
+	@Test
+	public void testCollectImportFqcnsIgnoresAnImportWithATrailingLineComment() {
+		assertEquals(Set.of(), FixerTestUtil.collectImportFqcns(List.of("import a.B; // violation: x")));
+	}
+
+	@Test
+	public void testCollectImportFqcnsIgnoresAnUnterminatedSecondImport() {
+		assertEquals(Set.of(), FixerTestUtil.collectImportFqcns(List.of("import a.B; import c.D")));
 	}
 
 	@Test
@@ -818,7 +847,7 @@ public class FixerTestUtilTest {
 	@Test
 	public void testViolationKeyDoesNotLeakAfterInvocation() throws Exception {
 		FixerTestUtil.assertCaseFix(
-				PreferMathMethodCheck.class,
+				new TreeWalkerCheck(PreferMathMethodCheck.class),
 				new PreferMathMethodFixer(),
 				"prefermathmethod",
 				"if_abs_decl_array_target"

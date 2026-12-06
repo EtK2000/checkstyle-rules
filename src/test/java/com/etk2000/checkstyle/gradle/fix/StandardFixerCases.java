@@ -15,7 +15,6 @@ import static org.junit.jupiter.api.DynamicTest.dynamicTest;
 import com.etk2000.checkstyle.BaseCheckTest;
 import com.etk2000.checkstyle.TestResources;
 import com.etk2000.checkstyle.TestResources.CaseSlice;
-import com.puppycrawl.tools.checkstyle.api.AbstractCheck;
 
 import org.junit.jupiter.api.DynamicNode;
 import org.junit.jupiter.api.DynamicTest;
@@ -39,16 +38,13 @@ import javax.annotation.Nullable;
 public final class StandardFixerCases {
 	// passes the single-fixer clean fixed-point loop makes; separate from the task's own cap
 	private static final int MAX_CLEAN_FIXER_PASSES = 10;
-	private static final String CASE_MARKER_PREFIX = "// === case:";
-	private static final String IMPORT_PREFIX = "import ";
 	private static final String INPUTS_BASE = "/com/etk2000/checkstyle/inputs/";
 	private static final String MULTI_FIX_DIRECTIVE_STEM = "// multi-fix";
-	private static final String PACKAGE_PREFIX = "package ";
 	private static final String SKIP_REASON_PREFIX = "// skip-reason: ";
 	private static final String SKIP_REASON_STEM = "// skip-reason";
 
 	/**
-	 * Asserts that running only {@code checkClass}'s own fixer over its
+	 * Asserts that running only {@code module}'s own fixer over its
 	 * {@code cleanFileName} leaves the content unchanged. Clean fixtures are clean
 	 * for the check/fixer they exercise (not the whole pipeline), so the check
 	 * reports nothing and its fixer must be a no-op. This is what lets parsable,
@@ -57,12 +53,12 @@ public final class StandardFixerCases {
 	 * verified. Topics without a registered fixer or clean file are skipped.
 	 */
 	public static void assertCleanFixerFixedPoint(
-			@Nonnull Class<? extends AbstractCheck> checkClass,
+			@Nonnull CheckModule module,
 			@Nonnull Map<String, String> properties,
 			@Nonnull String topic,
 			@Nonnull String cleanFileName
 	) throws Exception {
-		final var fixer = CheckstyleFixAction.FIXERS.get(checkClass.getName());
+		final var fixer = fixerOf(module);
 		if (fixer == null)
 			return;
 		final var url = StandardFixerCases.class.getResource(INPUTS_BASE + topic + "/" + cleanFileName);
@@ -70,49 +66,32 @@ public final class StandardFixerCases {
 			return;
 		final var original = Files.readString(Path.of(url.toURI()));
 		final var propertyArgs = PropertiesUtil.propertiesAsArray(properties);
-		final var fixers = Map.of(checkClass.getName(), fixer);
 		final var lines = new ArrayList<>(List.of(original.split("\n", -1)));
 		for (var pass = 0; pass < MAX_CLEAN_FIXER_PASSES; ++pass) {
-			final var violations = BaseCheckTest.runCheckInline(checkClass, String.join("\n", lines), propertyArgs);
-			final var result = CheckstyleFixAction.applyFixes(lines, violations, fixers);
+			final var violations = module.runInline(String.join("\n", lines), propertyArgs);
+			final var result = switch (module) {
+				case RegexRule rule -> CheckstyleFixAction.applyFixes(lines, violations, Map.of(), Map.of(rule.id(), fixer));
+				case TreeWalkerCheck check -> CheckstyleFixAction.applyFixes(lines, violations, Map.of(check.checkClass().getName(), fixer));
+			};
 			if (result.fixCount() == 0 && !result.needsAnotherPass())
 				break;
 		}
 		assertEquals(
 				original,
 				String.join("\n", lines),
-				checkClass.getSimpleName() + "'s fixer modified its clean fixture " + topic + "/" + cleanFileName + " (not a fixed point)"
+				module.name() + "'s fixer modified its clean fixture " + topic + "/" + cleanFileName + " (not a fixed point)"
 		);
 	}
 
 	@CheckReturnValue
 	@Nonnull
 	public static Stream<DynamicNode> casesFor(
-			@Nonnull Class<? extends AbstractCheck> checkClass,
-			boolean hasFixer
-	) {
-		return casesFor(checkClass, hasFixer, Map.of());
-	}
-
-	@CheckReturnValue
-	@Nonnull
-	public static Stream<DynamicNode> casesFor(
-			@Nonnull Class<? extends AbstractCheck> checkClass,
-			boolean hasFixer,
-			@Nonnull Map<String, String> properties
-	) {
-		return casesFor(checkClass, hasFixer, properties, BaseCheckTest.deriveTopic(checkClass));
-	}
-
-	@CheckReturnValue
-	@Nonnull
-	public static Stream<DynamicNode> casesFor(
-			@Nonnull Class<? extends AbstractCheck> checkClass,
+			@Nonnull CheckModule module,
 			boolean hasFixer,
 			@Nonnull Map<String, String> properties,
 			@Nonnull String topic
 	) {
-		return casesFor(checkClass, hasFixer, properties, topic, "");
+		return casesFor(module, hasFixer, properties, topic, "");
 	}
 
 	/**
@@ -129,7 +108,7 @@ public final class StandardFixerCases {
 	@CheckReturnValue
 	@Nonnull
 	public static Stream<DynamicNode> casesFor(
-			@Nonnull Class<? extends AbstractCheck> checkClass,
+			@Nonnull CheckModule module,
 			boolean hasFixer,
 			@Nonnull Map<String, String> properties,
 			@Nonnull String topic,
@@ -137,12 +116,9 @@ public final class StandardFixerCases {
 	) {
 		final CheckstyleFixer fixer;
 		if (hasFixer) {
-			fixer = CheckstyleFixAction.FIXERS.get(checkClass.getName());
-			if (fixer == null) {
-				throw new IllegalStateException(
-						"No fixer registered in CheckstyleFixAction.FIXERS for: " + checkClass.getName()
-				);
-			}
+			fixer = fixerOf(module);
+			if (fixer == null)
+				throw new IllegalStateException("No fixer registered in CheckstyleFixAction for: " + module.name());
 		}
 		else
 			fixer = null;
@@ -151,69 +127,57 @@ public final class StandardFixerCases {
 		final var inputFileName = resolveInputFileName(topic, propSuffix, fixtureKey);
 		if (inputFileName == null)
 			return Stream.empty();
-		final var filePrefix = readFilePackageAndImports(topic, inputFileName);
 		final var propertyArgs = PropertiesUtil.propertiesAsArray(properties);
 		final var nodes = new ArrayList<DynamicNode>();
 		for (var name : readCaseNames(topic, inputFileName)) {
 			final var slice = loadSlice(topic, name, variantSuffix);
 			final var sliceLines = slice.inputLines();
-			// A slice carrying its own `// package:` directive supplies a package line in
-			// its input body; prepending the file-level package too would produce a second
-			// `package` declaration and fail to parse. Drop the file-level package for those
-			// slices (file-level imports, if any, are still prepended).
-			final var sliceDeclaresPackage = sliceLines.stream().anyMatch(l -> l.strip().startsWith(PACKAGE_PREFIX));
-			final var effectivePrefix = sliceDeclaresPackage
-					? filePrefix.stream().filter(l -> !l.strip().startsWith(PACKAGE_PREFIX)).toList()
-					: filePrefix;
-			final var contentForViolations = new ArrayList<String>(effectivePrefix.size() + sliceLines.size());
-			contentForViolations.addAll(effectivePrefix);
-			contentForViolations.addAll(sliceLines);
 			final var perCase = new ArrayList<DynamicNode>();
 			final var skipReason = findSkipReason(sliceLines);
 			DynamicTest supplementary = null;
 			perCase.add(dynamicTest(
 					skipReason == null ? "violations" : "violations (skipped: " + skipReason + ")",
-					() -> BaseCheckTest.assertCheckMatchesMarkers(checkClass, contentForViolations, topic + "/" + name, propertyArgs)
+					() -> BaseCheckTest.assertCheckMatchesMarkers(module, sliceLines, topic + "/" + name, propertyArgs)
 			));
 			switch (FixRoute.of(hasFixer, countLinesWithGatedInMarkers(sliceLines, properties), skipReason != null)) {
 				case FIX -> {
 					perCase.add(dynamicTest(
 							"fix",
-							() -> assertCaseFix(checkClass, fixer, topic, name, properties)
+							() -> assertCaseFix(module, fixer, topic, name, properties)
 					));
 					supplementary = dynamicTest(
 							"fix-supplementary",
-							() -> assertCaseFixSupplementary(checkClass, fixer, topic, name, properties)
+							() -> assertCaseFixSupplementary(module, fixer, topic, name, properties)
 					);
 				}
 				case FIX_MULTI -> {
 					perCase.add(dynamicTest(
 							"fix-multi",
-							() -> assertCaseFixMultiViolation(checkClass, fixer, topic, name, properties)
+							() -> assertCaseFixMultiViolation(module, fixer, topic, name, properties)
 					));
 					supplementary = dynamicTest(
 							"fix-multi-supplementary",
-							() -> assertCaseFixSupplementary(checkClass, fixer, topic, name, properties)
+							() -> assertCaseFixSupplementary(module, fixer, topic, name, properties)
 					);
 				}
 				case FIX_MULTI_SKIP -> {
 					perCase.add(dynamicTest(
 							"fix-multi-skip",
-							() -> assertCaseFixMultiViolationSkip(checkClass, fixer, topic, name, properties, skipReason)
+							() -> assertCaseFixMultiViolationSkip(module, fixer, topic, name, properties, skipReason)
 					));
 					supplementary = dynamicTest(
 							"fix-multi-skip-supplementary",
-							() -> assertCaseSkipSupplementary(checkClass, fixer, topic, name, properties, skipReason)
+							() -> assertCaseSkipSupplementary(module, fixer, topic, name, properties, skipReason)
 					);
 				}
 				case FIX_SKIP -> {
 					perCase.add(dynamicTest(
 							"fix-skip",
-							() -> assertCaseSkip(checkClass, fixer, topic, name, sliceLines, skipReason, propertyArgs)
+							() -> assertCaseSkip(module, fixer, topic, name, sliceLines, skipReason, propertyArgs)
 					));
 					supplementary = dynamicTest(
 							"fix-skip-supplementary",
-							() -> assertCaseSkipSupplementary(checkClass, fixer, topic, name, properties, skipReason)
+							() -> assertCaseSkipSupplementary(module, fixer, topic, name, properties, skipReason)
 					);
 				}
 				case IMPORTS_UNCHANGED -> perCase.add(dynamicTest(
@@ -230,7 +194,7 @@ public final class StandardFixerCases {
 			// code-point and char columns differ, so the supplementary sub-tests need one past it.
 			// Finding that runs the check, so the filter stays lazy and runs on the container's own
 			// worker: evaluated here, every slice's run would land on the one thread walking the factory
-			final var supplementaryCase = Stream.ofNullable(supplementary).filter(test -> supplementaryApplies(checkClass, topic, name, properties));
+			final var supplementaryCase = Stream.ofNullable(supplementary).filter(test -> supplementaryApplies(module, topic, name, properties));
 			nodes.add(dynamicContainer(name, Stream.concat(perCase.stream(), supplementaryCase)));
 		}
 		return nodes.stream();
@@ -323,6 +287,15 @@ public final class StandardFixerCases {
 	}
 
 	@CheckReturnValue
+	@Nullable
+	private static CheckstyleFixer fixerOf(@Nonnull CheckModule module) {
+		return switch (module) {
+			case RegexRule rule -> CheckstyleFixAction.MODULE_ID_FIXERS.get(rule.id());
+			case TreeWalkerCheck check -> CheckstyleFixAction.FIXERS.get(check.checkClass().getName());
+		};
+	}
+
+	@CheckReturnValue
 	@Nonnull
 	private static CaseSlice loadSlice(@Nonnull String topic, @Nonnull String caseName, @Nonnull String variantSuffix) {
 		try {
@@ -344,28 +317,6 @@ public final class StandardFixerCases {
 		}
 		catch (URISyntaxException e) {
 			throw new IllegalStateException("Failed to read case names for topic: " + topic, e);
-		}
-	}
-
-	@CheckReturnValue
-	@Nonnull
-	private static List<String> readFilePackageAndImports(@Nonnull String topic, @Nonnull String inputFileName) {
-		final var resourcePath = INPUTS_BASE + topic + "/" + inputFileName;
-		if (StandardFixerCases.class.getResource(resourcePath) == null)
-			return List.of();
-		try {
-			final var prefix = new ArrayList<String>();
-			for (var line : TestResources.readResourceLines(resourcePath)) {
-				final var trimmed = line.trim();
-				if (trimmed.startsWith(CASE_MARKER_PREFIX))
-					break;
-				if (trimmed.startsWith(PACKAGE_PREFIX) || trimmed.startsWith(IMPORT_PREFIX))
-					prefix.add(line);
-			}
-			return List.copyOf(prefix);
-		}
-		catch (URISyntaxException e) {
-			throw new IllegalStateException("Failed to read file prefix for topic: " + topic, e);
 		}
 	}
 

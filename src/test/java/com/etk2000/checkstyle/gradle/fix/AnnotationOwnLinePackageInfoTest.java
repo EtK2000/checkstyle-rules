@@ -39,7 +39,7 @@ public class AnnotationOwnLinePackageInfoTest {
 	@Test
 	public void testFixedFileIsClean() throws Exception {
 		assertTrue(BaseCheckTest.runCheck(AnnotationOwnLineCheck.class, FIXED).isEmpty());
-		StandardFixerCases.assertCleanFixerFixedPoint(AnnotationOwnLineCheck.class, Map.of(), TOPIC, "packageannotationfixed/package-info.java");
+		StandardFixerCases.assertCleanFixerFixedPoint(new TreeWalkerCheck(AnnotationOwnLineCheck.class), Map.of(), TOPIC, "packageannotationfixed/package-info.java");
 	}
 
 	@Test
