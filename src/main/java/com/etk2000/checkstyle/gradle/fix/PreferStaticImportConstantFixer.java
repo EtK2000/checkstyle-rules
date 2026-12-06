@@ -2204,7 +2204,7 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 	@Override
 	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int charColumn) {
 		final var line = lines.get(lineIndex);
-		if (charColumn < 0 || charColumn >= line.length())
+		if (charColumn == line.length())
 			return new SkipResult(SkipMessages.FIX_POSITION_BOUNDS);
 		// the pipeline hands over a byte-order mark as written, which the parser rejects; a
 		// space in its place keeps every column where the fix reads it

@@ -77,9 +77,7 @@ public class PreferPrefixIncrementCheck extends AbstractAstCheck {
 	 * cannot be handed the inner {@code j++} of {@code arr[j++]++}, whose value is
 	 * consumed and which must not be rewritten.
 	 *
-	 * <p>A reported column is accepted at either end of the span, because the
-	 * position carried by the logged node is the operator's while a caller working
-	 * from line text may instead have the operand's.
+	 * <p>The column is the operator's, the one the logged node carries.
 	 */
 	@CheckReturnValue
 	@Nullable
@@ -87,23 +85,12 @@ public class PreferPrefixIncrementCheck extends AbstractAstCheck {
 		var top = root;
 		while (top.getParent() != null)
 			top = top.getParent();
-		PostfixSpan byOperand = null;
 		for (var node : AstQuery.collectMatching(top, PreferPrefixIncrementCheck::isPostfix)) {
 			final var operand = node.getFirstChild();
-			if (operand == null || node.getLineNo() != line + 1 || !isValueDiscarded(node))
-				continue;
-			final var operandLine = AstQuery.firstLine(operand) - 1;
-			final var operandColumn = AstQuery.firstColumn(operand);
-			final var increment = node.getType() == TokenTypes.POST_INC;
-			if (node.getColumnNo() == column)
-				return new PostfixSpan(operandLine, operandColumn, line, node.getColumnNo(), increment);
-			// first match wins, though no valid Java reaches the tie: two postfix nodes
-			// share an operand start column only when one nests in the other, and the
-			// inner one's value is consumed, so isValueDiscarded already dropped it
-			if (operandLine == line && operandColumn == column && byOperand == null)
-				byOperand = new PostfixSpan(operandLine, operandColumn, line, node.getColumnNo(), increment);
+			if (operand != null && node.getLineNo() == line + 1 && node.getColumnNo() == column && isValueDiscarded(node))
+				return new PostfixSpan(AstQuery.firstLine(operand) - 1, AstQuery.firstColumn(operand), line, column, node.getType() == TokenTypes.POST_INC);
 		}
-		return byOperand;
+		return null;
 	}
 
 	@Nonnull

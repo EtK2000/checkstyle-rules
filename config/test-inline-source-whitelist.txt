@@ -21,8 +21,6 @@ ViolationMarkersInsideSlicesTest     # validates // violation: marker placement;
 AnnotationFixerUtilTest              # tests string-level annotation helpers
 ArgLayoutClassifierTest              # direct-AST tests for the argument-layout classifier
 BaseCheckTestTest                    # tests the BaseCheckTest harness (inline source for property-forwarding assertion)
-BlankLineAfterBreakFixerTest         # pins the bounds guard with a line index off the buffer (-1, one past the end), which no slice can point at
-BlankLineAfterClassBraceFixerTest    # pins the bounds guard with a line index off the buffer (-1, one past the end), which no slice can point at
 CheckstyleFixUnreadableFileTest      # a source whose comment holds a byte that is not UTF-8, which javac rejects, so no resource fixture can hold it
 CheckstyleFixUtilTest                # tests hint computation, mock AuditEvents
 CheckstylePluginMinSdkTest           # gradle end-to-end project files
@@ -62,7 +60,7 @@ RecordFormattingFixerTest            # direct fixer calls on records the check n
 SpanReformatTest                     # tests the span helpers' lexer seeding and first-line indent with inline line-fragment strings
 TestCodeAnnotationsFixerTest         # direct fixer calls on an annotation sharing the method's line, which AnnotationOwnLine rejects, and a `final` parameter, which NoFinalParameters rejects, so no lint-clean slice can carry either
 TestResourcesTest                    # tests translateImportsDirectives with inline import-line strings
-UnusedImportsFixerTest               # pins the bounds guard with a line index off the buffer (-1, one past the end), which no slice can point at
+UnusedImportsFixerTest               # a one-line buffer holding only an import, which no lint-clean slice can be
 
 # --- permanent exemptions (AST/fuzz/regex check tests) ---
 # These tests use inline strings because their patterns either (a) trip

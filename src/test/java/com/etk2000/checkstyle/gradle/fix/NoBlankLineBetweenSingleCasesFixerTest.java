@@ -47,13 +47,6 @@ public class NoBlankLineBetweenSingleCasesFixerTest {
 	}
 
 	@Test
-	public void testLineIndexOutsideTheBufferIsOutOfBounds() {
-		final var lines = List.of("}", "", "");
-		for (var lineIndex : new int[]{-1, lines.size(), lines.size() + 1})
-			assertEquals(new SkipResult(SkipMessages.FIX_BOUNDS), fixer.fix(lines, lineIndex, 0), "lineIndex " + lineIndex);
-	}
-
-	@Test
 	public void testMixedBlankAndWhitespaceLines() throws Exception {
 		// can't migrate: combines whitespace-only lines (NoTrailingWhitespace lint violation) and multiple consecutive blank lines (NoDoubleBlankLines lint violation) in cases.in.java
 		assertSimpleFix(fixer, TOPIC, "mixed_blank_and_whitespace_lines");

@@ -50,7 +50,7 @@ class PreferCollectionInterfaceFixer implements CheckstyleFixer {
 	@Override
 	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int charColumn) {
 		final var line = lines.get(lineIndex);
-		if (charColumn < 0 || charColumn >= line.length())
+		if (charColumn == line.length())
 			return new SkipResult(SkipMessages.FIX_POSITION_BOUNDS);
 		final var column = LineText.columnOfCharIndex(line, charColumn);
 		// a buffer another fixer left unparseable answers "no pair" indistinguishably from a genuine

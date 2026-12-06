@@ -17,7 +17,7 @@ class RedundantModifierFixer implements CheckstyleFixer {
 	@Override
 	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int start) {
 		final var line = lines.get(lineIndex);
-		if (start < 0 || start >= line.length())
+		if (start == line.length())
 			return new SkipResult(SkipMessages.FIX_POSITION_BOUNDS);
 
 		var end = LineText.identEnd(line, start);

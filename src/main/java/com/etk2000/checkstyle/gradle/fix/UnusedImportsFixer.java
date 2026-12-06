@@ -48,8 +48,6 @@ class UnusedImportsFixer implements CheckstyleFixer, LineDeleter {
 	@Nonnull
 	@Override
 	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int column) {
-		if (lineIndex < 0 || lineIndex >= lines.size())
-			return new SkipResult(SkipMessages.FIX_BOUNDS);
 		final var rawLine = lines.get(lineIndex);
 		if (rawLine.isEmpty())
 			return LineDeletion.deleteRange(lines, lineIndex, lineIndex);

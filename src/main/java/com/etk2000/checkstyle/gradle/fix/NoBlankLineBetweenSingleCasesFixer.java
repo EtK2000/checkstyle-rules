@@ -16,8 +16,6 @@ class NoBlankLineBetweenSingleCasesFixer implements CheckstyleFixer {
 	@Nonnull
 	@Override
 	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int column) {
-		if (lineIndex < 0 || lineIndex >= lines.size())
-			return new SkipResult(SkipMessages.FIX_BOUNDS);
 		// a comment line masks to blank, so one walk covers both kinds of gap line
 		// and stops at the previous case's code
 		final var masked = FixerAst.maskAll(lines);

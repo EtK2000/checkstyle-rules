@@ -27,14 +27,6 @@ public class DeleteLineFixerTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(ints = {-1, 11})
-	public void testColumnOffTheLineIsPositionBounds(int column) {
-		final var lines = List.of("import a.B;", "class T {}");
-		assertEquals(11, lines.getFirst().length());
-		assertEquals(new SkipResult(SkipMessages.FIX_POSITION_BOUNDS), fixer.fix(lines, 0, column));
-	}
-
-	@ParameterizedTest
 	@ValueSource(ints = {0, 10})
 	public void testColumnOnTheLineIsInRange(int column) {
 		assertEquals(new FixResult(0, 0, List.of()), fixer.fix(List.of("import a.B;", "class T {}"), 0, column));
@@ -98,20 +90,6 @@ public class DeleteLineFixerTest {
 	public void testImportSharingThePackageLineKeepsThePackage() {
 		final var lines = List.of("package com.x; import com.x.Foo;", "class T {}");
 		assertEquals(new FixResult(0, 0, List.of("package com.x;")), fixer.fix(lines, 0, 15));
-	}
-
-	@Test
-	public void testLineIndexOffTheBufferIsBounds() {
-		final var lines = List.of("import a.B;", "import c.D;");
-		for (var lineIndex : new int[]{-1, lines.size()})
-			assertEquals(new SkipResult(SkipMessages.FIX_BOUNDS), fixer.fix(lines, lineIndex, 0), "lineIndex " + lineIndex);
-	}
-
-	@Test
-	public void testLineIndexOnTheBufferIsInRange() {
-		final var lines = List.of("import a.B;", "import c.D;");
-		assertEquals(new FixResult(0, 0, List.of()), fixer.fix(lines, 0, 0));
-		assertEquals(new FixResult(1, 1, List.of()), fixer.fix(lines, 1, 0));
 	}
 
 	@Test

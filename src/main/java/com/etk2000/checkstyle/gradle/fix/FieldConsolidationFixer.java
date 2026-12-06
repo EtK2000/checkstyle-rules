@@ -776,8 +776,6 @@ class FieldConsolidationFixer implements CheckstyleFixer {
 	@Nonnull
 	@Override
 	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int charColumn) {
-		if (lineIndex < 0 || lineIndex >= lines.size())
-			return new SkipResult(SkipMessages.FIX_BOUNDS);
 		// the parse refuses a byte-order mark, which carries no code; columns on its line count without it
 		final var bom = !lines.getFirst().isEmpty() && lines.getFirst().charAt(0) == BOM;
 		final List<String> parsed;

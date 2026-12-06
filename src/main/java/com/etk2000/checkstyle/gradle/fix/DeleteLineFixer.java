@@ -20,13 +20,9 @@ class DeleteLineFixer implements CheckstyleFixer, LineDeleter {
 	@Nonnull
 	@Override
 	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int column) {
-		if (lineIndex < 0 || lineIndex >= lines.size())
-			return new SkipResult(SkipMessages.FIX_BOUNDS);
 		final var rawLine = lines.get(lineIndex);
 		if (rawLine.isEmpty())
 			return LineDeletion.deleteRange(lines, lineIndex, lineIndex);
-		if (column < 0 || column >= rawLine.length())
-			return new SkipResult(SkipMessages.FIX_POSITION_BOUNDS);
 
 		final var entryState = FixerAst.entryState(lines, lineIndex);
 		final var masked = JavaLineScanner.stripCommentsAndStrings(rawLine, entryState);

@@ -25,10 +25,9 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 /**
- * Direct AST tests for {@link PreferPrefixIncrementCheck#postfixSpanAt}. The
- * fixer only ever calls it with the operator column, so the operand-column half
- * of its contract, the root climb, and the span invariants the fixer's splice
- * relies on are only reachable from here.
+ * Direct AST tests for {@link PreferPrefixIncrementCheck#postfixSpanAt}: the root
+ * climb and the span invariants the fixer's splice relies on are only reachable
+ * from here.
  */
 public class PreferPrefixIncrementCheckTest {
 	/** Line index (zero-based) of the statement {@link #parse} wraps. */
@@ -123,15 +122,6 @@ public class PreferPrefixIncrementCheckTest {
 		final var afterStatement = operator.getParent().getNextSibling();
 		assertNotNull(afterStatement);
 		assertEquals(expected, PreferPrefixIncrementCheck.postfixSpanAt(afterStatement, STATEMENT_LINE, operator.getColumnNo()));
-	}
-
-	@Test
-	public void testSpanFoundFromOperandColumn() throws Exception {
-		final var root = parse("t.count++;");
-		final var operator = postfixNode(root);
-		final var byOperator = PreferPrefixIncrementCheck.postfixSpanAt(root, STATEMENT_LINE, operator.getColumnNo());
-		assertNotNull(byOperator);
-		assertEquals(byOperator, PreferPrefixIncrementCheck.postfixSpanAt(root, STATEMENT_LINE, byOperator.operandColumn()));
 	}
 
 	/**

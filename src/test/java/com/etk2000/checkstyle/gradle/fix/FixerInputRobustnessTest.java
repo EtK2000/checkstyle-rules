@@ -1,76 +1,29 @@
 package com.etk2000.checkstyle.gradle.fix;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map.Entry;
-import java.util.Set;
 import java.util.stream.Stream;
 
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
 
 /**
- * Generic robustness guard for every fixer in {@link CheckstyleFixAction#FIXERS} and
- * {@link CheckstyleFixAction#MODULE_ID_FIXERS}: an invalid column (negative, or at/past the
- * end of the target line) can never correspond to a real check-reported violation,
- * so no fixer may return a {@link FixResult} or throw when driven there. This is
- * the fixer-agnostic replacement for the per-topic {@code negative_column} /
- * {@code column_beyond_line} fixture fragments: a fixer's positional guard is
- * verified here once rather than by a bespoke fragment in every topic.
+ * The positional seams fixers share, driven across the fixers that use them: the
+ * {@code FixerAst.locate} prologue's {@link SkipMessages#FIX_NO_TARGET} and the column guards'
+ * {@link SkipMessages#FIX_POSITION_BOUNDS}, plus the stale-position refusals a fixer's own tests
+ * do not reach.
  */
 public class FixerInputRobustnessTest {
-	/**
-	 * Fixers that index their target line before testing that it exists, so a {@code lineIndex}
-	 * naming no line throws out of {@code fix} instead of refusing. That is unreachable in
-	 * production: {@code applyFixes} answers {@code FIX_BOUNDS} for such an event before any fixer
-	 * sees it, and a throw that did get through would be reported as {@code FIX_ERROR} rather than
-	 * end the run. A fixer whose prologue is {@code FixerAst.locate} is guarded by that seam and is
-	 * absent here; the ones left read their line before reaching a parse, so the list shrinks as
-	 * each of them moves onto the seam.
-	 */
-	private static final Set<String> UNGUARDED_LINE_INDEX = Set.of(
-			"com.etk2000.checkstyle.ArrayTypeStyleCheck",
-			"com.etk2000.checkstyle.MultilineCallFormattingCheck",
-			"com.etk2000.checkstyle.NoArrayTrailingCommaCheck",
-			"com.etk2000.checkstyle.NoEnumTrailingSemicolonCheck",
-			"com.etk2000.checkstyle.NoFinalParametersCheck",
-			"com.etk2000.checkstyle.PreferCollectionInterfaceCheck",
-			"com.etk2000.checkstyle.PreferImportCheck",
-			"com.etk2000.checkstyle.PreferMathMethodCheck",
-			"com.etk2000.checkstyle.PreferStaticImportConstantCheck",
-			"com.etk2000.checkstyle.PreferVarCheck",
-			"com.etk2000.checkstyle.RecordFormattingCheck",
-			"com.puppycrawl.tools.checkstyle.checks.UpperEllCheck",
-			"com.puppycrawl.tools.checkstyle.checks.coding.ExplicitInitializationCheck",
-			"com.puppycrawl.tools.checkstyle.checks.coding.FinalLocalVariableCheck",
-			"com.puppycrawl.tools.checkstyle.checks.coding.NoEnumTrailingCommaCheck",
-			"com.puppycrawl.tools.checkstyle.checks.modifier.RedundantModifierCheck"
-	);
 	private static final String PROBE_LINE = "a benign robustness probe line";
-
-	/** The fixers keyed by check class and the ones keyed by module id, which the pipeline drives alike. */
-	@CheckReturnValue
-	@Nonnull
-	private static Stream<Entry<String, CheckstyleFixer>> allFixers() {
-		return Stream.concat(CheckstyleFixAction.FIXERS.entrySet().stream(), CheckstyleFixAction.MODULE_ID_FIXERS.entrySet().stream());
-	}
-
-	@CheckReturnValue
-	@Nonnull
-	private static Stream<Arguments> columnAnchoredFixers() {
-		return allFixers().map(e -> Arguments.of(e.getKey(), e.getValue()));
-	}
 
 	@Nonnull
 	private static FixAttempt invoke(@Nonnull CheckstyleFixer fixer, @Nonnull List<String> lines, int lineIndex, int column) throws IOException {
@@ -87,14 +40,6 @@ public class FixerInputRobustnessTest {
 		finally {
 			tempFile.delete();
 		}
-	}
-
-	@CheckReturnValue
-	@Nonnull
-	private static Stream<Arguments> lineIndexGuardedFixers() {
-		return allFixers()
-				.filter(e -> !UNGUARDED_LINE_INDEX.contains(e.getKey()))
-				.map(e -> Arguments.of(e.getKey(), e.getValue()));
 	}
 
 	/**
@@ -146,21 +91,39 @@ public class FixerInputRobustnessTest {
 	}
 
 	@Test
-	public void arrayTypeStyleOutOfRangeColumnOnAParseableBufferSkipsWithPositionBounds() throws IOException {
+	public void arrayTypeStyleColumnAtLineEndOnAParseableBufferSkipsWithPositionBounds() throws IOException {
 		final var lines = List.of("class Robustness", "{", "\tint field[];", "}");
-		final var line = lines.get(2);
-		for (var column : new int[]{-1, line.length(), line.length() + 1}) {
-			assertEquals(
-					new SkipResult(SkipMessages.FIX_POSITION_BOUNDS),
-					invoke(new ArrayTypeStyleFixer(), new ArrayList<>(lines), 2, column),
-					"column " + column
-			);
-		}
+		assertEquals(
+				new SkipResult(SkipMessages.FIX_POSITION_BOUNDS),
+				invoke(new ArrayTypeStyleFixer(), new ArrayList<>(lines), 2, lines.get(2).length())
+		);
+	}
+
+	@Test
+	public void collectionInterfaceColumnAtLineEndOnAParseableBufferSkipsWithPositionBounds() throws IOException {
+		// a parseable buffer reaches the record-pair and type-identifier checks, which the bounds
+		// guard must come ahead of
+		final var lines = List.of("class Robustness", "{", "\tvoid f(java.util.ArrayList<String> items) {}", "}");
+		assertEquals(
+				new SkipResult(SkipMessages.FIX_POSITION_BOUNDS),
+				invoke(new PreferCollectionInterfaceFixer(), new ArrayList<>(lines), 2, lines.get(2).length())
+		);
+	}
+
+	@Test
+	public void collectionInterfaceColumnAtLineEndSkipsWithPositionBounds() throws IOException {
+		// the shared probe line holds no type; this one does, so the bounds guard is shown to come
+		// ahead of the identifier scan that would otherwise answer for it
+		final var line = "\tvoid f(List<String> items) {}";
+		assertEquals(
+				new SkipResult(SkipMessages.FIX_POSITION_BOUNDS),
+				invoke(new PreferCollectionInterfaceFixer(), new ArrayList<>(List.of(line)), 0, line.length())
+		);
 	}
 
 	@Test
 	public void collectionInterfaceNonIdentifierColumnIsStale() throws IOException {
-		// the shared probe drives only out-of-range columns, which bail at the bounds guard; the
+		// the shared probe drives only the line-end column, which bails at the bounds guard; the
 		// identifier guard is reachable only from a stale column landing inside the line
 		final var lines = List.of("\tvoid f(List<String> items) {}");
 		for (var column : new int[]{0, 5, 7, 12, 19}) {
@@ -172,51 +135,28 @@ public class FixerInputRobustnessTest {
 		}
 	}
 
-	@Test
-	public void collectionInterfaceOutOfRangeColumnOnAParseableBufferSkipsWithPositionBounds() throws IOException {
-		// a parseable buffer reaches the record-pair and type-identifier checks, which the bounds
-		// guard must come ahead of
-		final var lines = List.of("class Robustness", "{", "\tvoid f(java.util.ArrayList<String> items) {}", "}");
-		final var line = lines.get(2);
-		for (var column : new int[]{-1, line.length(), line.length() + 1}) {
-			assertEquals(
-					new SkipResult(SkipMessages.FIX_POSITION_BOUNDS),
-					invoke(new PreferCollectionInterfaceFixer(), new ArrayList<>(lines), 2, column),
-					"column " + column
-			);
-		}
-	}
-
-	@Test
-	public void collectionInterfaceOutOfRangeColumnSkipsWithPositionBounds() throws IOException {
-		// the shared probe line holds no type; this one does, so the bounds guard is shown to come
-		// ahead of the identifier scan that would otherwise answer for it
-		final var line = "\tvoid f(List<String> items) {}";
-		for (var column : new int[]{-1, -100, line.length(), line.length() + 1, 10_000}) {
-			assertEquals(
-					new SkipResult(SkipMessages.FIX_POSITION_BOUNDS),
-					invoke(new PreferCollectionInterfaceFixer(), new ArrayList<>(List.of(line)), 0, column),
-					"column " + column
-			);
-		}
-	}
-
-	@MethodSource("lineIndexGuardedFixers")
+	/**
+	 * A column at the line's end is the one out-of-range position the pipeline can hand a fixer:
+	 * {@code eventCharIndex} clamps into {@code [0, codePointCount]}, so an empty line arrives there.
+	 * The first and last chars are the boundary partners that must get past the guard.
+	 */
+	@MethodSource("positionBoundsGuardedFixers")
 	@ParameterizedTest
-	public void emptyBufferNeverProducesFixOrThrows(@Nonnull String checkName, @Nonnull CheckstyleFixer fixer) throws IOException {
-		final var result = invoke(fixer, new ArrayList<>(), 0, 0);
-		assertFalse(FixResult.class.isInstance(result), checkName + " produced a FixResult over an empty buffer");
+	public void columnAtLineEndSkipsWithPositionBounds(@Nonnull CheckstyleFixer fixer) throws IOException {
+		final var bounds = new SkipResult(SkipMessages.FIX_POSITION_BOUNDS);
+		assertEquals(bounds, invoke(fixer, new ArrayList<>(List.of(PROBE_LINE)), 0, PROBE_LINE.length()));
+		assertEquals(bounds, invoke(fixer, new ArrayList<>(List.of("")), 0, 0));
+		assertNotEquals(bounds, invoke(fixer, new ArrayList<>(List.of(PROBE_LINE)), 0, 0));
+		assertNotEquals(bounds, invoke(fixer, new ArrayList<>(List.of(PROBE_LINE)), 0, PROBE_LINE.length() - 1));
 	}
 
 	@Test
-	public void fieldConsolidationColumnAtOrPastLineEndFindsTheLinesDeclarator() throws IOException {
+	public void fieldConsolidationColumnAtLineEndFindsTheLinesDeclarator() throws IOException {
 		// the shared probe drives lineIndex 0, which holds no field here, so it never reaches the
-		// column handling; a parseable class with a run is needed. A column at or just past the
-		// end of the line (FieldConsolidationFixerTest covers the negative and far-out ones) still
-		// resolves to the line's only declarator
+		// column handling; a parseable class with a run is needed. A column at the end of the line
+		// still resolves to the line's only declarator
 		final var lines = List.of("class Robustness", "{", "\tint alpha;", "\tint beta;", "}");
-		for (var column : new int[]{10, 11})
-			assertEquals(new FixResult(2, 3, List.of("\tint alpha, beta;")), invoke(new FieldConsolidationFixer(), new ArrayList<>(lines), 3, column));
+		assertEquals(new FixResult(2, 3, List.of("\tint alpha, beta;")), invoke(new FieldConsolidationFixer(), new ArrayList<>(lines), 3, lines.get(3).length()));
 	}
 
 	@Test
@@ -234,53 +174,6 @@ public class FixerInputRobustnessTest {
 				new FieldSortingFixer(), new ArrayList<>(List.of("enum Robustness", "{", "\tONLY", "}")), 2, 1
 		);
 		assertEquals(new SkipResult(SkipMessages.FIX_NO_TARGET), result);
-	}
-
-	@MethodSource("columnAnchoredFixers")
-	@ParameterizedTest
-	public void invalidColumnNeverProducesFix(@Nonnull String checkName, @Nonnull CheckstyleFixer fixer) throws IOException {
-		for (var column : new int[]{-1, -100, PROBE_LINE.length(), PROBE_LINE.length() + 1, 10_000}) {
-			final var result = invoke(fixer, new ArrayList<>(List.of(PROBE_LINE)), 0, column);
-			assertFalse(
-					FixResult.class.isInstance(result),
-					checkName + " produced a FixResult at invalid column " + column
-			);
-		}
-	}
-
-	@MethodSource("lineIndexGuardedFixers")
-	@ParameterizedTest
-	public void invalidLineIndexNeverProducesFixOrThrows(@Nonnull String checkName, @Nonnull CheckstyleFixer fixer) throws IOException {
-		for (var lineIndex : new int[]{-1, -100, Integer.MIN_VALUE, 1, 2, 10_000}) {
-			final var result = invoke(fixer, new ArrayList<>(List.of(PROBE_LINE)), lineIndex, 0);
-			assertFalse(
-					FixResult.class.isInstance(result),
-					checkName + " produced a FixResult at invalid lineIndex " + lineIndex
-			);
-		}
-	}
-
-	/**
-	 * A line index naming no line is the pipeline's own refusal, so a fixer reaching it through
-	 * {@code noTarget} must answer that reason rather than one of its own. The broad sweep over the
-	 * same input pins only that none of them fixes.
-	 */
-	@MethodSource("noTargetGuardedFixers")
-	@ParameterizedTest
-	public void noTargetGuardedFixersAnswerBoundsAtALineIndexOffTheBuffer(@Nonnull CheckstyleFixer fixer) throws IOException {
-		for (var lineIndex : new int[]{-1, -100, Integer.MIN_VALUE, 1, 2, 10_000}) {
-			assertEquals(
-					new SkipResult(SkipMessages.FIX_BOUNDS),
-					invoke(fixer, new ArrayList<>(List.of(PROBE_LINE)), lineIndex, 0),
-					"lineIndex " + lineIndex
-			);
-		}
-	}
-
-	@MethodSource("noTargetGuardedFixers")
-	@ParameterizedTest
-	public void noTargetGuardedFixersAnswerBoundsOverAnEmptyBuffer(@Nonnull CheckstyleFixer fixer) throws IOException {
-		assertEquals(new SkipResult(SkipMessages.FIX_BOUNDS), invoke(fixer, new ArrayList<>(), 0, 0));
 	}
 
 	/**
@@ -336,23 +229,6 @@ public class FixerInputRobustnessTest {
 				new SkipResult(SkipMessages.FIX_NO_TARGET),
 				invoke(fixer, new ArrayList<>(lines), 1, 0)
 		);
-	}
-
-	/**
-	 * A column at the line's end is the one out-of-range position the pipeline can hand a fixer:
-	 * {@code eventCharIndex} clamps into {@code [0, codePointCount]}, so an empty line or a line a
-	 * sibling fix shortened arrives there. The first and last chars are the boundary partners that
-	 * must get past the guard.
-	 */
-	@MethodSource("positionBoundsGuardedFixers")
-	@ParameterizedTest
-	public void outOfRangeColumnSkipsWithPositionBounds(@Nonnull CheckstyleFixer fixer) throws IOException {
-		final var bounds = new SkipResult(SkipMessages.FIX_POSITION_BOUNDS);
-		for (var column : new int[]{-1, -100, PROBE_LINE.length(), PROBE_LINE.length() + 1, 10_000})
-			assertEquals(bounds, invoke(fixer, new ArrayList<>(List.of(PROBE_LINE)), 0, column), "column " + column);
-		assertEquals(bounds, invoke(fixer, new ArrayList<>(List.of("")), 0, 0));
-		assertNotEquals(bounds, invoke(fixer, new ArrayList<>(List.of(PROBE_LINE)), 0, 0));
-		assertNotEquals(bounds, invoke(fixer, new ArrayList<>(List.of(PROBE_LINE)), 0, PROBE_LINE.length() - 1));
 	}
 
 	/**

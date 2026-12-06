@@ -9,7 +9,7 @@ class NoEnumTrailingSemicolonFixer implements CheckstyleFixer {
 	@Override
 	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int semi) {
 		final var line = lines.get(lineIndex);
-		if (semi < 0 || semi >= line.length())
+		if (semi == line.length())
 			return new SkipResult(SkipMessages.FIX_POSITION_BOUNDS);
 		if (line.charAt(semi) != ';')
 			return new SkipResult(SkipMessages.NO_ENUM_TRAILING_SEMICOLON_SKIP_STALE);

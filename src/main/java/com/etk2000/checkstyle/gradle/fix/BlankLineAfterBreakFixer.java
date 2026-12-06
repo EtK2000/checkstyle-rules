@@ -16,9 +16,6 @@ class BlankLineAfterBreakFixer implements CheckstyleFixer {
 	@Nonnull
 	@Override
 	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int column) {
-		if (lineIndex < 0 || lineIndex >= lines.size())
-			return new SkipResult(SkipMessages.FIX_BOUNDS);
-
 		final var nextLine = lineIndex + 1;
 		if (nextLine >= lines.size() || lines.get(nextLine).isBlank())
 			return new SkipResult(SkipMessages.FIX_NO_TARGET);

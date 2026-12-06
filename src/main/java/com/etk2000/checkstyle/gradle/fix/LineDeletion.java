@@ -10,8 +10,7 @@ import javax.annotation.Nonnull;
  * Shared helper for fixers that delete a range of lines. When the deletion
  * would leave a double blank line (blanks both above the start and below the
  * end), one of the adjacent blanks is dropped with the range so the resulting
- * file collapses cleanly. A range that is empty or runs off the buffer is a
- * caller bug, so it throws rather than answering.
+ * file collapses cleanly.
  */
 final class LineDeletion {
 	@CheckReturnValue
@@ -28,8 +27,6 @@ final class LineDeletion {
 			int endLine,
 			@Nonnull Set<String> importsToAdd
 	) {
-		if (startLine < 0 || endLine < startLine || endLine >= lines.size())
-			throw new IllegalArgumentException("lines " + startLine + ".." + endLine + " are not a range of a " + lines.size() + "-line buffer");
 		if (startLine > 0 && endLine + 1 < lines.size()
 				&& lines.get(startLine - 1).isBlank()
 				&& lines.get(endLine + 1).isBlank())

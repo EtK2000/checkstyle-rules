@@ -1259,12 +1259,6 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 	@Nonnull
 	@Override
 	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int charColumn) {
-		if (lineIndex < 0 || lineIndex >= lines.size())
-			return new SkipResult(SkipMessages.FIX_BOUNDS);
-		// the position is clamped onto the line below, which would land a column ahead of it on a
-		// keyword at column 0
-		if (charColumn < 0)
-			return new SkipResult(SkipMessages.FIX_POSITION_BOUNDS);
 		final var root = FixerAst.parseOrNull(lines);
 		final var column = LineText.columnOfCharIndex(lines.get(lineIndex), charColumn);
 		return fixAt(lines, lineIndex, charColumn, root == null ? null : new PositionSite(root, lineIndex, column));

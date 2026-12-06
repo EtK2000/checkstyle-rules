@@ -58,14 +58,13 @@ public class PreferStandardCharsetsFixerTest {
 		);
 	}
 
-	@ParameterizedTest
-	@ValueSource(ints = {-1, 9})
-	public void testForNameKeyColumnOffTheLineIsPositionBounds(int column) {
+	/** The pipeline clamps a column onto its line, so the line's end is the one column past its chars it can hand over. */
+	@Test
+	public void testForNameKeyColumnAtTheLineEndSkipsUnproven() {
 		final var lines = List.of("class T {", "\tObject m() {", "\t\treturn Charset.forName(", "\"UTF-8\");", "\t}", "}");
-		assertEquals(9, lines.get(3).length());
 		assertSkipsWith(
-				SkipMessages.FIX_POSITION_BOUNDS,
-				fixUnderKey(PreferStandardCharsetsCheck.MSG_FOR_NAME, lines, 3, column)
+				SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_UNPROVEN,
+				fixUnderKey(PreferStandardCharsetsCheck.MSG_FOR_NAME, lines, 3, lines.get(3).length())
 		);
 	}
 
@@ -84,23 +83,6 @@ public class PreferStandardCharsetsFixerTest {
 		assertSkipsWith(
 				SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_UNPROVEN,
 				fixUnderKey(PreferStandardCharsetsCheck.MSG_FOR_NAME, wrapped(statement), 2, statement.indexOf('C'))
-		);
-	}
-
-	@Test
-	public void testForNameKeyLineIndexOffTheBufferIsBounds() {
-		final var lines = wrapped("\t\treturn Charset.forName(\"UTF-8\");");
-		assertSkipsWith(
-				SkipMessages.FIX_BOUNDS,
-				fixUnderKey(PreferStandardCharsetsCheck.MSG_FOR_NAME, lines, lines.size(), 0)
-		);
-	}
-
-	@Test
-	public void testForNameKeyNegativeLineIndexIsBounds() {
-		assertSkipsWith(
-				SkipMessages.FIX_BOUNDS,
-				fixUnderKey(PreferStandardCharsetsCheck.MSG_FOR_NAME, wrapped("\t\treturn Charset.forName(\"UTF-8\");"), -1, 0)
 		);
 	}
 
@@ -174,12 +156,14 @@ public class PreferStandardCharsetsFixerTest {
 		assertSkipsWith(SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_UNPROVEN, fixer.fix(wrapped(statement), 2, statement.indexOf('"')));
 	}
 
-	@ParameterizedTest
-	@ValueSource(ints = {-1, 29})
-	public void testSpecificKeyColumnOffTheLineIsPositionBounds(int column) {
+	/** The pipeline clamps a column onto its line, so the line's end is the one column past its chars it can hand over. */
+	@Test
+	public void testSpecificKeyColumnAtTheLineEndSkipsUnproven() {
 		final var statement = "\t\treturn s.getBytes(\"UTF-8\");";
-		assertEquals(29, statement.length());
-		assertSkipsWith(SkipMessages.FIX_POSITION_BOUNDS, fixUnderKey(PreferStandardCharsetsCheck.MSG_SPECIFIC, wrapped(statement), 2, column));
+		assertSkipsWith(
+				SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_UNPROVEN,
+				fixUnderKey(PreferStandardCharsetsCheck.MSG_SPECIFIC, wrapped(statement), 2, statement.length())
+		);
 	}
 
 	@ParameterizedTest
@@ -196,12 +180,6 @@ public class PreferStandardCharsetsFixerTest {
 				SkipMessages.PREFER_STANDARD_CHARSETS_SKIP,
 				fixUnderKey(PreferStandardCharsetsCheck.MSG_SPECIFIC, wrapped(statement), 2, statement.indexOf('"'))
 		);
-	}
-
-	@ParameterizedTest
-	@ValueSource(ints = {-1, 5})
-	public void testSpecificKeyLineIndexOffTheBufferIsBounds(int lineIndex) {
-		assertSkipsWith(SkipMessages.FIX_BOUNDS, fixUnderKey(PreferStandardCharsetsCheck.MSG_SPECIFIC, wrapped("\t\treturn s.getBytes(\"UTF-8\");"), lineIndex, 0));
 	}
 
 	@Test

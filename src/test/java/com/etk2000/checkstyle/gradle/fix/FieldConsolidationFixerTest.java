@@ -4,7 +4,6 @@ import static com.etk2000.checkstyle.ScalingAssertions.assertScalesLinearly;
 import static java.util.Objects.requireNonNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -103,15 +102,6 @@ public class FieldConsolidationFixerTest {
 	@Test
 	public void testColumnOnLaterNameOfLaterDeclarationFindsTheRun() {
 		assertEquals(new FixResult(1, 2, List.of("\tint alpha, beta, gamma;")), fixer.fix(inClass("int alpha;", "int beta, gamma;"), 2, 11));
-	}
-
-	@Test
-	public void testColumnOutOfRangeFindsTheLinesDeclarator() {
-		final var lines = inClass("int alpha;", "int beta;");
-		final var expected = new FixResult(1, 2, List.of("\tint alpha, beta;"));
-		assertEquals(expected, fixer.fix(lines, 2, -1));
-		assertEquals(expected, fixer.fix(lines, 2, -100));
-		assertEquals(expected, fixer.fix(lines, 2, 10_000));
 	}
 
 	@Test
@@ -260,15 +250,6 @@ public class FieldConsolidationFixerTest {
 				},
 				(size, lines) -> timeEveryEvent(lines, 3, line -> line % 2 == 1 ? 5 : 8)
 		);
-	}
-
-	@Test
-	public void testLineIndexOutsideTheBufferIsNotFixable() {
-		final var lines = inClass("int alpha;", "int beta;");
-		assertEquals(new SkipResult(SkipMessages.FIX_BOUNDS), fixer.fix(lines, -1, 5));
-		assertEquals(new SkipResult(SkipMessages.FIX_BOUNDS), fixer.fix(lines, lines.size(), 5));
-		assertNotEquals(new SkipResult(SkipMessages.FIX_BOUNDS), fixer.fix(lines, 0, 0));
-		assertNotEquals(new SkipResult(SkipMessages.FIX_BOUNDS), fixer.fix(lines, lines.size() - 1, 0));
 	}
 
 	@Test

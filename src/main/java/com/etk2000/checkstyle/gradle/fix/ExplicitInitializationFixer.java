@@ -86,7 +86,7 @@ class ExplicitInitializationFixer implements CheckstyleFixer {
 	@Override
 	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int charColumn) {
 		final var line = lines.get(lineIndex);
-		if (charColumn < 0 || charColumn >= line.length())
+		if (charColumn == line.length())
 			return new SkipResult(SkipMessages.FIX_POSITION_BOUNDS);
 
 		// a sibling fix may have rebuilt the line under the event (a merge putting another

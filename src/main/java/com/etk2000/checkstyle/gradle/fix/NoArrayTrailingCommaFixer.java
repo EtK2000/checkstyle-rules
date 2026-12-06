@@ -9,7 +9,7 @@ class NoArrayTrailingCommaFixer implements CheckstyleFixer {
 	@Override
 	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int comma) {
 		final var line = lines.get(lineIndex);
-		if (comma < 0 || comma >= line.length())
+		if (comma == line.length())
 			return new SkipResult(SkipMessages.FIX_POSITION_BOUNDS);
 		if (line.charAt(comma) != ',')
 			return new SkipResult(SkipMessages.NO_ARRAY_TRAILING_COMMA_SKIP_STALE);

@@ -176,11 +176,6 @@ public class ControlFlowBracesFixerTest {
 		assertEquals(new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_EMPTY_BODY), fixer.fix(lines, 2, 2));
 	}
 
-	@Test
-	public void testEmptyBufferIsBounds() {
-		assertEquals(new SkipResult(SkipMessages.FIX_BOUNDS), fixer.fix(List.of(), 0, 0));
-	}
-
 	/** An empty statement is no body to the check, so a {@code do;} is never reported. */
 	@Test
 	public void testEmptyDoBodyIsStale() {
@@ -196,25 +191,6 @@ public class ControlFlowBracesFixerTest {
 	@Test
 	public void testKeywordPrefixedIdentifiersRefused() throws Exception {
 		assertSkipResult(fixer, TOPIC, "keyword_prefixed_identifiers_refused", SkipMessages.CONTROL_FLOW_SKIP_NO_KEYWORD);
-	}
-
-	@ParameterizedTest
-	@ValueSource(ints = {-1, 1})
-	public void testLineIndexOffTheBufferIsBounds(int lineIndex) {
-		assertEquals(new SkipResult(SkipMessages.FIX_BOUNDS), fixer.fix(List.of("\tdo --x; while (x > 0);"), lineIndex, 1));
-	}
-
-	@Test
-	public void testLineIndexOnTheBufferIsInRange() {
-		assertEquals(new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_NO_TIER), fixer.fix(List.of("\tdo --x; while (x > 0);"), 0, 1));
-	}
-
-	/** Column 0 is the keyword itself here, so a column ahead of it must not be clamped onto it. */
-	@ParameterizedTest
-	@ValueSource(ints = {-100, -1})
-	public void testNegativeColumnIsPositionBounds(int column) {
-		assertEquals(new SkipResult(SkipMessages.FIX_POSITION_BOUNDS), fixer.fix(inMethod("do --x;", "while (x > 0);"), 2, column));
-		assertEquals(new SkipResult(SkipMessages.FIX_POSITION_BOUNDS), fixer.fix(inMethod("if (c) m(c);"), 2, column));
 	}
 
 	@Test

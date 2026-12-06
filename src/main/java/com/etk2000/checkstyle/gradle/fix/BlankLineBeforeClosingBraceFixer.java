@@ -18,9 +18,6 @@ class BlankLineBeforeClosingBraceFixer implements CheckstyleFixer {
 	@Nonnull
 	@Override
 	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int column) {
-		if (lineIndex < 0 || lineIndex >= lines.size())
-			return new SkipResult(SkipMessages.FIX_BOUNDS);
-
 		var blankStart = lines.get(lineIndex).isBlank() ? lineIndex : lineIndex + 1;
 		if (blankStart >= lines.size() || !lines.get(blankStart).isBlank())
 			return new SkipResult(SkipMessages.FIX_NO_TARGET);

@@ -753,7 +753,7 @@ class ArrayTypeStyleFixer implements CheckstyleFixer {
 	@Override
 	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int column) {
 		final var rawLine = lines.get(lineIndex);
-		if (column < 0 || column >= rawLine.length())
+		if (column == rawLine.length())
 			return new SkipResult(SkipMessages.FIX_POSITION_BOUNDS);
 		// the text path reads any '[' as a declarator's: a cast's or an instanceof type's would be moved
 		final var reported = FixerAst.locate(lines, lineIndex, column, ArrayTypeStyleCheck::reportedDeclaratorAt);

@@ -42,7 +42,6 @@ overload the advice points at does not exist yet.
 | Charset name literal inside the body or resources of a `try` whose catch names `UnsupportedEncodingException` or `IOException` (simple or qualified, any alternative of a multi-catch, any enclosing `try`) | Reported as the same warning, never fixed: the `Charset` overload no longer throws, so the catch could stop compiling. A broader catch (`Exception`) is the error and is fixed, as is a literal in the catching `try`'s own catch or finally body. A literal in an inner `try`'s catch or finally body still sits in the outer `try`'s body, so it is a warning |
 | `Charset.forName` call spanning more than one line | The one-line replacement would have to join the lines |
 | `Charset.forName` call with a comment inside it (before the receiver's last part, between the parens, around the dot) | The replacement would drop the comment |
-| A charset literal or `Charset.forName` event whose line is off the buffer, or whose column is off its line | `cannot fix: the line is out of bounds` / `cannot fix: the reported column is not on its line` |
 
 ## Which frames the String-variable report reaches
 

@@ -29,11 +29,6 @@ class PreferStandardCharsetsFixer implements CheckstyleFixer {
 	@CheckReturnValue
 	@Nonnull
 	private static FixAttempt fixForName(@Nonnull List<String> lines, int lineIndex, int charColumn) {
-		if (lineIndex < 0 || lineIndex >= lines.size())
-			return new SkipResult(SkipMessages.FIX_BOUNDS);
-		// locate clamps the column onto the line, so an out-of-range one could still land on a literal
-		if (charColumn < 0 || charColumn >= lines.get(lineIndex).length())
-			return new SkipResult(SkipMessages.FIX_POSITION_BOUNDS);
 		final var call = FixerAst.locate(lines, lineIndex, charColumn, PreferStandardCharsetsCheck::forNameCallAt);
 		if (call == null)
 			return new SkipResult(SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_UNPROVEN);
@@ -75,13 +70,8 @@ class PreferStandardCharsetsFixer implements CheckstyleFixer {
 	@CheckReturnValue
 	@Nonnull
 	private static FixAttempt fixLiteral(@Nonnull List<String> lines, int lineIndex, int charColumn) {
-		if (lineIndex < 0 || lineIndex >= lines.size())
-			return new SkipResult(SkipMessages.FIX_BOUNDS);
 		final var line = lines.get(lineIndex);
-		if (charColumn < 0 || charColumn >= line.length())
-			return new SkipResult(SkipMessages.FIX_POSITION_BOUNDS);
-
-		if (line.charAt(charColumn) != '"')
+		if (!line.startsWith("\"", charColumn))
 			return new SkipResult(SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_UNPROVEN);
 		final var literal = FixerAst.locate(
 				lines,
