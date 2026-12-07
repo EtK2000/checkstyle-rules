@@ -2,12 +2,8 @@ package com.etk2000.checkstyle.inputs.preferstaticimportconstant;
 
 // === case: cinit_multi_declarator_wrapped_later_name_with_same_line_static_block_returns_cinit_skip ===
 // skip-reason: cannot replace the split-assignment cinit alias: ambiguous match, mismatched qualifier, non-Class.IDENT RHS, or the file did not re-parse cleanly (remove both the field and the cinit assignment manually, then add the static import)
-// imports: foo.Foo
 class InputPreferStaticImportConstantCinitMultiDeclaratorWrappedLaterNameWithSameLineStaticBlockReturnsCinitSkipSliceViolation {
 	private static final int A = 1;
-
-	private static final int Y;
-	static { Y = Foo.Y; }
 }
 // === end ===
 
@@ -31,6 +27,18 @@ class InputPreferStaticImportConstantCinitNestedClassWithASameNameFieldAndItsOwn
 				X = 2;
 		}
 	}
+}
+// === end ===
+
+// === case: cinit_one_line_static_block_with_second_statement_keeps_statement ===
+class InputPreferStaticImportConstantCinitOneLineStaticBlockWithSecondStatementKeepsStatementSliceViolation {
+	static { a(); }
+}
+// === end ===
+
+// === case: cinit_one_line_static_block_with_trailing_comment_keeps_comment ===
+class InputPreferStaticImportConstantCinitOneLineStaticBlockWithTrailingCommentKeepsCommentSliceViolation {
+	// note
 }
 // === end ===
 
@@ -87,11 +95,9 @@ class InputPreferStaticImportConstantCinitSameLineDeclAndCinitAfterRecordHeaderS
 
 // === case: cinit_same_line_decl_and_cinit_block_comment_opened_after_static_block_returns_cinit_skip ===
 // skip-reason: cannot replace the split-assignment cinit alias: ambiguous match, mismatched qualifier, non-Class.IDENT RHS, or the file did not re-parse cleanly (remove both the field and the cinit assignment manually, then add the static import)
-// imports: foo.Foo
 class InputPreferStaticImportConstantCinitSameLineDeclAndCinitBlockCommentOpenedAfterStaticBlockReturnsCinitSkipSliceViolation {
 	int y;
-	private static final int X;
-	static { X = Foo.X; } /* note
+	/* note
 		more */
 }
 // === end ===
@@ -194,21 +200,13 @@ class InputPreferStaticImportConstantCinitSameLineDeclAndCinitRenamedWithMethodR
 
 // === case: cinit_same_line_decl_and_cinit_with_annotation_on_prior_line_returns_cinit_skip ===
 // skip-reason: cannot replace the split-assignment cinit alias: ambiguous match, mismatched qualifier, non-Class.IDENT RHS, or the file did not re-parse cleanly (remove both the field and the cinit assignment manually, then add the static import)
-// imports: foo.Foo
 class InputPreferStaticImportConstantCinitSameLineDeclAndCinitWithAnnotationOnPriorLineReturnsCinitSkipSliceViolation {
-	@SuppressWarnings("unused")
-	private static final int X;
-	static { X = Foo.X; }
 }
 // === end ===
 
 // === case: cinit_same_line_decl_and_cinit_with_equals_in_annotation_arg_returns_cinit_skip ===
 // skip-reason: cannot replace the split-assignment cinit alias: ambiguous match, mismatched qualifier, non-Class.IDENT RHS, or the file did not re-parse cleanly (remove both the field and the cinit assignment manually, then add the static import)
-// imports: foo.Foo
 class InputPreferStaticImportConstantCinitSameLineDeclAndCinitWithEqualsInAnnotationArgReturnsCinitSkipSliceViolation {
-	@SuppressWarnings("unused")
-	private static final int X;
-	static { X = Foo.X; }
 }
 // === end ===
 
@@ -226,21 +224,15 @@ class InputPreferStaticImportConstantCinitSameLineDeclAndCinitWithJavadocAboveAn
 
 // === case: cinit_same_line_decl_and_cinit_with_multi_line_static_block_returns_cinit_skip ===
 // skip-reason: cannot replace the split-assignment cinit alias: ambiguous match, mismatched qualifier, non-Class.IDENT RHS, or the file did not re-parse cleanly (remove both the field and the cinit assignment manually, then add the static import)
-// imports: foo.Foo
 class InputPreferStaticImportConstantCinitSameLineDeclAndCinitWithMultiLineStaticBlockReturnsCinitSkipSliceViolation {
-	private static final int X;
-	static { X = Foo.X;
-}
 }
 // === end ===
 
 // === case: cinit_same_line_decl_and_cinit_with_trailing_formatter_off_returns_cinit_skip ===
 // skip-reason: cannot replace the split-assignment cinit alias: ambiguous match, mismatched qualifier, non-Class.IDENT RHS, or the file did not re-parse cleanly (remove both the field and the cinit assignment manually, then add the static import)
-// imports: foo.Foo
 class InputPreferStaticImportConstantCinitSameLineDeclAndCinitWithTrailingFormatterOffReturnsCinitSkipSliceViolation {
 	int y;
-	private static final int X;
-	static { X = Foo.X; } // @formatter:off
+	// @formatter:off
 }
 // === end ===
 

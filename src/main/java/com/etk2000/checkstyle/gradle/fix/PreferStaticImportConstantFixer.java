@@ -665,15 +665,6 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 			return new SkipResult(SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_CINIT);
 
 		final var cinitLineText = lines.get(cinitLine);
-		// TODO: a literal '=' or ';' in a string/char literal earlier on the
-		// line could misalign these scans, though the AST already ensures the
-		// line is a real assignment; a comment-/literal-aware scan would be
-		// more robust.
-		final var rhsEqPos = cinitLineText.indexOf('=');
-		final var rhsSemiPos = cinitLineText.indexOf(';', rhsEqPos + 1);
-		if (rhsEqPos < 0 || rhsSemiPos < 0)
-			return new SkipResult(SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_CINIT);
-
 		final var lhsNode = cinitAssign.getFirstChild();
 		if (lhsNode == null)
 			return new SkipResult(SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_CINIT);
@@ -682,19 +673,55 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 		while (leftmostLhs.getFirstChild() != null)
 			leftmostLhs = leftmostLhs.getFirstChild();
 		final var lhsLeftmostColumn = SpanReformat.charColumn(lines, leftmostLhs);
-		if (lineIndex == cinitLine && leftmostLhs.getLineNo() - 1 != cinitLine)
+		if (leftmostLhs.getLineNo() - 1 != cinitLine)
 			return new SkipResult(SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_CINIT);
 
-		if (lineIndex != cinitLine) {
-			final var trailing = stripCommentsForClassification(cinitLineText.substring(rhsSemiPos + 1));
-			if (!trailing.isEmpty())
-				return new SkipResult(SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_CINIT);
+		// TODO: a literal '=' or ';' in a string/char literal earlier on the
+		// line could misalign these scans, though the AST already ensures the
+		// line is a real assignment; a comment-/literal-aware scan would be
+		// more robust. The field's own line is scanned from its start, so an `=`
+		// ahead of the field there is taken for the assignment's
+		final var rhsEqPos = cinitLineText.indexOf('=', lineIndex == cinitLine ? 0 : lhsLeftmostColumn);
+		final var rhsSemiPos = cinitLineText.indexOf(';', rhsEqPos + 1);
+		if (rhsEqPos < 0 || rhsSemiPos < 0)
+			return new SkipResult(SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_CINIT);
+
+		DetailAST staticInit = null;
+		DetailAST staticInitRcurly = null;
+		final var cinitExpr = cinitAssign.getParent();
+		if (cinitExpr != null) {
+			final var slist = cinitExpr.getParent();
+			if (slist != null && slist.getType() == TokenTypes.SLIST) {
+				var onlyCinit = true;
+				for (var child = slist.getFirstChild(); child != null; child = child.getNextSibling()) {
+					if (child == cinitExpr
+							|| child.getType() == TokenTypes.RCURLY
+							|| child.getType() == TokenTypes.SEMI
+							|| child.getType() == TokenTypes.EMPTY_STAT)
+						continue;
+					onlyCinit = false;
+					break;
+				}
+				if (onlyCinit) {
+					final var maybeStaticInit = slist.getParent();
+					final var lastChild = slist.getLastChild();
+					if (maybeStaticInit != null && maybeStaticInit.getType() == TokenTypes.STATIC_INIT
+							&& lastChild != null && lastChild.getType() == TokenTypes.RCURLY
+							&& maybeStaticInit.getLineNo() - 1 >= 0
+							&& maybeStaticInit.getLineNo() - 1 < lines.size()
+							&& lastChild.getLineNo() - 1 >= 0
+							&& lastChild.getLineNo() - 1 < lines.size()
+							&& lastChild.getLineNo() >= maybeStaticInit.getLineNo()) {
+						staticInit = maybeStaticInit;
+						staticInitRcurly = lastChild;
+					}
+				}
+			}
 		}
 
-		final var beforeAssignStart = lineIndex == cinitLine ? lhsLeftmostColumn : 0;
-		if (beforeAssignStart < 0 || beforeAssignStart > rhsEqPos)
+		if (lhsLeftmostColumn < 0 || lhsLeftmostColumn > rhsEqPos)
 			return new SkipResult(SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_CINIT);
-		final var beforeAssign = stripCommentsForClassification(cinitLineText.substring(beforeAssignStart, rhsEqPos));
+		final var beforeAssign = stripCommentsForClassification(cinitLineText.substring(lhsLeftmostColumn, rhsEqPos));
 		final var beforeAssignTrimmed = beforeAssign.replaceAll("\\s+", "");
 		final var qualifiedLhs = enclosingTypeName == null ? null : enclosingTypeName + "." + fieldName;
 		final var fqLhs = (packageName == null || qualifiedLhs == null) ? null : packageName + "." + qualifiedLhs;
@@ -737,39 +764,6 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 		}
 
 		final var importsToAdd = Set.of("static " + fqcn + "." + constName);
-
-		DetailAST staticInit = null;
-		DetailAST staticInitRcurly = null;
-		final var cinitExpr = cinitAssign.getParent();
-		if (cinitExpr != null) {
-			final var slist = cinitExpr.getParent();
-			if (slist != null && slist.getType() == TokenTypes.SLIST) {
-				var onlyCinit = true;
-				for (var child = slist.getFirstChild(); child != null; child = child.getNextSibling()) {
-					if (child == cinitExpr
-							|| child.getType() == TokenTypes.RCURLY
-							|| child.getType() == TokenTypes.SEMI
-							|| child.getType() == TokenTypes.EMPTY_STAT)
-						continue;
-					onlyCinit = false;
-					break;
-				}
-				if (onlyCinit) {
-					final var maybeStaticInit = slist.getParent();
-					final var lastChild = slist.getLastChild();
-					if (maybeStaticInit != null && maybeStaticInit.getType() == TokenTypes.STATIC_INIT
-							&& lastChild != null && lastChild.getType() == TokenTypes.RCURLY
-							&& maybeStaticInit.getLineNo() - 1 >= 0
-							&& maybeStaticInit.getLineNo() - 1 < lines.size()
-							&& lastChild.getLineNo() - 1 >= 0
-							&& lastChild.getLineNo() - 1 < lines.size()
-							&& lastChild.getLineNo() >= maybeStaticInit.getLineNo()) {
-						staticInit = maybeStaticInit;
-						staticInitRcurly = lastChild;
-					}
-				}
-			}
-		}
 
 		final var targets = renameNeeded
 				? List.of(qualifiedUse.target(), fieldName)
@@ -859,12 +853,33 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 				? cinitTop
 				: runTop;
 		final var removeBlock = staticInit != null && staticBlockEmptiedBy(lines, staticInit, staticInitRcurly, commentTop, cinitLine);
-		final var carriedOut = removeBlock ? lines.subList(commentTop, cinitTop) : List.<String>of();
-		// deleting the assignment's line alone would strand the opener of a block comment running on below it
-		if (!removeBlock && cinitLine + 1 < lines.size() && inBlockCommentMask[cinitLine + 1])
+		// a block comment closing ahead of the assignment on its line, and not a Javadoc going with it, stays whole
+		final var commentTail = inBlockCommentMask[cinitLine] && cinitTop == cinitLine
+				? cinitLineText.substring(0, cinitLineText.indexOf("*/") + 2)
+				: "";
+		final var carriedOut = new ArrayList<String>();
+		if (removeBlock) {
+			carriedOut.addAll(lines.subList(commentTop, cinitTop));
+			if (!commentTail.isEmpty() && commentTop < cinitTop)
+				carriedOut.add(commentTail);
+		}
+		// code sharing the assignment's line stays on it, and only the assignment is cut out
+		final var leadsWithCode = !stripCommentsForClassification(cinitLineText.substring(commentTail.length(), lhsLeftmostColumn)).isEmpty();
+		final var trailingCode = stripCommentsForClassification(cinitLineText.substring(rhsSemiPos + 1));
+		final var spliced = !removeBlock && (leadsWithCode || !trailingCode.isEmpty() || !commentTail.isEmpty());
+		// the brace of a block the assignment ended would be left at the assignment's indent
+		if (spliced && !leadsWithCode && trailingCode.startsWith("}"))
 			return new SkipResult(SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_CINIT);
-		var removedFrom = removeBlock ? requireNonNull(AstSpan.tokenStart(lines, staticInit)) : new TextPos(cinitTop, 0);
-		final var removedTo = removeBlock ? requireNonNull(AstSpan.tokenEnd(lines, staticInitRcurly)) : new TextPos(cinitLine, cinitLineText.length());
+		// deleting the assignment's line alone would strand the opener of a block comment running on below it
+		if (!removeBlock && !spliced && cinitLine + 1 < lines.size() && inBlockCommentMask[cinitLine + 1])
+			return new SkipResult(SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_CINIT);
+		final var assignmentStart = Math.max(commentTail.length(), commentLeadStart(cinitLineText, FixerAst.maskAll(lines).get(cinitLine), lhsLeftmostColumn));
+		var removedFrom = removeBlock
+				? requireNonNull(AstSpan.tokenStart(lines, staticInit))
+				: new TextPos(spliced ? cinitLine : cinitTop, spliced ? assignmentStart : 0);
+		final var removedTo = removeBlock
+				? requireNonNull(AstSpan.tokenEnd(lines, staticInitRcurly))
+				: new TextPos(cinitLine, spliced ? rhsSemiPos + 1 : cinitLineText.length());
 		final var blockHeaded = removeBlock && !inBlockCommentMask[removedFrom.line()]
 				&& FixerAst.maskAll(lines).get(removedFrom.line()).substring(0, removedFrom.index()).isBlank();
 		if (group.size() > 1) {
@@ -882,9 +897,16 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 			return new SkipResult(SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_CINIT);
 		if (blockHeaded)
 			removedFrom = headedBlockStart(lines, removedFrom.line(), inBlockCommentMask);
-		final var blockRemainder = removeBlock
-				? joinAround(lines.get(removedFrom.line()).substring(0, removedFrom.index()), lines.get(removedTo.line()).substring(removedTo.index()))
-				: null;
+		final String remainder;
+		if (spliced) {
+			final var head = cinitLineText.substring(0, removedFrom.index()).stripTrailing();
+			final var tail = cinitLineText.substring(removedTo.index()).strip();
+			remainder = head.isBlank() ? LineText.extractIndent(cinitLineText) + tail : tail.isEmpty() ? head : head + " " + tail;
+		}
+		else if (removeBlock)
+			remainder = joinAround(lines.get(removedFrom.line()).substring(0, removedFrom.index()), lines.get(removedTo.line()).substring(removedTo.index()));
+		else
+			remainder = null;
 		final var deleteTop = attachedCommentTop(lines, declTop, inBlockCommentMask);
 
 		var rangeStart = Math.min(deleteTop, removedFrom.line());
@@ -892,7 +914,7 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 		final var modifiedLines = renameNeeded
 				? rewriteOutsideLiterals(lines, deleteTop, endLine, targets, constName, requireNonNull(unrenamableNames(lines)))
 				: new TreeMap<Integer, String>();
-		if (blockRemainder != null && (modifiedLines.containsKey(removedFrom.line()) || modifiedLines.containsKey(removedTo.line())))
+		if (remainder != null && (modifiedLines.containsKey(removedFrom.line()) || modifiedLines.containsKey(removedTo.line())))
 			return new SkipResult(SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_CINIT);
 		if (!modifiedLines.isEmpty()) {
 			rangeStart = Math.min(rangeStart, modifiedLines.firstKey());
@@ -913,8 +935,8 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 						replacement.add(indent + outdented.stripTrailing());
 					}
 				}
-				if (i == removedFrom.line() && blockRemainder != null)
-					replacement.add(blockRemainder);
+				if (i == removedFrom.line() && remainder != null)
+					replacement.add(remainder);
 				continue;
 			}
 			replacement.add(modifiedLines.getOrDefault(i, lines.get(i)));

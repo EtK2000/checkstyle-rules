@@ -21,6 +21,28 @@ class InputPreferStaticImportConstantCinitAnonymousClassCloserBeforeDeclOnSameLi
 }
 // === end ===
 
+// === case: cinit_assignment_after_block_comment_closing_on_its_line_keeps_comment ===
+// imports: foo.Foo
+// imports: static foo.Foo.X
+class InputPreferStaticImportConstantCinitAssignmentAfterBlockCommentClosingOnItsLineKeepsCommentSliceViolation {
+	static {
+		/* alias for
+		   the shared constant */
+		init();
+	}
+}
+// === end ===
+
+// === case: cinit_assignment_after_block_comment_closing_on_its_line_removes_block_keeps_comment ===
+// imports: foo.Foo
+// imports: static foo.Foo.X
+class InputPreferStaticImportConstantCinitAssignmentAfterBlockCommentClosingOnItsLineRemovesBlockKeepsCommentSliceViolation {
+
+	/* alias for
+	   the shared constant */
+}
+// === end ===
+
 // === case: cinit_assignment_block_comment_opened_after_semi_returns_cinit_skip ===
 // skip-reason: cannot replace the split-assignment cinit alias: ambiguous match, mismatched qualifier, non-Class.IDENT RHS, or the file did not re-parse cleanly (remove both the field and the cinit assignment manually, then add the static import)
 // imports: foo.Foo
@@ -33,14 +55,25 @@ class InputPreferStaticImportConstantCinitAssignmentBlockCommentOpenedAfterSemiR
 }
 // === end ===
 
-// === case: cinit_assignment_sharing_line_with_trailing_statement_returns_cinit_skip ===
+// === case: cinit_assignment_closing_static_block_after_other_statements_returns_cinit_skip ===
 // skip-reason: cannot replace the split-assignment cinit alias: ambiguous match, mismatched qualifier, non-Class.IDENT RHS, or the file did not re-parse cleanly (remove both the field and the cinit assignment manually, then add the static import)
 // imports: foo.Foo
-class InputPreferStaticImportConstantCinitAssignmentSharingLineWithTrailingStatementReturnsCinitSkipSliceViolation {
+class InputPreferStaticImportConstantCinitAssignmentClosingStaticBlockAfterOtherStatementsReturnsCinitSkipSliceViolation {
 	private static final int X;
 
 	static {
-		X = Foo.X; int y = 0;
+		a();
+		X = Foo.X; }
+}
+// === end ===
+
+// === case: cinit_assignment_sharing_line_with_trailing_statement_keeps_statement ===
+// imports: foo.Foo
+// imports: static foo.Foo.X
+class InputPreferStaticImportConstantCinitAssignmentSharingLineWithTrailingStatementKeepsStatementSliceViolation {
+
+	static {
+		int y = 0;
 	}
 }
 // === end ===
@@ -65,14 +98,13 @@ class InputPreferStaticImportConstantCinitAssignmentWithClosedTrailingBlockComme
 }
 // === end ===
 
-// === case: cinit_assignment_with_leading_assignment_statement_on_same_line_returns_cinit_skip ===
-// skip-reason: cannot replace the split-assignment cinit alias: ambiguous match, mismatched qualifier, non-Class.IDENT RHS, or the file did not re-parse cleanly (remove both the field and the cinit assignment manually, then add the static import)
+// === case: cinit_assignment_with_leading_assignment_statement_on_same_line_keeps_statement ===
 // imports: foo.Foo
-class InputPreferStaticImportConstantCinitAssignmentWithLeadingAssignmentStatementOnSameLineReturnsCinitSkipSliceViolation {
-	private static final int X;
+// imports: static foo.Foo.X
+class InputPreferStaticImportConstantCinitAssignmentWithLeadingAssignmentStatementOnSameLineKeepsStatementSliceViolation {
 
 	static {
-		int y = 0; X = Foo.X;
+		int y = 0;
 	}
 }
 // === end ===

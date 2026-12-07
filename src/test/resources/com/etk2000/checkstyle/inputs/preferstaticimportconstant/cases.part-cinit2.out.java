@@ -206,6 +206,38 @@ class InputPreferStaticImportConstantCinitNonPrivateBlankFinalReturnsVisibilityS
 }
 // === end ===
 
+// === case: cinit_one_line_static_block_apart_from_decl_removes_block ===
+// imports: foo.Foo
+// imports: static foo.Foo.X
+class InputPreferStaticImportConstantCinitOneLineStaticBlockApartFromDeclRemovesBlockSliceViolation {
+}
+// === end ===
+
+// === case: cinit_one_line_static_block_below_decl_removes_block ===
+// imports: foo.Foo
+// imports: static foo.Foo.X
+class InputPreferStaticImportConstantCinitOneLineStaticBlockBelowDeclRemovesBlockSliceViolation {
+}
+// === end ===
+
+// === case: cinit_one_line_static_block_with_second_statement_keeps_statement ===
+// imports: foo.Foo
+// imports: static foo.Foo.X
+class InputPreferStaticImportConstantCinitOneLineStaticBlockWithSecondStatementKeepsStatementSliceViolation {
+
+	static { a(); }
+}
+// === end ===
+
+// === case: cinit_one_line_static_block_with_trailing_comment_keeps_comment ===
+// imports: foo.Foo
+// imports: static foo.Foo.X
+class InputPreferStaticImportConstantCinitOneLineStaticBlockWithTrailingCommentKeepsCommentSliceViolation {
+
+	// note
+}
+// === end ===
+
 // === case: cinit_private_modifier_on_own_line_above_decl_deletes_declaration ===
 // imports: foo.Foo
 // imports: static foo.Foo.X

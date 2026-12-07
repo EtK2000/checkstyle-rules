@@ -256,6 +256,41 @@ class InputPreferStaticImportConstantCinitNonPrivateBlankFinalReturnsVisibilityS
 }
 // === end ===
 
+// === case: cinit_one_line_static_block_apart_from_decl_removes_block ===
+// imports: foo.Foo
+class InputPreferStaticImportConstantCinitOneLineStaticBlockApartFromDeclRemovesBlockSliceViolation {
+	private static final int X; // violation: Replace 'X' alias of 'Foo.X' with a static import.
+
+	static { X = Foo.X; }
+}
+// === end ===
+
+// === case: cinit_one_line_static_block_below_decl_removes_block ===
+// imports: foo.Foo
+class InputPreferStaticImportConstantCinitOneLineStaticBlockBelowDeclRemovesBlockSliceViolation {
+	private static final int X; // violation: Replace 'X' alias of 'Foo.X' with a static import.
+	static { X = Foo.X; }
+}
+// === end ===
+
+// === case: cinit_one_line_static_block_with_second_statement_keeps_statement ===
+// imports: foo.Foo
+class InputPreferStaticImportConstantCinitOneLineStaticBlockWithSecondStatementKeepsStatementSliceViolation {
+	private static final int X; // violation: Replace 'X' alias of 'Foo.X' with a static import.
+
+	static { X = Foo.X; a(); }
+}
+// === end ===
+
+// === case: cinit_one_line_static_block_with_trailing_comment_keeps_comment ===
+// imports: foo.Foo
+class InputPreferStaticImportConstantCinitOneLineStaticBlockWithTrailingCommentKeepsCommentSliceViolation {
+	private static final int X; // violation: Replace 'X' alias of 'Foo.X' with a static import.
+
+	static { X = Foo.X; } // note
+}
+// === end ===
+
 // === case: cinit_private_modifier_on_own_line_above_decl_deletes_declaration ===
 // imports: foo.Foo
 class InputPreferStaticImportConstantCinitPrivateModifierOnOwnLineAboveDeclDeletesDeclarationSliceViolation {

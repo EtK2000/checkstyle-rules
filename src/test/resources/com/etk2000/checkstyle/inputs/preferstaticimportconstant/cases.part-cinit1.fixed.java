@@ -10,18 +10,23 @@ class InputPreferStaticImportConstantCinitAliasWithQualifiedUseBesideSameNamedPa
 }
 // === end ===
 
-// === case: cinit_assignment_sharing_line_with_trailing_statement_returns_cinit_skip ===
-// skip-reason: cannot replace the split-assignment cinit alias: ambiguous match, mismatched qualifier, non-Class.IDENT RHS, or the file did not re-parse cleanly (remove both the field and the cinit assignment manually, then add the static import)
-class InputPreferStaticImportConstantCinitAssignmentSharingLineWithTrailingStatementReturnsCinitSkipSliceViolation {
+// === case: cinit_assignment_after_block_comment_closing_on_its_line_removes_block_keeps_comment ===
+class InputPreferStaticImportConstantCinitAssignmentAfterBlockCommentClosingOnItsLineRemovesBlockKeepsCommentSliceViolation {
+	/* alias for
+	   the shared constant */
+}
+// === end ===
+
+// === case: cinit_assignment_sharing_line_with_trailing_statement_keeps_statement ===
+class InputPreferStaticImportConstantCinitAssignmentSharingLineWithTrailingStatementKeepsStatementSliceViolation {
 	static {
 		final var y = 0;
 	}
 }
 // === end ===
 
-// === case: cinit_assignment_with_leading_assignment_statement_on_same_line_returns_cinit_skip ===
-// skip-reason: cannot replace the split-assignment cinit alias: ambiguous match, mismatched qualifier, non-Class.IDENT RHS, or the file did not re-parse cleanly (remove both the field and the cinit assignment manually, then add the static import)
-class InputPreferStaticImportConstantCinitAssignmentWithLeadingAssignmentStatementOnSameLineReturnsCinitSkipSliceViolation {
+// === case: cinit_assignment_with_leading_assignment_statement_on_same_line_keeps_statement ===
+class InputPreferStaticImportConstantCinitAssignmentWithLeadingAssignmentStatementOnSameLineKeepsStatementSliceViolation {
 	static {
 		final var y = 0;
 	}
