@@ -65,10 +65,12 @@
 	<!-- Enforce consistent line endings (LF) -->
 	<module name="LineEnding" />
 
+	<!-- ThreadAnnotation and UnusedLocalVariable stay out: fixtures aren't app code -->
 	<module name="TreeWalker">
 		<!-- Custom checks -->
 		<module name="com.etk2000.checkstyle.AnnotationOwnLineCheck" />
 		<module name="com.etk2000.checkstyle.AnnotationSameLineCheck" />
+		<module name="com.etk2000.checkstyle.ArrayTypeStyleCheck" />
 		<module name="com.etk2000.checkstyle.BraceOwnLineCheck" />
 		<module name="com.etk2000.checkstyle.ClassStructureOrderCheck" />
 		<module name="com.etk2000.checkstyle.ConstructorAssignmentOrderCheck" />
@@ -82,6 +84,7 @@
 		<module name="com.etk2000.checkstyle.JitInefficiencyCheck">
 			<property name="minSdk" value="${minSdk}" />
 		</module>
+		<module name="com.etk2000.checkstyle.LambdaParameterTypeCheck" />
 		<module name="com.etk2000.checkstyle.MethodAlphabeticalOrderCheck" />
 		<module name="com.etk2000.checkstyle.MultilineCallFormattingCheck" />
 		<module name="com.etk2000.checkstyle.NoFinalParametersCheck" />

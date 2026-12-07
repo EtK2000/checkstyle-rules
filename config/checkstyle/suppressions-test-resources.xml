@@ -8,8 +8,16 @@
 	<suppress checks="AnnotationOwnLineCheck" files="inputs[\\/]fieldsorting[\\/]cases\.(part-(enum1|enumspan|field1|name)\.(in|out)|part-(enum2|misc1)\.in|part-misc2\.clean)\.java" />
 	<suppress checks="AvoidNoArgumentSuperConstructorCall" files="inputs[\\/]avoidnoargumentsuperconstructorcall[\\/]" />
 	<suppress checks="ArrayTypeStyleCheck" files="inputs[\\/]arraytypestyle[\\/]" />
+	<!-- C-style array declarators these slices exercise on purpose (field merges, multi-var rebuilds, array initializers) -->
+	<suppress checks="ArrayTypeStyleCheck" files="inputs[\\/]fieldconsolidation[\\/]cases\.(part-(misc1|misc2)\.(clean|in)|part-misc2\.out|part-(misc3|sorting|wrap)\.in)\.java" />
 	<suppress checks="ArrayTypeStyleCheck" files="inputs[\\/]fieldsorting[\\/]" />
 	<suppress checks="ArrayTypeStyleCheck" files="inputs[\\/]lambdaparametertype[\\/]cases\.part-(misc|remove)\.in\.java" />
+	<suppress checks="ArrayTypeStyleCheck" files="inputs[\\/]pipeline[\\/]cases\.in\.java" />
+	<suppress checks="ArrayTypeStyleCheck" files="inputs[\\/]preferbulkoperation[\\/]cases\.part-array1\.(in|out)\.java" />
+	<suppress checks="ArrayTypeStyleCheck" files="inputs[\\/]preferimport[\\/]cases\.part-obscure1\.clean\.java" />
+	<suppress checks="ArrayTypeStyleCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(part-misc1\.in|part-multi1\.(in|out))\.java" />
+	<suppress checks="ArrayTypeStyleCheck" files="inputs[\\/]prefervar[\\/]cases\.(clean|part-explicit\.(in|out))\.java" />
+	<suppress checks="ArrayTypeStyleCheck" files="inputs[\\/]redundantnumericsuffix[\\/]cases\.(clean|in|out)\.java" />
 	<suppress checks="BraceOwnLineCheck" files="inputs[\\/]arraytypestyle[\\/]cases\.(part-(annotated|misc)\.(in|out)|part-multi1\.in)\.java" />
 	<suppress checks="BraceOwnLineCheck" files="inputs[\\/]braceownline[\\/]" />
 	<suppress checks="BraceOwnLineCheck" files="inputs[\\/]controlflowbraces[\\/]cases\.(part-else\.(in|out)|part-misc\.(clean|in|out))\.java" />
@@ -87,8 +95,18 @@
 	<suppress checks="NoBlankLineBetweenSingleCasesCheck" files="inputs[\\/]noblanklinebetweensinglecases[\\/]" />
 	<suppress checks="NoCaseBracesCheck" files="inputs[\\/]nocasebraces[\\/]" />
 	<suppress checks="NoCaseBracesCheck" files="inputs[\\/]noblanklinebetweensinglecases[\\/]cases\.(in|out)\.java" />
-	<suppress checks="LambdaParameterTypeCheck" files="inputs[\\/]arraytypestyle[\\/]cases\.part-(annotated|misc)\.(in|out)\.java" />
+	<suppress checks="LambdaParameterTypeCheck" files="inputs[\\/]lambdaparametertype[\\/]" />
+	<!-- Explicitly typed, `var` and parenthesized lambda parameters these slices exercise on purpose -->
+	<suppress checks="LambdaParameterTypeCheck" files="inputs[\\/]arraytypestyle[\\/]cases\.part-misc\.(in|out)\.java" />
+	<suppress checks="LambdaParameterTypeCheck" files="inputs[\\/]ast[\\/]InputAst\.java" />
+	<suppress checks="LambdaParameterTypeCheck" files="inputs[\\/]braceownline[\\/]cases\.part-misc2\.(in|out)\.java" />
 	<suppress checks="LambdaParameterTypeCheck" files="inputs[\\/]nofinalparameters[\\/]cases\.(in|out)\.java" />
+	<suppress checks="LambdaParameterTypeCheck" files="inputs[\\/]nounnecessarythis[\\/]cases\.clean\.java" />
+	<suppress checks="LambdaParameterTypeCheck" files="inputs[\\/]preferbulkoperation[\\/]cases\.part-for2\.in\.java" />
+	<suppress checks="LambdaParameterTypeCheck" files="inputs[\\/]preferimport[\\/]cases\.part-obscure1\.clean\.java" />
+	<suppress checks="LambdaParameterTypeCheck" files="inputs[\\/]preferspecificapi[\\/](cases\.(part-misc1\.clean|part-misc2\.(in|out))\.java|unreadablechain[\\/]InputUnprovenBareNames\.java)" />
+	<suppress checks="LambdaParameterTypeCheck" files="inputs[\\/]redundantcast[\\/]cases\.clean\.java" />
+	<suppress checks="LambdaParameterTypeCheck" files="inputs[\\/]redundantnumericsuffix[\\/]cases\.(in|out)\.java" />
 	<suppress checks="NoFinalParametersCheck" files="inputs[\\/]nofinalparameters[\\/]" />
 	<suppress checks="NoFinalParametersCheck" files="inputs[\\/]prefervar[\\/]cases\.(clean|part-(for|misc1|misc3)\.(in|out))\.java" />
 	<suppress checks="NoUnnecessaryThisCheck" files="inputs[\\/]constructorassignmentorder[\\/]cases\.(part-misc\.(clean|in|out)|part-var\.(in|out))\.java" />
