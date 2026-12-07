@@ -182,7 +182,8 @@ framework (JUnit 4 also has `assertEquals`/`assertSame`/etc.) but no auto-fix is
 `assertTrue(Double.NaN == x)` fails
 while `assertEquals(Double.NaN, x)` passes, and `assertTrue(0.0d == -0.0d)` passes while
 `assertEquals(0.0d, -0.0d)` fails, so `==`/`!=` cannot be rewritten without type information;
-`>`/`>=`/`<`/`<=` have no JUnit counterpart at all.
+`>`/`>=`/`<`/`<=` have no JUnit counterpart at all, so their report asks for `assertEquals` against an
+exact expected value rather than naming a direct replacement.
 
 Comparison form fires under every receiver shape the check accepts: unqualified (with a
 `Assert`/`Assertions` static import in scope), qualified `Assert.<call>`, qualified

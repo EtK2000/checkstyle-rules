@@ -15,7 +15,7 @@ class Junit4AssertFalseEqualSlice {
 // imports: static org.junit.Assert.assertFalse
 class Junit4AssertFalseGtSlice {
 	void m() {
-		assertFalse(1 > 0); // violation: Use 'assertEquals' instead of 'assertFalse' with '>'.
+		assertFalse(1 > 0); // violation: Use 'assertEquals' against an exact expected value instead of 'assertFalse' with '>'.
 	}
 }
 // === end ===
@@ -44,7 +44,7 @@ class Junit4AssertTrueEqualSlice {
 // imports: static org.junit.Assert.assertTrue
 class Junit4AssertTrueGtSlice {
 	void m() {
-		assertTrue(1 > 0); // violation: Use 'assertEquals' instead of 'assertTrue' with '>'.
+		assertTrue(1 > 0); // violation: Use 'assertEquals' against an exact expected value instead of 'assertTrue' with '>'.
 	}
 }
 // === end ===
@@ -54,7 +54,7 @@ class Junit4AssertTrueGtSlice {
 // imports: static org.junit.Assert.assertTrue
 class Junit4AssertTrueLtSlice {
 	void m() {
-		assertTrue(0 < 1); // violation: Use 'assertEquals' instead of 'assertTrue' with '<'.
+		assertTrue(0 < 1); // violation: Use 'assertEquals' against an exact expected value instead of 'assertTrue' with '<'.
 	}
 }
 // === end ===
@@ -83,7 +83,7 @@ class Junit4AssertTrueNotEqualSlice {
 // imports: static org.junit.Assert.assertFalse
 class Junit4MessageFirstAssertFalseComparisonFiresSlice {
 	void m() {
-		assertFalse("should be negative", 1 >= 0); // violation: Use 'assertEquals' instead of 'assertFalse' with '>='.
+		assertFalse("should be negative", 1 >= 0); // violation: Use 'assertEquals' against an exact expected value instead of 'assertFalse' with '>='.
 	}
 }
 // === end ===
@@ -93,7 +93,7 @@ class Junit4MessageFirstAssertFalseComparisonFiresSlice {
 // imports: static org.junit.Assert.assertTrue
 class Junit4MessageFirstComparisonFiresSlice {
 	void m() {
-		assertTrue("should be positive", 1 > 0); // violation: Use 'assertEquals' instead of 'assertTrue' with '>'.
+		assertTrue("should be positive", 1 > 0); // violation: Use 'assertEquals' against an exact expected value instead of 'assertTrue' with '>'.
 	}
 }
 // === end ===
@@ -104,7 +104,7 @@ class Junit4MessageFirstComparisonFiresSlice {
 class Junit4MessageFirstNegatedMessageSkippedSlice {
 	void m(int count, boolean quiet) {
 		// the JUnit 4 mirror of the inversion case: the `!` leads the message, which comes first here
-		assertTrue(!quiet ? "a" : "b", count > 0); // violation: Use 'assertEquals' instead of 'assertTrue' with '>'.
+		assertTrue(!quiet ? "a" : "b", count > 0); // violation: Use 'assertEquals' against an exact expected value instead of 'assertTrue' with '>'.
 	}
 }
 // === end ===

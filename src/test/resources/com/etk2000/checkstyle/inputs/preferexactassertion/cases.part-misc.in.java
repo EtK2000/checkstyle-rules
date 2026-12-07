@@ -59,7 +59,7 @@ class ComparisonWithNegatedMessageSkippedSlice {
 	void m(int count, boolean quiet) {
 		// the regression case: the old text fixer took the first argument whose stripped text started
 		// with `!`, which here is the MESSAGE, and flipped assertTrue to assertFalse around it
-		assertTrue(count > 0, !quiet ? "count was " + count : ""); // violation: Use 'assertEquals' instead of 'assertTrue' with '>'.
+		assertTrue(count > 0, !quiet ? "count was " + count : ""); // violation: Use 'assertEquals' against an exact expected value instead of 'assertTrue' with '>'.
 	}
 }
 // === end ===
@@ -569,7 +569,7 @@ class NonAssertStaticImportLeavesImportsEmptySlice {
 // imports: static org.junit.jupiter.api.Assertions.assertTrue
 class ParenthesizedComparisonFiresSlice {
 	void m() {
-		assertTrue((1 > 0)); // violation: Use 'assertEquals' instead of 'assertTrue' with '>'.
+		assertTrue((1 > 0)); // violation: Use 'assertEquals' against an exact expected value instead of 'assertTrue' with '>'.
 	}
 }
 // === end ===
@@ -624,7 +624,7 @@ class ParenthesizedInstanceOfFiresSlice {
 // skip-reason: cannot rewrite the assertion: a comparison needs the operand types to rewrite
 class QualifiedAssertFalseCallSlice {
 	void m() {
-		org.junit.Assert.assertFalse(1 > 0); // violation: Use 'assertEquals' instead of 'assertFalse' with '>'.
+		org.junit.Assert.assertFalse(1 > 0); // violation: Use 'assertEquals' against an exact expected value instead of 'assertFalse' with '>'.
 	}
 }
 // === end ===
@@ -641,7 +641,7 @@ class QualifiedAssertNegatedInstanceOfFallsBackToNegationSlice {
 // skip-reason: cannot rewrite the assertion: a comparison needs the operand types to rewrite
 class QualifiedAssertTrueCallSlice {
 	void m() {
-		org.junit.Assert.assertTrue(1 > 0); // violation: Use 'assertEquals' instead of 'assertTrue' with '>'.
+		org.junit.Assert.assertTrue(1 > 0); // violation: Use 'assertEquals' against an exact expected value instead of 'assertTrue' with '>'.
 	}
 }
 // === end ===
@@ -658,7 +658,7 @@ class QualifiedAssertWithSpaceBetweenDotAndMethodSlice {
 // skip-reason: cannot rewrite the assertion: a comparison needs the operand types to rewrite
 class QualifiedJunit5AssertFalseSlice {
 	void m() {
-		org.junit.jupiter.api.Assertions.assertFalse(1 > 0); // violation: Use 'assertEquals' instead of 'assertFalse' with '>'.
+		org.junit.jupiter.api.Assertions.assertFalse(1 > 0); // violation: Use 'assertEquals' against an exact expected value instead of 'assertFalse' with '>'.
 	}
 }
 // === end ===
@@ -684,7 +684,7 @@ class QualifiedJunit5AssertFalseNegatedInstanceOfSlice {
 // skip-reason: cannot rewrite the assertion: a comparison needs the operand types to rewrite
 class QualifiedJunit5AssertTrueSlice {
 	void m() {
-		org.junit.jupiter.api.Assertions.assertTrue(1 > 0); // violation: Use 'assertEquals' instead of 'assertTrue' with '>'.
+		org.junit.jupiter.api.Assertions.assertTrue(1 > 0); // violation: Use 'assertEquals' against an exact expected value instead of 'assertTrue' with '>'.
 	}
 }
 // === end ===
@@ -901,7 +901,7 @@ class TrailingTextBlockAfterAssertKeepsCommentSlice {
 // imports: static org.junit.jupiter.api.Assertions.assertFalse
 class TwoArgJunit5AssertFalseSlice {
 	void m() {
-		assertFalse(1 >= 0, "should be negative"); // violation: Use 'assertEquals' instead of 'assertFalse' with '>='.
+		assertFalse(1 >= 0, "should be negative"); // violation: Use 'assertEquals' against an exact expected value instead of 'assertFalse' with '>='.
 	}
 }
 // === end ===
@@ -911,7 +911,7 @@ class TwoArgJunit5AssertFalseSlice {
 // imports: static org.junit.jupiter.api.Assertions.assertTrue
 class TwoArgJunit5AssertTrueSlice {
 	void m() {
-		assertTrue(1 > 0, "should be positive"); // violation: Use 'assertEquals' instead of 'assertTrue' with '>'.
+		assertTrue(1 > 0, "should be positive"); // violation: Use 'assertEquals' against an exact expected value instead of 'assertTrue' with '>'.
 	}
 }
 // === end ===

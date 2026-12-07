@@ -5,7 +5,7 @@ package com.etk2000.checkstyle.inputs.preferexactassertion;
 // imports: static org.junit.jupiter.api.Assertions.*
 class Junit5WildcardUnqualifiedComparisonFiresSlice {
 	void m() {
-		assertTrue(1 > 0); // violation: Use 'assertEquals' instead of 'assertTrue' with '>'.
+		assertTrue(1 > 0); // violation: Use 'assertEquals' against an exact expected value instead of 'assertTrue' with '>'.
 	}
 }
 // === end ===

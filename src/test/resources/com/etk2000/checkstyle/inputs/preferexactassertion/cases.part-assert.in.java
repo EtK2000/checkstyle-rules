@@ -15,7 +15,7 @@ class AssertFalseEqualSlice {
 // imports: static org.junit.jupiter.api.Assertions.assertFalse
 class AssertFalseGeSlice {
 	void m() {
-		assertFalse(1 >= 0); // violation: Use 'assertEquals' instead of 'assertFalse' with '>='.
+		assertFalse(1 >= 0); // violation: Use 'assertEquals' against an exact expected value instead of 'assertFalse' with '>='.
 	}
 }
 // === end ===
@@ -25,7 +25,7 @@ class AssertFalseGeSlice {
 // imports: static org.junit.jupiter.api.Assertions.assertFalse
 class AssertFalseGtSlice {
 	void m() {
-		assertFalse(1 > 0); // violation: Use 'assertEquals' instead of 'assertFalse' with '>'.
+		assertFalse(1 > 0); // violation: Use 'assertEquals' against an exact expected value instead of 'assertFalse' with '>'.
 	}
 }
 // === end ===
@@ -44,7 +44,7 @@ class AssertFalseInstanceOfNegatedSlice {
 // imports: static org.junit.jupiter.api.Assertions.assertFalse
 class AssertFalseLeSlice {
 	void m() {
-		assertFalse(0 <= 1); // violation: Use 'assertEquals' instead of 'assertFalse' with '<='.
+		assertFalse(0 <= 1); // violation: Use 'assertEquals' against an exact expected value instead of 'assertFalse' with '<='.
 	}
 }
 // === end ===
@@ -54,7 +54,7 @@ class AssertFalseLeSlice {
 // imports: static org.junit.jupiter.api.Assertions.assertFalse
 class AssertFalseLtSlice {
 	void m() {
-		assertFalse(0 < 1); // violation: Use 'assertEquals' instead of 'assertFalse' with '<'.
+		assertFalse(0 < 1); // violation: Use 'assertEquals' against an exact expected value instead of 'assertFalse' with '<'.
 	}
 }
 // === end ===
@@ -155,7 +155,7 @@ class AssertTrueEqualSlice {
 // imports: static org.junit.jupiter.api.Assertions.assertTrue
 class AssertTrueGeSlice {
 	void m() {
-		assertTrue(2 >= 1); // violation: Use 'assertEquals' instead of 'assertTrue' with '>='.
+		assertTrue(2 >= 1); // violation: Use 'assertEquals' against an exact expected value instead of 'assertTrue' with '>='.
 	}
 }
 // === end ===
@@ -165,7 +165,7 @@ class AssertTrueGeSlice {
 // imports: static org.junit.jupiter.api.Assertions.assertTrue
 class AssertTrueGtSlice {
 	void m() {
-		assertTrue(1 > 0); // violation: Use 'assertEquals' instead of 'assertTrue' with '>'.
+		assertTrue(1 > 0); // violation: Use 'assertEquals' against an exact expected value instead of 'assertTrue' with '>'.
 	}
 }
 // === end ===
@@ -229,7 +229,7 @@ class AssertTrueInstanceOfUnicodeEscapeInMessageSlice {
 // imports: static org.junit.jupiter.api.Assertions.assertTrue
 class AssertTrueLeSlice {
 	void m() {
-		assertTrue(0 <= 1); // violation: Use 'assertEquals' instead of 'assertTrue' with '<='.
+		assertTrue(0 <= 1); // violation: Use 'assertEquals' against an exact expected value instead of 'assertTrue' with '<='.
 	}
 }
 // === end ===
@@ -239,7 +239,7 @@ class AssertTrueLeSlice {
 // imports: static org.junit.jupiter.api.Assertions.assertTrue
 class AssertTrueLtSlice {
 	void m() {
-		assertTrue(0 < 1); // violation: Use 'assertEquals' instead of 'assertTrue' with '<'.
+		assertTrue(0 < 1); // violation: Use 'assertEquals' against an exact expected value instead of 'assertTrue' with '<'.
 	}
 }
 // === end ===

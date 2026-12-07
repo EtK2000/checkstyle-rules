@@ -188,6 +188,7 @@ public class PreferExactAssertionCheck extends AbstractAstCheck {
 	public static final String ASSERTIONS_FQCN = "org.junit.jupiter.api.Assertions";
 	private static final String MSG_KEY = "prefer.assert";
 	private static final String MSG_KEY_REDUNDANT_NEGATION = "prefer.assert.redundant.negation";
+	private static final String MSG_KEY_RELATIONAL = "prefer.assert.relational";
 
 	/**
 	 * The {@code Type.class} and operand texts that replace an {@code instanceof} argument, in the order
@@ -592,6 +593,18 @@ public class PreferExactAssertionCheck extends AbstractAstCheck {
 	@CheckReturnValue
 	public static boolean isJunitAssertFqcn(@Nullable String fqcn) {
 		return ASSERT_FQCN.equals(fqcn) || ASSERTIONS_FQCN.equals(fqcn);
+	}
+
+	/**
+	 * Whether {@code comparisonOp} is {@code <}, {@code <=}, {@code >} or {@code >=}, which no JUnit
+	 * assertion mirrors, so the report asks for an exact expected value instead of naming a counterpart.
+	 */
+	@CheckReturnValue
+	private static boolean isRelational(@Nullable DetailAST comparisonOp) {
+		return comparisonOp != null && switch (comparisonOp.getType()) {
+			case TokenTypes.GE, TokenTypes.GT, TokenTypes.LE, TokenTypes.LT -> true;
+			default -> false;
+		};
 	}
 
 	/**
@@ -1027,8 +1040,10 @@ public class PreferExactAssertionCheck extends AbstractAstCheck {
 	@Override
 	public void visitToken(@Nonnull DetailAST ast) {
 		for (var target : classify(ast, sourceLines, scope)) {
-			if (target.swapsMethod())
-				log(ast, MSG_KEY, target.replacementMethod(), target.callerMethod(), target.operandDescription());
+			if (target.swapsMethod()) {
+				final var key = isRelational(target.comparisonOp()) ? MSG_KEY_RELATIONAL : MSG_KEY;
+				log(ast, key, target.replacementMethod(), target.callerMethod(), target.operandDescription());
+			}
 			else
 				log(ast, MSG_KEY_REDUNDANT_NEGATION, target.callerMethod());
 		}

@@ -15,7 +15,7 @@ class MixedimportsComparisonAssertFalseStillFiresSlice {
 // imports: static org.junit.Assert.assertTrue
 class MixedimportsComparisonStillFiresSlice {
 	void m() {
-		assertTrue(1 > 0); // violation: Use 'assertEquals' instead of 'assertTrue' with '>'.
+		assertTrue(1 > 0); // violation: Use 'assertEquals' against an exact expected value instead of 'assertTrue' with '>'.
 	}
 }
 // === end ===
