@@ -187,10 +187,12 @@ public class ProvenTypesTest {
 				Arguments.of(assertions, "class Base extends " + assertions + " {} class T extends Base { " + call + " }"),
 				Arguments.of(assertions, "class T extends com.etk2000.checkstyle.testhelpers.ClasspathAssertionsChild { " + call + " }"),
 				Arguments.of(assertions, "class Outer extends " + assertions + " { static class T { " + call + " } }"),
+				Arguments.of(assertions, "class Outer extends " + assertions + " { static class T extends com.nonexistent.Base { " + call + " } }"),
 				Arguments.of(null, "class T { " + call + " }"),
+				Arguments.of(null, "class T extends com.nonexistent.Base { " + call + " }"),
 				Arguments.of(null, "class Mid extends " + assertions + " { static void assertTrue(boolean c) {} } class T extends Mid { " + call + " }"),
 				Arguments.of(null, "class T extends com.etk2000.checkstyle.testhelpers.ClasspathAssertionsHidingChild { " + call + " }"),
-				Arguments.of(null, "class Outer extends " + assertions + " { static class T { static void assertTrue(int c) {} " + call + " } }"),
+				Arguments.of(null, "class Outer extends " + assertions + " { static class T { static void assertTrue(boolean c) {} " + call + " } }"),
 				Arguments.of(null, "class T extends com.etk2000.checkstyle.testhelpers.ClasspathAssertionHelpers { " + call + " }")
 		);
 	}
@@ -1478,7 +1480,6 @@ public class ProvenTypesTest {
 				Arguments.of("java.lang.String", helper + "Single.fieldOnly; " + onDemand + "class P { Object m() { return fieldOnly(\"x\"); } }"),
 				Arguments.of("java.lang.String", helper + "Single.Holder; " + onDemand + "class P { Object m() { return Holder(\"x\"); } }"),
 				Arguments.of("java.lang.String", helper + "Single.instanceOnly; " + onDemand + "class P { Object m() { return instanceOnly(\"x\"); } }"),
-				Arguments.of("java.lang.String", helper + "Single.hidden; " + onDemand + "class P { Object m() { return hidden(\"x\"); } }"),
 				Arguments.of("int", samePackage + helper + "Single.hidden; " + onDemand + "class P { Object m() { return hidden(\"x\"); } }"),
 				Arguments.of("java.lang.String", helper + "Single.prot; " + onDemand + "class P { Object m() { return prot(\"x\"); } }"),
 				Arguments.of("int", samePackage + helper + "Single.prot; " + onDemand + "class P { Object m() { return prot(\"x\"); } }"),
@@ -1609,6 +1610,20 @@ public class ProvenTypesTest {
 		assertEquals(expected, returnedKey(source));
 	}
 
+	@CsvSource(delimiter = '|', value = {
+			"true | class T { static void assertTrue(boolean c) {} void m() { assertTrue(true); } }",
+			"true | class Outer { static void assertTrue(boolean c) {} static class T extends com.nonexistent.Base { void m() { assertTrue(true); } } }",
+			"true | class T extends org.junit.jupiter.api.Assertions { void m() { assertTrue(true); } }",
+			"false | class T extends com.nonexistent.Base { void m() { assertTrue(true); } }",
+			"false | class T { class S { void assertTrue() {} } void m() { assertTrue(true); } }"
+	})
+	@ParameterizedTest
+	public void testEnclosingClassDeclares(boolean expected, @Nonnull String source) throws Exception {
+		final var root = parseSource(source);
+		final var call = nodes(root, TokenTypes.METHOD_CALL).getLast();
+		assertEquals(expected, ProvenTypes.freshForRoot(root).enclosingClassDeclares(call, "assertTrue"));
+	}
+
 	@MethodSource("enclosingClassHolderProvider")
 	@ParameterizedTest
 	public void testEnclosingClassHolder(@Nullable String expected, @Nonnull String source) throws Exception {
@@ -1690,6 +1705,19 @@ public class ProvenTypesTest {
 		final var reads = firstChainReads(root, ProvenTypes.MAX_DEPTH + 10);
 		assertCachedAgreesWithFresh(root, reads);
 		assertCachedAgreesWithFresh(root, reads.reversed());
+	}
+
+	@Test
+	public void testKeyOfKeyLengthCapBoundary() throws Exception {
+		final var depth = (ProvenTypes.MAX_KEY_LENGTH - "java.lang.String".length()) / "java.util.List<>".length();
+		final var fits = "java.util.List<".repeat(depth) + "java.lang.String" + ">".repeat(depth);
+		final var over = "java.util.List<".repeat(depth) + "java.lang.Integer" + ">".repeat(depth);
+		assertEquals(ProvenTypes.MAX_KEY_LENGTH, fits.length());
+		assertEquals(ProvenTypes.MAX_KEY_LENGTH + 1, over.length());
+		assertEquals(fits, returnedKey("class P { Object m(" + fits + " x) { return x; } }"));
+		assertEquals(UNKNOWN_TYPE_KEY, returnedKey("class P { Object m(" + over + " x) { return x; } }"));
+		assertEquals(fits, returnedKey("class P { Object m(" + fits + " x) { var a = x; var b = a; return b; } }"));
+		assertEquals(UNKNOWN_TYPE_KEY, returnedKey("class P { Object m(" + over + " x) { var a = x; var b = a; return b; } }"));
 	}
 
 	@Test

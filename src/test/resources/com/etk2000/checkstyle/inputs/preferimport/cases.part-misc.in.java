@@ -64,6 +64,18 @@ class InputPreferImportAnnotatedMiddleSegmentOwnerImportedFqnSkipSliceViolation 
 }
 // === end ===
 
+// === case: annotated_segment_new_fqn_skip ===
+// skip-reason: cannot shorten the name: the qualified name is not contiguous at the violation column (comments, unusual whitespace, or a type annotation split the dotted run)
+// imports: java.lang.annotation.ElementType
+// imports: java.lang.annotation.Target
+class InputPreferImportAnnotatedSegmentNewFqnSkipSliceViolation {
+	@Target(ElementType.TYPE_USE)
+	@interface Ann {}
+
+	Object field = new java.util.@Ann ArrayList<String>(); // violation: Use an import instead of fully qualified name 'java.util.ArrayList'.
+}
+// === end ===
+
 // === case: annotated_type_arg_fqn_skip ===
 // skip-reason: cannot shorten the name: the qualified name is not contiguous at the violation column (comments, unusual whitespace, or a type annotation split the dotted run)
 // imports: java.lang.annotation.ElementType

@@ -1,5 +1,21 @@
 package com.etk2000.checkstyle.inputs.fieldsorting;
 
+// === case: name_within_decl_final_split_block_comment_between_annotations ===
+class InputFieldSortingNameWithinDeclFinalSplitBlockCommentBetweenAnnotationsSliceViolation {
+	@Deprecated
+	/* why */ @SuppressWarnings("unused")
+	final int beta = 1;
+
+	@Deprecated
+	@SuppressWarnings("unused")
+	final int alpha;
+
+	InputFieldSortingNameWithinDeclFinalSplitBlockCommentBetweenAnnotationsSliceViolation() {
+		alpha = 2;
+	}
+}
+// === end ===
+
 // === case: name_within_decl_final_split_group ===
 class InputFieldSortingNameWithinDeclFinalSplitGroupSliceViolation {
 	final int beta = 1, gamma = 2;

@@ -107,6 +107,30 @@ class InputFieldSortingNameWithinDeclFinalSplitBlockCommentAboveSliceViolation {
 }
 // === end ===
 
+// === case: name_within_decl_final_split_block_comment_between_annotations ===
+class InputFieldSortingNameWithinDeclFinalSplitBlockCommentBetweenAnnotationsSliceViolation {
+	@Deprecated /* why */ @SuppressWarnings("unused") // violation: Field 'beta' (final with inline value) must appear before final without inline value fields.
+	final int alpha, beta = 1;
+
+	InputFieldSortingNameWithinDeclFinalSplitBlockCommentBetweenAnnotationsSliceViolation() {
+		alpha = 2;
+	}
+}
+// === end ===
+
+// === case: name_within_decl_final_split_block_comment_multiline_above_annotation ===
+class InputFieldSortingNameWithinDeclFinalSplitBlockCommentMultilineAboveAnnotationSliceViolation {
+	/* in
+	pixels */
+	@Deprecated // violation: Field 'beta' (final with inline value) must appear before final without inline value fields.
+	final int alpha, beta = 1;
+
+	InputFieldSortingNameWithinDeclFinalSplitBlockCommentMultilineAboveAnnotationSliceViolation() {
+		alpha = 2;
+	}
+}
+// === end ===
+
 // === case: name_within_decl_final_split_c_style_array_skips ===
 // skip-reason: cannot reorder fields: a declarator carries its own C-style array brackets
 class InputFieldSortingNameWithinDeclFinalSplitCStyleArraySkipsSliceViolation {
@@ -124,6 +148,17 @@ class InputFieldSortingNameWithinDeclFinalSplitCommentAboveSliceViolation {
 	final int alpha, beta = 1; // violation: Field 'beta' (final with inline value) must appear before final without inline value fields.
 
 	InputFieldSortingNameWithinDeclFinalSplitCommentAboveSliceViolation() {
+		alpha = 2;
+	}
+}
+// === end ===
+
+// === case: name_within_decl_final_split_comment_ahead_of_type_skips ===
+// skip-reason: cannot reorder fields: the reorder would change a field, a comment or the code around them
+class InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfTypeSkipsSliceViolation {
+	/* px */ final int alpha, beta = 1; // violation: Field 'beta' (final with inline value) must appear before final without inline value fields.
+
+	InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfTypeSkipsSliceViolation() {
 		alpha = 2;
 	}
 }
@@ -220,6 +255,18 @@ class InputFieldSortingNameWithinDeclFinalSplitGroupInitForwardReadSkipsSliceVio
 
 	InputFieldSortingNameWithinDeclFinalSplitGroupInitForwardReadSkipsSliceViolation() {
 		alpha = 3;
+	}
+}
+// === end ===
+
+// === case: name_within_decl_final_split_group_static_annotated ===
+class InputFieldSortingNameWithinDeclFinalSplitGroupStaticAnnotatedSliceViolation {
+	@Deprecated // violation: Field 'BETA' (final with inline value) must appear before final without inline value fields.
+	private static final int ALPHA, BETA = 1;
+	private static int gamma;
+
+	static {
+		ALPHA = 2;
 	}
 }
 // === end ===

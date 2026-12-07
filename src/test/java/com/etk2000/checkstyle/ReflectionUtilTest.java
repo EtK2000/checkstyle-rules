@@ -3841,6 +3841,7 @@ public class ReflectionUtilTest {
 		assertNull(ReflectionUtil.declaresMethodNamed(api.getName(), "pick"));
 		assertNull(ReflectionUtil.exactMethods(api.getName(), "pick", 1, null, false, true));
 		assertNull(ReflectionUtil.exactMethods(api.getName(), "pick", 1, null, false, false));
+		assertNull(ReflectionUtil.inheritsMethodNamed(api.getName(), "pick", Set.of()));
 	}
 
 	@Test
