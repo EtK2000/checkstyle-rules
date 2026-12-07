@@ -1,4 +1,4 @@
 6 error: Fields 'alpha' and 'zebra' (type 'int') must be declared on one line.
 14 error: Fields 'alpha' and 'zebra' (type 'Map.Entry<String,Integer>') must be declared on one line.
-242 error: Fields 'charlie' and 'delta' (type 'int') must be declared on one line.
-587 error: Fields 'gamma' and 'beta' (type 'long') must be declared on one line.
+412 error: Fields 'charlie' and 'delta' (type 'int') must be declared on one line.
+767 error: Fields 'gamma' and 'beta' (type 'long') must be declared on one line.

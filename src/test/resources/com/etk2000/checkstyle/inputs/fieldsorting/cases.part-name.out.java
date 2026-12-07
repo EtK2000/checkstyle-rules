@@ -169,13 +169,227 @@ class InputFieldSortingNameWithinDeclFinalSplitCommentAboveSliceViolation {
 }
 // === end ===
 
-// === case: name_within_decl_final_split_comment_ahead_of_type_skips ===
-// skip-reason: cannot reorder fields: the reorder would change a field, a comment or the code around them
-class InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfTypeSkipsSliceViolation {
-	/* px */ final int alpha, beta = 1;
+// === case: name_within_decl_final_split_comment_above_static ===
+class InputFieldSortingNameWithinDeclFinalSplitCommentAboveStaticSliceViolation {
+	// px
+	private static final int BETA = 1;
 
-	InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfTypeSkipsSliceViolation() {
+	private static final int ALPHA;
+
+	static {
+		ALPHA = 2;
+	}
+}
+// === end ===
+
+// === case: name_within_decl_final_split_comment_after_modifier ===
+class InputFieldSortingNameWithinDeclFinalSplitCommentAfterModifierSliceViolation {
+	final /* px */ int beta = 1;
+
+	final int alpha;
+
+	InputFieldSortingNameWithinDeclFinalSplitCommentAfterModifierSliceViolation() {
 		alpha = 2;
+	}
+}
+// === end ===
+
+// === case: name_within_decl_final_split_comment_after_modifier_unspaced ===
+class InputFieldSortingNameWithinDeclFinalSplitCommentAfterModifierUnspacedSliceViolation {
+	final/* px */int beta = 1;
+
+	final int alpha;
+
+	InputFieldSortingNameWithinDeclFinalSplitCommentAfterModifierUnspacedSliceViolation() {
+		alpha = 2;
+	}
+}
+// === end ===
+
+// === case: name_within_decl_final_split_comment_ahead_of_names ===
+class InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfNamesSliceViolation {
+	private final int beta = 1;
+
+	private final int /* px */ alpha;
+
+	InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfNamesSliceViolation() {
+		alpha = 2;
+	}
+}
+// === end ===
+
+// === case: name_within_decl_final_split_comment_ahead_of_names_annotated ===
+class InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfNamesAnnotatedSliceViolation {
+	@Deprecated
+	private final int beta = 1;
+
+	@Deprecated
+	private final int /* px */ alpha;
+
+	InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfNamesAnnotatedSliceViolation() {
+		alpha = 2;
+	}
+}
+// === end ===
+
+// === case: name_within_decl_final_split_comment_ahead_of_names_annotated_static ===
+class InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfNamesAnnotatedStaticSliceViolation {
+	@Deprecated
+	private static final int BETA = 1;
+
+	@Deprecated
+	private static final int /* px */ ALPHA;
+
+	static {
+		ALPHA = 2;
+	}
+}
+// === end ===
+
+// === case: name_within_decl_final_split_comment_ahead_of_names_line ===
+class InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfNamesLineSliceViolation {
+	private final int // px
+			beta = 1;
+
+	private final int
+			alpha;
+
+	InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfNamesLineSliceViolation() {
+		alpha = 2;
+	}
+}
+// === end ===
+
+// === case: name_within_decl_final_split_comment_ahead_of_names_line_annotated ===
+class InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfNamesLineAnnotatedSliceViolation {
+	@Deprecated
+	private final int // px
+			beta = 1;
+
+	@Deprecated
+	private final int
+			alpha;
+
+	InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfNamesLineAnnotatedSliceViolation() {
+		alpha = 2;
+	}
+}
+// === end ===
+
+// === case: name_within_decl_final_split_comment_ahead_of_names_line_annotated_static ===
+class InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfNamesLineAnnotatedStaticSliceViolation {
+	@Deprecated
+	private static final int // px
+			BETA = 1;
+
+	@Deprecated
+	private static final int
+			ALPHA;
+
+	static {
+		ALPHA = 2;
+	}
+}
+// === end ===
+
+// === case: name_within_decl_final_split_comment_ahead_of_names_line_static ===
+class InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfNamesLineStaticSliceViolation {
+	private static final int // px
+			BETA = 1;
+
+	private static final int
+			ALPHA;
+
+	static {
+		ALPHA = 2;
+	}
+}
+// === end ===
+
+// === case: name_within_decl_final_split_comment_ahead_of_names_static ===
+class InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfNamesStaticSliceViolation {
+	private static final int BETA = 1;
+
+	private static final int /* px */ ALPHA;
+
+	static {
+		ALPHA = 2;
+	}
+}
+// === end ===
+
+// === case: name_within_decl_final_split_comment_ahead_of_names_unspaced ===
+class InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfNamesUnspacedSliceViolation {
+	final int beta = 1;
+
+	final int /* px */alpha;
+
+	InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfNamesUnspacedSliceViolation() {
+		alpha = 2;
+	}
+}
+// === end ===
+
+// === case: name_within_decl_final_split_comment_ahead_of_type ===
+class InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfTypeSliceViolation {
+	/* px */ final int beta = 1;
+
+	final int alpha;
+
+	InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfTypeSliceViolation() {
+		alpha = 2;
+	}
+}
+// === end ===
+
+// === case: name_within_decl_final_split_comment_ahead_of_type_and_names ===
+class InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfTypeAndNamesSliceViolation {
+	/* a */ final int beta = 1;
+
+	final int /* b */ alpha;
+
+	InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfTypeAndNamesSliceViolation() {
+		alpha = 2;
+	}
+}
+// === end ===
+
+// === case: name_within_decl_final_split_comment_ahead_of_type_annotated ===
+class InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfTypeAnnotatedSliceViolation {
+	@Deprecated
+	/* px */ private final int beta = 1;
+
+	@Deprecated
+	private final int alpha;
+
+	InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfTypeAnnotatedSliceViolation() {
+		alpha = 2;
+	}
+}
+// === end ===
+
+// === case: name_within_decl_final_split_comment_ahead_of_type_annotated_static ===
+class InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfTypeAnnotatedStaticSliceViolation {
+	@Deprecated
+	/* px */ private static final int BETA = 1;
+
+	@Deprecated
+	private static final int ALPHA;
+
+	static {
+		ALPHA = 2;
+	}
+}
+// === end ===
+
+// === case: name_within_decl_final_split_comment_ahead_of_type_static ===
+class InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfTypeStaticSliceViolation {
+	/* px */ private static final int BETA = 1;
+
+	private static final int ALPHA;
+
+	static {
+		ALPHA = 2;
 	}
 }
 // === end ===
@@ -330,6 +544,18 @@ class InputFieldSortingNameWithinDeclFinalSplitInOrderCommentAboveSliceViolation
 	final int alpha;
 
 	InputFieldSortingNameWithinDeclFinalSplitInOrderCommentAboveSliceViolation() {
+		alpha = 2;
+	}
+}
+// === end ===
+
+// === case: name_within_decl_final_split_in_order_comment_ahead_of_names ===
+class InputFieldSortingNameWithinDeclFinalSplitInOrderCommentAheadOfNamesSliceViolation {
+	final int /* px */ beta = 1;
+
+	final int alpha;
+
+	InputFieldSortingNameWithinDeclFinalSplitInOrderCommentAheadOfNamesSliceViolation() {
 		alpha = 2;
 	}
 }

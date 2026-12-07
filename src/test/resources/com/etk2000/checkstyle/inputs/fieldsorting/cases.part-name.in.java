@@ -153,13 +153,183 @@ class InputFieldSortingNameWithinDeclFinalSplitCommentAboveSliceViolation {
 }
 // === end ===
 
-// === case: name_within_decl_final_split_comment_ahead_of_type_skips ===
-// skip-reason: cannot reorder fields: the reorder would change a field, a comment or the code around them
-class InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfTypeSkipsSliceViolation {
+// === case: name_within_decl_final_split_comment_above_static ===
+class InputFieldSortingNameWithinDeclFinalSplitCommentAboveStaticSliceViolation {
+	// px
+	private static final int ALPHA, BETA = 1; // violation: Field 'BETA' (final with inline value) must appear before final without inline value fields.
+
+	static {
+		ALPHA = 2;
+	}
+}
+// === end ===
+
+// === case: name_within_decl_final_split_comment_after_modifier ===
+class InputFieldSortingNameWithinDeclFinalSplitCommentAfterModifierSliceViolation {
+	final /* px */ int alpha, beta = 1; // violation: Field 'beta' (final with inline value) must appear before final without inline value fields.
+
+	InputFieldSortingNameWithinDeclFinalSplitCommentAfterModifierSliceViolation() {
+		alpha = 2;
+	}
+}
+// === end ===
+
+// === case: name_within_decl_final_split_comment_after_modifier_unspaced ===
+class InputFieldSortingNameWithinDeclFinalSplitCommentAfterModifierUnspacedSliceViolation {
+	final/* px */int alpha, beta = 1; // violation: Field 'beta' (final with inline value) must appear before final without inline value fields.
+
+	InputFieldSortingNameWithinDeclFinalSplitCommentAfterModifierUnspacedSliceViolation() {
+		alpha = 2;
+	}
+}
+// === end ===
+
+// === case: name_within_decl_final_split_comment_ahead_of_names ===
+class InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfNamesSliceViolation {
+	private final int /* px */ alpha, beta = 1; // violation: Field 'beta' (final with inline value) must appear before final without inline value fields.
+
+	InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfNamesSliceViolation() {
+		alpha = 2;
+	}
+}
+// === end ===
+
+// === case: name_within_decl_final_split_comment_ahead_of_names_annotated ===
+class InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfNamesAnnotatedSliceViolation {
+	@Deprecated // violation: Field 'beta' (final with inline value) must appear before final without inline value fields.
+	private final int /* px */ alpha, beta = 1;
+
+	InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfNamesAnnotatedSliceViolation() {
+		alpha = 2;
+	}
+}
+// === end ===
+
+// === case: name_within_decl_final_split_comment_ahead_of_names_annotated_static ===
+class InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfNamesAnnotatedStaticSliceViolation {
+	@Deprecated // violation: Field 'BETA' (final with inline value) must appear before final without inline value fields.
+	private static final int /* px */ ALPHA, BETA = 1;
+
+	static {
+		ALPHA = 2;
+	}
+}
+// === end ===
+
+// === case: name_within_decl_final_split_comment_ahead_of_names_line ===
+class InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfNamesLineSliceViolation {
+	private final int // px // violation: Field 'beta' (final with inline value) must appear before final without inline value fields.
+			alpha, beta = 1;
+
+	InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfNamesLineSliceViolation() {
+		alpha = 2;
+	}
+}
+// === end ===
+
+// === case: name_within_decl_final_split_comment_ahead_of_names_line_annotated ===
+class InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfNamesLineAnnotatedSliceViolation {
+	@Deprecated // violation: Field 'beta' (final with inline value) must appear before final without inline value fields.
+	private final int // px
+			alpha, beta = 1;
+
+	InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfNamesLineAnnotatedSliceViolation() {
+		alpha = 2;
+	}
+}
+// === end ===
+
+// === case: name_within_decl_final_split_comment_ahead_of_names_line_annotated_static ===
+class InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfNamesLineAnnotatedStaticSliceViolation {
+	@Deprecated // violation: Field 'BETA' (final with inline value) must appear before final without inline value fields.
+	private static final int // px
+			ALPHA, BETA = 1;
+
+	static {
+		ALPHA = 2;
+	}
+}
+// === end ===
+
+// === case: name_within_decl_final_split_comment_ahead_of_names_line_static ===
+class InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfNamesLineStaticSliceViolation {
+	private static final int // px // violation: Field 'BETA' (final with inline value) must appear before final without inline value fields.
+			ALPHA, BETA = 1;
+
+	static {
+		ALPHA = 2;
+	}
+}
+// === end ===
+
+// === case: name_within_decl_final_split_comment_ahead_of_names_static ===
+class InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfNamesStaticSliceViolation {
+	private static final int /* px */ ALPHA, BETA = 1; // violation: Field 'BETA' (final with inline value) must appear before final without inline value fields.
+
+	static {
+		ALPHA = 2;
+	}
+}
+// === end ===
+
+// === case: name_within_decl_final_split_comment_ahead_of_names_unspaced ===
+class InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfNamesUnspacedSliceViolation {
+	final int/* px */alpha, beta = 1; // violation: Field 'beta' (final with inline value) must appear before final without inline value fields.
+
+	InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfNamesUnspacedSliceViolation() {
+		alpha = 2;
+	}
+}
+// === end ===
+
+// === case: name_within_decl_final_split_comment_ahead_of_type ===
+class InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfTypeSliceViolation {
 	/* px */ final int alpha, beta = 1; // violation: Field 'beta' (final with inline value) must appear before final without inline value fields.
 
-	InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfTypeSkipsSliceViolation() {
+	InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfTypeSliceViolation() {
 		alpha = 2;
+	}
+}
+// === end ===
+
+// === case: name_within_decl_final_split_comment_ahead_of_type_and_names ===
+class InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfTypeAndNamesSliceViolation {
+	/* a */ final int /* b */ alpha, beta = 1; // violation: Field 'beta' (final with inline value) must appear before final without inline value fields.
+
+	InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfTypeAndNamesSliceViolation() {
+		alpha = 2;
+	}
+}
+// === end ===
+
+// === case: name_within_decl_final_split_comment_ahead_of_type_annotated ===
+class InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfTypeAnnotatedSliceViolation {
+	@Deprecated // violation: Field 'beta' (final with inline value) must appear before final without inline value fields.
+	/* px */ private final int alpha, beta = 1;
+
+	InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfTypeAnnotatedSliceViolation() {
+		alpha = 2;
+	}
+}
+// === end ===
+
+// === case: name_within_decl_final_split_comment_ahead_of_type_annotated_static ===
+class InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfTypeAnnotatedStaticSliceViolation {
+	@Deprecated // violation: Field 'BETA' (final with inline value) must appear before final without inline value fields.
+	/* px */ private static final int ALPHA, BETA = 1;
+
+	static {
+		ALPHA = 2;
+	}
+}
+// === end ===
+
+// === case: name_within_decl_final_split_comment_ahead_of_type_static ===
+class InputFieldSortingNameWithinDeclFinalSplitCommentAheadOfTypeStaticSliceViolation {
+	/* px */ private static final int ALPHA, BETA = 1; // violation: Field 'BETA' (final with inline value) must appear before final without inline value fields.
+
+	static {
+		ALPHA = 2;
 	}
 }
 // === end ===
@@ -287,6 +457,16 @@ class InputFieldSortingNameWithinDeclFinalSplitInOrderCommentAboveSliceViolation
 	final int beta = 1, alpha; // violation: Field 'alpha' (final without inline value) must not share a declaration with 'beta' (final with inline value).
 
 	InputFieldSortingNameWithinDeclFinalSplitInOrderCommentAboveSliceViolation() {
+		alpha = 2;
+	}
+}
+// === end ===
+
+// === case: name_within_decl_final_split_in_order_comment_ahead_of_names ===
+class InputFieldSortingNameWithinDeclFinalSplitInOrderCommentAheadOfNamesSliceViolation {
+	final int /* px */ beta = 1, alpha; // violation: Field 'alpha' (final without inline value) must not share a declaration with 'beta' (final with inline value).
+
+	InputFieldSortingNameWithinDeclFinalSplitInOrderCommentAheadOfNamesSliceViolation() {
 		alpha = 2;
 	}
 }

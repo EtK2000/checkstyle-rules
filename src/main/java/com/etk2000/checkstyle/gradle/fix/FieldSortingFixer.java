@@ -890,6 +890,24 @@ class FieldSortingFixer implements CheckstyleFixer {
 		return false;
 	}
 
+	/**
+	 * Where the comments closing {@code declPrefix} start, those past its last token that bind to
+	 * the declaration's first name; its length when it ends in code.
+	 */
+	@CheckReturnValue
+	private static int nameCommentsStart(@Nonnull String declPrefix) {
+		var start = declPrefix.length();
+		final var comments = SourceComments.scan(List.of(declPrefix));
+		for (var i = comments.size() - 1; i >= 0; --i) {
+			final var comment = comments.get(i);
+			final var end = LineText.charIndexOfColumn(declPrefix, DocComments.column(comment.end()));
+			if (!declPrefix.substring(end, start).isBlank())
+				break;
+			start = LineText.charIndexOfColumn(declPrefix, DocComments.column(comment.start()));
+		}
+		return start;
+	}
+
 	@CheckReturnValue
 	private static int nodeFirstLine(@Nonnull DetailAST root) {
 		var min = root.getLineNo();
@@ -1598,8 +1616,9 @@ class FieldSortingFixer implements CheckstyleFixer {
 	 * terminator plus any trailing comment is preserved as the suffix. A declaration that
 	 * {@linkplain #spansFinalSplit spans the final split} becomes two, those with a value first and a
 	 * blank line between them, the second repeating the annotations and modifiers above the first but
-	 * not its comments, which lead the first only, and a comment past the {@code ;} trailing the one
-	 * holding the declarator it trailed.
+	 * not its comments, which lead the first only. A comment between the type and the first name
+	 * stays ahead of that name, and a comment past the {@code ;} trails the half holding the
+	 * declarator it trailed.
 	 */
 	@CheckReturnValue
 	@Nonnull
@@ -1624,10 +1643,28 @@ class FieldSortingFixer implements CheckstyleFixer {
 			for (var declarator : sortedDeclarators)
 				(valued.contains(declarator) ? withValue : withoutValue).add(declarator);
 			final var trailsValued = valued.contains(entry.declarators.getLast());
-			rebuilt.addAll(buildDeclLines(entry.declPrefix, withValue, trailsValued ? suffix : ";", indent));
+			// one pass over both, since a block comment opened above the declaration line may close in its prefix
+			final var headLines = new ArrayList<>(leading);
+			headLines.add(entry.declPrefix);
+			final var bareHead = withoutComments(headLines);
+			final var barePrefixLine = bareHead.removeLast();
+			final var bare = barePrefixLine.isBlank() ? LineText.extractIndent(entry.declPrefix) : barePrefixLine.stripTrailing() + ' ';
+			var valuedPrefix = entry.declPrefix;
+			var unvaluedPrefix = bare;
+			// a comment past the type binds to the first name, so it stays in that name's half
+			final var nameComments = nameCommentsStart(entry.declPrefix);
+			if (nameComments < entry.declPrefix.length() && !valued.contains(entry.declarators.getFirst())) {
+				final var ahead = entry.declPrefix.substring(0, nameComments);
+				valuedPrefix = ahead.isBlank() || Character.isWhitespace(ahead.charAt(ahead.length() - 1)) ? ahead : ahead + ' ';
+				unvaluedPrefix = bare + entry.declPrefix.substring(nameComments);
+			}
+			rebuilt.addAll(buildDeclLines(valuedPrefix, withValue, trailsValued ? suffix : ";", indent));
 			rebuilt.add("");
-			rebuilt.addAll(withoutComments(leading));
-			rebuilt.addAll(buildDeclLines(entry.declPrefix, withoutValue, trailsValued ? ";" : suffix, indent));
+			for (var line : bareHead) {
+				if (!line.isBlank())
+					rebuilt.add(line.stripTrailing());
+			}
+			rebuilt.addAll(buildDeclLines(unvaluedPrefix, withoutValue, trailsValued ? ";" : suffix, indent));
 		}
 		else
 			rebuilt.addAll(buildDeclLines(entry.declPrefix, sortedDeclarators, suffix, indent));
@@ -1850,8 +1887,9 @@ class FieldSortingFixer implements CheckstyleFixer {
 	}
 
 	/**
-	 * {@code lines}, the lines above a declaration, with every comment taken out together with the
-	 * blanks after it, and the lines left blank dropped.
+	 * {@code lines} with every comment taken out together with the blanks after it, one space left
+	 * where it was the only thing between two tokens. A comment spanning lines leaves one line where
+	 * it opened, and a line left blank stays.
 	 */
 	@CheckReturnValue
 	@Nonnull
@@ -1868,14 +1906,9 @@ class FieldSortingFixer implements CheckstyleFixer {
 			final var head = opener.substring(0, LineText.charIndexOfColumn(opener, DocComments.column(comment.start())));
 			final var tail = closer.substring(LineText.charIndexOfColumn(closer, DocComments.column(comment.end()))).stripLeading();
 			kept.subList(startLine, endLine + 1).clear();
-			kept.add(startLine, head + tail);
+			kept.add(startLine, head.isEmpty() || tail.isEmpty() || Character.isWhitespace(head.charAt(head.length() - 1)) ? head + tail : head + ' ' + tail);
 		}
-		final var result = new ArrayList<String>();
-		for (var line : kept) {
-			if (!line.isBlank())
-				result.add(line.stripTrailing());
-		}
-		return result;
+		return kept;
 	}
 
 	/** {@code dependencies} with each name's {@code pins} added, as one map of what each name waits for. */
