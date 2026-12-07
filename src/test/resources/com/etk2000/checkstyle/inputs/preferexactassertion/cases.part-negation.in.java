@@ -166,6 +166,16 @@ class NegationChainFqnOddSlice {
 }
 // === end ===
 
+// === case: negation_chain_inherited_replacement_helper_even_fixed ===
+// imports: com.etk2000.checkstyle.testhelpers.ClasspathAssertReplacementHelpers
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class NegationChainInheritedReplacementHelperEvenFixedSlice extends ClasspathAssertReplacementHelpers {
+	void m(boolean flag) {
+		assertTrue(!!flag); // violation: Remove the redundant negations from the 'assertTrue' argument.
+	}
+}
+// === end ===
+
 // === case: negation_chain_junit4_message_first_even ===
 // imports: static org.junit.Assert.assertTrue
 class NegationChainJunit4MessageFirstEvenSlice {
@@ -404,9 +414,9 @@ class NegationChainTernaryOperandSlice {
 
 // === case: negation_chain_three_args_arity_skipped ===
 // skip-reason: cannot rewrite the assertion: it has more arguments than a condition and a message
-// imports: com.etk2000.checkstyle.testhelpers.ClasspathAssertionHelpers
+// imports: com.example.AssertionHelpers
 // imports: static org.junit.jupiter.api.Assertions.assertTrue
-class NegationChainThreeArgsAritySkippedSlice extends ClasspathAssertionHelpers {
+class NegationChainThreeArgsAritySkippedSlice extends AssertionHelpers {
 	void m(boolean flag) {
 		assertTrue(!!flag, "msg", "extra"); // violation: Remove the redundant negations from the 'assertTrue' argument.
 	}
@@ -414,9 +424,9 @@ class NegationChainThreeArgsAritySkippedSlice extends ClasspathAssertionHelpers 
 // === end ===
 
 // === case: negation_chain_unknown_member_even_fixed ===
-// imports: com.etk2000.checkstyle.testhelpers.ClasspathAssertionHelpers
+// imports: com.example.AssertionHelpers
 // imports: static org.junit.jupiter.api.Assertions.assertThrowsExactly
-class NegationChainUnknownMemberEvenFixedSlice extends ClasspathAssertionHelpers {
+class NegationChainUnknownMemberEvenFixedSlice extends AssertionHelpers {
 	void m(boolean flag) {
 		assertTrue(!!flag); // violation: Remove the redundant negations from the 'assertTrue' argument.
 	}
@@ -425,9 +435,9 @@ class NegationChainUnknownMemberEvenFixedSlice extends ClasspathAssertionHelpers
 
 // === case: negation_chain_unknown_member_odd_skipped ===
 // skip-reason: cannot rewrite the assertion: no static import says which class the replacement comes from
-// imports: com.etk2000.checkstyle.testhelpers.ClasspathAssertionHelpers
+// imports: com.example.AssertionHelpers
 // imports: static org.junit.jupiter.api.Assertions.assertThrowsExactly
-class NegationChainUnknownMemberOddSkippedSlice extends ClasspathAssertionHelpers {
+class NegationChainUnknownMemberOddSkippedSlice extends AssertionHelpers {
 	void m(boolean flag) {
 		assertTrue(!!!flag); // violation: Use 'assertFalse' instead of 'assertTrue' with a negated argument.
 	}

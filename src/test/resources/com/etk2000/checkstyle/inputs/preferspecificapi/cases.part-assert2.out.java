@@ -386,6 +386,17 @@ class InputSpecificApiAssertInAnonymousClassMethodSliceViolation {
 }
 // === end ===
 
+// === case: assert_in_class_implementing_interface_with_static_assert_equals ===
+// imports: com.etk2000.checkstyle.testhelpers.ClasspathAssertEqualsInterfaceStatic
+// imports: static org.junit.Assert.assertEquals
+// imports: static org.junit.Assert.assertNull
+class InputSpecificApiAssertInClassImplementingInterfaceWithStaticAssertEqualsSliceViolation implements ClasspathAssertEqualsInterfaceStatic {
+	void m(Object value) {
+		assertNull(value);
+	}
+}
+// === end ===
+
 // === case: assert_literal_first_pattern_in_comment_not_anchored ===
 // imports: static org.junit.Assert.assertEquals
 // imports: static org.junit.Assert.assertTrue

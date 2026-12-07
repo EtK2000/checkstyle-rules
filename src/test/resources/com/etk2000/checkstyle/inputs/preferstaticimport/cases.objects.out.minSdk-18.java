@@ -42,6 +42,18 @@ class InputPreferStaticImportObjectsIsNullTwoUsesClasspathParameterizedInnerSupe
 }
 // === end ===
 
+// === case: objects_is_null_two_uses_in_a_class_implementing_a_classpath_interface_with_a_static_is_null ===
+// imports: com.etk2000.checkstyle.testhelpers.ClasspathIsNullInterfaceStatic
+// imports: java.util.Objects
+class InputPreferStaticImportObjectsIsNullTwoUsesInAClassImplementingAClasspathInterfaceWithAStaticIsNullSliceViolation implements ClasspathIsNullInterfaceStatic {
+	void isNullChecks(Object a, Object b) {
+		final var nullA = Objects.isNull(a);
+		final var nullB = Objects.isNull(b);
+		System.out.println(nullA || nullB);
+	}
+}
+// === end ===
+
 // === case: objects_is_null_two_uses_in_a_class_with_a_readable_supertype_without_the_member ===
 // imports: com.etk2000.checkstyle.testhelpers.ClasspathPlainField
 // imports: java.util.Objects

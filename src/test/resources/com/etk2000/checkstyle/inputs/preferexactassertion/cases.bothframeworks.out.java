@@ -13,6 +13,18 @@ class NegationBothFrameworksImportAmbiguousSlice {
 }
 // === end ===
 
+// === case: negation_both_frameworks_import_in_class_extending_junit_assertions_fixed ===
+// imports: org.junit.jupiter.api.Assertions
+// imports: static org.junit.Assert.assertTrue
+// imports: static org.junit.jupiter.api.Assertions.assertFalse
+class NegationBothFrameworksImportInClassExtendingJunitAssertionsFixedSlice extends Assertions {
+	void m(boolean flag) {
+		assertFalse(flag);
+		assertFalse(flag);
+	}
+}
+// === end ===
+
 // === case: negation_chain_both_frameworks_even_fixed ===
 // imports: static org.junit.Assert.assertTrue
 // imports: static org.junit.jupiter.api.Assertions.assertFalse

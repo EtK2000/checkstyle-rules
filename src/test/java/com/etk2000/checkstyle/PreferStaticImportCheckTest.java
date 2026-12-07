@@ -77,7 +77,7 @@ public class PreferStaticImportCheckTest {
 
 	@Test
 	public void testDefaultMinSdkFiresAllRules() throws Exception {
-		assertEquals(26, BaseCheckTest.runCheck(PreferStaticImportCheck.class, OBJECTS_FILE).size());
+		assertEquals(28, BaseCheckTest.runCheck(PreferStaticImportCheck.class, OBJECTS_FILE).size());
 	}
 
 	@Test

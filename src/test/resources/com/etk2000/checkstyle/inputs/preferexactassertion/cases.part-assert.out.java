@@ -156,6 +156,16 @@ class AssertTrueEqualSlice {
 }
 // === end ===
 
+// === case: assert_true_equal_in_class_extending_junit_assertions_without_static_import ===
+// skip-reason: cannot rewrite the assertion: a comparison needs the operand types to rewrite
+// imports: org.junit.jupiter.api.Assertions
+class AssertTrueEqualInClassExtendingJunitAssertionsWithoutStaticImportSlice extends Assertions {
+	void m(int a, int b) {
+		assertTrue(a == b);
+	}
+}
+// === end ===
+
 // === case: assert_true_ge ===
 // skip-reason: cannot rewrite the assertion: a comparison needs the operand types to rewrite
 // imports: static org.junit.jupiter.api.Assertions.assertTrue
@@ -196,6 +206,151 @@ class AssertTrueInstanceOfFullyQualifiedSlice {
 }
 // === end ===
 
+// === case: assert_true_instance_of_in_class_extending_a_classpath_subclass_of_junit_assertions ===
+// imports: com.etk2000.checkstyle.testhelpers.ClasspathAssertionsChild
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class AssertTrueInstanceOfInClassExtendingAClasspathSubclassOfJunitAssertionsSlice extends ClasspathAssertionsChild {
+	void m(Object o) {
+		assertInstanceOf(String.class, o);
+	}
+}
+// === end ===
+
+// === case: assert_true_instance_of_in_class_extending_a_classpath_subclass_of_junit_assertions_without_static_import ===
+// imports: com.etk2000.checkstyle.testhelpers.ClasspathAssertionsChild
+class AssertTrueInstanceOfInClassExtendingAClasspathSubclassOfJunitAssertionsWithoutStaticImportSlice extends ClasspathAssertionsChild {
+	void m(Object o) {
+		assertInstanceOf(String.class, o);
+	}
+}
+// === end ===
+
+// === case: assert_true_instance_of_in_class_extending_a_same_file_subclass_of_junit_assertions ===
+// imports: org.junit.jupiter.api.Assertions
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class AssertTrueInstanceOfInClassExtendingASameFileSubclassOfJunitAssertionsSlice {
+	static class Base extends Assertions {
+	}
+
+	static class Sub extends Base {
+		void m(Object o) {
+			assertInstanceOf(String.class, o);
+		}
+	}
+}
+// === end ===
+
+// === case: assert_true_instance_of_in_class_extending_a_same_file_subclass_of_junit_assertions_hiding_assert_false ===
+// imports: org.junit.jupiter.api.Assertions
+class AssertTrueInstanceOfInClassExtendingASameFileSubclassOfJunitAssertionsHidingAssertFalseSlice {
+	static class Base extends Assertions {
+		static void assertFalse(boolean condition) {
+		}
+	}
+
+	static class Sub extends Base {
+		void m(Object o) {
+			assertInstanceOf(String.class, o);
+		}
+	}
+}
+// === end ===
+
+// === case: assert_true_instance_of_in_class_extending_classpath_implementor_of_interface_with_static_assert_true ===
+// imports: com.etk2000.checkstyle.testhelpers.ClasspathAssertTrueInterfaceStaticImplementor
+// imports: static org.junit.jupiter.api.Assertions.assertInstanceOf
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class AssertTrueInstanceOfInClassExtendingClasspathImplementorOfInterfaceWithStaticAssertTrueSlice extends ClasspathAssertTrueInterfaceStaticImplementor {
+	void m(Object o) {
+		assertInstanceOf(String.class, o);
+	}
+}
+// === end ===
+
+// === case: assert_true_instance_of_in_class_extending_junit_assertions ===
+// imports: org.junit.jupiter.api.Assertions
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class AssertTrueInstanceOfInClassExtendingJunitAssertionsSlice extends Assertions {
+	void m(Object o) {
+		assertInstanceOf(String.class, o);
+	}
+}
+// === end ===
+
+// === case: assert_true_instance_of_in_class_extending_junit_assertions_under_a_junit4_static_import ===
+// imports: org.junit.jupiter.api.Assertions
+// imports: static org.junit.Assert.assertTrue
+class AssertTrueInstanceOfInClassExtendingJunitAssertionsUnderAJunit4StaticImportSlice extends Assertions {
+	void m(Object o) {
+		assertInstanceOf(String.class, o, "msg");
+	}
+}
+// === end ===
+
+// === case: assert_true_instance_of_in_class_extending_junit_assertions_without_static_import ===
+// imports: org.junit.jupiter.api.Assertions
+class AssertTrueInstanceOfInClassExtendingJunitAssertionsWithoutStaticImportSlice extends Assertions {
+	void m(Object o) {
+		assertInstanceOf(String.class, o);
+	}
+}
+// === end ===
+
+// === case: assert_true_instance_of_in_class_implementing_interface_with_static_assert_true ===
+// imports: com.etk2000.checkstyle.testhelpers.ClasspathAssertTrueInterfaceStatic
+// imports: static org.junit.jupiter.api.Assertions.assertInstanceOf
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class AssertTrueInstanceOfInClassImplementingInterfaceWithStaticAssertTrueSlice implements ClasspathAssertTrueInterfaceStatic {
+	void m(Object o) {
+		assertInstanceOf(String.class, o);
+	}
+}
+// === end ===
+
+// === case: assert_true_instance_of_in_class_implementing_interface_with_static_replacement ===
+// imports: com.etk2000.checkstyle.testhelpers.ClasspathAssertReplacementInterfaceStatic
+// imports: static org.junit.jupiter.api.Assertions.assertInstanceOf
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class AssertTrueInstanceOfInClassImplementingInterfaceWithStaticReplacementSlice implements ClasspathAssertReplacementInterfaceStatic {
+	void m(Object o) {
+		assertInstanceOf(String.class, o);
+	}
+}
+// === end ===
+
+// === case: assert_true_instance_of_in_class_implementing_same_file_interface_with_static_assert_true ===
+// imports: static org.junit.jupiter.api.Assertions.assertInstanceOf
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class AssertTrueInstanceOfInClassImplementingSameFileInterfaceWithStaticAssertTrueSlice {
+	interface Helper {
+		static void assertTrue(boolean condition) {
+		}
+	}
+
+	static class Implementor implements Helper {
+		void m(Object o) {
+			assertInstanceOf(String.class, o);
+		}
+	}
+}
+// === end ===
+
+// === case: assert_true_instance_of_in_class_implementing_same_file_subinterface_of_interface_with_static_assert_true ===
+// imports: com.etk2000.checkstyle.testhelpers.ClasspathAssertTrueInterfaceStatic
+// imports: static org.junit.jupiter.api.Assertions.assertInstanceOf
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class AssertTrueInstanceOfInClassImplementingSameFileSubinterfaceOfInterfaceWithStaticAssertTrueSlice {
+	interface Helper extends ClasspathAssertTrueInterfaceStatic {
+	}
+
+	static class Implementor implements Helper {
+		void m(Object o) {
+			assertInstanceOf(String.class, o);
+		}
+	}
+}
+// === end ===
+
 // === case: assert_true_instance_of_negated_twice ===
 // imports: static org.junit.jupiter.api.Assertions.assertInstanceOf
 // imports: static org.junit.jupiter.api.Assertions.assertTrue
@@ -212,6 +367,26 @@ class AssertTrueInstanceOfNegatedTwiceSlice {
 class AssertTrueInstanceOfNestedSlice {
 	void m(Object o) {
 		assertInstanceOf(java.util.Map.Entry.class, o);
+	}
+}
+// === end ===
+
+// === case: assert_true_instance_of_qualified_in_inherited_helper_class ===
+// imports: com.etk2000.checkstyle.testhelpers.ClasspathAssertionHelpers
+class AssertTrueInstanceOfQualifiedInInheritedHelperClassSlice extends ClasspathAssertionHelpers {
+	void m(Object o) {
+		org.junit.jupiter.api.Assertions.assertInstanceOf(String.class, o);
+	}
+}
+// === end ===
+
+// === case: assert_true_instance_of_readable_base_without_assertion ===
+// imports: com.etk2000.checkstyle.testhelpers.ClasspathScopeMiddle
+// imports: static org.junit.jupiter.api.Assertions.assertInstanceOf
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class AssertTrueInstanceOfReadableBaseWithoutAssertionSlice extends ClasspathScopeMiddle {
+	void m(Object o) {
+		assertInstanceOf(String.class, o);
 	}
 }
 // === end ===
@@ -290,6 +465,82 @@ class AssertTrueNegatedFourTimesIdentifierSlice {
 class AssertTrueNegatedIdentifierSlice {
 	void m(boolean flag) {
 		assertFalse(flag);
+	}
+}
+// === end ===
+
+// === case: assert_true_negated_in_class_extending_a_same_file_subclass_of_junit_assertions_without_static_import ===
+// imports: org.junit.jupiter.api.Assertions
+class AssertTrueNegatedInClassExtendingASameFileSubclassOfJunitAssertionsWithoutStaticImportSlice {
+	static class Base extends Assertions {
+	}
+
+	static class Sub extends Base {
+		void m(boolean flag) {
+			assertFalse(flag);
+		}
+	}
+}
+// === end ===
+
+// === case: assert_true_negated_in_class_extending_junit4_assert ===
+// imports: org.junit.Assert
+// imports: static org.junit.Assert.assertFalse
+// imports: static org.junit.Assert.assertTrue
+class AssertTrueNegatedInClassExtendingJunit4AssertSlice extends Assert {
+	void m(boolean flag) {
+		assertFalse(flag);
+	}
+}
+// === end ===
+
+// === case: assert_true_negated_in_class_extending_junit_assertions ===
+// imports: org.junit.jupiter.api.Assertions
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class AssertTrueNegatedInClassExtendingJunitAssertionsSlice extends Assertions {
+	void m(boolean flag) {
+		assertFalse(flag);
+	}
+}
+// === end ===
+
+// === case: assert_true_negated_in_class_extending_junit_assertions_under_a_junit4_static_import ===
+// imports: org.junit.jupiter.api.Assertions
+// imports: static org.junit.Assert.assertTrue
+class AssertTrueNegatedInClassExtendingJunitAssertionsUnderAJunit4StaticImportSlice extends Assertions {
+	void m(boolean flag) {
+		assertFalse(flag);
+	}
+}
+// === end ===
+
+// === case: assert_true_negated_in_class_extending_junit_assertions_without_static_import ===
+// imports: org.junit.jupiter.api.Assertions
+class AssertTrueNegatedInClassExtendingJunitAssertionsWithoutStaticImportSlice extends Assertions {
+	void m(boolean flag) {
+		assertFalse(flag);
+	}
+}
+// === end ===
+
+// === case: assert_true_negated_in_class_implementing_interface_with_static_replacement ===
+// imports: com.etk2000.checkstyle.testhelpers.ClasspathAssertReplacementInterfaceStatic
+// imports: static org.junit.jupiter.api.Assertions.assertFalse
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class AssertTrueNegatedInClassImplementingInterfaceWithStaticReplacementSlice implements ClasspathAssertReplacementInterfaceStatic {
+	void m(boolean flag) {
+		assertFalse(flag);
+	}
+}
+// === end ===
+
+// === case: assert_true_negated_in_class_nested_in_a_class_extending_junit_assertions ===
+// imports: org.junit.jupiter.api.Assertions
+class AssertTrueNegatedInClassNestedInAClassExtendingJunitAssertionsSlice extends Assertions {
+	static class Nested {
+		void m(boolean flag) {
+			assertFalse(flag);
+		}
 	}
 }
 // === end ===

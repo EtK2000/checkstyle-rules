@@ -324,9 +324,9 @@ class ImportLineInsideTextBlockIgnoredSlice {
 
 // === case: import_member_not_a_known_assertion_skips ===
 // skip-reason: cannot rewrite the assertion: no static import says which class the replacement comes from
-// imports: com.etk2000.checkstyle.testhelpers.ClasspathAssertionHelpers
+// imports: com.example.AssertionHelpers
 // imports: static org.junit.jupiter.api.Assertions.assertThrowsExactly
-class ImportMemberNotAKnownAssertionSkipsSlice extends ClasspathAssertionHelpers {
+class ImportMemberNotAKnownAssertionSkipsSlice extends AssertionHelpers {
 	void m(Object o) {
 		assertTrue(o instanceof String);
 	}
@@ -335,9 +335,9 @@ class ImportMemberNotAKnownAssertionSkipsSlice extends ClasspathAssertionHelpers
 
 // === case: import_member_not_a_known_assertion_skips_negation ===
 // skip-reason: cannot rewrite the assertion: no static import says which class the replacement comes from
-// imports: com.etk2000.checkstyle.testhelpers.ClasspathAssertionHelpers
+// imports: com.example.AssertionHelpers
 // imports: static org.junit.jupiter.api.Assertions.assertThrowsExactly
-class ImportMemberNotAKnownAssertionSkipsNegationSlice extends ClasspathAssertionHelpers {
+class ImportMemberNotAKnownAssertionSkipsNegationSlice extends AssertionHelpers {
 	void m(boolean flag) {
 		assertTrue(!flag);
 	}
@@ -375,9 +375,9 @@ class InstanceofCommentAbuttingTypeNoSpacesFixedSlice {
 // === end ===
 
 // === case: instanceof_inside_parens_in_other_arg_ignored ===
-// imports: com.etk2000.checkstyle.testhelpers.ClasspathAssertionHelpers
+// imports: com.example.AssertionHelpers
 // imports: static org.junit.jupiter.api.Assertions.*
-class InstanceofInsideParensInOtherArgIgnoredSlice extends ClasspathAssertionHelpers {
+class InstanceofInsideParensInOtherArgIgnoredSlice extends AssertionHelpers {
 	static class Y {
 	}
 
@@ -409,9 +409,9 @@ class Junit4And5MixedImportsRewriteQualifiedSlice {
 // === end ===
 
 // === case: junit4_message_first_shape ===
-// imports: com.etk2000.checkstyle.testhelpers.ClasspathAssertionHelpers
+// imports: com.example.AssertionHelpers
 // imports: static org.junit.jupiter.api.Assertions.*
-class Junit4MessageFirstShapeSlice extends ClasspathAssertionHelpers {
+class Junit4MessageFirstShapeSlice extends AssertionHelpers {
 	void m(Object o) {
 		assertInstanceOf(String.class, o, "should be a string");
 	}
@@ -614,9 +614,9 @@ class ParenthesizedInstanceOfArgFixedSlice {
 // === end ===
 
 // === case: parenthesized_instance_of_arg_with_junit4_message_first ===
-// imports: com.etk2000.checkstyle.testhelpers.ClasspathAssertionHelpers
+// imports: com.example.AssertionHelpers
 // imports: static org.junit.jupiter.api.Assertions.*
-class ParenthesizedInstanceOfArgWithJunit4MessageFirstSlice extends ClasspathAssertionHelpers {
+class ParenthesizedInstanceOfArgWithJunit4MessageFirstSlice extends AssertionHelpers {
 	void m(Object o) {
 		assertInstanceOf(String.class, o, "msg");
 	}
@@ -875,10 +875,10 @@ class TextBlockCommaInMessageNotSplitSlice {
 // === end ===
 
 // === case: text_block_instanceof_in_message_ignored ===
-// imports: com.etk2000.checkstyle.testhelpers.ClasspathAssertionHelpers
+// imports: com.example.AssertionHelpers
 // imports: static org.junit.jupiter.api.Assertions.assertInstanceOf
 // imports: static org.junit.jupiter.api.Assertions.assertTrue
-class TextBlockInstanceofInMessageIgnoredSlice extends ClasspathAssertionHelpers {
+class TextBlockInstanceofInMessageIgnoredSlice extends AssertionHelpers {
 	void m(Object o) {
 		assertInstanceOf(String.class, o, """
 			x instanceof Y""");
@@ -899,9 +899,9 @@ class TextBlockMessageMultiLineFixedSlice {
 
 // === case: three_args_skipped ===
 // skip-reason: cannot rewrite the assertion: it has more arguments than a condition and a message
-// imports: com.etk2000.checkstyle.testhelpers.ClasspathAssertionHelpers
+// imports: com.example.AssertionHelpers
 // imports: static org.junit.jupiter.api.Assertions.assertTrue
-class ThreeArgsSkippedSlice extends ClasspathAssertionHelpers {
+class ThreeArgsSkippedSlice extends AssertionHelpers {
 	void m(Object o) {
 		assertTrue(o instanceof String, "msg", "extra");
 	}

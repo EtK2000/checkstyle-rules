@@ -237,9 +237,9 @@ public class PreferExactAssertionCheckTest {
 				Arguments.of(
 						"preferspecificapi/cases.part-assert1.out.java",
 						List.of(
-								"691 error: Use 'assertNotEquals' instead of 'assertFalse' with '=='.",
-								"711 error: Use 'assertNotEquals' instead of 'assertFalse' with '=='.",
-								"770 error: Use 'assertEquals' instead of 'assertTrue' with '=='."
+								"714 error: Use 'assertNotEquals' instead of 'assertFalse' with '=='.",
+								"734 error: Use 'assertNotEquals' instead of 'assertFalse' with '=='.",
+								"793 error: Use 'assertEquals' instead of 'assertTrue' with '=='."
 						)
 				),
 				Arguments.of("preferspecificapi/cases.part-assert2.fixed.java", List.of()),
@@ -261,15 +261,15 @@ public class PreferExactAssertionCheckTest {
 								"308 error: Use 'assertNotEquals' instead of 'assertFalse' with '=='.",
 								"338 error: Use 'assertEquals' instead of 'assertTrue' with '=='.",
 								"358 error: Use 'assertEquals' instead of 'assertTrue' with '=='.",
-								"394 error: Use 'assertEquals' instead of 'assertTrue' with '=='.",
-								"424 error: Use 'assertEquals' instead of 'assertTrue' with '=='.",
-								"434 error: Use 'assertEquals' instead of 'assertTrue' with '=='.",
-								"474 error: Use 'assertNotEquals' instead of 'assertFalse' with '=='.",
-								"484 error: Use 'assertNotEquals' instead of 'assertFalse' with '=='.",
-								"494 error: Use 'assertEquals' instead of 'assertTrue' with '=='.",
-								"504 error: Use 'assertEquals' instead of 'assertTrue' with '=='.",
-								"534 error: Use 'assertNotEquals' instead of 'assertFalse' with '=='.",
-								"544 error: Use 'assertNotEquals' instead of 'assertFalse' with '=='."
+								"405 error: Use 'assertEquals' instead of 'assertTrue' with '=='.",
+								"435 error: Use 'assertEquals' instead of 'assertTrue' with '=='.",
+								"445 error: Use 'assertEquals' instead of 'assertTrue' with '=='.",
+								"485 error: Use 'assertNotEquals' instead of 'assertFalse' with '=='.",
+								"495 error: Use 'assertNotEquals' instead of 'assertFalse' with '=='.",
+								"505 error: Use 'assertEquals' instead of 'assertTrue' with '=='.",
+								"515 error: Use 'assertEquals' instead of 'assertTrue' with '=='.",
+								"545 error: Use 'assertNotEquals' instead of 'assertFalse' with '=='.",
+								"555 error: Use 'assertNotEquals' instead of 'assertFalse' with '=='."
 						)
 				),
 				Arguments.of("preferspecificapi/cases.part-assert3.in.java", List.of()),
@@ -566,7 +566,7 @@ public class PreferExactAssertionCheckTest {
 		final var first = DIR + "cases.junit4wildcard.in.java";
 		final var second = DIR + "cases.junit5wildcard.in.java";
 		final var expected = markersOf(first, second);
-		assertEquals(4, expected.size(), "fixtures lost their violation markers, the assertion would be vacuous");
+		assertEquals(6, expected.size(), "fixtures lost their violation markers, the assertion would be vacuous");
 		assertViolations(
 				BaseCheckTest.runCheckOnFiles(PreferExactAssertionCheck.class, first, second),
 				expected

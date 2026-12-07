@@ -1,5 +1,26 @@
 package com.etk2000.checkstyle.inputs.preferexactassertion;
 
+// === case: junit4_wildcard_comparison_in_class_extending_junit_assertions_fires ===
+// skip-reason: cannot rewrite the assertion: a comparison needs the operand types to rewrite
+// imports: org.junit.jupiter.api.Assertions
+// imports: static org.junit.Assert.*
+class Junit4WildcardComparisonInClassExtendingJunitAssertionsFiresSlice extends Assertions {
+	void m(int a, int b) {
+		assertTrue(a == b);
+	}
+}
+// === end ===
+
+// === case: junit4_wildcard_negation_in_class_extending_junit_assertions_fires ===
+// imports: org.junit.jupiter.api.Assertions
+// imports: static org.junit.Assert.*
+class Junit4WildcardNegationInClassExtendingJunitAssertionsFiresSlice extends Assertions {
+	void m(boolean flag) {
+		assertFalse(flag);
+	}
+}
+// === end ===
+
 // === case: junit4_wildcard_unqualified_comparison_fires ===
 // skip-reason: cannot rewrite the assertion: a comparison needs the operand types to rewrite
 // imports: static org.junit.Assert.*

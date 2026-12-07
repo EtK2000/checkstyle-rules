@@ -154,6 +154,16 @@ class InputSpecificApiAssertNotReportedJunitWildcardBesideDeclaringWildcardSlice
 }
 // === end ===
 
+// === case: assert_not_reported_junit_wildcard_beside_interface_static_wildcard ===
+// imports: static com.etk2000.checkstyle.testhelpers.ClasspathAssertEqualsInterfaceStatic.*
+// imports: static org.junit.Assert.*
+class InputSpecificApiAssertNotReportedJunitWildcardBesideInterfaceStaticWildcardSliceViolation {
+	void m(Object value) {
+		assertEquals(null, value);
+	}
+}
+// === end ===
+
 // === case: assert_not_reported_lambda_parameter_obscures_imported_assert ===
 // imports: java.util.function.Consumer
 // imports: org.junit.Assert

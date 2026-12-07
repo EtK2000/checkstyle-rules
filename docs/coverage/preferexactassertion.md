@@ -16,6 +16,14 @@ The comparison and negation forms are not framework-gated (`assertEquals` /
 `assertTrue` / `assertFalse` exist under both frameworks). Only static imports count;
 non-static type imports don't enable unqualified method resolution and are ignored.
 
+An unqualified call inside a class that extends JUnit's own holder, directly, through a same-file
+or classpath subclass, or around a nested class, binds to that holder whatever the file imports
+(JLS 15.12.1), so it is reported with no static import, or with one from the other framework
+(`class T extends Assertions` under `import static org.junit.Assert.assertTrue;`). The
+replacement is inherited from the same holder, so the fix adds no import. `Assert` has no
+`assertInstanceOf`, so a class extending it gets the `instanceof` rewrite only under a static
+import from `Assertions`, which the fix draws the replacement from.
+
 The holder is matched by full name, never by a suffix, because a class called `Assertions` or
 `Assert` in some other package is a different class that need not declare the same methods.
 `com.example.Assertions.assertTrue(...)`, and an unqualified call under
@@ -124,10 +132,10 @@ site.
 | `assertTrue(o instanceof List<X>)` | `cannot rewrite the assertion: the instanceof type is generic` | Generics can't appear in a `.class` literal |
 | `assertTrue(o instanceof @A Y)` | `cannot rewrite the assertion: the instanceof type is annotated` | The annotation has no place on the `.class` literal |
 | `assertTrue(o instanceof Pt(int x, int y))` (record pattern) | `cannot rewrite the assertion: record pattern with bindings` | The check's binding gate does not see a record pattern's bindings, so the check fires; dropping the pattern would drop bindings the code may still use |
-| `assertTrue(o instanceof Y, "msg", "extra")`, `assertTrue(!!flag, "msg", "extra")` (3+ args, the call itself inherited) | `cannot rewrite the assertion: it has more arguments than a condition and a message` | Beyond the JUnit 4/5 1- and 2-arg shapes, so no replacement overload is known to exist. Such a call compiles only when it binds to an inherited method (see the known limitation below) |
+| `assertTrue(o instanceof Y, "msg", "extra")`, `assertTrue(!!flag, "msg", "extra")` (3+ args, in a class whose supertype the classpath cannot load) | `cannot rewrite the assertion: it has more arguments than a condition and a message` | Beyond the JUnit 4/5 1- and 2-arg shapes, so no replacement overload is known to exist. Such a call compiles only when it binds to a method the unloadable supertype declares, which the check cannot see |
 | Two violations reported at one position (`Assertions.assertTrue(!flag, a == b)` or `Assertions.assertTrue(!!flag, a == b)` on a user-defined holder) | `cannot rewrite the assertion: more than one assertion violation at this position` | The fixer cannot tell which of the two violations it is fixing |
 | Unqualified negation call with an odd `!` chain, static import of both `Assert` and `Assertions` | `cannot rewrite the assertion: both JUnit 4 and JUnit 5 assertions are statically imported` | Swap would change which framework resolves the unqualified call, and there is no telling which import to add. An even chain keeps the method and is fixed |
-| Unqualified call whose only JUnit static import names a member the fixer does not know (`import static …Assertions.assertThrowsExactly;`, the call itself inherited) | `cannot rewrite the assertion: no static import says which class the replacement comes from` | The check's gate is the class, the fix's is the member, so no import resolves the class to draw the replacement from. Emitting the rewrite would call a method nothing imports. An even `!` chain keeps the method and is fixed |
+| Unqualified call whose only JUnit static import names a member the fixer does not know (`import static …Assertions.assertThrowsExactly;`, in a class whose supertype the classpath cannot load) | `cannot rewrite the assertion: no static import says which class the replacement comes from` | The check's gate is the class, the fix's is the member, so no import resolves the class to draw the replacement from. Emitting the rewrite would call a method nothing imports. An even `!` chain keeps the method and is fixed |
 | `assertTrue(! /* NOSONAR */ !flag)`, `assertTrue(!flag); /* why */ // NOSONAR`, a multi-line call the rewrite folds onto one line (`assertTrue(` / `o instanceof String` / `); // NOSONAR`) | `cannot fix: a comment the fix moves is a tool directive or holds an escaped line break, which merging it into one line comment would change` | Merged into the trailing comment, the directive would act on other code, or share one comment with another. A folded call would put the code of its earlier lines beside the directive too. A directive alone at the end of a one-line call is kept: `assertTrue(!flag); // NOSONAR` -> `assertFalse(flag); // NOSONAR`. So is one ending a multi-line call whose last line the rewrite keeps as written, as a text block message's does: `assertTrue(o instanceof String, """` / `should be a string"""); // CHECKSTYLE:OFF` -> `assertInstanceOf(String.class, o, """` / `should be a string"""); // CHECKSTYLE:OFF` |
 | A call whose source span does not resolve against the buffer | `cannot rewrite the assertion: its call span does not resolve` | A span the rewrite cannot slice, e.g. after an earlier fix in the same pass moved the text |
 | A buffer that does not parse as a compilation unit | `cannot fix: the file does not parse` | The check never reports inside a file that does not parse, so a position there is reached only from a direct call or after an earlier fix in the same pass broke the buffer |
@@ -144,7 +152,7 @@ A source-level Unicode escape outside a literal
 | --- | --- |
 | `assertTrue(o instanceof Y y)` (pattern binding, polarity TRUE) | The check does not report it: the binding is reachable at runtime, so stripping it would silently drop a referenced variable |
 | `assertFalse(!(o instanceof Y y))` (instanceof side only) | Same: effective polarity TRUE keeps the binding. The negation rule still fires and simplifies the `!` |
-| Unqualified instanceof call, no static import of `Assertions`, or static imports of both `Assert` and `Assertions` | The check does not report it: the rewrite to unqualified `assertInstanceOf` would resolve through JUnit 4 or not at all |
+| Unqualified instanceof call outside a class inheriting a JUnit holder, with no static import of `Assertions`, or static imports of both `Assert` and `Assertions` | The check does not report it: the rewrite to unqualified `assertInstanceOf` would resolve through JUnit 4 or not at all |
 | Unqualified negation call, no static import of `Assert` or `Assertions` | The check does not report it: nothing proves the call is a JUnit assertion |
 
 ## Not flagged by check (correct behavior, not a limitation)
@@ -169,8 +177,8 @@ A source-level Unicode escape outside a literal
 | Unqualified call under a static import that names no package (`import static Assertions.assertTrue;`) | Same: a class with no package is not either holder |
 | A bare `Assertions` or `Assert` receiver when the file itself declares that name, as a class, a local class, an interface, an enum, a record, an annotation, a type parameter or a variable (`private static class Assertions { ... }` then `Assertions.assertTrue(a == b)`) | The declaration in the file shadows or obscures JUnit's class (JLS 6.4.1, 6.4.2), and its `assertTrue` need not have an `assertEquals` beside it. A holder from outside the file, such as a member type a classpath supertype passes down, is still trusted by its name |
 | `com.example.Assertions.assertTrue(o instanceof Y)` (qualified with a look-alike's package) | The receiver names its package, so it is matched in full and resolves to neither holder |
-| Unqualified `assertTrue(o instanceof Y)` / `assertTrue(!flag)` inside a class, inner class or anonymous class body that itself declares a method named `assertTrue` (`void assertTrue(boolean condition) { }`), whatever its parameters | The call binds to that method, not to the static import (JLS 6.4.1, 15.12.1). The same holds for `assertFalse`. A method of that name in a sibling or nested class that does not enclose the call, a field named `assertTrue`, or a qualified `Assertions.assertTrue(...)` does not stop the report |
-| Unqualified `assertTrue(o instanceof Y)` / `assertTrue(!flag)` / `assertTrue(a == b)` inside a type that declares a method named as the replacement (`assertInstanceOf`, `assertFalse`, `assertEquals`, `assertNotEquals`) | The rewritten unqualified call would bind to that method instead of JUnit's. An even `!` chain keeps `assertTrue`, so a declared `assertFalse` does not stop `assertTrue(!!flag)` -> `assertTrue(flag)`; a replacement-named method in a sibling class, or a qualified `Assertions.assertTrue(...)`, does not stop the report either |
+| Unqualified `assertTrue(o instanceof Y)` / `assertTrue(!flag)` inside a class, inner class or anonymous class body that declares a method named `assertTrue` (`void assertTrue(boolean condition) { }`), whatever its parameters, or inherits one from a same-file or classpath supertype, an interface default method or a class's static method included (`class T extends Helper`) | The call binds to that method, not to the static import (JLS 6.4.1, 15.12.1). The same holds for `assertFalse`. A method of that name in a sibling or nested class that does not enclose the call, a field named `assertTrue`, or a qualified `Assertions.assertTrue(...)` does not stop the report, and neither does a classpath supertype declaring neither name. Nor does an interface's static `assertTrue`, which no implementor inherits (JLS 8.4.8), or the `assertTrue` JUnit's own `Assertions` or `Assert` passes down (`class T extends Assertions`), whatever the file imports, since the call then binds to the JUnit assertion itself. A class between the holder and the call that declares its own `assertTrue` does stop it. A supertype the classpath cannot load is taken to declare neither, so the call is still reported there |
+| Unqualified `assertTrue(o instanceof Y)` / `assertTrue(!flag)` / `assertTrue(a == b)` inside a type that declares or inherits a method named as the replacement (`assertInstanceOf`, `assertFalse`, `assertEquals`, `assertNotEquals`) | The rewritten unqualified call would bind to that method instead of JUnit's. An even `!` chain keeps `assertTrue`, so a declared `assertFalse` does not stop `assertTrue(!!flag)` -> `assertTrue(flag)`; a replacement-named method in a sibling class, an interface's static one, the one JUnit's own holder passes down to a class whose call binds to that holder, or a qualified `Assertions.assertTrue(...)`, does not stop the report either. A class between the holder and the call that declares the replacement (`static void assertFalse(boolean condition)`) does |
 
 ## Comparison form (not fixable)
 
@@ -186,14 +194,9 @@ while `assertEquals(Double.NaN, x)` passes, and `assertTrue(0.0d == -0.0d)` pass
 exact expected value rather than naming a direct replacement.
 
 Comparison form fires under every receiver shape the check accepts: unqualified (with a
-`Assert`/`Assertions` static import in scope), qualified `Assert.<call>`, qualified
+`Assert`/`Assertions` static import in scope, or inherited from either), qualified `Assert.<call>`, qualified
 `Assertions.<call>`, and fully-qualified `org.junit.[jupiter.api.]<class>.<call>`. The
 qualified shapes are not framework-gated, because both `Assert` and `Assertions` have
 `assertEquals`/`assertNotEquals`.
-
-Known limitation: an unqualified `assertTrue` that a class inherits from a supertype
-(`class T extends Base`, where `Base` declares `void assertTrue(boolean condition)`) binds the
-call the same way a declared one does, but the check sees only the types enclosing the call, so
-it still reports the call under a JUnit static import.
 
 Part of [auto-fix coverage](../auto-fix-coverage.md).

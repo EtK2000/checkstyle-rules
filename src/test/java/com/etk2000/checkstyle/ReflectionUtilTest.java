@@ -3760,6 +3760,15 @@ public class ReflectionUtilTest {
 	}
 
 	@Test
+	public void testDeclaresMethodNamedKeepsAnInterfaceOwnStaticThatNoImplementorInherits() {
+		final var iface = "com.etk2000.checkstyle.testhelpers.ClasspathStringLabelInterface";
+		assertEquals(true, ReflectionUtil.declaresMethodNamed(iface, "label"));
+		assertEquals(false, ReflectionUtil.inheritsMethodNamed(iface, "label", Set.of()));
+		assertEquals(List.of(new ExactMethod(List.of(), "java.lang.String", false)), ReflectionUtil.exactMethods(iface, "label", 0, null, true, false));
+		assertEquals(List.of(), ReflectionUtil.exactMethods(iface, "label", 0, null, true, true));
+	}
+
+	@Test
 	public void testDeclaresOverloadAtChainCrossPackagePackagePrivateExcluded() {
 		assertFalse(ReflectionUtil.declaresOverloadAt("java.io.IOException", "setCause", 1));
 		assertTrue(ReflectionUtil.declaresOverloadAt("java.lang.Exception", "setCause", 1));
@@ -5263,6 +5272,23 @@ public class ReflectionUtilTest {
 	public void testInheritedMemberClassWithAnUnreadableMemberType(@TempDir Path dir) throws Exception {
 		defineLinkageProbes(dir);
 		assertEquals(ReflectionUtil.UNKNOWN_TYPE_KEY, ReflectionUtil.inheritedMemberClass("com.etk2000.checkstyle.InputLinkageProbeOuter", "Anything", false, null));
+	}
+
+	@CsvSource({
+			"ClasspathAssertionsChild, '', true",
+			"ClasspathAssertionsChild, org.junit.jupiter.api.Assertions, false",
+			"ClasspathAssertionsChild, org.junit.Assert, true",
+			"ClasspathAssertionsHidingChild, org.junit.jupiter.api.Assertions, true"
+	})
+	@ParameterizedTest
+	public void testInheritsMethodNamedPassesOverAnIgnoredDeclarer(@Nonnull String helper, @Nonnull String ignored, boolean expected) {
+		final var ignoredDeclarers = ignored.isEmpty() ? Set.<String>of() : Set.of(ignored);
+		assertEquals(expected, ReflectionUtil.inheritsMethodNamed("com.etk2000.checkstyle.testhelpers." + helper, "assertTrue", ignoredDeclarers));
+	}
+
+	@Test
+	public void testInheritsMethodNamedUnloadableIsUnknown() {
+		assertNull(ReflectionUtil.inheritsMethodNamed("com.nonexistent.FakeClass", "assertTrue", Set.of()));
 	}
 
 	@ParameterizedTest

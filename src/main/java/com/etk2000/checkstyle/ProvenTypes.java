@@ -1155,6 +1155,23 @@ public final class ProvenTypes {
 			boolean statics,
 			boolean skipOwn
 	) {
+		return candidates(start, methodName, arity, statics, skipOwn, Set.of());
+	}
+
+	/**
+	 * {@link #candidates(Level, String, int, boolean, boolean)}, where a classpath method one of
+	 * {@code ignoredDeclarers} declares leaves the answer unnamed.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private Candidates candidates(
+			@Nonnull Level start,
+			@Nonnull String methodName,
+			int arity,
+			boolean statics,
+			boolean skipOwn,
+			@Nonnull Set<String> ignoredDeclarers
+	) {
 		final var found = new ArrayList<Found>();
 		var named = false;
 		final var visited = new HashSet<DetailAST>();
@@ -1182,7 +1199,7 @@ public final class ProvenTypes {
 
 				final var reading = readingOf(level, supertype, base);
 				final var methods = ReflectionUtil.exactMethods(base, methodName, arity, classpathArguments(bound, base, reading), statics, true);
-				final var declares = ReflectionUtil.declaresMethodNamed(base, methodName);
+				final var declares = ReflectionUtil.inheritsMethodNamed(base, methodName, ignoredDeclarers);
 				if (methods == null || declares == null)
 					return new Candidates(List.of(), named, true);
 				named |= declares;
@@ -1339,6 +1356,44 @@ public final class ProvenTypes {
 				return UNKNOWN_CANDIDATES;
 			if (found.named())
 				return found;
+		}
+		return null;
+	}
+
+	/**
+	 * Whether a bare call of {@code methodName} at {@code call} binds to a method an enclosing class
+	 * is seen to declare or inherit, of any arity: unlike {@link #enclosingClassMayDeclare}, a
+	 * supertype that cannot be read counts as declaring none, so the walk goes on to the next
+	 * enclosing class.
+	 */
+	@CheckReturnValue
+	boolean enclosingClassDeclares(@Nonnull DetailAST call, @Nonnull String methodName) {
+		for (var body = enclosingBody(call); body != null; body = enclosingBody(body)) {
+			if (candidates(ownLevel(body), methodName, 0, false, false).named())
+				return true;
+		}
+		return false;
+	}
+
+	/**
+	 * The classpath class among {@code holders} a bare call of {@code methodName} at {@code call}
+	 * binds to: the innermost enclosing class that declares or inherits a method of that name, of any
+	 * arity ({@link #enclosingClassDeclares}), has it only from that holder. Null when no enclosing
+	 * class has one, or when the innermost one has it from anywhere else.
+	 */
+	@CheckReturnValue
+	@Nullable
+	String enclosingClassHolder(@Nonnull DetailAST call, @Nonnull String methodName, @Nonnull Set<String> holders) {
+		for (var body = enclosingBody(call); body != null; body = enclosingBody(body)) {
+			final var level = ownLevel(body);
+			if (!candidates(level, methodName, 0, false, false).named())
+				continue;
+
+			for (var holder : holders) {
+				if (!candidates(level, methodName, 0, false, false, Set.of(holder)).named())
+					return holder;
+			}
+			return null;
 		}
 		return null;
 	}

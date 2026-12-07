@@ -191,6 +191,15 @@ class InputSpecificApiReplaceAllBareCallPastAStaticMethodOfASameFileSuperinterfa
 }
 // === end ===
 
+// === case: replace_all_bare_call_static_imported_from_a_classpath_interface_returning_string ===
+// imports: static com.etk2000.checkstyle.testhelpers.ClasspathStringLabelInterface.label
+class InputSpecificApiReplaceAllBareCallStaticImportedFromAClasspathInterfaceReturningStringSliceViolation {
+	String m() {
+		return label().replaceAll("x", "y"); // violation: Use '.replace(...)' instead of '.replaceAll(...)'.
+	}
+}
+// === end ===
+
 // === case: replace_all_bare_call_static_imported_returning_string ===
 // imports: static java.lang.String.valueOf
 class InputSpecificApiReplaceAllBareCallStaticImportedReturningStringSliceViolation {
@@ -265,6 +274,15 @@ class InputSpecificApiStringMethodReplaceAllNonLiteralFirstRejectedSliceViolatio
 class InputSpecificApiStringMethodReplaceAllPatternInStringNotAnchoredSliceViolation {
 	void m(String s) {
 		final var r = ".replaceAll(" + s.replaceAll("foo", "bar"); // violation: Use '.replace(...)' instead of '.replaceAll(...)'.
+	}
+}
+// === end ===
+
+// === case: replace_all_qualified_static_call_of_a_classpath_interface_returning_string ===
+// imports: com.etk2000.checkstyle.testhelpers.ClasspathStringLabelInterface
+class InputSpecificApiReplaceAllQualifiedStaticCallOfAClasspathInterfaceReturningStringSliceViolation {
+	String m() {
+		return ClasspathStringLabelInterface.label().replaceAll("x", "y"); // violation: Use '.replace(...)' instead of '.replaceAll(...)'.
 	}
 }
 // === end ===

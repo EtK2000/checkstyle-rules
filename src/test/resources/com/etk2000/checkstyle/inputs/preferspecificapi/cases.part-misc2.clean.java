@@ -8,6 +8,7 @@ import static java.util.Objects.requireNonNull;
 import com.etk2000.checkstyle.testhelpers.ClasspathDoc;
 import com.etk2000.checkstyle.testhelpers.ClasspathDocField;
 import com.etk2000.checkstyle.testhelpers.ClasspathDocSource;
+import com.etk2000.checkstyle.testhelpers.ClasspathStringLabelInterface;
 import com.etk2000.checkstyle.testhelpers.ClasspathValueSource;
 
 import java.lang.annotation.ElementType;
@@ -147,9 +148,9 @@ class InputSpecificApiClasspathTypeArgumentClean {
 }
 
 /**
- * Bare calls past a same-file supertype's method that a subtype does not inherit, a private one or
- * an interface's static one, which bind to an enclosing class's method that does not return
- * {@code String}.
+ * Bare calls past a supertype's method that a subtype does not inherit, a same-file private one or
+ * an interface's static one, same-file or classpath, which bind to an enclosing class's method that
+ * does not return {@code String}.
  */
 class InputSpecificApiNonInheritedMemberClean {
 	static class Base {
@@ -165,6 +166,12 @@ class InputSpecificApiNonInheritedMemberClean {
 
 		boolean makeStripIsEmpty() {
 			return make().strip().isEmpty();
+		}
+	}
+
+	class ImplementsClasspathStatic implements ClasspathStringLabelInterface {
+		ClasspathDoc labelReplaceAll() {
+			return label().replaceAll("x", "y");
 		}
 	}
 
@@ -194,6 +201,10 @@ class InputSpecificApiNonInheritedMemberClean {
 		static String make() {
 			return "";
 		}
+	}
+
+	ClasspathDoc label() {
+		return new ClasspathDoc();
 	}
 
 	ClasspathDoc make() {

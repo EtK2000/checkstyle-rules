@@ -1693,8 +1693,8 @@ public class BaseCheckTestTest {
 	public void runCheckNoSlashForwardsProperties() throws Exception {
 		final var below = BaseCheckTest.runCheck(PreferStaticImportCheck.class, "cases.objects.in.java", "minSdk", "29");
 		final var above = BaseCheckTest.runCheck(PreferStaticImportCheck.class, "cases.objects.in.java", "minSdk", "30");
-		assertEquals(22, below.size());
-		assertEquals(26, above.size());
+		assertEquals(24, below.size());
+		assertEquals(28, above.size());
 	}
 
 	@Test

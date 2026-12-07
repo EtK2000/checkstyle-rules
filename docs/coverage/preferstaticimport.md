@@ -55,7 +55,9 @@ inside that enum, not those in a class around it), and a local method or conflic
 that would capture the bare name. A static wildcard import from a non-candidate class
 (`import static com.foo.Bar.*;`) blocks every candidate method, not just a same-named one. A sibling
 `.java` file only blocks the wildcard path: a class named outright by a single-type import outranks
-a same-package class.
+a same-package class. A static `isNull` on an interface the enclosing class implements captures
+nothing, since no implementor inherits it (JLS 8.4.8), so `Objects.isNull(a)` there is still
+reported.
 
 A same-file type named like the candidate class blocks the call only where it is in scope at the
 call (JLS 6.4.1), and then under a single-type import too: a member class of the enclosing class

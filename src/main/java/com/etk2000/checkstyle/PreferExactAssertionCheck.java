@@ -62,18 +62,24 @@ import javax.annotation.Nullable;
  *         (subject to the framework-specific constraint below).</li>
  *     <li>If the call is qualified but the receiver is anything else (custom
  *         helper, chained expression, parenthesized expression): don't fire.</li>
- *     <li>If the call is unqualified: fire iff the file has a static import from
- *         {@code org.junit.Assert} or {@code org.junit.jupiter.api.Assertions}
- *         and no type enclosing the call declares a method of the call's name,
- *         which the call would bind to instead, or of the replacement's name,
- *         which the rewritten call would bind to.
+ *     <li>If the call is unqualified and the innermost type enclosing it that declares
+ *         or inherits a method of its name has that method only from
+ *         {@code org.junit.Assert} or {@code org.junit.jupiter.api.Assertions}: fire,
+ *         whatever the file imports, since the call binds to that holder.</li>
+ *     <li>If the call is unqualified otherwise: fire iff the file has a static import
+ *         from either holder and no type enclosing the call declares or inherits a
+ *         method of the call's name, which the call would bind to instead.
  *         Only static imports count for this gate; non-static type imports don't
  *         enable unqualified method resolution, so they're irrelevant.</li>
  * </ul>
+ * <p>Either way the rewritten unqualified call has to bind where the call does: to the
+ * inherited holder, or to no enclosing type's method of the replacement's name.</p>
  * <p>{@code instanceof}-form violations have an additional framework constraint:
  * JUnit 4's {@code Assert} has no {@code assertInstanceOf}.
  * So {@code instanceof}-form only fires when the receiver names {@code Assertions},
- * or (unqualified) when only {@code Assertions} is in scope.</p>
+ * or (unqualified) when the call inherits {@code Assertions}, or when only
+ * {@code Assertions} is in scope through the static imports, or the call inherits
+ * {@code Assert} and a static import from {@code Assertions} brings the replacement in.</p>
  */
 public class PreferExactAssertionCheck extends AbstractAstCheck {
 	/** Why {@link #rewriteOf} refuses a reported call. */
@@ -116,12 +122,17 @@ public class PreferExactAssertionCheck extends AbstractAstCheck {
 	 * target an odd chain flips {@code assertTrue} to {@code assertFalse} while an even one keeps the
 	 * method.
 	 *
+	 * <p>{@code inheritedFrom} is the JUnit holder an enclosing class passes the replacement method
+	 * down from, so the rewritten unqualified call binds to it with no import. Null when the rewritten
+	 * call names its class or reaches the replacement through a static import.
+	 *
 	 * @see #locateAt
 	 */
 	public record AssertionTarget(
 			@Nonnull AssertionRule rule,
 			@Nonnull DetailAST methodCall,
 			@Nullable String qualifierSimpleName,
+			@Nullable String inheritedFrom,
 			@Nonnull String callerMethod,
 			@Nonnull String replacementMethod,
 			@Nonnull String operandDescription,
@@ -186,6 +197,8 @@ public class PreferExactAssertionCheck extends AbstractAstCheck {
 	public static final String ASSERTIONS_CLASS = "Assertions";
 	/** JUnit 5's assertion holder class in full. */
 	public static final String ASSERTIONS_FQCN = "org.junit.jupiter.api.Assertions";
+	/** Both JUnit assertion holders in full, the classes a bare call may inherit its assertion from. */
+	private static final Set<String> HOLDER_FQCNS = Set.of(ASSERT_FQCN, ASSERTIONS_FQCN);
 	private static final String MSG_KEY = "prefer.assert";
 	private static final String MSG_KEY_REDUNDANT_NEGATION = "prefer.assert.redundant.negation";
 	private static final String MSG_KEY_RELATIONAL = "prefer.assert.relational";
@@ -270,27 +283,47 @@ public class PreferExactAssertionCheck extends AbstractAstCheck {
 	}
 
 	/**
+	 * Whether a bare call of {@code methodName} at {@code call} binds where it has to: to the JUnit
+	 * holder {@code holder} an enclosing class passes the method down from, or, when that is null, to
+	 * no enclosing class's method, which leaves it to the static imports (JLS 15.12.1).
+	 */
+	@CheckReturnValue
+	private static boolean bindsTo(
+			@Nonnull ProvenTypes types, @Nonnull DetailAST call, @Nonnull String methodName, @Nullable String holder
+	) {
+		return holder == null
+				? !types.enclosingClassDeclares(call, methodName)
+				: holder.equals(types.enclosingClassHolder(call, methodName, HOLDER_FQCNS));
+	}
+
+	/**
 	 * Returns whether swapping {@code assertTrue}/{@code assertFalse} to a different JUnit assertion
 	 * method is safe for this call site. Safe means we have evidence the call resolves to a JUnit
 	 * {@code Assert} or {@code Assertions} class, so the replacement method is guaranteed to exist on
 	 * the same receiver. See class Javadoc for the rule.
 	 */
 	@CheckReturnValue
-	private static boolean canSwapAssertMethod(@Nonnull DetailAST methodCall, @Nonnull JunitScope scope) {
+	private static boolean canSwapAssertMethod(
+			@Nonnull DetailAST methodCall, @Nonnull JunitScope scope, @Nullable String inheritedHolder
+	) {
 		final var dot = methodCall.findFirstToken(TokenTypes.DOT);
 		if (junitHolderOf(methodCall, scope) != null)
 			return true;
 		if (dot != null)
 			return false;
-		return scope.junit4Static() || scope.junit5Static();
+		return inheritedHolder != null || scope.junit4Static() || scope.junit5Static();
 	}
 
 	/**
 	 * Every violation {@code methodCall} warrants, in the order {@link #visitToken} logs them: one per
 	 * offending {@code ELIST} argument. Empty when the call is not a recognized assertion, or when no
 	 * argument offends, or when the framework gate refuses. An unqualified call is left out when a type
-	 * enclosing it declares a method of the call's name, and an offence is left out when such a type
-	 * declares its replacement method, which the rewritten unqualified call would bind to instead.
+	 * enclosing it declares or inherits a method of the call's name, and an offence is left out when
+	 * such a type declares or inherits its replacement method, which the rewritten unqualified call
+	 * would bind to instead (JLS 15.12.1). A supertype the classpath cannot read counts as declaring
+	 * neither, so such a call is still reported. A JUnit holder an enclosing class extends is no
+	 * helper: the call binds to its assertion whatever the file imports, and so does the rewritten
+	 * call wherever that holder declares the replacement ({@link #replacementHolder}).
 	 *
 	 * <p>This is the single decision both the check and the fixer run on, so neither re-derives it.
 	 *
@@ -304,9 +337,12 @@ public class PreferExactAssertionCheck extends AbstractAstCheck {
 			@Nonnull DetailAST methodCall, @Nonnull List<String> lines, @Nonnull JunitScope scope
 	) {
 		final var methodName = AstQuery.getMethodName(methodCall);
-		final var unqualified = methodCall.findFirstToken(TokenTypes.DOT) == null;
-		if (!"assertTrue".equals(methodName) && !"assertFalse".equals(methodName)
-				|| unqualified && isDeclaredByEnclosingType(methodCall, methodName))
+		if (!"assertTrue".equals(methodName) && !"assertFalse".equals(methodName))
+			return List.of();
+
+		final var types = methodCall.findFirstToken(TokenTypes.DOT) == null ? ProvenTypes.forFileOf(methodCall) : null;
+		final var inherited = types == null ? null : types.enclosingClassHolder(methodCall, methodName, HOLDER_FQCNS);
+		if (types != null && !bindsTo(types, methodCall, methodName, inherited))
 			return List.of();
 
 		final var elist = methodCall.findFirstToken(TokenTypes.ELIST);
@@ -329,13 +365,15 @@ public class PreferExactAssertionCheck extends AbstractAstCheck {
 			if (exprType == TokenTypes.EQUAL || exprType == TokenTypes.GE
 					|| exprType == TokenTypes.GT || exprType == TokenTypes.LE
 					|| exprType == TokenTypes.LT || exprType == TokenTypes.NOT_EQUAL) {
-				if (canSwapAssertMethod(methodCall, scope)) {
+				if (canSwapAssertMethod(methodCall, scope, inherited)) {
+					final var replacement = comparisonReplacement(methodName, exprType);
 					targets.add(new AssertionTarget(
 							AssertionRule.COMPARISON,
 							methodCall,
 							qualifier,
+							replacementHolder(inherited, replacement),
 							methodName,
-							comparisonReplacement(methodName, exprType),
+							replacement,
 							"'" + operatorText(exprType) + "'",
 							argIndex - 1,
 							child,
@@ -351,7 +389,7 @@ public class PreferExactAssertionCheck extends AbstractAstCheck {
 			// what the call asserts once the whole `!` chain is stripped
 			final var assertsTrue = "assertTrue".equals(methodName) != ((notCount[0] & 1) == 1);
 			var instanceofEmitted = false;
-			if (instanceofAst != null && shouldFireInstanceofViolation(methodCall, scope)) {
+			if (instanceofAst != null && shouldFireInstanceofViolation(methodCall, scope, inherited)) {
 				// JUnit has no assertNotInstanceOf, so only a call that asserts the instanceof holds is
 				// rewritten; with a binding, that rewrite would also drop a variable the call keeps in scope
 				if (assertsTrue && instanceofAst.findFirstToken(TokenTypes.PATTERN_VARIABLE_DEF) == null) {
@@ -359,6 +397,7 @@ public class PreferExactAssertionCheck extends AbstractAstCheck {
 							AssertionRule.INSTANCEOF,
 							methodCall,
 							qualifier,
+							replacementHolder(inherited, "assertInstanceOf"),
 							methodName,
 							"assertInstanceOf",
 							"'instanceof'",
@@ -375,13 +414,15 @@ public class PreferExactAssertionCheck extends AbstractAstCheck {
 						targets.add(target);
 				}
 			}
-			if (!instanceofEmitted && exprType == TokenTypes.LNOT && canSwapAssertMethod(methodCall, scope)) {
+			if (!instanceofEmitted && exprType == TokenTypes.LNOT && canSwapAssertMethod(methodCall, scope, inherited)) {
+				final var replacement = assertsTrue ? "assertTrue" : "assertFalse";
 				final var target = new AssertionTarget(
 						AssertionRule.NEGATION,
 						methodCall,
 						qualifier,
+						replacementHolder(inherited, replacement),
 						methodName,
-						assertsTrue ? "assertTrue" : "assertFalse",
+						replacement,
 						"a negated argument",
 						argIndex - 1,
 						child,
@@ -393,8 +434,8 @@ public class PreferExactAssertionCheck extends AbstractAstCheck {
 					targets.add(target);
 			}
 		}
-		if (unqualified)
-			targets.removeIf(target -> isDeclaredByEnclosingType(methodCall, target.replacementMethod()));
+		if (types != null)
+			targets.removeIf(target -> !bindsTo(types, methodCall, target.replacementMethod(), target.inheritedFrom()));
 		return targets;
 	}
 
@@ -549,25 +590,6 @@ public class PreferExactAssertionCheck extends AbstractAstCheck {
 			cur = unwrapParens(AstText.firstRealChild(cur));
 		}
 		return cur != null && cur.getType() == TokenTypes.LITERAL_INSTANCEOF ? cur : null;
-	}
-
-	/**
-	 * Whether a type body enclosing {@code methodCall}, an anonymous class's included, declares a method
-	 * named {@code methodName}. An unqualified call then binds to that method rather than to a static
-	 * import (JLS 6.4.1, 15.12.1), whatever its parameters. A method only inherited from a supertype
-	 * binds the same way but is not seen here.
-	 */
-	@CheckReturnValue
-	private static boolean isDeclaredByEnclosingType(@Nonnull DetailAST methodCall, @Nonnull String methodName) {
-		for (var node = methodCall.getParent(); node != null; node = node.getParent()) {
-			if (node.getType() != TokenTypes.OBJBLOCK)
-				continue;
-			for (var member = node.getFirstChild(); member != null; member = member.getNextSibling()) {
-				if (member.getType() == TokenTypes.METHOD_DEF && methodName.equals(member.findFirstToken(TokenTypes.IDENT).getText()))
-					return true;
-			}
-		}
-		return false;
 	}
 
 	/**
@@ -832,6 +854,17 @@ public class PreferExactAssertionCheck extends AbstractAstCheck {
 	}
 
 	/**
+	 * The holder the rewritten call to {@code replacement} inherits, given the holder {@code inherited}
+	 * the reported call does: that one, unless it is JUnit 4's {@code Assert}, which has no
+	 * {@code assertInstanceOf}, so that rewrite reaches JUnit 5's through a static import instead.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static String replacementHolder(@Nullable String inherited, @Nonnull String replacement) {
+		return ASSERT_FQCN.equals(inherited) && "assertInstanceOf".equals(replacement) ? null : inherited;
+	}
+
+	/**
 	 * What the fixer does with {@code target}: the call text that replaces the span {@link #spanOf}
 	 * describes, or the named reason there is none. Every argument is sliced from {@code lines} rather
 	 * than rebuilt from its tokens, so a fully-qualified type keeps its spelling, a text block keeps its
@@ -902,15 +935,26 @@ public class PreferExactAssertionCheck extends AbstractAstCheck {
 		return semi != null && semi.getType() == TokenTypes.SEMI ? semi : null;
 	}
 
+	/**
+	 * Whether an {@code instanceof} argument of {@code methodCall} is reported. Only JUnit 5 has
+	 * {@code assertInstanceOf}: a receiver must name {@code Assertions}, and an unqualified call must
+	 * inherit it ({@code inheritedHolder}), or reach it through the static imports with only JUnit 5's
+	 * in scope. A call inherited from JUnit 4's {@code Assert} binds there, so the rewrite takes JUnit
+	 * 5's from any static import of it.
+	 */
 	@CheckReturnValue
-	private static boolean shouldFireInstanceofViolation(@Nonnull DetailAST methodCall, @Nonnull JunitScope scope) {
+	private static boolean shouldFireInstanceofViolation(
+			@Nonnull DetailAST methodCall, @Nonnull JunitScope scope, @Nullable String inheritedHolder
+	) {
 		final var dot = methodCall.findFirstToken(TokenTypes.DOT);
 		final var holder = junitHolderOf(methodCall, scope);
 		if (ASSERTIONS_CLASS.equals(holder))
 			return true;
-		if (ASSERT_CLASS.equals(holder))
+		if (ASSERT_CLASS.equals(holder) || dot != null)
 			return false;
-		return dot == null && scope.junit5Static() && !scope.junit4Static();
+		if (inheritedHolder != null)
+			return ASSERTIONS_FQCN.equals(inheritedHolder) || scope.junit5Static();
+		return scope.junit5Static() && !scope.junit4Static();
 	}
 
 	/**

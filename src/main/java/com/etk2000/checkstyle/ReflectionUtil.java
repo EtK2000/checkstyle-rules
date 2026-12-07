@@ -251,8 +251,9 @@ public final class ReflectionUtil {
 	 * The methods a call through {@code clazz} may bind to. With {@code statics}, its static methods
 	 * and those it inherits from a superclass. Otherwise its public methods, plus a superclass's
 	 * protected ones when {@code inherited}, which a call made from inside a subclass reaches. A
-	 * superinterface's static method is no member of {@code clazz} (JLS 8.4.8), and a bridge or
-	 * synthetic method restates a signature the real one carries, so neither is listed.
+	 * superinterface's static method is no member of {@code clazz} (JLS 8.4.8), nor, when
+	 * {@code inherited}, of a subclass of the interface {@code clazz} itself, and a bridge or
+	 * synthetic method restates a signature the real one carries, so none of these is listed.
 	 */
 	@CheckReturnValue
 	@Nonnull
@@ -273,7 +274,7 @@ public final class ReflectionUtil {
 		final var callable = new ArrayList<Method>();
 		for (var method : methods) {
 			final var interfaceStatic = Modifier.isStatic(method.getModifiers()) && method.getDeclaringClass().isInterface()
-					&& method.getDeclaringClass() != clazz;
+					&& (inherited || method.getDeclaringClass() != clazz);
 			if (!method.isBridge() && !method.isSynthetic() && !interfaceStatic)
 				callable.add(method);
 		}
@@ -596,31 +597,17 @@ public final class ReflectionUtil {
 	}
 
 	/**
-	 * Whether a subclass of {@code fqcn} has a method named {@code methodName} of any arity among
-	 * the ones it inherits ({@link #callableMethods}), which is what makes the class the one a bare
-	 * call of that name binds in (JLS 15.12.1). Null when the class does not load or its members
-	 * cannot be read, since an unread member may be that one.
+	 * Whether {@code fqcn} has a method named {@code methodName} of any arity that a call through
+	 * it, or a static import from it, may reach ({@link #callableMethods}): its public methods, an
+	 * interface's own static ones included, and its superclasses' protected ones. Null when the class
+	 * does not load or its members cannot be read, since an unread member may be that one.
 	 */
 	@CheckReturnValue
 	@Nullable
 	static Boolean declaresMethodNamed(@Nonnull String fqcn, @Nonnull String methodName) {
 		final var clazz = loadClass(fqcn);
-		if (clazz == null)
-			return null;
-
-		try {
-			if (hasUnreadableMembers(fqcn) || declaredMethodsUnreadable(clazz))
-				return null;
-
-			for (var method : callableMethods(clazz, false, true)) {
-				if (method.getName().equals(methodName))
-					return true;
-			}
-			return false;
-		}
-		catch (StackOverflowError e) {
-			return null;
-		}
+		// an interface has no superclass, so reading it as inherited would only drop its own statics
+		return clazz == null ? null : hasMethodNamed(fqcn, clazz, methodName, !clazz.isInterface(), Set.of());
 	}
 
 	/**
@@ -1218,6 +1205,35 @@ public final class ReflectionUtil {
 	}
 
 	/**
+	 * Whether {@link #callableMethods} of {@code clazz}, loaded from {@code fqcn}, holds a method named
+	 * {@code methodName} that a class outside {@code ignoredDeclarers} declares. Null when its members
+	 * cannot be read.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static Boolean hasMethodNamed(
+			@Nonnull String fqcn,
+			@Nonnull Class<?> clazz,
+			@Nonnull String methodName,
+			boolean inherited,
+			@Nonnull Set<String> ignoredDeclarers
+	) {
+		try {
+			if (hasUnreadableMembers(fqcn) || declaredMethodsUnreadable(clazz))
+				return null;
+
+			for (var method : callableMethods(clazz, false, inherited)) {
+				if (method.getName().equals(methodName) && !ignoredDeclarers.contains(method.getDeclaringClass().getName()))
+					return true;
+			}
+			return false;
+		}
+		catch (StackOverflowError e) {
+			return null;
+		}
+	}
+
+	/**
 	 * Whether {@code fqcn} loads but its members cannot be read, because a type named in a method
 	 * descriptor is absent. {@link #methodsOf} folds that into an empty array, which is the right
 	 * answer for "does this declare X" and the wrong one for "is it safe to rewrite against this",
@@ -1292,6 +1308,20 @@ public final class ReflectionUtil {
 		if (found.size() > 1)
 			return AMBIGUOUS_TYPE_KEY;
 		return found.isEmpty() ? null : found.iterator().next();
+	}
+
+	/**
+	 * Whether a subclass of {@code fqcn} inherits a method named {@code methodName} of any arity
+	 * ({@link #callableMethods}), which is what makes the class the one a bare call of that name
+	 * binds in (JLS 15.12.1). An interface's static method is never inherited (JLS 8.4.8), and one a
+	 * class in {@code ignoredDeclarers} declares does not count. Null when the class does not load or
+	 * its members cannot be read, since an unread member may be that one.
+	 */
+	@CheckReturnValue
+	@Nullable
+	static Boolean inheritsMethodNamed(@Nonnull String fqcn, @Nonnull String methodName, @Nonnull Set<String> ignoredDeclarers) {
+		final var clazz = loadClass(fqcn);
+		return clazz == null ? null : hasMethodNamed(fqcn, clazz, methodName, true, ignoredDeclarers);
 	}
 
 	@CheckReturnValue

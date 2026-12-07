@@ -1,5 +1,8 @@
 package com.etk2000.checkstyle.inputs.preferexactassertion;
 
+import com.etk2000.checkstyle.testhelpers.ClasspathAssertionsHidingChild;
+import org.junit.jupiter.api.Assertions;
+
 class InputPreferExactAssertionNoStaticImportAssertBase {
 	static void assertFalse(boolean cond) {
 	}
@@ -38,5 +41,36 @@ class InputPreferExactAssertionNoStaticImportClean extends InputPreferExactAsser
 		assertFalse(!!!flag);
 		assertTrue(!(o instanceof String));
 		assertFalse(!(o instanceof Integer));
+	}
+}
+
+@SuppressWarnings("unused")
+class InputPreferExactAssertionNoStaticImportHidingAssertionsChildClean extends ClasspathAssertionsHidingChild {
+	void instanceOf(Object o) {
+		assertTrue(o instanceof String);
+	}
+}
+
+class InputPreferExactAssertionNoStaticImportMidHidesAssertTrue extends Assertions {
+	static void assertTrue(boolean condition) {
+	}
+}
+
+@SuppressWarnings("unused")
+class InputPreferExactAssertionNoStaticImportMidHidesAssertTrueClean extends InputPreferExactAssertionNoStaticImportMidHidesAssertTrue {
+	void instanceOf(Object o) {
+		assertTrue(o instanceof String);
+	}
+}
+
+class InputPreferExactAssertionNoStaticImportMidHidesAssertFalse extends Assertions {
+	static void assertFalse(boolean condition) {
+	}
+}
+
+@SuppressWarnings("unused")
+class InputPreferExactAssertionNoStaticImportMidHidesAssertFalseClean extends InputPreferExactAssertionNoStaticImportMidHidesAssertFalse {
+	void negation(boolean flag) {
+		assertTrue(!flag);
 	}
 }

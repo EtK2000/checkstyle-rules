@@ -18,6 +18,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import javax.annotation.CheckReturnValue;
@@ -174,6 +175,23 @@ public class ProvenTypesTest {
 							}
 						}
 						""")
+		);
+	}
+
+	@Nonnull
+	private static Stream<Arguments> enclosingClassHolderProvider() {
+		final var assertions = "org.junit.jupiter.api.Assertions";
+		final var call = "void m() { assertTrue(true); }";
+		return Stream.of(
+				Arguments.of(assertions, "class T extends " + assertions + " { " + call + " }"),
+				Arguments.of(assertions, "class Base extends " + assertions + " {} class T extends Base { " + call + " }"),
+				Arguments.of(assertions, "class T extends com.etk2000.checkstyle.testhelpers.ClasspathAssertionsChild { " + call + " }"),
+				Arguments.of(assertions, "class Outer extends " + assertions + " { static class T { " + call + " } }"),
+				Arguments.of(null, "class T { " + call + " }"),
+				Arguments.of(null, "class Mid extends " + assertions + " { static void assertTrue(boolean c) {} } class T extends Mid { " + call + " }"),
+				Arguments.of(null, "class T extends com.etk2000.checkstyle.testhelpers.ClasspathAssertionsHidingChild { " + call + " }"),
+				Arguments.of(null, "class Outer extends " + assertions + " { static class T { static void assertTrue(int c) {} " + call + " } }"),
+				Arguments.of(null, "class T extends com.etk2000.checkstyle.testhelpers.ClasspathAssertionHelpers { " + call + " }")
 		);
 	}
 
@@ -1588,6 +1606,15 @@ public class ProvenTypesTest {
 	@ParameterizedTest
 	public void testCatchParameterKey(@Nullable String expected, @Nonnull String source) throws Exception {
 		assertEquals(expected, returnedKey(source));
+	}
+
+	@MethodSource("enclosingClassHolderProvider")
+	@ParameterizedTest
+	public void testEnclosingClassHolder(@Nullable String expected, @Nonnull String source) throws Exception {
+		final var root = parseSource(source);
+		final var call = nodes(root, TokenTypes.METHOD_CALL).getLast();
+		final var holders = Set.of(PreferExactAssertionCheck.ASSERT_FQCN, PreferExactAssertionCheck.ASSERTIONS_FQCN);
+		assertEquals(expected, ProvenTypes.freshForRoot(root).enclosingClassHolder(call, "assertTrue", holders));
 	}
 
 	@MethodSource("enclosingClassMayDeclareProvider")

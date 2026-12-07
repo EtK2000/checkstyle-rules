@@ -186,9 +186,10 @@ class PreferExactAssertionFixer implements CheckstyleFixer {
 			return new SkipResult(skipMessageFor(AssertionRefusal.UNSLICEABLE));
 
 		final var imports = new TreeSet<String>();
-		// a qualified call names its class on the rewritten line, and a call that keeps its method is
-		// already in scope, so neither has anything to import
-		if (target.qualifierSimpleName() == null && target.swapsMethod()) {
+		// a qualified call names its class on the rewritten line, a call that keeps its method is
+		// already in scope, and a replacement an enclosing class inherits binds there, so none of them
+		// has anything to import
+		if (target.qualifierSimpleName() == null && target.inheritedFrom() == null && target.swapsMethod()) {
 			final var staticImports = located.staticImportFqns();
 			final ImportOutcome outcome;
 			if (target.rule() == AssertionRule.NEGATION) {

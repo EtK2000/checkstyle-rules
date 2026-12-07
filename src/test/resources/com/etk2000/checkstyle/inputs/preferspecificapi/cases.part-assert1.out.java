@@ -342,6 +342,18 @@ class InputSpecificApiAssertDonorExampleAssertionsThenJ5SliceViolation {
 }
 // === end ===
 
+// === case: assert_donor_holder_wildcard_beside_interface_static_wildcard_with_bare_call ===
+// skip-reason: cannot rewrite the assertion: a static import of its replacement would clash with one from another class
+// imports: static com.etk2000.checkstyle.testhelpers.ClasspathAssertNullInterfaceStatic.*
+// imports: static org.junit.Assert.*
+class InputSpecificApiAssertDonorHolderWildcardBesideInterfaceStaticWildcardWithBareCallSliceViolation {
+	void m(Object value) {
+		assertNull(1, 2);
+		assertEquals(null, value);
+	}
+}
+// === end ===
+
 // === case: assert_donor_holder_wildcard_beside_shadowing_wildcard ===
 // imports: static com.etk2000.checkstyle.testhelpers.ClasspathAssertNullHolder.*
 // imports: static org.junit.Assert.*
@@ -386,6 +398,17 @@ class InputSpecificApiAssertDonorIgnoresForeignAssertionImportSliceViolation {
 	void assertDonorIgnoresForeignAssertionImport(Object result) {
 		assertThat(result);
 		assertNull(result);
+	}
+}
+// === end ===
+
+// === case: assert_donor_implemented_interface_static_replacement ===
+// imports: com.etk2000.checkstyle.testhelpers.ClasspathAssertNullInterfaceStatic
+// imports: static org.junit.Assert.assertEquals
+// imports: static org.junit.Assert.assertNull
+class InputSpecificApiAssertDonorImplementedInterfaceStaticReplacementSliceViolation implements ClasspathAssertNullInterfaceStatic {
+	void m(Object value) {
+		assertNull(value);
 	}
 }
 // === end ===
