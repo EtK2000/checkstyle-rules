@@ -83,9 +83,9 @@ public class AstTestSupportTest {
 
 	@Test
 	public void testParseNamesTheMissingResourceInTheFailure() {
-		final var thrown = assertThrows(NullPointerException.class, () -> parse("astutil/NoSuchFixture.java"));
+		final var thrown = assertThrows(NullPointerException.class, () -> parse("ast/NoSuchFixture.java"));
 		assertTrue(
-				thrown.getMessage().contains("astutil/NoSuchFixture.java"),
+				thrown.getMessage().contains("ast/NoSuchFixture.java"),
 				"a missing fixture must name itself, not just fail: " + thrown.getMessage()
 		);
 	}

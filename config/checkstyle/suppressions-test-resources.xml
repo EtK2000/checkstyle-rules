@@ -207,7 +207,7 @@
 	<suppress checks="ControlFlowBracesCheck" files="inputs[\\/]preferprefixincrement[\\/]cases\.(in|out)\.java" />
 	<suppress checks="ControlFlowBracesCheck" files="inputs[\\/]regex[\\/]cases\.noblanklinebeforeclosingbrace\.clean\.java" />
 	<suppress checks="CovariantEquals" files="inputs[\\/]preferrecord[\\/]cases\.(in|out)\.java" />
-	<suppress checks="EmptyBodyCheck" files="inputs[\\/]astutil[\\/]" />
+	<suppress checks="EmptyBodyCheck" files="inputs[\\/]ast[\\/]" />
 	<suppress checks="EmptyBodyCheck" files="inputs[\\/]controlflowbraces[\\/]cases\.(part-dowhile\.out|part-(else|unnecessary)\.(in|out)|part-misc\.clean)\.java" />
 	<suppress checks="EmptyBodyCheck" files="inputs[\\/]preferrecord[\\/]cases\.clean\.java" />
 	<suppress checks="EmptyBodyCheck" files="inputs[\\/]preferspecificapi[\\/]cases\.part-misc1\.clean\.java" />
@@ -254,7 +254,7 @@
 	<suppress checks="OneStatementPerLine" files="inputs[\\/]redundantequalitybranch[\\/]cases\.(in|out)\.java" />
 	<suppress checks="MethodAlphabeticalOrderCheck" files="inputs[\\/]preferexactassertion[\\/]cases\.(part-misc\.(in|out)|unknownreceiver\.clean)\.java" />
 	<suppress id="NoSpaceIndent" files="inputs[\\/]fieldconsolidation[\\/]cases\.part-misc1\.in\.java" />
-	<suppress checks="PreferImportCheck" files="inputs[\\/]astutil[\\/]" />
+	<suppress checks="PreferImportCheck" files="inputs[\\/]ast[\\/]" />
 	<suppress checks="PreferImportCheck" files="inputs[\\/]prefercollectioninterface[\\/](cases\.(part-misc\.(clean|in|out)|part-record\.(in|out))\.java|siblinglist[\\/]cases\.clean\.java)" />
 	<suppress checks="PreferImportCheck" files="inputs[\\/]fieldconsolidation[\\/]cases\.(part-(misc1|misc2)\.(clean|in|out)|part-(misc3|sorting)\.(in|out))\.java" />
 	<suppress checks="PreferImportCheck" files="inputs[\\/]fieldsorting[\\/]cases\.(part-(anonclass2|enum1|field1|field2|name)\.(in|out)|part-(misc1|misc2)\.(clean|in|out))\.java" />
@@ -276,7 +276,7 @@
 	<suppress checks="PreferLiteralSuffixCheck" files="inputs[\\/]redundantcast[\\/]cases\.clean\.java" />
 	<suppress checks="PreferPatternMatchingInstanceofCheck" files="inputs[\\/]instanceofbeforecast[\\/]cases\.clean\.java" />
 	<suppress checks="PreferPrefixIncrementCheck" files="inputs[\\/]redundantcast[\\/]cases\.(in|out)\.java" />
-	<suppress checks="PreferVarCheck" files="inputs[\\/]astutil[\\/]" />
+	<suppress checks="PreferVarCheck" files="inputs[\\/]ast[\\/]" />
 	<suppress checks="PreferVarCheck" files="inputs[\\/]controlflowbraces[\\/]cases\.(part-(dowhile|misc|missing|oneliner|unnecessary)\.(in|out)|part-misc\.clean)\.java" />
 	<suppress checks="PreferVarCheck" files="inputs[\\/]emptybody[\\/]cases\.(clean|in|out)\.java" />
 	<suppress checks="RedundantCastCheck" files="inputs[\\/]prefervar[\\/]cases\.(clean|part-(misc1|misc3)\.in|part-(overload2|receiver1|receiver2)\.(in|out))\.java" />

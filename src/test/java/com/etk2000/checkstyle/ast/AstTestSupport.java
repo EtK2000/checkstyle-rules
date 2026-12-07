@@ -22,7 +22,7 @@ import javax.annotation.Nullable;
 /** Parsing and node-lookup helpers shared by the {@code Ast*Test} classes. */
 public final class AstTestSupport {
 	private static final int MOVED_LINE_NO = 10_000;
-	private static final String FIXTURE = "astutil/InputAstUtil.java";
+	private static final String FIXTURE = "ast/InputAst.java";
 	private static final DetailAST SHARED_ROOT;
 	private static final Throwable SHARED_ROOT_FAILURE;
 
@@ -143,7 +143,7 @@ public final class AstTestSupport {
 	}
 
 	/**
-	 * The parsed {@code astutil/InputAstUtil.java} fixture. Parsed once at class load rather than
+	 * The parsed {@code ast/InputAst.java} fixture. Parsed once at class load rather than
 	 * in a {@code @BeforeAll}, so the four test classes share one parse without inheriting a base.
 	 * Callers treat the AST as read-only; nothing here copies it.
 	 */

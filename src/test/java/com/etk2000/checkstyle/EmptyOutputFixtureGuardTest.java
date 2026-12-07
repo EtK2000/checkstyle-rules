@@ -81,7 +81,7 @@ public class EmptyOutputFixtureGuardTest {
 			"fragments.in.java",
 			"fragments.out.java",
 			"cases.layout.in.java",
-			"InputAstUtil.java",
+			"InputAst.java",
 			"cases.out.txt",
 			"cases.part-loop.in.java",
 			"cases.part-loop.clean.java"

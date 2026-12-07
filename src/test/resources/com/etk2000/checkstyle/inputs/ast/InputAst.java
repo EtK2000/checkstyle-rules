@@ -1,11 +1,11 @@
-package com.etk2000.checkstyle.inputs.astutil;
+package com.etk2000.checkstyle.inputs.ast;
 
 import java.util.ArrayList;
 
 import javax.annotation.Nonnull;
 
 @javax.annotation.CheckReturnValue // intentional FQN: tested by AstTextTest.testAnnotationNameQualified
-class InputAstUtil {
+class InputAst {
 	@interface A {}
 	@interface B {}
 
@@ -14,7 +14,7 @@ class InputAstUtil {
 	int field;
 	java.util.List qualifiedField; // intentional FQN: tested by AstTextTest.testTypeTextQualified
 
-	InputAstUtil(String ctorParam) {}
+	InputAst(String ctorParam) {}
 
 	void castAndResolve(Object obj) {
 		final String s = (String) obj;
