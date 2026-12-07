@@ -31,6 +31,10 @@ public final class ScalingAssertions {
 	 * the warmed-up smallest size needs to pass twice {@link #MEASURABLE}, the same count at every
 	 * size, so a small input still times the code rather than the clock. The last size stops at its
 	 * first measure within both bounds, since the best of three can only pass where one of them does.
+	 * Every other size after a measurable one stops at its first measure under three times the one
+	 * before, which saves the repeat attempts but loosens the bound on the size after it: that size is
+	 * held to three times this measure, which can be slower than this size's best of three would have
+	 * been.
 	 */
 	public static <T> void assertScalesLinearly(int smallest, int largest, @Nonnull SizedInput<T> inputs, @Nonnull TimedRun<T> run) throws Exception {
 		final var smallestInput = inputs.of(smallest);
@@ -41,7 +45,7 @@ public final class ScalingAssertions {
 		var previous = -1L;
 		for (var size = smallest; size <= largest && System.nanoTime() < deadline; size *= 2) {
 			final var input = size == smallest ? smallestInput : inputs.of(size);
-			final var passing = size > largest / 2 ? Math.min(LARGEST_LIMIT, previous > MEASURABLE ? previous * 3 : Long.MAX_VALUE) : Long.MIN_VALUE;
+			final var passing = size > largest / 2 ? Math.min(LARGEST_LIMIT, previous > MEASURABLE ? previous * 3 : Long.MAX_VALUE) : previous > MEASURABLE ? previous * 3 : Long.MIN_VALUE;
 			var best = Long.MAX_VALUE;
 			for (var attempt = 0; attempt < 3 && best >= passing; ++attempt) {
 				var measure = 0L;

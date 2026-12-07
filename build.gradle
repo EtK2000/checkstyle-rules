@@ -70,6 +70,9 @@ test {
 	// the post-GC peak is about 956 MB with every core busy; Gradle's 512 MB default stays pinned at the
 	// cap with 14-20 full GCs, while 2g runs with none
 	maxHeapSize = '2g'
+	// the HTML report for 50k+ tests is about 80 MB and adds about 10s after the last test; the XML
+	// results are always written, `-PhtmlTestReport` adds the HTML report
+	reports.html.required = project.hasProperty('htmlTestReport')
 	// `-PupdateSnapshots` rewrites the checked-in event snapshots instead of comparing against them
 	systemProperty 'updateSnapshots', project.hasProperty('updateSnapshots')
 }

@@ -282,3 +282,7 @@ measure fills must be dropped at the start of each timed run, or later runs time
 Always use `./gradlew check`, never a subset like `test` or `checkstyleMain checkstyleTest`. The
 full `check` task includes `checkstyleTestResources` and `validatePlugins` which catch issues in
 test resource files and plugin metadata that other tasks miss.
+
+The test task writes only the XML results (`build/test-results/test`) by default. Pass
+`-PhtmlTestReport` to also get the HTML report: for 50k+ tests it is about 80 MB and adds about 10
+seconds to the run.

@@ -5,7 +5,6 @@ import static java.util.Objects.requireNonNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.etk2000.checkstyle.BaseCheckTest;
@@ -24,17 +23,18 @@ import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.TreeSet;
+import java.util.function.IntFunction;
 import java.util.function.IntUnaryOperator;
+import java.util.function.ObjIntConsumer;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import javax.annotation.Nonnull;
 
@@ -73,6 +73,36 @@ public class FieldConsolidationFixerTest {
 	}
 
 	private final CheckstyleFixer fixer = new FieldConsolidationFixer();
+
+	/**
+	 * Asserts the event on the last field of the run {@code body} writes for each size is one rewrite
+	 * {@code check} accepts, answered in time linear in the run's length. Only the fixer's own pass is
+	 * timed: a call made beforehand leaves the parse of the buffer, and the verifier's analyses of it
+	 * before and after the rewrite, memoized, since checkstyle's own parse of so long a run grows
+	 * about four times per doubling.
+	 */
+	private void assertOneRewriteScalesLinearly(@Nonnull IntFunction<String[]> body, @Nonnull ObjIntConsumer<FixResult> check) throws Exception {
+		assertScalesLinearly(
+				LONG_RUN / 8,
+				LONG_RUN,
+				size -> {
+					final var lines = inClass(body.apply(size));
+					final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, size, 13));
+					check.accept(result, size);
+					return Map.entry(lines, result);
+				},
+				(size, rewrite) -> {
+					final var lines = rewrite.getKey();
+					FieldConsolidationFixer.clearCache();
+					assertNotNull(FixerAst.parseOrNull(lines));
+					final var start = System.nanoTime();
+					final var result = fixer.fix(lines, size, 13);
+					final var took = System.nanoTime() - start;
+					assertEquals(rewrite.getValue(), result);
+					return took;
+				}
+		);
+	}
 
 	@Test
 	public void testAnnotationChainAtTheDepthCapMerges() {
@@ -255,26 +285,32 @@ public class FieldConsolidationFixerTest {
 	}
 
 	@Test
-	public void testLongCommentedRunIsOneRewrite() {
-		final var body = new String[LONG_RUN];
-		for (var i = 0; i < LONG_RUN; ++i)
-			body[i] = "private int f" + i + "; // c" + i;
-		final var result = assertInstanceOf(FixResult.class, assertTimeoutPreemptively(Duration.ofSeconds(2), () -> fixer.fix(inClass(body), LONG_RUN, 13)));
-		assertEquals(1, result.startLine());
-		assertEquals(LONG_RUN, result.endLine());
-		final var comments = new ArrayList<String>();
-		for (var i = 1; i < LONG_RUN; ++i)
-			comments.add("c" + i);
-		assertEquals("\t// " + String.join(" ", comments), result.replacement().getFirst());
-		final var declaration = new ArrayList<>(result.replacement().subList(1, result.replacement().size()));
-		final var last = declaration.removeLast();
-		assertTrue(last.endsWith("; // c0"), last);
-		declaration.add(last.substring(0, last.length() - " // c0".length()));
-		final var names = new ArrayList<String>();
-		for (var i = 0; i < LONG_RUN; ++i)
-			names.add("f" + i);
-		names.sort(null);
-		assertEquals(names, declaredNames(declaration));
+	public void testLongCommentedRunIsOneRewrite() throws Exception {
+		assertOneRewriteScalesLinearly(
+				size -> {
+					final var body = new String[size];
+					for (var i = 0; i < size; ++i)
+						body[i] = "private int f" + i + "; // c" + i;
+					return body;
+				},
+				(result, size) -> {
+					assertEquals(1, result.startLine());
+					assertEquals(size, result.endLine());
+					final var comments = new ArrayList<String>();
+					for (var i = 1; i < size; ++i)
+						comments.add("c" + i);
+					assertEquals("\t// " + String.join(" ", comments), result.replacement().getFirst());
+					final var declaration = new ArrayList<>(result.replacement().subList(1, result.replacement().size()));
+					final var last = declaration.removeLast();
+					assertTrue(last.endsWith("; // c0"), last);
+					declaration.add(last.substring(0, last.length() - " // c0".length()));
+					final var names = new ArrayList<String>();
+					for (var i = 0; i < size; ++i)
+						names.add("f" + i);
+					names.sort(null);
+					assertEquals(names, declaredNames(declaration));
+				}
+		);
 	}
 
 	@Test
@@ -286,18 +322,24 @@ public class FieldConsolidationFixerTest {
 	}
 
 	@Test
-	public void testLongDependentRunIsOneRewrite() {
-		final var body = new String[LONG_RUN];
-		body[0] = "private int f0;";
-		for (var i = 1; i < LONG_RUN; ++i)
-			body[i] = "private int f" + i + " = f" + (i - 1) + ";";
-		final var result = assertInstanceOf(FixResult.class, assertTimeoutPreemptively(Duration.ofSeconds(2), () -> fixer.fix(inClass(body), LONG_RUN, 13)));
-		assertEquals(1, result.startLine());
-		assertEquals(LONG_RUN, result.endLine());
-		final var expected = new ArrayList<String>();
-		for (var i = 0; i < LONG_RUN; ++i)
-			expected.add("f" + i);
-		assertEquals(expected, declaredNames(result.replacement()));
+	public void testLongDependentRunIsOneRewrite() throws Exception {
+		assertOneRewriteScalesLinearly(
+				size -> {
+					final var body = new String[size];
+					body[0] = "private int f0;";
+					for (var i = 1; i < size; ++i)
+						body[i] = "private int f" + i + " = f" + (i - 1) + ";";
+					return body;
+				},
+				(result, size) -> {
+					assertEquals(1, result.startLine());
+					assertEquals(size, result.endLine());
+					final var expected = new ArrayList<String>();
+					for (var i = 0; i < size; ++i)
+						expected.add("f" + i);
+					assertEquals(expected, declaredNames(result.replacement()));
+				}
+		);
 	}
 
 	@Test
@@ -323,16 +365,22 @@ public class FieldConsolidationFixerTest {
 	}
 
 	@Test
-	public void testLongRunIsOneRewrite() {
-		final var body = new String[LONG_RUN];
-		for (var i = 0; i < LONG_RUN; ++i)
-			body[i] = "private int f" + i + ";";
-		final var result = assertInstanceOf(FixResult.class, assertTimeoutPreemptively(Duration.ofSeconds(2), () -> fixer.fix(inClass(body), LONG_RUN, 13)));
-		assertEquals(1, result.startLine());
-		assertEquals(LONG_RUN, result.endLine());
-		final var names = declaredNames(result.replacement());
-		assertEquals(LONG_RUN, names.size());
-		assertEquals(Arrays.stream(body).map(line -> line.substring(DECLARATION_START.length(), line.length() - 1)).collect(Collectors.toSet()), new HashSet<>(names));
+	public void testLongRunIsOneRewrite() throws Exception {
+		assertOneRewriteScalesLinearly(
+				size -> {
+					final var body = new String[size];
+					for (var i = 0; i < size; ++i)
+						body[i] = "private int f" + i + ";";
+					return body;
+				},
+				(result, size) -> {
+					assertEquals(1, result.startLine());
+					assertEquals(size, result.endLine());
+					final var names = declaredNames(result.replacement());
+					assertEquals(size, names.size());
+					assertEquals(IntStream.range(0, size).mapToObj(i -> "f" + i).collect(Collectors.toSet()), new HashSet<>(names));
+				}
+		);
 	}
 
 	@Test

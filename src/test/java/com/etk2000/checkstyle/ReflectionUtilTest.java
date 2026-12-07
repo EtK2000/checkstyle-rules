@@ -53,7 +53,6 @@ import com.etk2000.checkstyle.testhelpers.ClasspathWildcardListSam;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -103,7 +102,6 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import javax.tools.ToolProvider;
 
-@Isolated
 public class ReflectionUtilTest {
 	public static class ConflictingVarargs {
 		@CheckReturnValue
@@ -2756,7 +2754,7 @@ public class ReflectionUtilTest {
 	 * class lookup itself. {@code outcomes[0]} counts the overflows that reached here, and
 	 * {@code outcomes[1]} the asks answered with nothing.
 	 */
-	private static void loadOnTheWayBack(@Nonnull String name, @Nonnull int[] outcomes) {
+	static void loadOnTheWayBack(@Nonnull String name, @Nonnull int[] outcomes) {
 		try {
 			loadOnTheWayBack(name, outcomes);
 		}
@@ -3701,17 +3699,6 @@ public class ReflectionUtilTest {
 	public void testCharsetOverloadWidensCheckedExceptionsThroughAPrimitiveParameter(boolean expected, @Nonnull String countType) {
 		final var argumentTypes = List.of(countType, "java.lang.String");
 		assertEquals(expected, ReflectionUtil.charsetOverloadWidensCheckedExceptions(ClasspathCharsetCountOverloads.class.getName(), "write", 1, argumentTypes));
-	}
-
-	@Test
-	public void testClearCacheDoesNotResetCounter() {
-		ReflectionUtil.clearCache();
-		ReflectionUtil.classForNameCallCount.set(0);
-		assertTrue(ReflectionUtil.hasMethod("java.util.List", "size"));
-		final var afterCall = ReflectionUtil.classForNameCallCount.get();
-		assertNotEquals(0, afterCall);
-		ReflectionUtil.clearCache();
-		assertEquals(afterCall, ReflectionUtil.classForNameCallCount.get());
 	}
 
 	@MethodSource("collectionInterfaceFqcnTypes")
@@ -5121,58 +5108,6 @@ public class ReflectionUtilTest {
 	}
 
 	@Test
-	public void testHasMethodCountInnerClassResolvesInOneCall() {
-		ReflectionUtil.clearCache();
-		ReflectionUtil.classForNameCallCount.set(0);
-		assertTrue(ReflectionUtil.hasMethod("java.util.Map.Entry", "getKey"));
-		assertEquals(1, ReflectionUtil.classForNameCallCount.get());
-	}
-
-	@Test
-	public void testHasMethodCountMitigationFallsBackToSlowPath() {
-		ReflectionUtil.clearCache();
-		ReflectionUtil.classForNameCallCount.set(0);
-		assertFalse(ReflectionUtil.hasMethod("pkg.Outer.lower.Inner", "x"));
-		assertEquals(2, ReflectionUtil.classForNameCallCount.get());
-	}
-
-	@Test
-	public void testHasMethodCountTopLevelClassResolvesInOneCall() {
-		ReflectionUtil.clearCache();
-		ReflectionUtil.classForNameCallCount.set(0);
-		assertTrue(ReflectionUtil.hasMethod("java.util.List", "size"));
-		assertEquals(1, ReflectionUtil.classForNameCallCount.get());
-	}
-
-	@Test
-	public void testHasMethodCountTwoLevelInnerResolvesInOneCall() {
-		ReflectionUtil.clearCache();
-		ReflectionUtil.classForNameCallCount.set(0);
-		assertTrue(ReflectionUtil.hasMethod(
-				"com.etk2000.checkstyle.ReflectionUtilTest.TwoLevelOuter.TwoLevelMid.TwoLevelLeaf",
-				"getValue"
-		));
-		assertEquals(1, ReflectionUtil.classForNameCallCount.get());
-	}
-
-	@Test
-	public void testHasMethodCountUnresolvableCachedSecondCallZero() {
-		ReflectionUtil.clearCache();
-		assertFalse(ReflectionUtil.hasMethod("Bareword", "method"));
-		ReflectionUtil.classForNameCallCount.set(0);
-		assertFalse(ReflectionUtil.hasMethod("Bareword", "method"));
-		assertEquals(0, ReflectionUtil.classForNameCallCount.get());
-	}
-
-	@Test
-	public void testHasMethodCountUnresolvableTopLevelOneCall() {
-		ReflectionUtil.clearCache();
-		ReflectionUtil.classForNameCallCount.set(0);
-		assertFalse(ReflectionUtil.hasMethod("Bareword", "method"));
-		assertEquals(1, ReflectionUtil.classForNameCallCount.get());
-	}
-
-	@Test
 	public void testHasMethodDepthCapExhausted() {
 		assertFalse(ReflectionUtil.hasMethod("A.B.C.D.E.F.G.H.I.J.K.L", "x"));
 	}
@@ -5688,21 +5623,6 @@ public class ReflectionUtilTest {
 	@Test
 	public void testKeyCapThrowsAStacklessException() {
 		assertEquals(0, OversizedKeyException.INSTANCE.getStackTrace().length);
-	}
-
-	/**
-	 * The sibling class warms the class-loading path up at full stack, so the dive only cuts the
-	 * lookup itself short.
-	 */
-	@Test
-	public void testLoadClassOverflowLeavesNoCacheEntry() {
-		ReflectionUtil.clearCache();
-		assertEquals("javax.swing.text.html.parser.Element", ReflectionUtil.binaryName("javax.swing.text.html.parser.Element"));
-
-		final var name = "javax.swing.text.html.parser.DTD";
-		final var outcomes = new int[2];
-		loadOnTheWayBack(name, outcomes);
-		assertEquals(name, ReflectionUtil.binaryName(name));
 	}
 
 	/**
