@@ -1,5 +1,186 @@
 package com.etk2000.checkstyle.inputs.controlflowbraces;
 
+// === case: braced_body_do_after_block_comment_splits_line ===
+class InputControlFlowBracesBracedBodyDoAfterBlockCommentSplitsLineSliceViolation {
+	void m(int x) {
+		/* first */
+		do --x;
+		while (x > 0);
+	}
+}
+// === end ===
+
+// === case: braced_body_do_after_case_arrow_brace_splits_line ===
+class InputControlFlowBracesBracedBodyDoAfterCaseArrowBraceSplitsLineSliceViolation {
+	void m(int x, int k) {
+		switch (k) {
+			case 1 -> {
+			do --x;
+			while (x > 0); }
+			default -> --x;
+		}
+	}
+}
+// === end ===
+
+// === case: braced_body_do_after_case_colon_splits_line ===
+class InputControlFlowBracesBracedBodyDoAfterCaseColonSplitsLineSliceViolation {
+	void m(int x, int k) {
+		switch (k) {
+			case 1:
+			do --x;
+			while (x > 0);
+			case 2:
+				--x;
+		}
+	}
+}
+// === end ===
+
+// === case: braced_body_do_after_if_open_brace_splits_line ===
+class InputControlFlowBracesBracedBodyDoAfterIfOpenBraceSplitsLineSliceViolation {
+	void m(int x, boolean b) {
+		if (b) {
+		do --x;
+		while (x > 0);
+		}
+	}
+}
+// === end ===
+
+// === case: braced_body_do_after_lambda_open_brace_splits_line ===
+class InputControlFlowBracesBracedBodyDoAfterLambdaOpenBraceSplitsLineSliceViolation {
+	void m(int[] x) {
+		final Runnable r = () -> {
+		do --x[0];
+		while (x[0] > 0); };
+	}
+}
+// === end ===
+
+// === case: braced_body_do_after_multiline_statement_splits_line ===
+class InputControlFlowBracesBracedBodyDoAfterMultilineStatementSplitsLineSliceViolation {
+	void m(int x) {
+		x = 1 > 0
+				? x : 1;
+		do --x;
+		while (x > 0);
+	}
+}
+// === end ===
+
+// === case: braced_body_do_after_statement_and_comment_splits_line ===
+class InputControlFlowBracesBracedBodyDoAfterStatementAndCommentSplitsLineSliceViolation {
+	void m(int x) {
+		--x; /* then */
+		do --x;
+		while (x > 0);
+	}
+}
+// === end ===
+
+// === case: braced_body_do_after_statement_comment_on_do_splits_line ===
+class InputControlFlowBracesBracedBodyDoAfterStatementCommentOnDoSplitsLineSliceViolation {
+	void m(int x) {
+		--x;
+		do --x; /* loop */
+		while (x > 0);
+	}
+}
+// === end ===
+
+// === case: braced_body_do_after_statement_tier3_splits_line ===
+class InputControlFlowBracesBracedBodyDoAfterStatementTier3SplitsLineSliceViolation {
+	void m(int x, StringBuilder sb) {
+		--x;
+		do
+			sb.append(x).append(x);
+		while (x > 0);
+	}
+}
+// === end ===
+
+// === case: braced_body_do_after_statement_trailing_comment_splits_line ===
+class InputControlFlowBracesBracedBodyDoAfterStatementTrailingCommentSplitsLineSliceViolation {
+	void m(int x) {
+		--x;
+		do --x;
+		while (x > 0); // done
+	}
+}
+// === end ===
+
+// === case: braced_body_do_after_text_block_close_splits_line ===
+class InputControlFlowBracesBracedBodyDoAfterTextBlockCloseSplitsLineSliceViolation {
+	void m(int x) {
+		final var s = """
+				ab
+				""";
+		do x += s.length();
+		while (x > 0);
+	}
+}
+// === end ===
+
+// === case: braced_body_do_after_two_statements_splits_line ===
+class InputControlFlowBracesBracedBodyDoAfterTwoStatementsSplitsLineSliceViolation {
+	void m(int x, int y) {
+		--y; ++y;
+		do --x;
+		while (x > 0);
+	}
+}
+// === end ===
+
+// === case: braced_body_do_as_if_body_splits_line ===
+class InputControlFlowBracesBracedBodyDoAsIfBodySplitsLineSliceViolation {
+	void m(int x, boolean b) {
+		if (b) {
+			do --x;
+			while (x > 0);
+		}
+	}
+}
+// === end ===
+
+// === case: braced_body_do_with_two_labels_keeps_labels ===
+class InputControlFlowBracesBracedBodyDoWithTwoLabelsKeepsLabelsSliceViolation {
+	void m(int x) {
+		a: b: do --x;
+		while (x > 0);
+	}
+}
+// === end ===
+
+// === case: braced_body_labeled_do_after_statement_splits_line ===
+class InputControlFlowBracesBracedBodyLabeledDoAfterStatementSplitsLineSliceViolation {
+	void m(int x) {
+		--x;
+		outer: do --x;
+		while (x > 0);
+	}
+}
+// === end ===
+
+// === case: braced_body_labeled_do_comment_before_do_splits_line ===
+class InputControlFlowBracesBracedBodyLabeledDoCommentBeforeDoSplitsLineSliceViolation {
+	void m(int x) {
+		--x;
+		outer: /* c */ do --x;
+		while (x > 0);
+	}
+}
+// === end ===
+
+// === case: braced_body_labeled_do_keeps_label ===
+class InputControlFlowBracesBracedBodyLabeledDoKeepsLabelSliceViolation {
+	void m(int x) {
+		outer: do --x;
+		while (x > 0);
+	}
+}
+// === end ===
+
 // === case: do_while_tier2_assign_unary_minus_rhs ===
 class InputControlFlowBracesDoWhileTier2AssignUnaryMinusRhsSliceViolation {
 	void m(int x) {
@@ -211,6 +392,49 @@ class InputControlFlowBracesDoWhileTier3WhileSameLineComplexRhsSliceViolation {
 }
 // === end ===
 
+// === case: on_do_line_after_statement_body_spans_lines ===
+// skip-reason: cannot reshape the do-while body: it does not end in a semicolon
+class InputControlFlowBracesOnDoLineAfterStatementBodySpansLinesSliceViolation {
+	void m(int x) {
+		--x; do x = x
+				+ 1;
+		while (x > 0);
+	}
+}
+// === end ===
+
+// === case: on_do_line_after_statement_tier3_splits_line ===
+class InputControlFlowBracesOnDoLineAfterStatementTier3SplitsLineSliceViolation {
+	void m(int x, StringBuilder sb) {
+		--x;
+		do
+			sb.append(x).append(x);
+		while (x > 0);
+	}
+}
+// === end ===
+
+// === case: on_do_line_after_statement_tier3_while_same_line_splits_line ===
+class InputControlFlowBracesOnDoLineAfterStatementTier3WhileSameLineSplitsLineSliceViolation {
+	void m(int x, StringBuilder sb) {
+		--x;
+		do
+			sb.append(x).append(x);
+		while (x > 0);
+	}
+}
+// === end ===
+
+// === case: on_do_line_after_statement_while_same_line_splits_line ===
+class InputControlFlowBracesOnDoLineAfterStatementWhileSameLineSplitsLineSliceViolation {
+	void m(int x) {
+		--x;
+		do --x;
+		while (x > 0);
+	}
+}
+// === end ===
+
 // === case: on_do_line_block_comment_opens ===
 // skip-reason: cannot reshape the body: a block comment or text block does not close on the line it opens
 class InputControlFlowBracesOnDoLineBlockCommentOpensSliceViolation {
@@ -416,6 +640,16 @@ class InputControlFlowBracesOnDoLineWhileWordInsideBodySliceViolation {
 		final var whileCount = 0;
 		do
 			x = whileCount + 1;
+		while (x > 0);
+	}
+}
+// === end ===
+
+// === case: own_line_body_do_after_statement_splits_line ===
+class InputControlFlowBracesOwnLineBodyDoAfterStatementSplitsLineSliceViolation {
+	void m(int x) {
+		--x;
+		do --x;
 		while (x > 0);
 	}
 }

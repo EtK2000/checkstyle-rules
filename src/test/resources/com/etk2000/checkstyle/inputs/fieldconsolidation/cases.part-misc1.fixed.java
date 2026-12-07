@@ -5,6 +5,14 @@ class InputFieldConsolidationViolationArrayTypeCStylePrevWithModifierAnnotationT
 }
 // === end ===
 
+// === case: collapse_anonymous_class_one_line_body ===
+class InputFieldConsolidationViolationCollapseAnonymousClassOneLineBody {
+	Object alpha = new Object() {}, beta = new Object() {
+		int c;
+	};
+}
+// === end ===
+
 // === case: comma_merge_through_explicit_value_array ===
 @interface ArrayParam {
 	int[] value();

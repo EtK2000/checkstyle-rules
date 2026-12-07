@@ -32,6 +32,16 @@ enum InputFieldSortingEnumSpanAnnotationArgStructuralCharsSliceViolation {
 }
 // === end ===
 
+// === case: enumspan_code_suffix_text_block ===
+enum InputFieldSortingEnumSpanCodeSuffixTextBlockSliceViolation {
+	ZETA,
+	ALPHA;
+	String d = """
+			x
+			""";
+}
+// === end ===
+
 // === case: enumspan_comment_between_stacked_annotations ===
 enum InputFieldSortingEnumSpanCommentBetweenStackedAnnotationsSliceViolation {
 	ZETA,
@@ -57,6 +67,16 @@ enum InputFieldSortingEnumSpanListTailCommentOwnLineSliceViolation {
 	;
 
 	int x;
+}
+// === end ===
+
+// === case: enumspan_member_shares_terminator_line ===
+class InputFieldSortingEnumSpanMemberSharesTerminatorLineSliceViolation {
+	enum Inner {
+		ZETA,
+		ALPHA;
+		static final int VAL = 1;
+	}
 }
 // === end ===
 

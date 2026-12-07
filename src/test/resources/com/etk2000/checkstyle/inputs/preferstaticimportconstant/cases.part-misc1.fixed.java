@@ -41,7 +41,8 @@ class InputPreferStaticImportConstantBlockCommentStraddlingIntoSeparatedAnnotati
 // imports: static foo.Foo.X
 class InputPreferStaticImportConstantCharLiteralInMethodBodyIsPreservedDuringRewriteSliceViolation {
 	int use() {
-		final var q = '\''; return X;
+		final var q = '\'';
+		return X;
 	}
 }
 // === end ===

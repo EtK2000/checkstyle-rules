@@ -12,24 +12,18 @@ class InputPreferStaticImportConstantCinitAliasWithQualifiedUseBesideSameNamedPa
 
 // === case: cinit_assignment_sharing_line_with_trailing_statement_returns_cinit_skip ===
 // skip-reason: cannot replace the split-assignment cinit alias: ambiguous match, mismatched qualifier, non-Class.IDENT RHS, or the file did not re-parse cleanly (remove both the field and the cinit assignment manually, then add the static import)
-// imports: foo.Foo
 class InputPreferStaticImportConstantCinitAssignmentSharingLineWithTrailingStatementReturnsCinitSkipSliceViolation {
-	private static final int X;
-
 	static {
-		X = Foo.X; final var y = 0;
+		final var y = 0;
 	}
 }
 // === end ===
 
 // === case: cinit_assignment_with_leading_assignment_statement_on_same_line_returns_cinit_skip ===
 // skip-reason: cannot replace the split-assignment cinit alias: ambiguous match, mismatched qualifier, non-Class.IDENT RHS, or the file did not re-parse cleanly (remove both the field and the cinit assignment manually, then add the static import)
-// imports: foo.Foo
 class InputPreferStaticImportConstantCinitAssignmentWithLeadingAssignmentStatementOnSameLineReturnsCinitSkipSliceViolation {
-	private static final int X;
-
 	static {
-		final var y = 0; X = Foo.X;
+		final var y = 0;
 	}
 }
 // === end ===
@@ -107,5 +101,38 @@ class InputPreferStaticImportConstantCinitMultiDeclaratorRenamedOntoSiblingNameR
 	int use() {
 		return MAX + LIMIT;
 	}
+}
+// === end ===
+
+// === case: cinit_multi_declarator_same_line_comment_before_lhs_in_kept_block_deletes_comment ===
+class InputPreferStaticImportConstantCinitMultiDeclaratorSameLineCommentBeforeLhsInKeptBlockDeletesCommentSliceViolation {
+	private static final int Y;
+	static { Y = 2; }
+}
+// === end ===
+
+// === case: cinit_multi_declarator_same_line_renamed_onto_sibling_name_returns_rename_target_skip ===
+// skip-reason: cannot replace the alias: the rename target collides with existing identifier 'LIMIT'
+// imports: foo.Foo
+class InputPreferStaticImportConstantCinitMultiDeclaratorSameLineRenamedOntoSiblingNameReturnsRenameTargetSkipSliceViolation {
+	private static final int LIMIT, MAX;
+	static {
+		MAX = Foo.LIMIT;
+		LIMIT = 5;
+	}
+}
+// === end ===
+
+// === case: cinit_multi_declarator_same_line_violation_on_first_name_keeps_static_block ===
+class InputPreferStaticImportConstantCinitMultiDeclaratorSameLineViolationOnFirstNameKeepsStaticBlockSliceViolation {
+	private static final int Y;
+	static {  Y = 2; }
+}
+// === end ===
+
+// === case: cinit_multi_declarator_same_line_violation_on_later_name_keeps_static_block ===
+class InputPreferStaticImportConstantCinitMultiDeclaratorSameLineViolationOnLaterNameKeepsStaticBlockSliceViolation {
+	private static final int X;
+	static {  X = 1; }
 }
 // === end ===

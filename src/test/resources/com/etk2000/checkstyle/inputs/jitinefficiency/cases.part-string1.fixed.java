@@ -124,6 +124,24 @@ class InputJitInefficiencyStringConcatBareReadOfThisQualifiedAccumulatorBailsSli
 }
 // === end ===
 
+// === case: string_concat_body_line_packs_second_statement_bails ===
+// skip-reason: cannot rewrite the string concatenation in a loop: this shape is not supported
+// imports: java.util.List
+class InputJitInefficiencyStringConcatBodyLinePacksSecondStatementBailsSliceViolation {
+	void m(List<String> list) {
+		final var sb = new StringBuilder();
+		for (var x : list)
+			sb.append(x);
+		final var s = sb.toString();
+		log(s);
+		System.out.println(s);
+	}
+
+	private void log(String x) {
+	}
+}
+// === end ===
+
 // === case: string_concat_braced_do_while ===
 class InputJitInefficiencyStringConcatBracedDoWhileSliceViolation {
 	void m() {

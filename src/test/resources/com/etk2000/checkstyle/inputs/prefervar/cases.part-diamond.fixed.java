@@ -19,10 +19,15 @@ class InputPreferVarConditionalDiamondWhoseClassCannotTakeTheDeclaredArgumentsWa
 
 	void m(boolean flag, int key) {
 		final Function<String, Integer> everyArmTernary = flag ? new MyFunc<>() : new MyFunc<>();
-		final Function<String, Integer> everyArmSwitch = switch (key) { default -> new MyFunc<>(); };
+		final Function<String, Integer> everyArmSwitch = switch (key) {
+			default -> new MyFunc<>();
+		};
 		final Src<String, Integer> firstArmCannotTake = flag ? new MyPair<>() : new Src<>();
 		final Src<String, Integer> secondArmCannotTake = flag ? new Src<>() : new MyPair<>();
-		final Src<String, Integer> switchArmCannotTake = switch (key) { case 1 -> new Src<>(); default -> new MyPair<>(); };
+		final Src<String, Integer> switchArmCannotTake = switch (key) {
+			case 1 -> new Src<>();
+			default -> new MyPair<>();
+		};
 		final Src<String, Integer> nestedArmCannotTake = flag ? new Src<>() : key == 1 ? new Src<>() : new MyPair<>();
 		final Function<String, Integer> qualifiedArmCannotTake = flag ? new MyFunc<>() : new MyFunc<>();
 		System.out.println(everyArmTernary);
@@ -63,6 +68,62 @@ class InputPreferVarDiamondAnnotationEqualSignSliceViolation {
 class InputPreferVarDiamondSingleObjectArgWithWhitespaceSliceViolation {
 	void m() {
 		final var a = new ArrayList<>();
+	}
+}
+// === end ===
+
+// === case: diamond_switch_expression_all_arms ===
+// imports: java.util.ArrayList
+// imports: java.util.LinkedList
+// imports: java.util.List
+class InputPreferVarDiamondSwitchExpressionAllArmsSliceViolation {
+	void m(int key) {
+		final List<String> values = switch (key) {
+			case 1 -> new ArrayList<>();
+			default -> new LinkedList<>();
+		};
+		System.out.println(values);
+	}
+}
+// === end ===
+
+// === case: diamond_switch_expression_all_arms_exact ===
+// imports: java.util.ArrayList
+class InputPreferVarDiamondSwitchExpressionAllArmsExactSliceViolation {
+	void m(int key) {
+		final var values = switch (key) {
+			case 1 -> new ArrayList<String>();
+			default -> new ArrayList<String>(16);
+		};
+		System.out.println(values);
+	}
+}
+// === end ===
+
+// === case: diamond_ternary_arm_is_switch ===
+// imports: java.util.ArrayList
+// imports: java.util.LinkedList
+// imports: java.util.List
+class InputPreferVarDiamondTernaryArmIsSwitchSliceViolation {
+	void m(boolean flag, int key) {
+		final List<String> values = flag ? switch (key) {
+			case 1 -> new ArrayList<>();
+			default -> new LinkedList<>();
+		} : new ArrayList<>();
+		System.out.println(values);
+	}
+}
+// === end ===
+
+// === case: diamond_ternary_arm_is_switch_exact ===
+// imports: java.util.ArrayList
+class InputPreferVarDiamondTernaryArmIsSwitchExactSliceViolation {
+	void m(boolean flag, int key) {
+		final var values = flag ? switch (key) {
+			case 1 -> new ArrayList<String>();
+			default -> new ArrayList<String>(16);
+		} : new ArrayList<String>();
+		System.out.println(values);
 	}
 }
 // === end ===

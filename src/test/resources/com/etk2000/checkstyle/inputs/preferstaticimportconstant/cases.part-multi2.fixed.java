@@ -18,6 +18,16 @@ class InputPreferStaticImportConstantMultiVarQualifiedAnnotationOnDeclLineIsPres
 }
 // === end ===
 
+// === case: multi_var_renamed_alias_member_declared_in_kept_initializer_returns_rename_target_skip ===
+// skip-reason: cannot replace the alias: the rename target collides with existing identifier 'B'
+// imports: foo.Foo
+class InputPreferStaticImportConstantMultiVarRenamedAliasMemberDeclaredInKeptInitializerReturnsRenameTargetSkipSliceViolation {
+	private static final Object A = Foo.B, C = new Object() {
+		final int B = 1;
+	};
+}
+// === end ===
+
 // === case: multi_var_renamed_alias_on_last_variable_rewrites_usages ===
 // imports: static foo.Bar.Y
 // imports: static foo.Foo.X

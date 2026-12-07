@@ -9,6 +9,67 @@ class InputControlFlowBracesOneLinerAfterBlockCommentCloseReadingDoSliceViolatio
 }
 // === end ===
 
+// === case: one_liner_after_comment_below_statement_keeps_comment ===
+class InputControlFlowBracesOneLinerAfterCommentBelowStatementKeepsCommentSliceViolation {
+	void m(int x) {
+		a();
+		/* note */ if (x > 0) b(); // violation: Control flow body must be on its own line.
+	}
+}
+// === end ===
+
+// === case: one_liner_after_statement_body_spanning_lines ===
+class InputControlFlowBracesOneLinerAfterStatementBodySpanningLinesSliceViolation {
+	void m(boolean flag) {
+		a(); if (flag) b( // violation: Control flow body must be on its own line.
+				1
+		);
+	}
+}
+// === end ===
+
+// === case: one_liner_after_statement_for ===
+class InputControlFlowBracesOneLinerAfterStatementForSliceViolation {
+	void m() {
+		a(); for (var i = 0; i < 10; ++i) b(i); // violation: Control flow body must be on its own line.
+	}
+}
+// === end ===
+
+// === case: one_liner_after_statement_if ===
+class InputControlFlowBracesOneLinerAfterStatementIfSliceViolation {
+	void m(boolean flag) {
+		a(); if (flag) b(); // violation: Control flow body must be on its own line.
+	}
+}
+// === end ===
+
+// === case: one_liner_after_statement_labeled_for ===
+class InputControlFlowBracesOneLinerAfterStatementLabeledForSliceViolation {
+	void m() {
+		a(); outer: for (var i = 0; i < 10; ++i) b(i); // violation: Control flow body must be on its own line.
+	}
+}
+// === end ===
+
+// === case: one_liner_after_statement_spanning_lines ===
+class InputControlFlowBracesOneLinerAfterStatementSpanningLinesSliceViolation {
+	void m(boolean flag) {
+		a(
+				1
+		); if (flag) b(); // violation: Control flow body must be on its own line.
+	}
+}
+// === end ===
+
+// === case: one_liner_after_statement_while ===
+class InputControlFlowBracesOneLinerAfterStatementWhileSliceViolation {
+	void m(boolean flag) {
+		a(); while (flag) b(); // violation: Control flow body must be on its own line.
+	}
+}
+// === end ===
+
 // === case: one_liner_body_spanning_lines ===
 class InputControlFlowBracesOneLinerBodySpanningLinesSliceViolation {
 	void m(int x) {

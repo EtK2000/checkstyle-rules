@@ -27,6 +27,7 @@ import com.puppycrawl.tools.checkstyle.api.TokenTypes;
 import com.puppycrawl.tools.checkstyle.api.Violation;
 import com.puppycrawl.tools.checkstyle.checks.UpperEllCheck;
 import com.puppycrawl.tools.checkstyle.checks.coding.FinalLocalVariableCheck;
+import com.puppycrawl.tools.checkstyle.checks.coding.OneStatementPerLineCheck;
 import com.puppycrawl.tools.checkstyle.checks.imports.RedundantImportCheck;
 import com.puppycrawl.tools.checkstyle.checks.imports.UnusedImportsCheck;
 
@@ -189,6 +190,23 @@ public class CheckstyleFixUtilTest {
 				Arguments.of("shrink", new FixResult(0, 0, List.of()), 3),
 				Arguments.of("pure insert", new FixResult(1, 0, List.of("new")), 2),
 				Arguments.of("merge", new FixResult(0, 1, List.of("ab")), 4)
+		);
+	}
+
+	/**
+	 * Another check's event and what its fixer returns, a statement split's event, and whether the
+	 * split still runs in the pass, over a four-line buffer.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static Stream<Arguments> statementSplitOrders() {
+		return Stream.of(
+				Arguments.of("same line, split ahead", 2, 2, REFUSES, 2, 6, true),
+				Arguments.of("same line, split behind", 2, 6, REFUSES, 2, 2, true),
+				Arguments.of("line above rewritten in place", 1, 0, new FixResult(0, 0, List.of("A")), 3, 0, true),
+				Arguments.of("line above grows", 1, 0, new FixResult(0, 0, List.of("A", "A2")), 3, 0, false),
+				Arguments.of("own line rewritten in place", 2, 2, new FixResult(1, 1, List.of("B")), 2, 6, false),
+				Arguments.of("line below grows", 4, 0, new FixResult(3, 3, List.of("D", "D2")), 2, 0, true)
 		);
 	}
 
@@ -2184,6 +2202,43 @@ public class CheckstyleFixUtilTest {
 		assertEquals(List.of(SkipMessages.FIX_SUPPRESSED), result.skippedReasons().get("UnusedImportsCheck"));
 		assertTrue(result.needsAnotherPass());
 		assertEquals(1, result.fixCount());
+	}
+
+	@MethodSource("statementSplitOrders")
+	@ParameterizedTest(name = "{0}")
+	public void testStatementSplitRunsAfterEveryOtherEvent(
+			@Nonnull String name,
+			int otherLine,
+			int otherColumn,
+			@Nonnull FixAttempt otherAttempt,
+			int splitLine,
+			int splitColumn,
+			boolean splitRuns
+	) {
+		final var calls = new ArrayList<String>();
+		final var result = CheckstyleFixAction.applyFixes(
+				new ArrayList<>(List.of("a", "bbbbbbbb", "c", "d")),
+				new ArrayList<>(List.of(
+						createEventWithColumn(splitLine, splitColumn, OneStatementPerLineCheck.class),
+						createEventWithColumn(otherLine, otherColumn, Object.class)
+				)),
+				Map.of(
+						OneStatementPerLineCheck.class.getName(),
+						(l, i, c) -> {
+							calls.add("split");
+							return REFUSES;
+						},
+						"java.lang.Object",
+						(l, i, c) -> {
+							calls.add("other");
+							return otherAttempt;
+						}
+				),
+				Map.of()
+		);
+		assertEquals(splitRuns ? List.of("other", "split") : List.of("other"), calls);
+		assertEquals(List.of(splitRuns ? REFUSES.reason() : SkipMessages.FIX_SUPPRESSED), result.skippedReasons().get("OneStatementPerLineCheck"));
+		assertEquals(!splitRuns, result.needsAnotherPass());
 	}
 
 	@Test

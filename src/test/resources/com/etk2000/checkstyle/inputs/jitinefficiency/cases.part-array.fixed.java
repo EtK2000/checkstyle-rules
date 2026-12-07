@@ -1,5 +1,57 @@
 package com.etk2000.checkstyle.inputs.jitinefficiency;
 
+// === case: array_lhs_body_line_packs_chain_prefix_simple_assign_bails ===
+// skip-reason: cannot rewrite the string concatenation in a loop: this shape is not supported
+// imports: java.util.List
+class InputJitInefficiencyArrayLhsBodyLinePacksChainPrefixSimpleAssignBailsSliceViolation {
+	static class Obj {
+		String[] f = new String[10];
+	}
+
+	Obj obj = new Obj();
+
+	void m(int k, List<String> list) {
+		obj.f[k] = "";
+		final var sb = new StringBuilder();
+		sb.append(obj.f[k]);
+		for (var x : list)
+			sb.append(x);
+		obj.f[k] = sb.toString();
+		obj = newObj();
+	}
+
+	Obj newObj() {
+		return new Obj();
+	}
+}
+// === end ===
+
+// === case: array_lhs_body_line_packs_full_chain_reassigned_bails ===
+// skip-reason: cannot rewrite the string concatenation in a loop: this shape is not supported
+// imports: java.util.List
+class InputJitInefficiencyArrayLhsBodyLinePacksFullChainReassignedBailsSliceViolation {
+	static class Obj {
+		String[] f = new String[10];
+	}
+
+	Obj obj = new Obj();
+
+	void m(int k, List<String> list) {
+		obj.f[k] = "";
+		final var sb = new StringBuilder();
+		sb.append(obj.f[k]);
+		for (var x : list)
+			sb.append(x);
+		obj.f[k] = sb.toString();
+		obj.f = newArr();
+	}
+
+	String[] newArr() {
+		return new String[10];
+	}
+}
+// === end ===
+
 // === case: array_lhs_body_line_packs_this_chain_prefix_mutated_bails ===
 // skip-reason: cannot rewrite the string concatenation in a loop: this shape is not supported
 // imports: java.util.List
@@ -12,8 +64,12 @@ class InputJitInefficiencyArrayLhsBodyLinePacksThisChainPrefixMutatedBailsSliceV
 
 	void m(int i, int j, List<String> list) {
 		matrix.cells[i][j] = "";
+		final var sb = new StringBuilder();
+		sb.append(matrix.cells[i][j]);
 		for (var x : list)
-			matrix.cells[i][j] = matrix.cells[i][j] + x; this.matrix = pickNew();
+			sb.append(x);
+		matrix.cells[i][j] = sb.toString();
+		this.matrix = pickNew();
 	}
 
 	Matrix pickNew() {

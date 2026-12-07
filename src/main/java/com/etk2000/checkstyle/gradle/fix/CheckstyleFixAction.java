@@ -66,6 +66,7 @@ import com.puppycrawl.tools.checkstyle.checks.coding.AvoidNoArgumentSuperConstru
 import com.puppycrawl.tools.checkstyle.checks.coding.ExplicitInitializationCheck;
 import com.puppycrawl.tools.checkstyle.checks.coding.FinalLocalVariableCheck;
 import com.puppycrawl.tools.checkstyle.checks.coding.NoEnumTrailingCommaCheck;
+import com.puppycrawl.tools.checkstyle.checks.coding.OneStatementPerLineCheck;
 import com.puppycrawl.tools.checkstyle.checks.imports.RedundantImportCheck;
 import com.puppycrawl.tools.checkstyle.checks.imports.UnusedImportsCheck;
 import com.puppycrawl.tools.checkstyle.checks.modifier.RedundantModifierCheck;
@@ -174,6 +175,7 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 				Map.entry(NoEnumTrailingCommaCheck.class.getName(), commaFixer),
 				Map.entry(NoEnumTrailingSemicolonCheck.class.getName(), new NoEnumTrailingSemicolonFixer()),
 				Map.entry(NoUnnecessaryThisCheck.class.getName(), new NoUnnecessaryThisFixer()),
+				Map.entry(OneStatementPerLineCheck.class.getName(), new OneStatementPerLineFixer()),
 				Map.entry(PreferBulkOperationCheck.class.getName(), new PreferBulkOperationFixer()),
 				Map.entry(PreferCollectionInterfaceCheck.class.getName(), new PreferCollectionInterfaceFixer()),
 				Map.entry(PreferDirectBooleanReturnCheck.class.getName(), new PreferDirectBooleanReturnFixer()),
@@ -220,8 +222,12 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 			@Nonnull Map<String, CheckstyleFixer> fixers,
 			@Nonnull Map<String, CheckstyleFixer> moduleIdFixers
 	) {
+		// a statement split only lays out the code the pass's other fixes leave, and a fix that reads that
+		// layout (a collapse keeping its comment above a tail opening a text block) must see it unsplit,
+		// so splits come after every other event of the pass
 		violations.sort(
-				Comparator.comparingInt(AuditEvent::getLine).reversed()
+				Comparator.comparing((AuditEvent event) -> OneStatementPerLineCheck.class.getName().equals(event.getSourceName()))
+						.thenComparing(Comparator.comparingInt(AuditEvent::getLine).reversed())
 						.thenComparing(Comparator.comparingInt(AuditEvent::getColumn).reversed())
 		);
 
@@ -259,7 +265,8 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 					trackSkip(skippedReasons, checkName, SkipMessages.FIX_SEVERITY);
 					continue;
 				}
-				if (gate.holdsBack(lines, event, checkName, fixer)) {
+				if (OneStatementPerLineCheck.class.getName().equals(event.getSourceName()) && gate.holdsBackSplit(event.getLine() - 1)
+						|| gate.holdsBack(lines, event, checkName, fixer)) {
 					trackSkip(skippedReasons, checkName, SkipMessages.FIX_SUPPRESSED);
 					continue;
 				}

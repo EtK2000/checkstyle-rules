@@ -1,8 +1,7 @@
 package com.etk2000.checkstyle.inputs.controlflowbraces;
 
-// === case: brace_on_own_line_do_after_statement ===
-// skip-reason: cannot reshape the do-while: code ahead of its 'do' shares the line
-class InputControlFlowBracesBraceOnOwnLineDoAfterStatementSliceViolation {
+// === case: brace_on_own_line_do_after_statement_splits_line ===
+class InputControlFlowBracesBraceOnOwnLineDoAfterStatementSplitsLineSliceViolation {
 	void m(int x) {
 		--x; do // violation: Remove the unnecessary braces from the single-line control flow body.
 		{
@@ -363,9 +362,8 @@ class InputControlFlowBracesBracedBodyContainingStringWithLineCommentDelimitersS
 }
 // === end ===
 
-// === case: braced_body_do_after_block_comment_close ===
-// skip-reason: cannot reshape the do-while: code ahead of its 'do' shares the line
-class InputControlFlowBracesBracedBodyDoAfterBlockCommentCloseSliceViolation {
+// === case: braced_body_do_after_block_comment_close_splits_line ===
+class InputControlFlowBracesBracedBodyDoAfterBlockCommentCloseSplitsLineSliceViolation {
 	void m(int x) {
 		/* counts
 		   down */ do { // violation: Remove the unnecessary braces from the single-line control flow body.
@@ -375,9 +373,8 @@ class InputControlFlowBracesBracedBodyDoAfterBlockCommentCloseSliceViolation {
 }
 // === end ===
 
-// === case: braced_body_do_after_sibling_do_while ===
-// skip-reason: cannot reshape the do-while: code ahead of its 'do' shares the line
-class InputControlFlowBracesBracedBodyDoAfterSiblingDoWhileSliceViolation {
+// === case: braced_body_do_after_sibling_do_while_splits_line ===
+class InputControlFlowBracesBracedBodyDoAfterSiblingDoWhileSplitsLineSliceViolation {
 	void m(int x, int y) {
 		do --y;
 		while (y > 0); do { // violation: Remove the unnecessary braces from the single-line control flow body.
@@ -387,9 +384,8 @@ class InputControlFlowBracesBracedBodyDoAfterSiblingDoWhileSliceViolation {
 }
 // === end ===
 
-// === case: braced_body_do_after_statement ===
-// skip-reason: cannot reshape the do-while: code ahead of its 'do' shares the line
-class InputControlFlowBracesBracedBodyDoAfterStatementSliceViolation {
+// === case: braced_body_do_after_statement_splits_line ===
+class InputControlFlowBracesBracedBodyDoAfterStatementSplitsLineSliceViolation {
 	void m(int x) {
 		--x; do { // violation: Remove the unnecessary braces from the single-line control flow body.
 			--x;

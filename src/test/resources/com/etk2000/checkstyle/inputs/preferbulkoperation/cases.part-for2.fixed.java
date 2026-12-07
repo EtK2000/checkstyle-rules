@@ -41,6 +41,16 @@ class InputPreferBulkOperationForEachLambdaPutAllNotReportedStraySemicolonSliceV
 }
 // === end ===
 
+// === case: for_each_lambda_put_all_preserves_trailing_content ===
+// imports: java.util.Map
+class InputPreferBulkOperationForEachLambdaPutAllPreservesTrailingContentSliceViolation {
+	void m(Map<String, String> source, Map<String, String> target) {
+		target.putAll(source);
+		System.out.println();
+	}
+}
+// === end ===
+
 // === case: for_each_method_ref_add_dotted_receiver ===
 // imports: java.util.List
 class InputPreferBulkOperationForEachMethodRefAddDottedReceiverSliceViolation {

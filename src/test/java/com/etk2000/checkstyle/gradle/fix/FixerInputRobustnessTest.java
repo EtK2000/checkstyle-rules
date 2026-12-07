@@ -59,6 +59,7 @@ public class FixerInputRobustnessTest {
 				new JitInefficiencyFixer(),
 				new LambdaParameterTypeFixer(),
 				new NoUnnecessaryThisFixer(),
+				new OneStatementPerLineFixer(),
 				new PreferBulkOperationFixer(),
 				new PreferDirectBooleanReturnFixer(),
 				new PreferDoWhileFixer(),

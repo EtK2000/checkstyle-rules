@@ -329,9 +329,11 @@ class InputJitInefficiencyStringConcatNonEmptyInitVarSliceViolation {
 // imports: java.util.List
 class InputJitInefficiencyStringConcatPackedSecondStatementInDeclBailsSliceViolation {
 	void m(List<String> xs) {
-		var s = ""; final var first = true;
+		final var sb = new StringBuilder();
+		final var first = true;
 		for (var x : xs)
-			s += x;
+			sb.append(x);
+		final var s = sb.toString();
 		use(s, first);
 	}
 

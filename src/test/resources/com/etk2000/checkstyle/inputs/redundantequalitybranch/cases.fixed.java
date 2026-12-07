@@ -34,6 +34,21 @@ class InputRedundantEqualityIfAfterOpenBraceSliceViolation {
 }
 // === end ===
 
+// === case: moved_comment_above_tail_opening_text_block ===
+class InputRedundantEqualityMovedCommentAboveTailOpeningTextBlockSliceViolation {
+	int r;
+	String s;
+
+	void m(int a, int b) {
+		// keep
+		r = b;
+		s = """
+				x
+				""";
+	}
+}
+// === end ===
+
 // === case: single_line_tail_code_and_comment ===
 class InputRedundantEqualitySingleLineTailCodeAndCommentSliceViolation {
 	int count, r;

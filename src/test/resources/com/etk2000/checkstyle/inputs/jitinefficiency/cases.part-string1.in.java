@@ -430,7 +430,7 @@ class InputJitInefficiencyStringConcatBodyLinePacksSecondStatementBailsSliceViol
 	void m(List<String> list) {
 		var s = "";
 		for (var x : list)
-			s = s + x; log(x); // violation: Use a 'StringBuilder' instead of string concatenation inside a loop (it allocates a new String on every iteration).
+			s = s + x; log(s); // violation: Use a 'StringBuilder' instead of string concatenation inside a loop (it allocates a new String on every iteration).
 		System.out.println(s);
 	}
 

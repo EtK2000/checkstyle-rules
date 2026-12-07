@@ -1,3 +1,16 @@
+// === case: primitive_array_switch_argument_agreeing_arms_warns ===
+// imports: java.util.Objects
+class InputPreferVarPrimitiveArraySwitchArgumentAgreeingArmsWarnsSliceViolation {
+	void m(int kind, int[] first, int[] second) {
+		final int[] values = Objects.requireNonNull(switch (kind) {
+			case 1 -> first;
+			default -> second;
+		});
+		System.out.println(values.length);
+	}
+}
+// === end ===
+
 // === case: primitive_with_non_literal_expression ===
 class InputPreferVarLiteralMismatchPrimitiveWithNonLiteralExpressionSliceViolation {
 	void m(int a, byte b, boolean flag) {

@@ -49,7 +49,22 @@ record InputJitInefficiencyEmptyStringConcatRecordComponentVarargsThisCharArrayB
 // === case: empty_string_concat_switch_expression ===
 class InputJitInefficiencyEmptyStringConcatSwitchExpressionSliceViolation {
 	String m(int kind) {
-		final var label = String.valueOf(switch (kind) { case 1 -> "a"; default -> "b"; });
+		final var label = String.valueOf(switch (kind) {
+			case 1 -> "a";
+			default -> "b";
+		});
+		return label;
+	}
+}
+// === end ===
+
+// === case: empty_string_concat_switch_expression_operand_plus ===
+class InputJitInefficiencyEmptyStringConcatSwitchExpressionOperandPlusSliceViolation {
+	String m(int kind, String a, String b) {
+		final String label = String.valueOf(switch (kind) {
+			case 1 -> a + b;
+			default -> "c";
+		});
 		return label;
 	}
 }

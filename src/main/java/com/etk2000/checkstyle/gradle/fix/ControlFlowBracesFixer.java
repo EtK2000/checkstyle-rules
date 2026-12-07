@@ -2,6 +2,7 @@ package com.etk2000.checkstyle.gradle.fix;
 
 import static java.util.Objects.requireNonNull;
 
+import com.etk2000.checkstyle.AstSpan;
 import com.etk2000.checkstyle.ControlFlowBracesCheck;
 import com.etk2000.checkstyle.ControlFlowBracesCheck.ControlBody;
 import com.etk2000.checkstyle.ControlFlowBracesCheck.DoWhileShape;
@@ -9,6 +10,7 @@ import com.etk2000.checkstyle.ControlFlowBracesCheck.OneLinerBody;
 import com.etk2000.checkstyle.JavaLineScanner;
 import com.etk2000.checkstyle.JavaLineScanner.LexerState;
 import com.etk2000.checkstyle.LineText;
+import com.etk2000.checkstyle.ast.AstIndent;
 import com.etk2000.checkstyle.ast.AstQuery;
 import com.etk2000.checkstyle.format.JavaSpanReindenter;
 import com.etk2000.checkstyle.format.SpanReformat;
@@ -56,13 +58,20 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 
 		@Nullable
 		@Override
+		public DetailAST doKeyword() {
+			return keyword.getType() == TokenTypes.LITERAL_DO ? keyword : null;
+		}
+
+		@Nullable
+		@Override
 		public DetailAST elseIfSplit() {
 			return keyword.getType() == TokenTypes.LITERAL_ELSE && ControlFlowBracesCheck.isElseIfSplit(keyword) ? keyword : null;
 		}
 
+		@Nonnull
 		@Override
-		public boolean isDo() {
-			return keyword.getType() == TokenTypes.LITERAL_DO;
+		public DetailAST keyword() {
+			return keyword;
 		}
 
 		@Nullable
@@ -95,13 +104,20 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 
 		@Nullable
 		@Override
+		public DetailAST doKeyword() {
+			return AstQuery.findNodeAt(root, line, column, node -> node.getType() == TokenTypes.LITERAL_DO);
+		}
+
+		@Nullable
+		@Override
 		public DetailAST elseIfSplit() {
 			return ControlFlowBracesCheck.elseIfSplitAt(root, line, column);
 		}
 
+		@Nullable
 		@Override
-		public boolean isDo() {
-			return AstQuery.findNodeAt(root, line, column, node -> node.getType() == TokenTypes.LITERAL_DO) != null;
+		public DetailAST keyword() {
+			return AstQuery.findNodeAt(root, line, column, ControlFlowBracesFixer::isControlKeyword);
 		}
 
 		@Nullable
@@ -133,10 +149,15 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 
 		@CheckReturnValue
 		@Nullable
+		DetailAST doKeyword();
+
+		@CheckReturnValue
+		@Nullable
 		DetailAST elseIfSplit();
 
 		@CheckReturnValue
-		boolean isDo();
+		@Nullable
+		DetailAST keyword();
 
 		@CheckReturnValue
 		@Nullable
@@ -343,7 +364,8 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		// text is literal content
 		final var opensWithDo = !FixerAst.entryState(lines, lineIndex).inMultilineLiteral() && LineText.startsWithWord(stripped, "do");
 
-		if (!site.isDo()) {
+		final var doKeyword = site.doKeyword();
+		if (doKeyword == null) {
 			// an `if` or `else` written after `do` on its line is reported at its own keyword, where no
 			// do-while starts
 			if (opensWithDo)
@@ -358,42 +380,24 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 			// as the other handlers refuse it
 			if (oneLiner != null && oneLiner.line() != lineIndex)
 				return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_MULTILINE_HEADER);
-			if (oneLiner != null)
-				return fixNonDoWhileOneLiner(lines, lineIndex, indent, oneLiner);
-			return fixNonDoWhileFromAst(lines, lineIndex, indent, site, requireNonNull(site.body()));
+			if (oneLiner == null)
+				return fixNonDoWhileFromAst(lines, lineIndex, indent, site, requireNonNull(site.body()));
+			final var statement = statementAfterCode(lines, lineIndex, site.keyword());
+			return statement == null
+					? fixNonDoWhileOneLiner(lines, lineIndex, indent, oneLiner)
+					: fixOneLinerAfterCode(lines, lineIndex, statement, oneLiner);
 		}
 
-		// every reshape rebuilds the `do` line from its indent, so code ahead of the keyword, a sibling
-		// do-while included, would be lost
-		if (charColumn != indent.length())
-			return new SkipResult(opensWithDo ? SkipMessages.CONTROL_FLOW_SKIP_NESTED_DO : SkipMessages.CONTROL_FLOW_SKIP_DO_NOT_FIRST);
+		// every reshape rebuilds the `do` line from its indent, so a do-while ahead of the keyword would
+		// be lost. Reshaping that one first puts this one on a line of its own
+		if (charColumn != indent.length() && opensWithDo)
+			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_NESTED_DO);
 		final var shape = site.shape();
 		if (shape == null)
 			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_ON_DO_LINE);
-		// every reshape re-emits the terminator's line at the keyword's indent, so a
-		// line that begins inside a block comment or text block would have its
-		// content moved away from the opener it belongs to
-		if (opensInsideLiteral(lines, shape.whileLine()))
-			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_UNTERMINATED_LITERAL);
-
-		// the separator after `do` is optional (`do{` is legal), so the shape is
-		// decided by what follows the keyword rather than by a fixed prefix
-		final var afterKeyword = stripped.substring(2).stripLeading();
-		if (afterKeyword.startsWith("{"))
-			return fixBracedBody(lines, lineIndex, lineIndex, indent, shape, "");
-
-		// a text block gets the more specific reason: it cannot be carried onto the
-		// reshaped line at all, not merely "it opened here"
-		final var afterState = JavaLineScanner.stateAfter(afterKeyword, JavaLineScanner.LexerState.NONE);
-		if (afterState.inTextBlock())
-			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_TEXT_BLOCK);
-		if (afterState.inBlockComment())
-			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_UNTERMINATED_LITERAL);
-
-		if (afterKeyword.isEmpty() || isCommentOnly(afterKeyword))
-			return fixOwnLine(lines, lineIndex, indent, shape, afterKeyword);
-
-		return fixOnDoLine(lines, lineIndex, charColumn, line, indent, shape);
+		return charColumn == indent.length()
+				? fixDoWhile(lines, lineIndex, indent, shape)
+				: fixDoAfterCode(lines, lineIndex, charColumn, doKeyword, shape);
 	}
 
 	@CheckReturnValue
@@ -518,6 +522,97 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 				indent,
 				new CarriedText(trailer, carriedLines)
 		);
+	}
+
+	/**
+	 * Moves the code ahead of the do-while's {@code do}, or ahead of the labels on it, to a line of its
+	 * own and reshapes the do-while from the next line. In a statement list the do-while takes the
+	 * indent of the line the statement ahead of it starts on, or with none, of its own line, walking
+	 * back past lines that open inside a block comment or text block. As the braceless body of another
+	 * statement it goes one level deeper.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static FixAttempt fixDoAfterCode(
+			@Nonnull List<String> lines,
+			int lineIndex,
+			int charColumn,
+			@Nonnull DetailAST doKeyword,
+			@Nonnull DoWhileShape shape
+	) {
+		final var line = lines.get(lineIndex);
+		var statement = doKeyword;
+		var statementStart = charColumn;
+		while (statement.getParent().getType() == TokenTypes.LABELED_STAT && statement.getParent().getFirstChild().getLineNo() == doKeyword.getLineNo()) {
+			statement = statement.getParent();
+			statementStart = LineText.charIndexOfColumn(line, statement.getFirstChild().getColumnNo());
+		}
+
+		final var inList = statement.getParent().getType() == TokenTypes.SLIST;
+		final var previous = inList ? statement.getPreviousSibling() : null;
+		// a statement's `;` is a sibling of the expression or declaration ahead of it
+		var indentLine = previous == null
+				? lineIndex
+				: AstQuery.firstLine(previous.getType() == TokenTypes.SEMI ? previous.getPreviousSibling() : previous) - 1;
+		while (opensInsideLiteral(lines, indentLine))
+			--indentLine;
+		final var indent = LineText.extractIndent(lines.get(indentLine)) + (inList ? "" : "\t");
+
+		// the code ahead stays on a line of its own in the reshaped buffer, so a block comment it closes
+		// still closes before the `do`
+		final var prefix = line.substring(0, statementStart).stripTrailing();
+		final var doLine = indent + line.substring(charColumn);
+		final var split = new ArrayList<>(lines);
+		split.set(lineIndex, prefix);
+		split.add(lineIndex + 1, doLine);
+		final var whileColumn = shape.whileLine() == lineIndex
+				? LineText.columnOfCharIndex(doLine, LineText.charIndexOfColumn(line, shape.whileColumn()) - charColumn + indent.length())
+				: shape.whileColumn();
+		final var attempt = fixDoWhile(split, lineIndex + 1, indent, new DoWhileShape(shape.tier(), shape.whileLine() + 1, whileColumn, shape.whileOnBodyLine()));
+		if (!(attempt instanceof FixResult reshaped))
+			return attempt;
+
+		final var label = line.substring(statementStart, charColumn);
+		final var replacement = new ArrayList<String>();
+		if (!prefix.isBlank())
+			replacement.add(prefix);
+		replacement.add(indent + label + reshaped.replacement().getFirst().substring(indent.length()));
+		replacement.addAll(reshaped.replacement().subList(1, reshaped.replacement().size()));
+		return new FixResult(lineIndex, reshaped.endLine() - 1, replacement, reshaped.importsToAdd());
+	}
+
+	/**
+	 * The reshape of the do-while whose {@code do} opens line {@code lineIndex}.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static FixAttempt fixDoWhile(@Nonnull List<String> lines, int lineIndex, @Nonnull String indent, @Nonnull DoWhileShape shape) {
+		final var line = lines.get(lineIndex);
+		final var stripped = line.stripLeading();
+		// every reshape re-emits the terminator's line at the keyword's indent, so a
+		// line that begins inside a block comment or text block would have its
+		// content moved away from the opener it belongs to
+		if (opensInsideLiteral(lines, shape.whileLine()))
+			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_UNTERMINATED_LITERAL);
+
+		// the separator after `do` is optional (`do{` is legal), so the shape is
+		// decided by what follows the keyword rather than by a fixed prefix
+		final var afterKeyword = stripped.substring(2).stripLeading();
+		if (afterKeyword.startsWith("{"))
+			return fixBracedBody(lines, lineIndex, lineIndex, indent, shape, "");
+
+		// a text block gets the more specific reason: it cannot be carried onto the
+		// reshaped line at all, not merely "it opened here"
+		final var afterState = JavaLineScanner.stateAfter(afterKeyword, JavaLineScanner.LexerState.NONE);
+		if (afterState.inTextBlock())
+			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_TEXT_BLOCK);
+		if (afterState.inBlockComment())
+			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_UNTERMINATED_LITERAL);
+
+		if (afterKeyword.isEmpty() || isCommentOnly(afterKeyword))
+			return fixOwnLine(lines, lineIndex, indent, shape, afterKeyword);
+
+		return fixOnDoLine(lines, lineIndex, indent.length(), line, indent, shape);
 	}
 
 	/**
@@ -866,6 +961,32 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		);
 	}
 
+	/**
+	 * Moves the code ahead of {@code statement}, a one-liner, to a line of its own and the body below
+	 * the statement, which takes the indent the tree gives it.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static FixAttempt fixOneLinerAfterCode(
+			@Nonnull List<String> lines,
+			int lineIndex,
+			@Nonnull DetailAST statement,
+			@Nonnull OneLinerBody body
+	) {
+		final var indent = "\t".repeat(AstIndent.tabsFor(statement));
+		final var attempt = fixNonDoWhileOneLiner(lines, lineIndex, indent, body);
+		if (!(attempt instanceof FixResult moved))
+			return attempt;
+
+		final var start = requireNonNull(AstSpan.tokenStart(lines, AstSpan.startToken(statement))).index();
+		final var head = moved.replacement().getFirst();
+		final var replacement = new ArrayList<String>();
+		replacement.add(head.substring(0, start).stripTrailing());
+		replacement.add(indent + head.substring(start));
+		replacement.addAll(moved.replacement().subList(1, moved.replacement().size()));
+		return new FixResult(moved.startLine(), moved.endLine(), replacement);
+	}
+
 	@CheckReturnValue
 	@Nonnull
 	private static FixAttempt fixOwnLine(
@@ -930,6 +1051,14 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 	 * Whether the whitespace at {@code i} sits inside a qualified name, i.e. a
 	 * {@code .} follows or precedes it across the run of spaces.
 	 */
+	@CheckReturnValue
+	private static boolean isControlKeyword(@Nonnull DetailAST node) {
+		return switch (node.getType()) {
+			case TokenTypes.LITERAL_DO, TokenTypes.LITERAL_ELSE, TokenTypes.LITERAL_FOR, TokenTypes.LITERAL_IF, TokenTypes.LITERAL_WHILE -> true;
+			default -> false;
+		};
+	}
+
 	@CheckReturnValue
 	private static boolean isDotSpacing(@Nonnull String s, int i) {
 		if (s.charAt(i) != ' ' && s.charAt(i) != '\t')
@@ -1199,6 +1328,24 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 			state = JavaLineScanner.stateAfter(line, state);
 		}
 		return shifted;
+	}
+
+	/**
+	 * The statement {@code keyword} starts, taking in the labels written on its line ahead of it, when
+	 * an earlier statement of its statement list shares its line, else null.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static DetailAST statementAfterCode(@Nonnull List<String> lines, int lineIndex, @Nullable DetailAST keyword) {
+		if (keyword == null)
+			return null;
+		var statement = keyword;
+		while (statement.getParent().getType() == TokenTypes.LABELED_STAT && statement.getParent().getFirstChild().getLineNo() == keyword.getLineNo())
+			statement = statement.getParent();
+		if (statement.getParent().getType() != TokenTypes.SLIST || statement.getPreviousSibling() == null)
+			return null;
+		final var start = requireNonNull(AstSpan.tokenStart(lines, AstSpan.startToken(statement)));
+		return FixerAst.maskAll(lines).get(lineIndex).substring(0, start.index()).isBlank() ? null : statement;
 	}
 
 	/**

@@ -34,7 +34,6 @@ public class BraceOwnLineCheckTest {
 			"else_if_split_inner_allman"
 	);
 	private static final List<String> CONTROL_FLOW_FALLBACK_CASES = List.of(
-			"brace_on_own_line_do_after_statement",
 			"brace_on_own_line_do_body_on_brace_line",
 			"brace_on_own_line_do_comment_on_brace_line",
 			"brace_on_own_line_do_with_comment_on_do_and_body",

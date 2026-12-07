@@ -92,6 +92,9 @@
 	<suppress checks="NoEnumTrailingComma" files="inputs[\\/]fieldconsolidation[\\/]cases\.part-misc1\.(in|out)\.java" />
 	<suppress checks="NoEnumTrailingSemicolonCheck" files="inputs[\\/]noenumtrailingsemicolon[\\/]" />
 	<suppress checks="UpperEll" files="inputs[\\/]upperell[\\/]" />
+	<suppress checks="OneStatementPerLine" files="inputs[\\/]onestatementperline[\\/]" />
+	<!-- One-line control statements the split runs beside; ControlFlowBraces moves their bodies only in the full pipeline -->
+	<suppress checks="ControlFlowBracesCheck" files="inputs[\\/]onestatementperline[\\/]cases\.part-controlflow\.(in|out)\.java" />
 	<suppress checks="NoBlankLineBetweenSingleCasesCheck" files="inputs[\\/]noblanklinebetweensinglecases[\\/]" />
 	<suppress checks="NoCaseBracesCheck" files="inputs[\\/]nocasebraces[\\/]" />
 	<suppress checks="NoCaseBracesCheck" files="inputs[\\/]noblanklinebetweensinglecases[\\/]cases\.(in|out)\.java" />
@@ -148,10 +151,13 @@
 	<suppress id="NoBlankLineBeforeClosingBrace" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.part-(cinit2|misc2)\.out\.java" />
 	<suppress id="NoDoubleBlankLines" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(part-cinit2\.out|part-misc1\.in)\.java" />
 	<suppress checks="AnnotationOwnLineCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(part-(cinit2|misc1|multi1|multi2)\.(in|out)|part-(leading|misc2|renamed)\.in)\.java" />
-	<suppress checks="ClassStructureOrderCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(part-(cinit1|misc1)\.in|part-cinit2\.(fixed|in|out)|part-(leading|misc2|multi1|multi2)\.(in|out))\.java" />
+	<!-- leading.fixed: an instance field written ahead of the alias stays ahead of it once split, and ClassStructureOrder has no fixer -->
+	<suppress checks="ClassStructureOrderCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(part-(cinit1|misc1)\.in|part-cinit2\.(fixed|in|out)|part-(leading|misc2|multi1|multi2)\.(in|out)|part-leading\.fixed)\.java" />
 	<suppress checks="EmptyBodyCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(part-(cinit1|misc2)\.(fixed|in|out)|part-cinit2\.out)\.java" />
-	<suppress checks="EmptyLineSeparatorCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(part-(cinit1|multi1)\.(in|out)|part-(cinit2|misc2|renamed)\.(fixed|in|out)|part-misc1\.in)\.java" />
-	<suppress checks="FieldSortingCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(clean|part-(cinit1|cinit2|misc1|multi1|multi2)\.(in|out)|part-misc2\.in)\.java" />
+	<!-- cinit1.fixed: a static block packed on its field's line already lacks the separating blank line, and EmptyLineSeparator has no fixer -->
+	<suppress checks="EmptyLineSeparatorCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(part-multi1\.(in|out)|part-(cinit1|cinit2|misc2|renamed)\.(fixed|in|out)|part-misc1\.in)\.java" />
+	<!-- cinit2.fixed: a field written after the static block stays there, since FieldSortingFixer never moves a field across a static initializer -->
+	<suppress checks="FieldSortingCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(clean|part-(cinit1|cinit2|misc1|multi1|multi2)\.(in|out)|part-cinit2\.fixed|part-misc2\.in)\.java" />
 	<suppress checks="FinalLocalVariableCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.part-(cinit1|cinit2|misc1|misc2|multi2)\.(in|out)\.java" />
 	<suppress checks="OneStatementPerLineCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(part-(cinit1|cinit2|misc1|multi1)\.(fixed|in|out)|part-(leading|multi2)\.(in|out)|part-misc2\.in)\.java" />
 	<suppress checks="PreferImportCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.part-(misc2|multi2)\.(in|out)\.java" />

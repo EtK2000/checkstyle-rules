@@ -15,6 +15,8 @@ import javax.annotation.Nullable;
  * Which events of one fix pass still reach their fixer, and which are held back to the next pass
  * because an earlier fix in the pass changed the text they report. The pass hands every event to
  * {@link #holdsBack} in falling line then column order, and every fix it applies to {@link #landed}.
+ * Statement splits follow all of those, again in falling order, each asking {@link #holdsBackSplit}
+ * first.
  *
  * <p>Each applied fix records the original lines it rewrote or shifted, from its start down to the
  * line above its own event's: a later event there points into text that is no longer what it
@@ -45,9 +47,9 @@ final class PassGate {
 		return false;
 	}
 
-	private final TreeMap<Integer, Integer> rewritten = new TreeMap<>();
+	private final TreeMap<Integer, Integer> replaced = new TreeMap<>(), rewritten = new TreeMap<>();
 	private boolean deferred, passedThrough;
-	private int staleFrom, staleLine = -1, suppressedLine = -1;
+	private int firstShifted = Integer.MAX_VALUE, staleFrom, staleLine = -1, suppressedLine = -1;
 	@Nullable
 	private String openCheck;
 
@@ -88,9 +90,26 @@ final class PassGate {
 		return deferred && fixer instanceof UnusedImportsFixer;
 	}
 
+	/**
+	 * Whether a statement split reported on line {@code lineIndex}, which the pass hands over after
+	 * every other event and so out of falling line order, waits for the next pass: a fix in the pass
+	 * rewrote that line in place, or changed the line count at or above it.
+	 */
+	@CheckReturnValue
+	boolean holdsBackSplit(int lineIndex) {
+		if (lineIndex < firstShifted && !insideAny(replaced, lineIndex))
+			return false;
+		deferred = true;
+		return true;
+	}
+
 	/** Records {@code result}, applied for {@code checkName}'s event on line {@code lineIndex}, which read {@code eventLine} before it. */
 	void landed(int lineIndex, @Nonnull String eventLine, @Nonnull String checkName, @Nonnull FixResult result) {
 		final var keepsLineCount = result.replacement().size() == result.endLine() - result.startLine() + 1;
+		if (keepsLineCount)
+			replaced.merge(result.startLine(), result.endLine(), Math::max);
+		else
+			firstShifted = Math.min(firstShifted, result.startLine());
 		final var rewrittenEnd = keepsLineCount ? Math.min(result.endLine(), lineIndex - 1) : lineIndex - 1;
 		if (rewrittenEnd >= result.startLine())
 			rewritten.merge(result.startLine(), rewrittenEnd, Math::max);

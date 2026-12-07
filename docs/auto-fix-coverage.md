@@ -28,6 +28,7 @@ Per-check detail lives in [`docs/coverage/`](coverage/), one file per check.
 | NoEnumTrailingSemicolonCheck | NoEnumTrailingSemicolonFixer | Removes trailing semicolon; deletes line if semicolon was the only content |
 | NoFinalParametersCheck | RedundantModifierFixer | Removes `final` keyword from parameter. See [shared sub-rules](coverage/redundantmodifier.md) |
 | NoUnnecessaryThisCheck | NoUnnecessaryThisFixer | Removes the `this.` qualifier, including whitespace or a comment written between `this` and the member, and a qualifier whose dot falls on a later line. See [sub-rules](coverage/nounnecessarythis.md) |
+| OneStatementPerLineCheck | OneStatementPerLineFixer | Breaks the line ahead of each reported statement, indenting it at its depth and leaving a comment between the statements with the first; a block opened on the line around the split is expanded, one statement per line. See [sub-rules](coverage/onestatementperline.md) |
 | PreferBulkOperationCheck | PreferBulkOperationFixer | See [sub-rules](coverage/preferbulkoperation.md) |
 | PreferCollectionInterfaceCheck | PreferCollectionInterfaceFixer | Replaces concrete collection type with interface (e.g. `ArrayList` to `List`). See [sub-rules](coverage/prefercollectioninterface.md) |
 | PreferDirectBooleanReturnCheck | PreferDirectBooleanReturnFixer | Collapses an `if` whose body and paired return are each a single boolean return (opposite literals, same literal, or one non-literal branch via short-circuit). See [sub-rules](coverage/preferdirectbooleanreturn.md) |

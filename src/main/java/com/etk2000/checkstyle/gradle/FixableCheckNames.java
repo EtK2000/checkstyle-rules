@@ -86,6 +86,7 @@ public final class FixableCheckNames {
 			"com.puppycrawl.tools.checkstyle.checks.coding.ExplicitInitializationCheck",
 			"com.puppycrawl.tools.checkstyle.checks.coding.FinalLocalVariableCheck",
 			"com.puppycrawl.tools.checkstyle.checks.coding.NoEnumTrailingCommaCheck",
+			"com.puppycrawl.tools.checkstyle.checks.coding.OneStatementPerLineCheck",
 			"com.puppycrawl.tools.checkstyle.checks.imports.RedundantImportCheck",
 			"com.puppycrawl.tools.checkstyle.checks.imports.UnusedImportsCheck",
 			"com.puppycrawl.tools.checkstyle.checks.modifier.RedundantModifierCheck"

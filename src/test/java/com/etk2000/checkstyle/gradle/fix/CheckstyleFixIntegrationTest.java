@@ -224,19 +224,27 @@ public class CheckstyleFixIntegrationTest {
 	}
 
 	/**
-	 * ControlFlowBraces reports the {@code if} and the {@code else} of an {@code if}-{@code else}
-	 * written after {@code do} on its line, where no do-while starts, and refuses both. The
-	 * do-while's own event is put off behind them, and reshapes the statement on the next pass.
+	 * ControlFlowBraces refuses the {@code if} and the {@code else} of an {@code if}-{@code else}
+	 * written after {@code do} on its line, where no do-while starts. OneStatementPerLine reports that
+	 * line too and splits the {@code else} and the {@code while} off it, which leaves
+	 * ControlFlowBraces and RedundantEqualityBranch a shape they reshape.
 	 */
 	@Test
-	public void testControlFlowBracesIfElseOnADoLineSkips() throws Exception {
-		final var fx = TestResources.loadCaseSlice("redundantequalitybranch", "if_after_do");
-		final var file = tempDir.resolve("IfElseOnADoLine.java").toFile();
-		Files.writeString(file.toPath(), String.join("\n", fx.inputLines()));
-		final var output = runFixAndGetResult(file, MIN_SDK);
-		assertEquals(
-				List.of(SkipMessages.CONTROL_FLOW_SKIP_ON_DO_LINE, SkipMessages.CONTROL_FLOW_SKIP_ON_DO_LINE, SkipMessages.FIX_SUPPRESSED),
-				output.result().skippedReasons().get("ControlFlowBracesCheck")
+	public void testControlFlowBracesIfElseOnADoLineSplitByOneStatementPerLine() throws Exception {
+		assertSettles(
+				"if_else_on_a_do_line",
+				FixerTestUtil.strippedSlice("redundantequalitybranch", "if_after_do"),
+				List.of(
+						"class InputRedundantEqualityIfAfterDoSliceViolation {",
+						"\tint r;",
+						"",
+						"\tvoid m(int a, int b) {",
+						"\t\tdo r = b;",
+						"\t\twhile (r < 0);",
+						"\t}",
+						"}"
+				),
+				3
 		);
 	}
 
@@ -409,9 +417,9 @@ public class CheckstyleFixIntegrationTest {
 	}
 
 	/**
-	 * ControlFlowBraces moves the {@code if} body off the line it shares with an earlier statement,
-	 * and PreferDirectBooleanReturn then collapses the pair behind that statement. OneStatementPerLine
-	 * keeps both shapes out of every slice.
+	 * ControlFlowBraces moves the {@code if} off the line it shares with an earlier statement and its
+	 * body down, and PreferDirectBooleanReturn then collapses the pair. OneStatementPerLine keeps the
+	 * input out of every slice.
 	 */
 	@Test
 	public void testPreferDirectBooleanReturnCodeBeforeIfSettles() throws Exception {
@@ -432,7 +440,8 @@ public class CheckstyleFixIntegrationTest {
 						"\tboolean set;",
 						"",
 						"\tboolean f(boolean flag) {",
-						"\t\tset = flag; return flag;",
+						"\t\tset = flag;",
+						"\t\treturn flag;",
 						"\t}",
 						"}"
 				),
@@ -442,7 +451,8 @@ public class CheckstyleFixIntegrationTest {
 
 	/**
 	 * The redundant {@code if} is a do-while body whose {@code while} shares the {@code else} branch's
-	 * line, which OneStatementPerLine keeps out of every slice.
+	 * line, which OneStatementPerLine keeps out of every slice. ControlFlowBraces braces the body
+	 * before OneStatementPerLine would split the line, so the {@code while} cuddles the brace.
 	 */
 	@Test
 	public void testPreferDirectBooleanReturnCuddledWhileSettles() throws Exception {
@@ -476,7 +486,7 @@ public class CheckstyleFixIntegrationTest {
 
 	/**
 	 * A redundant {@code if} nested in an unbraced one, with both {@code else} branches on the same
-	 * line: ControlFlowBraces splits the line over three passes before PreferDirectBooleanReturn
+	 * line: OneStatementPerLine and ControlFlowBraces split the line before PreferDirectBooleanReturn
 	 * hoists the call. OneStatementPerLine keeps the line out of every slice.
 	 */
 	@Test

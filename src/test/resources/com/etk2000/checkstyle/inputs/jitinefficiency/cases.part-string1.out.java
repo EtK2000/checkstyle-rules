@@ -435,7 +435,7 @@ class InputJitInefficiencyStringConcatBodyLinePacksSecondStatementBailsSliceViol
 	void m(List<String> list) {
 		var s = "";
 		for (var x : list)
-			s = s + x; log(x);
+			s = s + x; log(s);
 		System.out.println(s);
 	}
 

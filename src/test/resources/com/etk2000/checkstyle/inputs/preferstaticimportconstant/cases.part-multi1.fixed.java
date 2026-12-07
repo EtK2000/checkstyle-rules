@@ -1,5 +1,12 @@
 package com.etk2000.checkstyle.inputs.preferstaticimportconstant;
 
+// === case: multi_statement_on_alias_line_returns_skip ===
+// skip-reason: cannot replace the alias: the initializer is not a SimpleClass.IDENT alias or its FQCN cannot be resolved
+class InputPreferStaticImportConstantMultiStatementOnAliasLineReturnsSkipSliceViolation {
+	int leftover = 7;
+}
+// === end ===
+
 // === case: multi_var_all_aliases_with_javadoc_above_and_usages_deletes_comment ===
 // imports: static foo.Bar.Y
 // imports: static foo.Foo.X
@@ -50,7 +57,10 @@ class InputPreferStaticImportConstantMultiVarAnnotationWithBodyOnDeclLineIsPrese
 // === case: multi_var_annotation_with_internal_comma_and_equals_is_preserved_in_rebuild ===
 // imports: static other.Other.Y
 // imports: foo.Bar
-@interface Ann { int a(); int b(); }
+@interface Ann {
+	int a();
+	int b();
+}
 class InputPreferStaticImportConstantMultiVarAnnotationWithInternalCommaAndEqualsIsPreservedInRebuildSliceViolation {
 	@Ann(a = 1, b = 2)
 	private static final int Y = Bar.Y;

@@ -1,3 +1,16 @@
+// === case: exact_switch_same_class_arms_converts ===
+// imports: java.util.ArrayList
+class InputPreferVarExactSwitchSameClassArmsConvertsSliceViolation {
+	void m(int key) {
+		final var items = switch (key) {
+			case 1 -> new ArrayList<String>();
+			default -> new ArrayList<String>(16);
+		};
+		System.out.println(items);
+	}
+}
+// === end ===
+
 // === case: reassigned_to_the_same_fqcn_different_spelling_converts ===
 // imports: java.util.ArrayList
 class InputPreferVarReassignedToTheSameFqcnDifferentSpellingConvertsSliceViolation {

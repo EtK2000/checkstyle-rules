@@ -11,3 +11,14 @@ class InputBraceOwnLineLambdaVarParamsSliceViolation {
 	}
 }
 // === end ===
+
+// === case: one_line_block ===
+class InputBraceOwnLineOneLineBlockSliceViolation {
+	void m(int x) {
+		if (x > 0) {
+			--x;
+			++x;
+		}
+	}
+}
+// === end ===

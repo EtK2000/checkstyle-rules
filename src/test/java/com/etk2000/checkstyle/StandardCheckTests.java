@@ -14,6 +14,7 @@ import com.puppycrawl.tools.checkstyle.checks.UpperEllCheck;
 import com.puppycrawl.tools.checkstyle.checks.coding.AvoidNoArgumentSuperConstructorCallCheck;
 import com.puppycrawl.tools.checkstyle.checks.coding.ExplicitInitializationCheck;
 import com.puppycrawl.tools.checkstyle.checks.coding.FinalLocalVariableCheck;
+import com.puppycrawl.tools.checkstyle.checks.coding.OneStatementPerLineCheck;
 import com.puppycrawl.tools.checkstyle.checks.imports.RedundantImportCheck;
 import com.puppycrawl.tools.checkstyle.checks.imports.UnusedImportsCheck;
 import com.puppycrawl.tools.checkstyle.checks.modifier.RedundantModifierCheck;
@@ -146,6 +147,7 @@ public class StandardCheckTests {
 			new Entry(new RegexRule("NoTrailingNewline", "trailingnewline"), true),
 			new Entry(new RegexRule("NoTrailingWhitespace", "trailingwhitespace"), true),
 			new Entry(NoUnnecessaryThisCheck.class, true),
+			new Entry(OneStatementPerLineCheck.class, true),
 			new Entry(OverloadMethodOrderCheck.class),
 			new Entry(PreferBulkOperationCheck.class, true),
 			new Entry(PreferCollectionInterfaceCheck.class, true, List.of("staticimportbindings")),
