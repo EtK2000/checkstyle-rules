@@ -1,0 +1,15 @@
+8 error: Fields 'beta' and 'alpha' (type 'int') must be declared on one line.
+19 error: Fields 'zeta' and 'alpha' (type 'int') must be declared on one line.
+34 error: Fields 'retries' and 'attempts' (type 'int') must be declared on one line.
+64 error: Fields 'zeta' and 'alpha' (type 'int') must be declared on one line.
+75 error: Fields 'zeta' and 'alpha' (type 'int') must be declared on one line.
+102 error: Fields 'beta' and 'alpha' (type 'int') must be declared on one line.
+113 error: Fields 'ZETA' and 'ALPHA' (type 'int') must be declared on one line.
+126 error: Fields 'zeta' and 'alpha' (type 'int') must be declared on one line.
+138 error: Fields 'zeta' and 'alpha' (type 'int') must be declared on one line.
+149 error: Fields 'zeta' and 'alpha' (type 'int') must be declared on one line.
+162 error: Fields 'zeta' and 'alpha' (type 'int') must be declared on one line.
+203 error: Fields 'zeta' and 'alpha' (type 'int') must be declared on one line.
+214 error: Fields 'zeta' and 'alpha' (type 'int') must be declared on one line.
+257 error: Fields 'beta' and 'alpha' (type 'int') must be declared on one line.
+258 error: Fields 'zeta' and 'beta' (type 'int') must be declared on one line.

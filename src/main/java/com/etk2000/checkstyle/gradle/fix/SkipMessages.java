@@ -84,6 +84,7 @@ final class SkipMessages {
 	static final String FIELD_SORTING_SKIP_ENUM_SPLIT_DIRECTIVE = get("field.sorting.skip.enum.split.directive");
 	static final String FIELD_SORTING_SKIP_ENUM_TRAILING_MULTILINE = get("field.sorting.skip.enum.trailing.multiline");
 	static final String FIELD_SORTING_SKIP_INIT_FORWARD_READ = get("field.sorting.skip.init.forward.read");
+	static final String FIELD_SORTING_SKIP_INITIALIZER_BLOCK = get("field.sorting.skip.initializer.block");
 	static final String FIELD_SORTING_SKIP_INTERLEAVED_STATIC = get("field.sorting.skip.interleaved.static");
 	static final String FIELD_SORTING_SKIP_MULTI_VAR_ANON_MIXED = get("field.sorting.skip.multi.var.anon.mixed");
 	static final String FIELD_SORTING_SKIP_MULTI_VAR_ANON_READER_MIXED = get("field.sorting.skip.multi.var.anon.reader.mixed");

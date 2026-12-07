@@ -61,7 +61,7 @@
 	<suppress checks="NumericalPrefixesInfixesSuffixesCharacterCase" files="inputs[\\/]explicitinitialization[\\/]cases\.(part-misc\.clean|part-remove\.in)\.java" />
 	<suppress checks="FieldConsolidationCheck" files="inputs[\\/]explicitinitialization[\\/]cases\.(part-(earlier1|earlier2|static)\.(in|out)|part-misc\.(clean|in|out))\.java" />
 	<suppress checks="FieldConsolidationCheck" files="inputs[\\/]fieldconsolidation[\\/]" />
-	<suppress checks="FieldConsolidationCheck" files="inputs[\\/]fieldsorting[\\/]cases\.(part-(anonclass1|anonclass2|field1|field2)\.(in|out)|part-(enum1|enum2|name)\.in|part-(misc1|misc2)\.(clean|in|out))\.java" />
+	<suppress checks="FieldConsolidationCheck" files="inputs[\\/]fieldsorting[\\/]cases\.(part-(anonclass1|anonclass2|field1|field2|interleaved)\.(in|out)|part-(enum1|enum2|name)\.in|part-(misc1|misc2)\.(clean|in|out))\.java" />
 	<suppress checks="FieldConsolidationCheck" files="inputs[\\/]jitinefficiency[\\/]cases\.part-empty2\.(in|out)\.java" />
 	<suppress checks="FieldConsolidationCheck" files="inputs[\\/]noarraytrailingcomma[\\/]cases\.clean\.java" />
 	<suppress checks="FieldConsolidationCheck" files="inputs[\\/]redundantnumericsuffix[\\/](cases\.(clean|in|out)\.java|InputLocatorPositions\.java)" />
@@ -156,8 +156,7 @@
 	<suppress checks="EmptyBodyCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(part-(cinit1|misc2)\.(fixed|in|out)|part-cinit2\.out)\.java" />
 	<!-- cinit1.fixed: a static block packed on its field's line already lacks the separating blank line, and EmptyLineSeparator has no fixer -->
 	<suppress checks="EmptyLineSeparatorCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(part-multi1\.(in|out)|part-(cinit1|cinit2|misc2|renamed)\.(fixed|in|out)|part-misc1\.in)\.java" />
-	<!-- cinit2.fixed: a field written after the static block stays there, since FieldSortingFixer never moves a field across a static initializer -->
-	<suppress checks="FieldSortingCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(clean|part-(cinit1|cinit2|misc1|multi1|multi2)\.(in|out)|part-cinit2\.fixed|part-misc2\.in)\.java" />
+	<suppress checks="FieldSortingCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(clean|part-(cinit1|cinit2|misc1|multi1|multi2)\.(in|out)|part-misc2\.in)\.java" />
 	<suppress checks="FinalLocalVariableCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.part-(cinit1|cinit2|misc1|misc2|multi2)\.(in|out)\.java" />
 	<suppress checks="OneStatementPerLineCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(part-(cinit1|cinit2|misc1|multi1)\.(fixed|in|out)|part-(leading|multi2)\.(in|out)|part-misc2\.in)\.java" />
 	<suppress checks="PreferImportCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.part-(misc2|multi2)\.(in|out)\.java" />

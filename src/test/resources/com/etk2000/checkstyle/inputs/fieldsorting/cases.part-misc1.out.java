@@ -532,6 +532,17 @@ class InputFieldSortingInitBackwardQualifiedReadReordersSliceViolation {
 }
 // === end ===
 
+// === case: init_block_this_read_of_later_constant_moves ===
+class InputFieldSortingInitBlockThisReadOfLaterConstantMovesSliceViolation {
+	final int alpha = 5;
+	final int zeta = 9;
+
+	{
+		System.out.println(this.alpha);
+	}
+}
+// === end ===
+
 // === case: init_forward_read_anonymous_field_initializer_skips ===
 // skip-reason: cannot reorder fields: a field would move to or above an earlier field whose initializer reads it, which would then see the default value
 class InputFieldSortingInitForwardReadAnonymousFieldInitializerSkipsSliceViolation {
@@ -706,6 +717,14 @@ class InputFieldSortingInitForwardReadSwitchTargetSkipsSliceViolation {
 class InputFieldSortingInitForwardReadThisConcatTargetSkipsSliceViolation {
 	private final int total = this.label.length();
 	private final String label = "a" + this;
+}
+// === end ===
+
+// === case: init_forward_read_this_constant_target_reorders ===
+class InputFieldSortingInitForwardReadThisConstantTargetReordersSliceViolation {
+	final int count = 3;
+
+	int total = this.count * 2;
 }
 // === end ===
 

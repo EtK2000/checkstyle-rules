@@ -96,47 +96,6 @@ class InputFieldSortingFieldInstanceInitializerBlockSkippedSliceViolation {
 }
 // === end ===
 
-// === case: field_interleaved_across_instance_initializer_skips ===
-// skip-reason: cannot reorder fields: the reorder would change a field, a comment or the code around them
-class InputFieldSortingFieldInterleavedAcrossInstanceInitializerSkipsSliceViolation {
-	private int retries = 3;
-
-	{
-		retries = Integer.getInteger("app.retries", 5);
-	}
-
-	private static int instances;
-	private int attempts;
-}
-// === end ===
-
-// === case: field_interleaved_across_method_skips ===
-// skip-reason: cannot reorder fields: the reorder would change a field, a comment or the code around them
-class InputFieldSortingFieldInterleavedAcrossMethodSkipsSliceViolation {
-	int zeta;
-
-	void use() {
-	}
-
-	static int shared;
-	int alpha;
-}
-// === end ===
-
-// === case: field_interleaved_across_static_initializer_skips ===
-// skip-reason: cannot reorder fields: the reorder would change a field, a comment or the code around them
-class InputFieldSortingFieldInterleavedAcrossStaticInitializerSkipsSliceViolation {
-	static final String ZETA = "z";
-
-	static {
-		System.out.println(ZETA);
-	}
-
-	int count;
-	static final String ALPHA = "a";
-}
-// === end ===
-
 // === case: field_interleaved_dependency_bail ===
 // skip-reason: cannot reorder fields: an interleaved static or instance field is in the way
 class InputFieldSortingFieldInterleavedDependencyBailSliceViolation {
@@ -146,16 +105,16 @@ class InputFieldSortingFieldInterleavedDependencyBailSliceViolation {
 }
 // === end ===
 
-// === case: field_interleaved_opposite_static_bail ===
-class InputFieldSortingFieldInterleavedOppositeStaticBailSliceViolation {
+// === case: field_interleaved_opposite_static_swaps ===
+class InputFieldSortingFieldInterleavedOppositeStaticSwapsSliceViolation {
 	int alpha;
 	static int x;
 	int zebra;
 }
 // === end ===
 
-// === case: field_interleaved_opposite_static_bail_static_group ===
-class InputFieldSortingFieldInterleavedOppositeStaticBailStaticGroupSliceViolation {
+// === case: field_interleaved_opposite_static_swaps_static_group ===
+class InputFieldSortingFieldInterleavedOppositeStaticSwapsStaticGroupSliceViolation {
 	static int alpha;
 	int x;
 	static int zebra;
@@ -237,14 +196,12 @@ class InputFieldSortingFieldLookbackPastNonAnnotationParensSliceViolation {
 // === end ===
 
 // === case: field_member_between_fields ===
-// skip-reason: cannot reorder fields: code between them belongs to no field
 class InputFieldSortingFieldMemberBetweenFieldsSliceViolation {
+	int alpha = 2;
 	int beta = 1;
 
 	void m() {
 	}
-
-	int alpha = 2;
 }
 // === end ===
 
@@ -372,11 +329,41 @@ class InputFieldSortingFieldReadFieldEndWalksThroughStringSemicolonSliceViolatio
 }
 // === end ===
 
+// === case: field_shared_line_across_initializer_skips ===
+// skip-reason: cannot reorder fields: a field shares a line with other code
+class InputFieldSortingFieldSharedLineAcrossInitializerSkipsSliceViolation {
+	static int zeta; static int beta;
+
+	static {
+		System.out.println("init");
+	}
+
+	static int alpha;
+}
+// === end ===
+
 // === case: field_shared_line_anon_close ===
 // skip-reason: cannot reorder fields: a field shares a line with other code
 class InputFieldSortingFieldSharedLineAnonCloseSliceViolation {
 	final Thread worker = new Thread() {
 	}; final String label = "w";
+}
+// === end ===
+
+// === case: field_shared_line_block_comment_above ===
+class InputFieldSortingFieldSharedLineBlockCommentAboveSliceViolation {
+	/* counters */
+	private int count;
+	private String name;
+}
+// === end ===
+
+// === case: field_shared_line_block_comment_above_three_fields ===
+class InputFieldSortingFieldSharedLineBlockCommentAboveThreeFieldsSliceViolation {
+	/* counters */
+	private int count;
+	private String name;
+	private String title;
 }
 // === end ===
 
@@ -388,10 +375,19 @@ class InputFieldSortingFieldSharedLineClassCloseBraceSliceViolation {
 // === end ===
 
 // === case: field_shared_line_comment_above ===
-// skip-reason: cannot reorder fields: a field shares a line with other code
 class InputFieldSortingFieldSharedLineCommentAboveSliceViolation {
 	// counters
-	private String name; private int count;
+	private int count;
+	private String name;
+}
+// === end ===
+
+// === case: field_shared_line_comment_above_three_fields ===
+class InputFieldSortingFieldSharedLineCommentAboveThreeFieldsSliceViolation {
+	// counters
+	private int count;
+	private String name;
+	private String title;
 }
 // === end ===
 
@@ -443,17 +439,17 @@ class InputFieldSortingFieldSharedLineCommentOpensBeforeOtherGroupFieldSliceViol
 // === end ===
 
 // === case: field_shared_line_different_type ===
-// skip-reason: cannot reorder fields: a field shares a line with other code
 class InputFieldSortingFieldSharedLineDifferentTypeSliceViolation {
-	private String name; private int count;
+	private int count;
+	private String name;
 }
 // === end ===
 
 // === case: field_shared_line_elsewhere_in_group ===
-// skip-reason: cannot reorder fields: a field shares a line with other code
 class InputFieldSortingFieldSharedLineElsewhereInGroupSliceViolation {
-	private String name; private String title;
 	private int count;
+	private String name;
+	private String title;
 }
 // === end ===
 
@@ -462,6 +458,14 @@ class InputFieldSortingFieldSharedLineElsewhereInGroupSliceViolation {
 enum InputFieldSortingFieldSharedLineEnumTerminatorSliceViolation {
 	ALPHA; static final int ZETA = 1;
 	static final int BETA = 2;
+}
+// === end ===
+
+// === case: field_shared_line_javadoc_above ===
+class InputFieldSortingFieldSharedLineJavadocAboveSliceViolation {
+	private int count;
+	/** The name. */
+	private String name;
 }
 // === end ===
 
@@ -498,9 +502,9 @@ class InputFieldSortingFieldSharedLinePrefixClosesEarlierCommentSliceViolation {
 // === end ===
 
 // === case: field_shared_line_same_type ===
-// skip-reason: cannot reorder fields: a field shares a line with other code
 class InputFieldSortingFieldSharedLineSameTypeSliceViolation {
-	private int zeta; private int alpha;
+	private int alpha;
+	private int zeta;
 }
 // === end ===
 

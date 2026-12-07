@@ -119,6 +119,16 @@ class InputFieldSortingInitBackwardQualifiedReadReordersSliceViolation {
 }
 // === end ===
 
+// === case: init_block_this_read_of_later_constant_moves ===
+class InputFieldSortingInitBlockThisReadOfLaterConstantMovesSliceViolation {
+	final int alpha = 5, zeta = 9;
+
+	{
+		System.out.println(alpha);
+	}
+}
+// === end ===
+
 // === case: init_forward_read_constant_target_reorders ===
 class InputFieldSortingInitForwardReadConstantTargetReordersSliceViolation {
 	private final int count = 3, total = count * 2;
@@ -137,6 +147,14 @@ class InputFieldSortingInitForwardReadQualifiedStringConstantReordersSliceViolat
 class InputFieldSortingInitForwardReadSecondaryNameSkipsSliceViolation {
 	private int alpha, total = this.count * 2;
 	private int beta, count = 3;
+}
+// === end ===
+
+// === case: init_forward_read_this_constant_target_reorders ===
+class InputFieldSortingInitForwardReadThisConstantTargetReordersSliceViolation {
+	final int count = 3;
+
+	int total = count * 2;
 }
 // === end ===
 

@@ -14,15 +14,15 @@ class InputFieldSortingFieldInterleavedDependencyBailSliceViolation {
 }
 // === end ===
 
-// === case: field_interleaved_opposite_static_bail ===
-class InputFieldSortingFieldInterleavedOppositeStaticBailSliceViolation {
+// === case: field_interleaved_opposite_static_swaps ===
+class InputFieldSortingFieldInterleavedOppositeStaticSwapsSliceViolation {
 	int alpha, zebra;
 	static int x;
 }
 // === end ===
 
-// === case: field_interleaved_opposite_static_bail_static_group ===
-class InputFieldSortingFieldInterleavedOppositeStaticBailStaticGroupSliceViolation {
+// === case: field_interleaved_opposite_static_swaps_static_group ===
+class InputFieldSortingFieldInterleavedOppositeStaticSwapsStaticGroupSliceViolation {
 	static int alpha, zebra;
 	int x;
 }
@@ -50,6 +50,15 @@ class InputFieldSortingFieldLookbackPastNonAnnotationParensSliceViolation {
 }
 // === end ===
 
+// === case: field_member_between_fields ===
+class InputFieldSortingFieldMemberBetweenFieldsSliceViolation {
+	int alpha = 2, beta = 1;
+
+	void m() {
+	}
+}
+// === end ===
+
 // === case: field_multivar_secondary_name_dependency_pinned_reorders ===
 @SuppressWarnings("unused")
 class InputFieldSortingFieldMultiVarSecondaryNameDependencyPinnedReordersSliceViolation {
@@ -64,6 +73,17 @@ class InputFieldSortingFieldMultiVarSecondaryNameDependencyReordersSliceViolatio
 }
 // === end ===
 
+// === case: field_shared_line_across_initializer_skips ===
+// skip-reason: cannot reorder fields: a field shares a line with other code
+class InputFieldSortingFieldSharedLineAcrossInitializerSkipsSliceViolation {
+	static int alpha, beta, zeta;
+
+	static {
+		System.out.println("init");
+	}
+}
+// === end ===
+
 // === case: field_shared_line_anon_close ===
 // skip-reason: cannot reorder fields: a field shares a line with other code
 class InputFieldSortingFieldSharedLineAnonCloseSliceViolation {
@@ -73,12 +93,19 @@ class InputFieldSortingFieldSharedLineAnonCloseSliceViolation {
 }
 // === end ===
 
-// === case: field_shared_line_comment_above ===
-// skip-reason: cannot reorder fields: a field shares a line with other code
-class InputFieldSortingFieldSharedLineCommentAboveSliceViolation {
+// === case: field_shared_line_block_comment_above_three_fields ===
+class InputFieldSortingFieldSharedLineBlockCommentAboveThreeFieldsSliceViolation {
+	/* counters */
 	private int count;
+	private String name, title;
+}
+// === end ===
+
+// === case: field_shared_line_comment_above_three_fields ===
+class InputFieldSortingFieldSharedLineCommentAboveThreeFieldsSliceViolation {
 	// counters
-	private String name;
+	private int count;
+	private String name, title;
 }
 // === end ===
 
@@ -99,16 +126,7 @@ class InputFieldSortingFieldSharedLineCommentOpenerOnOtherGroupFieldSliceViolati
 }
 // === end ===
 
-// === case: field_shared_line_different_type ===
-// skip-reason: cannot reorder fields: a field shares a line with other code
-class InputFieldSortingFieldSharedLineDifferentTypeSliceViolation {
-	private int count;
-	private String name;
-}
-// === end ===
-
 // === case: field_shared_line_elsewhere_in_group ===
-// skip-reason: cannot reorder fields: a field shares a line with other code
 class InputFieldSortingFieldSharedLineElsewhereInGroupSliceViolation {
 	private int count;
 	private String name, title;
@@ -150,7 +168,6 @@ class InputFieldSortingFieldSharedLinePrefixClosesEarlierCommentSliceViolation {
 // === end ===
 
 // === case: field_shared_line_same_type ===
-// skip-reason: cannot reorder fields: a field shares a line with other code
 class InputFieldSortingFieldSharedLineSameTypeSliceViolation {
 	private int alpha, zeta;
 }

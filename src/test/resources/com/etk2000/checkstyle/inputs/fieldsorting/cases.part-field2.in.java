@@ -108,47 +108,6 @@ class InputFieldSortingFieldInstanceInitializerBlockSkippedSliceViolation {
 }
 // === end ===
 
-// === case: field_interleaved_across_instance_initializer_skips ===
-// skip-reason: cannot reorder fields: the reorder would change a field, a comment or the code around them
-class InputFieldSortingFieldInterleavedAcrossInstanceInitializerSkipsSliceViolation {
-	private int retries = 3;
-
-	{
-		retries = Integer.getInteger("app.retries", 5);
-	}
-
-	private static int instances;
-	private int attempts; // violation: Field 'attempts' must appear before 'retries' (alphabetical order, same type).
-}
-// === end ===
-
-// === case: field_interleaved_across_method_skips ===
-// skip-reason: cannot reorder fields: the reorder would change a field, a comment or the code around them
-class InputFieldSortingFieldInterleavedAcrossMethodSkipsSliceViolation {
-	int zeta;
-
-	void use() {
-	}
-
-	static int shared;
-	int alpha; // violation: Field 'alpha' must appear before 'zeta' (alphabetical order, same type).
-}
-// === end ===
-
-// === case: field_interleaved_across_static_initializer_skips ===
-// skip-reason: cannot reorder fields: the reorder would change a field, a comment or the code around them
-class InputFieldSortingFieldInterleavedAcrossStaticInitializerSkipsSliceViolation {
-	static final String ZETA = "z";
-
-	static {
-		System.out.println(ZETA);
-	}
-
-	int count;
-	static final String ALPHA = "a"; // violation: Field 'ALPHA' must appear before 'ZETA' (alphabetical order, same type).
-}
-// === end ===
-
 // === case: field_interleaved_dependency_bail ===
 // skip-reason: cannot reorder fields: an interleaved static or instance field is in the way
 class InputFieldSortingFieldInterleavedDependencyBailSliceViolation {
@@ -158,16 +117,16 @@ class InputFieldSortingFieldInterleavedDependencyBailSliceViolation {
 }
 // === end ===
 
-// === case: field_interleaved_opposite_static_bail ===
-class InputFieldSortingFieldInterleavedOppositeStaticBailSliceViolation {
+// === case: field_interleaved_opposite_static_swaps ===
+class InputFieldSortingFieldInterleavedOppositeStaticSwapsSliceViolation {
 	int zebra;
 	static int x;
 	int alpha; // violation: Field 'alpha' must appear before 'zebra' (alphabetical order, same type).
 }
 // === end ===
 
-// === case: field_interleaved_opposite_static_bail_static_group ===
-class InputFieldSortingFieldInterleavedOppositeStaticBailStaticGroupSliceViolation {
+// === case: field_interleaved_opposite_static_swaps_static_group ===
+class InputFieldSortingFieldInterleavedOppositeStaticSwapsStaticGroupSliceViolation {
 	static int zebra;
 	int x;
 	static int alpha; // violation: Field 'alpha' must appear before 'zebra' (alphabetical order, same type).
@@ -251,7 +210,6 @@ class InputFieldSortingFieldLookbackPastNonAnnotationParensSliceViolation {
 // === end ===
 
 // === case: field_member_between_fields ===
-// skip-reason: cannot reorder fields: code between them belongs to no field
 class InputFieldSortingFieldMemberBetweenFieldsSliceViolation {
 	int beta = 1;
 
@@ -399,11 +357,38 @@ class InputFieldSortingFieldReadFieldEndWalksThroughStringSemicolonSliceViolatio
 }
 // === end ===
 
+// === case: field_shared_line_across_initializer_skips ===
+// skip-reason: cannot reorder fields: a field shares a line with other code
+class InputFieldSortingFieldSharedLineAcrossInitializerSkipsSliceViolation {
+	static int zeta; static int beta; // violation: Field 'beta' must appear before 'zeta' (alphabetical order, same type).
+
+	static {
+		System.out.println("init");
+	}
+
+	static int alpha; // violation: Field 'alpha' must appear before 'beta' (alphabetical order, same type).
+}
+// === end ===
+
 // === case: field_shared_line_anon_close ===
 // skip-reason: cannot reorder fields: a field shares a line with other code
 class InputFieldSortingFieldSharedLineAnonCloseSliceViolation {
 	final Thread worker = new Thread() { // violation: Field 'worker' with an anonymous class initializer must appear after 'label'.
 	}; final String label = "w";
+}
+// === end ===
+
+// === case: field_shared_line_block_comment_above ===
+class InputFieldSortingFieldSharedLineBlockCommentAboveSliceViolation {
+	/* counters */
+	private String name; private int count; // violation: Field 'count' (type 'int') must appear before 'name' (type 'String').
+}
+// === end ===
+
+// === case: field_shared_line_block_comment_above_three_fields ===
+class InputFieldSortingFieldSharedLineBlockCommentAboveThreeFieldsSliceViolation {
+	/* counters */
+	private String name; private String title; private int count; // violation: Field 'count' (type 'int') must appear before 'title' (type 'String').
 }
 // === end ===
 
@@ -415,10 +400,16 @@ class InputFieldSortingFieldSharedLineClassCloseBraceSliceViolation {
 // === end ===
 
 // === case: field_shared_line_comment_above ===
-// skip-reason: cannot reorder fields: a field shares a line with other code
 class InputFieldSortingFieldSharedLineCommentAboveSliceViolation {
 	// counters
 	private String name; private int count; // violation: Field 'count' (type 'int') must appear before 'name' (type 'String').
+}
+// === end ===
+
+// === case: field_shared_line_comment_above_three_fields ===
+class InputFieldSortingFieldSharedLineCommentAboveThreeFieldsSliceViolation {
+	// counters
+	private String name; private String title; private int count; // violation: Field 'count' (type 'int') must appear before 'title' (type 'String').
 }
 // === end ===
 
@@ -470,14 +461,12 @@ class InputFieldSortingFieldSharedLineCommentOpensBeforeOtherGroupFieldSliceViol
 // === end ===
 
 // === case: field_shared_line_different_type ===
-// skip-reason: cannot reorder fields: a field shares a line with other code
 class InputFieldSortingFieldSharedLineDifferentTypeSliceViolation {
 	private String name; private int count; // violation: Field 'count' (type 'int') must appear before 'name' (type 'String').
 }
 // === end ===
 
 // === case: field_shared_line_elsewhere_in_group ===
-// skip-reason: cannot reorder fields: a field shares a line with other code
 class InputFieldSortingFieldSharedLineElsewhereInGroupSliceViolation {
 	private String name; private String title;
 	private int count; // violation: Field 'count' (type 'int') must appear before 'title' (type 'String').
@@ -489,6 +478,13 @@ class InputFieldSortingFieldSharedLineElsewhereInGroupSliceViolation {
 enum InputFieldSortingFieldSharedLineEnumTerminatorSliceViolation {
 	ALPHA; static final int ZETA = 1;
 	static final int BETA = 2; // violation: Field 'BETA' must appear before 'ZETA' (alphabetical order, same type).
+}
+// === end ===
+
+// === case: field_shared_line_javadoc_above ===
+class InputFieldSortingFieldSharedLineJavadocAboveSliceViolation {
+	/** The name. */
+	private String name; private int count; // violation: Field 'count' (type 'int') must appear before 'name' (type 'String').
 }
 // === end ===
 
@@ -525,7 +521,6 @@ class InputFieldSortingFieldSharedLinePrefixClosesEarlierCommentSliceViolation {
 // === end ===
 
 // === case: field_shared_line_same_type ===
-// skip-reason: cannot reorder fields: a field shares a line with other code
 class InputFieldSortingFieldSharedLineSameTypeSliceViolation {
 	private int zeta; private int alpha; // violation: Field 'alpha' must appear before 'zeta' (alphabetical order, same type).
 }

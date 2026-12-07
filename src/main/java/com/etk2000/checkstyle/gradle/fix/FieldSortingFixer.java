@@ -97,6 +97,11 @@ class FieldSortingFixer implements CheckstyleFixer {
 	 * <p>{@code detachedDirective} marks a declaration {@linkplain SourceComments#leadingDirectives
 	 * led by a tool directive} above its {@code lines}, one trailing the line above or set apart by
 	 * a blank line, which stays where it is when the fields around it move.
+	 *
+	 * <p>{@code packedLine} is the 0-based line a declaration shares only with other whole field
+	 * declarations of its group ({@link #packedLines}), else -1. Such an entry's {@code lines} hold
+	 * the declaration alone on a line of its own, below the comments leading the line for the
+	 * line's first declaration.
 	 */
 	private record FieldEntry(
 			@Nonnull List<String> annotations,
@@ -122,7 +127,8 @@ class FieldSortingFixer implements CheckstyleFixer {
 			@Nonnull Map<String, Set<String>> declaratorPins,
 			int startLineIndex,
 			int declLineOffset,
-			boolean detachedDirective
+			boolean detachedDirective,
+			int packedLine
 	) {}
 
 	// FieldSortingCheck's chunk for non-final fields; the two before it are the finals
@@ -408,8 +414,11 @@ class FieldSortingFixer implements CheckstyleFixer {
 			return sortSingleEntry(lines, group.getFirst(), stripped);
 		// the rebuild below keeps a declaration whole, so one spanning the final split is split first
 		for (var f : group) {
-			if (spansFinalSplit(f))
-				return holdsInitTimeRead(List.of(f), readAtInit) ? new SkipResult(SkipMessages.FIELD_SORTING_SKIP_INIT_FORWARD_READ) : sortSingleEntry(lines, f, stripped);
+			if (!spansFinalSplit(f))
+				continue;
+			if (f.packedLine >= 0)
+				return new SkipResult(SkipMessages.FIELD_SORTING_SKIP_SHARED_LINE);
+			return holdsInitTimeRead(List.of(f), readAtInit) ? new SkipResult(SkipMessages.FIELD_SORTING_SKIP_INIT_FORWARD_READ) : sortSingleEntry(lines, f, stripped);
 		}
 
 		if (violationStatic) {
@@ -427,7 +436,7 @@ class FieldSortingFixer implements CheckstyleFixer {
 
 		final var spanStart = group.getFirst().startLineIndex;
 		final var spanEnd = group.getLast().startLineIndex + group.getLast().lines.size() - 1;
-		if (hasOrphanedCommentLine(lines, stripped, fields, spanStart, spanEnd))
+		if (hasOrphanedCommentLine(lines, stripped, entryState, objBlock, fields, spanStart, spanEnd))
 			return new SkipResult(SkipMessages.FIELD_SORTING_SKIP_ORPHANED_COMMENT);
 		if (holdsRangeDirective(lines, spanStart, spanEnd))
 			return new SkipResult(SkipMessages.FIELD_SORTING_SKIP_RANGE_DIRECTIVE);
@@ -464,14 +473,22 @@ class FieldSortingFixer implements CheckstyleFixer {
 
 		final var firstGroupLine = group.getFirst().startLineIndex;
 		final var lastGroupLine = group.getLast().startLineIndex;
+		var packed = false;
+		for (var f : group)
+			packed |= f.packedLine >= 0;
+		for (var member : otherMembers(objBlock)) {
+			final var memberLine = nodeFirstLine(member) - 1;
+			if (memberLine > firstGroupLine && memberLine < lastGroupLine)
+				return packed ? new SkipResult(SkipMessages.FIELD_SORTING_SKIP_SHARED_LINE) : gatherGroup(lines, objBlock, group, sorted);
+		}
 		for (var f : fields) {
 			if (f.isStatic != violationStatic
 					&& f.startLineIndex > firstGroupLine
 					&& f.startLineIndex < lastGroupLine)
-				return reorderInterleavedGroup(lines, group, sorted);
+				return packed ? new SkipResult(SkipMessages.FIELD_SORTING_SKIP_SHARED_LINE) : reorderInterleavedGroup(lines, group, sorted);
 		}
 
-		return rebuildContiguousGroup(lines, group, sorted, multiVarSecondaryNames);
+		return rebuildContiguousGroup(lines, group, packed ? withPackedLeads(group, sorted) : sorted, multiVarSecondaryNames);
 	}
 
 	/**
@@ -505,6 +522,61 @@ class FieldSortingFixer implements CheckstyleFixer {
 			}
 		}
 		return freeNames;
+	}
+
+	/**
+	 * Gathers a same-group field run that other members of the class body split up: the sorted
+	 * fields take the first field's place, and every other line between the first field and the
+	 * last keeps its order below them, so the fields only ever move up. A blank line left beside
+	 * another by a field moving out goes, as does one left last before the closing brace or a
+	 * blank line.
+	 *
+	 * <p>A field moving above an initializer block of its own group must be
+	 * {@link Kind#INERT}: a value it is given would otherwise be set before the block runs rather
+	 * than after, and the block may read or write the field, or call code that does. A static
+	 * constant variable is initialized before any block, an instance one is inlined by javac,
+	 * and a field without an initializer only declares a name. An opposite group's block, a
+	 * method, a constructor or a nested type runs nothing when the class body is initialized.
+	 */
+	@Nonnull
+	private static FixAttempt gatherGroup(@Nonnull List<String> lines, @Nonnull DetailAST objBlock, @Nonnull List<FieldEntry> group, @Nonnull List<FieldEntry> sorted) {
+		final var startIdx = group.getFirst().startLineIndex;
+		final var endIdx = group.getLast().startLineIndex + group.getLast().lines.size() - 1;
+		final var blockType = group.getFirst().isStatic ? TokenTypes.STATIC_INIT : TokenTypes.INSTANCE_INIT;
+		for (var member : otherMembers(objBlock)) {
+			final var memberLine = nodeFirstLine(member) - 1;
+			if (member.getType() != blockType || memberLine <= startIdx || memberLine > endIdx)
+				continue;
+			for (var f : group) {
+				if (f.startLineIndex > memberLine && f.kinds.stream().anyMatch(kind -> kind != Kind.INERT))
+					return new SkipResult(SkipMessages.FIELD_SORTING_SKIP_INITIALIZER_BLOCK);
+			}
+		}
+
+		final var owned = new boolean[endIdx - startIdx + 1];
+		for (var f : group) {
+			for (var k = 0; k < f.lines.size(); ++k)
+				owned[f.startLineIndex + k - startIdx] = true;
+		}
+		final var replacement = rebuiltLines(sorted);
+		final var rest = new ArrayList<String>();
+		var movedOut = false;
+		for (var i = startIdx; i <= endIdx; ++i) {
+			final var line = lines.get(i);
+			if (owned[i - startIdx])
+				movedOut = true;
+			else if (!(movedOut && line.isBlank() && !rest.isEmpty() && rest.getLast().isBlank())) {
+				rest.add(line);
+				movedOut = false;
+			}
+		}
+		final var next = endIdx + 1 < lines.size() ? lines.get(endIdx + 1).strip() : "";
+		if (next.isEmpty() || next.startsWith("}")) {
+			while (!rest.isEmpty() && rest.getLast().isBlank())
+				rest.removeLast();
+		}
+		replacement.addAll(rest);
+		return verified(lines, new FixResult(startIdx, endIdx, replacement), true);
 	}
 
 	/**
@@ -602,10 +674,16 @@ class FieldSortingFixer implements CheckstyleFixer {
 		return false;
 	}
 
+	/**
+	 * True when a whole-line comment from {@code startIdx} to {@code endIdx} belongs to neither a
+	 * field nor another member of {@code objBlock}, the comments right above a member included.
+	 */
 	@CheckReturnValue
 	private static boolean hasOrphanedCommentLine(
 			@Nonnull List<String> lines,
 			@Nonnull String[] stripped,
+			@Nonnull LexerState[] entryState,
+			@Nonnull DetailAST objBlock,
 			@Nonnull List<FieldEntry> fields,
 			int startIdx,
 			int endIdx
@@ -616,6 +694,13 @@ class FieldSortingFixer implements CheckstyleFixer {
 				final var idx = f.startLineIndex + k - startIdx;
 				if (idx >= 0 && idx < owned.length)
 					owned[idx] = true;
+			}
+		}
+		for (var member : otherMembers(objBlock)) {
+			final var last = nodeLastLine(member) - 1;
+			for (var i = leadingLookback(lines, stripped, entryState, nodeFirstLine(member) - 1); i <= last; ++i) {
+				if (i >= startIdx && i <= endIdx)
+					owned[i - startIdx] = true;
 			}
 		}
 		for (var i = 0; i < owned.length; ++i) {
@@ -1061,6 +1146,68 @@ class FieldSortingFixer implements CheckstyleFixer {
 		return ordered.size() == group.size() ? ordered : null;
 	}
 
+	/** The members of {@code objBlock} other than its fields: methods, initializer blocks, nested types and the like. */
+	@CheckReturnValue
+	@Nonnull
+	private static List<DetailAST> otherMembers(@Nonnull DetailAST objBlock) {
+		final var members = new ArrayList<DetailAST>();
+		for (var child = objBlock.getFirstChild(); child != null; child = child.getNextSibling()) {
+			final var type = child.getType();
+			if (type != TokenTypes.COMMA && type != TokenTypes.LCURLY && type != TokenTypes.RCURLY && type != TokenTypes.SEMI && type != TokenTypes.VARIABLE_DEF)
+				members.add(child);
+		}
+		return members;
+	}
+
+	/**
+	 * The 0-based lines holding two or more field declarations of one static or instance group,
+	 * {@code groups} being a class body's declarations, and nothing else: each declaration starts
+	 * and ends on the line, and only whitespace sits around them, so no comment, no other code and
+	 * no literal or comment carried over from another line. Such a line splits into one line per
+	 * declaration without losing anything.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static Set<Integer> packedLines(@Nonnull List<String> lines, @Nonnull LexerState[] entryState, @Nonnull List<List<DetailAST>> groups) {
+		final var spans = new HashMap<Integer, List<int[]>>();
+		final var statics = new HashMap<Integer, Set<Boolean>>();
+		final var spread = new HashSet<Integer>();
+		for (var g : groups) {
+			final var start = startPos(g.getFirst());
+			var end = endPos(g.getFirst());
+			for (var d : g) {
+				final var next = endPos(d);
+				if (next[0] > end[0] || next[0] == end[0] && next[1] > end[1])
+					end = next;
+			}
+			if (start[0] != end[0]) {
+				spread.add(start[0] - 1);
+				spread.add(end[0] - 1);
+				continue;
+			}
+			final var line = start[0] - 1;
+			final var text = lines.get(line);
+			spans.computeIfAbsent(line, key -> new ArrayList<>()).add(new int[] {charIndexOf(text, start[1]), charIndexOf(text, end[1])});
+			statics.computeIfAbsent(line, key -> new HashSet<>()).add(FieldSortingCheck.classifyField(g.getFirst()).isStatic());
+		}
+		final var packed = new HashSet<Integer>();
+		for (var entry : spans.entrySet()) {
+			final var line = entry.getKey();
+			if (entry.getValue().size() < 2 || spread.contains(line) || statics.get(line).size() != 1 || !LexerState.NONE.equals(entryState[line]))
+				continue;
+			final var text = lines.get(line);
+			var at = 0;
+			var bare = true;
+			for (var span : entry.getValue()) {
+				bare &= text.substring(at, span[0]).isBlank();
+				at = span[1];
+			}
+			if (bare && text.substring(at).isBlank())
+				packed.add(line);
+		}
+		return packed;
+	}
+
 	/**
 	 * Builds the {@link FieldEntry} list for a class body's {@code OBJBLOCK} in
 	 * source order. Consecutive {@code VARIABLE_DEF} declarators separated by a
@@ -1119,6 +1266,8 @@ class FieldSortingFixer implements CheckstyleFixer {
 
 		final var columns = new LineColumns(lines);
 		final var fields = new ArrayList<FieldEntry>(groups.size());
+		final var packedLines = packedLines(lines, entryState, groups);
+		final var packedSeen = new HashSet<Integer>();
 		for (var g : groups) {
 			final var first = g.getFirst();
 			final var info = FieldSortingCheck.classifyField(first);
@@ -1132,7 +1281,7 @@ class FieldSortingFixer implements CheckstyleFixer {
 
 			final var firstIdent = first.findFirstToken(TokenTypes.IDENT);
 			final var identLineText = lines.get(firstIdent.getLineNo() - 1);
-			final var declPrefix = identLineText.substring(0, charIndexOf(identLineText, firstIdent.getColumnNo()));
+			var declPrefix = identLineText.substring(0, charIndexOf(identLineText, firstIdent.getColumnNo()));
 
 			var anonMixed = false;
 			var hasInit = false;
@@ -1152,7 +1301,7 @@ class FieldSortingFixer implements CheckstyleFixer {
 				declLastLine = Math.max(declLastLine, nodeLastLine(d));
 			--declLastLine;
 
-			final var startLineIndex = leadingLookback(lines, stripped, entryState, declFirstLine);
+			var startLineIndex = leadingLookback(lines, stripped, entryState, declFirstLine);
 
 			final var declStart = startPos(first);
 			// checkstyle hangs a multi-variable declaration's `;` under its first declarator
@@ -1164,16 +1313,29 @@ class FieldSortingFixer implements CheckstyleFixer {
 			}
 			final var startLine = declStart[0] - 1;
 			final var endLine = declEnd[0] - 1;
+			final var packed = packedLines.contains(startLine);
 			// the masked line is char-aligned with the raw one, so the code-point columns
 			// are converted against the raw line before they slice the masked one. A block
 			// comment is masked to blanks, so one that the field's first line closes or its
 			// last line leaves open is caught through the lexer state instead: the rebuild
 			// would move the field away from the rest of that comment
-			final var sharesLine = !stripped[startLine].substring(0, charIndexOf(lines.get(startLine), declStart[1])).isBlank()
+			final var sharesLine = !packed && (!stripped[startLine].substring(0, charIndexOf(lines.get(startLine), declStart[1])).isBlank()
 					|| !stripped[endLine].substring(charIndexOf(lines.get(endLine), declEnd[1])).isBlank()
 					|| entryState[startLine].inBlockComment()
 							&& blockCommentOpener(lines, stripped, entryState, startLine) < startLineIndex
-					|| endLine + 1 < entryState.length && entryState[endLine + 1].inBlockComment();
+					|| endLine + 1 < entryState.length && entryState[endLine + 1].inBlockComment());
+			var entryLines = new ArrayList<>(lines.subList(startLineIndex, declLastLine + 1));
+			if (packed) {
+				final var lineText = lines.get(startLine);
+				final var indent = LineText.extractIndent(lineText);
+				final var from = charIndexOf(lineText, declStart[1]);
+				declPrefix = indent + lineText.substring(from, charIndexOf(lineText, firstIdent.getColumnNo()));
+				// the comments above the line lead its first declaration
+				if (!packedSeen.add(startLine))
+					startLineIndex = startLine;
+				entryLines = new ArrayList<>(lines.subList(startLineIndex, startLine));
+				entryLines.add(indent + lineText.substring(from, charIndexOf(lineText, declEnd[1])));
+			}
 
 			final var deps = new HashSet<String>();
 			final var declaratorDeps = new HashMap<String, Set<String>>();
@@ -1216,7 +1378,7 @@ class FieldSortingFixer implements CheckstyleFixer {
 					cStyleArray,
 					sharesLine,
 					declPrefix,
-					new ArrayList<>(lines.subList(startLineIndex, declLastLine + 1)),
+					entryLines,
 					deps,
 					declaratorDeps,
 					kinds,
@@ -1224,7 +1386,8 @@ class FieldSortingFixer implements CheckstyleFixer {
 					declaratorPins,
 					startLineIndex,
 					firstIdent.getLineNo() - 1 - startLineIndex,
-					detachedDirective
+					detachedDirective,
+					packed ? startLine : -1
 			));
 		}
 		return fields;
@@ -1276,9 +1439,8 @@ class FieldSortingFixer implements CheckstyleFixer {
 	}
 
 	/**
-	 * Rebuilds a contiguous same-group field run into sorted order, inserting a
-	 * blank line between chunks and consolidating mergeable declarations of one
-	 * {@link FieldConsolidationFixer#runs run}. Returns a {@link SkipResult} when the rebuild is a
+	 * Rebuilds a contiguous same-group field run into sorted order ({@link #rebuiltLines}).
+	 * Returns a {@link SkipResult} when the rebuild is a
 	 * no-op (a stale position: the group is already sorted), when it would drop a line no field owns,
 	 * when {@link FieldRewriteVerifier} rejects it, or for a known conflict reordering cannot resolve.
 	 */
@@ -1286,7 +1448,49 @@ class FieldSortingFixer implements CheckstyleFixer {
 	private static FixAttempt rebuildContiguousGroup(@Nonnull List<String> lines, @Nonnull List<FieldEntry> group, @Nonnull List<FieldEntry> sorted, @Nonnull Set<String> multiVarSecondaryNames) {
 		final var startIdx = group.getFirst().startLineIndex;
 		final var endIdx = group.getLast().startLineIndex + group.getLast().lines.size() - 1;
+		final var replacement = rebuiltLines(sorted);
+		final var original = new ArrayList<>(lines.subList(startIdx, endIdx + 1));
+		if (replacement.equals(original)) {
+			for (var f : group) {
+				for (var dep : f.dependencies) {
+					if (multiVarSecondaryNames.contains(dep))
+						return new SkipResult(SkipMessages.FIELD_SORTING_SKIP_MULTI_VAR_DEPENDENCY);
+				}
+			}
+			// the check orders declarators, this rebuild orders whole declarations:
+			// a secondary name that sorts past a sibling field can only be separated
+			// from its declaration by splitting it, which the name-only rebuild
+			// cannot do (consolidating them instead would drop a per-declarator
+			// suffix). Normally consolidation absorbs the sibling into the
+			// multi-variable declaration and the order comes out right
+			for (var f : group) {
+				if (f.names.size() > 1)
+					return new SkipResult(SkipMessages.FIELD_SORTING_SKIP_MULTI_VAR_INTERLEAVED);
+			}
+			return new SkipResult(SkipMessages.FIX_NO_TARGET);
+		}
 
+		// a packed line is rebuilt one declaration per line, so it never reappears whole
+		final var accountable = new ArrayList<String>();
+		for (var i = startIdx; i <= endIdx; ++i) {
+			final var index = i;
+			if (group.stream().noneMatch(f -> f.packedLine == index))
+				accountable.add(lines.get(i));
+		}
+		if (hasUnaccountedLines(accountable, replacement))
+			return new SkipResult(SkipMessages.FIELD_SORTING_SKIP_UNACCOUNTED_LINE);
+
+		return verified(lines, new FixResult(startIdx, endIdx, replacement), false);
+	}
+
+	/**
+	 * The lines of {@code sorted}, a group's entries in their new order, inserting a blank line
+	 * between chunks and consolidating mergeable declarations of one
+	 * {@link FieldConsolidationFixer#runs run}.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static List<String> rebuiltLines(@Nonnull List<FieldEntry> sorted) {
 		final var replacement = new ArrayList<String>();
 		var prevChunk = -1;
 		var i2 = 0;
@@ -1342,32 +1546,7 @@ class FieldSortingFixer implements CheckstyleFixer {
 			replacement.addAll(buildDeclLines(entry.declPrefix, ordered, ";", indent));
 			i2 = j2;
 		}
-
-		final var original = new ArrayList<>(lines.subList(startIdx, endIdx + 1));
-		if (replacement.equals(original)) {
-			for (var f : group) {
-				for (var dep : f.dependencies) {
-					if (multiVarSecondaryNames.contains(dep))
-						return new SkipResult(SkipMessages.FIELD_SORTING_SKIP_MULTI_VAR_DEPENDENCY);
-				}
-			}
-			// the check orders declarators, this rebuild orders whole declarations:
-			// a secondary name that sorts past a sibling field can only be separated
-			// from its declaration by splitting it, which the name-only rebuild
-			// cannot do (consolidating them instead would drop a per-declarator
-			// suffix). Normally consolidation absorbs the sibling into the
-			// multi-variable declaration and the order comes out right
-			for (var f : group) {
-				if (f.names.size() > 1)
-					return new SkipResult(SkipMessages.FIELD_SORTING_SKIP_MULTI_VAR_INTERLEAVED);
-			}
-			return new SkipResult(SkipMessages.FIX_NO_TARGET);
-		}
-
-		if (hasUnaccountedLines(original, replacement))
-			return new SkipResult(SkipMessages.FIELD_SORTING_SKIP_UNACCOUNTED_LINE);
-
-		return verified(lines, new FixResult(startIdx, endIdx, replacement));
+		return replacement;
 	}
 
 	/**
@@ -1540,7 +1719,7 @@ class FieldSortingFixer implements CheckstyleFixer {
 			replacement.add((stripped.startsWith("}") ? enumIndent : indent) + stripped);
 		}
 
-		return verified(lines, new FixResult(startLine - 1, span.endLine() - 1, replacement));
+		return verified(lines, new FixResult(startLine - 1, span.endLine() - 1, replacement), false);
 	}
 
 	/**
@@ -1581,7 +1760,7 @@ class FieldSortingFixer implements CheckstyleFixer {
 			return new SkipResult(SkipMessages.FIELD_SORTING_SKIP_INTERLEAVED_STATIC);
 		// the lines between the slots are copied verbatim, so an initializer block or method
 		// there stays put while the fields swap around it; the re-parse refuses that
-		return verified(lines, new FixResult(startIdx, endIdx, replacement));
+		return verified(lines, new FixResult(startIdx, endIdx, replacement), false);
 	}
 
 	/**
@@ -1712,7 +1891,7 @@ class FieldSortingFixer implements CheckstyleFixer {
 		final var rewrittenLines = rewrite.replacement().size() - entry.declLineOffset;
 		if ((declarationLines > 1 || rewrittenLines > 1) && holdsRangeDirective(lines, entry.startLineIndex, entry.startLineIndex + entry.lines.size() - 1))
 			return new SkipResult(SkipMessages.FIELD_SORTING_SKIP_RANGE_DIRECTIVE);
-		return verified(lines, rewrite);
+		return verified(lines, rewrite, false);
 	}
 
 	/**
@@ -1866,12 +2045,13 @@ class FieldSortingFixer implements CheckstyleFixer {
 	/**
 	 * {@code result} when it only re-lays the members out and keeps every pair of fields that may
 	 * not trade places in order, else a skip. Every rewrite here is rebuilt from line text, and
-	 * the re-parse is what turns a misreading into a skip rather than corrupt output.
+	 * the re-parse is what turns a misreading into a skip rather than corrupt output. With
+	 * {@code acrossMembers}, a field may also have moved past other members of its class body.
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static FixAttempt verified(@Nonnull List<String> lines, @Nonnull FixResult result) {
-		if (!FieldRewriteVerifier.preserves(lines, result))
+	private static FixAttempt verified(@Nonnull List<String> lines, @Nonnull FixResult result, boolean acrossMembers) {
+		if (!(acrossMembers ? FieldRewriteVerifier.preservesAcrossMembers(lines, result) : FieldRewriteVerifier.preserves(lines, result)))
 			return new SkipResult(SkipMessages.FIELD_SORTING_SKIP_UNVERIFIED);
 		return FieldRewriteVerifier.keepsInitializationOrder(lines, result) ? result : new SkipResult(SkipMessages.FIELD_SORTING_SKIP_PINNED);
 	}
@@ -1884,6 +2064,39 @@ class FieldSortingFixer implements CheckstyleFixer {
 				return true;
 		}
 		return false;
+	}
+
+	/** {@code entry} spanning {@code lines} from {@code startLineIndex}, its declaration on the last of them. */
+	@CheckReturnValue
+	@Nonnull
+	private static FieldEntry withLines(@Nonnull FieldEntry entry, @Nonnull List<String> lines, int startLineIndex) {
+		return new FieldEntry(
+				entry.annotations,
+				entry.run,
+				entry.name,
+				entry.names,
+				entry.declarators,
+				entry.sortType,
+				entry.typeArgAnnotations,
+				entry.chunk,
+				entry.isStatic,
+				entry.anonInit,
+				entry.anonMixed,
+				entry.hasInitializer,
+				entry.cStyleArray,
+				entry.sharesLine,
+				entry.declPrefix,
+				lines,
+				entry.dependencies,
+				entry.declaratorDependencies,
+				entry.kinds,
+				entry.pins,
+				entry.declaratorPins,
+				startLineIndex,
+				lines.size() - 1,
+				entry.detachedDirective,
+				entry.packedLine
+		);
 	}
 
 	/**
@@ -1909,6 +2122,37 @@ class FieldSortingFixer implements CheckstyleFixer {
 			kept.add(startLine, head.isEmpty() || tail.isEmpty() || Character.isWhitespace(head.charAt(head.length() - 1)) ? head + tail : head + ' ' + tail);
 		}
 		return kept;
+	}
+
+	/**
+	 * {@code sorted} with the comments leading each packed line of {@code group} moved from the
+	 * line's first declaration to the one of its declarations that sorts first: they lead the line,
+	 * so they lead what it splits into. A doc comment among them stays, since javac gives it to the
+	 * declaration it documents.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static List<FieldEntry> withPackedLeads(@Nonnull List<FieldEntry> group, @Nonnull List<FieldEntry> sorted) {
+		final var result = new ArrayList<>(sorted);
+		final var done = new HashSet<Integer>();
+		for (var source : group) {
+			if (source.packedLine < 0 || !done.add(source.packedLine) || source.lines.size() == 1)
+				continue;
+			final var leads = source.lines.subList(0, source.lines.size() - 1);
+			if (leads.stream().anyMatch(line -> line.stripLeading().startsWith("/**")))
+				continue;
+			var target = 0;
+			while (result.get(target).packedLine != source.packedLine)
+				++target;
+			if (result.get(target) == source)
+				continue;
+			final var lead = result.get(target);
+			final var led = new ArrayList<>(leads);
+			led.addAll(lead.lines);
+			result.set(target, withLines(lead, led, source.startLineIndex));
+			result.set(result.indexOf(source), withLines(source, List.of(source.lines.getLast()), source.packedLine));
+		}
+		return result;
 	}
 
 	/** {@code dependencies} with each name's {@code pins} added, as one map of what each name waits for. */

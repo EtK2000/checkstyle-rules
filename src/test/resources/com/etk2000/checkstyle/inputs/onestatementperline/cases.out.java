@@ -278,3 +278,19 @@ class InputOneStatementPerLineTwoFieldsViolation {
 	String name;
 }
 // === end ===
+
+// === case: two_fields_block_comment_above ===
+class InputOneStatementPerLineTwoFieldsBlockCommentAboveViolation {
+	/* counters */
+	int count;
+	String name;
+}
+// === end ===
+
+// === case: two_fields_comment_above ===
+class InputOneStatementPerLineTwoFieldsCommentAboveViolation {
+	// counters
+	int count;
+	String name;
+}
+// === end ===

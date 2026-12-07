@@ -92,6 +92,48 @@ class InputPreferStaticImportConstantCinitFqnLhsWithLeadingNonAssignStatementIsA
 }
 // === end ===
 
+// === case: cinit_line_comment_above_with_blank_before_next_member_keeps_comment ===
+class InputPreferStaticImportConstantCinitLineCommentAboveWithBlankBeforeNextMemberKeepsCommentSliceViolation {
+	private static final int Y = 5;
+
+	// about X
+}
+// === end ===
+
+// === case: cinit_line_comment_above_with_blank_before_removed_static_block_keeps_comment ===
+class InputPreferStaticImportConstantCinitLineCommentAboveWithBlankBeforeRemovedStaticBlockKeepsCommentSliceViolation {
+	private static final int Y = 5;
+
+	// about X
+}
+// === end ===
+
+// === case: cinit_line_comment_above_with_member_after_static_block_is_kept ===
+class InputPreferStaticImportConstantCinitLineCommentAboveWithMemberAfterStaticBlockIsKeptSliceViolation {
+	private static final int Y = 5;
+
+	// about X
+}
+// === end ===
+
+// === case: cinit_line_comments_above_field_and_removed_static_block_with_blank_after_keeps_both ===
+class InputPreferStaticImportConstantCinitLineCommentsAboveFieldAndRemovedStaticBlockWithBlankAfterKeepsBothSliceViolation {
+	private static final int Y = 5;
+
+	// about X
+	// Resolved at class-init time.
+}
+// === end ===
+
+// === case: cinit_line_comments_above_field_and_removed_static_block_with_member_following_keeps_both ===
+class InputPreferStaticImportConstantCinitLineCommentsAboveFieldAndRemovedStaticBlockWithMemberFollowingKeepsBothSliceViolation {
+	private static final int Y = 5;
+
+	// about X
+	// Resolved at class-init time.
+}
+// === end ===
+
 // === case: cinit_multi_declarator_renamed_onto_sibling_name_returns_rename_target_skip ===
 // skip-reason: cannot replace the alias: the rename target collides with existing identifier 'LIMIT'
 // imports: foo.Foo

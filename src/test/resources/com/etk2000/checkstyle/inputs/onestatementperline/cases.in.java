@@ -237,3 +237,17 @@ class InputOneStatementPerLineTwoFieldsViolation {
 	int count; String name; // violation: Only one statement per line allowed.
 }
 // === end ===
+
+// === case: two_fields_block_comment_above ===
+class InputOneStatementPerLineTwoFieldsBlockCommentAboveViolation {
+	/* counters */
+	int count; String name; // violation: Only one statement per line allowed.
+}
+// === end ===
+
+// === case: two_fields_comment_above ===
+class InputOneStatementPerLineTwoFieldsCommentAboveViolation {
+	// counters
+	int count; String name; // violation: Only one statement per line allowed.
+}
+// === end ===

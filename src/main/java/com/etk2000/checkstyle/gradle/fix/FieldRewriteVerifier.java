@@ -94,13 +94,17 @@ final class FieldRewriteVerifier {
 	/**
 	 * One run of consecutive field declarations or enum constants: its members by name, the
 	 * names of each member's declaration and that declaration's index in source order, and the
-	 * comments bound to the members.
+	 * comments bound to the members. {@code lineMates} names, for each member, every member of a
+	 * declaration starting on the line its own declaration starts on, and {@code lineStarts} where
+	 * the first of those declarations starts: a comment ahead of that leads the whole line.
 	 */
 	private record Run(
 			@Nonnull Map<String, Member> members,
 			@Nonnull Map<String, Set<String>> declarations,
 			@Nonnull Map<String, Integer> declarationIndexes,
-			@Nonnull List<Binding> bindings
+			@Nonnull List<Binding> bindings,
+			@Nonnull Map<String, Set<String>> lineMates,
+			@Nonnull Map<String, Long> lineStarts
 	) {}
 
 	/**
@@ -111,9 +115,10 @@ final class FieldRewriteVerifier {
 
 	/**
 	 * Where the comments of one buffer belong: the member each bound comment binds to, and the
-	 * comments outside every run.
+	 * comments outside every run. {@code mergeRuns} when each class body's runs were
+	 * {@linkplain #partition merged into one}.
 	 */
-	private record Attachment(@Nonnull Map<DetailAST, List<Binding>> bound, @Nonnull List<Positioned> loose) {}
+	private record Attachment(@Nonnull Map<DetailAST, List<Binding>> bound, @Nonnull List<Positioned> loose, boolean mergeRuns) {}
 
 	private static final char BOM = 0xFEFF;
 	/** A rewrite's buffer before it, and after it with and without the runs folded into it. */
@@ -145,7 +150,7 @@ final class FieldRewriteVerifier {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static Attachment attach(@Nonnull DetailAST root, @Nonnull List<String> lines) {
+	private static Attachment attach(@Nonnull DetailAST root, @Nonnull List<String> lines, boolean mergeRuns) {
 		final var owners = new TreeMap<Long, Integer>();
 		final var comments = SourceComments.scan(lines);
 		final var objBlocks = new ArrayList<DetailAST>();
@@ -175,7 +180,7 @@ final class FieldRewriteVerifier {
 		final var declarations = new ArrayList<List<DetailAST>>();
 		final var runStarts = new HashMap<Long, DetailAST>();
 		for (var objBlock : objBlocks) {
-			for (var run : partition(objBlock, new ArrayList<>())) {
+			for (var run : partition(objBlock, new ArrayList<>(), mergeRuns)) {
 				final var firstId = declarations.size();
 				declarations.addAll(run.declarations());
 				for (var id = firstId; id < declarations.size(); ++id) {
@@ -233,7 +238,7 @@ final class FieldRewriteVerifier {
 			final var leading = code.getKey() < position(declaration.getFirst().findFirstToken(TokenTypes.IDENT));
 			bound.computeIfAbsent(member, k -> new ArrayList<>()).add(new Binding(text, false, leading, member.findFirstToken(TokenTypes.IDENT).getText(), at));
 		}
-		return new Attachment(bound, loose);
+		return new Attachment(bound, loose, mergeRuns);
 	}
 
 	/** Marks every token of {@code member}'s subtree as owned by declaration {@code id}. */
@@ -442,14 +447,9 @@ final class FieldRewriteVerifier {
 				return memo;
 			}
 		}
-		final var parsed = new ArrayList<>(lines);
-		// the parser refuses a byte-order mark, which carries no code
-		if (!parsed.isEmpty() && !parsed.getFirst().isEmpty() && parsed.getFirst().charAt(0) == BOM)
-			parsed.set(0, parsed.getFirst().substring(1));
-		// the shared parse: the buffer after a rewrite is the one the next fixer call parses
-		final var root = hidesCodeFromParse(parsed) ? null : FixerAst.parseOrNull(parsed);
-		final var attachment = root == null ? null : attach(root, parsed);
-		final var skeleton = attachment == null ? null : skeleton(root, attachment, attachment.loose());
+		final var parsed = parseable(lines);
+		final var root = parse(parsed);
+		final var skeleton = skeletonOf(root, parsed, false);
 		if (memos.size() == MEMO_SIZE)
 			memos.removeFirst();
 		final var memo = new Memo(List.copyOf(lines), skeleton, root == null ? null : FieldInitializers.bodyOrders(root));
@@ -457,14 +457,33 @@ final class FieldRewriteVerifier {
 		return memo;
 	}
 
+	/** The parse of {@code parsed}, the shared one: the buffer after a rewrite is the one the next fixer call parses. */
+	@CheckReturnValue
+	@Nullable
+	private static DetailAST parse(@Nonnull List<String> parsed) {
+		return hidesCodeFromParse(parsed) ? null : FixerAst.parseOrNull(parsed);
+	}
+
+	/** {@code lines} without a leading byte-order mark, which the parser refuses and which carries no code. */
+	@CheckReturnValue
+	@Nonnull
+	private static List<String> parseable(@Nonnull List<String> lines) {
+		final var parsed = new ArrayList<>(lines);
+		if (!parsed.isEmpty() && !parsed.getFirst().isEmpty() && parsed.getFirst().charAt(0) == BOM)
+			parsed.set(0, parsed.getFirst().substring(1));
+		return parsed;
+	}
+
 	/**
 	 * Splits {@code objBlock}'s children into runs of field declarations or enum constants,
-	 * adding every other child to {@code others}.
+	 * adding every other child to {@code others}. With {@code mergeRuns}, the body's field
+	 * declarations form one run whatever other members split them, as do its enum constants.
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static List<RunShape> partition(@Nonnull DetailAST objBlock, @Nonnull List<DetailAST> others) {
+	private static List<RunShape> partition(@Nonnull DetailAST objBlock, @Nonnull List<DetailAST> others, boolean mergeRuns) {
 		final var runs = new ArrayList<RunShape>();
+		RunShape interrupted = null;
 		RunShape run = null;
 		var enumRun = false;
 		var afterComma = false;
@@ -474,6 +493,8 @@ final class FieldRewriteVerifier {
 			if (run != null && memberType && enumRun != (type == TokenTypes.ENUM_CONSTANT_DEF))
 				run = null;
 			if (memberType) {
+				if (run == null && mergeRuns && interrupted != null && enumRun == (type == TokenTypes.ENUM_CONSTANT_DEF))
+					run = interrupted;
 				if (run == null) {
 					run = new RunShape(new ArrayList<>(), new HashMap<>());
 					runs.add(run);
@@ -492,6 +513,8 @@ final class FieldRewriteVerifier {
 				afterComma = type == TokenTypes.COMMA;
 			}
 			else {
+				if (run != null)
+					interrupted = run;
 				run = null;
 				afterComma = false;
 				others.add(child);
@@ -519,6 +542,22 @@ final class FieldRewriteVerifier {
 		return beforeSkeleton != null && matches(beforeSkeleton, memoized(after).skeleton());
 	}
 
+	/**
+	 * {@link #preserves}, except that a field may also move past the other members of its class
+	 * body below the body's first field: each body's fields are compared as one run. Whether a
+	 * move past an initializer block keeps what the program does is the caller's to decide.
+	 */
+	@CheckReturnValue
+	static boolean preservesAcrossMembers(@Nonnull List<String> before, @Nonnull FixResult result) {
+		final var after = applied(before, result);
+		if (after == null)
+			return false;
+		final var beforeParsed = parseable(before);
+		final var beforeSkeleton = skeletonOf(parse(beforeParsed), beforeParsed, true);
+		final var afterParsed = parseable(after);
+		return beforeSkeleton != null && matches(beforeSkeleton, skeletonOf(parse(afterParsed), afterParsed, true));
+	}
+
 	@CheckReturnValue
 	@Nullable
 	private static Run run(@Nonnull RunShape shape, @Nonnull Attachment attachment) {
@@ -526,6 +565,24 @@ final class FieldRewriteVerifier {
 		final var declarationIndexes = new HashMap<String, Integer>();
 		final var declarations = new HashMap<String, Set<String>>();
 		final var bindings = new ArrayList<Binding>();
+		final var lineMates = new HashMap<String, Set<String>>();
+		final var lineStarts = new HashMap<String, Long>();
+		final var matesByLine = new HashMap<Integer, Set<String>>();
+		final var startsByLine = new HashMap<Integer, Long>();
+		for (var declaration : shape.declarations()) {
+			final var start = DocComments.firstToken(declaration.getFirst());
+			startsByLine.merge(DocComments.line(start), start, Math::min);
+		}
+		for (var declaration : shape.declarations()) {
+			final var line = DocComments.line(DocComments.firstToken(declaration.getFirst()));
+			final var mates = matesByLine.computeIfAbsent(line, key -> new HashSet<>());
+			for (var node : declaration) {
+				final var name = node.findFirstToken(TokenTypes.IDENT).getText();
+				mates.add(name);
+				lineMates.put(name, mates);
+				lineStarts.put(name, startsByLine.get(line));
+			}
+		}
 		for (var i = 0; i < shape.declarations().size(); ++i) {
 			final var names = new HashSet<String>();
 			for (var node : shape.declarations().get(i)) {
@@ -539,14 +596,15 @@ final class FieldRewriteVerifier {
 				bindings.addAll(attachment.bound().getOrDefault(node, List.of()));
 			}
 		}
-		return new Run(members, declarations, declarationIndexes, bindings);
+		return new Run(members, declarations, declarationIndexes, bindings, lineMates, lineStarts);
 	}
 
 	/**
 	 * Whether two runs hold the same members, by name, with the same comments. A Javadoc has to
 	 * stay on a declaration of the same names; any other comment only within the declaration its
 	 * member ends up in, or for one {@linkplain Binding#leading leading} its declaration, the first
-	 * of those its names end up in. Identical ones may merge there but none may multiply, and those
+	 * of those its names end up in, of those of every declaration on its line when it leads the
+	 * line. Identical ones may merge there but none may multiply, and those
 	 * not kept may be joined into one line comment by {@link #joinComments}.
 	 */
 	@CheckReturnValue
@@ -567,7 +625,10 @@ final class FieldRewriteVerifier {
 			if (binding.javadoc())
 				beforeJavadocs.merge(List.of(binding.text(), before.declarations().get(binding.member())), 1, Integer::sum);
 			else {
-				final var landing = binding.leading() ? firstLanding(before.declarations().get(binding.member()), after) : binding.member();
+				final var leadsLine = binding.position() < before.lineStarts().get(binding.member());
+				final var landing = binding.leading()
+						? firstLanding((leadsLine ? before.lineMates() : before.declarations()).get(binding.member()), after)
+						: binding.member();
 				beforeComments.computeIfAbsent(after.declarations().get(landing), k -> new ArrayList<>()).add(binding);
 			}
 		}
@@ -613,7 +674,7 @@ final class FieldRewriteVerifier {
 			}
 			if (current.getType() == TokenTypes.OBJBLOCK) {
 				final var others = new ArrayList<DetailAST>();
-				for (var shape : partition(current, others)) {
+				for (var shape : partition(current, others, attachment.mergeRuns())) {
 					final var run = run(shape, attachment);
 					if (run == null)
 						return null;
@@ -633,6 +694,16 @@ final class FieldRewriteVerifier {
 		for (var entry : entries)
 			skeleton.add(entry.value());
 		return skeleton;
+	}
+
+	/** The {@link #skeleton} of the whole of {@code parsed}, whose parse is {@code root}; null when either is. */
+	@CheckReturnValue
+	@Nullable
+	private static List<Object> skeletonOf(@Nullable DetailAST root, @Nonnull List<String> parsed, boolean mergeRuns) {
+		if (root == null)
+			return null;
+		final var attachment = attach(root, parsed, mergeRuns);
+		return skeleton(root, attachment, attachment.loose());
 	}
 
 	/**

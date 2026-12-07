@@ -136,9 +136,10 @@ class InputPreferStaticImportConstantCinitSameLineDeclAndCinitRenamedAliasShadow
 // skip-reason: cannot replace the alias: the rename target collides with existing identifier 'LIMIT'
 // imports: foo.Foo
 class InputPreferStaticImportConstantCinitSameLineDeclAndCinitRenamedOntoFieldLaterOnLineReturnsRenameTargetSkipSliceViolation {
+	private static final int LIMIT = 5;
+
 	private static final int MAX;
 	static { MAX = Foo.LIMIT; }
-	private static final int LIMIT = 5;
 
 	int use() {
 		return MAX;
