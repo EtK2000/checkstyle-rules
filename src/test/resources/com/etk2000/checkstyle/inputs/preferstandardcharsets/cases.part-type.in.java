@@ -1,8 +1,8 @@
 package com.etk2000.checkstyle.inputs.preferstandardcharsets;
 
-// === case: type_shadowing_get_bytes_in_a_class_with_an_unreadable_supertype_warns ===
+// === case: type_shadowing_get_bytes_in_a_class_with_an_unreadable_supertype ===
 // imports: com.nonexistent.Base
-class InputStandardCharsetsTypeShadowingGetBytesInAClassWithAnUnreadableSupertypeWarnsSliceViolation extends Base {
+class InputStandardCharsetsTypeShadowingGetBytesInAClassWithAnUnreadableSupertypeSliceViolation extends Base {
 	byte[] m(String text) throws Exception {
 		return text.getBytes("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of "UTF-8".
 	}
@@ -182,11 +182,11 @@ class InputStandardCharsetsTypeShadowingGetBytesOnAnOuterFieldReadInAnInnerClass
 }
 // === end ===
 
-// === case: type_shadowing_new_print_stream_in_a_class_with_an_unreadable_supertype_warns ===
+// === case: type_shadowing_new_print_stream_in_a_class_with_an_unreadable_supertype ===
 // imports: com.nonexistent.Base
 // imports: java.io.OutputStream
 // imports: java.io.PrintStream
-class InputStandardCharsetsTypeShadowingNewPrintStreamInAClassWithAnUnreadableSupertypeWarnsSliceViolation extends Base {
+class InputStandardCharsetsTypeShadowingNewPrintStreamInAClassWithAnUnreadableSupertypeSliceViolation extends Base {
 	Object m(OutputStream out) throws Exception {
 		return new PrintStream(out, true, "UTF-8"); // violation [minSdk>=33]: Use 'StandardCharsets.UTF_8' instead of "UTF-8".
 	}
@@ -213,18 +213,18 @@ class InputStandardCharsetsTypeShadowingNewStringInAClassWithAReadableSupertypeW
 }
 // === end ===
 
-// === case: type_shadowing_new_string_in_a_class_with_an_unreadable_supertype_warns ===
+// === case: type_shadowing_new_string_in_a_class_with_an_unreadable_supertype ===
 // imports: com.nonexistent.Base
-class InputStandardCharsetsTypeShadowingNewStringInAClassWithAnUnreadableSupertypeWarnsSliceViolation extends Base {
+class InputStandardCharsetsTypeShadowingNewStringInAClassWithAnUnreadableSupertypeSliceViolation extends Base {
 	Object m(byte[] data) throws Exception {
 		return new String(data, "UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of "UTF-8".
 	}
 }
 // === end ===
 
-// === case: type_shadowing_new_string_in_a_nested_class_of_a_class_with_an_unreadable_supertype_warns ===
+// === case: type_shadowing_new_string_in_a_nested_class_of_a_class_with_an_unreadable_supertype ===
 // imports: com.nonexistent.Base
-class InputStandardCharsetsTypeShadowingNewStringInANestedClassOfAClassWithAnUnreadableSupertypeWarnsSliceViolation extends Base {
+class InputStandardCharsetsTypeShadowingNewStringInANestedClassOfAClassWithAnUnreadableSupertypeSliceViolation extends Base {
 	static class Inner {
 		Object m(byte[] data) throws Exception {
 			return new String(data, "UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of "UTF-8".
@@ -233,9 +233,9 @@ class InputStandardCharsetsTypeShadowingNewStringInANestedClassOfAClassWithAnUnr
 }
 // === end ===
 
-// === case: type_shadowing_new_string_in_an_anonymous_class_inside_a_class_with_an_unreadable_supertype_warns ===
+// === case: type_shadowing_new_string_in_an_anonymous_class_inside_a_class_with_an_unreadable_supertype ===
 // imports: com.nonexistent.Base
-class InputStandardCharsetsTypeShadowingNewStringInAnAnonymousClassInsideAClassWithAnUnreadableSupertypeWarnsSliceViolation extends Base {
+class InputStandardCharsetsTypeShadowingNewStringInAnAnonymousClassInsideAClassWithAnUnreadableSupertypeSliceViolation extends Base {
 	final Object helper = new Object() {
 		Object m(byte[] data) throws Exception {
 			return new String(data, "UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of "UTF-8".

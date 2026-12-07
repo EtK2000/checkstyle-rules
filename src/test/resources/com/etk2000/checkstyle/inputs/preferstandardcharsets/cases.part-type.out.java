@@ -1,9 +1,9 @@
 package com.etk2000.checkstyle.inputs.preferstandardcharsets;
 
-// === case: type_shadowing_get_bytes_in_a_class_with_an_unreadable_supertype_warns ===
+// === case: type_shadowing_get_bytes_in_a_class_with_an_unreadable_supertype ===
 // imports: com.nonexistent.Base
 // imports: java.nio.charset.StandardCharsets
-class InputStandardCharsetsTypeShadowingGetBytesInAClassWithAnUnreadableSupertypeWarnsSliceViolation extends Base {
+class InputStandardCharsetsTypeShadowingGetBytesInAClassWithAnUnreadableSupertypeSliceViolation extends Base {
 	byte[] m(String text) throws Exception {
 		return text.getBytes(StandardCharsets.UTF_8);
 	}
@@ -189,12 +189,12 @@ class InputStandardCharsetsTypeShadowingGetBytesOnAnOuterFieldReadInAnInnerClass
 }
 // === end ===
 
-// === case: type_shadowing_new_print_stream_in_a_class_with_an_unreadable_supertype_warns ===
+// === case: type_shadowing_new_print_stream_in_a_class_with_an_unreadable_supertype ===
 // imports: com.nonexistent.Base
 // imports: java.io.OutputStream
 // imports: java.io.PrintStream
 // imports: java.nio.charset.StandardCharsets
-class InputStandardCharsetsTypeShadowingNewPrintStreamInAClassWithAnUnreadableSupertypeWarnsSliceViolation extends Base {
+class InputStandardCharsetsTypeShadowingNewPrintStreamInAClassWithAnUnreadableSupertypeSliceViolation extends Base {
 	Object m(OutputStream out) throws Exception {
 		return new PrintStream(out, true, StandardCharsets.UTF_8);
 	}
@@ -223,20 +223,20 @@ class InputStandardCharsetsTypeShadowingNewStringInAClassWithAReadableSupertypeW
 }
 // === end ===
 
-// === case: type_shadowing_new_string_in_a_class_with_an_unreadable_supertype_warns ===
+// === case: type_shadowing_new_string_in_a_class_with_an_unreadable_supertype ===
 // imports: com.nonexistent.Base
 // imports: java.nio.charset.StandardCharsets
-class InputStandardCharsetsTypeShadowingNewStringInAClassWithAnUnreadableSupertypeWarnsSliceViolation extends Base {
+class InputStandardCharsetsTypeShadowingNewStringInAClassWithAnUnreadableSupertypeSliceViolation extends Base {
 	Object m(byte[] data) throws Exception {
 		return new String(data, StandardCharsets.UTF_8);
 	}
 }
 // === end ===
 
-// === case: type_shadowing_new_string_in_a_nested_class_of_a_class_with_an_unreadable_supertype_warns ===
+// === case: type_shadowing_new_string_in_a_nested_class_of_a_class_with_an_unreadable_supertype ===
 // imports: com.nonexistent.Base
 // imports: java.nio.charset.StandardCharsets
-class InputStandardCharsetsTypeShadowingNewStringInANestedClassOfAClassWithAnUnreadableSupertypeWarnsSliceViolation extends Base {
+class InputStandardCharsetsTypeShadowingNewStringInANestedClassOfAClassWithAnUnreadableSupertypeSliceViolation extends Base {
 	static class Inner {
 		Object m(byte[] data) throws Exception {
 			return new String(data, StandardCharsets.UTF_8);
@@ -245,10 +245,10 @@ class InputStandardCharsetsTypeShadowingNewStringInANestedClassOfAClassWithAnUnr
 }
 // === end ===
 
-// === case: type_shadowing_new_string_in_an_anonymous_class_inside_a_class_with_an_unreadable_supertype_warns ===
+// === case: type_shadowing_new_string_in_an_anonymous_class_inside_a_class_with_an_unreadable_supertype ===
 // imports: com.nonexistent.Base
 // imports: java.nio.charset.StandardCharsets
-class InputStandardCharsetsTypeShadowingNewStringInAnAnonymousClassInsideAClassWithAnUnreadableSupertypeWarnsSliceViolation extends Base {
+class InputStandardCharsetsTypeShadowingNewStringInAnAnonymousClassInsideAClassWithAnUnreadableSupertypeSliceViolation extends Base {
 	final Object helper = new Object() {
 		Object m(byte[] data) throws Exception {
 			return new String(data, StandardCharsets.UTF_8);

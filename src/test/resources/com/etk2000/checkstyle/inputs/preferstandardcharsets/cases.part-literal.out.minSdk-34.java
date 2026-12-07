@@ -56,10 +56,10 @@ class InputStandardCharsetsLiteralCharsetOverloadWidensCheckedExceptionsSliceVio
 }
 // === end ===
 
-// === case: literal_for_name_charset_classpath_supertype ===
+// === case: literal_for_name_charset_classpath_supertype_not_reported ===
 // imports: com.etk2000.checkstyle.testhelpers.ClasspathCharsetHolder
 // imports: java.nio.charset.Charset
-class InputStandardCharsetsLiteralForNameCharsetClasspathSupertypeSliceViolation {
+class InputStandardCharsetsLiteralForNameCharsetClasspathSupertypeNotReportedSliceViolation {
 	static class Sub extends ClasspathCharsetHolder {
 		Object lookup() {
 			return Charset.forName("UTF-8");
@@ -68,9 +68,9 @@ class InputStandardCharsetsLiteralForNameCharsetClasspathSupertypeSliceViolation
 }
 // === end ===
 
-// === case: literal_for_name_charset_enum_constant ===
+// === case: literal_for_name_charset_enum_constant_not_reported ===
 // imports: java.nio.charset.Charset
-class InputStandardCharsetsLiteralForNameCharsetEnumConstantSliceViolation {
+class InputStandardCharsetsLiteralForNameCharsetEnumConstantNotReportedSliceViolation {
 	enum Lookup {
 		Charset;
 
@@ -85,10 +85,10 @@ class InputStandardCharsetsLiteralForNameCharsetEnumConstantSliceViolation {
 }
 // === end ===
 
-// === case: literal_for_name_charset_pattern_flow_scope ===
+// === case: literal_for_name_charset_pattern_flow_scope_not_reported ===
 // imports: com.etk2000.checkstyle.testhelpers.ClasspathForName
 // imports: java.nio.charset.Charset
-class InputStandardCharsetsLiteralForNameCharsetPatternFlowScopeSliceViolation {
+class InputStandardCharsetsLiteralForNameCharsetPatternFlowScopeNotReportedSliceViolation {
 	Object lookup(Object o) {
 		if (!(o instanceof ClasspathForName Charset))
 			return null;
@@ -167,9 +167,28 @@ class InputStandardCharsetsLiteralForNameQualifiedByEnclosingClassSliceViolation
 }
 // === end ===
 
-// === case: literal_for_name_shadowed_by_local_class ===
+// === case: literal_for_name_shadowed_by_local_class_in_outer_block_not_reported ===
 // imports: java.nio.charset.Charset
-class InputStandardCharsetsLiteralForNameShadowedByLocalClassSliceViolation {
+class InputStandardCharsetsLiteralForNameShadowedByLocalClassInOuterBlockNotReportedSliceViolation {
+	Object m(boolean flag) {
+		class Charset {
+			static Object forName(String name) {
+				return name;
+			}
+		}
+
+		if (flag) {
+			System.out.println(flag);
+			return Charset.forName("UTF-8");
+		}
+		return new Charset();
+	}
+}
+// === end ===
+
+// === case: literal_for_name_shadowed_by_local_class_not_reported ===
+// imports: java.nio.charset.Charset
+class InputStandardCharsetsLiteralForNameShadowedByLocalClassNotReportedSliceViolation {
 	Object declaredBefore() {
 		class Charset {
 			static Object forName(String name) {
@@ -196,28 +215,9 @@ class InputStandardCharsetsLiteralForNameShadowedByLocalClassSliceViolation {
 }
 // === end ===
 
-// === case: literal_for_name_shadowed_by_local_class_in_outer_block ===
+// === case: literal_for_name_shadowed_by_member_type_kinds_not_reported ===
 // imports: java.nio.charset.Charset
-class InputStandardCharsetsLiteralForNameShadowedByLocalClassInOuterBlockSliceViolation {
-	Object m(boolean flag) {
-		class Charset {
-			static Object forName(String name) {
-				return name;
-			}
-		}
-
-		if (flag) {
-			System.out.println(flag);
-			return Charset.forName("UTF-8");
-		}
-		return new Charset();
-	}
-}
-// === end ===
-
-// === case: literal_for_name_shadowed_by_member_type_kinds ===
-// imports: java.nio.charset.Charset
-class InputStandardCharsetsLiteralForNameShadowedByMemberTypeKindsSliceViolation {
+class InputStandardCharsetsLiteralForNameShadowedByMemberTypeKindsNotReportedSliceViolation {
 	static class EnumMember {
 		enum Charset {
 			A;
@@ -258,9 +258,9 @@ class InputStandardCharsetsLiteralForNameShadowedByMemberTypeKindsSliceViolation
 }
 // === end ===
 
-// === case: literal_for_name_shadowed_from_outer_class ===
+// === case: literal_for_name_shadowed_from_outer_class_not_reported ===
 // imports: java.nio.charset.Charset
-class InputStandardCharsetsLiteralForNameShadowedFromOuterClassSliceViolation {
+class InputStandardCharsetsLiteralForNameShadowedFromOuterClassNotReportedSliceViolation {
 	static class Charset {
 		static Object forName(String name) {
 			return name;
@@ -292,9 +292,9 @@ class InputStandardCharsetsLiteralForNameShadowedInAnonymousClassBodySliceViolat
 }
 // === end ===
 
-// === case: literal_for_name_shadowed_in_enum_constant_body ===
+// === case: literal_for_name_shadowed_in_enum_constant_body_not_reported ===
 // imports: java.nio.charset.Charset
-enum InputStandardCharsetsLiteralForNameShadowedInEnumConstantBodySliceViolation {
+enum InputStandardCharsetsLiteralForNameShadowedInEnumConstantBodyNotReportedSliceViolation {
 	A {
 		static class Charset {
 			static Object forName(String name) {
@@ -326,9 +326,9 @@ class InputStandardCharsetsLiteralForNameStaticImportShadowedByMethodSliceViolat
 }
 // === end ===
 
-// === case: literal_for_name_user_charset_class ===
+// === case: literal_for_name_user_charset_class_not_reported ===
 // imports: java.nio.charset.Charset
-class InputStandardCharsetsLiteralForNameUserCharsetClassSliceViolation {
+class InputStandardCharsetsLiteralForNameUserCharsetClassNotReportedSliceViolation {
 	static class Charset {
 		static Charset forName(String name) {
 			return new Charset();
@@ -341,9 +341,9 @@ class InputStandardCharsetsLiteralForNameUserCharsetClassSliceViolation {
 }
 // === end ===
 
-// === case: literal_for_name_variable_named_charset ===
+// === case: literal_for_name_variable_named_charset_not_reported ===
 // imports: java.nio.charset.Charset
-class InputStandardCharsetsLiteralForNameVariableNamedCharsetSliceViolation {
+class InputStandardCharsetsLiteralForNameVariableNamedCharsetNotReportedSliceViolation {
 	Charset m(Charset Charset) {
 		return Charset.forName("UTF-8");
 	}
