@@ -1,7 +1,71 @@
 package com.etk2000.checkstyle.inputs.preferimport;
 
-// === case: annotated_type_arg_fqn_skip ===
+// === case: annotated_first_segment_fqn_strips ===
+// imports: java.lang.annotation.ElementType
+// imports: java.lang.annotation.Target
+// imports: java.util.Map
+class InputPreferImportAnnotatedFirstSegmentFqnStripsSliceViolation {
+	@Target(ElementType.FIELD)
+	@interface Ann {}
+
+	@Ann
+	Map field;
+}
+// === end ===
+
+// === case: annotated_first_segment_unimported_fqn_skip ===
+// imports: java.lang.annotation.ElementType
+// imports: java.lang.annotation.Target
 // skip-reason: cannot shorten the name: no single-type import, same-package type, or java.lang type binds the short name (adding an import is the general PreferImport fixer's job)
+class InputPreferImportAnnotatedFirstSegmentUnimportedFqnSkipSliceViolation {
+	@Target(ElementType.FIELD)
+	@interface Ann {}
+
+	@Ann
+	com.foo.Outer.Inner field;
+}
+// === end ===
+
+// === case: annotated_last_segment_unimported_fqn_skip ===
+// imports: java.lang.annotation.ElementType
+// imports: java.lang.annotation.Target
+// skip-reason: cannot shorten the name: the qualified name is not contiguous at the violation column (comments, unusual whitespace, or a type annotation split the dotted run)
+class InputPreferImportAnnotatedLastSegmentUnimportedFqnSkipSliceViolation {
+	@Target(ElementType.TYPE_USE)
+	@interface Ann {}
+
+	com.foo.@Ann Outer field;
+}
+// === end ===
+
+// === case: annotated_middle_segment_imported_fqn_skip ===
+// imports: com.foo.Outer.Inner
+// imports: java.lang.annotation.ElementType
+// imports: java.lang.annotation.Target
+// skip-reason: cannot shorten the name: the qualified name is not contiguous at the violation column (comments, unusual whitespace, or a type annotation split the dotted run)
+class InputPreferImportAnnotatedMiddleSegmentImportedFqnSkipSliceViolation {
+	@Target(ElementType.TYPE_USE)
+	@interface Ann {}
+
+	com.foo.@Ann Outer.Inner field;
+}
+// === end ===
+
+// === case: annotated_middle_segment_owner_imported_fqn_skip ===
+// imports: com.foo.Outer
+// imports: java.lang.annotation.ElementType
+// imports: java.lang.annotation.Target
+// skip-reason: cannot shorten the name: the qualified name is not contiguous at the violation column (comments, unusual whitespace, or a type annotation split the dotted run)
+class InputPreferImportAnnotatedMiddleSegmentOwnerImportedFqnSkipSliceViolation {
+	@Target(ElementType.TYPE_USE)
+	@interface Ann {}
+
+	com.foo.@Ann Outer.Inner field;
+}
+// === end ===
+
+// === case: annotated_type_arg_fqn_skip ===
+// skip-reason: cannot shorten the name: the qualified name is not contiguous at the violation column (comments, unusual whitespace, or a type annotation split the dotted run)
 // imports: java.lang.annotation.ElementType
 // imports: java.lang.annotation.Target
 // imports: java.util.List
@@ -585,7 +649,7 @@ class InputPreferImportTypeArgTwoFqnsOneLineSliceViolation {
 // === end ===
 
 // === case: whitespace_split_qualified_name ===
-// skip-reason: cannot shorten the name: the qualified name is not contiguous at the violation column (comments or unusual whitespace split the dotted run)
+// skip-reason: cannot shorten the name: the qualified name is not contiguous at the violation column (comments, unusual whitespace, or a type annotation split the dotted run)
 class InputPreferImportWhitespaceSplitSliceViolation {
 	java . util . List field;
 }

@@ -204,7 +204,7 @@ class InputPreferImportParameterisedOwnerAnnotatedMemberFqnStripsSliceViolation 
 // imports: com.foo.Outer
 // imports: java.lang.annotation.ElementType
 // imports: java.lang.annotation.Target
-// skip-reason: cannot shorten the name: no single-type import, same-package type, or java.lang type binds the short name (adding an import is the general PreferImport fixer's job)
+// skip-reason: cannot shorten the name: the qualified name is not contiguous at the violation column (comments, unusual whitespace, or a type annotation split the dotted run)
 class InputPreferImportParameterisedOwnerAnnotatedPrefixSegmentFqnSliceViolation {
 	@Target(ElementType.TYPE_USE)
 	@interface Ann {}
@@ -248,7 +248,7 @@ class InputPreferImportParameterisedOwnerClasspathFqnSkipSliceViolation {
 
 // === case: parameterised_owner_commented_fqn ===
 // imports: com.foo.Outer
-// skip-reason: cannot shorten the name: the qualified name is not contiguous at the violation column (comments or unusual whitespace split the dotted run)
+// skip-reason: cannot shorten the name: the qualified name is not contiguous at the violation column (comments, unusual whitespace, or a type annotation split the dotted run)
 class InputPreferImportParameterisedOwnerCommentedFqnSliceViolation {
 	com.foo/* c */.Outer<String>.Inner commented; // violation: Use an import instead of fully qualified name 'com.foo.Outer'.
 }
@@ -299,7 +299,7 @@ class InputPreferImportParameterisedOwnerMethodRefFqnSliceViolation {
 
 // === case: parameterised_owner_method_ref_split_comment_fqn ===
 // imports: com.foo.Outer
-// skip-reason: cannot shorten the name: the qualified name is not contiguous at the violation column (comments or unusual whitespace split the dotted run)
+// skip-reason: cannot shorten the name: the qualified name is not contiguous at the violation column (comments, unusual whitespace, or a type annotation split the dotted run)
 class InputPreferImportParameterisedOwnerMethodRefSplitCommentFqnSliceViolation {
 	Object reference = com.foo/* c */.Outer<String>.Inner::value; /* was java.lang.Runnable */ // violation: Use an import instead of fully qualified name 'com.foo.Outer'.
 }
@@ -405,7 +405,7 @@ class InputPreferImportParameterisedOwnerWildcardArgFqnSkipSliceViolation {
 
 // === case: parameterised_owner_wrapped_before_owner_fqn ===
 // imports: com.foo.Outer
-// skip-reason: cannot shorten the name: the qualified name is not contiguous at the violation column (comments or unusual whitespace split the dotted run)
+// skip-reason: cannot shorten the name: the qualified name is not contiguous at the violation column (comments, unusual whitespace, or a type annotation split the dotted run)
 class InputPreferImportParameterisedOwnerWrappedBeforeOwnerFqnSliceViolation {
 	com.foo
 		.Outer<String> /* was java.lang.Runnable */ // violation: Use an import instead of fully qualified name 'com.foo.Outer'.
@@ -579,7 +579,7 @@ class InputPreferImportParameterisedQualifierOwnerTypeArgNestedSliceViolation {
 // === case: parameterised_qualifier_raw_annotated_fqn_segment ===
 // imports: java.lang.annotation.ElementType
 // imports: java.lang.annotation.Target
-// skip-reason: cannot shorten the name: no single-type import, same-package type, or java.lang type binds the short name (adding an import is the general PreferImport fixer's job)
+// skip-reason: cannot shorten the name: the qualified name is not contiguous at the violation column (comments, unusual whitespace, or a type annotation split the dotted run)
 class InputPreferImportParameterisedQualifierRawAnnotatedFqnSegmentSliceViolation {
 	@Target(ElementType.TYPE_USE)
 	@interface Ann {}

@@ -6,6 +6,7 @@ import static java.util.Objects.requireNonNull;
 import com.etk2000.checkstyle.PreferImportCheck;
 import com.etk2000.checkstyle.ReflectionUtil;
 import com.etk2000.checkstyle.ScopeLookup;
+import com.etk2000.checkstyle.ast.AstQuery;
 import com.puppycrawl.tools.checkstyle.api.DetailAST;
 import com.puppycrawl.tools.checkstyle.api.TokenTypes;
 
@@ -141,6 +142,25 @@ final class PreferImportFixer implements CheckstyleFixer {
 	}
 
 	/**
+	 * Whether the dotted name reported at {@code line}/{@code column} carries a type annotation on one
+	 * of its segments ({@code com.foo.@Ann Outer.Inner}), which splits the run the text scan reads.
+	 * Only the name's own segments count: an annotation in its type arguments or on a segment past it
+	 * leaves the run whole.
+	 */
+	@CheckReturnValue
+	private static boolean splitByTypeAnnotation(@Nonnull DetailAST root, int line, int column) {
+		final var site = AstQuery.findNodeAt(root, line, column, node -> node.getType() == TokenTypes.DOT || node.findFirstToken(TokenTypes.DOT) != null);
+		if (site == null)
+			return false;
+		for (var spine = site.getType() == TokenTypes.DOT ? site : site.findFirstToken(TokenTypes.DOT); spine.getType() == TokenTypes.DOT; spine = spine.getFirstChild()) {
+			final var annotations = spine.findFirstToken(TokenTypes.ANNOTATIONS);
+			if (annotations != null && annotations.hasChildren())
+				return true;
+		}
+		return false;
+	}
+
+	/**
 	 * Whether a single static import, or with {@code onDemandToo} also a static on-demand import, of
 	 * the file {@code root} heads brings in a member type of {@code fqn}'s simple name other than
 	 * {@code fqn}: FOUND when one does, UNKNOWN when none does but an imported class cannot be read.
@@ -193,6 +213,8 @@ final class PreferImportFixer implements CheckstyleFixer {
 			return new SkipResult(SkipMessages.IMPORT_SKIP_NON_CONTIGUOUS);
 		final var simpleName = fqn.substring(lastDot + 1);
 
+		if (Boolean.TRUE.equals(FixerAst.locate(lines, lineIndex, column, PreferImportFixer::splitByTypeAnnotation)))
+			return new SkipResult(SkipMessages.IMPORT_SKIP_NON_CONTIGUOUS);
 		if (requireNonNull(collectShadowingTypeNames(lines)).contains(simpleName))
 			return new SkipResult(SkipMessages.IMPORT_SKIP_SHADOW);
 		final var inherited = FixerAst.locate(lines, lineIndex, start, (root, astLine, astColumn) -> PreferImportCheck.inheritedMemberTypeAt(root, astLine, astColumn, fqn));
@@ -218,6 +240,10 @@ final class PreferImportFixer implements CheckstyleFixer {
 				yield stripUnlessStaticallyImported(lines, lineIndex, start, end, fqn, true);
 			}
 			case NONE -> {
+				// a `.` right after the run means the name goes on past what the scan reads, such as a
+				// type annotation on its next segment (`java.util.@Ann Map`)
+				if (bounds[1] < line.length() && line.charAt(bounds[1]) == '.')
+					yield new SkipResult(SkipMessages.IMPORT_SKIP_NON_CONTIGUOUS);
 				if (!dependencyShadow)
 					yield new SkipResult(SkipMessages.IMPORT_SKIP_UNRESOLVABLE);
 				yield fqn.equals(packageName + "." + simpleName)
