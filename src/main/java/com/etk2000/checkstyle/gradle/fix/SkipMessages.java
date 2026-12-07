@@ -48,6 +48,7 @@ final class SkipMessages {
 	static final String CONTROL_FLOW_SKIP_COMMENT_ONLY = get("control.flow.skip.comment.only");
 	static final String CONTROL_FLOW_SKIP_CONSTRUCT_CHANGED = get("control.flow.skip.construct.changed");
 	static final String CONTROL_FLOW_SKIP_DECLARATION_BODY = get("control.flow.skip.declaration.body");
+	static final String CONTROL_FLOW_SKIP_DO_NOT_FIRST = get("control.flow.skip.do.not.first");
 	static final String CONTROL_FLOW_SKIP_ELSE_REBIND = get("control.flow.skip.else.rebind");
 	static final String CONTROL_FLOW_SKIP_EMPTY_BODY = get("control.flow.skip.empty.body");
 	static final String CONTROL_FLOW_SKIP_ESCAPED_DELIMITER = get("control.flow.skip.escaped.delimiter");

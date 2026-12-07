@@ -60,6 +60,11 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 			return keyword.getType() == TokenTypes.LITERAL_ELSE && ControlFlowBracesCheck.isElseIfSplit(keyword) ? keyword : null;
 		}
 
+		@Override
+		public boolean isDo() {
+			return keyword.getType() == TokenTypes.LITERAL_DO;
+		}
+
 		@Nullable
 		@Override
 		public OneLinerBody oneLiner() {
@@ -94,6 +99,11 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 			return ControlFlowBracesCheck.elseIfSplitAt(root, line, column);
 		}
 
+		@Override
+		public boolean isDo() {
+			return AstQuery.findNodeAt(root, line, column, node -> node.getType() == TokenTypes.LITERAL_DO) != null;
+		}
+
 		@Nullable
 		@Override
 		public OneLinerBody oneLiner() {
@@ -124,6 +134,9 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		@CheckReturnValue
 		@Nullable
 		DetailAST elseIfSplit();
+
+		@CheckReturnValue
+		boolean isDo();
 
 		@CheckReturnValue
 		@Nullable
@@ -326,11 +339,16 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		final var line = lines.get(lineIndex);
 		final var stripped = line.stripLeading();
 		final var indent = LineText.extractIndent(line);
-		final var entryState = FixerAst.entryState(lines, lineIndex);
+		// a line whose carried comment content opens with `do ` holds no do-while there: the keyword
+		// text is literal content
+		final var opensWithDo = !FixerAst.entryState(lines, lineIndex).inMultilineLiteral() && LineText.startsWithWord(stripped, "do");
 
-		// a line whose carried comment content opens with `do ` is not a do-while: the
-		// keyword text is literal content, and routing there drops a fixable violation
-		if (entryState.inMultilineLiteral() || !LineText.startsWithWord(stripped, "do")) {
+		if (!site.isDo()) {
+			// an `if` or `else` written after `do` on its line is reported at its own keyword, where no
+			// do-while starts
+			if (opensWithDo)
+				return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_ON_DO_LINE);
+
 			final var split = site.elseIfSplit();
 			if (split != null)
 				return fixElseIfSplit(lines, split);
@@ -345,8 +363,10 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 			return fixNonDoWhileFromAst(lines, lineIndex, indent, site, requireNonNull(site.body()));
 		}
 
-		// an `if` or `else` written after `do` on its line is reported at its own keyword, where no
-		// do-while starts
+		// every reshape rebuilds the `do` line from its indent, so code ahead of the keyword, a sibling
+		// do-while included, would be lost
+		if (charColumn != indent.length())
+			return new SkipResult(opensWithDo ? SkipMessages.CONTROL_FLOW_SKIP_NESTED_DO : SkipMessages.CONTROL_FLOW_SKIP_DO_NOT_FIRST);
 		final var shape = site.shape();
 		if (shape == null)
 			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_ON_DO_LINE);
@@ -789,11 +809,6 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 			@Nonnull String indent,
 			@Nonnull DoWhileShape shape
 	) {
-		// the statement is rebuilt from the keyword's indent alone, so a do-while
-		// written ahead of this one, enclosing or sibling, would be dropped
-		if (!line.substring(0, doIdx).isBlank())
-			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_NESTED_DO);
-
 		final var afterDo = line.substring(doIdx + 2).stripLeading();
 		final var terminator = terminatorAt(lines, shape);
 		if (terminator.line() == lineIndex)

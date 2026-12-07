@@ -1,5 +1,17 @@
 package com.etk2000.checkstyle.inputs.controlflowbraces;
 
+// === case: brace_on_own_line_do_after_statement ===
+// skip-reason: cannot reshape the do-while: code ahead of its 'do' shares the line
+class InputControlFlowBracesBraceOnOwnLineDoAfterStatementSliceViolation {
+	void m(int x) {
+		--x; do {
+			--x;
+		}
+		while (x > 0);
+	}
+}
+// === end ===
+
 // === case: brace_on_own_line_do_body_on_brace_line ===
 // skip-reason: cannot remove the braces: other content shares the brace line
 class InputControlFlowBracesBraceOnOwnLineDoBodyOnBraceLineSliceViolation {

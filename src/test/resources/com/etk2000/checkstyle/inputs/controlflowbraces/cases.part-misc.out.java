@@ -1,5 +1,18 @@
 package com.etk2000.checkstyle.inputs.controlflowbraces;
 
+// === case: brace_on_own_line_do_after_statement ===
+// skip-reason: cannot reshape the do-while: code ahead of its 'do' shares the line
+class InputControlFlowBracesBraceOnOwnLineDoAfterStatementSliceViolation {
+	void m(int x) {
+		--x; do
+		{
+			--x;
+		}
+		while (x > 0);
+	}
+}
+// === end ===
+
 // === case: brace_on_own_line_do_block_comment_before_brace ===
 class InputControlFlowBracesBraceOnOwnLineDoBlockCommentBeforeBraceSliceViolation {
 	void m(int x) {
@@ -310,6 +323,50 @@ class InputControlFlowBracesBracedBodyContainingStringWithLineCommentDelimitersS
 	void m(String s, boolean cond) {
 		do s = "// not a comment";
 		while (cond);
+	}
+}
+// === end ===
+
+// === case: braced_body_do_after_block_comment_close ===
+// skip-reason: cannot reshape the do-while: code ahead of its 'do' shares the line
+class InputControlFlowBracesBracedBodyDoAfterBlockCommentCloseSliceViolation {
+	void m(int x) {
+		/* counts
+		   down */ do {
+			--x;
+		} while (x > 0);
+	}
+}
+// === end ===
+
+// === case: braced_body_do_after_sibling_do_while ===
+// skip-reason: cannot reshape the do-while: code ahead of its 'do' shares the line
+class InputControlFlowBracesBracedBodyDoAfterSiblingDoWhileSliceViolation {
+	void m(int x, int y) {
+		do --y;
+		while (y > 0); do {
+			--x;
+		} while (x > 0);
+	}
+}
+// === end ===
+
+// === case: braced_body_do_after_statement ===
+// skip-reason: cannot reshape the do-while: code ahead of its 'do' shares the line
+class InputControlFlowBracesBracedBodyDoAfterStatementSliceViolation {
+	void m(int x) {
+		--x; do {
+			--x;
+		} while (x > 0);
+	}
+}
+// === end ===
+
+// === case: braced_body_if_after_statement ===
+class InputControlFlowBracesBracedBodyIfAfterStatementSliceViolation {
+	void m(int x) {
+		--x; if (x > 0)
+			--x;
 	}
 }
 // === end ===
