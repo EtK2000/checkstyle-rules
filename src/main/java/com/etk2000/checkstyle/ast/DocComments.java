@@ -38,6 +38,12 @@ public record DocComments(@Nonnull NavigableSet<Long> tokens, @Nonnull Navigable
 			TokenTypes.VARIABLE_DEF
 	);
 
+	/** The 0-based column of a {@link #position}. */
+	@CheckReturnValue
+	public static int column(long position) {
+		return (int) position;
+	}
+
 	/** The position of the first token of every declaration under {@code root}. */
 	@CheckReturnValue
 	@Nonnull

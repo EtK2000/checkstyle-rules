@@ -279,6 +279,7 @@ public class CheckstyleFixIntegrationTest {
 			"field_consolidation_suppressed_outer_nested_sorted, 3",
 			"field_consolidation_wrapping_four_long_fields, 2",
 			"field_sorting_move_exposes_field_consolidation_pair, 4",
+			"field_sorting_split_final_rejoins_field_consolidation, 3",
 			"fix_until_settled_one_pass_merge_stale_line, 4",
 			"prefer_import_inside_field_consolidation_span_keeps_import, 3",
 			"prefer_specific_api_assert_junit5_beside_unused_junit4_import, 4",

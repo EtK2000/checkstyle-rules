@@ -1597,9 +1597,9 @@ class FieldSortingFixer implements CheckstyleFixer {
 	 * {@code sortedDeclarators} order. The type/modifier prefix is {@code entry.declPrefix}; the
 	 * terminator plus any trailing comment is preserved as the suffix. A declaration that
 	 * {@linkplain #spansFinalSplit spans the final split} becomes two, those with a value first and a
-	 * blank line between them, the second repeating the lines above the first when they are all
-	 * annotations, and a comment past the {@code ;} trailing the one holding the declarator it
-	 * trailed.
+	 * blank line between them, the second repeating the annotations and modifiers above the first but
+	 * not its comments, which lead the first only, and a comment past the {@code ;} trailing the one
+	 * holding the declarator it trailed.
 	 */
 	@CheckReturnValue
 	@Nonnull
@@ -1626,8 +1626,7 @@ class FieldSortingFixer implements CheckstyleFixer {
 			final var trailsValued = valued.contains(entry.declarators.getLast());
 			rebuilt.addAll(buildDeclLines(entry.declPrefix, withValue, trailsValued ? suffix : ";", indent));
 			rebuilt.add("");
-			if (!hasNonAnnotationLeadingLines(entry))
-				rebuilt.addAll(leading);
+			rebuilt.addAll(withoutComments(leading));
 			rebuilt.addAll(buildDeclLines(entry.declPrefix, withoutValue, trailsValued ? ";" : suffix, indent));
 		}
 		else
@@ -1848,6 +1847,35 @@ class FieldSortingFixer implements CheckstyleFixer {
 				return true;
 		}
 		return false;
+	}
+
+	/**
+	 * {@code lines}, the lines above a declaration, with every comment taken out together with the
+	 * blanks after it, and the lines left blank dropped.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static List<String> withoutComments(@Nonnull List<String> lines) {
+		final var kept = new ArrayList<>(lines);
+		final var comments = SourceComments.scan(lines);
+		// last first, so the positions of the earlier ones still hold
+		for (var i = comments.size() - 1; i >= 0; --i) {
+			final var comment = comments.get(i);
+			final var startLine = DocComments.line(comment.start()) - 1;
+			final var endLine = DocComments.line(comment.end()) - 1;
+			final var opener = kept.get(startLine);
+			final var closer = kept.get(endLine);
+			final var head = opener.substring(0, LineText.charIndexOfColumn(opener, DocComments.column(comment.start())));
+			final var tail = closer.substring(LineText.charIndexOfColumn(closer, DocComments.column(comment.end()))).stripLeading();
+			kept.subList(startLine, endLine + 1).clear();
+			kept.add(startLine, head + tail);
+		}
+		final var result = new ArrayList<String>();
+		for (var line : kept) {
+			if (!line.isBlank())
+				result.add(line.stripTrailing());
+		}
+		return result;
 	}
 
 	/** {@code dependencies} with each name's {@code pins} added, as one map of what each name waits for. */

@@ -14,9 +14,10 @@ class InputFieldSortingNameWithinDeclFinalSplitGroupSliceViolation {
 // === end ===
 
 // === case: name_within_decl_final_split_group_in_order ===
-// multi-fix-expected
 class InputFieldSortingNameWithinDeclFinalSplitGroupInOrderSliceViolation {
-	final int beta = 1, alpha;
+	final int beta = 1;
+
+	final int alpha;
 	int charlie, delta;
 
 	InputFieldSortingNameWithinDeclFinalSplitGroupInOrderSliceViolation() {

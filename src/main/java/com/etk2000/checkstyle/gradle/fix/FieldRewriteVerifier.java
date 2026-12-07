@@ -20,6 +20,7 @@ import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
@@ -42,8 +43,9 @@ import javax.annotation.Nullable;
  *       regrouped into other declarations and reordered within the run;</li>
  *   <li>for each run, the comments bound to its members. A doc comment must stay on a
  *       declaration of exactly the same names, since javac gives it to every name of its
- *       declaration. Any other comment may move within the declaration its member ends up in,
- *       and two identical ones there may become one. Those the rewrite does not keep may
+ *       declaration. Any other comment may move within the declaration its member ends up in, or
+ *       one ahead of its declaration's first name within the first declaration its names end up
+ *       in, and two identical ones there may become one. Those the rewrite does not keep may
  *       instead be joined, in source order and a single space apart, into one line comment
  *       there, which takes in no comment from outside the run.</li>
  *   <li>for each doc comment outside every run, whether it documents a declaration or nothing.</li>
@@ -56,9 +58,10 @@ import javax.annotation.Nullable;
 final class FieldRewriteVerifier {
 	/**
 	 * A comment bound to the run member {@code member} names; {@code javadoc} when it is the
-	 * Javadoc of that member's declaration. {@code position} is where it starts.
+	 * Javadoc of that member's declaration, and {@code leading} when the code it binds by sits ahead
+	 * of its declaration's first name. {@code position} is where it starts.
 	 */
-	private record Binding(@Nonnull String text, boolean javadoc, @Nonnull String member, long position) {}
+	private record Binding(@Nonnull String text, boolean javadoc, boolean leading, @Nonnull String member, long position) {}
 
 	/**
 	 * A doc comment outside every run; {@code attached} when it documents a declaration, rather
@@ -90,11 +93,13 @@ final class FieldRewriteVerifier {
 
 	/**
 	 * One run of consecutive field declarations or enum constants: its members by name, the
-	 * names of each member's declaration, and the comments bound to the members.
+	 * names of each member's declaration and that declaration's index in source order, and the
+	 * comments bound to the members.
 	 */
 	private record Run(
 			@Nonnull Map<String, Member> members,
 			@Nonnull Map<String, Set<String>> declarations,
+			@Nonnull Map<String, Integer> declarationIndexes,
 			@Nonnull List<Binding> bindings
 	) {}
 
@@ -203,7 +208,7 @@ final class FieldRewriteVerifier {
 				final var first = documented == null ? null : runStarts.get(documented);
 				if (first != null) {
 					bound.computeIfAbsent(first, k -> new ArrayList<>())
-							.add(new Binding(text, true, first.findFirstToken(TokenTypes.IDENT).getText(), at));
+							.add(new Binding(text, true, false, first.findFirstToken(TokenTypes.IDENT).getText(), at));
 					continue;
 				}
 				final var owner = documented == null ? null : owners.get(documented);
@@ -214,15 +219,19 @@ final class FieldRewriteVerifier {
 			}
 			final var codeFollows = after != null && DocComments.line(after.getKey()) == DocComments.line(comment.end());
 			final var codePrecedes = before != null && DocComments.line(before.getKey()) == DocComments.line(at);
-			DetailAST member = null;
+			Entry<Long, Integer> code = null;
 			if (codeFollows && after.getValue() >= 0 || !codePrecedes && after != null && after.getValue() >= 0)
-				member = memberAt(declarations.get(after.getValue()), after.getKey());
+				code = after;
 			else if (!codeFollows && codePrecedes && before.getValue() >= 0)
-				member = memberAt(declarations.get(before.getValue()), before.getKey());
-			if (member == null)
+				code = before;
+			if (code == null) {
 				loose.add(new Positioned(DocComments.line(at), (int) at, text));
-			else
-				bound.computeIfAbsent(member, k -> new ArrayList<>()).add(new Binding(text, false, member.findFirstToken(TokenTypes.IDENT).getText(), at));
+				continue;
+			}
+			final var declaration = declarations.get(code.getValue());
+			final var member = memberAt(declaration, code.getKey());
+			final var leading = code.getKey() < position(declaration.getFirst().findFirstToken(TokenTypes.IDENT));
+			bound.computeIfAbsent(member, k -> new ArrayList<>()).add(new Binding(text, false, leading, member.findFirstToken(TokenTypes.IDENT).getText(), at));
 		}
 		return new Attachment(bound, loose);
 	}
@@ -243,6 +252,13 @@ final class FieldRewriteVerifier {
 	/** Drops the memoized analyses, which hold whole copies of a file. */
 	static void clearCache() {
 		MEMOS.remove();
+	}
+
+	/** The one of {@code names} whose declaration comes first in {@code after}, which holds them all. */
+	@CheckReturnValue
+	@Nonnull
+	private static String firstLanding(@Nonnull Set<String> names, @Nonnull Run after) {
+		return names.stream().min(Comparator.comparingInt(after.declarationIndexes()::get)).orElseThrow();
 	}
 
 	/**
@@ -507,28 +523,31 @@ final class FieldRewriteVerifier {
 	@Nullable
 	private static Run run(@Nonnull RunShape shape, @Nonnull Attachment attachment) {
 		final var members = new HashMap<String, Member>();
+		final var declarationIndexes = new HashMap<String, Integer>();
 		final var declarations = new HashMap<String, Set<String>>();
 		final var bindings = new ArrayList<Binding>();
-		for (var declaration : shape.declarations()) {
+		for (var i = 0; i < shape.declarations().size(); ++i) {
 			final var names = new HashSet<String>();
-			for (var node : declaration) {
+			for (var node : shape.declarations().get(i)) {
 				final var member = member(node, attachment);
 				// a name declared twice is not Java, and members are matched by name
 				if (member == null || members.put(member.name(), member) != null)
 					return null;
 				names.add(member.name());
+				declarationIndexes.put(member.name(), i);
 				declarations.put(member.name(), names);
 				bindings.addAll(attachment.bound().getOrDefault(node, List.of()));
 			}
 		}
-		return new Run(members, declarations, bindings);
+		return new Run(members, declarations, declarationIndexes, bindings);
 	}
 
 	/**
 	 * Whether two runs hold the same members, by name, with the same comments. A Javadoc has to
 	 * stay on a declaration of the same names; any other comment only within the declaration its
-	 * member ends up in, where identical ones may merge but none may multiply, and those not kept
-	 * may be joined into one line comment by {@link #joinComments}.
+	 * member ends up in, or for one {@linkplain Binding#leading leading} its declaration, the first
+	 * of those its names end up in. Identical ones may merge there but none may multiply, and those
+	 * not kept may be joined into one line comment by {@link #joinComments}.
 	 */
 	@CheckReturnValue
 	private static boolean runMatches(@Nonnull Run before, @Nonnull Run after) {
@@ -547,8 +566,10 @@ final class FieldRewriteVerifier {
 		for (var binding : before.bindings()) {
 			if (binding.javadoc())
 				beforeJavadocs.merge(List.of(binding.text(), before.declarations().get(binding.member())), 1, Integer::sum);
-			else
-				beforeComments.computeIfAbsent(after.declarations().get(binding.member()), k -> new ArrayList<>()).add(binding);
+			else {
+				final var landing = binding.leading() ? firstLanding(before.declarations().get(binding.member()), after) : binding.member();
+				beforeComments.computeIfAbsent(after.declarations().get(landing), k -> new ArrayList<>()).add(binding);
+			}
 		}
 		for (var binding : after.bindings()) {
 			if (binding.javadoc())

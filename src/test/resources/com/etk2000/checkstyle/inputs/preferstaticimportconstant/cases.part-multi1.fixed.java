@@ -94,3 +94,21 @@ class InputPreferStaticImportConstantMultiVarConvertedSiblingNamedLikeRenamedMem
 	}
 }
 // === end ===
+
+// === case: multi_var_initialized_name_before_blank_final_alias_returns_multi_var_skip ===
+// skip-reason: cannot replace the alias: the multi-variable declaration contains content that cannot be safely rebuilt, typically a // comment (remove the comment or split the declaration, then re-run)
+class InputPreferStaticImportConstantMultiVarInitializedNameBeforeBlankFinalAliasReturnsMultiVarSkipSliceViolation {
+	private static final int A = 1;
+}
+// === end ===
+
+// === case: multi_var_mixed_initialized_and_blank_final_returns_multi_var_skip ===
+// skip-reason: cannot replace the alias: the multi-variable declaration contains content that cannot be safely rebuilt, typically a // comment (remove the comment or split the declaration, then re-run)
+class InputPreferStaticImportConstantMultiVarMixedInitializedAndBlankFinalReturnsMultiVarSkipSliceViolation {
+	private static final int B;
+
+	static {
+		B = 2;
+	}
+}
+// === end ===

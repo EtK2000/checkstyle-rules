@@ -76,6 +76,7 @@ public class FieldSortingCheck extends AbstractAstCheck {
 	private static final String MSG_ENUM_CONSTANT = "field.sort.enum.constant";
 	private static final String MSG_ENUM_DEPENDENCY = "field.sort.enum.dependency";
 	private static final String MSG_ENUM_SAME_LINE = "field.sort.enum.same.line";
+	private static final String MSG_MIXED_FINAL = "field.sort.mixed.final";
 	private static final String MSG_NAME = "field.sort.name";
 	private static final String MSG_TYPE = "field.sort.type";
 
@@ -865,8 +866,12 @@ public class FieldSortingCheck extends AbstractAstCheck {
 				log(curr, MSG_CHUNK, fieldName(curr), chunkName(currChunk), chunkName(prevChunk));
 				continue;
 			}
-			if (currChunk > prevChunk)
+			if (currChunk > prevChunk) {
+				// a declaration whose names are already in chunk order still crosses the final split
+				if (isLaterDeclarator(curr) && currChunk == 1)
+					log(curr, MSG_MIXED_FINAL, fieldName(curr), chunkName(currChunk), fieldName(prev), chunkName(prevChunk));
 				continue;
+			}
 
 			final var currName = fieldName(curr);
 			final var prevName = fieldName(prev);

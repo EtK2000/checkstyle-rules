@@ -240,6 +240,19 @@ class T {
 }
 // === end ===
 
+// === case: field_sorting_split_final_rejoins_field_consolidation ===
+class T {
+	final int beta = 1;
+
+	final int alpha, gamma;
+
+	T() {
+		alpha = 2;
+		gamma = 3;
+	}
+}
+// === end ===
+
 // === case: fix_order_bottom_to_top ===
 class T {
 	int[] a = {1}, b = {2}, c = {3};

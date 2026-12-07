@@ -12,6 +12,7 @@
 386 error: Field 'total' must appear after 'count' (dependency order).
 393 error: Field 'abcd' must appear before 'alpha' (alphabetical order, same type).
 495 error: Field 'b' must appear before 'first' (alphabetical order, same type).
+564 error: Field 'B' (final without inline value) must not share a declaration with 'A' (final with inline value).
 574 error: Field 'A' (final with inline value) must appear before final without inline value fields.
 597 error: Field 'B' (final without inline value) must appear before non-final fields.
 598 error: Field 'A' (final with inline value) must appear before final without inline value fields.
