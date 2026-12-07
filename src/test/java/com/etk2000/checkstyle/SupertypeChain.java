@@ -21,11 +21,6 @@ final class SupertypeChain {
 	static final int DEEP = 8000;
 	private static final int LINK_LINES = 3;
 	/**
-	 * Holds a walk that recurses a few frames per link but stops at {@link ProvenTypes#MAX_DEPTH}
-	 * links, yet not one that recurses through every link of a {@link #DEEP} chain.
-	 */
-	private static final long CAPPED_STACK_BYTES = 1024 * 1024L;
-	/**
 	 * Small enough that a walk recursing once per level of a {@link #DEEP} chain overflows it,
 	 * compiled or interpreted, whatever the platform's default stack size.
 	 */
@@ -67,12 +62,6 @@ final class SupertypeChain {
 				.filter(i -> lines.get(i).contains(text))
 				.findFirst()
 				.orElseThrow();
-	}
-
-	/** What {@code task} returns when run on a thread with only {@link #CAPPED_STACK_BYTES} of stack. */
-	@CheckReturnValue
-	static <T> T onCappedStack(@Nonnull Callable<T> task) throws Exception {
-		return onStack(CAPPED_STACK_BYTES, task);
 	}
 
 	/** What {@code task} returns when run on a thread with only {@link #SMALL_STACK_BYTES} of stack. */

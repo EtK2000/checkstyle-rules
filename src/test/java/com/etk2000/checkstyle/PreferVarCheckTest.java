@@ -45,6 +45,22 @@ public class PreferVarCheckTest {
 	private static final String SUPERTYPE_CHAIN_FIXTURE = "prefervar/InputSupertypeChain.java";
 	private static final String VAR_CHAIN_FIXTURE = "prefervar/InputVarChain.java";
 
+	/**
+	 * Asserts that {@link #varChain} with a {@code Node half = a<halfway>} read ahead of
+	 * {@code chained} reports {@code half} converting and then {@code chained} as {@code severity},
+	 * the chain's read reaching the links below {@code a<halfway>} already proven.
+	 */
+	private static void assertChainReadHalfwayReported(int links, int halfway, @Nonnull SeverityLevel severity, @Nonnull String message) throws Exception {
+		final var lines = varChain(links);
+		final var link = SupertypeChain.lineContaining(lines, " a" + halfway + " = ");
+		lines.add(link + 1, lines.get(link).replace("var a" + halfway + " = a" + (halfway - 1), "Node half = a" + halfway));
+		final var events = BaseCheckTest.runCheckInline(PreferVarCheck.class, String.join("\n", lines));
+		assertEquals(2, events.size(), "expected the half read and the chain's declaration, got " + events);
+		assertEquals(link + 2, events.getFirst().getLine());
+		assertEquals(SeverityLevel.ERROR, events.getFirst().getSeverityLevel());
+		assertOnlyChainedReported(events.subList(1, 2), lines, severity, message);
+	}
+
 	private static void assertChainReported(@Nonnull List<String> lines, @Nonnull SeverityLevel severity, @Nonnull String message) throws Exception {
 		final var events = SupertypeChain.onSmallStack(() -> BaseCheckTest.runCheckInline(PreferVarCheck.class, String.join("\n", lines)));
 		assertOnlyChainedReported(events, lines, severity, message);
@@ -712,7 +728,7 @@ public class PreferVarCheckTest {
 	@Test
 	public void testVarChainFarPastTheDepthCapDoesNotOverflow() throws Exception {
 		final var lines = varChain(SupertypeChain.DEEP);
-		final var events = SupertypeChain.onCappedStack(() -> BaseCheckTest.runCheckInline(PreferVarCheck.class, String.join("\n", lines)));
+		final var events = SupertypeChain.onSmallStack(() -> BaseCheckTest.runCheckInline(PreferVarCheck.class, String.join("\n", lines)));
 		assertOnlyChainedReported(events, lines, SeverityLevel.WARNING, MSG_WARNING);
 	}
 
@@ -726,5 +742,39 @@ public class PreferVarCheckTest {
 	public void testVarChainJustPastTheDepthCapWarns() throws Exception {
 		final var lines = varChain(ProvenTypes.MAX_DEPTH - 1);
 		assertOnlyChainedReported(BaseCheckTest.runCheckInline(PreferVarCheck.class, String.join("\n", lines)), lines, SeverityLevel.WARNING, MSG_WARNING);
+	}
+
+	@Test
+	public void testVarChainOfAThousandLinksWarns() throws Exception {
+		final var lines = varChain(1000);
+		assertOnlyChainedReported(BaseCheckTest.runCheckInline(PreferVarCheck.class, String.join("\n", lines)), lines, SeverityLevel.WARNING, MSG_WARNING);
+	}
+
+	@Test
+	public void testVarChainOfNoLinksConverts() throws Exception {
+		final var lines = varChain(0);
+		assertOnlyChainedReported(BaseCheckTest.runCheckInline(PreferVarCheck.class, String.join("\n", lines)), lines, SeverityLevel.ERROR, MSG_ERROR);
+	}
+
+	@Test
+	public void testVarChainOfOneLinkConverts() throws Exception {
+		final var lines = varChain(1);
+		assertOnlyChainedReported(BaseCheckTest.runCheckInline(PreferVarCheck.class, String.join("\n", lines)), lines, SeverityLevel.ERROR, MSG_ERROR);
+	}
+
+	@Test
+	public void testVarChainOfTenThousandLinksWarns() throws Exception {
+		final var lines = varChain(10_000);
+		assertOnlyChainedReported(BaseCheckTest.runCheckInline(PreferVarCheck.class, String.join("\n", lines)), lines, SeverityLevel.WARNING, MSG_WARNING);
+	}
+
+	@Test
+	public void testVarChainReadHalfwayJustInsideTheDepthCapConverts() throws Exception {
+		assertChainReadHalfwayReported(ProvenTypes.MAX_DEPTH - 2, 100, SeverityLevel.ERROR, MSG_ERROR);
+	}
+
+	@Test
+	public void testVarChainReadHalfwayJustPastTheDepthCapWarns() throws Exception {
+		assertChainReadHalfwayReported(ProvenTypes.MAX_DEPTH - 1, 100, SeverityLevel.WARNING, MSG_WARNING);
 	}
 }

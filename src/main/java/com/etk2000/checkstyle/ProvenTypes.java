@@ -13,6 +13,7 @@ import com.puppycrawl.tools.checkstyle.api.TokenTypes;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -86,6 +87,12 @@ public final class ProvenTypes {
 	private record Found(@Nonnull ExactMethod method, int depth) {}
 
 	/**
+	 * A node {@link #readDown} entered, with what {@link #keyOf} restores once its read answers: the
+	 * cuts and deepest level before it, and the depth it was entered at.
+	 */
+	private record Frame(@Nonnull DetailAST node, int cutsBefore, int deepestBefore, int level) {}
+
+	/**
 	 * A body a walk of a hierarchy ({@link #candidates}, {@link #fieldKeyFrom}) still has to read,
 	 * with what its type parameters are bound to and how its instance members read there.
 	 */
@@ -99,6 +106,19 @@ public final class ProvenTypes {
 	private record Proof(@Nullable String key, int height) {}
 
 	private record Qualifier(@Nonnull String key, boolean isType) {}
+
+	/**
+	 * What a read of a name or declarator gives: its key, or, where that is whatever the expression
+	 * {@code forward} reads as (a {@code var} local's initializer), that expression instead, so
+	 * {@link #readDown} follows a {@code var} chain without recursing.
+	 */
+	private record Step(@Nullable String key, @Nullable DetailAST forward) {
+		@CheckReturnValue
+		@Nonnull
+		private static Step of(@Nullable String key) {
+			return new Step(key, null);
+		}
+	}
 
 	/**
 	 * A direct supertype as its declaration writes it ({@link #supertypes}): its key, null where it
@@ -130,10 +150,10 @@ public final class ProvenTypes {
 	}
 
 	/**
-	 * How deep {@link #keyOf}, and {@link AstResolve#expressionTypeName} with it, recurse before the
-	 * outermost read answers nothing: a chain of that many links ({@code a.b().c()...},
-	 * {@code var a1 = a0; var a2 = a1; ...}) proves nothing a shorter one would not, and a deeper one
-	 * would overflow the stack.
+	 * How many levels deep {@link #keyOf}, and {@link AstResolve#expressionTypeName} with it, read
+	 * before the outermost read answers nothing: a chain of that many links ({@code a.b().c()...},
+	 * {@code var a1 = a0; var a2 = a1; ...}) proves nothing a shorter one would not, and a deeper call
+	 * chain, which recurses per link where a {@code var} chain does not, would overflow the stack.
 	 */
 	public static final int MAX_DEPTH = 256;
 	/**
@@ -1016,13 +1036,13 @@ public final class ProvenTypes {
 	 * arguments on the way bind its type variables and a raw supertype erases it (JLS 4.8).
 	 */
 	@CheckReturnValue
-	@Nullable
-	private String bareFieldKey(@Nonnull DetailAST ident, @Nonnull String name, @Nonnull DetailAST declarator) {
+	@Nonnull
+	private Step bareFieldStep(@Nonnull DetailAST ident, @Nonnull String name, @Nonnull DetailAST declarator) {
 		for (var body = enclosingBody(ident); body != null && !declaresField(body, declarator); body = enclosingBody(body)) {
 			if (AstResolve.fieldDeclaratorIn(body, name) == declarator)
-				return fieldKeyFrom(ownLevel(body), name, false);
+				return Step.of(fieldKeyFrom(ownLevel(body), name, false));
 		}
-		return declaredKey(declarator);
+		return declaredStep(declarator);
 	}
 
 	/**
@@ -1259,33 +1279,42 @@ public final class ProvenTypes {
 	@CheckReturnValue
 	@Nullable
 	private String declaredKey(@Nonnull DetailAST declarator) {
+		final var step = declaredStep(declarator);
+		return step.forward() == null ? step.key() : keyOf(step.forward());
+	}
+
+	/** {@link #declaredKey}, the initializer to read on to where the declarator writes no type. */
+	@CheckReturnValue
+	@Nonnull
+	private Step declaredStep(@Nonnull DetailAST declarator) {
 		if (declarator.getType() == TokenTypes.ENUM_CONSTANT_DEF)
-			return selfKey(declarator.getParent());
+			return Step.of(selfKey(declarator.getParent()));
 
 		final var type = declarator.findFirstToken(TokenTypes.TYPE);
 		if (type == null)
-			return null;
+			return Step.of(null);
 
 		final var written = type.getFirstChild();
 		if (written != null && !writesVar(written)) {
 			final var key = typeKey(type);
-			return key == null || declarator.findFirstToken(TokenTypes.ELLIPSIS) == null ? key : key + "[]";
+			return Step.of(key == null || declarator.findFirstToken(TokenTypes.ELLIPSIS) == null ? key : key + "[]");
 		}
 
 		final var parent = declarator.getParent();
 		if (parent != null && parent.getType() == TokenTypes.PARAMETERS) {
 			final var lambda = parent.getParent();
-			return lambda == null || lambda.getType() != TokenTypes.LAMBDA
+			return Step.of(lambda == null || lambda.getType() != TokenTypes.LAMBDA
 					? null
-					: lambdaParameterKey(lambda, parameterIndex(parent, declarator));
+					: lambdaParameterKey(lambda, parameterIndex(parent, declarator))
+			);
 		}
 		if (parent != null && parent.getType() == TokenTypes.FOR_EACH_CLAUSE) {
 			final var iterable = parent.findFirstToken(TokenTypes.EXPR);
-			return iterable == null ? null : iteratedKey(iterable);
+			return Step.of(iterable == null ? null : iteratedKey(iterable));
 		}
 
 		final var assign = declarator.findFirstToken(TokenTypes.ASSIGN);
-		return assign == null || assign.getFirstChild() == null ? null : keyOf(assign.getFirstChild());
+		return assign == null || assign.getFirstChild() == null ? Step.of(null) : new Step(null, assign.getFirstChild());
 	}
 
 	@CheckReturnValue
@@ -1502,7 +1531,7 @@ public final class ProvenTypes {
 
 	/**
 	 * The type a bare name reads as: a pattern governing it ({@link #patternKey}), the declarator
-	 * binding it ({@link #bareFieldKey}), or, for a lambda's sole parameter written without parentheses
+	 * binding it ({@link #bareFieldStep}), or, for a lambda's sole parameter written without parentheses
 	 * and so without a declarator of its own, what the target type gives it
 	 * ({@link #lambdaParameterKey}), or failing all of those, the enum of a constant of this file a
 	 * static import brings in ({@link AstResolve#staticImportedEnumConstant}). Null for a name a
@@ -1511,25 +1540,25 @@ public final class ProvenTypes {
 	 * ({@link #classpathFieldMayBind}).
 	 */
 	@CheckReturnValue
-	@Nullable
-	private String identKey(@Nonnull DetailAST ident) {
+	@Nonnull
+	private Step identStep(@Nonnull DetailAST ident) {
 		final var name = ident.getText();
 		final var pattern = AstResolve.patternVariableInScope(ident, name);
 		if (pattern != null)
-			return patternKey(pattern);
+			return Step.of(patternKey(pattern));
 		if (mayBindPattern(ident, name))
-			return null;
+			return Step.of(null);
 
 		final var declarator = AstResolve.variableDeclarator(ident, name);
 		if (declarator != null)
-			return classpathFieldMayBind(ident, name, declarator) ? null : bareFieldKey(ident, name, declarator);
+			return classpathFieldMayBind(ident, name, declarator) ? Step.of(null) : bareFieldStep(ident, name, declarator);
 
 		final var lambda = nakedParameterLambda(ident, name);
 		if (lambda != null)
-			return lambdaParameterKey(lambda, 0);
+			return Step.of(lambdaParameterKey(lambda, 0));
 
 		final var imported = AstResolve.staticImportedEnumConstant(ident, name);
-		return imported == null || classpathFieldMayBind(ident, name, null) ? null : declaredKey(imported);
+		return imported == null || classpathFieldMayBind(ident, name, null) ? Step.of(null) : declaredStep(imported);
 	}
 
 	/**
@@ -1713,62 +1742,20 @@ public final class ProvenTypes {
 	@CheckReturnValue
 	@Nullable
 	String keyOf(@Nonnull DetailAST expression) {
-		final var node = AstQuery.unwrapParensAndExpr(expression);
-		if (node == null)
-			return null;
-
-		final var proof = proofs.get(node);
-		if (depth + (proof == null ? 0 : proof.height()) >= MAX_DEPTH)
-			tooDeep = true;
-		// a name can resolve through itself, as `for (var items : items)` does
-		if (tooDeep || proof == null && !inProgress.add(node)) {
-			++cuts;
-			return null;
-		}
-		if (proof != null) {
-			deepest = Math.max(deepest, depth + proof.height());
-			return proof.key();
-		}
-
-		final var cutsBefore = cuts;
-		final var deepestBefore = deepest;
-		final var level = depth;
-		deepest = level;
-		++depth;
+		final var frames = new ArrayDeque<Frame>();
 		try {
-			final var key = switch (node.getType()) {
-				case TokenTypes.BAND, TokenTypes.BOR, TokenTypes.BXOR -> bitwiseOperatorKey(node);
-				case TokenTypes.CHAR_LITERAL -> "char";
-				case TokenTypes.DOT -> fieldKey(node);
-				case TokenTypes.EQUAL, TokenTypes.GE, TokenTypes.GT, TokenTypes.LAND, TokenTypes.LE,
-				     TokenTypes.LITERAL_FALSE, TokenTypes.LITERAL_INSTANCEOF, TokenTypes.LITERAL_TRUE,
-				     TokenTypes.LNOT, TokenTypes.LOR, TokenTypes.LT, TokenTypes.NOT_EQUAL -> BOOLEAN;
-				case TokenTypes.IDENT -> identKey(node);
-				case TokenTypes.INDEX_OP -> elementKey(node);
-				case TokenTypes.LAMBDA -> functionalTargetKey(node);
-				case TokenTypes.LITERAL_NEW -> newKey(node, false);
-				case TokenTypes.LITERAL_SWITCH, TokenTypes.QUESTION -> armsKey(node);
-				case TokenTypes.LITERAL_THIS -> thisKey(node);
-				case TokenTypes.METHOD_CALL -> callKey(node);
-				case TokenTypes.METHOD_REF -> functionalTargetKey(node);
-				case TokenTypes.NUM_DOUBLE, TokenTypes.NUM_FLOAT ->
-						node.getText().endsWith("f") || node.getText().endsWith("F") ? "float" : "double";
-				case TokenTypes.NUM_INT -> "int";
-				case TokenTypes.NUM_LONG -> "long";
-				case TokenTypes.STRING_LITERAL, TokenTypes.TEXT_BLOCK_LITERAL_BEGIN -> STRING_FQCN;
-				case TokenTypes.TYPECAST -> castKey(node);
-				default -> null;
-			};
-			final var bounded = key == null || key.length() <= MAX_KEY_LENGTH ? key : UNKNOWN_TYPE_KEY;
-			if (cuts == cutsBefore)
-				proofs.put(node, new Proof(bounded, deepest - level));
-			return bounded;
+			var key = readDown(expression, frames);
+			for (var frame = frames.peek(); frame != null; frame = frames.peek()) {
+				key = key == null || key.length() <= MAX_KEY_LENGTH ? key : UNKNOWN_TYPE_KEY;
+				if (cuts == frame.cutsBefore())
+					proofs.put(frame.node(), new Proof(key, deepest - frame.level()));
+				leave(frames.pop());
+			}
+			return key;
 		}
 		finally {
-			deepest = Math.max(deepestBefore, deepest);
-			if (--depth == 0)
-				tooDeep = false;
-			inProgress.remove(node);
+			for (var frame = frames.poll(); frame != null; frame = frames.poll())
+				leave(frame);
 		}
 	}
 
@@ -1794,6 +1781,14 @@ public final class ProvenTypes {
 	String lambdaReturnKey(@Nonnull DetailAST lambda) {
 		final var sam = samOf(keyOf(lambda));
 		return sam == null ? null : sam.returnType();
+	}
+
+	/** Restores what entering {@code frame}'s node changed, once its read answers or throws. */
+	private void leave(@Nonnull Frame frame) {
+		deepest = Math.max(frame.deepestBefore(), deepest);
+		if (--depth == 0)
+			tooDeep = false;
+		inProgress.remove(frame.node());
 	}
 
 	/** {@link #mayBindPattern(DetailAST, String, Function)}, reading each member's patterns once. */
@@ -2041,6 +2036,34 @@ public final class ProvenTypes {
 		return key == null ? null : key + "[]".repeat(dimensions);
 	}
 
+	/** The key {@code node}, entered by {@link #readDown} and no name, gives when read afresh. */
+	@CheckReturnValue
+	@Nullable
+	private String nodeKey(@Nonnull DetailAST node) {
+		return switch (node.getType()) {
+			case TokenTypes.BAND, TokenTypes.BOR, TokenTypes.BXOR -> bitwiseOperatorKey(node);
+			case TokenTypes.CHAR_LITERAL -> "char";
+			case TokenTypes.DOT -> fieldKey(node);
+			case TokenTypes.EQUAL, TokenTypes.GE, TokenTypes.GT, TokenTypes.LAND, TokenTypes.LE,
+			     TokenTypes.LITERAL_FALSE, TokenTypes.LITERAL_INSTANCEOF, TokenTypes.LITERAL_TRUE,
+			     TokenTypes.LNOT, TokenTypes.LOR, TokenTypes.LT, TokenTypes.NOT_EQUAL -> BOOLEAN;
+			case TokenTypes.INDEX_OP -> elementKey(node);
+			case TokenTypes.LAMBDA -> functionalTargetKey(node);
+			case TokenTypes.LITERAL_NEW -> newKey(node, false);
+			case TokenTypes.LITERAL_SWITCH, TokenTypes.QUESTION -> armsKey(node);
+			case TokenTypes.LITERAL_THIS -> thisKey(node);
+			case TokenTypes.METHOD_CALL -> callKey(node);
+			case TokenTypes.METHOD_REF -> functionalTargetKey(node);
+			case TokenTypes.NUM_DOUBLE, TokenTypes.NUM_FLOAT ->
+					node.getText().endsWith("f") || node.getText().endsWith("F") ? "float" : "double";
+			case TokenTypes.NUM_INT -> "int";
+			case TokenTypes.NUM_LONG -> "long";
+			case TokenTypes.STRING_LITERAL, TokenTypes.TEXT_BLOCK_LITERAL_BEGIN -> STRING_FQCN;
+			case TokenTypes.TYPECAST -> castKey(node);
+			default -> null;
+		};
+	}
+
 	/**
 	 * The type parameters of the type whose body is {@code body}, each bound to itself, as a call
 	 * made inside that type sees them.
@@ -2214,6 +2237,44 @@ public final class ProvenTypes {
 
 		final var key = keyOf(qualifier);
 		return key == null ? null : new Qualifier(key, false);
+	}
+
+	/**
+	 * Reads {@code expression}, and each {@code var} initializer a name in it reads as
+	 * ({@link #identStep}) in a loop rather than a recursion, pushing a {@link Frame} on
+	 * {@code frames} for each node it enters, and answers the key the last one read gives: a cached
+	 * {@link Proof}'s, a fresh one, or null where a guard cuts the read.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private String readDown(@Nonnull DetailAST expression, @Nonnull Deque<Frame> frames) {
+		var node = AstQuery.unwrapParensAndExpr(expression);
+		while (node != null) {
+			final var proof = proofs.get(node);
+			if (depth + (proof == null ? 0 : proof.height()) >= MAX_DEPTH)
+				tooDeep = true;
+			// a name can resolve through itself, as `for (var items : items)` does
+			if (tooDeep || proof == null && !inProgress.add(node)) {
+				++cuts;
+				return null;
+			}
+			if (proof != null) {
+				deepest = Math.max(deepest, depth + proof.height());
+				return proof.key();
+			}
+
+			frames.push(new Frame(node, cuts, deepest, depth));
+			deepest = depth;
+			++depth;
+			if (node.getType() != TokenTypes.IDENT)
+				return nodeKey(node);
+
+			final var step = identStep(node);
+			if (step.forward() == null)
+				return step.key();
+			node = AstQuery.unwrapParensAndExpr(step.forward());
+		}
+		return null;
 	}
 
 	/**
