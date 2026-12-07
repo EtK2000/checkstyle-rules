@@ -22,9 +22,6 @@ class BlankLineAfterBreakFixer implements CheckstyleFixer {
 		while (semicolonLine + 1 < lines.size() && !lines.get(semicolonLine).endsWith(";"))
 			++semicolonLine;
 		final var nextLine = semicolonLine + 1;
-		if (nextLine >= lines.size() || lines.get(nextLine).isBlank())
-			return new SkipResult(SkipMessages.FIX_NO_TARGET);
-
 		if (TextBlockGuard.containsTextBlockContent(lines, semicolonLine, nextLine))
 			return new SkipResult(SkipMessages.BLANK_LINE_SKIP_TEXT_BLOCK);
 

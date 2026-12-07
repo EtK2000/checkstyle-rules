@@ -14,6 +14,7 @@ import com.puppycrawl.tools.checkstyle.api.TokenTypes;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -71,6 +72,19 @@ public class ControlFlowBracesFixerTest {
 		lines.add("\t}");
 		lines.add("}");
 		return List.copyOf(lines);
+	}
+
+	/** A keyword with no body (an empty statement, or an `else` whose body is the chain's next `if`), its line index and token type. */
+	@CheckReturnValue
+	@Nonnull
+	private static Stream<Arguments> keywordsWithoutBody() {
+		return Stream.of(
+				Arguments.of(inMethod("\t\tdo ;", "\t\twhile (--x > 0);"), 2, TokenTypes.LITERAL_DO),
+				Arguments.of(inMethod("\t\tfor (; x > 0; --x);"), 2, TokenTypes.LITERAL_FOR),
+				Arguments.of(inMethod("\t\tif (x > 0);"), 2, TokenTypes.LITERAL_IF),
+				Arguments.of(inMethod("\t\tif (x > 0)", "\t\t\t--x;", "\t\telse if (x < 0)", "\t\t\t++x;"), 4, TokenTypes.LITERAL_ELSE),
+				Arguments.of(inMethod("\t\twhile (--x > 0);"), 2, TokenTypes.LITERAL_WHILE)
+		);
 	}
 
 	/**
@@ -230,5 +244,13 @@ public class ControlFlowBracesFixerTest {
 	@Test
 	public void testUnwrapsBracesKeywordOnItsLineUnwraps() {
 		assertTrue(ControlFlowBracesFixer.unwrapsBraces(UNNECESSARY_BRACES, ifKeyword(UNNECESSARY_BRACES)));
+	}
+
+	@MethodSource("keywordsWithoutBody")
+	@ParameterizedTest
+	public void testUnwrapsBracesKeywordWithoutBodyIsFalse(@Nonnull List<String> lines, int lineIndex, int tokenType) {
+		final var root = requireNonNull(FixerAst.parseOrNull(lines));
+		final var keyword = requireNonNull(AstQuery.findNodeAt(root, lineIndex, 2, node -> node.getType() == tokenType));
+		assertFalse(ControlFlowBracesFixer.unwrapsBraces(lines, keyword));
 	}
 }

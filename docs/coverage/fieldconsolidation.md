@@ -27,7 +27,6 @@ Continuation lines use base indent + 2 tabs.
 | The first declaration's type or annotations wrap across lines (`int` / `alpha[];`, `Map<String,` / `Integer> f;`, a multi-line annotation) | Merged, the wrapped part kept as written (`int[]` / `alpha, beta;`) | Only the text from its first name on is rebuilt |
 | C-style brackets on the first declaration's names (`int alpha[];` / `int[] beta;`) | Merged with the brackets moved onto the type (`int[] alpha, beta;`) | The run shares one normalized type, so the later declarators' own brackets are dropped |
 | The event's column does not point at the field's name (a sibling fixer moved it along its line), or lies outside the line | Handled | The field named on the event's line nearest the column is taken |
-| File starting with a byte-order mark | Handled | The mark is kept ahead of the first line |
 | Non-BMP (supplementary code point) content ahead of or inside a field name | Handled | |
 | A run of thousands of declarations | One rewrite | A 2,000-declaration run, plain, each reading the one before, or each with a trailing comment, folds in one call |
 | Modifier keywords written in a different order (`private static int alpha;` above `static private int beta;`) | Merged (`private static int alpha, beta;`) | Modifiers are compared as a set, and the kept prefix is the previous declaration's |
@@ -78,5 +77,8 @@ Continuation lines use base indent + 2 tabs.
 Known limitation: line length at a different tab width may wrap too early or too late. Wrapping
 uses a fixed tab-width of 4; projects displaying tabs as 8 will see wider lines than the fixer
 expects.
+
+Known limitation: a file starting with a UTF-8 byte-order mark is not reported. Checkstyle cannot
+parse it, so no violation reaches the fixer.
 
 Part of [auto-fix coverage](../auto-fix-coverage.md).

@@ -152,47 +152,6 @@ public class PreferCollectionInterfaceCheck extends AbstractResolvingCheck {
 		return false;
 	}
 
-	/**
-	 * Whether {@code (line, column)} sits on a record component's or record accessor's own type,
-	 * whether or not {@link #recordTypePairAt} could build spans for it.
-	 */
-	@CheckReturnValue
-	public static boolean isRecordPairPosition(@Nonnull DetailAST root, int line, int column) {
-		final var found = AstQuery.findNodeAt(root, line, column, node -> node.getType() == TokenTypes.IDENT);
-		if (found == null)
-			return false;
-
-		// checkstyle puts ARRAY_DECLARATOR beside the name rather than around it, so no input drives
-		// that half today; AstResolve.getTypeName hedges both shapes the same way
-		var type = found.getParent();
-		while (type != null && (type.getType() == TokenTypes.DOT || type.getType() == TokenTypes.ARRAY_DECLARATOR))
-			type = type.getParent();
-		if (type == null || type.getType() != TokenTypes.TYPE)
-			return false;
-
-		final var member = type.getParent();
-		if (member == null)
-			return false;
-
-		return member.getType() == TokenTypes.RECORD_COMPONENT_DEF
-				|| (member.getType() == TokenTypes.METHOD_DEF && isRecordAccessor(member));
-	}
-
-	/**
-	 * Whether {@code node} is one of the nodes a type's own structure interposes between a name it
-	 * spells and the {@code TYPE} that declares it.
-	 */
-	@CheckReturnValue
-	private static boolean isTypeStructure(@Nonnull DetailAST node) {
-		return switch (node.getType()) {
-			case TokenTypes.ARRAY_DECLARATOR, TokenTypes.DOT, TokenTypes.TYPE_ARGUMENT,
-			     TokenTypes.TYPE_ARGUMENTS, TokenTypes.TYPE_LOWER_BOUNDS,
-			     TokenTypes.TYPE_UPPER_BOUNDS -> true;
-
-			default -> false;
-		};
-	}
-
 	@CheckReturnValue
 	private static boolean isVarArgs(@Nonnull DetailAST defNode) {
 		final var params = defNode.findFirstToken(TokenTypes.PARAMETERS);
@@ -201,24 +160,6 @@ public class PreferCollectionInterfaceCheck extends AbstractResolvingCheck {
 				return true;
 		}
 		return false;
-	}
-
-	@CheckReturnValue
-	public static boolean namesATypeIdentifierAt(@Nonnull DetailAST root, int line, int column) {
-		final var found = AstQuery.findNodeAt(root, line, column, node -> node.getType() == TokenTypes.IDENT);
-		if (found == null)
-			return false;
-
-		var type = found.getParent();
-		while (type != null && isTypeStructure(type))
-			type = type.getParent();
-		if (type == null || type.getType() != TokenTypes.TYPE)
-			return false;
-
-		final var member = type.getParent();
-		return member != null && (member.getType() == TokenTypes.METHOD_DEF
-				|| member.getType() == TokenTypes.PARAMETER_DEF
-				|| member.getType() == TokenTypes.RECORD_COMPONENT_DEF);
 	}
 
 	@CheckReturnValue

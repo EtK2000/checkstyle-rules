@@ -208,6 +208,23 @@ public class CheckstyleFixIntegrationTest {
 		assertTrue(output.result().skippedReasons().isEmpty());
 	}
 
+	/**
+	 * ControlFlowBraces reports the {@code if} and the {@code else} of an {@code if}-{@code else}
+	 * written after {@code do} on its line, where no do-while starts, and refuses both. The
+	 * do-while's own event is put off behind them, and reshapes the statement on the next pass.
+	 */
+	@Test
+	public void testControlFlowBracesIfElseOnADoLineSkips() throws Exception {
+		final var fx = TestResources.loadCaseSlice("redundantequalitybranch", "if_after_do");
+		final var file = tempDir.resolve("IfElseOnADoLine.java").toFile();
+		Files.writeString(file.toPath(), String.join("\n", fx.inputLines()));
+		final var output = runFixAndGetResult(file, MIN_SDK);
+		assertEquals(
+				List.of(SkipMessages.CONTROL_FLOW_SKIP_ON_DO_LINE, SkipMessages.CONTROL_FLOW_SKIP_ON_DO_LINE, SkipMessages.FIX_SUPPRESSED),
+				output.result().skippedReasons().get("ControlFlowBracesCheck")
+		);
+	}
+
 	@Test
 	public void testExplicitInitializationStaleEventFixedOnSecondPass() throws Exception {
 		final var fx = TestResources.loadCaseSlice(PIPELINE_TOPIC, "explicit_initialization_stale_event_inside_field_sorting_span");

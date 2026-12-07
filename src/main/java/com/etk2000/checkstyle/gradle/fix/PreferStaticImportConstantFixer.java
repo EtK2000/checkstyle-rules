@@ -717,10 +717,7 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 		if (fqcn == null)
 			return new SkipResult(SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP);
 
-		if (conflictsWithExistingStaticImport(lines, inTextBlockMask, fqcn, constName))
-			return new SkipResult(SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_CONFLICT);
-
-		final var group = FieldConsolidationCheck.declarationGroup(firstDeclarator(fieldDef));
+		final var group =FieldConsolidationCheck.declarationGroup(firstDeclarator(fieldDef));
 		final var renameNeeded = !fieldName.equals(constName);
 		final var removed = List.of(fieldDef);
 		final var qualifiedUse = new Rewrite(classChain + "." + constName, constName);
@@ -1045,18 +1042,12 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 		final var aliasParts = parseAliasFromRhs(parse.segments().get(targetIndex).rhs());
 		if (aliasParts == null)
 			return new SkipResult(SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP);
-		final var classChain = aliasParts[0];
-		final var constName = aliasParts[1];
-
 		if (!isPrivate(fieldDef))
 			return new SkipResult(SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_VISIBILITY);
 
-		final var fqcn = resolveFqcn(lines, inTextBlockMask, classChain, FixContext.getFilePath());
+		final var fqcn = resolveFqcn(lines, inTextBlockMask, aliasParts[0], FixContext.getFilePath());
 		if (fqcn == null)
 			return new SkipResult(SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP);
-
-		if (conflictsWithExistingStaticImport(lines, inTextBlockMask, fqcn, constName))
-			return new SkipResult(SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_CONFLICT);
 
 		final var aliasClasses = new HashSet<String>();
 		final var convertible = new ArrayList<Integer>();
@@ -2206,26 +2197,16 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 		final var line = lines.get(lineIndex);
 		if (charColumn == line.length())
 			return new SkipResult(SkipMessages.FIX_POSITION_BOUNDS);
-		// the pipeline hands over a byte-order mark as written, which the parser rejects; a
-		// space in its place keeps every column where the fix reads it
-		final var byteOrderMark = !lines.getFirst().isEmpty() && lines.getFirst().charAt(0) == CheckstyleFixAction.BYTE_ORDER_MARK;
-		final var source = byteOrderMark ? new ArrayList<>(lines) : lines;
-		if (byteOrderMark)
-			source.set(0, " " + lines.getFirst().substring(1));
-		if (FixerAst.parseOrNull(source) == null)
-			return new SkipResult(SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_UNPARSEABLE);
-		final var fieldDef = findFieldDefForInline(source, lineIndex, LineText.columnOfCharIndex(line, charColumn));
-		if (fieldDef == null)
-			return new SkipResult(SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_CONSTRUCT_CHANGED);
-		final var splits = declarationSplits(source, fieldDef);
-		if (!byteOrderMark && splits.isEmpty())
+		final var fieldDef = requireNonNull(findFieldDefForInline(lines, lineIndex, LineText.columnOfCharIndex(line, charColumn)));
+		final var splits = declarationSplits(lines, fieldDef);
+		if (splits.isEmpty())
 			return fixDeclaration(lines, lineIndex, fieldDef);
 
-		final var split = new ArrayList<>(source);
+		final var split = new ArrayList<>(lines);
 		var splitLineIndex = lineIndex;
 		var splitColumn = charColumn;
 		// the line being split may open on a continuation indent (a wrapped annotation, a text
-		// block's closer) or on the BOM's stand-in, and a kept declaration is rebuilt at this one
+		// block's closer), and a kept declaration is rebuilt at this one
 		final var indent = "\t".repeat(AstIndent.tabsFor(fieldDef));
 		for (var at : splits.reversed()) {
 			final var text = split.get(at.line());
@@ -2244,8 +2225,6 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 		final var fixed = new ArrayList<>(split);
 		fixed.subList(result.startLine(), result.endLine() + 1).clear();
 		fixed.addAll(result.startLine(), result.replacement());
-		if (byteOrderMark && !fixed.isEmpty() && fixed.getFirst().startsWith(" "))
-			fixed.set(0, CheckstyleFixAction.BYTE_ORDER_MARK + fixed.getFirst().substring(1));
 		return changedLines(lines, fixed, result.importsToAdd());
 	}
 
@@ -2296,9 +2275,6 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 		final var fqcn = resolveFqcn(lines, inTextBlockMask, classChain, FixContext.getFilePath());
 		if (fqcn == null)
 			return new SkipResult(SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP);
-
-		if (conflictsWithExistingStaticImport(lines, inTextBlockMask, fqcn, constName))
-			return new SkipResult(SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_CONFLICT);
 
 		final var localFieldName = fieldDef.findFirstToken(TokenTypes.IDENT).getText();
 		final var renameNeeded = !localFieldName.equals(constName);

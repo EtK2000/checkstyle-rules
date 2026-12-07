@@ -9,50 +9,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import javax.annotation.Nonnull;
 
 public class FieldSortingFixerTest {
 	private final CheckstyleFixer fixer = new FieldSortingFixer();
-
-	@Test
-	public void testByteOrderMarkBufferFixedLikePlain() {
-		final var body = List.of("\tint zeta;", "\tint alpha;", "}");
-		final var plain = new ArrayList<>(List.of("class T {"));
-		plain.addAll(body);
-		final var marked = new ArrayList<>(List.of((char) 0xFEFF + "class T {"));
-		marked.addAll(body);
-		assertEquals(new FixResult(1, 2, List.of("\tint alpha, zeta;")), fixer.fix(plain, 2, 1));
-		assertEquals(new FixResult(1, 2, List.of("\tint alpha, zeta;")), fixer.fix(marked, 2, 1));
-	}
-
-	@Test
-	public void testByteOrderMarkKeptOnARewriteOfTheFirstLine() {
-		final var body = List.of("\tBETA, ALPHA", "}");
-		final var plain = new ArrayList<>(List.of("enum E {"));
-		plain.addAll(body);
-		final var marked = new ArrayList<>(List.of((char) 0xFEFF + "enum E {"));
-		marked.addAll(body);
-		assertEquals(new FixResult(0, 1, List.of("enum E {", "\tBETA,", "\tALPHA")), fixer.fix(plain, 1, 7));
-		assertEquals(new FixResult(0, 1, List.of((char) 0xFEFF + "enum E {", "\tBETA,", "\tALPHA")), fixer.fix(marked, 1, 7));
-	}
-
-	@Test
-	public void testByteOrderMarkLineColumnCountsWithoutTheMark() {
-		final var skip = new SkipResult(SkipMessages.FIELD_SORTING_SKIP_SHARED_LINE);
-		assertEquals(skip, fixer.fix(List.of("class T { int zeta;", "\tint alpha;", "}"), 0, 10));
-		assertEquals(skip, fixer.fix(List.of((char) 0xFEFF + "class T { int zeta;", "\tint alpha;", "}"), 0, 11));
-	}
-
-	/** Column 0 is the mark itself, which carries no code, so it reads as the plain line's first column. */
-	@Test
-	public void testByteOrderMarkLineColumnZeroIsTheLineStart() {
-		final var noTarget = new SkipResult(SkipMessages.FIX_NO_TARGET);
-		assertEquals(noTarget, fixer.fix(List.of("class T { int zeta;", "\tint alpha;", "}"), 0, 0));
-		assertEquals(noTarget, fixer.fix(List.of((char) 0xFEFF + "class T { int zeta;", "\tint alpha;", "}"), 0, 0));
-	}
 
 	/** Only constants sharing a line are an error; each on its own line is an order warning, which is never auto-fixed. */
 	@Test

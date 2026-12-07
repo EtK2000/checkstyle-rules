@@ -777,14 +777,6 @@ public class CheckstyleFixUtilTest {
 		assertEquals("Object fix at Test.java:6 left the file unparseable: 6:10: no viable alternative at input '(;'", error.getMessage());
 	}
 
-	@Test
-	public void testBrokenParseBlameReadsPastAByteOrderMark() {
-		final var lines = new ArrayList<>(FIVE_FIELDS);
-		lines.set(0, String.valueOf((char) 0xFEFF) + lines.getFirst());
-		final var error = assertThrows(FixBrokeParseError.class, () -> applyBottomUp(lines, List.of(EDITS, BREAKS)));
-		assertTrue(error.getMessage().startsWith("Number fix at Test.java:5 left the file unparseable: "), error.getMessage());
-	}
-
 	@MethodSource("blameSequences")
 	@ParameterizedTest
 	public void testBrokenParseBlamesABreakingFix(
@@ -1202,13 +1194,6 @@ public class CheckstyleFixUtilTest {
 	@Test
 	public void testParseBreakBothUnparseable() {
 		assertNull(CheckstyleFixAction.parseBreak(List.of("class T {"), List.of("class T {", "int a")));
-	}
-
-	@Test
-	public void testParseBreakByteOrderMarkLeftOut() {
-		final var bom = String.valueOf((char) 0xFEFF);
-		assertNull(CheckstyleFixAction.parseBreak(List.of(bom + "class T {", "int a;", "}"), List.of(bom + "class T {", "int a, b;", "}")));
-		assertNotNull(CheckstyleFixAction.parseBreak(List.of(bom + "class T {", "int a;", "}"), List.of(bom + "class T {", "int a", "}")));
 	}
 
 	@Test
@@ -2324,10 +2309,10 @@ public class CheckstyleFixUtilTest {
 
 	@Test
 	public void testSuppressedLinePassThroughBlankBelowIsDouble() {
-		final var lines = new ArrayList<>(List.of("package p;", "import a.B;", "", "", "class T {}"));
+		final var lines = new ArrayList<>(List.of("package p;", "import java.lang.String;", "", "", "class T {}"));
 		final var result = CheckstyleFixAction.applyFixes(
 				lines,
-				new ArrayList<>(List.of(createEventWithColumn(2, 2, RedundantImportCheck.class), createEventWithColumn(2, 1, UnusedImportsCheck.class))),
+				new ArrayList<>(List.of(createEventWithColumn(2, 2, UnusedImportsCheck.class), createEventWithColumn(2, 1, RedundantImportCheck.class))),
 				Map.of(RedundantImportCheck.class.getName(), new DeleteLineFixer(), UnusedImportsCheck.class.getName(), new UnusedImportsFixer()),
 				Map.of()
 		);
@@ -2338,10 +2323,10 @@ public class CheckstyleFixUtilTest {
 
 	@Test
 	public void testSuppressedLinePassThroughDoesNotDefer() {
-		final var lines = new ArrayList<>(List.of("import a.B;", "", "class T {}"));
+		final var lines = new ArrayList<>(List.of("import java.lang.String;", "", "class T {}"));
 		final var result = CheckstyleFixAction.applyFixes(
 				lines,
-				new ArrayList<>(List.of(createEventWithColumn(1, 2, RedundantImportCheck.class), createEventWithColumn(1, 1, UnusedImportsCheck.class))),
+				new ArrayList<>(List.of(createEventWithColumn(1, 2, UnusedImportsCheck.class), createEventWithColumn(1, 1, RedundantImportCheck.class))),
 				Map.of(RedundantImportCheck.class.getName(), new DeleteLineFixer(), UnusedImportsCheck.class.getName(), new UnusedImportsFixer()),
 				Map.of()
 		);
@@ -2352,12 +2337,12 @@ public class CheckstyleFixUtilTest {
 
 	@Test
 	public void testSuppressedLinePassThroughOnlyOnce() {
-		final var lines = new ArrayList<>(List.of("import a.B;", "", "", "class T {}"));
+		final var lines = new ArrayList<>(List.of("import java.lang.String;", "", "", "class T {}"));
 		final var result = CheckstyleFixAction.applyFixes(
 				lines,
 				new ArrayList<>(List.of(
-						createEventWithColumn(1, 3, RedundantImportCheck.class),
-						createEventWithColumn(1, 2, UnusedImportsCheck.class),
+						createEventWithColumn(1, 3, UnusedImportsCheck.class),
+						createEventWithColumn(1, 2, RedundantImportCheck.class),
 						createEventWithColumn(1, 1, Integer.class)
 				)),
 				Map.of(

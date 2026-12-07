@@ -3,16 +3,10 @@ package com.etk2000.checkstyle.gradle.fix;
 import com.etk2000.checkstyle.LineText;
 
 import java.util.List;
-import java.util.Set;
 
 import javax.annotation.Nonnull;
 
 class RedundantModifierFixer implements CheckstyleFixer {
-	private static final Set<String> MODIFIER_KEYWORDS = Set.of(
-			"abstract", "default", "final", "native", "private", "protected",
-			"public", "static", "strictfp", "synchronized", "transient", "volatile"
-	);
-
 	@Nonnull
 	@Override
 	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int start) {
@@ -21,12 +15,6 @@ class RedundantModifierFixer implements CheckstyleFixer {
 			return new SkipResult(SkipMessages.FIX_POSITION_BOUNDS);
 
 		var end = LineText.identEnd(line, start);
-
-		// a sibling fix earlier in the pass may have changed the code at this column, leaving a
-		// non-modifier identifier (e.g. `compareTo`, `final_count`) that we must not silently truncate
-		if (LineText.identStart(line, start) != start || !MODIFIER_KEYWORDS.contains(line.substring(start, end)))
-			return new SkipResult(SkipMessages.REDUNDANT_MODIFIER_SKIP_CONSTRUCT_CHANGED);
-
 		while (end < line.length() && (line.charAt(end) == ' ' || line.charAt(end) == '\t'))
 			++end;
 

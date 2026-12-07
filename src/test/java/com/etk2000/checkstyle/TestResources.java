@@ -30,35 +30,6 @@ public final class TestResources {
 		}
 	}
 
-	public record SnippetFixture(
-			@Nonnull List<List<String>> states,
-			@Nonnull List<TargetPoint> targets,
-			boolean expectsFix
-	) {
-		@CheckReturnValue
-		@Nonnull
-		public TargetPoint firstTarget() {
-			return targets.getFirst();
-		}
-
-		@CheckReturnValue
-		@Nonnull
-		public List<String> fixedLines() {
-			if (!expectsFix) {
-				throw new IllegalStateException(
-						"Snippet has no fixed entry; fixedLines() is undefined."
-				);
-			}
-			return states.getLast();
-		}
-
-		@CheckReturnValue
-		@Nonnull
-		public List<String> inputLines() {
-			return states.getFirst();
-		}
-	}
-
 	public record TargetPoint(int line, int column) {}
 
 	private record ParsedTopic(
@@ -301,33 +272,6 @@ public final class TestResources {
 		return String.join("\n", stripDirectives(body).lines());
 	}
 
-	// Deprecated for removal: migrate call sites (transitively via assertSimpleFix)
-	// to slice-based fixtures and assertCaseFix.
-	@CheckReturnValue
-	@Deprecated(forRemoval = true)
-	@Nonnull
-	public static SnippetFixture loadSnippet(@Nonnull String topic, @Nonnull String snippetName) throws IOException, URISyntaxException {
-		final var parsed = loadTopic(topic);
-		final var inputBody = parsed.inputCases().get(snippetName);
-		if (inputBody == null) {
-			throw new IllegalStateException(
-					"Snippet '" + topic + "/" + snippetName + "' not found in fragments.in.java"
-			);
-		}
-		final var stripped = stripDirectives(inputBody);
-		requireSingleTarget(stripped, topic, snippetName);
-
-		final var states = new ArrayList<List<String>>();
-		states.add(stripped.lines());
-
-		final var outputBody = parsed.outputCases().get(snippetName);
-		if (outputBody == null)
-			return new SnippetFixture(List.copyOf(states), List.copyOf(stripped.targets()), false);
-
-		states.add(List.copyOf(outputBody));
-		return new SnippetFixture(List.copyOf(states), List.copyOf(stripped.targets()), true);
-	}
-
 	@CheckReturnValue
 	@Nonnull
 	private static ParsedTopic loadTopic(@Nonnull String topic) {
@@ -534,20 +478,6 @@ public final class TestResources {
 	@Nonnull
 	public static List<String> readResourceLines(@Nonnull String resourcePath) throws URISyntaxException {
 		return readResourceLines(resolveResource(resourcePath));
-	}
-
-	private static void requireSingleTarget(
-			@Nonnull StripResult stripped,
-			@Nonnull String topic,
-			@Nonnull String snippetName
-	) {
-		if (stripped.targets().size() == 1)
-			return;
-		throw new IllegalStateException(
-				"Snippet '" + topic + "/" + snippetName
-						+ "' must have exactly one '// target:' directive (found "
-						+ stripped.targets().size() + ")."
-		);
 	}
 
 	@CheckReturnValue

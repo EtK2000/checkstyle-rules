@@ -245,7 +245,7 @@ public class PreferStandardCharsetsCheck extends AbstractResolvingCheck {
 	 * A catch or finally body is outside its own try's reach, so only an enclosing try counts there.
 	 */
 	@CheckReturnValue
-	public static boolean isCaughtAsEncodingFailure(@Nonnull DetailAST node) {
+	private static boolean isCaughtAsEncodingFailure(@Nonnull DetailAST node) {
 		var child = node;
 		for (var parent = node.getParent(); parent != null; child = parent, parent = parent.getParent()) {
 			if (parent.getType() == TokenTypes.LITERAL_TRY

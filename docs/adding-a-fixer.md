@@ -170,13 +170,12 @@ block-comment content is not treated as a directive there; and it rejects any
 comment-carrying value outright. So a slice that needs the full-import form can
 only be asserted per-slice, never through a whole-file run.
 
-**Fragment / skip / boundary tests** (no compiled Java context, deliberately
-out-of-bounds inputs, or `SkipResult` reason assertions): add them to
-`fragments.in.java` / `fragments.out.java` and write explicit `@Test`s in
-`MyFixerTest.java` using `assertSimpleFix` or `assertSkipResult` (which
-asserts the exact reason). These tests stay in the dedicated `MyFixerTest` class
-even when the check is in `ENTRIES`, since the auto-pipeline can't express
-them.
+**Skip / boundary tests**: a refusal is a slice whose `// skip-reason:` line
+names the exact reason (see [resources](testing/resources.md)). An input no
+slice can hold goes in an explicit `@Test` in `MyFixerTest.java` that calls the
+fixer at the position its check reports and asserts the exact `FixAttempt`.
+These tests stay in the dedicated `MyFixerTest` class even when the check is in
+`ENTRIES`, since the auto-pipeline can't express them.
 
 Cover, across both layers:
 

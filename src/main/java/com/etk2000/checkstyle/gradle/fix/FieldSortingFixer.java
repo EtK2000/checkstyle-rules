@@ -125,7 +125,6 @@ class FieldSortingFixer implements CheckstyleFixer {
 			boolean detachedDirective
 	) {}
 
-	private static final char BOM = 0xFEFF;
 	// FieldSortingCheck's chunk for non-final fields; the two before it are the finals
 	private static final int NON_FINAL_CHUNK = 2;
 	private static final Pattern FIELD_PATTERN = Pattern.compile(
@@ -473,26 +472,6 @@ class FieldSortingFixer implements CheckstyleFixer {
 		}
 
 		return rebuildContiguousGroup(lines, group, sorted, multiVarSecondaryNames);
-	}
-
-	/** The rewrite for the violation at the position in {@code lines}, which hold no byte-order mark. */
-	@CheckReturnValue
-	@Nonnull
-	private static FixAttempt fixUnmarked(@Nonnull List<String> lines, int lineIndex, int charColumn) {
-		final var attempt = FixerAst.locate(
-				lines,
-				lineIndex,
-				charColumn,
-				(root, line, column) -> {
-					final var objBlock = FieldSortingCheck.objblockAt(root, line, column);
-					if (objBlock == null)
-						return null;
-					return violationIsEnumConstant(objBlock, line, column)
-							? reconstructEnumFromAst(lines, objBlock)
-							: fixFieldOrder(lines, objBlock, line);
-				}
-		);
-		return attempt != null ? attempt : FixerAst.noTarget(lines, lineIndex, charColumn);
 	}
 
 	/**
@@ -1883,21 +1862,23 @@ class FieldSortingFixer implements CheckstyleFixer {
 		return waitsFor;
 	}
 
+	@CheckReturnValue
 	@Nonnull
 	@Override
 	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int charColumn) {
-		if (lines.isEmpty() || lines.getFirst().isEmpty() || lines.getFirst().charAt(0) != BOM)
-			return fixUnmarked(lines, lineIndex, charColumn);
-
-		// the parse refuses a byte-order mark, which carries no code; columns on its line count without it
-		final var parsed = new ArrayList<>(lines);
-		parsed.set(0, lines.getFirst().substring(1));
-		final var attempt = fixUnmarked(parsed, lineIndex, lineIndex == 0 ? Math.max(0, charColumn - 1) : charColumn);
-		if (!(attempt instanceof FixResult result) || result.startLine() != 0)
-			return attempt;
-		// the rewrite starts at the file's first line, which the mark has to stay in front of
-		final var replacement = new ArrayList<>(result.replacement());
-		replacement.set(0, BOM + replacement.getFirst());
-		return new FixResult(result.startLine(), result.endLine(), replacement, result.importsToAdd());
+		final var attempt = FixerAst.locate(
+				lines,
+				lineIndex,
+				charColumn,
+				(root, line, column) -> {
+					final var objBlock = FieldSortingCheck.objblockAt(root, line, column);
+					if (objBlock == null)
+						return null;
+					return violationIsEnumConstant(objBlock, line, column)
+							? reconstructEnumFromAst(lines, objBlock)
+							: fixFieldOrder(lines, objBlock, line);
+				}
+		);
+		return attempt != null ? attempt : FixerAst.noTarget(lines, lineIndex, charColumn);
 	}
 }

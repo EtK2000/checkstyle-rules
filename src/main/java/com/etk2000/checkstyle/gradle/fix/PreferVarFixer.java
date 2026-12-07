@@ -67,9 +67,7 @@ class PreferVarFixer implements CheckstyleFixer {
 		// text alone is satisfied by a comment whose own text ends in one (`// ... (`), and
 		// joining onto that line would move the declaration inside the comment
 		final var maskedTail = maskedLine.stripTrailing();
-		if (maskedTail.isEmpty() || maskedTail.charAt(maskedTail.length() - 1) != '(')
-			return false;
-		return !stripped.stripLeading().startsWith("@");
+		return !maskedTail.isEmpty() && maskedTail.charAt(maskedTail.length() - 1) == '(';
 	}
 
 	/**
@@ -382,12 +380,6 @@ class PreferVarFixer implements CheckstyleFixer {
 		// The declared arguments are the only thing pinning a diamond's type, so they move onto
 		// the constructor rather than being dropped along with the type.
 		if (!typeArgs.isEmpty()) {
-			// without an AST the arguments' target cannot be verified: splicing them into a diamond
-			// that belongs to a chain receiver (`new Holder<>().names()`) retypes that receiver, and
-			// dropping them instead rebinds the variable to the constructor's own inference
-			if (textMultiVarBail)
-				return new VarConversion(null, SkipMessages.PREFER_VAR_SKIP_UNREACHABLE_DIAMOND);
-
 			// the only diamond belongs to a nested call, where the declared arguments do not
 			// apply; retyping it would change that call's inferred type
 			if (nestedDiamond && diamonds.isEmpty())

@@ -9,9 +9,6 @@ class TrailingWhitespaceFixer implements CheckstyleFixer {
 	@Override
 	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int column) {
 		final var line = lines.get(lineIndex);
-		final var stripped = line.stripTrailing();
-		if (stripped.equals(line))
-			return new SkipResult(SkipMessages.FIX_NO_TARGET);
-		return new FixResult(lineIndex, lineIndex, List.of(stripped));
+		return new FixResult(lineIndex, lineIndex, List.of(line.stripTrailing()));
 	}
 }

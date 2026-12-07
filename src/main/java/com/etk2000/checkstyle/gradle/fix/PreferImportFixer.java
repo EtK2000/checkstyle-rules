@@ -1,6 +1,7 @@
 package com.etk2000.checkstyle.gradle.fix;
 
 import static com.etk2000.checkstyle.gradle.fix.FqnResolver.stripCommentsAndBom;
+import static java.util.Objects.requireNonNull;
 
 import com.etk2000.checkstyle.PreferImportCheck;
 import com.etk2000.checkstyle.ReflectionUtil;
@@ -165,7 +166,6 @@ final class PreferImportFixer implements CheckstyleFixer {
 			case ABSENT -> null;
 			case FOUND -> new SkipResult(SkipMessages.IMPORT_SKIP_STATIC_IMPORT_MEMBER_TYPE);
 			case UNKNOWN -> new SkipResult(SkipMessages.IMPORT_SKIP_STATIC_IMPORT_MEMBER_TYPE_UNKNOWN);
-			case null -> new SkipResult(SkipMessages.IMPORT_SKIP_UNPARSEABLE);
 		};
 	}
 
@@ -193,10 +193,7 @@ final class PreferImportFixer implements CheckstyleFixer {
 			return new SkipResult(SkipMessages.IMPORT_SKIP_NON_CONTIGUOUS);
 		final var simpleName = fqn.substring(lastDot + 1);
 
-		final var shadowing = collectShadowingTypeNames(lines);
-		if (shadowing == null)
-			return new SkipResult(SkipMessages.IMPORT_SKIP_UNPARSEABLE);
-		if (shadowing.contains(simpleName))
+		if (requireNonNull(collectShadowingTypeNames(lines)).contains(simpleName))
 			return new SkipResult(SkipMessages.IMPORT_SKIP_SHADOW);
 		final var inherited = FixerAst.locate(lines, lineIndex, start, (root, astLine, astColumn) -> PreferImportCheck.inheritedMemberTypeAt(root, astLine, astColumn, fqn));
 		if (inherited == ScopeLookup.FOUND)

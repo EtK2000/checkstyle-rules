@@ -95,9 +95,7 @@ class ExplicitInitializationFixer implements CheckstyleFixer {
 		if (reported != null && !namesVariable(reported, identifierAt(line, charColumn)))
 			return new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP_CONSTRUCT_CHANGED);
 
-		final var root = FixerAst.parseOrNull(lines);
-		if (root == null)
-			return new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP_UNPARSEABLE);
+		final var root = requireNonNull(FixerAst.parseOrNull(lines));
 		final var column = LineText.columnOfCharIndex(line, charColumn);
 		final var name = AstQuery.findNodeAt(root, lineIndex, column, AstQuery::isDeclaratorName);
 		final var assign = name == null ? null : name.getParent().findFirstToken(TokenTypes.ASSIGN);

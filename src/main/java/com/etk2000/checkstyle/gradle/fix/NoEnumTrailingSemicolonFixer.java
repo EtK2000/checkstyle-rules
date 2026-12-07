@@ -11,8 +11,6 @@ class NoEnumTrailingSemicolonFixer implements CheckstyleFixer {
 		final var line = lines.get(lineIndex);
 		if (semi == line.length())
 			return new SkipResult(SkipMessages.FIX_POSITION_BOUNDS);
-		if (line.charAt(semi) != ';')
-			return new SkipResult(SkipMessages.NO_ENUM_TRAILING_SEMICOLON_SKIP_CONSTRUCT_CHANGED);
 		final var before = line.substring(0, semi);
 		final var after = line.substring(semi + 1);
 		final var joined = before.endsWith(" ") && after.startsWith(" ")

@@ -32,11 +32,8 @@ final class SkipMessages {
 	static final String AVOID_SUPER_SKIP_CONSTRUCT_CHANGED = get("avoid.super.skip.construct.changed");
 	static final String AVOID_SUPER_SKIP_UNPARSEABLE = get("avoid.super.skip.unparseable");
 	static final String BLANK_LINE_SKIP_TEXT_BLOCK = get("blank.line.skip.text.block");
-	static final String BRACE_OWN_LINE_SKIP_CONSTRUCT_CHANGED = get("brace.own.line.skip.construct.changed");
-	static final String BRACE_OWN_LINE_SKIP_NO_PARSE = get("brace.own.line.skip.no.parse");
 	static final String BRACE_OWN_LINE_SKIP_TEXT_BLOCK = get("brace.own.line.skip.text.block");
 	static final String COLLECTION_INTERFACE_SKIP = get("prefer.collection.interface.skip");
-	static final String COLLECTION_INTERFACE_SKIP_CONSTRUCT_CHANGED = get("prefer.collection.interface.skip.construct.changed");
 	static final String CONSTRUCTOR_ASSIGN_SKIP_COMMENT = get("constructor.assign.skip.comment");
 	static final String CONSTRUCTOR_ASSIGN_SKIP_CYCLE = get("constructor.assign.skip.cycle");
 	static final String CONSTRUCTOR_ASSIGN_SKIP_DUPLICATE_FIELD = get("constructor.assign.skip.duplicate.field");
@@ -57,10 +54,8 @@ final class SkipMessages {
 	static final String CONTROL_FLOW_SKIP_MULTILINE_BRACED = get("control.flow.skip.multiline.braced");
 	static final String CONTROL_FLOW_SKIP_MULTILINE_HEADER = get("control.flow.skip.multiline.header");
 	static final String CONTROL_FLOW_SKIP_NESTED_DO = get("control.flow.skip.nested.do");
-	static final String CONTROL_FLOW_SKIP_NO_BODY = get("control.flow.skip.no.body");
-	static final String CONTROL_FLOW_SKIP_NO_KEYWORD = get("control.flow.skip.no.keyword");
 	static final String CONTROL_FLOW_SKIP_NO_SEMICOLON = get("control.flow.skip.no.semicolon");
-	static final String CONTROL_FLOW_SKIP_NO_TIER = get("control.flow.skip.no.tier");
+	static final String CONTROL_FLOW_SKIP_ON_DO_LINE = get("control.flow.skip.on.do.line");
 	static final String CONTROL_FLOW_SKIP_TEXT_BLOCK = get("control.flow.skip.text.block");
 	static final String CONTROL_FLOW_SKIP_UNTERMINATED_LITERAL = get("control.flow.skip.unterminated.literal");
 	static final String CONTROL_FLOW_SKIP_WHILE_LINE_BODY = get("control.flow.skip.while.line.body");
@@ -81,7 +76,6 @@ final class SkipMessages {
 	static final String EXPLICIT_INIT_SKIP_CONSTRUCT_CHANGED = get("explicit.init.skip.construct.changed");
 	static final String EXPLICIT_INIT_SKIP_EARLIER_WRITE = get("explicit.init.skip.earlier.write");
 	static final String EXPLICIT_INIT_SKIP_LINE_COMMENT_NO_HOME = get("explicit.init.skip.line.comment.no.home");
-	static final String EXPLICIT_INIT_SKIP_UNPARSEABLE = get("explicit.init.skip.unparseable");
 	static final String FIELD_SORTING_SKIP_C_STYLE_ARRAY = get("field.sorting.skip.c.style.array");
 	static final String FIELD_SORTING_SKIP_DEPENDENCY_CYCLE = get("field.sorting.skip.dependency.cycle");
 	static final String FIELD_SORTING_SKIP_DEPENDENCY_LATER_CHUNK = get("field.sorting.skip.dependency.later.chunk");
@@ -126,7 +120,6 @@ final class SkipMessages {
 	static final String IMPORT_SKIP_SHADOW = get("prefer.import.skip.shadow");
 	static final String IMPORT_SKIP_STATIC_IMPORT_MEMBER_TYPE = get("prefer.import.skip.static.import.member.type");
 	static final String IMPORT_SKIP_STATIC_IMPORT_MEMBER_TYPE_UNKNOWN = get("prefer.import.skip.static.import.member.type.unknown");
-	static final String IMPORT_SKIP_UNPARSEABLE = get("prefer.import.skip.unparseable");
 	static final String IMPORT_SKIP_UNRESOLVABLE = get("prefer.import.skip.unresolvable");
 	static final String IMPORT_SKIP_WILDCARD = get("prefer.import.skip.wildcard");
 	static final String IMPORT_SKIP_WILDCARD_AMBIGUITY = get("prefer.import.skip.wildcard.ambiguity");
@@ -146,9 +139,7 @@ final class SkipMessages {
 	static final String MULTILINE_PUT_SKIP_UNSUPPORTED = get("multiline.put.skip.unsupported");
 	static final String MULTILINE_SKIP_ESCAPED_DELIMITER = get("multiline.skip.escaped.delimiter");
 	static final String MULTILINE_TERNARY_SKIP_COMMENT_JOIN = get("multiline.ternary.skip.comment.join");
-	static final String NO_ARRAY_TRAILING_COMMA_SKIP_CONSTRUCT_CHANGED = get("no.array.trailing.comma.skip.construct.changed");
 	static final String NO_BLANK_CASES_SKIP_CONSTRUCT_CHANGED = get("no.blank.line.between.single.cases.skip.construct.changed");
-	static final String NO_ENUM_TRAILING_SEMICOLON_SKIP_CONSTRUCT_CHANGED = get("no.enum.trailing.semicolon.skip.construct.changed");
 	static final String NO_UNNECESSARY_THIS_SKIP_UNSLICEABLE = get("no.unnecessary.this.skip.unsliceable");
 	static final String PREFER_API_ASSERT_SKIP_IMPORT_CONFLICT = get("prefer.api.assert.skip.import.conflict");
 	static final String PREFER_API_ASSERT_SKIP_REPLACEMENT_SHADOWED = get("prefer.api.assert.skip.replacement.shadowed");
@@ -172,7 +163,6 @@ final class SkipMessages {
 	static final String PREFER_LITERAL_SUFFIX_SKIP_UNSLICEABLE = get("prefer.literal.suffix.skip.unsliceable");
 	static final String PREFER_PREFIX_SKIP_MULTILINE_OPERAND = get("prefer.prefix.skip.multiline.operand");
 	static final String PREFER_STANDARD_CHARSETS_SKIP = get("prefer.standard.charsets.skip");
-	static final String PREFER_STANDARD_CHARSETS_SKIP_CAUGHT = get("prefer.standard.charsets.skip.caught");
 	static final String PREFER_STANDARD_CHARSETS_SKIP_FOR_NAME_COMMENT = get("prefer.standard.charsets.skip.for.name.comment");
 	static final String PREFER_STANDARD_CHARSETS_SKIP_FOR_NAME_MULTILINE = get("prefer.standard.charsets.skip.for.name.multiline");
 	static final String PREFER_STANDARD_CHARSETS_SKIP_FOR_NAME_STATEMENT = get("prefer.standard.charsets.skip.for.name.statement");
@@ -181,12 +171,10 @@ final class SkipMessages {
 	static final String PREFER_STATIC_IMPORT_CONSTANT_SKIP = get("prefer.static.import.constant.skip");
 	static final String PREFER_STATIC_IMPORT_CONSTANT_SKIP_CINIT = get("prefer.static.import.constant.skip.cinit");
 	static final String PREFER_STATIC_IMPORT_CONSTANT_SKIP_CONFLICT = get("prefer.static.import.constant.skip.conflict");
-	static final String PREFER_STATIC_IMPORT_CONSTANT_SKIP_CONSTRUCT_CHANGED = get("prefer.static.import.constant.skip.construct.changed");
 	static final String PREFER_STATIC_IMPORT_CONSTANT_SKIP_MULTI_VAR = get("prefer.static.import.constant.skip.multi.var");
 	static final String PREFER_STATIC_IMPORT_CONSTANT_SKIP_QUALIFIED_REFERENCE = get("prefer.static.import.constant.skip.qualified.reference");
 	static final String PREFER_STATIC_IMPORT_CONSTANT_SKIP_RENAME_TARGET = get("prefer.static.import.constant.skip.rename.target");
 	static final String PREFER_STATIC_IMPORT_CONSTANT_SKIP_SHADOW = get("prefer.static.import.constant.skip.shadow");
-	static final String PREFER_STATIC_IMPORT_CONSTANT_SKIP_UNPARSEABLE = get("prefer.static.import.constant.skip.unparseable");
 	static final String PREFER_STATIC_IMPORT_CONSTANT_SKIP_VISIBILITY = get("prefer.static.import.constant.skip.visibility");
 	static final String PREFER_STATIC_IMPORT_SKIP_LINE_BUDGET = get("prefer.static.import.skip.line.budget");
 	static final String PREFER_STATIC_IMPORT_SKIP_UNSLICEABLE = get("prefer.static.import.skip.unsliceable");
@@ -217,14 +205,11 @@ final class SkipMessages {
 	static final String REDUNDANT_CAST_SKIP_UNSLICEABLE = get("redundant.cast.skip.unsliceable");
 	static final String REDUNDANT_EQUALITY_SKIP_COMMENT = get("redundant.equality.skip.comment");
 	static final String REDUNDANT_IMPORT_SKIP_MALFORMED = get("redundant.import.skip.malformed");
-	static final String REDUNDANT_MODIFIER_SKIP_CONSTRUCT_CHANGED = get("redundant.modifier.skip.construct.changed");
 	static final String TEST_CODE_ANNOTATIONS_SKIP_NAME_TAKEN = get("test.code.annotations.skip.name.taken");
 	static final String TEST_CODE_ANNOTATIONS_SKIP_PLACEMENT = get("test.code.annotations.skip.placement");
 	static final String TEST_CODE_ANNOTATIONS_SKIP_UNAVAILABLE = get("test.code.annotations.skip.unavailable");
 	static final String UNUSED_IMPORTS_MALFORMED = get("unused.imports.skip.malformed");
 	static final String UNUSED_IMPORTS_NOW_USED = get("unused.imports.skip.now.used");
-	static final String UNUSED_IMPORTS_WILDCARD = get("unused.imports.skip.wildcard");
-	static final String UPPER_ELL_SKIP_CONSTRUCT_CHANGED = get("upper.ell.skip.construct.changed");
 
 	@Nonnull
 	static String get(@Nonnull String key) {

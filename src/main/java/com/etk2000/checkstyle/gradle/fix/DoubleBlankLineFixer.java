@@ -23,9 +23,6 @@ class DoubleBlankLineFixer implements CheckstyleFixer {
 		while (blankEnd + 1 < lines.size() && lines.get(blankEnd + 1).isBlank())
 			++blankEnd;
 
-		if (blankEnd - blankStart < 1)
-			return new SkipResult(SkipMessages.FIX_NO_TARGET);
-
 		if (TextBlockGuard.containsTextBlockContent(lines, blankStart, blankEnd))
 			return new SkipResult(SkipMessages.BLANK_LINE_SKIP_TEXT_BLOCK);
 

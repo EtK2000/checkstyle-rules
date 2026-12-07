@@ -56,8 +56,6 @@ class RecordFormattingFixer implements CheckstyleFixer {
 				lcurlyCol = col;
 				break;
 			}
-			if (!prev.isBlank())
-				return new SkipResult(SkipMessages.RECORD_FORMATTING_SKIP_EMPTY_BODY_CONTENT);
 		}
 		if (lcurlyLineIdx < 0)
 			return new SkipResult(SkipMessages.RECORD_FORMATTING_SKIP_CONSTRUCT_CHANGED);

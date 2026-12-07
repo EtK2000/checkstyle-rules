@@ -44,20 +44,18 @@ class ArrayTypeStyleFixer implements CheckstyleFixer {
 	private record LineEdit(int line, int start, int end, @Nonnull String text) {}
 
 	/**
-	 * Java keywords that introduce a parenthesized clause that is NOT a parameter
-	 * list (so its commas are not parameter separators).
-	 */
-	private static final Set<String> NON_PARAM_LIST_KEYWORDS = Set.of(
-			"catch", "do", "for", "if", "switch", "synchronized", "try", "while"
-	);
-
-	/**
 	 * Java keywords that can appear immediately before a type-name-like identifier but
 	 * are NOT themselves types.
 	 */
 	private static final Set<String> NON_TYPE_KEYWORDS = Set.of(
 			"extends", "implements", "permits", "super", "throws"
 	);
+
+	/**
+	 * The one keyword whose parenthesized clause can hold a reported declarator and is NOT a
+	 * parameter list (so its commas are not parameter separators).
+	 */
+	private static final String FOR_KEYWORD = "for";
 
 	private static final String THROWS_KEYWORD = "throws";
 
@@ -557,7 +555,7 @@ class ArrayTypeStyleFixer implements CheckstyleFixer {
 		while (identStart > 0 && LineText.isIdentifierPart(line.charAt(identStart - 1)))
 			--identStart;
 		final var ident = line.substring(identStart, pos + 1);
-		if (NON_PARAM_LIST_KEYWORDS.contains(ident))
+		if (ident.equals(FOR_KEYWORD))
 			return false;
 
 		final var beforeIdent = skipWhitespaceBackward(line, identStart - 1);
@@ -757,11 +755,8 @@ class ArrayTypeStyleFixer implements CheckstyleFixer {
 			return new SkipResult(SkipMessages.FIX_POSITION_BOUNDS);
 		// the text path reads any '[' as a declarator's: a cast's or an instanceof type's would be moved
 		final var reported = FixerAst.locate(lines, lineIndex, column, ArrayTypeStyleCheck::reportedDeclaratorAt);
-		if (reported == null && FixerAst.parseOrNull(lines) != null)
+		if (reported == null)
 			return new SkipResult(SkipMessages.ARRAY_TYPE_STYLE_SKIP_NOT_DECLARATOR);
-		// a located dimension starts at its '[', but without a tree nothing else confirms one there
-		if (reported == null && rawLine.charAt(column) != '[')
-			return new SkipResult(SkipMessages.ARRAY_TYPE_STYLE_SKIP_UNPARSEABLE);
 
 		final var group = fixUniformGroup(lines, lineIndex, column);
 		if (group != null)
@@ -772,12 +767,8 @@ class ArrayTypeStyleFixer implements CheckstyleFixer {
 		final var attempt = preBracket < 0
 				? fixMultiLine(lines, lineIndex, column, rawLine, line)
 				: fixSingleLine(lines, lineIndex, column, rawLine, line, preBracket);
-		// the text path cannot tell a parameter list from the declarators of one statement, so a fix
-		// needs the tree to confirm the declaration: one on the same line as an unclosed call paren,
-		// such as in a lambda argument, would otherwise move one declarator's brackets onto the shared type
-		if (reported == null)
-			return attempt instanceof SkipResult ? attempt : new SkipResult(SkipMessages.ARRAY_TYPE_STYLE_SKIP_UNPARSEABLE);
-		// for the same reason, a parameter list wrapped one parameter per line reads as declarators
+		// the text path cannot tell a parameter list from the declarators of one statement, so a
+		// parameter list wrapped one parameter per line reads as declarators
 		final var misreadParameterList = reported.name().getParent().getType() != TokenTypes.VARIABLE_DEF
 				&& attempt instanceof SkipResult skip && skip.reason().equals(SkipMessages.ARRAY_TYPE_STYLE_SKIP_MULTI_VARIABLE);
 		if (attempt instanceof SkipResult && !misreadParameterList)

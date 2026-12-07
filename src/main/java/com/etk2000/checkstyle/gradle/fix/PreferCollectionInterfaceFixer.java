@@ -1,5 +1,7 @@
 package com.etk2000.checkstyle.gradle.fix;
 
+import static java.util.Objects.requireNonNull;
+
 import com.etk2000.checkstyle.JavaLineScanner;
 import com.etk2000.checkstyle.LineText;
 import com.etk2000.checkstyle.PreferCollectionInterfaceCheck;
@@ -53,40 +55,11 @@ class PreferCollectionInterfaceFixer implements CheckstyleFixer {
 		if (charColumn == line.length())
 			return new SkipResult(SkipMessages.FIX_POSITION_BOUNDS);
 		final var column = LineText.columnOfCharIndex(line, charColumn);
-		// a buffer another fixer left unparseable answers "no pair" indistinguishably from a genuine
-		// non-record position, and taking the line-local path there would rewrite one half alone
-		final var root = FixerAst.parseOrNull(lines);
-		if (root == null) {
-			// masked, so the keyword's spelling inside a comment or literal does not refuse every
-			// fix in a file that declares no record at all
-			for (var text : FixerAst.maskAll(lines)) {
-				if (LineText.indexOfWord(text, "record") >= 0)
-					return new SkipResult(SkipMessages.RECORD_PAIR_HALF);
-			}
-		}
-		else {
-			final var pair = PreferCollectionInterfaceCheck.recordTypePairAt(root, lines, lineIndex, column);
-			if (pair != null)
-				return fixRecordPair(lines, pair);
+		final var pair = PreferCollectionInterfaceCheck.recordTypePairAt(requireNonNull(FixerAst.parseOrNull(lines)), lines, lineIndex, column);
+		if (pair != null)
+			return fixRecordPair(lines, pair);
 
-			// the locator cannot span every shape it recognises (an array-typed accessor, say), and
-			// the line-local path below would rewrite that half on its own
-			if (PreferCollectionInterfaceCheck.isRecordPairPosition(root, lineIndex, column))
-				return new SkipResult(SkipMessages.RECORD_PAIR_HALF);
-
-			// a sibling fix earlier in the pass may have rewritten the code at this position, and the
-			// scan below would happily rewrite whatever sits there now
-			if (!PreferCollectionInterfaceCheck.namesATypeIdentifierAt(root, lineIndex, column))
-				return new SkipResult(SkipMessages.COLLECTION_INTERFACE_SKIP_CONSTRUCT_CHANGED);
-		}
-
-		// no identifier starts at the column: none sits there, or a rewrite left the column in the
-		// middle of one, where the backward walk below would silently re-anchor on a name the check
-		// never reported
 		final var end = LineText.identEnd(line, charColumn);
-		if (end <= charColumn || LineText.identStart(line, charColumn) != charColumn)
-			return new SkipResult(SkipMessages.COLLECTION_INTERFACE_SKIP_CONSTRUCT_CHANGED);
-
 		final var fullName = line.substring(LineText.qualifiedNameStart(line, charColumn), end);
 		final String iface;
 		if (fullName.indexOf('.') >= 0)

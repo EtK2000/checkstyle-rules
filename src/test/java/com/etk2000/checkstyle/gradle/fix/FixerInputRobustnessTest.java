@@ -90,6 +90,24 @@ public class FixerInputRobustnessTest {
 		);
 	}
 
+	/**
+	 * The {@linkplain #positionBoundsGuardedFixers position-bounds-guarded fixers} that answer for any
+	 * column of the probe line. The others need the parse every reported position has, which the
+	 * one-line probe does not give them.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static Stream<CheckstyleFixer> positionBoundsTextFixers() {
+		return Stream.of(
+				new ArrayTypeStyleFixer(),
+				new NoArrayTrailingCommaFixer(),
+				new NoEnumTrailingSemicolonFixer(),
+				new RecordFormattingFixer(),
+				new RedundantModifierFixer(),
+				new UpperEllFixer()
+		);
+	}
+
 	@Test
 	public void arrayTypeStyleColumnAtLineEndOnAParseableBufferSkipsWithPositionBounds() throws IOException {
 		final var lines = List.of("class Robustness", "{", "\tint field[];", "}");
@@ -101,8 +119,7 @@ public class FixerInputRobustnessTest {
 
 	@Test
 	public void collectionInterfaceColumnAtLineEndOnAParseableBufferSkipsWithPositionBounds() throws IOException {
-		// a parseable buffer reaches the record-pair and type-identifier checks, which the bounds
-		// guard must come ahead of
+		// a parseable buffer reaches the record-pair locator, which the bounds guard must come ahead of
 		final var lines = List.of("class Robustness", "{", "\tvoid f(java.util.ArrayList<String> items) {}", "}");
 		assertEquals(
 				new SkipResult(SkipMessages.FIX_POSITION_BOUNDS),
@@ -113,7 +130,7 @@ public class FixerInputRobustnessTest {
 	@Test
 	public void collectionInterfaceColumnAtLineEndSkipsWithPositionBounds() throws IOException {
 		// the shared probe line holds no type; this one does, so the bounds guard is shown to come
-		// ahead of the identifier scan that would otherwise answer for it
+		// ahead of everything that would otherwise answer for it
 		final var line = "\tvoid f(List<String> items) {}";
 		assertEquals(
 				new SkipResult(SkipMessages.FIX_POSITION_BOUNDS),
@@ -121,24 +138,9 @@ public class FixerInputRobustnessTest {
 		);
 	}
 
-	@Test
-	public void collectionInterfaceNonIdentifierColumnIsStale() throws IOException {
-		// the shared probe drives only the line-end column, which bails at the bounds guard; the
-		// identifier guard is reachable only from a stale column landing inside the line
-		final var lines = List.of("\tvoid f(List<String> items) {}");
-		for (var column : new int[]{0, 5, 7, 12, 19}) {
-			assertEquals(
-					new SkipResult(SkipMessages.COLLECTION_INTERFACE_SKIP_CONSTRUCT_CHANGED),
-					invoke(new PreferCollectionInterfaceFixer(), new ArrayList<>(lines), 0, column),
-					"column " + column
-			);
-		}
-	}
-
 	/**
 	 * A column at the line's end is the one out-of-range position the pipeline can hand a fixer:
 	 * {@code eventCharIndex} clamps into {@code [0, codePointCount]}, so an empty line arrives there.
-	 * The first and last chars are the boundary partners that must get past the guard.
 	 */
 	@MethodSource("positionBoundsGuardedFixers")
 	@ParameterizedTest
@@ -146,6 +148,13 @@ public class FixerInputRobustnessTest {
 		final var bounds = new SkipResult(SkipMessages.FIX_POSITION_BOUNDS);
 		assertEquals(bounds, invoke(fixer, new ArrayList<>(List.of(PROBE_LINE)), 0, PROBE_LINE.length()));
 		assertEquals(bounds, invoke(fixer, new ArrayList<>(List.of("")), 0, 0));
+	}
+
+	/** The first and last chars are the boundary partners of {@link #columnAtLineEndSkipsWithPositionBounds}. */
+	@MethodSource("positionBoundsTextFixers")
+	@ParameterizedTest
+	public void columnInsideTheLineGetsPastPositionBounds(@Nonnull CheckstyleFixer fixer) throws IOException {
+		final var bounds = new SkipResult(SkipMessages.FIX_POSITION_BOUNDS);
 		assertNotEquals(bounds, invoke(fixer, new ArrayList<>(List.of(PROBE_LINE)), 0, 0));
 		assertNotEquals(bounds, invoke(fixer, new ArrayList<>(List.of(PROBE_LINE)), 0, PROBE_LINE.length() - 1));
 	}
@@ -338,7 +347,7 @@ public class FixerInputRobustnessTest {
 	 * Each guard counts chars, not code points: on a line holding supplementary characters the
 	 * chars past the code point count are still on the line and must get through.
 	 */
-	@MethodSource("positionBoundsGuardedFixers")
+	@MethodSource("positionBoundsTextFixers")
 	@ParameterizedTest
 	public void supplementaryLineColumnPastCodePointCountIsInRange(@Nonnull CheckstyleFixer fixer) throws IOException {
 		final var line = "a benign " + Character.toString(0x1D400) + Character.toString(0x1D401) + " probe";

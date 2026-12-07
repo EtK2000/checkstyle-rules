@@ -49,8 +49,6 @@ class UnusedImportsFixer implements CheckstyleFixer, LineDeleter {
 	@Override
 	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int column) {
 		final var rawLine = lines.get(lineIndex);
-		if (rawLine.isEmpty())
-			return LineDeletion.deleteRange(lines, lineIndex, lineIndex);
 		// a block comment that opens on this line but closes on a later one would
 		// be orphaned by deleting only this line, so leave the import in place
 		if (LambdaCallParser.endsInBlockComment(rawLine))
@@ -58,12 +56,8 @@ class UnusedImportsFixer implements CheckstyleFixer, LineDeleter {
 		final var parsed = ImportLine.parse(LambdaCallParser.stripComment(rawLine));
 		if (parsed == null)
 			return new SkipResult(SkipMessages.UNUSED_IMPORTS_MALFORMED);
-		if (parsed.wildcard())
-			return new SkipResult(SkipMessages.UNUSED_IMPORTS_WILDCARD);
 		final var fqn = parsed.fqn();
 		final var dotIdx = fqn.lastIndexOf('.');
-		if (dotIdx < 0 || dotIdx == fqn.length() - 1)
-			return new SkipResult(SkipMessages.UNUSED_IMPORTS_MALFORMED);
 		if (fqn.startsWith(JAVA_LANG_PREFIX) && fqn.indexOf('.', JAVA_LANG_PREFIX.length()) < 0)
 			return LineDeletion.deleteRange(lines, lineIndex, lineIndex);
 		final var simpleName = fqn.substring(dotIdx + 1);

@@ -61,7 +61,6 @@ public class InsertMissingImportsTest {
 	@CheckReturnValue
 	@Nonnull
 	private static Stream<Arguments> packageLineCases() {
-		final var bom = String.valueOf(CheckstyleFixAction.BYTE_ORDER_MARK);
 		final var both = Set.of("java.util.List", "static java.util.Objects.requireNonNull");
 		return Stream.of(
 				Arguments.of("open comment closed on a code line", List.of("package p; /* note", "*/ class C {", "\tint a;", "}"), REGULAR, 1, List.of("package p;", "", LIST, "", "/* note", "*/ class C {", "\tint a;", "}")),
@@ -90,8 +89,6 @@ public class InsertMissingImportsTest {
 				Arguments.of("trailing whitespace stays", List.of("package p;  ", "class C {}"), REGULAR, 1, List.of("package p;  ", "", LIST, "", "class C {}")),
 				Arguments.of("comment before the package", List.of("/* a */ package p; /* note", "*/ class C {}"), REGULAR, 1, List.of("/* a */ package p;", "", LIST, "", "/* note", "*/ class C {}")),
 				Arguments.of("package on a comment-closing line", List.of("/* x", "*/ package p; /* note", "*/ class C {}"), REGULAR, 1, List.of("/* x", "*/ package p;", "", LIST, "", "/* note", "*/ class C {}")),
-				Arguments.of("byte-order mark stays first", List.of(bom + "package p; /* note", "*/ class C {}"), REGULAR, 1, List.of(bom + "package p;", "", LIST, "", "/* note", "*/ class C {}")),
-				Arguments.of("byte-order mark, line comment stays", List.of(bom + "package p; // n", "class C {}"), REGULAR, 1, List.of(bom + "package p; // n", "", LIST, "", "class C {}")),
 				Arguments.of("static, open comment", List.of("package p; /* note", "*/ class C {", "\tint a;", "}"), STATIC, 1, List.of("package p;", "", REQUIRE, "", "/* note", "*/ class C {", "\tint a;", "}")),
 				Arguments.of("static, class", List.of("package p; class C {}"), STATIC, 1, List.of("package p;", "", REQUIRE, "", "class C {}")),
 				Arguments.of("static, line comment stays", List.of("package p; // note", "class C {}"), STATIC, 1, List.of("package p; // note", "", REQUIRE, "", "class C {}")),
@@ -142,52 +139,6 @@ public class InsertMissingImportsTest {
 				"class T {}"
 		);
 		assertEquals(expected, lines);
-	}
-
-	@Test
-	public void testBomOnImportLineAnchorsAndDeduplicates() {
-		final var bom = CheckstyleFixAction.BYTE_ORDER_MARK;
-		final var lines = new ArrayList<>(List.of(bom + "import a.B;", "class T {}"));
-		final var count = CheckstyleFixAction.insertMissingImports(lines, Set.of("a.B", "a.C"));
-		assertEquals(1, count);
-		assertEquals(List.of(bom + "import a.B;", "import a.C;", "class T {}"), lines);
-	}
-
-	@Test
-	public void testBomOnlyBufferKeepsMarkFirst() {
-		final var bom = CheckstyleFixAction.BYTE_ORDER_MARK;
-		final var lines = new ArrayList<>(List.of(String.valueOf(bom)));
-		final var count = CheckstyleFixAction.insertMissingImports(lines, Set.of("java.util.List"));
-		assertEquals(1, count);
-		assertEquals(List.of(bom + "import java.util.List;", ""), lines);
-	}
-
-	@Test
-	public void testBomOnPackageLineStillAnchors() {
-		final var bom = CheckstyleFixAction.BYTE_ORDER_MARK;
-		final var lines = new ArrayList<>(List.of(bom + "package com.example;", "", "class T {}"));
-		final var count = CheckstyleFixAction.insertMissingImports(lines, Set.of("java.util.List"));
-		assertEquals(1, count);
-		final var expected = List.of(bom + "package com.example;", "", "import java.util.List;", "", "class T {}");
-		assertEquals(expected, lines);
-	}
-
-	@Test
-	public void testBomOnTypeDeclarationLineKeepsMarkFirst() {
-		final var bom = CheckstyleFixAction.BYTE_ORDER_MARK;
-		final var lines = new ArrayList<>(List.of(bom + "class T {}"));
-		final var count = CheckstyleFixAction.insertMissingImports(lines, Set.of("java.util.List"));
-		assertEquals(1, count);
-		assertEquals(List.of(bom + "import java.util.List;", "", "class T {}"), lines);
-	}
-
-	@Test
-	public void testBomOnTypeDeclarationLineKeepsMarkFirstWithStaticImport() {
-		final var bom = CheckstyleFixAction.BYTE_ORDER_MARK;
-		final var lines = new ArrayList<>(List.of(bom + "class T {}"));
-		final var count = CheckstyleFixAction.insertMissingImports(lines, Set.of("static a.B.c"));
-		assertEquals(1, count);
-		assertEquals(List.of(bom + "import static a.B.c;", "", "class T {}"), lines);
 	}
 
 	@Test

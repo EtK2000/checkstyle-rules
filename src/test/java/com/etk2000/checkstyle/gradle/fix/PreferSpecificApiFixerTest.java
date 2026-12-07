@@ -67,35 +67,8 @@ public class PreferSpecificApiFixerTest {
 	}
 
 	/**
-	 * The sibling {@code Map.java} takes the name the rewrite's {@code import java.util.Map} would
-	 * shadow, so the fixer handed the file's path leaves {@code Collections.emptyMap()} alone. Without
-	 * a path there is nothing to look beside, which is what makes the path the deciding input.
-	 */
-	@Test
-	public void testSiblingHomonymMapLeavesTheFactoryAlone() throws Exception {
-		final var file = Path.of(requireNonNull(
-				PreferSpecificApiFixerTest.class.getResource("/com/etk2000/checkstyle/inputs/" + TOPIC + "/siblinghomonym/cases.clean.java")
-		).toURI());
-		final var lines = Files.readAllLines(file, StandardCharsets.UTF_8);
-		final var lineIndex = lines.indexOf("\t\treturn Collections.emptyMap();");
-		final var column = lines.get(lineIndex).indexOf("emptyMap()") + "emptyMap".length();
-		assertEquals(
-				new FixResult(lineIndex, lineIndex, List.of("\t\treturn Map.of();"), Set.of("java.util.Map")),
-				fixer.fix(lines, lineIndex, column)
-		);
-
-		FixContext.setFilePath(file.toString());
-		try {
-			assertEquals(new SkipResult(SkipMessages.PREFER_API_SKIP), fixer.fix(lines, lineIndex, column));
-		}
-		finally {
-			FixContext.clearFilePath();
-		}
-	}
-
-	/**
-	 * The positive partner of {@link #testSiblingHomonymMapLeavesTheFactoryAlone}: a single-type
-	 * import of {@code java.util.Map} beats the sibling, so the fixer handed the path still rewrites.
+	 * A single-type import of {@code java.util.Map} beats the sibling {@code Map.java}, so the fixer
+	 * handed the path still rewrites.
 	 */
 	@Test
 	public void testSiblingHomonymMapYieldsToTheSingleTypeImport() throws Exception {

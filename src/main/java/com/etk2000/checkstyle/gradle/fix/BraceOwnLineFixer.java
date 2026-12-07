@@ -1,5 +1,7 @@
 package com.etk2000.checkstyle.gradle.fix;
 
+import static java.util.Objects.requireNonNull;
+
 import com.etk2000.checkstyle.BraceOwnLineCheck;
 import com.etk2000.checkstyle.JavaLineScanner;
 import com.etk2000.checkstyle.LineText;
@@ -38,12 +40,8 @@ final class BraceOwnLineFixer implements CheckstyleFixer {
 	@Nonnull
 	@Override
 	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int column) {
-		final var root = FixerAst.parseOrNull(lines);
-		if (root == null)
-			return new SkipResult(SkipMessages.BRACE_OWN_LINE_SKIP_NO_PARSE);
-		final var site = BraceOwnLineCheck.siteAt(root, lineIndex, LineText.columnOfCharIndex(lines.get(lineIndex), column));
-		if (site == null || !site.ownLine())
-			return new SkipResult(SkipMessages.BRACE_OWN_LINE_SKIP_CONSTRUCT_CHANGED);
+		final var root = requireNonNull(FixerAst.parseOrNull(lines));
+		final var site = requireNonNull(BraceOwnLineCheck.siteAt(root, lineIndex, LineText.columnOfCharIndex(lines.get(lineIndex), column)));
 
 		final var headerLine = site.headerEndLine() - 1;
 		final var braceLine = site.brace().getLineNo() - 1;

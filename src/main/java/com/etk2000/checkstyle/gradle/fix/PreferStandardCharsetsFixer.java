@@ -64,8 +64,7 @@ class PreferStandardCharsetsFixer implements CheckstyleFixer {
 	/**
 	 * Replaces the charset literal at the violation with the {@code StandardCharsets} constant.
 	 * Refuses when no literal sits at the column or it is a {@code forName} argument (the event is
-	 * stale, and only the whole call may be replaced), and when a catch around it would stop
-	 * compiling once the {@code Charset} overload no longer throws.
+	 * stale, and only the whole call may be replaced).
 	 */
 	@CheckReturnValue
 	@Nonnull
@@ -85,8 +84,6 @@ class PreferStandardCharsetsFixer implements CheckstyleFixer {
 		final var constant = PreferStandardCharsetsCheck.standardCharsetConstant(literalText.substring(1, literalText.length() - 1));
 		if (constant == null)
 			return new SkipResult(SkipMessages.PREFER_STANDARD_CHARSETS_SKIP);
-		if (PreferStandardCharsetsCheck.isCaughtAsEncodingFailure(literal))
-			return new SkipResult(SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_CAUGHT);
 
 		final var newLine = line.substring(0, charColumn) + "StandardCharsets." + constant
 				+ line.substring(charColumn + literalText.length());

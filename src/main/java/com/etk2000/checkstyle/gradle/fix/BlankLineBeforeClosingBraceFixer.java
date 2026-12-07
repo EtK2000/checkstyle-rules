@@ -19,10 +19,7 @@ class BlankLineBeforeClosingBraceFixer implements CheckstyleFixer {
 	@Override
 	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int column) {
 		var blankStart = lines.get(lineIndex).isBlank() ? lineIndex : lineIndex + 1;
-		if (blankStart >= lines.size() || !lines.get(blankStart).isBlank())
-			return new SkipResult(SkipMessages.FIX_NO_TARGET);
-
-		while (blankStart > 0 && lines.get(blankStart - 1).isBlank())
+		while (lines.get(blankStart - 1).isBlank())
 			--blankStart;
 
 		var blankEnd = blankStart;

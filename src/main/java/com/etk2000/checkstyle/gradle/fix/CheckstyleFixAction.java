@@ -121,7 +121,6 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 		DirectoryProperty getTestSource();
 	}
 
-	static final char BYTE_ORDER_MARK = 0xFEFF;
 	// passes a fix run makes, counting the last one that finds nothing left to fix. Every
 	// integration case and every topic's cases.in.java settles within 5; one spare pass stops a
 	// file that never settles without cutting a slow one short
@@ -1015,14 +1014,6 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 	 * Returns the number of imports added; the lines are left untouched when that is zero.
 	 */
 	static int insertMissingImports(@Nonnull List<String> lines, @Nonnull Set<String> fqns) {
-		// a byte-order mark belongs to the file rather than to whichever line is first, and String.strip
-		// does not treat it as whitespace. Carried through the scans it hides a `package` line; left in
-		// place it rides on a line an insertion at index 0 pushes down, putting the mark in the middle of
-		// the file
-		final var byteOrderMark = !lines.isEmpty() && !lines.getFirst().isEmpty()
-				&& lines.getFirst().charAt(0) == BYTE_ORDER_MARK;
-		if (byteOrderMark)
-			lines.set(0, lines.getFirst().substring(1));
 		final var regularToAdd = new TreeSet<String>();
 		final var staticToAdd = new TreeSet<String>();
 		for (var fqn : fqns) {
@@ -1044,8 +1035,6 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 			for (var entry : moved.entrySet())
 				separateFromImports(lines, entry.getKey(), entry.getValue());
 		}
-		if (byteOrderMark)
-			lines.set(0, BYTE_ORDER_MARK + lines.getFirst());
 		return added;
 	}
 
@@ -1215,16 +1204,12 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 
 	/**
 	 * Null when {@code lines} parse, else the message of the innermost parse error that has one.
-	 * A byte-order mark, which the parse refuses and which carries no code, is left out.
 	 */
 	@CheckReturnValue
 	@Nullable
 	private static String parseError(@Nonnull List<String> lines) {
-		final var text = new ArrayList<>(lines);
-		if (!text.isEmpty() && !text.getFirst().isEmpty() && text.getFirst().charAt(0) == BYTE_ORDER_MARK)
-			text.set(0, text.getFirst().substring(1));
 		try {
-			JavaParser.parse(new FileContents(new FileText(new File("Fixed.java"), text)));
+			JavaParser.parse(new FileContents(new FileText(new File("Fixed.java"), lines)));
 			return null;
 		}
 		catch (CheckstyleException | RuntimeException | StackOverflowError | AssertionError e) {

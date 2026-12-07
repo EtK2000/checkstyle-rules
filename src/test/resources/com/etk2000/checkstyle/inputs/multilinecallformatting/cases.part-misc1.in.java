@@ -642,7 +642,7 @@ class InputMultilineCallLambdaNotOnClosingLineBracelessBodySliceViolation {
 // === end ===
 
 // === case: lambda_not_on_closing_line_trailing_comment_skip ===
-// skip-reason: cannot collapse: a comment sits between 'new JSONObject()' and '.put'
+// skip-reason: cannot join the lines: a '//' comment on a joined line would swallow the code after it
 class InputMultilineCallLambdaNotOnClosingLineTrailingCommentSkipSliceViolation {
 	void m() {
 		foo(x -> {

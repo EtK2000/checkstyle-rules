@@ -427,22 +427,6 @@ public class FixerAstTest {
 		assertEquals("The buffer stopped parsing after 1 fixes in <unnamed file>", error.getMessage());
 	}
 
-	/**
-	 * The parser refuses the mark, so a source carrying one never parses and the mid-pass guard
-	 * cannot tell a fix that broke the buffer from a file that never parsed. The break is left to
-	 * {@link CheckstyleFixAction#parseBreak}, which strips the mark before parsing.
-	 */
-	@Test
-	public void testLiveBufferBrokenAfterAFixWithAByteOrderMarkAnswersNull() {
-		final var source = new ArrayList<>(VALID);
-		source.set(0, CheckstyleFixAction.BYTE_ORDER_MARK + source.getFirst());
-		final var live = new ArrayList<>(source);
-		live.set(1, "\tint x = (;");
-		enterPass(live, source, 1);
-		assertNull(FixerAst.parseOrNull(live));
-		assertNotNull(CheckstyleFixAction.parseBreak(source, live));
-	}
-
 	@Test
 	public void testLiveBufferBrokenAfterAnEqualCandidateCachedItsFailureThrows() {
 		final var live = new ArrayList<>(UNPARSEABLE);

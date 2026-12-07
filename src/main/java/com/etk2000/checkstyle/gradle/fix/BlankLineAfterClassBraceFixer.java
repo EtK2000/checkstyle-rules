@@ -18,20 +18,11 @@ class BlankLineAfterClassBraceFixer implements CheckstyleFixer {
 	@Nonnull
 	@Override
 	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int column) {
-		var braceLine = -1;
-		for (var i = lineIndex; i < lines.size(); ++i) {
-			if (lines.get(i).contains("{")) {
-				braceLine = i;
-				break;
-			}
-		}
-		if (braceLine == -1)
-			return new SkipResult(SkipMessages.FIX_NO_TARGET);
+		var braceLine = lineIndex;
+		while (!lines.get(braceLine).contains("{"))
+			++braceLine;
 
 		final var blankStart = braceLine + 1;
-		if (blankStart >= lines.size() || !lines.get(blankStart).isBlank())
-			return new SkipResult(SkipMessages.FIX_NO_TARGET);
-
 		var blankEnd = blankStart;
 		while (blankEnd + 1 < lines.size() && lines.get(blankEnd + 1).isBlank())
 			++blankEnd;

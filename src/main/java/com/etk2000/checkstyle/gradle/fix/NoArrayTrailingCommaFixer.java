@@ -11,8 +11,6 @@ class NoArrayTrailingCommaFixer implements CheckstyleFixer {
 		final var line = lines.get(lineIndex);
 		if (comma == line.length())
 			return new SkipResult(SkipMessages.FIX_POSITION_BOUNDS);
-		if (line.charAt(comma) != ',')
-			return new SkipResult(SkipMessages.NO_ARRAY_TRAILING_COMMA_SKIP_CONSTRUCT_CHANGED);
 		final var fixed = (line.substring(0, comma) + line.substring(comma + 1)).stripTrailing();
 		return new FixResult(lineIndex, lineIndex, List.of(fixed));
 	}

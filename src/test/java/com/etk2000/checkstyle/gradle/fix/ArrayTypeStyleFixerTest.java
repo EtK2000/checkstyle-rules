@@ -202,14 +202,6 @@ public class ArrayTypeStyleFixerTest {
 		assertEquals(new SkipResult(SKIP_NOT_DECLARATOR), fixer.fix(lines, line, lines.get(line).indexOf("field")));
 	}
 
-	@Test
-	public void testColumnOffTheBracketUnparseableSkips() throws Exception {
-		final var parseable = strippedSlice("simple_c_style");
-		final var lines = parseable.subList(0, parseable.lastIndexOf("}"));
-		final var line = indexOfLine(lines, text -> text.contains("field["));
-		assertEquals(new SkipResult(SKIP_UNPARSEABLE), fixer.fix(lines, line, lines.get(line).indexOf("field")));
-	}
-
 	@ParameterizedTest
 	@ValueSource(strings = {
 			"multi_var_same_depth_anonymous_class_field",

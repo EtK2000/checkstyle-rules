@@ -13,7 +13,6 @@ import com.etk2000.checkstyle.JavaLineScanner;
 import com.etk2000.checkstyle.LineText;
 import com.etk2000.checkstyle.TestResources;
 import com.etk2000.checkstyle.TestResources.CaseSlice;
-import com.etk2000.checkstyle.TestResources.SnippetFixture;
 import com.etk2000.checkstyle.ast.AstQuery;
 import com.puppycrawl.tools.checkstyle.JavaParser;
 import com.puppycrawl.tools.checkstyle.api.AuditEvent;
@@ -576,54 +575,6 @@ final class FixerTestUtil {
 			reasons.add(skip.reason());
 		}
 		assertTrue(reasons.contains(skipReason), label + "no refusal matches the // skip-reason: directive, got " + reasons);
-	}
-
-	// Migrate call sites to assertCaseFix.
-	@Deprecated(forRemoval = true)
-	@Nonnull
-	static SnippetFixture assertSimpleFix(
-			@Nonnull CheckstyleFixer fixer,
-			@Nonnull String topic,
-			@Nonnull String snippetName
-	) throws Exception {
-		return assertSimpleFix(fixer, topic, snippetName, Set.of());
-	}
-
-	// Migrate call sites to assertCaseFix.
-	@Deprecated(forRemoval = true)
-	@Nonnull
-	static SnippetFixture assertSimpleFix(
-			@Nonnull CheckstyleFixer fixer,
-			@Nonnull String topic,
-			@Nonnull String snippetName,
-			@Nonnull Set<String> expectedImports
-	) throws Exception {
-		final var fx = TestResources.loadSnippet(topic, snippetName);
-		final var t = fx.firstTarget();
-		final var lines = new ArrayList<>(fx.inputLines());
-		final var result = assertInstanceOf(
-				FixResult.class,
-				invokeFixWithContext(fixer, lines, 0, t.line(), t.column(), null, Set.of())
-		);
-		assertEquals(expectedImports, result.importsToAdd());
-		applyFixResult(lines, result);
-		assertEquals(fx.fixedLines(), lines);
-		return fx;
-	}
-
-	static void assertSkipResult(
-			@Nonnull CheckstyleFixer fixer,
-			@Nonnull String topic,
-			@Nonnull String snippetName,
-			@Nonnull String expectedReason
-	) throws Exception {
-		final var fx = TestResources.loadSnippet(topic, snippetName);
-		final var t = fx.firstTarget();
-		final var result = assertInstanceOf(
-				SkipResult.class,
-				invokeFixWithContext(fixer, new ArrayList<>(fx.inputLines()), 0, t.line(), t.column(), null, Set.of())
-		);
-		assertEquals(expectedReason, result.reason());
 	}
 
 	/**

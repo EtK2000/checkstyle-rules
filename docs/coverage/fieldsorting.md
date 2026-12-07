@@ -71,7 +71,6 @@ splits constants sharing a line onto lines of their own, in the order written (s
 | Comment between an annotation and its constant, or between two annotations | `@Deprecated\n\t// note\n\tALPHA, ZETA`, `@Deprecated /* x */ @SuppressWarnings("y")` | Yes | Emitted in place within the constant's own leading block, which moves as one unit |
 | Multi-line text block in a constant argument | `ALPHA("""\n\t\tx\n\t\t"""), BETA, ZETA` | Yes | Only the constant's first line is re-indented; the block's content lines and closing delimiter are emitted byte-verbatim |
 | Enum-constant body | fields inside `INSTANCE { ... }` | Yes | Sorted like any other class body. Constructor arguments on the constant, a comment on the body opener, and a text-block initializer inside the body all survive the rebuild |
-| File starting with a byte-order mark | a UTF-8 BOM ahead of the first line | Yes | Fixed as if the mark were absent; a rewrite that starts on the first line keeps the mark ahead of it |
 
 ## Not supported
 
@@ -113,5 +112,8 @@ splits constants sharing a line onto lines of their own, in the order written (s
 Known limitation: a `final` declaration whose names already put those with a value first
 (`final int beta = 1, alpha;`) is not reported, although it crosses the final split. The fixer only
 splits it when another violation in its static or instance group sends the fixer there.
+
+Known limitation: a file starting with a UTF-8 byte-order mark is not reported. Checkstyle cannot
+parse it, so no violation reaches the fixer.
 
 Part of [auto-fix coverage](../auto-fix-coverage.md).

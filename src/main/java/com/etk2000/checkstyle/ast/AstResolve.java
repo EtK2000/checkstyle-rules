@@ -174,8 +174,7 @@ public final class AstResolve {
 	 * Whether a labeled break in {@code statement} ({@link #breaksIn}) leaves it for one of the
 	 * labels {@code labeled} wraps it in, so the labeled statement can complete normally even where
 	 * {@code statement} cannot (JLS 14.22). A break of a label inside {@code statement} stays in it,
-	 * and one of a label further out leaves the labeled statement abruptly. A break whose target is
-	 * not found counts as leaving.
+	 * and one of a label further out leaves the labeled statement abruptly.
 	 */
 	@CheckReturnValue
 	private static boolean breaksLabelOf(@Nonnull DetailAST labeled, @Nonnull DetailAST statement) {
@@ -184,7 +183,7 @@ public final class AstResolve {
 				return false;
 
 			final var target = breakTarget(exit);
-			return target == null || isWithin(target, labeled) && !isWithin(target, statement);
+			return isWithin(target, labeled) && !isWithin(target, statement);
 		});
 	}
 
@@ -207,18 +206,17 @@ public final class AstResolve {
 	/**
 	 * The labeled statement the labeled {@code breakStatement} leaves (JLS 14.15): the nearest one
 	 * enclosing it with its label, since no label repeats one it is nested in (JLS 14.7). Labels are
-	 * a namespace of their own, so a variable of the same name has no part in it. Null where none
-	 * encloses it, which javac rejects.
+	 * a namespace of their own, so a variable of the same name has no part in it. One always
+	 * encloses it, since javac rejects a break of a label that does not.
 	 */
 	@CheckReturnValue
-	@Nullable
+	@Nonnull
 	private static DetailAST breakTarget(@Nonnull DetailAST breakStatement) {
 		final var label = breakStatement.findFirstToken(TokenTypes.IDENT).getText();
-		for (var node = breakStatement.getParent(); node != null; node = node.getParent()) {
-			if (node.getType() == TokenTypes.LABELED_STAT && label.equals(node.getFirstChild().getText()))
-				return node;
-		}
-		return null;
+		var node = breakStatement.getParent();
+		while (node.getType() != TokenTypes.LABELED_STAT || !label.equals(node.getFirstChild().getText()))
+			node = node.getParent();
+		return node;
 	}
 
 	/**
@@ -1247,8 +1245,7 @@ public final class AstResolve {
 			if (exit.findFirstToken(TokenTypes.IDENT) == null)
 				return !breaksNestedTarget(exit, body);
 
-			final var target = breakTarget(exit);
-			return target == null || !isWithin(target, body);
+			return !isWithin(breakTarget(exit), body);
 		});
 	}
 

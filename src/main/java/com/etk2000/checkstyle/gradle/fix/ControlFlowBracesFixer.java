@@ -1,5 +1,7 @@
 package com.etk2000.checkstyle.gradle.fix;
 
+import static java.util.Objects.requireNonNull;
+
 import com.etk2000.checkstyle.ControlFlowBracesCheck;
 import com.etk2000.checkstyle.ControlFlowBracesCheck.ControlBody;
 import com.etk2000.checkstyle.ControlFlowBracesCheck.DoWhileShape;
@@ -316,12 +318,11 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 	}
 
 	/**
-	 * The fix for the violation at {@code (lineIndex, charColumn)}, classified by {@code site}, which
-	 * is {@code null} when the buffer does not parse.
+	 * The fix for the violation at {@code (lineIndex, charColumn)}, classified by {@code site}.
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static FixAttempt fixAt(@Nonnull List<String> lines, int lineIndex, int charColumn, @Nullable Site site) {
+	private static FixAttempt fixAt(@Nonnull List<String> lines, int lineIndex, int charColumn, @Nonnull Site site) {
 		final var line = lines.get(lineIndex);
 		final var stripped = line.stripLeading();
 		final var indent = LineText.extractIndent(line);
@@ -330,43 +331,25 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		// a line whose carried comment content opens with `do ` is not a do-while: the
 		// keyword text is literal content, and routing there drops a fixable violation
 		if (entryState.inMultilineLiteral() || !LineText.startsWithWord(stripped, "do")) {
-			if (site != null) {
-				final var split = site.elseIfSplit();
-				if (split != null)
-					return fixElseIfSplit(lines, split);
+			final var split = site.elseIfSplit();
+			if (split != null)
+				return fixElseIfSplit(lines, split);
 
-				final var oneLiner = site.oneLiner();
-				// the reshape splits the keyword line, so a body on a later header line is refused
-				// as the other handlers refuse it
-				if (oneLiner != null && oneLiner.line() != lineIndex)
-					return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_MULTILINE_HEADER);
-				if (oneLiner != null)
-					return fixNonDoWhileOneLiner(lines, lineIndex, indent, oneLiner);
-
-				final var body = site.body();
-				if (body != null)
-					return fixNonDoWhileFromAst(lines, lineIndex, indent, site, body);
-			}
-			// Every body span comes from the check's own AST classifier, so a buffer that
-			// does not parse cannot have produced a violation in the first place, and a
-			// parsed buffer with no node at the position means an earlier fix in this pass
-			// changed the code there, so the two are reported apart.
-			if (!isNonDoWhileKeyword(JavaLineScanner.stripCommentsAndStrings(line, entryState)))
-				return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_NO_KEYWORD);
-			return new SkipResult(site == null
-					? SkipMessages.CONTROL_FLOW_SKIP_NO_BODY
-					: SkipMessages.CONTROL_FLOW_SKIP_CONSTRUCT_CHANGED
-			);
+			final var oneLiner = site.oneLiner();
+			// the reshape splits the keyword line, so a body on a later header line is refused
+			// as the other handlers refuse it
+			if (oneLiner != null && oneLiner.line() != lineIndex)
+				return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_MULTILINE_HEADER);
+			if (oneLiner != null)
+				return fixNonDoWhileOneLiner(lines, lineIndex, indent, oneLiner);
+			return fixNonDoWhileFromAst(lines, lineIndex, indent, site, requireNonNull(site.body()));
 		}
 
-		final var shape = site == null ? null : site.shape();
-		// a parsed buffer with no shape at the position had its code changed, not a missing parse
-		if (shape == null) {
-			return new SkipResult(site == null
-					? SkipMessages.CONTROL_FLOW_SKIP_NO_TIER
-					: SkipMessages.CONTROL_FLOW_SKIP_CONSTRUCT_CHANGED
-			);
-		}
+		// an `if` or `else` written after `do` on its line is reported at its own keyword, where no
+		// do-while starts
+		final var shape = site.shape();
+		if (shape == null)
+			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_ON_DO_LINE);
 		// every reshape re-emits the terminator's line at the keyword's indent, so a
 		// line that begins inside a block comment or text block would have its
 		// content moved away from the opener it belongs to
@@ -947,20 +930,6 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		return prev >= 0 && s.charAt(prev) == '.';
 	}
 
-	/**
-	 * Whether {@code masked} carries a non-do-while control-flow keyword as a whole
-	 * token. Searched across the line rather than anchored at its start: the check
-	 * reports at the keyword's own column, so a cuddled {@code } else --x;} has its
-	 * keyword mid-line and would otherwise read as keywordless.
-	 */
-	@CheckReturnValue
-	private static boolean isNonDoWhileKeyword(@Nonnull String masked) {
-		return LineText.indexOfWord(masked, "else") >= 0
-				|| LineText.indexOfWord(masked, "for") >= 0
-				|| LineText.indexOfWord(masked, "if") >= 0
-				|| LineText.indexOfWord(masked, "while") >= 0;
-	}
-
 	@CheckReturnValue
 	private static boolean isVariableDeclaration(@Nonnull String stripped) {
 		// masking blanks comment and literal content first: a leading `/* note */`
@@ -1247,9 +1216,9 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 	@CheckReturnValue
 	public static boolean unwrapsBraces(@Nonnull List<String> lines, @Nonnull DetailAST keyword) {
 		final var lineIndex = keyword.getLineNo() - 1;
-		// called from a check, outside the pipeline's firewall, so a keyword the lines do not hold
-		// answers rather than throws
-		if (lineIndex < 0 || lineIndex >= lines.size())
+		// called from a check, outside the pipeline's firewall, so a keyword the lines do not hold,
+		// or one other than `do` with no body to unwrap, answers rather than throws
+		if (lineIndex < 0 || lineIndex >= lines.size() || keyword.getType() != TokenTypes.LITERAL_DO && ControlFlowBracesCheck.bodyOf(keyword) == null)
 			return false;
 		final var charColumn = LineText.charIndexOfColumn(lines.get(lineIndex), keyword.getColumnNo());
 		return charColumn >= 0 && fixAt(lines, lineIndex, charColumn, new KeywordSite(keyword)) instanceof FixResult;
@@ -1259,8 +1228,8 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 	@Nonnull
 	@Override
 	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int charColumn) {
-		final var root = FixerAst.parseOrNull(lines);
+		final var root = requireNonNull(FixerAst.parseOrNull(lines));
 		final var column = LineText.columnOfCharIndex(lines.get(lineIndex), charColumn);
-		return fixAt(lines, lineIndex, charColumn, root == null ? null : new PositionSite(root, lineIndex, column));
+		return fixAt(lines, lineIndex, charColumn, new PositionSite(root, lineIndex, column));
 	}
 }

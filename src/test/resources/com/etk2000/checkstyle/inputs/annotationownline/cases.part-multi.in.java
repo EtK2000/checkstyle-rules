@@ -69,6 +69,17 @@ class InputAnnotationOwnLineMultipleBlankLinesBelowViolation {
 }
 // === end ===
 
+// === case: multiple_blank_lines_below_then_blank_after_target ===
+class InputAnnotationOwnLineMultipleBlankLinesBelowThenBlankAfterTargetViolation {
+	@A // violation: Annotation '@A' must not be followed by a blank line.
+
+
+	int x;
+
+	void f() {}
+}
+// === end ===
+
 // === case: multiple_leading_and_embedded_annotations ===
 class InputAnnotationOwnLineMultipleLeadingAndEmbeddedAnnotationsViolation {
 	@interface D {}
