@@ -13,7 +13,7 @@ import javax.annotation.Nonnull;
  */
 public class ClasspathNonPublicCollectionOverloads {
 	public static class Sub extends ClasspathNonPublicCollectionOverloads {
-		public Sub(Collection<?> items) {
+		public Sub(@Nonnull Collection<?> items) {
 			super(items);
 		}
 	}
@@ -33,9 +33,9 @@ public class ClasspathNonPublicCollectionOverloads {
 	public static void put(@Nonnull Collection<?> items) {
 	}
 
-	protected ClasspathNonPublicCollectionOverloads(ArrayList<?> items) {
+	protected ClasspathNonPublicCollectionOverloads(@Nonnull ArrayList<?> items) {
 	}
 
-	public ClasspathNonPublicCollectionOverloads(Collection<?> items) {
+	public ClasspathNonPublicCollectionOverloads(@Nonnull Collection<?> items) {
 	}
 }

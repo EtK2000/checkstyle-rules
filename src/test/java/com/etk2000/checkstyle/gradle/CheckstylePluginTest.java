@@ -103,10 +103,12 @@ public class CheckstylePluginTest {
 		);
 	}
 
+	@Nonnull
 	private static Pattern propertyDeclarationPattern(@Nonnull String propertyName) {
 		return Pattern.compile("name\\s*=\\s*[\"']" + Pattern.quote(propertyName) + "[\"']");
 	}
 
+	@Nonnull
 	private static Map<String, String> regexpMessagesById(@Nonnull String xml) {
 		final var messages = new HashMap<String, String>();
 		final var moduleMatcher = MODULE_PATTERN.matcher(xml);
@@ -120,6 +122,7 @@ public class CheckstylePluginTest {
 		return messages;
 	}
 
+	@Nonnull
 	private static String shippedConfigXml() throws IOException {
 		try (var in = CheckstylePlugin.class.getResourceAsStream("/com/etk2000/checkstyle/checkstyle.xml")) {
 			assertNotNull(in);
@@ -127,6 +130,7 @@ public class CheckstylePluginTest {
 		}
 	}
 
+	@Nonnull
 	@TempDir
 	Path tempDir;
 
@@ -944,6 +948,7 @@ public class CheckstylePluginTest {
 		);
 	}
 
+	@Nonnull
 	private File writeXml(@Nonnull String body) throws Exception {
 		final var file = tempDir.resolve("report.xml").toFile();
 		Files.writeString(file.toPath(), XML_HEADER + body + XML_FOOTER);

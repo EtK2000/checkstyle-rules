@@ -7,10 +7,20 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 class InputTestCodeAnnotationsPipeline {
+	record Point(@Nonnull String label) {}
+
 	@CheckReturnValue
 	@Deprecated
+	@Nonnull
 	static String[] unnamed() {
 		return new String[]{"a"};
+	}
+
+	@Nonnull
+	String name;
+
+	InputTestCodeAnnotationsPipeline(@Nonnull String name) {
+		this.name = name;
 	}
 
 	int count(@Nonnull List<String> values) {
@@ -18,6 +28,7 @@ class InputTestCodeAnnotationsPipeline {
 	}
 
 	@CheckReturnValue
+	@Nonnull
 	String orDefault(@Nullable String value, @Nonnull String fallback) {
 		if (value == null)
 			return fallback;

@@ -90,6 +90,7 @@ public class FieldRewriteVerifierTest {
 		);
 	}
 
+	@Nonnull
 	private static List<String> inClass(@Nonnull List<String> body) {
 		final var lines = new ArrayList<String>();
 		lines.add("class T {");
@@ -126,6 +127,7 @@ public class FieldRewriteVerifierTest {
 		return FieldRewriteVerifier.keepsInitializationOrder(inClass(body), new FixResult(1, body.size(), replacement));
 	}
 
+	@Nonnull
 	private static String nestedAnnotation(int count) {
 		return "@W(".repeat(count - 1) + "@W" + ")".repeat(count - 1);
 	}

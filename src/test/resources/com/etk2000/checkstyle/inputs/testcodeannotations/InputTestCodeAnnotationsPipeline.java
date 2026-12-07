@@ -3,9 +3,17 @@ package com.etk2000.checkstyle.inputs.testcodeannotations;
 import java.util.List;
 
 class InputTestCodeAnnotationsPipeline {
+	record Point(String label) {}
+
 	@Deprecated
 	static String[] unnamed() {
 		return new String[]{"a"};
+	}
+
+	String name;
+
+	InputTestCodeAnnotationsPipeline(String name) {
+		this.name = name;
 	}
 
 	int count(List<String> values) {

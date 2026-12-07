@@ -16,6 +16,7 @@ class InputTestCodeAnnotationsAndroidSupportFamilySliceViolation {
 	}
 
 	@CheckResult
+	@NonNull
 	String text() {
 		return "a";
 	}
@@ -26,9 +27,11 @@ class InputTestCodeAnnotationsAndroidSupportFamilySliceViolation {
 
 // === case: check_return_value_after_earlier_annotation ===
 // imports: javax.annotation.CheckReturnValue
+// imports: javax.annotation.Nonnull
 class InputTestCodeAnnotationsCheckReturnValueAfterEarlierAnnotationSliceViolation {
 	@AnyThread
 	@CheckReturnValue
+	@Nonnull
 	String text() {
 		return "a";
 	}
@@ -37,9 +40,11 @@ class InputTestCodeAnnotationsCheckReturnValueAfterEarlierAnnotationSliceViolati
 
 // === case: check_return_value_after_javadoc ===
 // imports: javax.annotation.CheckReturnValue
+// imports: javax.annotation.Nonnull
 class InputTestCodeAnnotationsCheckReturnValueAfterJavadocSliceViolation {
 	/** Returns a constant. */
 	@CheckReturnValue
+	@Nonnull
 	String text() {
 		return "a";
 	}
@@ -51,6 +56,7 @@ class InputTestCodeAnnotationsCheckReturnValueAfterJavadocSliceViolation {
 // imports: javax.annotation.Nonnull
 class InputTestCodeAnnotationsCheckReturnValueAndNullnessGenericSliceViolation {
 	@CheckReturnValue
+	@Nonnull
 	<T> T id(@Nonnull T value) {
 		return value;
 	}
@@ -62,6 +68,7 @@ class InputTestCodeAnnotationsCheckReturnValueAndNullnessGenericSliceViolation {
 // imports: androidx.annotation.NonNull
 class InputTestCodeAnnotationsCheckReturnValueAndroidxFamilySliceViolation {
 	@CheckResult
+	@NonNull
 	String echo(@NonNull String s) {
 		return s;
 	}
@@ -84,8 +91,10 @@ class InputTestCodeAnnotationsCheckReturnValueAnonymousClassSliceViolation {
 
 // === case: check_return_value_array_creation ===
 // imports: javax.annotation.CheckReturnValue
+// imports: javax.annotation.Nonnull
 class InputTestCodeAnnotationsCheckReturnValueArrayCreationSliceViolation {
 	@CheckReturnValue
+	@Nonnull
 	int[] values() {
 		return new int[]{1};
 	}
@@ -116,7 +125,7 @@ class InputTestCodeAnnotationsCheckReturnValueBetweenAnnotationsSliceViolation {
 // === end ===
 
 // === case: check_return_value_block_comment_before_method ===
-// skip-reason: cannot add the annotation: no annotation slot of the method starts its own line, so it has no line of its own to go on
+// skip-reason: cannot add the annotation: no annotation slot of the declaration starts its own line, so it has no line of its own to go on
 class InputTestCodeAnnotationsCheckReturnValueBlockCommentBeforeMethodSliceViolation {
 	/* c */ String text() {
 		return "a";
@@ -189,6 +198,7 @@ interface InputTestCodeAnnotationsCheckReturnValueInterfaceDefaultSliceViolation
 // imports: org.jetbrains.annotations.NotNull
 class InputTestCodeAnnotationsCheckReturnValueJetbrainsFamilySliceViolation {
 	@CheckReturnValue
+	@NotNull
 	String echo(@NotNull String s) {
 		return s;
 	}
@@ -255,12 +265,14 @@ class InputTestCodeAnnotationsCheckReturnValueStaticNestedClassSliceViolation {
 
 // === case: check_return_value_unnamed_provider ===
 // imports: javax.annotation.CheckReturnValue
+// imports: javax.annotation.Nonnull
 class InputTestCodeAnnotationsCheckReturnValueUnnamedProviderSliceViolation {
 	static String[] named() {
 		return new String[]{"a"};
 	}
 
 	@CheckReturnValue
+	@Nonnull
 	static String[] unnamed() {
 		return new String[]{"a"};
 	}
@@ -356,6 +368,95 @@ class InputTestCodeAnnotationsNullnessComparedWithOtherParameterSliceViolation {
 }
 // === end ===
 
+// === case: nullness_constructor_after_receiver_parameter ===
+// imports: javax.annotation.Nonnull
+class InputTestCodeAnnotationsNullnessConstructorAfterReceiverParameterSliceViolation {
+	class Inner {
+		Inner(InputTestCodeAnnotationsNullnessConstructorAfterReceiverParameterSliceViolation InputTestCodeAnnotationsNullnessConstructorAfterReceiverParameterSliceViolation.this, @Nonnull String s) {
+			System.out.println(s);
+		}
+	}
+}
+// === end ===
+
+// === case: nullness_constructor_annotated_constructor ===
+// imports: javax.annotation.Nonnull
+class InputTestCodeAnnotationsNullnessConstructorAnnotatedConstructorSliceViolation {
+	@Deprecated
+	InputTestCodeAnnotationsNullnessConstructorAnnotatedConstructorSliceViolation(@Nonnull String s) {
+		System.out.println(s);
+	}
+}
+// === end ===
+
+// === case: nullness_constructor_multi_line_parameters ===
+// imports: javax.annotation.Nonnull
+class InputTestCodeAnnotationsNullnessConstructorMultiLineParametersSliceViolation {
+	InputTestCodeAnnotationsNullnessConstructorMultiLineParametersSliceViolation(
+			@Nonnull String first,
+			@Nonnull String second
+	) {
+		System.out.println(first + second);
+	}
+}
+// === end ===
+
+// === case: nullness_constructor_nested_types ===
+// imports: javax.annotation.Nonnull
+class InputTestCodeAnnotationsNullnessConstructorNestedTypesSliceViolation {
+	enum Kind {
+		A("a");
+
+		Kind(@Nonnull String label) {
+			System.out.println(label);
+		}
+	}
+
+	record Named(@Nonnull String name) {
+		Named(@Nonnull String name) {
+			this.name = name;
+		}
+	}
+
+	static class Nested {
+		Nested(@Nonnull String s) {
+			System.out.println(s);
+		}
+	}
+}
+// === end ===
+
+// === case: nullness_constructor_parameter ===
+// imports: javax.annotation.Nonnull
+class InputTestCodeAnnotationsNullnessConstructorParameterSliceViolation {
+	InputTestCodeAnnotationsNullnessConstructorParameterSliceViolation(@Nonnull String s) {}
+}
+// === end ===
+
+// === case: nullness_constructor_parameter_compared_with_null ===
+// imports: javax.annotation.Nullable
+class InputTestCodeAnnotationsNullnessConstructorParameterComparedWithNullSliceViolation {
+	InputTestCodeAnnotationsNullnessConstructorParameterComparedWithNullSliceViolation(@Nullable String s) {
+		if (s == null)
+			System.out.println();
+	}
+}
+// === end ===
+
+// === case: nullness_constructor_parameter_primitive_boundary ===
+// imports: javax.annotation.Nonnull
+class InputTestCodeAnnotationsNullnessConstructorParameterPrimitiveBoundarySliceViolation {
+	InputTestCodeAnnotationsNullnessConstructorParameterPrimitiveBoundarySliceViolation(
+			int count,
+			@Nonnull Integer boxed,
+			@Nonnull int[] array,
+			@Nonnull int... rest
+	) {
+		System.out.println(count + boxed + array.length + rest.length);
+	}
+}
+// === end ===
+
 // === case: nullness_deprecated_only ===
 // imports: javax.annotation.Nonnull
 class InputTestCodeAnnotationsNullnessDeprecatedOnlySliceViolation {
@@ -384,6 +485,212 @@ class InputTestCodeAnnotationsNullnessFamilyWildcardBesideUnknownWildcardSliceVi
 // imports: androidx.annotation.*
 class InputTestCodeAnnotationsNullnessFamilyWildcardImportSliceViolation {
 	void use(@NonNull String s) {}
+}
+// === end ===
+
+// === case: nullness_field_after_earlier_annotation ===
+// imports: javax.annotation.Nonnull
+class InputTestCodeAnnotationsNullnessFieldAfterEarlierAnnotationSliceViolation {
+	@Deprecated
+	@Nonnull
+	String text;
+}
+// === end ===
+
+// === case: nullness_field_after_javadoc ===
+// imports: javax.annotation.Nonnull
+class InputTestCodeAnnotationsNullnessFieldAfterJavadocSliceViolation {
+	/** The text. */
+	@Nonnull
+	String text;
+}
+// === end ===
+
+// === case: nullness_field_assigned_null ===
+// imports: javax.annotation.Nullable
+class InputTestCodeAnnotationsNullnessFieldAssignedNullSliceViolation {
+	@Nullable
+	String text;
+
+	void clear() {
+		text = null;
+	}
+}
+// === end ===
+
+// === case: nullness_field_before_later_annotation ===
+// imports: javax.annotation.Nonnull
+class InputTestCodeAnnotationsNullnessFieldBeforeLaterAnnotationSliceViolation {
+	@Nonnull
+	@SuppressWarnings("unused")
+	String text;
+}
+// === end ===
+
+// === case: nullness_field_compared_with_null ===
+// imports: javax.annotation.Nullable
+class InputTestCodeAnnotationsNullnessFieldComparedWithNullSliceViolation {
+	@Nullable
+	String text;
+
+	void print() {
+		if (text == null)
+			System.out.println();
+	}
+}
+// === end ===
+
+// === case: nullness_field_compared_with_null_qualified ===
+// imports: javax.annotation.Nullable
+class InputTestCodeAnnotationsNullnessFieldComparedWithNullQualifiedSliceViolation {
+	@Nullable
+	String text;
+
+	void print(@Nonnull String text) {
+		if (this.text == null)
+			System.out.println(text);
+	}
+}
+// === end ===
+
+// === case: nullness_field_compared_with_other_field ===
+// imports: javax.annotation.Nonnull
+class InputTestCodeAnnotationsNullnessFieldComparedWithOtherFieldSliceViolation {
+	@Nonnull
+	String first, second;
+
+	void print() {
+		if (first == second)
+			System.out.println();
+	}
+}
+// === end ===
+
+// === case: nullness_field_final_set_in_constructor ===
+// imports: javax.annotation.Nonnull
+class InputTestCodeAnnotationsNullnessFieldFinalSetInConstructorSliceViolation {
+	@Nonnull
+	final String text;
+	int count;
+
+	InputTestCodeAnnotationsNullnessFieldFinalSetInConstructorSliceViolation(@Nonnull String text) {
+		this.text = text;
+	}
+}
+// === end ===
+
+// === case: nullness_field_final_set_in_initializer ===
+// imports: javax.annotation.Nonnull
+class InputTestCodeAnnotationsNullnessFieldFinalSetInInitializerSliceViolation {
+	@Nonnull
+	final String text;
+
+	{
+		text = "a";
+	}
+}
+// === end ===
+
+// === case: nullness_field_injected ===
+// imports: javax.annotation.Nonnull
+class InputTestCodeAnnotationsNullnessFieldInjectedSliceViolation {
+	@Nonnull
+	@TempDir
+	Path dir;
+}
+// === end ===
+
+// === case: nullness_field_nested_types ===
+// imports: javax.annotation.Nonnull
+class InputTestCodeAnnotationsNullnessFieldNestedTypesSliceViolation {
+	enum Kind {
+		A;
+
+		@Nonnull
+		String label;
+	}
+
+	static class Nested {
+		@Nonnull
+		String text;
+	}
+
+	void m() {
+		class Local {
+			@Nonnull
+			String text;
+		}
+
+		System.out.println(new Local());
+		System.out.println(new Object() {
+			@Nonnull
+			String text;
+		});
+	}
+}
+// === end ===
+
+// === case: nullness_field_non_final ===
+// imports: javax.annotation.Nonnull
+class InputTestCodeAnnotationsNullnessFieldNonFinalSliceViolation {
+	@Nonnull
+	String text;
+}
+// === end ===
+
+// === case: nullness_field_non_final_initialized ===
+// imports: javax.annotation.Nonnull
+class InputTestCodeAnnotationsNullnessFieldNonFinalInitializedSliceViolation {
+	@Nonnull
+	String text = "a";
+}
+// === end ===
+
+// === case: nullness_field_parameters_default_does_not_cover ===
+// imports: javax.annotation.Nonnull
+@ParametersAreNonnullByDefault
+class InputTestCodeAnnotationsNullnessFieldParametersDefaultDoesNotCoverSliceViolation {
+	@Nonnull
+	String text;
+}
+// === end ===
+
+// === case: nullness_field_primitive_boundary ===
+// imports: javax.annotation.Nonnull
+class InputTestCodeAnnotationsNullnessFieldPrimitiveBoundarySliceViolation {
+	int count;
+	@Nonnull
+	int[] counts;
+	@Nonnull
+	Integer boxed;
+}
+// === end ===
+
+// === case: nullness_field_record_static ===
+// imports: javax.annotation.Nonnull
+record InputTestCodeAnnotationsNullnessFieldRecordStaticSliceViolation(int value) {
+	@Nonnull
+	static String cache;
+}
+// === end ===
+
+// === case: nullness_field_static ===
+// imports: javax.annotation.Nonnull
+class InputTestCodeAnnotationsNullnessFieldStaticSliceViolation {
+	@Nonnull
+	static String cache;
+}
+// === end ===
+
+// === case: nullness_field_static_final_set_in_static_initializer ===
+// imports: javax.annotation.Nonnull
+class InputTestCodeAnnotationsNullnessFieldStaticFinalSetInStaticInitializerSliceViolation {
+	@Nonnull
+	static final String TEXT;
+
+	static {
+		TEXT = "a";
+	}
 }
 // === end ===
 
@@ -501,10 +808,122 @@ class InputTestCodeAnnotationsNullnessQualifiedNestedTypeSliceViolation {
 }
 // === end ===
 
+// === case: nullness_record_component ===
+// imports: javax.annotation.Nonnull
+record InputTestCodeAnnotationsNullnessRecordComponentSliceViolation(@Nonnull String name) {}
+// === end ===
+
+// === case: nullness_record_component_after_earlier_annotation ===
+// imports: javax.annotation.Nonnull
+record InputTestCodeAnnotationsNullnessRecordComponentAfterEarlierAnnotationSliceViolation(@Deprecated @Nonnull String name) {}
+// === end ===
+
+// === case: nullness_record_component_compared_with_null ===
+// imports: javax.annotation.Nullable
+record InputTestCodeAnnotationsNullnessRecordComponentComparedWithNullSliceViolation(@Nullable String name) {
+	InputTestCodeAnnotationsNullnessRecordComponentComparedWithNullSliceViolation {
+		if (name == null)
+			System.out.println();
+	}
+}
+// === end ===
+
+// === case: nullness_record_component_generic ===
+// imports: javax.annotation.Nonnull
+record InputTestCodeAnnotationsNullnessRecordComponentGenericSliceViolation<T>(@Nonnull T value) {}
+// === end ===
+
+// === case: nullness_record_component_nested_types ===
+// imports: javax.annotation.Nonnull
+class InputTestCodeAnnotationsNullnessRecordComponentNestedTypesSliceViolation {
+	record Nested(@Nonnull String name) {}
+
+	void m() {
+		record Local(@Nonnull String name) {}
+
+		System.out.println(new Local("a"));
+	}
+}
+// === end ===
+
+// === case: nullness_record_component_primitive_boundary ===
+// imports: javax.annotation.Nonnull
+record InputTestCodeAnnotationsNullnessRecordComponentPrimitiveBoundarySliceViolation(
+		int count,
+		@Nonnull Integer boxed,
+		@Nonnull int[] array,
+		@Nonnull int... rest
+) {}
+// === end ===
+
 // === case: nullness_reference ===
 // imports: javax.annotation.Nonnull
 class InputTestCodeAnnotationsNullnessReferenceSliceViolation {
 	void use(@Nonnull String s) {}
+}
+// === end ===
+
+// === case: nullness_return_abstract ===
+// imports: javax.annotation.Nonnull
+interface InputTestCodeAnnotationsNullnessReturnAbstractSliceViolation {
+	@Nonnull
+	String text();
+}
+// === end ===
+
+// === case: nullness_return_boxed ===
+// imports: javax.annotation.Nonnull
+class InputTestCodeAnnotationsNullnessReturnBoxedSliceViolation {
+	@CheckReturnValue
+	@Nonnull
+	Integer boxed() {
+		return 1;
+	}
+}
+// === end ===
+
+// === case: nullness_return_null ===
+// imports: javax.annotation.Nullable
+class InputTestCodeAnnotationsNullnessReturnNullSliceViolation {
+	@CheckReturnValue
+	@Nullable
+	String text() {
+		return null;
+	}
+}
+// === end ===
+
+// === case: nullness_return_null_in_lambda_only ===
+// imports: java.util.function.Supplier
+// imports: javax.annotation.Nonnull
+class InputTestCodeAnnotationsNullnessReturnNullInLambdaOnlySliceViolation {
+	@Nonnull
+	Supplier<String> supplier() {
+		return () -> {
+			System.out.println();
+			return null;
+		};
+	}
+}
+// === end ===
+
+// === case: nullness_return_null_ternary ===
+// imports: javax.annotation.Nullable
+class InputTestCodeAnnotationsNullnessReturnNullTernarySliceViolation {
+	@CheckReturnValue
+	@Nullable
+	String text(boolean flag) {
+		return flag ? null : "a";
+	}
+}
+// === end ===
+
+// === case: nullness_return_parameters_default_does_not_cover ===
+// imports: javax.annotation.Nonnull
+@ParametersAreNonnullByDefault
+interface InputTestCodeAnnotationsNullnessReturnParametersDefaultDoesNotCoverSliceViolation {
+	@Nonnull
+	String text();
 }
 // === end ===
 

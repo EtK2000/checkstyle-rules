@@ -5,6 +5,7 @@ import java.util.List;
 
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 
 /**
  * Test helper whose public static fields and methods are named like JDK classes, so a static import
@@ -18,6 +19,7 @@ import javax.annotation.Nonnull;
 public class ClasspathStaticImportBindings {
 	public static class CharSource {
 		@CheckReturnValue
+		@Nonnull
 		public Object toChars(int codePoint) {
 			return codePoint;
 		}
@@ -25,6 +27,7 @@ public class ClasspathStaticImportBindings {
 
 	public static class Copier {
 		@CheckReturnValue
+		@Nonnull
 		public List<String> unmodifiableList(@Nonnull ArrayList<String> items) {
 			return items;
 		}
@@ -32,6 +35,7 @@ public class ClasspathStaticImportBindings {
 
 	public static class Encoder {
 		@CheckReturnValue
+		@Nonnull
 		public String encode(@Nonnull String text, @Nonnull String charset) {
 			return text;
 		}
@@ -39,6 +43,7 @@ public class ClasspathStaticImportBindings {
 
 	public static class Hasher {
 		@CheckReturnValue
+		@Nonnull
 		public Integer hash(@Nonnull Object[] values) {
 			return values.length;
 		}
@@ -46,6 +51,7 @@ public class ClasspathStaticImportBindings {
 
 	public static class Indexed {
 		@CheckReturnValue
+		@Nullable
 		public Object get(int index) {
 			return null;
 		}
@@ -53,6 +59,7 @@ public class ClasspathStaticImportBindings {
 
 	public static class Items {
 		@CheckReturnValue
+		@Nullable
 		public static Object get(int index) {
 			return null;
 		}
@@ -71,11 +78,13 @@ public class ClasspathStaticImportBindings {
 	public static final Indexed List = new Indexed();
 
 	@CheckReturnValue
+	@Nullable
 	public static Object Charset() {
 		return null;
 	}
 
 	@CheckReturnValue
+	@Nullable
 	public static Object Paths() {
 		return null;
 	}

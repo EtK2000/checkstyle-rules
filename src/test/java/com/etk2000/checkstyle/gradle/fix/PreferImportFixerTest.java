@@ -33,6 +33,7 @@ public class PreferImportFixerTest {
 	 * {@code Main.java} resolves {@code simpleName} to {@code expectedFqn} as a same-package sibling,
 	 * and fixes the one site PreferImportCheck reports there.
 	 */
+	@Nonnull
 	private FixAttempt fixScenario(
 			@Nonnull Path dir,
 			@Nonnull String scenario,

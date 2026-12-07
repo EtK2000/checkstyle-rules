@@ -426,6 +426,7 @@ public class FullPipelineRegressionTest {
 		return String.join("\n", out);
 	}
 
+	@Nonnull
 	@TempDir
 	Path tempDir;
 

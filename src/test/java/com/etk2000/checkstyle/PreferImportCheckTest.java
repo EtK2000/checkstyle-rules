@@ -86,6 +86,7 @@ public class PreferImportCheckTest {
 		linkageProbesDefined = true;
 	}
 
+	@Nonnull
 	private static DetailAST parse(@Nonnull String source) throws Exception {
 		return JavaParser.parse(new FileContents(new FileText(new File("T.java"), List.of(source.split("\n", -1)))));
 	}

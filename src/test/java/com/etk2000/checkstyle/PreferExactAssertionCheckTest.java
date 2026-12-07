@@ -37,7 +37,7 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 public class PreferExactAssertionCheckTest {
-	private record Expected(String file, int line, SeverityLevel severity, String message) {}
+	private record Expected(@Nonnull String file, int line, @Nonnull SeverityLevel severity, @Nonnull String message) {}
 
 	private static final String DIR = "preferexactassertion/";
 	private static final String DOUBLE_NEGATED_COMPARISON =
@@ -364,6 +364,7 @@ public class PreferExactAssertionCheckTest {
 		);
 	}
 
+	@Nonnull
 	private static DetailAstImpl syntheticAst(int tokenType, @Nonnull String text) {
 		final var ast = new DetailAstImpl();
 		ast.setType(tokenType);

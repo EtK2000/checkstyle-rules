@@ -1,6 +1,7 @@
 package com.etk2000.checkstyle.testhelpers;
 
 import javax.annotation.CheckReturnValue;
+import javax.annotation.Nullable;
 
 /**
  * Test helper whose static members a single static import brings in under {@code java.lang}
@@ -20,6 +21,7 @@ public class ClasspathStaticImportShadows {
 	public static final Object Exception = null;
 
 	@CheckReturnValue
+	@Nullable
 	public static Object Number() {
 		return null;
 	}

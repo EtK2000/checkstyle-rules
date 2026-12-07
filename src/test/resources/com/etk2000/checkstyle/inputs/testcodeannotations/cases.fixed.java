@@ -297,6 +297,88 @@ class InputTestCodeAnnotationsNullnessComparedWithOtherParameterSliceViolation {
 }
 // === end ===
 
+// === case: nullness_constructor_after_receiver_parameter ===
+class InputTestCodeAnnotationsNullnessConstructorAfterReceiverParameterSliceViolation {
+	class Inner {
+		Inner(InputTestCodeAnnotationsNullnessConstructorAfterReceiverParameterSliceViolation InputTestCodeAnnotationsNullnessConstructorAfterReceiverParameterSliceViolation.this, String s) {
+			System.out.println(s);
+		}
+	}
+}
+// === end ===
+
+// === case: nullness_constructor_annotated_constructor ===
+class InputTestCodeAnnotationsNullnessConstructorAnnotatedConstructorSliceViolation {
+	@Deprecated
+	InputTestCodeAnnotationsNullnessConstructorAnnotatedConstructorSliceViolation(String s) {
+		System.out.println(s);
+	}
+}
+// === end ===
+
+// === case: nullness_constructor_multi_line_parameters ===
+class InputTestCodeAnnotationsNullnessConstructorMultiLineParametersSliceViolation {
+	InputTestCodeAnnotationsNullnessConstructorMultiLineParametersSliceViolation(
+			String first,
+			String second
+	) {
+		System.out.println(first + second);
+	}
+}
+// === end ===
+
+// === case: nullness_constructor_nested_types ===
+class InputTestCodeAnnotationsNullnessConstructorNestedTypesSliceViolation {
+	enum Kind {
+		A("a");
+
+		Kind(String label) {
+			System.out.println(label);
+		}
+	}
+
+	record Named(@Nonnull String name) {
+		Named(String name) {
+			this.name = name;
+		}
+	}
+
+	static class Nested {
+		Nested(String s) {
+			System.out.println(s);
+		}
+	}
+}
+// === end ===
+
+// === case: nullness_constructor_parameter ===
+class InputTestCodeAnnotationsNullnessConstructorParameterSliceViolation {
+	InputTestCodeAnnotationsNullnessConstructorParameterSliceViolation(String s) {}
+}
+// === end ===
+
+// === case: nullness_constructor_parameter_compared_with_null ===
+class InputTestCodeAnnotationsNullnessConstructorParameterComparedWithNullSliceViolation {
+	InputTestCodeAnnotationsNullnessConstructorParameterComparedWithNullSliceViolation(String s) {
+		if (s == null)
+			System.out.println();
+	}
+}
+// === end ===
+
+// === case: nullness_constructor_parameter_primitive_boundary ===
+class InputTestCodeAnnotationsNullnessConstructorParameterPrimitiveBoundarySliceViolation {
+	InputTestCodeAnnotationsNullnessConstructorParameterPrimitiveBoundarySliceViolation(
+			int count,
+			Integer boxed,
+			int[] array,
+			int... rest
+	) {
+		System.out.println(count + boxed + array.length + rest.length);
+	}
+}
+// === end ===
+
 // === case: nullness_deprecated_only ===
 class InputTestCodeAnnotationsNullnessDeprecatedOnlySliceViolation {
 	void use(@Deprecated String s) {}
@@ -315,6 +397,172 @@ class InputTestCodeAnnotationsNullnessFamilyWildcardBesideJdkWildcardSliceViolat
 // imports: androidx.annotation.*
 class InputTestCodeAnnotationsNullnessFamilyWildcardImportSliceViolation {
 	void use(String s) {}
+}
+// === end ===
+
+// === case: nullness_field_after_earlier_annotation ===
+class InputTestCodeAnnotationsNullnessFieldAfterEarlierAnnotationSliceViolation {
+	@Deprecated
+	String text;
+}
+// === end ===
+
+// === case: nullness_field_after_javadoc ===
+class InputTestCodeAnnotationsNullnessFieldAfterJavadocSliceViolation {
+	/** The text. */
+	String text;
+}
+// === end ===
+
+// === case: nullness_field_assigned_null ===
+class InputTestCodeAnnotationsNullnessFieldAssignedNullSliceViolation {
+	String text;
+
+	void clear() {
+		text = null;
+	}
+}
+// === end ===
+
+// === case: nullness_field_before_later_annotation ===
+class InputTestCodeAnnotationsNullnessFieldBeforeLaterAnnotationSliceViolation {
+	@SuppressWarnings("unused")
+	String text;
+}
+// === end ===
+
+// === case: nullness_field_compared_with_null ===
+class InputTestCodeAnnotationsNullnessFieldComparedWithNullSliceViolation {
+	String text;
+
+	void print() {
+		if (text == null)
+			System.out.println();
+	}
+}
+// === end ===
+
+// === case: nullness_field_compared_with_null_qualified ===
+class InputTestCodeAnnotationsNullnessFieldComparedWithNullQualifiedSliceViolation {
+	String text;
+
+	void print(@Nonnull String text) {
+		if (this.text == null)
+			System.out.println(text);
+	}
+}
+// === end ===
+
+// === case: nullness_field_compared_with_other_field ===
+class InputTestCodeAnnotationsNullnessFieldComparedWithOtherFieldSliceViolation {
+	String first, second;
+
+	void print() {
+		if (first == second)
+			System.out.println();
+	}
+}
+// === end ===
+
+// === case: nullness_field_final_set_in_constructor ===
+class InputTestCodeAnnotationsNullnessFieldFinalSetInConstructorSliceViolation {
+	final String text;
+	int count;
+
+	InputTestCodeAnnotationsNullnessFieldFinalSetInConstructorSliceViolation(@Nonnull String text) {
+		this.text = text;
+	}
+}
+// === end ===
+
+// === case: nullness_field_final_set_in_initializer ===
+class InputTestCodeAnnotationsNullnessFieldFinalSetInInitializerSliceViolation {
+	final String text;
+
+	{
+		text = "a";
+	}
+}
+// === end ===
+
+// === case: nullness_field_injected ===
+class InputTestCodeAnnotationsNullnessFieldInjectedSliceViolation {
+	@TempDir
+	Path dir;
+}
+// === end ===
+
+// === case: nullness_field_nested_types ===
+class InputTestCodeAnnotationsNullnessFieldNestedTypesSliceViolation {
+	enum Kind {
+		A;
+
+		String label;
+	}
+
+	static class Nested {
+		String text;
+	}
+
+	void m() {
+		class Local {
+			String text;
+		}
+
+		System.out.println(new Local());
+		System.out.println(new Object() {
+			String text;
+		});
+	}
+}
+// === end ===
+
+// === case: nullness_field_non_final ===
+class InputTestCodeAnnotationsNullnessFieldNonFinalSliceViolation {
+	String text;
+}
+// === end ===
+
+// === case: nullness_field_non_final_initialized ===
+class InputTestCodeAnnotationsNullnessFieldNonFinalInitializedSliceViolation {
+	String text = "a";
+}
+// === end ===
+
+// === case: nullness_field_parameters_default_does_not_cover ===
+@ParametersAreNonnullByDefault
+class InputTestCodeAnnotationsNullnessFieldParametersDefaultDoesNotCoverSliceViolation {
+	String text;
+}
+// === end ===
+
+// === case: nullness_field_primitive_boundary ===
+class InputTestCodeAnnotationsNullnessFieldPrimitiveBoundarySliceViolation {
+	int count;
+	int[] counts;
+	Integer boxed;
+}
+// === end ===
+
+// === case: nullness_field_record_static ===
+record InputTestCodeAnnotationsNullnessFieldRecordStaticSliceViolation(int value) {
+	static String cache;
+}
+// === end ===
+
+// === case: nullness_field_static ===
+class InputTestCodeAnnotationsNullnessFieldStaticSliceViolation {
+	static String cache;
+}
+// === end ===
+
+// === case: nullness_field_static_final_set_in_static_initializer ===
+class InputTestCodeAnnotationsNullnessFieldStaticFinalSetInStaticInitializerSliceViolation {
+	static final String TEXT;
+
+	static {
+		TEXT = "a";
+	}
 }
 // === end ===
 
@@ -413,9 +661,103 @@ class InputTestCodeAnnotationsNullnessQualifiedNestedTypeSliceViolation {
 }
 // === end ===
 
+// === case: nullness_record_component ===
+record InputTestCodeAnnotationsNullnessRecordComponentSliceViolation(String name) {}
+// === end ===
+
+// === case: nullness_record_component_after_earlier_annotation ===
+record InputTestCodeAnnotationsNullnessRecordComponentAfterEarlierAnnotationSliceViolation(@Deprecated String name) {}
+// === end ===
+
+// === case: nullness_record_component_compared_with_null ===
+record InputTestCodeAnnotationsNullnessRecordComponentComparedWithNullSliceViolation(String name) {
+	InputTestCodeAnnotationsNullnessRecordComponentComparedWithNullSliceViolation {
+		if (name == null)
+			System.out.println();
+	}
+}
+// === end ===
+
+// === case: nullness_record_component_generic ===
+record InputTestCodeAnnotationsNullnessRecordComponentGenericSliceViolation<T>(T value) {}
+// === end ===
+
+// === case: nullness_record_component_nested_types ===
+class InputTestCodeAnnotationsNullnessRecordComponentNestedTypesSliceViolation {
+	record Nested(String name) {}
+
+	void m() {
+		record Local(String name) {}
+
+		System.out.println(new Local("a"));
+	}
+}
+// === end ===
+
+// === case: nullness_record_component_primitive_boundary ===
+record InputTestCodeAnnotationsNullnessRecordComponentPrimitiveBoundarySliceViolation(
+		int count,
+		Integer boxed,
+		int[] array,
+		int... rest
+) {}
+// === end ===
+
 // === case: nullness_reference ===
 class InputTestCodeAnnotationsNullnessReferenceSliceViolation {
 	void use(String s) {}
+}
+// === end ===
+
+// === case: nullness_return_abstract ===
+interface InputTestCodeAnnotationsNullnessReturnAbstractSliceViolation {
+	String text();
+}
+// === end ===
+
+// === case: nullness_return_boxed ===
+class InputTestCodeAnnotationsNullnessReturnBoxedSliceViolation {
+	@CheckReturnValue
+	Integer boxed() {
+		return 1;
+	}
+}
+// === end ===
+
+// === case: nullness_return_null ===
+class InputTestCodeAnnotationsNullnessReturnNullSliceViolation {
+	@CheckReturnValue
+	String text() {
+		return null;
+	}
+}
+// === end ===
+
+// === case: nullness_return_null_in_lambda_only ===
+// imports: java.util.function.Supplier
+class InputTestCodeAnnotationsNullnessReturnNullInLambdaOnlySliceViolation {
+	Supplier<String> supplier() {
+		return () -> {
+			System.out.println();
+			return null;
+		};
+	}
+}
+// === end ===
+
+// === case: nullness_return_null_ternary ===
+class InputTestCodeAnnotationsNullnessReturnNullTernarySliceViolation {
+	@CheckReturnValue
+	String text(boolean flag) {
+		return flag ? null : "a";
+	}
+}
+// === end ===
+
+// === case: nullness_return_parameters_default_does_not_cover ===
+@ParametersAreNonnullByDefault
+interface InputTestCodeAnnotationsNullnessReturnParametersDefaultDoesNotCoverSliceViolation {
+	String text();
 }
 // === end ===
 

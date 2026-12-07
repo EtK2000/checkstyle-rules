@@ -10,5 +10,6 @@ import javax.annotation.Nonnull;
  * {@code ClasspathRawErasureSam} takes a raw {@code List}.
  */
 public interface ClasspathRawErasureSam<T> {
+	@Nonnull
 	Object m(@Nonnull List<String> names, @Nonnull T value);
 }

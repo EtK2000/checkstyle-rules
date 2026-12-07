@@ -15,6 +15,7 @@ import java.nio.file.Path;
 import javax.annotation.Nonnull;
 
 public class FullPipelineRunnerTest {
+	@Nonnull
 	@TempDir
 	Path tempDir;
 

@@ -43,6 +43,7 @@ public class CheckstyleFixIntegrationTest {
 
 	private int verifyCleanCallCount;
 
+	@Nonnull
 	@TempDir
 	Path tempDir;
 

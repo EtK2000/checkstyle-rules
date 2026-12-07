@@ -32,6 +32,7 @@ import javax.annotation.Nonnull;
 public class CheckstyleFixUnreadableFileTest {
 	private static final String SOURCE = "class Unreadable {\n\t// #\n\tint x = 0;\n}";
 
+	@Nonnull
 	@TempDir
 	Path tempDir;
 

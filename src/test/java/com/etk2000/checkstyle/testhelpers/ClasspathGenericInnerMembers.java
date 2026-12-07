@@ -3,6 +3,7 @@ package com.etk2000.checkstyle.testhelpers;
 import com.etk2000.checkstyle.testhelpers.ClasspathTypeNamedFields.Target;
 
 import javax.annotation.CheckReturnValue;
+import javax.annotation.Nullable;
 
 /**
  * Test helper: a classpath generic class whose inner classes pass members named like JDK classes
@@ -17,6 +18,7 @@ public class ClasspathGenericInnerMembers<T> {
 
 	public class Box<U> {
 		@CheckReturnValue
+		@Nullable
 		public U get() {
 			return null;
 		}

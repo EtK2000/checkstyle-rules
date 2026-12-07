@@ -64,6 +64,7 @@ public class CheckstyleFixNoFixTest {
 		return String.join("\n", FixerTestUtil.strippedSlice(topic, caseName));
 	}
 
+	@Nonnull
 	@TempDir
 	Path tempDir;
 

@@ -95,6 +95,7 @@ public class CheckstyleFixHintAccuracyTest {
 		);
 	}
 
+	@Nonnull
 	@TempDir
 	Path tempDir;
 

@@ -25,6 +25,7 @@ import java.util.stream.Stream;
 
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 
 public class ControlFlowBracesCheckTierTest {
 	@Nonnull
@@ -51,6 +52,7 @@ public class ControlFlowBracesCheckTierTest {
 		return doAst;
 	}
 
+	@Nullable
 	private static DetailAST findFirst(@Nonnull DetailAST root, int tokenType) {
 		for (var node = root; node != null; node = node.getNextSibling()) {
 			if (node.getType() == tokenType)

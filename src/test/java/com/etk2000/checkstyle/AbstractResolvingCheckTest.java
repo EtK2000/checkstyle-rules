@@ -38,6 +38,7 @@ public class AbstractResolvingCheckTest {
 		private final int[] tokens;
 
 		private int beginFileCalls;
+		@Nullable
 		private String resolvedInBeginFile, resolvedInFinishFile;
 
 		private ScopeProbe(@Nonnull int... tokens) {

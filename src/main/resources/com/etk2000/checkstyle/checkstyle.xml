@@ -230,7 +230,7 @@
 		<!-- Custom: Switch cases must be sorted -->
 		<module name="com.etk2000.checkstyle.SwitchCaseOrderCheck" />
 
-		<!-- Custom: Test-code helpers and parameterized-test parameters carry @CheckReturnValue and nullness annotations -->
+		<!-- Custom: Test-code helpers carry @CheckReturnValue, and test-code parameters, returns, fields and record components carry nullness annotations -->
 		<module name="com.etk2000.checkstyle.TestCodeAnnotationsCheck" />
 
 		<!-- Custom: All types must have a thread annotation -->

@@ -7,5 +7,6 @@ import javax.annotation.Nonnull;
  * its one abstract method declares a type parameter, which a lambda cannot.
  */
 public interface ClasspathGenericSam {
+	@Nonnull
 	<T> T convert(@Nonnull Object raw);
 }

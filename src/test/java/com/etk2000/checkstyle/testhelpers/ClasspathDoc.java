@@ -20,11 +20,13 @@ public class ClasspathDoc {
 	}
 
 	@CheckReturnValue
+	@Nonnull
 	public ClasspathDoc replaceAll(@Nonnull String regex, @Nonnull String replacement) {
 		return this;
 	}
 
 	@CheckReturnValue
+	@Nonnull
 	public ClasspathDoc strip() {
 		return this;
 	}

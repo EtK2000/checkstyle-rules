@@ -5,6 +5,7 @@ import java.util.List;
 class InputTestCodeAnnotationsClean {
 	@CheckReturnValue
 	abstract static class ClassLevelCheckReturnValue {
+		@Nonnull
 		abstract String abstractText();
 
 		int pure() {
@@ -57,6 +58,7 @@ class InputTestCodeAnnotationsClean {
 	}
 
 	interface Contract {
+		@Nonnull
 		String abstractText(@Nonnull String s);
 	}
 
@@ -87,7 +89,52 @@ class InputTestCodeAnnotationsClean {
 		void parameter(String s) {}
 	}
 
-	record Point(String name) {}
+	@NotNullByDefault
+	static class NotNullDefaults {
+		String field;
+
+		NotNullDefaults(String s) {
+			field = s;
+		}
+
+		@CheckReturnValue
+		String text() {
+			return "a";
+		}
+	}
+
+	@ParametersAreNonnullByDefault
+	static class ParameterDefaults {
+		ParameterDefaults(String s) {
+			System.out.println(s);
+		}
+	}
+
+	@NotNullByDefault
+	record NotNullRecord(String name) {}
+
+	record AnnotatedComponents(@Nonnull String name, String @Nonnull [] values, int count) {
+		@Override
+		public String name() {
+			return name;
+		}
+	}
+
+	static class AnnotatedConstructor {
+		AnnotatedConstructor(@Nullable String s, int count) {
+			System.out.println(s + count);
+		}
+	}
+
+	interface Constants {
+		String NAME = "a";
+	}
+
+	@interface WithElement {
+		String value();
+	}
+
+	static final String STATIC_FINAL_INLINE = "a";
 
 	@AfterAll
 	static void afterAll(String s) {}
@@ -135,7 +182,14 @@ class InputTestCodeAnnotationsClean {
 		return new String[]{"a"};
 	}
 
-	InputTestCodeAnnotationsClean(String s) {}
+	final int finalCount = 1;
+	final String finalInline = "a";
+	int count;
+	@Nonnull
+	String annotated = "a";
+	@Nullable
+	String nullable;
+	String @Nonnull [] typeUse = {"a"};
 
 	@After
 	void after(String s) {}
@@ -227,6 +281,7 @@ class InputTestCodeAnnotationsClean {
 	@ParameterizedTest
 	void multipleSources(@Nonnull String s) {}
 
+	@Nonnull
 	Object newObject() {
 		return new Object();
 	}
@@ -267,6 +322,11 @@ class InputTestCodeAnnotationsClean {
 	}
 
 	void typeUseOnArray(String @Nonnull [] values) {}
+
+	@CheckReturnValue
+	String @Nonnull [] typeUseReturn() {
+		return new String[]{"a"};
+	}
 
 	void unchecked(@Nonnull List<String> list) {
 		list.forEach(item -> System.out.println(item));

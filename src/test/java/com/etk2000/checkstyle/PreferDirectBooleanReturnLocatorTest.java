@@ -67,6 +67,7 @@ public class PreferDirectBooleanReturnLocatorTest {
 
 	/** The 0-based lines {@code method}'s body spans, so a needle is looked for inside one method. */
 	@CheckReturnValue
+	@Nonnull
 	private static int[] lineRangeOf(@Nonnull DetailAST root, @Nonnull String method) {
 		final var stack = new ArrayDeque<DetailAST>();
 		stack.push(root);

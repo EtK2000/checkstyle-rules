@@ -148,6 +148,7 @@ public class AstTextTest {
 		);
 	}
 
+	@Nonnull
 	private static List<String> identitiesOf(@Nonnull DetailAST ast, int index) {
 		var field = findFirst(findFirst(ast, TokenTypes.OBJBLOCK), TokenTypes.VARIABLE_DEF);
 		for (var i = 0; i < index; ++i) {

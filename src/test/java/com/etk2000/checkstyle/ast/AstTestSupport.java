@@ -23,7 +23,9 @@ import javax.annotation.Nullable;
 public final class AstTestSupport {
 	private static final int MOVED_LINE_NO = 10_000;
 	private static final String FIXTURE = "ast/InputAst.java";
+	@Nonnull
 	private static final DetailAST SHARED_ROOT;
+	@Nullable
 	private static final Throwable SHARED_ROOT_FAILURE;
 
 	// The failure is stored rather than thrown, so class init always succeeds. Throwing here

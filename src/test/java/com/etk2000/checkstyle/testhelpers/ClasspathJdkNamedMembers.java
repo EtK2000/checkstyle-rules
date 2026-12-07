@@ -16,6 +16,7 @@ public class ClasspathJdkNamedMembers {
 	public static class ArraysHolder {
 		public static class Arrays {
 			@CheckReturnValue
+			@Nullable
 			public static List<CharSequence> asList(@Nonnull CharSequence... items) {
 				return null;
 			}
@@ -25,6 +26,7 @@ public class ClasspathJdkNamedMembers {
 	public static class CollectionsHolder {
 		public static class Collections {
 			@CheckReturnValue
+			@Nullable
 			public static <T> List<T> emptyList() {
 				return null;
 			}
@@ -48,11 +50,13 @@ public class ClasspathJdkNamedMembers {
 	public static class ListHolder {
 		public static class List<E> {
 			@CheckReturnValue
+			@Nullable
 			public E get(int index) {
 				return null;
 			}
 
 			@CheckReturnValue
+			@Nullable
 			public E remove(int index) {
 				return null;
 			}
@@ -62,6 +66,7 @@ public class ClasspathJdkNamedMembers {
 	public static class MapHolder {
 		public static class Map {
 			@CheckReturnValue
+			@Nullable
 			public static Object of() {
 				return null;
 			}
@@ -80,6 +85,7 @@ public class ClasspathJdkNamedMembers {
 	public static class PatternHolder {
 		public static class Pattern {
 			@CheckReturnValue
+			@Nonnull
 			public static Object compile(@Nonnull CharSequence regex) {
 				return regex;
 			}
@@ -88,10 +94,11 @@ public class ClasspathJdkNamedMembers {
 
 	public static class ProcessBuilderHolder {
 		public static class ProcessBuilder {
-			public ProcessBuilder(String[] command) {
+			public ProcessBuilder(@Nonnull String[] command) {
 			}
 
 			@CheckReturnValue
+			@Nonnull
 			public ProcessBuilder command(@Nonnull String[] parts) {
 				return this;
 			}
@@ -107,6 +114,7 @@ public class ClasspathJdkNamedMembers {
 	public static class SetHolder {
 		public static class Set {
 			@CheckReturnValue
+			@Nullable
 			public static Object of() {
 				return null;
 			}
@@ -115,7 +123,7 @@ public class ClasspathJdkNamedMembers {
 
 	public static class SimpleDateFormatHolder {
 		public static class SimpleDateFormat {
-			public SimpleDateFormat(CharSequence pattern) {
+			public SimpleDateFormat(@Nonnull CharSequence pattern) {
 			}
 		}
 	}
@@ -137,17 +145,19 @@ public class ClasspathJdkNamedMembers {
 	public static class StringHolder {
 		public static class String {
 			@CheckReturnValue
+			@Nonnull
 			public static CharSequence format(@Nonnull CharSequence pattern, @Nonnull Object... args) {
 				return pattern;
 			}
 
-			public String(CharSequence text) {
+			public String(@Nonnull CharSequence text) {
 			}
 
-			public String(byte[] data, CharSequence charset) {
+			public String(@Nonnull byte[] data, @Nonnull CharSequence charset) {
 			}
 
 			@CheckReturnValue
+			@Nullable
 			public byte[] getBytes(@Nonnull CharSequence charset) {
 				return null;
 			}

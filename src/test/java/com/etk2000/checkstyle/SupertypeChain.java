@@ -12,6 +12,7 @@ import java.util.stream.IntStream;
 
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 
 /**
  * A same-file supertype chain built from a template under {@code inputs/}, whose one link,
@@ -66,11 +67,13 @@ final class SupertypeChain {
 
 	/** What {@code task} returns when run on a thread with only {@link #SMALL_STACK_BYTES} of stack. */
 	@CheckReturnValue
+	@Nullable
 	static <T> T onSmallStack(@Nonnull Callable<T> task) throws Exception {
 		return onStack(SMALL_STACK_BYTES, task);
 	}
 
 	@CheckReturnValue
+	@Nullable
 	private static <T> T onStack(long bytes, @Nonnull Callable<T> task) throws Exception {
 		final var future = new FutureTask<>(task);
 		new Thread(null, future, "stack-" + bytes, bytes).start();

@@ -12,11 +12,13 @@ public enum ClasspathClassNamedConstantEnum {
 	String;
 
 	@CheckReturnValue
+	@Nonnull
 	public CharSequence format(@Nonnull CharSequence pattern, @Nonnull Object[] args) {
 		return pattern;
 	}
 
 	@CheckReturnValue
+	@Nonnull
 	public CharSequence join(@Nonnull CharSequence delimiter, @Nonnull CharSequence... parts) {
 		return delimiter;
 	}

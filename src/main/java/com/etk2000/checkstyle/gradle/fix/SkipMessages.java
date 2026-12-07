@@ -207,6 +207,7 @@ final class SkipMessages {
 	static final String REDUNDANT_EQUALITY_SKIP_COMMENT = get("redundant.equality.skip.comment");
 	static final String REDUNDANT_IMPORT_SKIP_MALFORMED = get("redundant.import.skip.malformed");
 	static final String TEST_CODE_ANNOTATIONS_SKIP_NAME_TAKEN = get("test.code.annotations.skip.name.taken");
+	static final String TEST_CODE_ANNOTATIONS_SKIP_NO_FAMILY = get("test.code.annotations.skip.no.family");
 	static final String TEST_CODE_ANNOTATIONS_SKIP_PLACEMENT = get("test.code.annotations.skip.placement");
 	static final String TEST_CODE_ANNOTATIONS_SKIP_UNAVAILABLE = get("test.code.annotations.skip.unavailable");
 	static final String UNUSED_IMPORTS_MALFORMED = get("unused.imports.skip.malformed");

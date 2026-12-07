@@ -34,6 +34,7 @@ public class PreferStaticImportConstantFixerTest {
 
 	private final CheckstyleFixer fixer = new PreferStaticImportConstantFixer();
 
+	@Nonnull
 	@TempDir
 	Path tempDir;
 

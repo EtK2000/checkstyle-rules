@@ -119,11 +119,13 @@ public class ReflectionUtilTest {
 
 	public static class VarargsArity {
 		@CheckReturnValue
+		@Nullable
 		public <T> T pick() {
 			return null;
 		}
 
 		@CheckReturnValue
+		@Nonnull
 		public <T> T pick(@Nonnull T seed, @Nonnull Object... rest) {
 			return seed;
 		}
@@ -155,10 +157,12 @@ public class ReflectionUtilTest {
 	public interface InheritedVarargsSam extends VarargsSam {}
 
 	public interface GenericVarargsSam<T> {
+		@Nonnull
 		T pick(@Nonnull T seed, @Nonnull T... rest);
 	}
 
 	public interface MethodGenericSam {
+		@Nonnull
 		<T> T identity(@Nonnull T value);
 	}
 
@@ -167,14 +171,17 @@ public class ReflectionUtilTest {
 	public interface GenericFunctionSam<T> extends Function<T, String> {}
 
 	public interface GridSam {
+		@Nonnull
 		String[][] grid(@Nonnull int[][] cells);
 	}
 
 	public interface WideSam {
+		@Nonnull
 		Object m();
 	}
 
 	public interface NarrowSam {
+		@Nonnull
 		String m();
 	}
 
@@ -185,8 +192,10 @@ public class ReflectionUtilTest {
 	 * signatures leave the fold nothing to pair off, and equal returns leave the ranking nothing to reject.
 	 */
 	public interface TwoNamedSam {
+		@Nonnull
 		String first();
 
+		@Nonnull
 		String second();
 	}
 
@@ -195,6 +204,7 @@ public class ReflectionUtilTest {
 	public interface ChainBoxDiamond<T extends U, U> extends ClasspathBoxSam<T>, ClasspathSecondBoxSam<U> {}
 
 	public interface ThirdBoxSam<T> {
+		@Nonnull
 		T m();
 	}
 
@@ -318,18 +328,22 @@ public class ReflectionUtilTest {
 	public interface SharedVarargsBoxReversedDiamond<T> extends ClasspathArrayBoxSam<T>, ClasspathVarargsBoxSam<T> {}
 
 	public interface RawListVarargsSam {
+		@Nonnull
 		List m(@Nonnull String... parts);
 	}
 
 	public interface StringListArrayParamSam {
+		@Nonnull
 		List<String> m(@Nonnull String[] parts);
 	}
 
 	public interface StringListVarargsSam {
+		@Nonnull
 		List<String> m(@Nonnull String... parts);
 	}
 
 	public interface RawListArrayParamSam {
+		@Nonnull
 		List m(@Nonnull String[] parts);
 	}
 
@@ -349,10 +363,12 @@ public class ReflectionUtilTest {
 	public interface RawListBothDiamond extends RawListVarargsSam, RawListArrayParamSam {}
 
 	public interface ObjectVarargsSam {
+		@Nonnull
 		Object m(@Nonnull String... parts);
 	}
 
 	public interface StringArrayParamSam {
+		@Nonnull
 		String m(@Nonnull String[] parts);
 	}
 
@@ -363,10 +379,12 @@ public class ReflectionUtilTest {
 	public interface ListArrayReversedDiamond extends ClasspathListArraySam, ClasspathObjectArraySam {}
 
 	public interface ObjectGridSam {
+		@Nonnull
 		Object[][] m();
 	}
 
 	public interface ListGridSam {
+		@Nonnull
 		List<String>[][] m();
 	}
 
@@ -377,6 +395,7 @@ public class ReflectionUtilTest {
 	public interface ListGridOverArrayDiamond extends ClasspathObjectArraySam, ListGridSam {}
 
 	public interface ArrayArgListArraySam {
+		@Nonnull
 		List<String[]>[] m();
 	}
 
@@ -384,6 +403,7 @@ public class ReflectionUtilTest {
 	public interface ArrayArgListArrayDiamond extends ClasspathObjectArraySam, ArrayArgListArraySam {}
 
 	public interface MapArraySam {
+		@Nonnull
 		Map<String, List<Integer>>[] m();
 	}
 
@@ -391,6 +411,7 @@ public class ReflectionUtilTest {
 	public interface MapArrayDiamond extends ClasspathObjectArraySam, MapArraySam {}
 
 	public interface ThreadStateSam {
+		@Nonnull
 		State m();
 	}
 
@@ -398,6 +419,7 @@ public class ReflectionUtilTest {
 	public interface ThreadStateDiamond extends ClasspathObjectSam, ThreadStateSam {}
 
 	public interface ThreadStateArraySam {
+		@Nonnull
 		State[] m();
 	}
 
@@ -405,6 +427,7 @@ public class ReflectionUtilTest {
 	public interface ThreadStateArrayDiamond extends ClasspathObjectArraySam, ThreadStateArraySam {}
 
 	public interface EntrySam {
+		@Nonnull
 		Entry<String, Integer> m();
 	}
 
@@ -412,6 +435,7 @@ public class ReflectionUtilTest {
 	public interface EntryDiamond extends ClasspathObjectSam, EntrySam {}
 
 	public interface LeafSam {
+		@Nonnull
 		TwoLevelLeaf m();
 	}
 
@@ -419,6 +443,7 @@ public class ReflectionUtilTest {
 	public interface LeafDiamond extends ClasspathObjectSam, LeafSam {}
 
 	public interface StringGridSam {
+		@Nonnull
 		String[][] m();
 	}
 
@@ -426,6 +451,7 @@ public class ReflectionUtilTest {
 	public interface StringGridDiamond extends ObjectGridSam, StringGridSam {}
 
 	public interface IntGridSam {
+		@Nonnull
 		int[][] m();
 	}
 
@@ -527,22 +553,27 @@ public class ReflectionUtilTest {
 	public interface BoundedBoxNumberReversedDiamond<T extends Number> extends ClasspathNumberSam, ClasspathBoxSam<T> {}
 
 	public interface NumberBoxSam<T extends Number> {
+		@Nonnull
 		T m();
 	}
 
 	public interface IntegerSam {
+		@Nonnull
 		Integer m();
 	}
 
 	public interface IntersectionBoxSam<T extends Comparable<T> & Serializable> {
+		@Nonnull
 		T m();
 	}
 
 	public interface RawComparableSam {
+		@Nonnull
 		Comparable m();
 	}
 
 	public interface SerializableSam {
+		@Nonnull
 		Serializable m();
 	}
 
@@ -577,6 +608,7 @@ public class ReflectionUtilTest {
 	public interface NumberBoxObjectReversedDiamond<T extends Number> extends ClasspathObjectSam, NumberBoxSam<T> {}
 
 	public interface StringBoxSam<T extends String> {
+		@Nonnull
 		T m();
 	}
 
@@ -587,10 +619,12 @@ public class ReflectionUtilTest {
 	public interface StringBoxSplitReversedDiamond<T extends String> extends RawComparableSam, SerializableSam, StringBoxSam<T> {}
 
 	public interface ComparableBoxSam<T extends Comparable<T>> {
+		@Nonnull
 		T m();
 	}
 
 	public interface SerializableBoxSam<T extends Serializable> {
+		@Nonnull
 		T m();
 	}
 
@@ -601,10 +635,12 @@ public class ReflectionUtilTest {
 	public interface IntersectionSplitReversedDiamond<T extends Comparable<T> & Serializable> extends SerializableBoxSam<T>, ComparableBoxSam<T> {}
 
 	public interface StringListBoxSam<T extends List<String>> {
+		@Nonnull
 		T m();
 	}
 
 	public interface StringListSam {
+		@Nonnull
 		List<String> m();
 	}
 
@@ -618,6 +654,7 @@ public class ReflectionUtilTest {
 	public interface StringListBoxObjectReversedDiamond<T extends List<String>> extends ClasspathObjectSam, StringListBoxSam<T> {}
 
 	public interface NumberArrayBoxSam<T extends Number> {
+		@Nonnull
 		T[] m();
 	}
 
@@ -880,34 +917,42 @@ public class ReflectionUtilTest {
 	}
 
 	public interface ObjectStringListSam {
+		@Nonnull
 		Object m(@Nonnull List<String> values);
 	}
 
 	public interface StringRawListSam {
+		@Nonnull
 		String m(@Nonnull List values);
 	}
 
 	public interface StringStringListSam {
+		@Nonnull
 		String m(@Nonnull List<String> values);
 	}
 
 	public interface ObjectRawListSam {
+		@Nonnull
 		Object m(@Nonnull List values);
 	}
 
 	public interface StringListStringListSam {
+		@Nonnull
 		List<String> m(@Nonnull List<String> values);
 	}
 
 	public interface RawListRawListSam {
+		@Nonnull
 		List m(@Nonnull List values);
 	}
 
 	public interface BoxStringListSam<T> {
+		@Nonnull
 		T m(@Nonnull List<String> values);
 	}
 
 	public interface BoxRawListSam<T> {
+		@Nonnull
 		T m(@Nonnull List values);
 	}
 
@@ -938,11 +983,13 @@ public class ReflectionUtilTest {
 
 	public static class StaticListBox<T> {
 		@CheckReturnValue
+		@Nonnull
 		public static List<String> m(@Nonnull List<String> values) {
 			return values;
 		}
 
 		@CheckReturnValue
+		@Nonnull
 		public List<String> i(@Nonnull List<String> values) {
 			return values;
 		}
@@ -953,11 +1000,14 @@ public class ReflectionUtilTest {
 
 	public static class ListFieldBox<T> {
 		public class Inner {
+			@Nullable
 			public List<String> names;
 		}
 
+		@Nullable
 		public static List<String> shared;
 
+		@Nullable
 		public List<String> items;
 	}
 
@@ -967,6 +1017,7 @@ public class ReflectionUtilTest {
 	public static class StringListFieldChild extends ListFieldBox<String> {}
 
 	public static class PlainListFieldBase {
+		@Nullable
 		public List<String> plain;
 	}
 
@@ -981,10 +1032,12 @@ public class ReflectionUtilTest {
 
 	public static class GenericOuter<T> {
 		public abstract class Inner {
+			@Nonnull
 			public abstract List<String> get();
 		}
 
 		public interface Nested {
+			@Nonnull
 			List<String> get();
 		}
 	}
@@ -1006,14 +1059,17 @@ public class ReflectionUtilTest {
 	public interface RawNestedGrandchild extends NestedChild {}
 
 	public interface OuterInnerSam {
+		@Nonnull
 		GenericOuter<String>.Inner m();
 	}
 
 	public interface InnerChildSam {
+		@Nonnull
 		RawInnerChild<String> m();
 	}
 
 	public interface RawInnerSam {
+		@Nonnull
 		GenericOuter.Inner m();
 	}
 
@@ -1245,6 +1301,7 @@ public class ReflectionUtilTest {
 	public interface RawListArrayReversedDiamond extends ClasspathListArraySam, ClasspathRawListArraySam {}
 
 	public interface RawListGridSam {
+		@Nonnull
 		List[][] m();
 	}
 
@@ -1252,6 +1309,7 @@ public class ReflectionUtilTest {
 	public interface RawListGridDiamond extends RawListGridSam, ListGridSam {}
 
 	public interface WildListArraySam {
+		@Nonnull
 		List<?>[] m();
 	}
 
@@ -1262,6 +1320,7 @@ public class ReflectionUtilTest {
 	public interface WildcardListReversedDiamond extends ClasspathIntegerListSam, ClasspathWildcardListSam {}
 
 	public interface SuperListSam {
+		@Nonnull
 		List<? super Integer> m();
 	}
 
@@ -1269,6 +1328,7 @@ public class ReflectionUtilTest {
 	public interface SuperListDiamond extends SuperListSam, ClasspathIntegerListSam {}
 
 	public interface UnboundedListSam {
+		@Nonnull
 		List<?> m();
 	}
 
@@ -1276,10 +1336,12 @@ public class ReflectionUtilTest {
 	public interface UnboundedListDiamond extends UnboundedListSam, ClasspathIntegerListSam {}
 
 	public interface WildMapSam {
+		@Nonnull
 		Map<?, ?> m();
 	}
 
 	public interface NestedLastMapSam {
+		@Nonnull
 		Map<String, Map<Integer, Long>> m();
 	}
 
@@ -1287,6 +1349,7 @@ public class ReflectionUtilTest {
 	public interface NestedLastMapDiamond extends WildMapSam, NestedLastMapSam {}
 
 	public interface NestedFirstMapSam {
+		@Nonnull
 		Map<Map<Integer, Long>, String> m();
 	}
 
@@ -1294,6 +1357,7 @@ public class ReflectionUtilTest {
 	public interface NestedFirstMapDiamond extends WildMapSam, NestedFirstMapSam {}
 
 	public interface ArrayArgMapSam {
+		@Nonnull
 		Map<String[], List<Integer>[]> m();
 	}
 
@@ -1301,10 +1365,12 @@ public class ReflectionUtilTest {
 	public interface ArrayArgMapDiamond extends WildMapSam, ArrayArgMapSam {}
 
 	public interface StringWildMapSam {
+		@Nonnull
 		Map<String, ?> m();
 	}
 
 	public interface StringListMapSam {
+		@Nonnull
 		Map<String, List<Integer>> m();
 	}
 
@@ -1313,6 +1379,7 @@ public class ReflectionUtilTest {
 
 	/** A lambda may not target it, being sealed, while its permitted subinterface is open to one. */
 	public sealed interface SealedSam permits NonSealedSamChild {
+		@Nonnull
 		String m();
 	}
 
@@ -1322,6 +1389,7 @@ public class ReflectionUtilTest {
 	/** {@code clone} is protected in {@link Object}, so a public abstract restatement is no method an instance inherits. */
 	@FunctionalInterface
 	public interface CloneSam {
+		@Nonnull
 		Object clone();
 	}
 
@@ -1344,10 +1412,12 @@ public class ReflectionUtilTest {
 	public @interface TypeUseMarker {}
 
 	public interface AnnotatedStringListSam {
+		@Nonnull
 		List<@TypeUseMarker String> m();
 	}
 
 	public interface RawListSam {
+		@Nonnull
 		List m();
 	}
 
@@ -1384,6 +1454,7 @@ public class ReflectionUtilTest {
 		public static class TwoLevelMid {
 			public static class TwoLevelLeaf {
 				@CheckReturnValue
+				@Nonnull
 				public String getValue() {
 					return "";
 				}
@@ -1396,6 +1467,7 @@ public class ReflectionUtilTest {
 			public class Part {}
 
 			@CheckReturnValue
+			@Nullable
 			public T value() {
 				return null;
 			}
@@ -1416,16 +1488,19 @@ public class ReflectionUtilTest {
 
 	@FunctionalInterface
 	public interface ArrayReturnSam<T> {
+		@Nonnull
 		T[] get();
 	}
 
 	@FunctionalInterface
 	public interface ObjectGetSam {
+		@Nonnull
 		Object get();
 	}
 
 	@FunctionalInterface
 	public interface DoublingSam0<T> {
+		@Nonnull
 		T get();
 	}
 
@@ -1538,20 +1613,24 @@ public class ReflectionUtilTest {
 	}
 
 	public interface StringEcho {
+		@Nonnull
 		String m(@Nonnull String value);
 	}
 
 	public interface StaticIntegerEcho {
 		@CheckReturnValue
+		@Nonnull
 		static Object m(@Nonnull Integer value) {
 			return value;
 		}
 
+		@Nonnull
 		String m(@Nonnull String value);
 	}
 
 	public static class InstanceIntegerOverloadEcho implements StringEcho {
 		@CheckReturnValue
+		@Nonnull
 		public Object m(@Nonnull Integer value) {
 			return value;
 		}
@@ -1564,6 +1643,7 @@ public class ReflectionUtilTest {
 
 	public static class StaticIntegerOverloadEcho implements StringEcho {
 		@CheckReturnValue
+		@Nonnull
 		public static Object m(@Nonnull Integer value) {
 			return value;
 		}
@@ -1575,11 +1655,13 @@ public class ReflectionUtilTest {
 	}
 
 	public interface ObjectEcho {
+		@Nonnull
 		Object m(@Nonnull Object value);
 	}
 
 	public static class StaticNarrowerOverloadEcho implements ObjectEcho {
 		@CheckReturnValue
+		@Nonnull
 		public static Object m(@Nonnull Integer value) {
 			return value;
 		}
@@ -1591,10 +1673,12 @@ public class ReflectionUtilTest {
 	}
 
 	public interface StringSupplierEcho {
+		@Nonnull
 		String m();
 	}
 
 	public abstract static class BridgedEchoBase<T> {
+		@Nonnull
 		public abstract T m();
 	}
 

@@ -1,6 +1,7 @@
 package com.etk2000.checkstyle.testhelpers;
 
 import javax.annotation.CheckReturnValue;
+import javax.annotation.Nonnull;
 
 /**
  * Test helper whose static {@code label()} returns a {@code String}: a call through the interface,
@@ -8,6 +9,7 @@ import javax.annotation.CheckReturnValue;
  */
 public interface ClasspathStringLabelInterface {
 	@CheckReturnValue
+	@Nonnull
 	static String label() {
 		return "";
 	}

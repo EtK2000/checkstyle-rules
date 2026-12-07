@@ -51,6 +51,7 @@ public class FieldConsolidationFixerTest {
 	 * The names a merged {@code private int} declaration declares, in order, after checking that
 	 * none of its lines is wider than the limit with tabs at four columns.
 	 */
+	@Nonnull
 	private static List<String> declaredNames(@Nonnull List<String> replacement) {
 		assertEquals(List.of(), replacement.stream().filter(line -> line.replace("\t", "    ").length() > MAX_WIDTH).toList());
 		final var joined = String.join(" ", replacement).strip();
@@ -61,6 +62,7 @@ public class FieldConsolidationFixerTest {
 		return names;
 	}
 
+	@Nonnull
 	private static List<String> inClass(@Nonnull String... body) {
 		final var lines = new ArrayList<String>();
 		lines.add("class T {");

@@ -33,14 +33,27 @@ import javax.annotation.Nullable;
 /**
  * What the standard fixtures cannot reach: they run from paths outside any {@code src/test/}
  * directory, so the default path gate, the full fix pipeline under it, and a file whose
- * {@code @MethodSource} value cannot be read are asserted here on copies placed under real
+ * {@code @MethodSource} value is a constant are asserted here on copies placed under real
  * source-set paths.
  */
 public class TestCodeAnnotationsCheckTest {
+	private static final String CONSTANT_SOURCE = "InputTestCodeAnnotationsNonLiteralSource.java";
 	private static final String MIN_SDK = String.valueOf(Integer.MAX_VALUE);
-	private static final String NON_LITERAL = "InputTestCodeAnnotationsNonLiteralSource.java";
 	private static final String PIPELINE = "InputTestCodeAnnotationsPipeline.java";
 	private static final String RESOURCES = "/com/etk2000/checkstyle/inputs/testcodeannotations/";
+	/** A field beside a {@code @MethodSource} whose constant the file does not declare, which may name {@code other}. */
+	private static final String UNREAD_SOURCE = """
+			class A {
+				static String[] other() {
+					return new String[]{"a"};
+				}
+
+				String text;
+
+				@MethodSource(UNDECLARED)
+				@ParameterizedTest
+				void test(@Nonnull String s) {}
+			}""";
 
 	@Nonnull
 	private static File copy(@Nonnull Path dir, @Nonnull String resource) throws Exception {
@@ -72,6 +85,20 @@ public class TestCodeAnnotationsCheckTest {
 				new File(TestCodeAnnotationsCheckTest.class.getResource(RESOURCES + resource).toURI()),
 				JavaParser.Options.WITHOUT_COMMENTS
 		);
+	}
+
+	/** The {@code testcodeannotations} input slice {@code name}, its directives applied, parsed. */
+	@CheckReturnValue
+	@Nonnull
+	private static DetailAST parseSlice(@Nonnull String name) throws Exception {
+		final var lines = TestResources.translateDirectives(TestResources.loadCaseSlice("testcodeannotations", name).inputLines());
+		return JavaParser.parseFileText(new FileText(new File("A.java"), lines), JavaParser.Options.WITHOUT_COMMENTS);
+	}
+
+	@CheckReturnValue
+	@Nonnull
+	private static DetailAST parseText(@Nonnull String source) throws Exception {
+		return JavaParser.parseFileText(new FileText(new File("A.java"), List.of(source.split("\n"))), JavaParser.Options.WITHOUT_COMMENTS);
 	}
 
 	/**
@@ -113,18 +140,111 @@ public class TestCodeAnnotationsCheckTest {
 	}
 
 	@Test
+	public void testConstantMethodSourceResolvesUnderSrcTest(@Nonnull @TempDir Path dir) throws Exception {
+		final var violations = BaseCheckTest.runCheckOnDiskFile(TestCodeAnnotationsCheck.class, copy(dir.resolve("src/test/java"), CONSTANT_SOURCE));
+		assertEquals(
+				List.of(
+						"12:15 Parameter 's' of method 'test' must be annotated as non-null or nullable.",
+						"14:14 Parameter 's' of method 'use' must be annotated as non-null or nullable."
+				),
+				violations.stream().map(v -> v.getLine() + ":" + v.getColumn() + " " + v.getMessage()).toList()
+		);
+	}
+
+	/**
+	 * Constants reading each other in a cycle, which javac rejects only where an annotation uses
+	 * them, so an edited file can hold one: the value is unread, never a stack overflow.
+	 */
+	@Test
+	public void testCyclicConstantsLeaveTheSourceUnread() throws Exception {
+		assertEquals(
+				List.of("13:14 Parameter 's' of method 'use' must be annotated as non-null or nullable."),
+				reported("""
+						class A {
+							static class B {
+								static final String Y = X;
+							}
+
+							static final String X = B.Y;
+
+							static String[] other() {
+								return new String[]{"a"};
+							}
+
+							@MethodSource(X)
+							void use(String s) {}
+						}""")
+		);
+	}
+
+	/**
+	 * A file importing no family writes from the first of javax, androidx, android.support and
+	 * jetbrains whose non-null annotation loads, and refuses the fix when none does.
+	 */
+	@CsvSource({
+			"javax.annotation.Nonnull, Nonnull, javax.annotation.Nonnull, , CheckReturnValue, javax.annotation.CheckReturnValue, ",
+			"androidx.annotation.NonNull, NonNull, androidx.annotation.NonNull, , CheckResult, androidx.annotation.CheckResult, ",
+			"android.support.annotation.NonNull, NonNull, android.support.annotation.NonNull, , CheckResult, android.support.annotation.CheckResult, ",
+			"org.jetbrains.annotations.NotNull org.jetbrains.annotations.CheckReturnValue, NotNull, org.jetbrains.annotations.NotNull, , CheckReturnValue, org.jetbrains.annotations.CheckReturnValue, ",
+			"org.jetbrains.annotations.NotNull, NotNull, org.jetbrains.annotations.NotNull, , CheckReturnValue, , UNAVAILABLE",
+			"androidx.annotation.NonNull javax.annotation.Nonnull, Nonnull, javax.annotation.Nonnull, , CheckReturnValue, javax.annotation.CheckReturnValue, ",
+			"android.support.annotation.NonNull androidx.annotation.NonNull, NonNull, androidx.annotation.NonNull, , CheckResult, androidx.annotation.CheckResult, ",
+			"org.jetbrains.annotations.NotNull android.support.annotation.NonNull, NonNull, android.support.annotation.NonNull, , CheckResult, android.support.annotation.CheckResult, ",
+			"org.jetbrains.annotations.NotNull android.support.annotation.NonNull androidx.annotation.NonNull javax.annotation.Nonnull, Nonnull, javax.annotation.Nonnull, , CheckReturnValue, javax.annotation.CheckReturnValue, ",
+			"'', Nonnull, , NO_FAMILY, CheckReturnValue, , NO_FAMILY",
+			"androidx.annotation.Nullable, Nonnull, , NO_FAMILY, CheckReturnValue, , NO_FAMILY"
+	})
+	@ParameterizedTest
+	public void testDefaultFamilyFollowsTheClasspath(
+			@Nonnull String loadable,
+			@Nonnull String nullnessName,
+			@Nullable String nullnessImport,
+			@Nullable Refusal nullnessRefusal,
+			@Nonnull String checkReturnValueName,
+			@Nullable String checkReturnValueImport,
+			@Nullable Refusal checkReturnValueRefusal
+	) throws Exception {
+		final var root = parseSlice("check_return_value_and_nullness_generic");
+		final var facts = TestCodeAnnotationsCheck.factsOf(root, Set.of(loadable.split(" "))::contains);
+		final var method = methodOf(root, "id");
+		assertEquals(
+				new AnnotationChoice(nullnessName, nullnessImport, nullnessRefusal),
+				TestCodeAnnotationsCheck.missingNullness(method, parameterOf(root, "id"), facts).annotation()
+		);
+		assertEquals(
+				new AnnotationChoice(checkReturnValueName, checkReturnValueImport, checkReturnValueRefusal),
+				TestCodeAnnotationsCheck.missingCheckReturnValue(method, facts).annotation()
+		);
+	}
+
+	@Test
+	public void testDefaultFamilyYieldsToTheImportedFamily() throws Exception {
+		final var root = parseSlice("nullness_androidx_family");
+		final var facts = TestCodeAnnotationsCheck.factsOf(root, Set.of("javax.annotation.Nonnull")::contains);
+		assertEquals(
+				new AnnotationChoice("NonNull", "androidx.annotation.NonNull", null),
+				TestCodeAnnotationsCheck.missingNullness(methodOf(root, "use"), parameterOf(root, "use"), facts).annotation()
+		);
+	}
+
+	@Test
 	public void testDefaultPatternReportsUnderSrcTest(@Nonnull @TempDir Path dir) throws Exception {
 		final var violations = BaseCheckTest.runCheckOnDiskFile(TestCodeAnnotationsCheck.class, copy(dir.resolve("src/test/java"), PIPELINE));
 		final var reported = violations.stream().map(v -> v.getLine() + ":" + v.getColumn() + " " + v.getMessage()).toList();
 		assertEquals(
 				List.of(
-						"6:5 Method 'unnamed' returns a value without side effects, so it must be annotated with '@CheckReturnValue' or '@CheckResult'.",
-						"11:15 Parameter 'values' of method 'count' must be annotated as non-null or nullable.",
-						"15:5 Method 'orDefault' returns a value without side effects, so it must be annotated with '@CheckReturnValue' or '@CheckResult'.",
-						"15:22 Parameter 'value' of method 'orDefault' must be annotated as non-null or nullable.",
-						"15:36 Parameter 'fallback' of method 'orDefault' must be annotated as non-null or nullable.",
-						"22:15 Parameter 's' of method 'test' must be annotated as non-null or nullable.",
-						"24:5 Method 'twice' returns a value without side effects, so it must be annotated with '@CheckReturnValue' or '@CheckResult'."
+						"6:18 Record component 'label' of record 'Point' must be annotated as non-null or nullable.",
+						"8:5 Method 'unnamed' returns a value without side effects, so it must be annotated with '@CheckReturnValue' or '@CheckResult'.",
+						"9:21 Return type of method 'unnamed' must be annotated as non-null or nullable.",
+						"13:12 Field 'name' must be annotated as non-null or nullable.",
+						"15:38 Parameter 'name' of constructor 'InputTestCodeAnnotationsPipeline' must be annotated as non-null or nullable.",
+						"19:15 Parameter 'values' of method 'count' must be annotated as non-null or nullable.",
+						"23:5 Method 'orDefault' returns a value without side effects, so it must be annotated with '@CheckReturnValue' or '@CheckResult'.",
+						"23:12 Return type of method 'orDefault' must be annotated as non-null or nullable.",
+						"23:22 Parameter 'value' of method 'orDefault' must be annotated as non-null or nullable.",
+						"23:36 Parameter 'fallback' of method 'orDefault' must be annotated as non-null or nullable.",
+						"30:15 Parameter 's' of method 'test' must be annotated as non-null or nullable.",
+						"32:5 Method 'twice' returns a value without side effects, so it must be annotated with '@CheckReturnValue' or '@CheckResult'."
 				),
 				reported
 		);
@@ -139,6 +259,20 @@ public class TestCodeAnnotationsCheckTest {
 	@Test
 	public void testDefaultPatternSilentUnderTestFixtures(@Nonnull @TempDir Path dir) throws Exception {
 		assertEquals(List.of(), BaseCheckTest.runCheckOnDiskFile(TestCodeAnnotationsCheck.class, copy(dir.resolve("src/testFixtures/java"), PIPELINE)));
+	}
+
+	/** Inline because {@code String text = null;} fails the fixture lint (ExplicitInitialization). */
+	@Test
+	public void testFieldInitializedToNullIsNullable() throws Exception {
+		final var root = JavaParser.parseFileText(
+				new FileText(new File("A.java"), List.of("class A {", "\tString text = null;", "}")),
+				JavaParser.Options.WITHOUT_COMMENTS
+		);
+		final var field = AstQuery.collectMatching(root, ast -> ast.getType() == TokenTypes.VARIABLE_DEF).getFirst();
+		assertEquals(
+				new AnnotationChoice("Nullable", "javax.annotation.Nullable", null),
+				TestCodeAnnotationsCheck.missingFieldNullness(field, TestCodeAnnotationsCheck.factsOf(root)).annotation()
+		);
 	}
 
 	@Test
@@ -187,10 +321,7 @@ public class TestCodeAnnotationsCheckTest {
 			@Nullable String importToAdd,
 			@Nullable Refusal refusal
 	) throws Exception {
-		final var lines = TestResources.translateDirectives(
-				TestResources.loadCaseSlice("testcodeannotations", "check_return_value_jetbrains_family").inputLines()
-		);
-		final var root = JavaParser.parseFileText(new FileText(new File("A.java"), lines), JavaParser.Options.WITHOUT_COMMENTS);
+		final var root = parseSlice("check_return_value_jetbrains_family");
 		final var facts = TestCodeAnnotationsCheck.factsOf(root, Set.of(loadable.split(" "))::contains);
 		assertEquals(
 				new AnnotationChoice("CheckReturnValue", importToAdd, refusal),
@@ -206,10 +337,46 @@ public class TestCodeAnnotationsCheckTest {
 	}
 
 	@Test
-	public void testLocatorSilentWhenASourceIsNotLiteral() throws Exception {
-		final var root = parse(NON_LITERAL);
+	public void testLocatorFindsParameterWhenTheSourceIsAConstant() throws Exception {
+		final var root = parse(CONSTANT_SOURCE);
 		final var parameter = parameterOf(root, "use");
-		assertNull(TestCodeAnnotationsCheck.missingAt(root, AstQuery.firstLine(parameter) - 1, AstQuery.firstColumn(parameter)));
+		assertNotNull(TestCodeAnnotationsCheck.missingAt(root, AstQuery.firstLine(parameter) - 1, AstQuery.firstColumn(parameter)));
+	}
+
+	@Test
+	public void testLocatorReportsFieldBesideAnUnreadSource() throws Exception {
+		final var root = parseText(UNREAD_SOURCE);
+		final var field = AstQuery.collectMatching(root, ast -> ast.getType() == TokenTypes.VARIABLE_DEF).getFirst();
+		final var name = field.findFirstToken(TokenTypes.IDENT);
+		assertNotNull(TestCodeAnnotationsCheck.missingAt(root, name.getLineNo() - 1, name.getColumnNo()));
+	}
+
+	@Test
+	public void testLocatorSilentOnAnUnreadSourceCandidate() throws Exception {
+		final var root = parseText(UNREAD_SOURCE);
+		final var method = methodOf(root, "other");
+		final var name = method.findFirstToken(TokenTypes.IDENT);
+		assertNull(TestCodeAnnotationsCheck.missingAt(root, AstQuery.firstLine(method) - 1, AstQuery.firstColumn(method)));
+		assertNull(TestCodeAnnotationsCheck.missingAt(root, name.getLineNo() - 1, name.getColumnNo()));
+	}
+
+	@Test
+	public void testMethodSourceValuePairConcatenationNamesItsProvider() throws Exception {
+		assertEquals(
+				List.of(
+						"6:5 Method 'second' returns a value without side effects, so it must be annotated with '@CheckReturnValue' or '@CheckResult'.",
+						"6:21 Return type of method 'second' must be annotated as non-null or nullable.",
+						"10:5 Method 'unlisted' returns a value without side effects, so it must be annotated with '@CheckReturnValue' or '@CheckResult'.",
+						"10:21 Return type of method 'unlisted' must be annotated as non-null or nullable."
+				),
+				reported(sourcedBy("\"fir\" + \"st\""))
+		);
+	}
+
+	/** {@code "\163econd"} is {@code "second"}, but the check does not decode escapes, so it reads nothing. */
+	@Test
+	public void testMethodSourceValuePairEscapedLiteralIsUnread() throws Exception {
+		assertEquals(List.of(), reported(sourcedBy("\"\\163econd\"")));
 	}
 
 	@Test
@@ -217,7 +384,9 @@ public class TestCodeAnnotationsCheckTest {
 		assertEquals(
 				List.of(
 						"6:5 Method 'second' returns a value without side effects, so it must be annotated with '@CheckReturnValue' or '@CheckResult'.",
-						"10:5 Method 'unlisted' returns a value without side effects, so it must be annotated with '@CheckReturnValue' or '@CheckResult'."
+						"6:21 Return type of method 'second' must be annotated as non-null or nullable.",
+						"10:5 Method 'unlisted' returns a value without side effects, so it must be annotated with '@CheckReturnValue' or '@CheckResult'.",
+						"10:21 Return type of method 'unlisted' must be annotated as non-null or nullable."
 				),
 				reported(sourcedBy("\"first\""))
 		);
@@ -226,26 +395,28 @@ public class TestCodeAnnotationsCheckTest {
 	@Test
 	public void testMethodSourceValuePairNamesItsProviders() throws Exception {
 		assertEquals(
-				List.of("10:5 Method 'unlisted' returns a value without side effects, so it must be annotated with '@CheckReturnValue' or '@CheckResult'."),
+				List.of(
+						"10:5 Method 'unlisted' returns a value without side effects, so it must be annotated with '@CheckReturnValue' or '@CheckResult'.",
+						"10:21 Return type of method 'unlisted' must be annotated as non-null or nullable."
+				),
 				reported(sourcedBy("{\"first\", \"second\"}"))
 		);
 	}
 
+	/** Every helper {@code sourcedBy} declares returns a value, so an unread source may name any of them. */
 	@Test
-	public void testMethodSourceValuePairNotLiteralSilencesFile() throws Exception {
+	public void testMethodSourceValuePairUnreadSilencesItsCandidates() throws Exception {
 		assertEquals(List.of(), reported(sourcedBy("PROVIDER")));
-	}
-
-	@Test
-	public void testNonLiteralMethodSourceSilencesFile(@Nonnull @TempDir Path dir) throws Exception {
-		assertEquals(List.of(), BaseCheckTest.runCheckOnDiskFile(TestCodeAnnotationsCheck.class, copy(dir.resolve("src/test/java"), NON_LITERAL)));
 	}
 
 	/** A nullness annotation spelled on a qualified type or by its own qualified name still counts, and so does a qualified {@code @Test}. */
 	@Test
 	public void testQualifiedSpellingsCount() throws Exception {
 		assertEquals(
-				List.of("6:22 Parameter 's' of method 'unannotated' must be annotated as non-null or nullable."),
+				List.of(
+						"6:22 Parameter 's' of method 'unannotated' must be annotated as non-null or nullable.",
+						"17:12 Field 'unannotatedField' must be annotated as non-null or nullable."
+				),
 				reported("""
 						class A {
 							void qualifiedAnnotation(@javax.annotation.Nonnull String s) {}
@@ -257,6 +428,32 @@ public class TestCodeAnnotationsCheckTest {
 							@org.junit.jupiter.api.Test
 							int test(String s) {
 								return 1;
+							}
+
+							@javax.annotation.Nonnull
+							String qualifiedAnnotationField;
+
+							java.lang.@Nonnull String qualifiedTypeField;
+							String unannotatedField;
+
+							@javax.annotation.Nonnull
+							abstract String qualifiedAnnotationReturn();
+
+							abstract java.lang.@Nonnull String qualifiedTypeReturn();
+						}""")
+		);
+	}
+
+	/** Inline because an accessor without {@code @Override} fails the fixture lint (MissingOverrideOnRecordAccessor). */
+	@Test
+	public void testRecordAccessorWithoutOverrideReportsItsReturn() throws Exception {
+		assertEquals(
+				List.of("3:19 Return type of method 'name' must be annotated as non-null or nullable."),
+				reported("""
+						record R(@Nonnull String name) {
+							@CheckReturnValue
+							public String name() {
+								return name;
 							}
 						}""")
 		);

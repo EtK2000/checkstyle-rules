@@ -4,6 +4,7 @@ import java.util.List;
 
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 
 /**
  * Test helper with static fields named like JDK and JUnit classes, so a static import of one, or
@@ -14,6 +15,7 @@ public class ClasspathTypeNamedFields {
 	/** What the fields hold: something with the methods each class's rule rewrites. */
 	public static class Target {
 		@CheckReturnValue
+		@Nullable
 		public List<String> asList(@Nonnull String... items) {
 			return null;
 		}
@@ -22,11 +24,13 @@ public class ClasspathTypeNamedFields {
 		}
 
 		@CheckReturnValue
+		@Nullable
 		public <T> List<T> emptyList() {
 			return null;
 		}
 
 		@CheckReturnValue
+		@Nonnull
 		public CharSequence format(@Nonnull CharSequence pattern, @Nonnull Object... args) {
 			return pattern;
 		}
@@ -39,6 +43,7 @@ public class ClasspathTypeNamedFields {
 	private static final Target Collectors = new Target();
 
 	@CheckReturnValue
+	@Nonnull
 	public static Object Collectors() {
 		return Collectors;
 	}

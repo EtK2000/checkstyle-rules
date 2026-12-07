@@ -7,7 +7,9 @@ import javax.annotation.Nonnull;
  * binding it gets a javac bridge for each.
  */
 public interface ClasspathBoundReadSource<X> {
+	@Nonnull
 	<T extends X> T read();
 
+	@Nonnull
 	<T extends X> T read(@Nonnull X... keys);
 }

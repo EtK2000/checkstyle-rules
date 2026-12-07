@@ -21,6 +21,7 @@ import java.util.stream.Stream;
 import javax.annotation.Nonnull;
 
 public class AstDisplayTest {
+	@Nonnull
 	private static String castOf(@Nonnull String source) throws Exception {
 		return AstDisplay.displayText(requireNonNull(findFirst(parseSource(source), TokenTypes.TYPECAST)));
 	}

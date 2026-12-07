@@ -3,6 +3,7 @@ package com.etk2000.checkstyle.testhelpers;
 import java.util.List;
 
 import javax.annotation.CheckReturnValue;
+import javax.annotation.Nullable;
 
 /**
  * Test helper: a classpath generic class with an inner class, whose type takes the enclosing
@@ -18,11 +19,13 @@ public class ClasspathGenericOuter<T> {
 
 	public class Inner {
 		@CheckReturnValue
+		@Nullable
 		public List<String> names() {
 			return null;
 		}
 
 		@CheckReturnValue
+		@Nullable
 		public T value() {
 			return null;
 		}

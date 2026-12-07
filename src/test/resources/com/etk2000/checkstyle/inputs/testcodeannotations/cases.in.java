@@ -13,7 +13,7 @@ class InputTestCodeAnnotationsAndroidSupportFamilySliceViolation {
 		return 1;
 	}
 
-	String text() { // violation: Method 'text' returns a value without side effects, so it must be annotated with '@CheckReturnValue' or '@CheckResult'.
+	String text() { // violation: Method 'text' returns a value without side effects, so it must be annotated with '@CheckReturnValue' or '@CheckResult'. // violation: Return type of method 'text' must be annotated as non-null or nullable.
 		return "a";
 	}
 
@@ -24,7 +24,7 @@ class InputTestCodeAnnotationsAndroidSupportFamilySliceViolation {
 // === case: check_return_value_after_earlier_annotation ===
 class InputTestCodeAnnotationsCheckReturnValueAfterEarlierAnnotationSliceViolation {
 	@AnyThread // violation: Method 'text' returns a value without side effects, so it must be annotated with '@CheckReturnValue' or '@CheckResult'.
-	String text() {
+	String text() { // violation: Return type of method 'text' must be annotated as non-null or nullable.
 		return "a";
 	}
 }
@@ -33,7 +33,7 @@ class InputTestCodeAnnotationsCheckReturnValueAfterEarlierAnnotationSliceViolati
 // === case: check_return_value_after_javadoc ===
 class InputTestCodeAnnotationsCheckReturnValueAfterJavadocSliceViolation {
 	/** Returns a constant. */
-	String text() { // violation: Method 'text' returns a value without side effects, so it must be annotated with '@CheckReturnValue' or '@CheckResult'.
+	String text() { // violation: Method 'text' returns a value without side effects, so it must be annotated with '@CheckReturnValue' or '@CheckResult'. // violation: Return type of method 'text' must be annotated as non-null or nullable.
 		return "a";
 	}
 }
@@ -41,7 +41,7 @@ class InputTestCodeAnnotationsCheckReturnValueAfterJavadocSliceViolation {
 
 // === case: check_return_value_and_nullness_generic ===
 class InputTestCodeAnnotationsCheckReturnValueAndNullnessGenericSliceViolation {
-	<T> T id(T value) { // violation: Method 'id' returns a value without side effects, so it must be annotated with '@CheckReturnValue' or '@CheckResult'. // violation: Parameter 'value' of method 'id' must be annotated as non-null or nullable.
+	<T> T id(T value) { // violation: Method 'id' returns a value without side effects, so it must be annotated with '@CheckReturnValue' or '@CheckResult'. // violation: Return type of method 'id' must be annotated as non-null or nullable. // violation: Parameter 'value' of method 'id' must be annotated as non-null or nullable.
 		return value;
 	}
 }
@@ -50,7 +50,7 @@ class InputTestCodeAnnotationsCheckReturnValueAndNullnessGenericSliceViolation {
 // === case: check_return_value_androidx_family ===
 // imports: androidx.annotation.NonNull
 class InputTestCodeAnnotationsCheckReturnValueAndroidxFamilySliceViolation {
-	String echo(@NonNull String s) { // violation: Method 'echo' returns a value without side effects, so it must be annotated with '@CheckReturnValue' or '@CheckResult'.
+	String echo(@NonNull String s) { // violation: Method 'echo' returns a value without side effects, so it must be annotated with '@CheckReturnValue' or '@CheckResult'. // violation: Return type of method 'echo' must be annotated as non-null or nullable.
 		return s;
 	}
 }
@@ -70,7 +70,7 @@ class InputTestCodeAnnotationsCheckReturnValueAnonymousClassSliceViolation {
 
 // === case: check_return_value_array_creation ===
 class InputTestCodeAnnotationsCheckReturnValueArrayCreationSliceViolation {
-	int[] values() { // violation: Method 'values' returns a value without side effects, so it must be annotated with '@CheckReturnValue' or '@CheckResult'.
+	int[] values() { // violation: Method 'values' returns a value without side effects, so it must be annotated with '@CheckReturnValue' or '@CheckResult'. // violation: Return type of method 'values' must be annotated as non-null or nullable.
 		return new int[]{1};
 	}
 }
@@ -96,9 +96,9 @@ class InputTestCodeAnnotationsCheckReturnValueBetweenAnnotationsSliceViolation {
 // === end ===
 
 // === case: check_return_value_block_comment_before_method ===
-// skip-reason: cannot add the annotation: no annotation slot of the method starts its own line, so it has no line of its own to go on
+// skip-reason: cannot add the annotation: no annotation slot of the declaration starts its own line, so it has no line of its own to go on
 class InputTestCodeAnnotationsCheckReturnValueBlockCommentBeforeMethodSliceViolation {
-	/* c */ String text() { // violation: Method 'text' returns a value without side effects, so it must be annotated with '@CheckReturnValue' or '@CheckResult'.
+	/* c */ String text() { // violation: Method 'text' returns a value without side effects, so it must be annotated with '@CheckReturnValue' or '@CheckResult'. // violation: Return type of method 'text' must be annotated as non-null or nullable.
 		return "a";
 	}
 }
@@ -158,7 +158,7 @@ interface InputTestCodeAnnotationsCheckReturnValueInterfaceDefaultSliceViolation
 // === case: check_return_value_jetbrains_family ===
 // imports: org.jetbrains.annotations.NotNull
 class InputTestCodeAnnotationsCheckReturnValueJetbrainsFamilySliceViolation {
-	String echo(@NotNull String s) { // violation: Method 'echo' returns a value without side effects, so it must be annotated with '@CheckReturnValue' or '@CheckResult'.
+	String echo(@NotNull String s) { // violation: Method 'echo' returns a value without side effects, so it must be annotated with '@CheckReturnValue' or '@CheckResult'. // violation: Return type of method 'echo' must be annotated as non-null or nullable.
 		return s;
 	}
 }
@@ -218,7 +218,7 @@ class InputTestCodeAnnotationsCheckReturnValueUnnamedProviderSliceViolation {
 		return new String[]{"a"};
 	}
 
-	static String[] unnamed() { // violation: Method 'unnamed' returns a value without side effects, so it must be annotated with '@CheckReturnValue' or '@CheckResult'.
+	static String[] unnamed() { // violation: Method 'unnamed' returns a value without side effects, so it must be annotated with '@CheckReturnValue' or '@CheckResult'. // violation: Return type of method 'unnamed' must be annotated as non-null or nullable.
 		return new String[]{"a"};
 	}
 
@@ -304,6 +304,88 @@ class InputTestCodeAnnotationsNullnessComparedWithOtherParameterSliceViolation {
 }
 // === end ===
 
+// === case: nullness_constructor_after_receiver_parameter ===
+class InputTestCodeAnnotationsNullnessConstructorAfterReceiverParameterSliceViolation {
+	class Inner {
+		Inner(InputTestCodeAnnotationsNullnessConstructorAfterReceiverParameterSliceViolation InputTestCodeAnnotationsNullnessConstructorAfterReceiverParameterSliceViolation.this, String s) { // violation: Parameter 's' of constructor 'Inner' must be annotated as non-null or nullable.
+			System.out.println(s);
+		}
+	}
+}
+// === end ===
+
+// === case: nullness_constructor_annotated_constructor ===
+class InputTestCodeAnnotationsNullnessConstructorAnnotatedConstructorSliceViolation {
+	@Deprecated
+	InputTestCodeAnnotationsNullnessConstructorAnnotatedConstructorSliceViolation(String s) { // violation: Parameter 's' of constructor 'InputTestCodeAnnotationsNullnessConstructorAnnotatedConstructorSliceViolation' must be annotated as non-null or nullable.
+		System.out.println(s);
+	}
+}
+// === end ===
+
+// === case: nullness_constructor_multi_line_parameters ===
+class InputTestCodeAnnotationsNullnessConstructorMultiLineParametersSliceViolation {
+	InputTestCodeAnnotationsNullnessConstructorMultiLineParametersSliceViolation(
+			String first, // violation: Parameter 'first' of constructor 'InputTestCodeAnnotationsNullnessConstructorMultiLineParametersSliceViolation' must be annotated as non-null or nullable.
+			String second // violation: Parameter 'second' of constructor 'InputTestCodeAnnotationsNullnessConstructorMultiLineParametersSliceViolation' must be annotated as non-null or nullable.
+	) {
+		System.out.println(first + second);
+	}
+}
+// === end ===
+
+// === case: nullness_constructor_nested_types ===
+class InputTestCodeAnnotationsNullnessConstructorNestedTypesSliceViolation {
+	enum Kind {
+		A("a");
+
+		Kind(String label) { // violation: Parameter 'label' of constructor 'Kind' must be annotated as non-null or nullable.
+			System.out.println(label);
+		}
+	}
+
+	record Named(@Nonnull String name) {
+		Named(String name) { // violation: Parameter 'name' of constructor 'Named' must be annotated as non-null or nullable.
+			this.name = name;
+		}
+	}
+
+	static class Nested {
+		Nested(String s) { // violation: Parameter 's' of constructor 'Nested' must be annotated as non-null or nullable.
+			System.out.println(s);
+		}
+	}
+}
+// === end ===
+
+// === case: nullness_constructor_parameter ===
+class InputTestCodeAnnotationsNullnessConstructorParameterSliceViolation {
+	InputTestCodeAnnotationsNullnessConstructorParameterSliceViolation(String s) {} // violation: Parameter 's' of constructor 'InputTestCodeAnnotationsNullnessConstructorParameterSliceViolation' must be annotated as non-null or nullable.
+}
+// === end ===
+
+// === case: nullness_constructor_parameter_compared_with_null ===
+class InputTestCodeAnnotationsNullnessConstructorParameterComparedWithNullSliceViolation {
+	InputTestCodeAnnotationsNullnessConstructorParameterComparedWithNullSliceViolation(String s) { // violation: Parameter 's' of constructor 'InputTestCodeAnnotationsNullnessConstructorParameterComparedWithNullSliceViolation' must be annotated as non-null or nullable.
+		if (s == null)
+			System.out.println();
+	}
+}
+// === end ===
+
+// === case: nullness_constructor_parameter_primitive_boundary ===
+class InputTestCodeAnnotationsNullnessConstructorParameterPrimitiveBoundarySliceViolation {
+	InputTestCodeAnnotationsNullnessConstructorParameterPrimitiveBoundarySliceViolation(
+			int count,
+			Integer boxed, // violation: Parameter 'boxed' of constructor 'InputTestCodeAnnotationsNullnessConstructorParameterPrimitiveBoundarySliceViolation' must be annotated as non-null or nullable.
+			int[] array, // violation: Parameter 'array' of constructor 'InputTestCodeAnnotationsNullnessConstructorParameterPrimitiveBoundarySliceViolation' must be annotated as non-null or nullable.
+			int... rest // violation: Parameter 'rest' of constructor 'InputTestCodeAnnotationsNullnessConstructorParameterPrimitiveBoundarySliceViolation' must be annotated as non-null or nullable.
+	) {
+		System.out.println(count + boxed + array.length + rest.length);
+	}
+}
+// === end ===
+
 // === case: nullness_deprecated_only ===
 class InputTestCodeAnnotationsNullnessDeprecatedOnlySliceViolation {
 	void use(@Deprecated String s) {} // violation: Parameter 's' of method 'use' must be annotated as non-null or nullable.
@@ -331,6 +413,172 @@ class InputTestCodeAnnotationsNullnessFamilyWildcardBesideUnknownWildcardSliceVi
 // imports: androidx.annotation.*
 class InputTestCodeAnnotationsNullnessFamilyWildcardImportSliceViolation {
 	void use(String s) {} // violation: Parameter 's' of method 'use' must be annotated as non-null or nullable.
+}
+// === end ===
+
+// === case: nullness_field_after_earlier_annotation ===
+class InputTestCodeAnnotationsNullnessFieldAfterEarlierAnnotationSliceViolation {
+	@Deprecated
+	String text; // violation: Field 'text' must be annotated as non-null or nullable.
+}
+// === end ===
+
+// === case: nullness_field_after_javadoc ===
+class InputTestCodeAnnotationsNullnessFieldAfterJavadocSliceViolation {
+	/** The text. */
+	String text; // violation: Field 'text' must be annotated as non-null or nullable.
+}
+// === end ===
+
+// === case: nullness_field_assigned_null ===
+class InputTestCodeAnnotationsNullnessFieldAssignedNullSliceViolation {
+	String text; // violation: Field 'text' must be annotated as non-null or nullable.
+
+	void clear() {
+		text = null;
+	}
+}
+// === end ===
+
+// === case: nullness_field_before_later_annotation ===
+class InputTestCodeAnnotationsNullnessFieldBeforeLaterAnnotationSliceViolation {
+	@SuppressWarnings("unused")
+	String text; // violation: Field 'text' must be annotated as non-null or nullable.
+}
+// === end ===
+
+// === case: nullness_field_compared_with_null ===
+class InputTestCodeAnnotationsNullnessFieldComparedWithNullSliceViolation {
+	String text; // violation: Field 'text' must be annotated as non-null or nullable.
+
+	void print() {
+		if (text == null)
+			System.out.println();
+	}
+}
+// === end ===
+
+// === case: nullness_field_compared_with_null_qualified ===
+class InputTestCodeAnnotationsNullnessFieldComparedWithNullQualifiedSliceViolation {
+	String text; // violation: Field 'text' must be annotated as non-null or nullable.
+
+	void print(@Nonnull String text) {
+		if (this.text == null)
+			System.out.println(text);
+	}
+}
+// === end ===
+
+// === case: nullness_field_compared_with_other_field ===
+class InputTestCodeAnnotationsNullnessFieldComparedWithOtherFieldSliceViolation {
+	String first, second; // violation: Field 'first' must be annotated as non-null or nullable. // violation: Field 'second' must be annotated as non-null or nullable.
+
+	void print() {
+		if (first == second)
+			System.out.println();
+	}
+}
+// === end ===
+
+// === case: nullness_field_final_set_in_constructor ===
+class InputTestCodeAnnotationsNullnessFieldFinalSetInConstructorSliceViolation {
+	final String text; // violation: Field 'text' must be annotated as non-null or nullable.
+	int count;
+
+	InputTestCodeAnnotationsNullnessFieldFinalSetInConstructorSliceViolation(@Nonnull String text) {
+		this.text = text;
+	}
+}
+// === end ===
+
+// === case: nullness_field_final_set_in_initializer ===
+class InputTestCodeAnnotationsNullnessFieldFinalSetInInitializerSliceViolation {
+	final String text; // violation: Field 'text' must be annotated as non-null or nullable.
+
+	{
+		text = "a";
+	}
+}
+// === end ===
+
+// === case: nullness_field_injected ===
+class InputTestCodeAnnotationsNullnessFieldInjectedSliceViolation {
+	@TempDir
+	Path dir; // violation: Field 'dir' must be annotated as non-null or nullable.
+}
+// === end ===
+
+// === case: nullness_field_nested_types ===
+class InputTestCodeAnnotationsNullnessFieldNestedTypesSliceViolation {
+	enum Kind {
+		A;
+
+		String label; // violation: Field 'label' must be annotated as non-null or nullable.
+	}
+
+	static class Nested {
+		String text; // violation: Field 'text' must be annotated as non-null or nullable.
+	}
+
+	void m() {
+		class Local {
+			String text; // violation: Field 'text' must be annotated as non-null or nullable.
+		}
+
+		System.out.println(new Local());
+		System.out.println(new Object() {
+			String text; // violation: Field 'text' must be annotated as non-null or nullable.
+		});
+	}
+}
+// === end ===
+
+// === case: nullness_field_non_final ===
+class InputTestCodeAnnotationsNullnessFieldNonFinalSliceViolation {
+	String text; // violation: Field 'text' must be annotated as non-null or nullable.
+}
+// === end ===
+
+// === case: nullness_field_non_final_initialized ===
+class InputTestCodeAnnotationsNullnessFieldNonFinalInitializedSliceViolation {
+	String text = "a"; // violation: Field 'text' must be annotated as non-null or nullable.
+}
+// === end ===
+
+// === case: nullness_field_parameters_default_does_not_cover ===
+@ParametersAreNonnullByDefault
+class InputTestCodeAnnotationsNullnessFieldParametersDefaultDoesNotCoverSliceViolation {
+	String text; // violation: Field 'text' must be annotated as non-null or nullable.
+}
+// === end ===
+
+// === case: nullness_field_primitive_boundary ===
+class InputTestCodeAnnotationsNullnessFieldPrimitiveBoundarySliceViolation {
+	int count;
+	int[] counts; // violation: Field 'counts' must be annotated as non-null or nullable.
+	Integer boxed; // violation: Field 'boxed' must be annotated as non-null or nullable.
+}
+// === end ===
+
+// === case: nullness_field_record_static ===
+record InputTestCodeAnnotationsNullnessFieldRecordStaticSliceViolation(int value) {
+	static String cache; // violation: Field 'cache' must be annotated as non-null or nullable.
+}
+// === end ===
+
+// === case: nullness_field_static ===
+class InputTestCodeAnnotationsNullnessFieldStaticSliceViolation {
+	static String cache; // violation: Field 'cache' must be annotated as non-null or nullable.
+}
+// === end ===
+
+// === case: nullness_field_static_final_set_in_static_initializer ===
+class InputTestCodeAnnotationsNullnessFieldStaticFinalSetInStaticInitializerSliceViolation {
+	static final String TEXT; // violation: Field 'TEXT' must be annotated as non-null or nullable.
+
+	static {
+		TEXT = "a";
+	}
 }
 // === end ===
 
@@ -438,9 +686,103 @@ class InputTestCodeAnnotationsNullnessQualifiedNestedTypeSliceViolation {
 }
 // === end ===
 
+// === case: nullness_record_component ===
+record InputTestCodeAnnotationsNullnessRecordComponentSliceViolation(String name) {} // violation: Record component 'name' of record 'InputTestCodeAnnotationsNullnessRecordComponentSliceViolation' must be annotated as non-null or nullable.
+// === end ===
+
+// === case: nullness_record_component_after_earlier_annotation ===
+record InputTestCodeAnnotationsNullnessRecordComponentAfterEarlierAnnotationSliceViolation(@Deprecated String name) {} // violation: Record component 'name' of record 'InputTestCodeAnnotationsNullnessRecordComponentAfterEarlierAnnotationSliceViolation' must be annotated as non-null or nullable.
+// === end ===
+
+// === case: nullness_record_component_compared_with_null ===
+record InputTestCodeAnnotationsNullnessRecordComponentComparedWithNullSliceViolation(String name) { // violation: Record component 'name' of record 'InputTestCodeAnnotationsNullnessRecordComponentComparedWithNullSliceViolation' must be annotated as non-null or nullable.
+	InputTestCodeAnnotationsNullnessRecordComponentComparedWithNullSliceViolation {
+		if (name == null)
+			System.out.println();
+	}
+}
+// === end ===
+
+// === case: nullness_record_component_generic ===
+record InputTestCodeAnnotationsNullnessRecordComponentGenericSliceViolation<T>(T value) {} // violation: Record component 'value' of record 'InputTestCodeAnnotationsNullnessRecordComponentGenericSliceViolation' must be annotated as non-null or nullable.
+// === end ===
+
+// === case: nullness_record_component_nested_types ===
+class InputTestCodeAnnotationsNullnessRecordComponentNestedTypesSliceViolation {
+	record Nested(String name) {} // violation: Record component 'name' of record 'Nested' must be annotated as non-null or nullable.
+
+	void m() {
+		record Local(String name) {} // violation: Record component 'name' of record 'Local' must be annotated as non-null or nullable.
+
+		System.out.println(new Local("a"));
+	}
+}
+// === end ===
+
+// === case: nullness_record_component_primitive_boundary ===
+record InputTestCodeAnnotationsNullnessRecordComponentPrimitiveBoundarySliceViolation(
+		int count,
+		Integer boxed, // violation: Record component 'boxed' of record 'InputTestCodeAnnotationsNullnessRecordComponentPrimitiveBoundarySliceViolation' must be annotated as non-null or nullable.
+		int[] array, // violation: Record component 'array' of record 'InputTestCodeAnnotationsNullnessRecordComponentPrimitiveBoundarySliceViolation' must be annotated as non-null or nullable.
+		int... rest // violation: Record component 'rest' of record 'InputTestCodeAnnotationsNullnessRecordComponentPrimitiveBoundarySliceViolation' must be annotated as non-null or nullable.
+) {}
+// === end ===
+
 // === case: nullness_reference ===
 class InputTestCodeAnnotationsNullnessReferenceSliceViolation {
 	void use(String s) {} // violation: Parameter 's' of method 'use' must be annotated as non-null or nullable.
+}
+// === end ===
+
+// === case: nullness_return_abstract ===
+interface InputTestCodeAnnotationsNullnessReturnAbstractSliceViolation {
+	String text(); // violation: Return type of method 'text' must be annotated as non-null or nullable.
+}
+// === end ===
+
+// === case: nullness_return_boxed ===
+class InputTestCodeAnnotationsNullnessReturnBoxedSliceViolation {
+	@CheckReturnValue
+	Integer boxed() { // violation: Return type of method 'boxed' must be annotated as non-null or nullable.
+		return 1;
+	}
+}
+// === end ===
+
+// === case: nullness_return_null ===
+class InputTestCodeAnnotationsNullnessReturnNullSliceViolation {
+	@CheckReturnValue
+	String text() { // violation: Return type of method 'text' must be annotated as non-null or nullable.
+		return null;
+	}
+}
+// === end ===
+
+// === case: nullness_return_null_in_lambda_only ===
+// imports: java.util.function.Supplier
+class InputTestCodeAnnotationsNullnessReturnNullInLambdaOnlySliceViolation {
+	Supplier<String> supplier() { // violation: Return type of method 'supplier' must be annotated as non-null or nullable.
+		return () -> {
+			System.out.println();
+			return null;
+		};
+	}
+}
+// === end ===
+
+// === case: nullness_return_null_ternary ===
+class InputTestCodeAnnotationsNullnessReturnNullTernarySliceViolation {
+	@CheckReturnValue
+	String text(boolean flag) { // violation: Return type of method 'text' must be annotated as non-null or nullable.
+		return flag ? null : "a";
+	}
+}
+// === end ===
+
+// === case: nullness_return_parameters_default_does_not_cover ===
+@ParametersAreNonnullByDefault
+interface InputTestCodeAnnotationsNullnessReturnParametersDefaultDoesNotCoverSliceViolation {
+	String text(); // violation: Return type of method 'text' must be annotated as non-null or nullable.
 }
 // === end ===
 

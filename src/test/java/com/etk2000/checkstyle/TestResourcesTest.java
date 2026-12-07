@@ -21,6 +21,7 @@ import javax.annotation.Nonnull;
 public class TestResourcesTest {
 	private static final String PARTS_TOPIC = "markermatcher/parts";
 
+	@Nonnull
 	@TempDir
 	Path tempDir;
 

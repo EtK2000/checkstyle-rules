@@ -27,6 +27,7 @@ public class SliceToolTest {
 		return out.toString();
 	}
 
+	@Nonnull
 	@TempDir
 	Path topicDir;
 

@@ -17,6 +17,7 @@ public class ClasspathStaticImportOverloads {
 		}
 
 		@CheckReturnValue
+		@Nonnull
 		static StringBuilder pkgInherited(@Nonnull String value) {
 			return new StringBuilder(value);
 		}
@@ -24,66 +25,79 @@ public class ClasspathStaticImportOverloads {
 
 	public static class OnDemand {
 		@CheckReturnValue
+		@Nonnull
 		public static String fieldOnly(@Nonnull String value) {
 			return value;
 		}
 
 		@CheckReturnValue
+		@Nonnull
 		public static String generic(@Nonnull String value) {
 			return value;
 		}
 
 		@CheckReturnValue
+		@Nonnull
 		public static String hidden(@Nonnull String value) {
 			return value;
 		}
 
 		@CheckReturnValue
+		@Nonnull
 		public static String Holder(@Nonnull String value) {
 			return value;
 		}
 
 		@CheckReturnValue
+		@Nonnull
 		public static String inherited(@Nonnull String value) {
 			return value;
 		}
 
 		@CheckReturnValue
+		@Nonnull
 		public static String instanceOnly(@Nonnull String value) {
 			return value;
 		}
 
 		@CheckReturnValue
+		@Nonnull
 		public static String otherArity(@Nonnull String value) {
 			return value;
 		}
 
 		@CheckReturnValue
+		@Nonnull
 		public static String otherParam(@Nonnull String value) {
 			return value;
 		}
 
 		@CheckReturnValue
+		@Nonnull
 		public static String pkgInherited(@Nonnull String value) {
 			return value;
 		}
 
 		@CheckReturnValue
+		@Nonnull
 		public static String prot(@Nonnull String value) {
 			return value;
 		}
 
 		@CheckReturnValue
+		@Nonnull
 		public static String sameParam(@Nonnull String value) {
 			return value;
 		}
 
 		@CheckReturnValue
+		@Nonnull
 		public static String varargs(@Nonnull String value) {
 			return value;
 		}
 
 		@CheckReturnValue
+		@Nonnull
 		public static String viaInterface(@Nonnull String value) {
 			return value;
 		}
