@@ -80,9 +80,6 @@ tasks.withType(Checkstyle).configureEach {
 tasks.register('checkstyleTestResources', Checkstyle) {
 	source fileTree('src/test/resources')
 	include '**/*.java'
-	// fragment fixtures are line fragments, not compilation units, so they don't parse
-	exclude '**/fragments.in.java'
-	exclude '**/fragments.out.java'
 	classpath = files()
 	configFile = file('config/checkstyle/checkstyle-test-resources.xml')
 	configDirectory = file('config/checkstyle')

@@ -19,7 +19,7 @@ import javax.annotation.Nonnull;
 
 /**
  * Fails when an expected-output fixture ({@code cases.*.out.java},
- * {@code cases.*.fixed.java}, {@code fragments.out.java}, ...) is blank (no
+ * {@code cases.*.fixed.java}, ...) is blank (no
  * non-whitespace content). The loaders treat a missing and a blank output file
  * identically, so a blank one is dead weight that should be deleted, not
  * retained as a placeholder.
@@ -37,7 +37,7 @@ public class EmptyOutputFixtureGuardTest {
 		if (!fileName.endsWith(".java"))
 			return false;
 		final var components = fileName.split("\\.");
-		if (!"cases".equals(components[0]) && !"fragments".equals(components[0]))
+		if (!"cases".equals(components[0]))
 			return false;
 		for (var component : components) {
 			if ("out".equals(component) || "fixed".equals(component))
@@ -62,7 +62,6 @@ public class EmptyOutputFixtureGuardTest {
 	@ValueSource(strings = {
 			"cases.out.java",
 			"cases.fixed.java",
-			"fragments.out.java",
 			"cases.junit4.out.java",
 			"cases.out.minSdk-18.java",
 			"cases.minOccurrences-1.fixed.java",
@@ -80,6 +79,7 @@ public class EmptyOutputFixtureGuardTest {
 			"cases.in.java",
 			"cases.clean.java",
 			"fragments.in.java",
+			"fragments.out.java",
 			"cases.layout.in.java",
 			"InputAstUtil.java",
 			"cases.out.txt",

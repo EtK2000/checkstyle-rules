@@ -1,6 +1,5 @@
 package com.etk2000.checkstyle;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -31,10 +30,6 @@ import javax.annotation.Nonnull;
  * fixture causes {@code checkstyleTestResources} to fail with a giant
  * "Unable to process files: [...]" message that buries the actual file:line:col
  * deep in the stacktrace.
- *
- * <p>{@code fragments.in.java} / {@code fragments.out.java} are line fragments,
- * not full compilation units (matching the exclusion in {@code build.gradle}'s
- * {@code checkstyleTestResources} task), so they are skipped.
  */
 public class TestResourcesParseTest {
 	private static final Path TEST_RESOURCES_ROOT = Path.of("src", "test", "resources");
@@ -67,14 +62,6 @@ public class TestResourcesParseTest {
 	}
 
 	@CheckReturnValue
-	private static boolean isParseChecked(@Nonnull Path p) {
-		if (!p.toString().endsWith(".java"))
-			return false;
-		final var name = p.getFileName().toString();
-		return !"fragments.in.java".equals(name) && !"fragments.out.java".equals(name);
-	}
-
-	@CheckReturnValue
 	@Nonnull
 	private static Throwable mostSpecificCause(@Nonnull Throwable t) {
 		final var seen = Collections.newSetFromMap(new IdentityHashMap<Throwable, Boolean>());
@@ -92,7 +79,7 @@ public class TestResourcesParseTest {
 		final var failures = new ArrayList<String>();
 		try (var stream = Files.walk(TEST_RESOURCES_ROOT)) {
 			final var files = stream
-					.filter(TestResourcesParseTest::isParseChecked)
+					.filter(p -> p.toString().endsWith(".java"))
 					.sorted()
 					.toList();
 			for (var file : files)
@@ -112,13 +99,6 @@ public class TestResourcesParseTest {
 	@ValueSource(strings = {"/* c */ ;", "/** c */ ;"})
 	public void commentFollowedByCodeIsRealRoot(@Nonnull String content) throws Exception {
 		assertTrue(classify(content).isEmpty(), "a comment before real code must not be flagged");
-	}
-
-	@Test
-	public void fragmentsFilesAreNotParseChecked() {
-		assertFalse(isParseChecked(Path.of("topic", "fragments.in.java")));
-		assertFalse(isParseChecked(Path.of("topic", "fragments.out.java")));
-		assertTrue(isParseChecked(Path.of("topic", "cases.in.java")));
 	}
 
 	@Test

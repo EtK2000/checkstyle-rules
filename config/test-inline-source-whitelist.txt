@@ -9,15 +9,13 @@
 # Lines beginning with '#' are comments. Inline '#' comments are also
 # stripped before the class name is read.
 
-# --- permanent exemptions (test infrastructure) ---
+# --- test infrastructure ---
 BaseCheckTest                        # test harness, not a fixture
 FullPipelineRunner                   # test harness, not a fixture
 FullPipelineRunnerTest               # tests the strip-marker helper with inline marker strings
-TestResources                        # loader for fixtures
 NoInlineJavaSourceTest               # this validator itself
-ViolationMarkersInsideSlicesTest     # validates // violation: marker placement; string constants trip heuristics
 
-# --- permanent exemptions (utility/infrastructure tests) ---
+# --- utility/infrastructure tests ---
 AnnotationFixerUtilTest              # tests string-level annotation helpers
 ArgLayoutClassifierTest              # direct-AST tests for the argument-layout classifier
 BaseCheckTestTest                    # tests the BaseCheckTest harness (inline source for property-forwarding assertion)
@@ -34,7 +32,6 @@ CheckstylePluginTest                 # gradle end-to-end project files
 ConstructorAssignmentOrderFixerTest  # direct fixer calls on bodies the check never reports (already ordered, fewer than two assignments), which no violation slice can carry
 DeleteLineFixerTest                  # an import sharing the package line, a wrapped import, and an import beside a block comment that opens or closes on another line, which no `// imports:` directive can spell, and an import ending a type-less file below a blank line, whose slice would need a comment-only `.fixed` (the pipeline drops the newline left behind), which TestResourcesParseTest rejects
 DoubleBlankLineFixerTest             # whitespace-only blank lines (a tab, then spaces), which NoTrailingWhitespace and NoSpaceIndent reject in a slice
-FixContextTest                       # tests ThreadLocal context utility
 ExplicitInitializationFixerTest      # direct fixer calls on multi-statement lines, C-style arrays, trailing whitespace, initializers the check never reports (non-default, array or parenthesized, already removed, a local), synthetic columns (a code-point column past supplementary characters, one past the name) and earlier-write shapes (an initializer block above a field, which ClassStructureOrder rejects; a field initializer that reads or writes a later field, which FieldSorting's dependency order rejects; a `this.`-qualified call or member, which NoUnnecessaryThis rejects; a nested supertype named through its outer class, which PreferImport rejects; a unicode-escaped name), which no lint-clean slice can carry
 FinalLocalVariableFixerTest          # direct fixer-call tests for the declaration-start column scan (final-before-type on multi-statement lines); the scenarios are inherently multi-statement lines that can't live in a lint-clean slice
 FieldConsolidationFixerTest          # stale-event, column, long-run and interleaved-fold tests need parseable class-wrapped buffers no slice can hold (an already merged run, a column a sibling fixer moved, one fix() call folding several runs); the annotation depth-cap merges use a self-typed annotation chain at the cap, which javac rejects as cyclic
@@ -45,8 +42,6 @@ FixerAstTest                         # tests the shared parse firewall; needs a 
 FixerInputRobustnessTest             # drives fixers at positions their check never reports (a qualified `outer.super()`, a `this()` delegation, a `super(1)`), which a violation slice cannot carry because no violation exists there; the regression shape pairs a qualified and a bare call on one line, which OneStatementPerLine keeps out of a lint-clean fixture
 FixerTestUtilTest                    # tests imports-directive helpers with inline import-line strings
 FqnResolverTest                      # tests the line-mask and comment-stripper helpers with inline line-fragment strings, and import resolution over malformed import lines, which no parseable fixture can hold
-FragmentCaseReferencesTest           # tests orphan-case detection on inline source strings
-FragmentMigrationGuardTest           # unit-tests the fragment-migration detector with inline classify() body strings
 ImportLineTest                       # tests the shared import-line parser with inline import-line strings
 InsertMissingImportsScalingTest      # generates a line of N packed imports per size, so the input cannot be a fixed resource
 InsertMissingImportsTest             # tests import-insertion utility
@@ -70,7 +65,7 @@ TestResourcesTest                    # tests translateImportsDirectives with inl
 TrailingNewlineFixerTest             # a file of nothing but newlines, which a slice (always below its package line) cannot be, and a whitespace-only last line, which NoTrailingWhitespace rejects and no violation marker can sit on
 UnusedImportsFixerTest               # a one-line buffer holding only an import, which no lint-clean slice can be
 
-# --- permanent exemptions (AST/fuzz/regex check tests) ---
+# --- AST/fuzz/regex check tests ---
 # These tests use inline strings because their patterns either (a) trip
 # sibling checks if placed in resource files, (b) are fuzz/generated inputs
 # (e.g. 2000-element chains), or (c) are regex/messages constants that

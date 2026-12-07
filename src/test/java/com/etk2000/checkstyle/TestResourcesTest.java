@@ -15,7 +15,6 @@ import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Map;
 
 import javax.annotation.Nonnull;
 
@@ -24,15 +23,6 @@ public class TestResourcesTest {
 
 	@TempDir
 	Path tempDir;
-
-	@Test
-	public void testCaseNamesThrowsForUnknownTopic() {
-		final var ex = assertThrows(
-				IllegalStateException.class,
-				() -> TestResources.caseNames("nonexistent_topic_xyz")
-		);
-		assertTrue(ex.getMessage().contains("nonexistent_topic_xyz"));
-	}
 
 	@Test
 	public void testCopyScenarioCopiesBytesVerbatim() throws Exception {
@@ -84,36 +74,6 @@ public class TestResourcesTest {
 		Files.writeString(target.resolve("A.java"), "class Old {}");
 		assertThrows(FileAlreadyExistsException.class, () -> TestResources.copyScenario(source, target));
 		assertEquals("class Old {}", Files.readString(target.resolve("A.java")));
-	}
-
-	@Test
-	public void testFindOrphanOutputCasesDetectsOrphan() {
-		assertEquals(
-				List.of("only_in_output"),
-				TestResources.findOrphanOutputCases(
-						Map.of("shared", List.of()),
-						Map.of("shared", List.of(), "only_in_output", List.of())
-				)
-		);
-	}
-
-	@Test
-	public void testFindOrphanOutputCasesEmptyWhenInputsCoverOutputs() {
-		assertTrue(TestResources.findOrphanOutputCases(
-				Map.of("a", List.of(), "b", List.of()),
-				Map.of("a", List.of())
-		).isEmpty());
-	}
-
-	@Test
-	public void testFindOrphanOutputCasesReportsAllWhenInputsEmpty() {
-		final var orphans = TestResources.findOrphanOutputCases(
-				Map.of(),
-				Map.of("a", List.of(), "b", List.of())
-		);
-		assertEquals(2, orphans.size());
-		assertTrue(orphans.contains("a"));
-		assertTrue(orphans.contains("b"));
 	}
 
 	@Test

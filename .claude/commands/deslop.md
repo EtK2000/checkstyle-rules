@@ -94,11 +94,11 @@ Focus only on patterns the project's own checkstyle config does NOT catch. Runni
 
 ### Test resource handling
 
-Test resource files under `src/test/resources/` (`.../inputs/<dir>/cases.*.java`, `fragments.*.java`, and `Input*.java` companions) are in scope for deslop. Claude adds slop comments to them too, and leaving slop there means the fixtures drift from the project's style. But they have three hard constraints:
+Test resource files under `src/test/resources/` (`.../inputs/<dir>/cases.*.java` and `Input*.java` companions) are in scope for deslop. Claude adds slop comments to them too, and leaving slop there means the fixtures drift from the project's style. But they have three hard constraints:
 
 1. **`// violation: <message>` and `// violation (warning): <message>` markers must be preserved verbatim.** These are what the test framework asserts against. Never remove, rename, paraphrase, or merge them.
 2. **Fixtures with `// violation` markers are line-shift safe.** The harness (`BaseCheckTest`) derives each expected line from where its marker sits, so removing a comment moves the marker together with its code. `Input*.java` companions carry no markers: their tests assert explicit lines (`assertEquals(<line>, violations.getFirst().getLine())`), so a removal above an asserted line must shift those assertions to match.
-3. **Intentional anti-patterns must not be "fixed".** The file exists because it contains code the check should flag. If you see wrong-order modifiers, missing annotations, unsorted methods, etc. in a violation fixture (`cases.in.java`, `fragments.in.java`), that's the point, so leave them alone. Clean fixtures (`cases.clean.java`) follow project style and anti-patterns there are real slop.
+3. **Intentional anti-patterns must not be "fixed".** The file exists because it contains code the check should flag. If you see wrong-order modifiers, missing annotations, unsorted methods, etc. in a violation fixture (`cases.in.java`), that's the point, so leave them alone. Clean fixtures (`cases.clean.java`) follow project style and anti-patterns there are real slop.
 
 **Rules of thumb:**
 

@@ -231,8 +231,7 @@ Pure utility tests (hint messages, tab-column math) go in `CheckstyleFixUtilTest
 Your topic's `cases.clean.java` already gets a free no-op assertion once the entry is
 `hasFixer=true`: `StandardCheckTests`'s `clean` dynamic runs your fixer over it to a fixed point
 and fails if it changes anything (the file is clean for your check/fixer, so your fixer must do
-nothing). Prefer adding a parsable, check-silent edge case there over a `fragments.in.java`
-entry, so this no-op guard covers it.
+nothing). Add parsable, check-silent edge cases there, so this no-op guard covers them.
 
 ### 6. Update README
 

@@ -973,16 +973,9 @@ final class FixerTestUtil {
 	 * {@link FixContext#getViolationKey()} see what they would see on a real run,
 	 * and {@link FixerAst} serves its cached parse by the version as it does there.
 	 *
-	 * <p>{@code violation} is null only for the deprecated fragment callers, which
-	 * drive the fixer at a {@code // target:} the check never reported and so have
-	 * no violation to thread. That is a real limitation of the fragment form rather
-	 * than a harness shortcut: a synthesized violation would assert a key no check
-	 * produced. Any fixer branch gated on the key is therefore unreachable from a
-	 * fragment and needs a slice.
-	 *
 	 * <p>{@code reported} holds every position the check reported over the buffer as
 	 * it stood before the pass ({@link #reportedPositionsOf}), warnings included, as
-	 * production's {@code applyFixes} sets it; a fragment caller has none.
+	 * production's {@code applyFixes} sets it.
 	 *
 	 * <p>The context is cleared on the way out rather than left for the next call
 	 * to overwrite. {@link FixContext} is thread-local and JUnit reuses threads, so
@@ -998,7 +991,7 @@ final class FixerTestUtil {
 			int bufferVersion,
 			int lineIndex,
 			int column,
-			@Nullable Violation violation,
+			@Nonnull Violation violation,
 			@Nonnull Set<Long> reported
 	) throws IOException {
 		final var tempFile = File.createTempFile("fixerTest", ".java");
@@ -1006,8 +999,7 @@ final class FixerTestUtil {
 			FixContext.setBufferVersion(bufferVersion);
 			FixContext.setFilePath(tempFile.toString());
 			FixContext.setReportedPositions(reported);
-			if (violation != null)
-				FixContext.setViolation(violation);
+			FixContext.setViolation(violation);
 			try {
 				final var attempt = fixer.fix(lines, lineIndex, column);
 				assertNotNull(attempt, "fix returned null at line index " + lineIndex + ", column " + column);

@@ -27,8 +27,7 @@ import javax.annotation.Nonnull;
 
 /**
  * Direct tests for {@link JitInefficiencyCheck#categorizeAt}, whose {@code null} return is
- * unreachable from the fixer's own fixtures: every slice reports a real violation, and every
- * fragment fails to parse before {@code categorizeAt} is called at all.
+ * unreachable from the fixer's own fixtures: every slice reports a real violation.
  *
  * <p>Also covers {@link JitInefficiencyCheck#splitLiteralTakesFastPath} char by char, for values a
  * fixture cannot spell: a lone surrogate has no UTF-8 encoding, and a unicode escape cannot be

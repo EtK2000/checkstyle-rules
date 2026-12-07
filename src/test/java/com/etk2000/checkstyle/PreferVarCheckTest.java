@@ -33,8 +33,7 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 /**
- * The positional predicate tests need a buffer that parses, which no fragment in the corpus is, so
- * their refusal and unresolved arms are only reachable from here.
+ * The positional predicate tests' refusal and unresolved arms are only reachable from here.
  */
 public class PreferVarCheckTest {
 	private static final String CLEAN_FIXTURE = "prefervar/cases.clean.java";

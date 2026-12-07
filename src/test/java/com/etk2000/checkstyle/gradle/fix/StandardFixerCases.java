@@ -66,10 +66,8 @@ public final class StandardFixerCases {
 	 * Asserts that running only {@code module}'s own fixer over its
 	 * {@code cleanFileName} leaves the content unchanged. Clean fixtures are clean
 	 * for the check/fixer they exercise (not the whole pipeline), so the check
-	 * reports nothing and its fixer must be a no-op. This is what lets parsable,
-	 * check-silent inputs live in {@code cases.clean.java} instead of
-	 * {@code fragments.in.java} and still have their fixer's no-op behaviour
-	 * verified. Topics without a registered fixer or clean file are skipped.
+	 * reports nothing and its fixer must be a no-op. Topics without a registered
+	 * fixer or clean file are skipped.
 	 */
 	public static void assertCleanFixerFixedPoint(
 			@Nonnull CheckModule module,

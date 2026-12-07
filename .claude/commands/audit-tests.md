@@ -9,7 +9,7 @@ Run the `test-coverage-auditor` agent to audit test coverage for: $ARGUMENTS
 Expand it into an explicit file set:
 - The source file(s) under audit (e.g. `src/main/java/com/etk2000/checkstyle/FooCheck.java`)
 - All test files for it (e.g. `src/test/java/com/etk2000/checkstyle/FooCheckTest.java`, plus tier/variant tests if any)
-- All input resource files for it (e.g. `src/test/resources/com/etk2000/checkstyle/inputs/foo/cases.*.java`, `fragments.*.java`, and any `Input*.java` companions)
+- All input resource files for it (e.g. `src/test/resources/com/etk2000/checkstyle/inputs/foo/cases.*.java`, and any `Input*.java` companions)
 - Any related fixer + fixer test (under `src/main/java/com/etk2000/checkstyle/gradle/fix/` and its test path)
 - Any cross-check counterparts (per `docs/testing/resources.md` "Cross-check testing")
 

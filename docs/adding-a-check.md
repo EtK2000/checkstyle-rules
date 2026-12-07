@@ -228,8 +228,7 @@ See `docs/testing.md` for the full pipeline.
 
 A dedicated `MyNewCheckTest` class is only justified for things the
 auto-pipeline can't express (direct AST unit tests against tokens that
-no `cases.in.java` line can produce, cross-check sanity scans, fragment
-or skip-result assertions against `fragments.in.java`). Do not put a
+no `cases.in.java` line can produce, cross-check sanity scans). Do not put a
 clean / violations / per-slice fix test there.
 
 ### Properties and minSdk variants

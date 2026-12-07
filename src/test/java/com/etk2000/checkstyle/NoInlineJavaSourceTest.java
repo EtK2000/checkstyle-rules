@@ -23,10 +23,8 @@ import javax.annotation.Nonnull;
  * Enforces that Java fixture source (the kind of code that gets fed to a check
  * or fixer under test) lives in {@code src/test/resources}, not inline in
  * {@code *Test.java}. Files listed in
- * {@code config/test-inline-source-whitelist.txt} are exempt during migration.
- *
- * <p>See {@code docs/testing.md} ("Resource-only fixtures") for the rationale
- * and migration story.
+ * {@code config/test-inline-source-whitelist.txt} are exempt; each entry there
+ * says why its input cannot live in a lint-clean resource fixture.
  */
 public class NoInlineJavaSourceTest {
 	private static final Path TEST_ROOT = Path.of("src", "test", "java", "com", "etk2000", "checkstyle");
@@ -78,7 +76,6 @@ public class NoInlineJavaSourceTest {
 				|| literal.contains("\\t\\t")
 				|| literal.contains("\t\t")
 				|| literal.contains("// violation:")
-				|| literal.contains("// target:")
 				|| CLASS_LIKE_DECL.matcher(literal).find()
 				|| METHOD_LIKE_DECL.matcher(literal).find()
 				|| ((literal.startsWith("import ") || literal.startsWith("package ")) && literal.contains(";"));
@@ -147,7 +144,7 @@ public class NoInlineJavaSourceTest {
 			final var msg = new StringBuilder("Inline Java fixture source found in non-whitelisted files. ");
 			msg.append("Move the fixture to src/test/resources or add the file to ")
 					.append(WHITELIST_FILE)
-					.append(" during migration.\n\n");
+					.append(" with the reason no resource fixture can hold it.\n\n");
 			offenders.forEach((cls, occurrences) -> {
 				msg.append(cls).append(":\n");
 				for (var occ : occurrences)

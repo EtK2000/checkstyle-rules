@@ -41,14 +41,6 @@ sliced_files() {
 	done | sort -k1,1n -k2,2 | cut -f2
 }
 
-canonical_file() {
-	local dir="$1"
-	for name in cases.in.java fragments.in.java; do
-		[ -f "$dir/$name" ] && { printf '%s' "$dir/$name"; return; }
-	done
-	sliced_files "$dir" | head -1
-}
-
 # A split topic's slices are the union of cases.in.java and its cases.part-<concern>.in.java files.
 topic_inputs() {
 	local dir="$1" f found=0
@@ -61,7 +53,7 @@ topic_inputs() {
 		printf '%s\n' "$f"
 		found=1
 	done
-	[ "$found" = 1 ] || canonical_file "$dir"
+	[ "$found" = 1 ] || sliced_files "$dir" | head -1
 }
 
 # Echoes "start end" (body line numbers, markers excluded), or nothing when absent.

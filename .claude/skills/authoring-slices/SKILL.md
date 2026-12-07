@@ -1,6 +1,6 @@
 ---
 name: authoring-slices
-description: How to write a test case slice (`// === case: name ===` in inputs/<topic>/cases.*.java) that reaches the code under test and passes the fixture lint. Use when adding a regression case, migrating a fragment, or proving a fix with a fail-then-pass slice.
+description: How to write a test case slice (`// === case: name ===` in inputs/<topic>/cases.*.java) that reaches the code under test and passes the fixture lint. Use when adding a regression case or proving a fix with a fail-then-pass slice.
 ---
 
 # Authoring slices

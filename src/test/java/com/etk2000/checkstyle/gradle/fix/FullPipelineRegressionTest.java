@@ -72,7 +72,6 @@ public class FullPipelineRegressionTest {
 	static final String CASE_OPEN_SUFFIX = " ===";
 	private static final String IMPORTS_DIRECTIVE_PREFIX = "// imports: ";
 	private static final String MULTI_FIX_DIRECTIVE = "// multi-fix-expected";
-	private static final String TARGET_DIRECTIVE = "// " + "target:";
 
 	/**
 	 * Whether every violation the slice declares is a warning. This is only a cheap pre-filter for
@@ -271,7 +270,7 @@ public class FullPipelineRegressionTest {
 				final var content = line.trim();
 				if (content.startsWith(IMPORTS_DIRECTIVE_PREFIX))
 					imports.add(content.substring(IMPORTS_DIRECTIVE_PREFIX.length()).trim());
-				else if (!content.startsWith(TARGET_DIRECTIVE) && !content.startsWith(MULTI_FIX_DIRECTIVE))
+				else if (!content.startsWith(MULTI_FIX_DIRECTIVE))
 					code.add(line);
 			}
 			slices.put(caseName, new FixedSlice(List.copyOf(code), Set.copyOf(imports)));

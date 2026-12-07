@@ -414,8 +414,6 @@ public class PreferStandardCharsetsCheckTest {
 	@ValueSource(strings = {"tr", "az"})
 	void checkMatchesEverySliceMarkerUnderForeignDefaultLocale(@Nonnull String languageTag) throws Exception {
 		final var topic = BaseCheckTest.deriveTopic(PreferStandardCharsetsCheck.class);
-		// caseNames() lists the fragments file, which carries synthetic-target cases the slice
-		// loader cannot resolve; the slice names come from the cases.in.java group itself
 		final var caseNames = new ArrayList<String>();
 		for (var fixture : TestResources.fixtureGroup(topic, "cases", "in"))
 			caseNames.addAll(TestResources.caseNamesIn(TestResources.readResourceLines("/com/etk2000/checkstyle/inputs/" + topic + "/" + fixture)));

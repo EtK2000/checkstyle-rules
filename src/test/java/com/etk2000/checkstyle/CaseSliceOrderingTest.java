@@ -24,15 +24,9 @@ import javax.annotation.Nonnull;
 public class CaseSliceOrderingTest {
 	private static final Path INPUTS_ROOT = Path.of("src/test/resources/com/etk2000/checkstyle/inputs");
 
-	/**
-	 * Fragment files carry the same {@code // === case: ===} markers as case slices
-	 * and are loaded by name, so they need the same ordering and uniqueness
-	 * guarantees. They were outside this guard until a duplicate name in one of them
-	 * made two tests load the same body.
-	 */
 	@CheckReturnValue
 	private static boolean isCaseSliceFile(@Nonnull String filename) {
-		return (filename.startsWith("cases.") || filename.startsWith("fragments.")) && filename.endsWith(".java");
+		return filename.startsWith("cases.") && filename.endsWith(".java");
 	}
 
 	/**
