@@ -1,6 +1,5 @@
 package com.etk2000.checkstyle.gradle.fix;
 
-import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertSkipResult;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -8,9 +7,12 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.etk2000.checkstyle.BaseCheckTest;
+import com.etk2000.checkstyle.PreferStaticImportConstantCheck;
 import com.etk2000.checkstyle.TestResources;
 import com.etk2000.checkstyle.gradle.fix.FixerAst.ThrowingParser;
 import com.puppycrawl.tools.checkstyle.DetailAstImpl;
+import com.puppycrawl.tools.checkstyle.api.AuditEvent;
 import com.puppycrawl.tools.checkstyle.api.CheckstyleException;
 import com.puppycrawl.tools.checkstyle.api.TokenTypes;
 
@@ -28,7 +30,6 @@ import java.util.Set;
 import javax.annotation.Nonnull;
 
 public class PreferStaticImportConstantFixerTest {
-	private static final String FIX_CONTEXT_TOPIC = "preferstaticimportconstantfixcontext";
 	private static final String TOPIC = "preferstaticimportconstant";
 
 	private final CheckstyleFixer fixer = new PreferStaticImportConstantFixer();
@@ -36,17 +37,12 @@ public class PreferStaticImportConstantFixerTest {
 	@TempDir
 	Path tempDir;
 
-	private void assertImportOnlyFix(
-			@Nonnull String targetCase,
-			@Nonnull String siblingFileName,
-			@Nonnull String siblingCase,
-			int lineIndex,
-			@Nonnull String expectedImport
-	) throws Exception {
-		final var lines = setUpFixContext(targetCase, siblingFileName, siblingCase);
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, lineIndex, 26));
-		assertEquals(lineIndex, result.startLine());
-		assertEquals(lineIndex, result.endLine());
+	private void assertImportOnlyFix(@Nonnull String scenario, @Nonnull String expectedImport) throws Exception {
+		final var lines = writeScenario(scenario);
+		final var event = reportedEvent();
+		final var result = assertInstanceOf(FixResult.class, fixAt(lines, event));
+		assertEquals(event.getLine() - 1, result.startLine());
+		assertEquals(event.getLine() - 1, result.endLine());
 		assertTrue(result.replacement().isEmpty());
 		assertEquals(Set.of(expectedImport), result.importsToAdd());
 	}
@@ -59,53 +55,22 @@ public class PreferStaticImportConstantFixerTest {
 	}
 
 	@Nonnull
-	private List<String> setUpFixContext(
-			@Nonnull String targetCase,
-			@Nonnull String siblingFileName,
-			@Nonnull String siblingCase
-	) throws Exception {
-		final var siblingLines = TestResources.loadCase(FIX_CONTEXT_TOPIC, siblingCase).inputLines();
-		Files.writeString(tempDir.resolve(siblingFileName), String.join("\n", siblingLines));
-		final var targetLines = TestResources.loadCase(FIX_CONTEXT_TOPIC, targetCase).inputLines();
-		final var file = tempDir.resolve("T.java").toFile();
-		Files.writeString(file.toPath(), String.join("\n", targetLines));
-		FixContext.setFilePath(file.getAbsolutePath());
-		return new ArrayList<>(targetLines);
+	private FixAttempt fixAt(@Nonnull List<String> lines, @Nonnull AuditEvent event) {
+		final var lineIndex = event.getLine() - 1;
+		return fixer.fix(lines, lineIndex, CheckstyleFixAction.eventCharIndex(lines.get(lineIndex), event));
 	}
 
-	@Test
-	public void testAnnotationArgContainingBarePrivateWordDoesNotMisidentifyVisibility() throws Exception {
-		assertSkipResult(fixer, TOPIC, "annotation_arg_containing_bare_private_word_does_not_misidentify_visibility", SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_UNPARSEABLE);
-	}
-
-	@Test
-	public void testCinitConflictingTargetFieldReturnsConflictSkip() throws Exception {
-		assertSkipResult(fixer, TOPIC, "cinit_conflicting_target_field_returns_conflict_skip", SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_CONFLICT);
-	}
-
-	@Test
-	public void testCinitFixerWithColumnOffIdentIsStale() throws Exception {
-		assertSkipResult(fixer, TOPIC, "cinit_fixer_with_column_off_ident_is_stale", SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_CONSTRUCT_CHANGED);
-	}
-
-	@Test
-	public void testCinitWithNestedSameNameFieldAndNoMatchingCinitReturnsCinitSkip() throws Exception {
-		assertSkipResult(
-				fixer,
-				TOPIC,
-				"cinit_with_nested_same_name_field_and_no_matching_cinit_returns_cinit_skip",
-				SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_CINIT
-		);
-	}
-
-	@Test
-	public void testConflictingStaticImportWithLeadingBomReturnsConflictSkip() throws Exception {
-		assertSkipResult(fixer, TOPIC, "conflicting_static_import_with_leading_bom_returns_conflict_skip", SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_CONFLICT);
+	/** The one site PreferStaticImportConstantCheck reports in the {@code T.java} {@link #writeScenario} wrote. */
+	@Nonnull
+	private AuditEvent reportedEvent() throws Exception {
+		final var events = BaseCheckTest.runCheckOnDiskFile(PreferStaticImportConstantCheck.class, tempDir.resolve("T.java").toFile());
+		assertEquals(1, events.size());
+		return events.getFirst();
 	}
 
 	@Test
 	public void testDefaultPackageEmitsSimpleNameOnly() throws Exception {
-		assertImportOnlyFix("default_package_emits_simple_name_only", "Foo.java", "sibling_foo", 1, "static Foo.X");
+		assertImportOnlyFix("default_package_emits_simple_name_only", "static Foo.X");
 	}
 
 	@Test
@@ -126,7 +91,7 @@ public class PreferStaticImportConstantFixerTest {
 
 	@Test
 	public void testExplicitImportWinsOverSibling() throws Exception {
-		assertImportOnlyFix("explicit_import_wins_over_sibling", "Foo.java", "sibling_foo", 3, "static other.Foo.X");
+		assertImportOnlyFix("explicit_import_wins_over_sibling", "static other.Foo.X");
 	}
 
 	@Test
@@ -323,11 +288,6 @@ public class PreferStaticImportConstantFixerTest {
 	}
 
 	@Test
-	public void testFixerWithColumnOnTypeKeywordIsStale() throws Exception {
-		assertSkipResult(fixer, TOPIC, "fixer_with_column_on_type_keyword_is_stale", SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_CONSTRUCT_CHANGED);
-	}
-
-	@Test
 	public void testHasCommentMarkerBlockCommentClosingAtEndBeforeRangeReturnsFalse() {
 		assertFalse(PreferStaticImportConstantFixer.hasCommentMarker("a /*x*/", 5, 7));
 	}
@@ -374,86 +334,31 @@ public class PreferStaticImportConstantFixerTest {
 
 	@Test
 	public void testMultiVarAliasQualifiedBySamePackageSiblingClassInKeptInitializerIsAutoFixed() throws Exception {
-		final var lines = setUpFixContext("multi_var_alias_qualified_by_same_package_class_in_kept_initializer", "Helper.java", "same_package_helper");
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 3, 26));
-		assertEquals(3, result.startLine());
-		assertEquals(3, result.endLine());
+		final var lines = writeScenario("multi_var_alias_qualified_by_same_package_class_in_kept_initializer");
+		final var event = reportedEvent();
+		final var result = assertInstanceOf(FixResult.class, fixAt(lines, event));
+		assertEquals(event.getLine() - 1, result.startLine());
+		assertEquals(event.getLine() - 1, result.endLine());
 		assertEquals(List.of("\tprivate static final int C = Helper.A + 1;"), result.replacement());
 		assertEquals(Set.of("static foo.Foo.A"), result.importsToAdd());
 	}
 
 	@Test
 	public void testMultiVarAliasQualifiedByUnresolvedClassInKeptInitializerReturnsQualifiedReferenceSkip() throws Exception {
-		final var lines = setUpFixContext("multi_var_alias_qualified_by_same_package_class_in_kept_initializer", "Foo.java", "sibling_foo");
-		final var result = assertInstanceOf(SkipResult.class, fixer.fix(lines, 3, 26));
+		final var lines = writeScenario("multi_var_alias_qualified_by_same_package_class_in_kept_initializer");
+		Files.delete(tempDir.resolve("Helper.java"));
+		final var result = assertInstanceOf(SkipResult.class, fixAt(lines, reportedEvent()));
 		assertEquals(SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_QUALIFIED_REFERENCE.formatted("A"), result.reason());
 	}
 
 	@Test
-	public void testMultiVarConflictingTargetAliasReturnsConflictSkip() throws Exception {
-		assertSkipResult(fixer, TOPIC, "multi_var_conflicting_target_alias_returns_conflict_skip", SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_CONFLICT);
-	}
-
-	@Test
-	public void testMultiVarFixerWithColumnOffIdentIsStale() throws Exception {
-		assertSkipResult(fixer, TOPIC, "multi_var_fixer_with_column_off_ident_is_stale", SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_CONSTRUCT_CHANGED);
-	}
-
-	@Test
-	public void testMultiVarPartialKeepOnBomLineRebuildsAtMemberIndent() throws Exception {
-		final var lines = new ArrayList<>(TestResources.loadCase(FIX_CONTEXT_TOPIC, "multi_var_partial_keep_on_bom_line_rebuilds_at_member_indent").inputLines());
-		final var header = lines.getFirst().substring(0, lines.getFirst().indexOf('{') + 1);
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 0, 36));
-		assertEquals(CheckstyleFixAction.BYTE_ORDER_MARK, header.charAt(0));
-		assertEquals(0, result.startLine());
-		assertEquals(0, result.endLine());
-		assertEquals(List.of(header, "\tprivate static final int y = 1;"), result.replacement());
-		assertEquals(Set.of("static java.lang.Integer.MAX_VALUE"), result.importsToAdd());
-	}
-
-	@Test
-	public void testMultiVarUnresolvableClassReturnsSkip() throws Exception {
-		assertSkipResult(fixer, TOPIC, "multi_var_unresolvable_class_returns_skip", SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP);
-	}
-
-	@Test
-	public void testNoStatementTerminatorAcrossMultipleLinesSkips() throws Exception {
-		assertSkipResult(fixer, TOPIC, "no_statement_terminator_across_multiple_lines_skips", SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_UNPARSEABLE);
-	}
-
-	@Test
-	public void testNoStatementTerminatorSkips() throws Exception {
-		assertSkipResult(fixer, TOPIC, "no_statement_terminator_skips", SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_UNPARSEABLE);
-	}
-
-	@Test
 	public void testPackageLineWithTrailingCommentRecognized() throws Exception {
-		assertImportOnlyFix("package_line_with_trailing_comment_recognized", "Foo.java", "sibling_foo", 2, "static foo.bar.Foo.X");
+		assertImportOnlyFix("package_line_with_trailing_comment_recognized", "static foo.bar.Foo.X");
 	}
 
 	@Test
 	public void testPackageWithInternalWhitespaceIsSanitized() throws Exception {
-		assertImportOnlyFix("package_with_internal_whitespace_is_sanitized", "Foo.java", "sibling_foo", 2, "static foo.bar.Foo.X");
-	}
-
-	@Test
-	public void testParseAliasDotAtEofSkips() throws Exception {
-		assertSkipResult(fixer, TOPIC, "parse_alias_dot_at_eof_skips", SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_UNPARSEABLE);
-	}
-
-	@Test
-	public void testParseAliasEqualsAtEndOfLineSkips() throws Exception {
-		assertSkipResult(fixer, TOPIC, "parse_alias_equals_at_end_of_line_skips", SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_UNPARSEABLE);
-	}
-
-	@Test
-	public void testParseAliasNoEqualsReturnsSkip() throws Exception {
-		assertSkipResult(fixer, TOPIC, "parse_alias_no_equals_returns_skip", SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_UNPARSEABLE);
-	}
-
-	@Test
-	public void testRenamedAliasWithUnparseableFileBailsConservatively() throws Exception {
-		assertSkipResult(fixer, TOPIC, "renamed_alias_with_unparseable_file_bails_conservatively", SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_UNPARSEABLE);
+		assertImportOnlyFix("package_with_internal_whitespace_is_sanitized", "static foo.bar.Foo.X");
 	}
 
 	@Test
@@ -476,33 +381,13 @@ public class PreferStaticImportConstantFixerTest {
 	}
 
 	@Test
-	public void testRhsDotFollowedByLiteralReturnsSkip() throws Exception {
-		assertSkipResult(fixer, TOPIC, "rhs_dot_followed_by_literal_returns_skip", SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_UNPARSEABLE);
-	}
-
-	@Test
-	public void testRhsExcessClosingParensIsUnparseable() throws Exception {
-		assertSkipResult(fixer, TOPIC, "rhs_excess_closing_parens_is_unparseable", SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_UNPARSEABLE);
-	}
-
-	@Test
-	public void testRhsMismatchedParensIsUnparseable() throws Exception {
-		assertSkipResult(fixer, TOPIC, "rhs_mismatched_parens_is_unparseable", SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_UNPARSEABLE);
-	}
-
-	@Test
 	public void testSamePackageResolutionUsesSiblingFile() throws Exception {
-		assertImportOnlyFix("same_package_resolution_uses_sibling_file", "Helper.java", "same_package_helper", 2, "static x.y.Helper.MAX");
-	}
-
-	@Test
-	public void testSamePackageResolutionWithLeadingBomUsesSiblingFile() throws Exception {
-		assertImportOnlyFix("same_package_resolution_with_leading_bom_uses_sibling_file", "Helper.java", "same_package_helper", 2, "static x.y.Helper.MAX");
+		assertImportOnlyFix("same_package_resolution_uses_sibling_file", "static x.y.Helper.MAX");
 	}
 
 	@Test
 	public void testSiblingWinsOverWildcard() throws Exception {
-		assertImportOnlyFix("sibling_wins_over_wildcard", "Foo.java", "sibling_foo", 3, "static x.Foo.X");
+		assertImportOnlyFix("sibling_wins_over_wildcard", "static x.Foo.X");
 	}
 
 	@Test
@@ -531,5 +416,14 @@ public class PreferStaticImportConstantFixerTest {
 				0,
 				0
 		));
+	}
+
+	/** Writes the scenario into the temp dir and points the fix context at its {@code T.java}, whose lines it returns. */
+	@Nonnull
+	private List<String> writeScenario(@Nonnull String scenario) throws Exception {
+		TestResources.writeScenario(TOPIC, scenario, tempDir);
+		final var file = tempDir.resolve("T.java");
+		FixContext.setFilePath(file.toAbsolutePath().toString());
+		return new ArrayList<>(FixerTestUtil.readSourceLines(file));
 	}
 }

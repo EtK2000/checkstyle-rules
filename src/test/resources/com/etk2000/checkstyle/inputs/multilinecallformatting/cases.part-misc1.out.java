@@ -579,6 +579,18 @@ class InputMultilineCallLambdaNotOnClosingLineBracelessBodySliceViolation {
 }
 // === end ===
 
+// === case: lambda_not_on_closing_line_trailing_comment_skip ===
+// skip-reason: cannot collapse: a comment sits between 'new JSONObject()' and '.put'
+class InputMultilineCallLambdaNotOnClosingLineTrailingCommentSkipSliceViolation {
+	void m() {
+		foo(x -> {
+			bar(x);
+		} // note
+		);
+	}
+}
+// === end ===
+
 // === case: lambda_not_on_opening_line ===
 // imports: java.util.function.Consumer
 class InputMultilineCallLambdaNotOnOpeningLineSliceViolation {
@@ -606,6 +618,19 @@ class InputMultilineCallLambdaNotOnOpeningLineBracelessBodySliceViolation {
 	}
 
 	void method(Consumer<Integer> c) {
+	}
+}
+// === end ===
+
+// === case: lambda_not_on_opening_line_trailing_comment_skip ===
+// skip-reason: cannot pull the argument onto the opening paren line: a comment on a joined line would swallow the rest
+class InputMultilineCallLambdaNotOnOpeningLineTrailingCommentSkipSliceViolation {
+	void m() {
+		foo(
+				x -> {
+					bar(x);
+				} // note
+		);
 	}
 }
 // === end ===

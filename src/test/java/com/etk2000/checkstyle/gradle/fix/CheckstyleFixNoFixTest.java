@@ -2,6 +2,7 @@ package com.etk2000.checkstyle.gradle.fix;
 
 import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.INTEGRATION_TOPIC;
 import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.MIN_SDK;
+import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.PIPELINE_TOPIC;
 import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.pipelineSource;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -30,10 +31,12 @@ import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
 
 @Isolated
@@ -42,11 +45,28 @@ public class CheckstyleFixNoFixTest {
 
 	private static final String TOPIC = "nofix";
 
+	/**
+	 * The {@code T.java} of a preferstandardcharsets scenario whose charset report turns on an empty
+	 * sibling file the test writes beside it. Alone, the report is an error the slice harnesses fix.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static String charsetScenarioSource(@Nonnull String scenario) throws Exception {
+		return String.join("\n", TestResources.readResourceLines("/com/etk2000/checkstyle/inputs/preferstandardcharsets/" + scenario + "/T.java"));
+	}
+
+	/** {@code topic}'s slice {@code caseName} with its violation markers stripped, as the full pipeline reads a file. */
+	@CheckReturnValue
+	@Nonnull
+	private static String topicSliceSource(@Nonnull String topic, @Nonnull String caseName) throws Exception {
+		return String.join("\n", FixerTestUtil.strippedSlice(topic, caseName));
+	}
+
 	@TempDir
 	Path tempDir;
 
 	private void assertCharsetLiteralWarningLeavesFileUnchanged(@Nonnull String caseName) throws Exception {
-		assertCharsetLiteralWarningLeavesSourceUnchanged(TestResources.loadCaseSource(TOPIC, caseName));
+		assertCharsetLiteralWarningLeavesSourceUnchanged(pipelineSource(caseName));
 	}
 
 	/**
@@ -71,6 +91,15 @@ public class CheckstyleFixNoFixTest {
 		assertEquals(0, output.result().fixCount());
 	}
 
+	private void assertSliceUnchangedWithSkips(
+			@Nonnull String topic,
+			@Nonnull String caseName,
+			@Nonnull String fileName,
+			@Nonnull Map<String, List<String>> skips
+	) throws Exception {
+		assertSourceUnchangedWithSkips(topicSliceSource(topic, caseName), fileName, skips);
+	}
+
 	/** Runs the pipeline on {@code content} written to {@code fileName}, which must end unchanged with exactly {@code skips}. */
 	private void assertSourceUnchangedWithSkips(@Nonnull String content, @Nonnull String fileName, @Nonnull Map<String, List<String>> skips) throws Exception {
 		final var file = tempDir.resolve(fileName).toFile();
@@ -83,14 +112,6 @@ public class CheckstyleFixNoFixTest {
 		assertEquals(skips, output.result().skippedReasons());
 	}
 
-	private void assertUnchangedWithSkip(@Nonnull String caseName, @Nonnull String checkName, @Nonnull String reason) throws Exception {
-		assertUnchangedWithSkips(caseName, "T.java", Map.of(checkName, List.of(reason)));
-	}
-
-	private void assertUnchangedWithSkips(@Nonnull String caseName, @Nonnull String fileName, @Nonnull Map<String, List<String>> skips) throws Exception {
-		assertSourceUnchangedWithSkips(TestResources.loadCaseSource(TOPIC, caseName), fileName, skips);
-	}
-
 	@Test
 	public void collectJavaFilesEmptyDir() throws Exception {
 		final var dir = Files.createDirectory(tempDir.resolve("empty"));
@@ -101,10 +122,9 @@ public class CheckstyleFixNoFixTest {
 
 	@Test
 	public void collectJavaFilesFiltersNonJava() throws Exception {
-		final var dir = Files.createDirectory(tempDir.resolve("src"));
-		Files.writeString(dir.resolve("A.java"), TestResources.loadCaseSource(TOPIC, "collect_java_files_filters_non_java_a"));
+		final var dir = tempDir.resolve("src");
+		TestResources.writeScenario(TOPIC, "collect_java_files_filters_non_java", dir);
 		Files.writeString(dir.resolve("B.txt"), "not java");
-		Files.writeString(dir.resolve("C.java"), TestResources.loadCaseSource(TOPIC, "collect_java_files_filters_non_java_c"));
 		final var files = new ArrayList<File>();
 		CheckstyleFixAction.collectJavaFiles(dir, files);
 		assertEquals(2, files.size());
@@ -131,7 +151,7 @@ public class CheckstyleFixNoFixTest {
 	@Test
 	public void doExecuteDryRunAnotherPassFlag() throws Exception {
 		final var file = tempDir.resolve("DryPass.java").toFile();
-		Files.writeString(file.toPath(), TestResources.loadCaseSource(TOPIC, "do_execute_dry_run_second_pass_flag"));
+		Files.writeString(file.toPath(), topicSliceSource("preferstandardcharsets", "for_name_as_charset_argument"));
 
 		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
 		final var result = CheckstyleFixAction.doExecute(config, true, List.of(file));
@@ -155,7 +175,7 @@ public class CheckstyleFixNoFixTest {
 	@Test
 	public void doExecuteDryRunFixableButAllSkipped() throws Exception {
 		final var file = tempDir.resolve("DrySkip.java").toFile();
-		Files.writeString(file.toPath(), TestResources.loadCaseSource(TOPIC, "do_execute_dry_run_fixable_but_all_skipped"));
+		Files.writeString(file.toPath(), topicSliceSource("controlflowbraces", "multiline_header_unnecessary_braces"));
 
 		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
 		final var result = CheckstyleFixAction.doExecute(config, true, List.of(file));
@@ -166,7 +186,7 @@ public class CheckstyleFixNoFixTest {
 	@Test
 	public void doExecuteDryRunFixableCountMatchesViolations() throws Exception {
 		final var file = tempDir.resolve("DryAnnot.java").toFile();
-		Files.writeString(file.toPath(), TestResources.loadCaseSource(TOPIC, "do_execute_dry_run_fixable_count_matches_violations"));
+		Files.writeString(file.toPath(), pipelineSource("do_execute_dry_run_fixable_count_matches_violations"));
 
 		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
 		final var result = CheckstyleFixAction.doExecute(config, true, List.of(file));
@@ -233,7 +253,7 @@ public class CheckstyleFixNoFixTest {
 	@Test
 	public void doExecuteDryRunReturnsCorrectCount() throws Exception {
 		final var file = tempDir.resolve("DryCount.java").toFile();
-		Files.writeString(file.toPath(), TestResources.loadCaseSource(TOPIC, "do_execute_dry_run_returns_correct_count"));
+		Files.writeString(file.toPath(), pipelineSource("do_execute_dry_run_returns_correct_count"));
 
 		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
 		final var result = CheckstyleFixAction.doExecute(config, true, List.of(file));
@@ -243,7 +263,7 @@ public class CheckstyleFixNoFixTest {
 	@Test
 	public void doExecuteDryRunSuppressesSummaryOutput() throws Exception {
 		final var file = tempDir.resolve("DrySilent.java").toFile();
-		Files.writeString(file.toPath(), TestResources.loadCaseSource(TOPIC, "do_execute_dry_run_suppresses_summary_output"));
+		Files.writeString(file.toPath(), pipelineSource("do_execute_dry_run_does_not_modify_file"));
 
 		final var origOut = System.out;
 		final var captured = new ByteArrayOutputStream();
@@ -260,12 +280,11 @@ public class CheckstyleFixNoFixTest {
 
 	@Test
 	public void doExecuteForNameStaticImportStaysInItsOwnFile() throws Exception {
-		final var dir = Files.createDirectory(tempDir.resolve("pair"));
+		final var dir = tempDir.resolve("pair");
+		TestResources.writeScenario("preferstandardcharsets", "do_execute_for_name_static_import_stays_in_its_file", dir);
 		final var withImport = dir.resolve("A.java").toFile();
 		final var inherited = dir.resolve("B.java").toFile();
-		Files.writeString(withImport.toPath(), TestResources.loadCaseSource(TOPIC, "do_execute_for_name_static_import_stays_in_its_file_a"));
-		final var inheritedSource = TestResources.loadCaseSource(TOPIC, "do_execute_for_name_static_import_stays_in_its_file_b");
-		Files.writeString(inherited.toPath(), inheritedSource);
+		final var inheritedSource = Files.readString(inherited.toPath());
 
 		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
 		CheckstyleFixAction.doExecute(config, false, List.of(withImport, inherited));
@@ -275,12 +294,11 @@ public class CheckstyleFixNoFixTest {
 
 	@Test
 	public void doExecuteForNameWildcardImportStaysInItsOwnFile() throws Exception {
-		final var dir = Files.createDirectory(tempDir.resolve("pair"));
+		final var dir = tempDir.resolve("pair");
+		TestResources.writeScenario("preferstandardcharsets", "do_execute_for_name_wildcard_import_stays_in_its_file", dir);
 		final var withImport = dir.resolve("A.java").toFile();
 		final var wildcard = dir.resolve("B.java").toFile();
-		Files.writeString(withImport.toPath(), TestResources.loadCaseSource(TOPIC, "do_execute_for_name_wildcard_import_stays_in_its_file_a"));
-		final var wildcardSource = TestResources.loadCaseSource(TOPIC, "do_execute_for_name_wildcard_import_stays_in_its_file_b");
-		Files.writeString(wildcard.toPath(), wildcardSource);
+		final var wildcardSource = Files.readString(wildcard.toPath());
 
 		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
 		CheckstyleFixAction.doExecute(config, false, List.of(withImport, wildcard));
@@ -381,7 +399,7 @@ public class CheckstyleFixNoFixTest {
 	@Test
 	public void doExecuteZeroViolationsReturnsZeros() throws Exception {
 		final var file = tempDir.resolve("Clean.java").toFile();
-		Files.writeString(file.toPath(), TestResources.loadCaseSource(TOPIC, "do_execute_zero_violations_returns_zeros"));
+		Files.writeString(file.toPath(), pipelineSource("no_violations"));
 
 		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
 		final var result = CheckstyleFixAction.doExecute(config, true, List.of(file));
@@ -392,7 +410,7 @@ public class CheckstyleFixNoFixTest {
 	@Test
 	public void e2eMixedFixableAndUnfixableViolations() throws Exception {
 		final var file = tempDir.resolve("E2EMixed.java").toFile();
-		Files.writeString(file.toPath(), TestResources.loadCaseSource(TOPIC, "e2e_mixed_fixable_and_unfixable_violations"));
+		Files.writeString(file.toPath(), pipelineSource("mixed_two_fixable_one_skipped"));
 
 		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
 		final var result = CheckstyleFixAction.doExecute(config, true, List.of(file));
@@ -405,8 +423,8 @@ public class CheckstyleFixNoFixTest {
 		final var dir = Files.createDirectory(tempDir.resolve("multi"));
 		final var f1 = dir.resolve("A.java").toFile();
 		final var f2 = dir.resolve("B.java").toFile();
-		Files.writeString(f1.toPath(), TestResources.loadCaseSource(TOPIC, "e2e_multiple_files_aggregates_count_a"));
-		Files.writeString(f2.toPath(), TestResources.loadCaseSource(TOPIC, "e2e_multiple_files_aggregates_count_b"));
+		Files.writeString(f1.toPath(), pipelineSource("all_fixable_single_violation"));
+		Files.writeString(f2.toPath(), pipelineSource("do_execute_dry_run_does_not_modify_file"));
 
 		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
 		final var result = CheckstyleFixAction.doExecute(config, true, List.of(f1, f2));
@@ -416,7 +434,7 @@ public class CheckstyleFixNoFixTest {
 	@Test
 	public void fixUntilSettledCleanFileRunsOnePass() throws Exception {
 		final var file = tempDir.resolve("Clean.java").toFile();
-		final var source = TestResources.loadCaseSource(TOPIC, "do_execute_zero_violations_returns_zeros");
+		final var source = pipelineSource("no_violations");
 		Files.writeString(file.toPath(), source);
 		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
 		assertEquals(1, CheckstyleFixAction.fixUntilSettled(config, List.of(file), CheckstyleFixAction.MAX_FIX_PASSES, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS));
@@ -426,7 +444,7 @@ public class CheckstyleFixNoFixTest {
 	@Test
 	public void fixUntilSettledDoesNotRecheckUnwritableFile() throws Exception {
 		final var file = tempDir.resolve("ReadOnly.java").toFile();
-		final var source = TestResources.loadCaseSource(TOPIC, "do_execute_dry_run_returns_correct_count");
+		final var source = pipelineSource("do_execute_dry_run_returns_correct_count");
 		Files.writeString(file.toPath(), source);
 		assertTrue(file.setWritable(false));
 		final var origErr = System.err;
@@ -453,7 +471,7 @@ public class CheckstyleFixNoFixTest {
 	@Test
 	public void fixUntilSettledMaxPassesZeroStillRunsOnce() throws Exception {
 		final var file = tempDir.resolve("Stats.java").toFile();
-		final var fx = TestResources.loadCase(TOPIC, "fix_until_settled_one_pass_merge_suppressed_line");
+		final var fx = TestResources.loadCaseSlice(PIPELINE_TOPIC, "fix_until_settled_one_pass_merge_suppressed_line");
 		Files.writeString(file.toPath(), String.join("\n", fx.inputLines()));
 		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
 		assertEquals(1, CheckstyleFixAction.fixUntilSettled(config, List.of(file), 0, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS));
@@ -464,8 +482,9 @@ public class CheckstyleFixNoFixTest {
 	public void fixUntilSettledRechecksOnlyRewrittenFiles() throws Exception {
 		final var fixed = tempDir.resolve("Fixed.java").toFile();
 		final var skipped = tempDir.resolve("Skipped.java").toFile();
-		Files.writeString(fixed.toPath(), TestResources.loadCaseSource(TOPIC, "do_execute_dry_run_returns_correct_count"));
-		Files.writeString(skipped.toPath(), TestResources.loadCaseSource(TOPIC, "do_execute_dry_run_fixable_but_all_skipped"));
+		final var skippedSource = topicSliceSource("controlflowbraces", "multiline_header_unnecessary_braces");
+		Files.writeString(fixed.toPath(), pipelineSource("do_execute_dry_run_returns_correct_count"));
+		Files.writeString(skipped.toPath(), skippedSource);
 
 		final var origOut = System.out;
 		final var captured = new ByteArrayOutputStream();
@@ -481,7 +500,7 @@ public class CheckstyleFixNoFixTest {
 		// a pass that re-checked the skip-only file would print its own "Fixed 0 violations" summary
 		assertEquals(2, passes);
 		assertEquals(1, captured.toString().lines().filter(line -> line.startsWith("Fixed ")).count(), captured::toString);
-		assertEquals(TestResources.loadCaseSource(TOPIC, "do_execute_dry_run_fixable_but_all_skipped"), Files.readString(skipped.toPath()));
+		assertEquals(skippedSource, Files.readString(skipped.toPath()));
 	}
 
 	@Test
@@ -489,7 +508,7 @@ public class CheckstyleFixNoFixTest {
 		final var stats = tempDir.resolve("Stats.java").toFile();
 		final var clean = tempDir.resolve("Clean.java").toFile();
 		final var statsCase = TestResources.loadCase(INTEGRATION_TOPIC, "field_consolidation_explicit_init_shrunk_line");
-		final var cleanSource = TestResources.loadCaseSource(TOPIC, "do_execute_zero_violations_returns_zeros");
+		final var cleanSource = pipelineSource("no_violations");
 		Files.writeString(stats.toPath(), String.join("\n", statsCase.inputLines()));
 		Files.writeString(clean.toPath(), cleanSource);
 		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
@@ -507,11 +526,14 @@ public class CheckstyleFixNoFixTest {
 		assertFalse(captured.toString().contains("Stopped after"), captured::toString);
 	}
 
+	/**
+	 * The one-pass output is spelled out here: it leaves {@code debug} below the non-final fields,
+	 * which FieldSortingCheck rejects in a lint-clean fixture.
+	 */
 	@Test
 	public void fixUntilSettledStopsAtMaxPasses() throws Exception {
 		final var file = tempDir.resolve("Player.java").toFile();
-		final var fx = TestResources.loadCase(TOPIC, "fix_until_settled_one_pass_merge_stale_line");
-		Files.writeString(file.toPath(), String.join("\n", fx.inputLines()));
+		Files.writeString(file.toPath(), pipelineSource("fix_until_settled_one_pass_merge_stale_line"));
 		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
 		final var origErr = System.err;
 		final var captured = new ByteArrayOutputStream();
@@ -522,7 +544,15 @@ public class CheckstyleFixNoFixTest {
 		finally {
 			System.setErr(origErr);
 		}
-		assertEquals(String.join("\n", fx.fixedLines()), Files.readString(file.toPath()));
+		final var afterOnePass = String.join(
+				"\n",
+				"class T {",
+				"\t// reset on connect",
+				"\tprivate int retries = 0, volume = 5;",
+				"\tprivate final boolean debug = false;",
+				"}"
+		);
+		assertEquals(afterOnePass, Files.readString(file.toPath()));
 		assertEquals(
 				"Stopped after 1 fix passes with files still changing, run the task again to finish them: [" + file.getAbsoluteFile() + "]" + System.lineSeparator(),
 				captured.toString()
@@ -681,8 +711,9 @@ public class CheckstyleFixNoFixTest {
 
 	@Test
 	public void testAllSkippedHasReasons() throws Exception {
-		assertUnchangedWithSkips(
-				"test_all_skipped_has_reasons",
+		assertSliceUnchangedWithSkips(
+				"controlflowbraces",
+				"multiline_header_unnecessary_braces",
 				"AllSkipped.java",
 				Map.of("ControlFlowBracesCheck", List.of(SkipMessages.CONTROL_FLOW_SKIP_MULTILINE_HEADER))
 		);
@@ -691,7 +722,7 @@ public class CheckstyleFixNoFixTest {
 	@Test
 	public void testApplyFixesSkipsUnknownViolations() throws Exception {
 		final var file = tempDir.resolve("Unknown.java").toFile();
-		Files.writeString(file.toPath(), TestResources.loadCaseSource(TOPIC, "test_apply_fixes_skips_unknown_violations"));
+		Files.writeString(file.toPath(), pipelineSource("do_execute_dry_run_does_not_modify_file"));
 
 		final var violations = runChecks(file);
 		assertFalse(violations.isEmpty());
@@ -706,7 +737,7 @@ public class CheckstyleFixNoFixTest {
 	@Test
 	public void testArrayTypeStyleEscapedNameSkipped() throws Exception {
 		final var file = tempDir.resolve("ArrTypeStyleEscapedName.java").toFile();
-		final var input = TestResources.loadCaseSource(TOPIC, "test_array_type_style_escaped_name_skipped").replace("field", "\\" + "u0061");
+		final var input = topicSliceSource("arraytypestyle", "simple_c_style").replace("field", "\\" + "u0061");
 		Files.writeString(file.toPath(), input);
 
 		final var output = runFixAndGetResult(file);
@@ -717,8 +748,9 @@ public class CheckstyleFixNoFixTest {
 
 	@Test
 	public void testArrayTypeStyleMultiVarDepthMismatchSkipped() throws Exception {
-		assertUnchangedWithSkips(
-				"test_array_type_style_multi_var_depth_mismatch_skipped",
+		assertSliceUnchangedWithSkips(
+				"arraytypestyle",
+				"multi_var_mixed_depth_one_then_two",
 				"ArrTypeStyleMultiVarDepth.java",
 				Map.of("ArrayTypeStyleCheck", List.of(SkipMessages.ARRAY_TYPE_STYLE_SKIP_MULTI_VARIABLE, SkipMessages.ARRAY_TYPE_STYLE_SKIP_MULTI_VARIABLE))
 		);
@@ -726,20 +758,22 @@ public class CheckstyleFixNoFixTest {
 
 	@Test
 	public void testArrayTypeStyleMultiVarWithInitializerSkipped() throws Exception {
-		assertUnchangedWithSkips(
-				"test_array_type_style_multi_var_with_initializer_skipped",
+		assertSliceUnchangedWithSkips(
+				"arraytypestyle",
+				"main",
 				"ArrTypeStyleMultiVarInit.java",
 				Map.of(
-						"ArrayTypeStyleCheck", List.of(SkipMessages.ARRAY_TYPE_STYLE_SKIP_MULTI_VARIABLE),
-						"PreferVarCheck", List.of(SkipMessages.FIX_SEVERITY)
+						"ArrayTypeStyleCheck", List.of(SkipMessages.ARRAY_TYPE_STYLE_SKIP_MULTI_VARIABLE, SkipMessages.ARRAY_TYPE_STYLE_SKIP_MULTI_VARIABLE),
+						"PreferVarCheck", List.of(SkipMessages.FIX_SEVERITY, SkipMessages.FIX_SEVERITY)
 				)
 		);
 	}
 
 	@Test
 	public void testBraceOwnLineTextBlockSkipped() throws Exception {
-		assertUnchangedWithSkips(
-				"test_brace_own_line_text_block_skipped",
+		assertSliceUnchangedWithSkips(
+				"braceownline",
+				"gnu_indent_text_block_content_unshiftable",
 				"BraceOwnLineTextBlock.java",
 				Map.of("BraceOwnLineCheck", List.of(SkipMessages.BRACE_OWN_LINE_SKIP_TEXT_BLOCK))
 		);
@@ -747,14 +781,14 @@ public class CheckstyleFixNoFixTest {
 
 	@Test
 	public void testCleanFileNoViolationsNoReasons() throws Exception {
-		assertUnchangedWithSkips("test_clean_file_no_violations_no_reasons", "Clean.java", Map.of());
+		assertSourceUnchangedWithSkips(pipelineSource("no_violations"), "Clean.java", Map.of());
 	}
 
 	/** The char is respelled as a unicode-escaped quote here: the fixture file cannot spell one. */
 	@Test
 	public void testControlFlowElseIfSplitEscapedDelimiterSkipped() throws Exception {
 		final var file = tempDir.resolve("ElseIfSplitEscapedDelimiter.java").toFile();
-		final var input = TestResources.loadCaseSource(TOPIC, "test_control_flow_else_if_split_escaped_delimiter_skipped").replace("Q", "\\" + "u0022");
+		final var input = pipelineSource("test_control_flow_else_if_split_escaped_delimiter_skipped").replace("Q", "\\" + "u0022");
 		Files.writeString(file.toPath(), input);
 
 		final var output = runFixAndGetResult(file);
@@ -767,7 +801,7 @@ public class CheckstyleFixNoFixTest {
 	@Test
 	public void testExplicitInitializationEarlierWriteEscapedNameSkipped() throws Exception {
 		final var file = tempDir.resolve("ExplicitInitEarlierWriteEscapedName.java").toFile();
-		final var input = TestResources.loadCaseSource(TOPIC, "test_explicit_initialization_earlier_write_skipped").replace("int count", "int \\" + "u0063ount");
+		final var input = topicSliceSource("explicitinitialization", "earlier_call_writer").replace("int count", "int \\" + "u0063ount");
 		Files.writeString(file.toPath(), input);
 
 		final var output = runFixAndGetResult(file);
@@ -778,7 +812,12 @@ public class CheckstyleFixNoFixTest {
 
 	@Test
 	public void testExplicitInitializationEarlierWriteSkipped() throws Exception {
-		assertUnchangedWithSkip("test_explicit_initialization_earlier_write_skipped", "ExplicitInitializationCheck", SkipMessages.EXPLICIT_INIT_SKIP_EARLIER_WRITE);
+		assertSliceUnchangedWithSkips(
+				"explicitinitialization",
+				"earlier_call_writer",
+				"T.java",
+				Map.of("ExplicitInitializationCheck", List.of(SkipMessages.EXPLICIT_INIT_SKIP_EARLIER_WRITE))
+		);
 	}
 
 	@Test
@@ -792,13 +831,18 @@ public class CheckstyleFixNoFixTest {
 
 	@Test
 	public void testExplicitInitializationSuperConstructorOverrideSkipped() throws Exception {
-		assertUnchangedWithSkip("test_explicit_initialization_super_constructor_override_skipped", "ExplicitInitializationCheck", SkipMessages.EXPLICIT_INIT_SKIP_EARLIER_WRITE);
+		assertSliceUnchangedWithSkips(
+				"explicitinitialization",
+				"super_constructor_override_writes",
+				"T.java",
+				Map.of("ExplicitInitializationCheck", List.of(SkipMessages.EXPLICIT_INIT_SKIP_EARLIER_WRITE))
+		);
 	}
 
 	@Test
 	public void testFieldConsolidationWrappingPreExistingMultiLineNotFlagged() throws Exception {
 		final var file = tempDir.resolve("FieldConsPreWrap.java").toFile();
-		final var content = TestResources.loadCaseSource(TOPIC, "test_field_consolidation_wrapping_pre_existing_multi_line_not_flagged");
+		final var content = pipelineSource("test_field_consolidation_wrapping_pre_existing_multi_line_not_flagged");
 		Files.writeString(file.toPath(), content);
 
 		final var output = runFixAndGetResult(file);
@@ -809,7 +853,7 @@ public class CheckstyleFixNoFixTest {
 	@Test
 	public void testFieldSortingEnumAlreadySorted() throws Exception {
 		final var file = tempDir.resolve("SortedEnum.java").toFile();
-		final var content = TestResources.loadCaseSource(TOPIC, "test_field_sorting_enum_already_sorted");
+		final var content = pipelineSource("test_field_sorting_enum_already_sorted");
 		Files.writeString(file.toPath(), content);
 
 		final var output = runFixAndGetResult(file);
@@ -832,8 +876,9 @@ public class CheckstyleFixNoFixTest {
 
 	@Test
 	public void testMultilineClosePullupCommentSkip() throws Exception {
-		assertUnchangedWithSkips(
-				"test_multiline_close_pullup_comment_skip",
+		assertSliceUnchangedWithSkips(
+				"multilinecallformatting",
+				"lambda_not_on_closing_line_trailing_comment_skip",
 				"MultilineClosePullupComment.java",
 				Map.of("MultilineCallFormattingCheck", List.of(SkipMessages.MULTILINE_PUT_SKIP_COMMENT))
 		);
@@ -841,8 +886,9 @@ public class CheckstyleFixNoFixTest {
 
 	@Test
 	public void testMultilineOpenCloseLiteralSeparatorSkip() throws Exception {
-		assertUnchangedWithSkips(
-				"test_multiline_open_close_literal_separator_skip",
+		assertSliceUnchangedWithSkips(
+				"multilinecallformatting",
+				"open_close_block_comment_url_separator_skip",
 				"MultilineOpenCloseLiteralSeparator.java",
 				Map.of("MultilineCallFormattingCheck", List.of(SkipMessages.MULTILINE_ARGS_SKIP_LITERAL_SEPARATOR, SkipMessages.MULTILINE_ARGS_SKIP_LITERAL_SEPARATOR))
 		);
@@ -850,8 +896,9 @@ public class CheckstyleFixNoFixTest {
 
 	@Test
 	public void testMultilinePullUpTailCommentSkip() throws Exception {
-		assertUnchangedWithSkips(
-				"test_multiline_pull_up_tail_comment_skip",
+		assertSliceUnchangedWithSkips(
+				"multilinecallformatting",
+				"lambda_not_on_opening_line_trailing_comment_skip",
 				"MultilinePullUpTailComment.java",
 				Map.of("MultilineCallFormattingCheck", List.of(SkipMessages.MULTILINE_PUT_SKIP_COMMENT_JOIN, SkipMessages.MULTILINE_PUT_SKIP_COMMENT_JOIN))
 		);
@@ -860,7 +907,7 @@ public class CheckstyleFixNoFixTest {
 	@Test
 	public void testNoViolations() throws Exception {
 		final var file = tempDir.resolve("Clean.java").toFile();
-		Files.writeString(file.toPath(), TestResources.loadCaseSource(TOPIC, "test_no_violations"));
+		Files.writeString(file.toPath(), pipelineSource("test_no_violations"));
 
 		final var violations = runChecks(file);
 		final var lines = new ArrayList<>(FixerTestUtil.readSourceLines(file.toPath()));
@@ -871,51 +918,78 @@ public class CheckstyleFixNoFixTest {
 
 	@Test
 	public void testPreferImportAmbiguousInheritedMemberTypeSkipped() throws Exception {
-		assertUnchangedWithSkip("test_prefer_import_ambiguous_inherited_member_type_skipped", "PreferImportCheck", SkipMessages.IMPORT_SKIP_INHERITED_MEMBER_TYPE);
+		assertSliceUnchangedWithSkips(
+				"preferimport",
+				"inherited_member_type_ambiguous_skip",
+				"T.java",
+				Map.of("PreferImportCheck", Collections.nCopies(10, SkipMessages.IMPORT_SKIP_INHERITED_MEMBER_TYPE))
+		);
 	}
 
 	@Test
 	public void testPreferImportInheritedMemberTypeSkipped() throws Exception {
-		assertUnchangedWithSkip("test_prefer_import_inherited_member_type_skipped", "PreferImportCheck", SkipMessages.IMPORT_SKIP_INHERITED_MEMBER_TYPE);
+		assertSliceUnchangedWithSkips(
+				"preferimport",
+				"inherited_member_type_skip_type_positions",
+				"T.java",
+				Map.of("PreferImportCheck", Collections.nCopies(9, SkipMessages.IMPORT_SKIP_INHERITED_MEMBER_TYPE))
+		);
 	}
 
 	@Test
 	public void testPreferImportParameterisedOwnerUnimportedSkipped() throws Exception {
-		assertUnchangedWithSkip("test_prefer_import_parameterised_owner_unimported_skipped", "PreferImportCheck", SkipMessages.IMPORT_SKIP_UNRESOLVABLE);
+		assertSliceUnchangedWithSkips(
+				"preferimport",
+				"parameterised_owner_classpath_fqn_skip",
+				"T.java",
+				Map.of("PreferImportCheck", List.of(SkipMessages.IMPORT_SKIP_UNRESOLVABLE))
+		);
 	}
 
 	@Test
 	public void testPreferImportStaticImportedMemberTypeSkipped() throws Exception {
-		assertUnchangedWithSkip("test_prefer_import_static_imported_member_type_skipped", "PreferImportCheck", SkipMessages.IMPORT_SKIP_STATIC_IMPORT_MEMBER_TYPE);
+		assertSliceUnchangedWithSkips(
+				"preferimport",
+				"static_import_member_type_on_demand_skip",
+				"T.java",
+				Map.of("PreferImportCheck", Collections.nCopies(14, SkipMessages.IMPORT_SKIP_STATIC_IMPORT_MEMBER_TYPE))
+		);
 	}
 
 	@Test
 	public void testPreferImportStaticImportOwnerUnreadableSkipped() throws Exception {
-		assertUnchangedWithSkip(
-				"test_prefer_import_static_import_owner_unreadable_skipped",
-				"PreferImportCheck",
-				SkipMessages.IMPORT_SKIP_STATIC_IMPORT_MEMBER_TYPE_UNKNOWN
+		assertSliceUnchangedWithSkips(
+				"preferimport",
+				"static_import_member_type_on_demand_unknown_skip",
+				"T.java",
+				Map.of("PreferImportCheck", Collections.nCopies(2, SkipMessages.IMPORT_SKIP_STATIC_IMPORT_MEMBER_TYPE_UNKNOWN))
 		);
 	}
 
 	@Test
 	public void testPreferImportUnreadableScopeWarningNotFixed() throws Exception {
-		assertUnchangedWithSkip("test_prefer_import_unreadable_scope_warning_not_fixed", "PreferImportCheck", SkipMessages.FIX_SEVERITY);
+		assertSourceUnchangedWithSkips(
+				pipelineSource("test_prefer_import_unreadable_scope_warning_not_fixed"),
+				"T.java",
+				Map.of("PreferImportCheck", List.of(SkipMessages.FIX_SEVERITY))
+		);
 	}
 
 	@Test
 	public void testPreferImportUnreadableSupertypeMemberTypeSkipped() throws Exception {
-		assertUnchangedWithSkip(
-				"test_prefer_import_unreadable_supertype_member_type_skipped",
-				"PreferImportCheck",
-				SkipMessages.IMPORT_SKIP_INHERITED_MEMBER_TYPE_UNKNOWN
+		assertSliceUnchangedWithSkips(
+				"preferimport",
+				"inherited_member_type_unknown_skip",
+				"T.java",
+				Map.of("PreferImportCheck", Collections.nCopies(3, SkipMessages.IMPORT_SKIP_INHERITED_MEMBER_TYPE_UNKNOWN))
 		);
 	}
 
 	@Test
 	public void testPreferMathMethodSkipsMultilineTernaryWithComment() throws Exception {
-		assertUnchangedWithSkips(
-				"test_prefer_math_method_skips_multiline_ternary_with_comment",
+		assertSliceUnchangedWithSkips(
+				"prefermathmethod",
+				"ternary_multiline_comment_line_before_question_skip",
 				"MathMulti.java",
 				Map.of("PreferMathMethodCheck", List.of(SkipMessages.MATH_METHOD_SKIP))
 		);
@@ -924,26 +998,31 @@ public class CheckstyleFixNoFixTest {
 	/** An enum constant is typed as its enum, so a {@code get(0)} it declares is not a list's. */
 	@Test
 	public void testPreferSpecificApiEnumConstantGetZeroNotReported() throws Exception {
-		assertUnchangedWithSkips("test_prefer_specific_api_enum_constant_get_zero_not_reported", "T.java", Map.of());
+		assertSliceUnchangedWithSkips("preferspecificapi", "enum_constant_receiver_not_reported_qualified", "T.java", Map.of());
 	}
 
 	@Test
 	public void testPreferSpecificApiStripOnSameFileTypeNotReported() throws Exception {
-		assertUnchangedWithSkips("test_prefer_specific_api_strip_on_same_file_type_not_reported", "StripSameFile.java", Map.of());
+		assertSourceUnchangedWithSkips(pipelineSource("test_prefer_specific_api_strip_on_same_file_type_not_reported"), "StripSameFile.java", Map.of());
 	}
 
 	/** {@code super.label} reads the nearest supertype's field, whose type does not resolve, not the farther {@code String} one. */
 	@Test
 	public void testPreferSpecificApiSuperFieldHiddenByAnUnresolvableFieldNotReported() throws Exception {
-		assertUnchangedWithSkips("test_prefer_specific_api_super_field_hidden_by_an_unresolvable_field_not_reported", "T.java", Map.of());
+		assertSliceUnchangedWithSkips("preferspecificapi", "super_field_hidden_by_a_nearer_field_not_reported", "T.java", Map.of());
 	}
 
+	/** The slice's fully qualified receiver, a comment inside its package name, is a PreferImport skip as well. */
 	@Test
 	public void testPreferStandardCharsetsForNameCommentSkipped() throws Exception {
-		assertUnchangedWithSkips(
-				"test_prefer_standard_charsets_for_name_comment_skipped",
+		assertSliceUnchangedWithSkips(
+				"preferstandardcharsets",
+				"for_name_comment_inside_call",
 				"ForNameComment.java",
-				Map.of("PreferStandardCharsetsCheck", List.of(SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_FOR_NAME_COMMENT))
+				Map.of(
+						"PreferImportCheck", List.of(SkipMessages.IMPORT_SKIP_UNRESOLVABLE),
+						"PreferStandardCharsetsCheck", Collections.nCopies(6, SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_FOR_NAME_COMMENT)
+				)
 		);
 	}
 
@@ -954,8 +1033,9 @@ public class CheckstyleFixNoFixTest {
 
 	@Test
 	public void testPreferStandardCharsetsForNameMultilineSkipped() throws Exception {
-		assertUnchangedWithSkips(
-				"test_prefer_standard_charsets_for_name_multiline_skipped",
+		assertSliceUnchangedWithSkips(
+				"preferstandardcharsets",
+				"for_name_argument_on_its_own_line",
 				"ForNameMultiline.java",
 				Map.of("PreferStandardCharsetsCheck", List.of(SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_FOR_NAME_MULTILINE))
 		);
@@ -969,7 +1049,7 @@ public class CheckstyleFixNoFixTest {
 	@Test
 	public void testPreferStandardCharsetsForNameTopLevelCharsetClassNotReported() throws Exception {
 		final var file = tempDir.resolve("T.java").toFile();
-		final var content = TestResources.loadCaseSource(TOPIC, "test_prefer_standard_charsets_for_name_top_level_charset_class_not_reported");
+		final var content = pipelineSource("test_prefer_standard_charsets_for_name_top_level_charset_class_not_reported");
 		Files.writeString(file.toPath(), content);
 
 		assertEquals(List.of(), runChecks(file).stream().filter(event -> event.getSourceName().endsWith("PreferStandardCharsetsCheck")).toList());
@@ -986,22 +1066,23 @@ public class CheckstyleFixNoFixTest {
 	@Test
 	public void testPreferStandardCharsetsForNameWildcardImportSiblingCharsetWarns() throws Exception {
 		Files.writeString(tempDir.resolve("Charset.java"), "");
-		assertCharsetLiteralWarningLeavesFileUnchanged("test_prefer_standard_charsets_for_name_wildcard_import_sibling_charset_warns");
+		assertCharsetLiteralWarningLeavesSourceUnchanged(charsetScenarioSource("wildcard_import_sibling_charset"));
 	}
 
 	@Test
 	public void testPreferStandardCharsetsLiteralWarningNotFixed() throws Exception {
-		assertUnchangedWithSkips(
-				"test_prefer_standard_charsets_literal_warning_not_fixed",
+		assertSliceUnchangedWithSkips(
+				"preferstandardcharsets",
+				"literal_plain_string_parameters",
 				"CharsetLiteralWarn.java",
-				Map.of("PreferStandardCharsetsCheck", List.of(SkipMessages.FIX_SEVERITY))
+				Map.of("PreferStandardCharsetsCheck", Collections.nCopies(9, SkipMessages.FIX_SEVERITY))
 		);
 	}
 
 	@Test
 	public void testPreferStandardCharsetsSiblingShimWarns() throws Exception {
 		Files.writeString(tempDir.resolve("StandardCharsets.java"), "");
-		assertCharsetLiteralWarningLeavesFileUnchanged("test_prefer_standard_charsets_sibling_shim_warns");
+		assertCharsetLiteralWarningLeavesSourceUnchanged(charsetScenarioSource("sibling_standard_charsets_shim"));
 	}
 
 	@Test
@@ -1016,14 +1097,19 @@ public class CheckstyleFixNoFixTest {
 
 	@Test
 	public void testPreferStandardCharsetsUnreadableStaticOnDemandOwnerNotFixed() throws Exception {
-		assertUnchangedWithSkip("test_prefer_standard_charsets_unreadable_static_on_demand_owner_not_fixed", "PreferStandardCharsetsCheck", SkipMessages.FIX_SEVERITY);
+		assertSourceUnchangedWithSkips(
+				pipelineSource("test_prefer_standard_charsets_unreadable_static_on_demand_owner_not_fixed"),
+				"T.java",
+				Map.of("PreferStandardCharsetsCheck", List.of(SkipMessages.FIX_SEVERITY))
+		);
 	}
 
 	@Test
 	public void testPreferStaticImportLineCommentInSpanSkipped() throws Exception {
 		// the check needs two occurrences before it reports at all, so both of them skip
-		assertUnchangedWithSkips(
-				"test_prefer_static_import_line_comment_in_span_skipped",
+		assertSliceUnchangedWithSkips(
+				"preferstaticimport",
+				"line_comment_in_span",
 				"T.java",
 				Map.of("PreferStaticImportCheck", List.of(SkipMessages.PREFER_STATIC_IMPORT_SKIP_UNSLICEABLE, SkipMessages.PREFER_STATIC_IMPORT_SKIP_UNSLICEABLE))
 		);
@@ -1031,33 +1117,43 @@ public class CheckstyleFixNoFixTest {
 
 	@Test
 	public void testPreferVarNarrowingWithoutUsesNotFixed() throws Exception {
-		assertUnchangedWithSkips("test_prefer_var_narrowing_without_uses_not_fixed", "NarrowingWarn.java", Map.of("PreferVarCheck", List.of(SkipMessages.FIX_SEVERITY)));
+		assertSliceUnchangedWithSkips("prefervar", "narrowing_new_without_uses_warns", "NarrowingWarn.java", Map.of("PreferVarCheck", List.of(SkipMessages.FIX_SEVERITY)));
 	}
 
 	@Test
 	public void testPreferVarReceiverOverloadWarningNotFixed() throws Exception {
-		assertUnchangedWithSkips("test_prefer_var_receiver_overload_warning_not_fixed", "ReceiverWarn.java", Map.of("PreferVarCheck", List.of(SkipMessages.FIX_SEVERITY)));
+		assertSliceUnchangedWithSkips("prefervar", "receiver_collection_remove_int_warns", "ReceiverWarn.java", Map.of("PreferVarCheck", List.of(SkipMessages.FIX_SEVERITY)));
 	}
 
 	@Test
 	public void testPreferVarTernaryArgumentWarningNotFixed() throws Exception {
-		assertUnchangedWithSkips("test_prefer_var_ternary_argument_warning_not_fixed", "TernaryWarn.java", Map.of("PreferVarCheck", List.of(SkipMessages.FIX_SEVERITY)));
+		assertSliceUnchangedWithSkips(
+				"prefervar",
+				"overload_selection_through_a_ternary_true_arm_warns",
+				"TernaryWarn.java",
+				Map.of("PreferVarCheck", List.of(SkipMessages.FIX_SEVERITY))
+		);
 	}
 
 	@Test
 	public void testPreferVarTryResourceWarningNotFixed() throws Exception {
-		assertUnchangedWithSkips("test_prefer_var_try_resource_warning_not_fixed", "TryResourceWarn.java", Map.of("PreferVarCheck", List.of(SkipMessages.FIX_SEVERITY)));
+		assertSliceUnchangedWithSkips(
+				"prefervar",
+				"try_resource_overload_selection_changes_warns",
+				"TryResourceWarn.java",
+				Map.of("PreferVarCheck", List.of(SkipMessages.FIX_SEVERITY))
+		);
 	}
 
 	@Test
 	public void testPreferVarWarningNotFixed() throws Exception {
-		assertUnchangedWithSkips("test_prefer_var_warning_not_fixed", "VarWarn.java", Map.of("PreferVarCheck", List.of(SkipMessages.FIX_SEVERITY)));
+		assertSourceUnchangedWithSkips(pipelineSource("test_prefer_var_warning_not_fixed"), "VarWarn.java", Map.of("PreferVarCheck", List.of(SkipMessages.FIX_SEVERITY)));
 	}
 
 	@Test
 	public void testUnusedImportUnterminatedBlockCommentSkipped() throws Exception {
-		assertUnchangedWithSkips(
-				"test_unused_import_unterminated_block_comment_skipped",
+		assertSourceUnchangedWithSkips(
+				String.join("\n", TestResources.readResourceLines("/com/etk2000/checkstyle/inputs/unusedimports/InputUnusedImportsUnterminatedBlockComment.java")),
 				"UnusedImportUnterminatedBlockComment.java",
 				Map.of("UnusedImportsCheck", List.of(SkipMessages.UNUSED_IMPORTS_MALFORMED))
 		);

@@ -21,13 +21,19 @@ ViolationMarkersInsideSlicesTest     # validates // violation: marker placement;
 AnnotationFixerUtilTest              # tests string-level annotation helpers
 ArgLayoutClassifierTest              # direct-AST tests for the argument-layout classifier
 BaseCheckTestTest                    # tests the BaseCheckTest harness (inline source for property-forwarding assertion)
-BlankLineAfterBreakFixerTest         # a whitespace-only line between `break` and its `;`, which NoTrailingWhitespace rejects in a slice
+BlankLineAfterBreakFixerTest         # a whitespace-only line between `break` and its `;`, which NoTrailingWhitespace rejects in a slice, and a `break;` before a `case` inside a text block, which BlankLineAfterBreak rejects in the slice's `.out` (its topic does not suppress its own rule)
+BlankLineAfterClassBraceFixerTest    # several or whitespace-only blank lines after the brace, which NoDoubleBlankLines and NoTrailingWhitespace reject in a slice, and a blank line after a brace below the reported line or inside a text block, which NoBlankLineAfterClassBrace rejects in the slice (its topic does not suppress its own rule)
+BlankLineBeforeClosingBraceFixerTest # three blank lines or a whitespace-only line before the brace, which NoDoubleBlankLines and NoTrailingWhitespace reject in a slice
+CheckstyleFixHintAccuracyTest        # two statements on an if line, which OneStatementPerLine keeps out of every lint-clean slice, and a char literal holding a unicode escape, which the editing tools cannot write into a fixture
+CheckstyleFixIntegrationTest         # an import line ending in a space, which NoTrailingWhitespace rejects in a slice and which no `// imports:` directive can spell (the directive is trimmed)
+CheckstyleFixNoFixTest               # the one-pass output of a fix pass the run stops after, which leaves a final field below non-final ones, which FieldSorting rejects in the pipeline topic's `.out` (its suppression covers `cases.in.java` only)
 CheckstyleFixUnreadableFileTest      # a source whose comment holds a byte that is not UTF-8, which javac rejects, so no resource fixture can hold it
 CheckstyleFixUtilTest                # tests hint computation, mock AuditEvents
 CheckstylePluginMinSdkTest           # gradle end-to-end project files
 CheckstylePluginTest                 # gradle end-to-end project files
 ConstructorAssignmentOrderFixerTest  # direct fixer calls on bodies the check never reports (already ordered, fewer than two assignments), which no violation slice can carry
-DeleteLineFixerTest                  # an import sharing the package line, a wrapped import, and an import beside a block comment that opens or closes on another line, which no `// imports:` directive can spell
+DeleteLineFixerTest                  # an import sharing the package line, a wrapped import, and an import beside a block comment that opens or closes on another line, which no `// imports:` directive can spell, and an import ending a type-less file below a blank line, whose slice would need a comment-only `.fixed` (the pipeline drops the newline left behind), which TestResourcesParseTest rejects
+DoubleBlankLineFixerTest             # whitespace-only blank lines (a tab, then spaces), which NoTrailingWhitespace and NoSpaceIndent reject in a slice
 FixContextTest                       # tests ThreadLocal context utility
 ExplicitInitializationFixerTest      # direct fixer calls on multi-statement lines, C-style arrays, trailing whitespace, initializers the check never reports (non-default, array or parenthesized, already removed, a local), synthetic columns (a code-point column past supplementary characters, one past the name) and earlier-write shapes (an initializer block above a field, which ClassStructureOrder rejects; a field initializer that reads or writes a later field, which FieldSorting's dependency order rejects; a `this.`-qualified call or member, which NoUnnecessaryThis rejects; a nested supertype named through its outer class, which PreferImport rejects; a unicode-escaped name), which no lint-clean slice can carry
 FinalLocalVariableFixerTest          # direct fixer-call tests for the declaration-start column scan (final-before-type on multi-statement lines); the scenarios are inherently multi-statement lines that can't live in a lint-clean slice
@@ -54,13 +60,14 @@ LambdaParameterTypeFixerTest         # a `final` lambda parameter beside an anno
 LineDeletionTest                     # tests deleteRange utility
 LineLengthTest                       # tests tab-expanded length utility
 MultilineCallFormattingFixerTest     # pins the fixer's defensive STALE-reason mapping via a direct call
-NoBlankLineBetweenSingleCasesFixerTest # stale buffers whose only blank line is inside a block comment (the check never reports them) and whitespace-only lines inside a comment, which NoTrailingWhitespace bars from slices
+NoBlankLineBetweenSingleCasesFixerTest # stale buffers whose only blank line is inside a block comment (the check never reports them), whitespace-only gap lines, inside a comment or not, which NoTrailingWhitespace bars from slices, and a gap of several blank lines, which NoDoubleBlankLines bars
 PreferMathMethodFixerTest            # the fixer dispatches on the check's classifier, so every position test needs a parseable class-wrapped buffer; the shapes being addressed are ones a lint-clean slice cannot carry (multi-statement lines, a one-line if for cross-shape precedence, a statement trailing the if on its line, supplementary characters, a non-ASCII identifier, a zero-indented continuation, a long-zero literal RedundantNumericSuffixCheck strips, form-feed/vertical-tab token separators, and a switch case declaring a local unbraced, which NoCaseBraces forbids and which bracing would turn into its own scope)
 PreferStandardCharsetsFixerTest      # the fixer dispatches on the violation key, so a key paired with text the check never reports it on (a stale buffer) needs a direct call with a chosen key, which no slice can express
 RecordFormattingFixerTest            # direct fixer calls on records the check never reports (a canonical header, a body brace with content beside it) and on a position the check never reports (the record keyword), which neither a violation slice nor a targeted fragment can carry
 SpanReformatTest                     # tests the span helpers' lexer seeding and first-line indent with inline line-fragment strings
 TestCodeAnnotationsFixerTest         # direct fixer calls on an annotation sharing the method's line, which AnnotationOwnLine rejects, and a `final` parameter, which NoFinalParameters rejects, so no lint-clean slice can carry either
 TestResourcesTest                    # tests translateImportsDirectives with inline import-line strings
+TrailingNewlineFixerTest             # a file of nothing but newlines, which a slice (always below its package line) cannot be, and a whitespace-only last line, which NoTrailingWhitespace rejects and no violation marker can sit on
 UnusedImportsFixerTest               # a one-line buffer holding only an import, which no lint-clean slice can be
 
 # --- permanent exemptions (AST/fuzz/regex check tests) ---

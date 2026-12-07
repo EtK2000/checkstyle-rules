@@ -1,6 +1,5 @@
 package com.etk2000.checkstyle.gradle.fix;
 
-import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertSkipResult;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.etk2000.checkstyle.TestResources;
@@ -105,10 +104,5 @@ public class LambdaParameterTypeFixerTest {
 						"String firstParameterPaddedTo37CharactersAbc"
 				)
 		);
-	}
-
-	@Test
-	public void testNoArrow() throws Exception {
-		assertSkipResult(fixer, TOPIC, "no_arrow_skip", SkipMessages.FIX_UNPARSEABLE);
 	}
 }

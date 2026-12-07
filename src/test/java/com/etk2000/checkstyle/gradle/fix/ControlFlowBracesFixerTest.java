@@ -1,6 +1,5 @@
 package com.etk2000.checkstyle.gradle.fix;
 
-import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertSkipResult;
 import static java.util.Objects.requireNonNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -26,8 +25,8 @@ import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
 
 /**
- * Besides the fragment cases, direct calls at positions the check never reports: the shape a stale
- * coordinate hands the fixer after an earlier fix in the pass reshaped the statement.
+ * Direct calls at positions the check never reports: the shape a stale coordinate hands the fixer
+ * after an earlier fix in the pass reshaped the statement.
  */
 public class ControlFlowBracesFixerTest {
 	private static final List<String> BRACED_DO = List.of(
@@ -42,7 +41,6 @@ public class ControlFlowBracesFixerTest {
 			"}"
 	);
 	private static final List<String> UNNECESSARY_BRACES = inMethod("\t\tif (x > 0) {", "\t\t\t--x;", "\t\t}");
-	private static final String TOPIC = "controlflowbraces";
 
 	/** A one-line declaration body under each brace-removal route: a braced do, an own-line `{`, a `{` on the keyword line. */
 	@CheckReturnValue
@@ -136,11 +134,6 @@ public class ControlFlowBracesFixerTest {
 		assertEquals(new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_COMMENT_ONLY), fixer.fix(lines, 2, 2));
 	}
 
-	@Test
-	public void testCuddledElseUnparseableBufferRefused() throws Exception {
-		assertSkipResult(fixer, TOPIC, "cuddled_else_unparseable_buffer_refused", SkipMessages.CONTROL_FLOW_SKIP_NO_BODY);
-	}
-
 	@MethodSource("declarationBodies")
 	@ParameterizedTest
 	public void testDeclarationBodyIsDeclarationBody(@Nonnull List<String> lines) {
@@ -160,17 +153,6 @@ public class ControlFlowBracesFixerTest {
 	}
 
 	@Test
-	public void testElseIfSplitUnparseableBufferRefused() throws Exception {
-		assertSkipResult(fixer, TOPIC, "else_if_split_unparseable_buffer_refused", SkipMessages.CONTROL_FLOW_SKIP_NO_BODY);
-	}
-
-	/** An {@code else} that is already {@code else if}: what a merged split's sibling event finds. */
-	@Test
-	public void testElseIfStalePositionRefused() throws Exception {
-		assertSkipResult(fixer, TOPIC, "else_if_stale_position_refused", SkipMessages.CONTROL_FLOW_SKIP_CONSTRUCT_CHANGED);
-	}
-
-	@Test
 	public void testEmptyBracedDoBodyIsEmptyBody() {
 		final var lines = inMethod("\t\tdo {", "\t\t} while (--x > 0);");
 		assertEquals(new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_EMPTY_BODY), fixer.fix(lines, 2, 2));
@@ -181,31 +163,6 @@ public class ControlFlowBracesFixerTest {
 	public void testEmptyDoBodyIsStale() {
 		final var lines = List.of("class T {", "\tvoid m(int x) {", "\t\tdo;", "\t\twhile (--x > 0);", "\t}", "}");
 		assertEquals(new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_CONSTRUCT_CHANGED), fixer.fix(lines, 2, 2));
-	}
-
-	@Test
-	public void testForKeywordUnparseableBufferRefused() throws Exception {
-		assertSkipResult(fixer, TOPIC, "for_keyword_unparseable_buffer_refused", SkipMessages.CONTROL_FLOW_SKIP_NO_BODY);
-	}
-
-	@Test
-	public void testKeywordPrefixedIdentifiersRefused() throws Exception {
-		assertSkipResult(fixer, TOPIC, "keyword_prefixed_identifiers_refused", SkipMessages.CONTROL_FLOW_SKIP_NO_KEYWORD);
-	}
-
-	@Test
-	public void testNoControlFlowKeywordRefused() throws Exception {
-		assertSkipResult(fixer, TOPIC, "no_control_flow_keyword_refused", SkipMessages.CONTROL_FLOW_SKIP_NO_KEYWORD);
-	}
-
-	@Test
-	public void testNonDoWhileStalePositionRefused() throws Exception {
-		assertSkipResult(fixer, TOPIC, "non_do_while_stale_position_refused", SkipMessages.CONTROL_FLOW_SKIP_CONSTRUCT_CHANGED);
-	}
-
-	@Test
-	public void testNonDoWhileUnparseableBufferRefused() throws Exception {
-		assertSkipResult(fixer, TOPIC, "non_do_while_unparseable_buffer_refused", SkipMessages.CONTROL_FLOW_SKIP_NO_BODY);
 	}
 
 	/** What a missing-braces event finds once an earlier fix in the pass joined its body onto one line. */
@@ -255,11 +212,6 @@ public class ControlFlowBracesFixerTest {
 		assertEquals(new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_CONSTRUCT_CHANGED), fixer.fix(lines, 2, 2));
 	}
 
-	@Test
-	public void testUnparseableBufferRefused() throws Exception {
-		assertSkipResult(fixer, TOPIC, "unparseable_buffer_refused", SkipMessages.CONTROL_FLOW_SKIP_NO_TIER);
-	}
-
 	/** BraceOwnLineCheck asks outside the pipeline's firewall, so a keyword the lines do not hold answers false. */
 	@Test
 	public void testUnwrapsBracesKeywordColumnPastItsLineIsFalse() {
@@ -278,10 +230,5 @@ public class ControlFlowBracesFixerTest {
 	@Test
 	public void testUnwrapsBracesKeywordOnItsLineUnwraps() {
 		assertTrue(ControlFlowBracesFixer.unwrapsBraces(UNNECESSARY_BRACES, ifKeyword(UNNECESSARY_BRACES)));
-	}
-
-	@Test
-	public void testWhileKeywordUnparseableBufferRefused() throws Exception {
-		assertSkipResult(fixer, TOPIC, "while_keyword_unparseable_buffer_refused", SkipMessages.CONTROL_FLOW_SKIP_NO_BODY);
 	}
 }

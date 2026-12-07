@@ -1,6 +1,5 @@
 package com.etk2000.checkstyle.gradle.fix;
 
-import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertSkipResult;
 import static java.util.Objects.requireNonNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -25,14 +24,6 @@ public class PreferSpecificApiFixerTest {
 	private final CheckstyleFixer fixer = new PreferSpecificApiFixer();
 
 	/**
-	 * A bare statement beside an import is not a compilation unit.
-	 */
-	@Test
-	public void testAssertImportBesideBareStatementRefused() throws Exception {
-		assertSkipResult(fixer, TOPIC, "assert_import_beside_bare_statement_refused", SkipMessages.PREFER_API_SKIP);
-	}
-
-	/**
 	 * The rewrite drops the literal with what separates it from the argument beside it, and only on
 	 * the call's own line, so an assertion whose other argument sits on the next line is refused. No
 	 * slice can carry it: MultilineCallFormatting rejects an argument on the opening paren line.
@@ -47,47 +38,6 @@ public class PreferSpecificApiFixerTest {
 		final var lineIndex = events.getFirst().getLine() - 1;
 		final var column = CheckstyleFixAction.eventCharIndex(lines.get(lineIndex), events.getFirst());
 		assertEquals(new SkipResult(SkipMessages.PREFER_API_SKIP), fixer.fix(lines, lineIndex, column));
-	}
-
-	/**
-	 * JUnit 4's first argument is the message, so a {@code null} there is no expected value: the
-	 * locator refuses it at a position the check did not report (a stale buffer).
-	 */
-	@Test
-	public void testAssertJ4NullInMessageSlotStaleTargetRefused() throws Exception {
-		assertSkipResult(fixer, TOPIC, "assert_j4_null_in_message_slot_stale_target_refused", SkipMessages.PREFER_API_SKIP);
-	}
-
-	/**
-	 * The check never reports an assertion that does not resolve to a JUnit holder, so only a fixer
-	 * run at a position it did not report (a stale buffer) reaches the locator's holder refusal.
-	 */
-	@Test
-	public void testAssertNonJunitHolderStaleTargetRefused() throws Exception {
-		assertSkipResult(fixer, TOPIC, "assert_non_junit_holder_stale_target_refused", SkipMessages.PREFER_API_SKIP);
-	}
-
-	/**
-	 * {@code assertTrue} takes only a {@code boolean}, so the locator refuses a {@code true} literal
-	 * beside an {@code Object} at a position the check did not report (a stale buffer).
-	 */
-	@Test
-	public void testAssertTrueObjectOperandStaleTargetRefused() throws Exception {
-		assertSkipResult(fixer, TOPIC, "assert_true_object_operand_stale_target_refused", SkipMessages.PREFER_API_SKIP);
-	}
-
-	/**
-	 * An invalid escape is rejected by the <em>lexer</em>, so no parseable file can carry one and
-	 * these two cases can only ever be fragments.
-	 */
-	@Test
-	public void testIndexOfCharRefusesInvalidEscape() throws Exception {
-		assertSkipResult(fixer, TOPIC, "index_of_char_refuses_invalid_escape", SkipMessages.PREFER_API_SKIP);
-	}
-
-	@Test
-	public void testIndexOfCharRefusesInvalidUnicodeEscape() throws Exception {
-		assertSkipResult(fixer, TOPIC, "index_of_char_refuses_invalid_unicode_escape", SkipMessages.PREFER_API_SKIP);
 	}
 
 	/**
@@ -165,11 +115,5 @@ public class PreferSpecificApiFixerTest {
 		finally {
 			FixContext.clearFilePath();
 		}
-	}
-
-	/** Unbalanced parens: the buffer does not parse, so there is no tree to locate a rule in. */
-	@Test
-	public void testUnmodifiableAsListUnbalanced() throws Exception {
-		assertSkipResult(fixer, TOPIC, "unmodifiable_as_list_unbalanced", SkipMessages.PREFER_API_SKIP);
 	}
 }

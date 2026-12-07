@@ -34,3 +34,24 @@ class InputInsertBlankBeforeCase {
 	}
 }
 // === end ===
+
+// === case: insert_blank_below_text_block ===
+class InputInsertBlankBelowTextBlock {
+	String text = """
+			x
+			""";
+
+	void m(int x) {
+		switch (x) {
+			case 1:
+				first();
+				break; // violation: Add a blank line after break; before the next case/default.
+			case 2:
+				second();
+			default:
+				third();
+				break;
+		}
+	}
+}
+// === end ===

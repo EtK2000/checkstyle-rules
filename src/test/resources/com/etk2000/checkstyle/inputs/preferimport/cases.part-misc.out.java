@@ -144,6 +144,13 @@ class InputPreferImportInstanceofSliceViolation {
 }
 // === end ===
 
+// === case: java_lang_subpackage_imported_strips ===
+// imports: java.lang.invoke.MethodHandle
+class InputPreferImportJavaLangSubpackageImportedStripsSliceViolation {
+	MethodHandle handle;
+}
+// === end ===
+
 // === case: java_lang_type ===
 class InputPreferImportJavaLangTypeSliceViolation {
 	Runnable task;

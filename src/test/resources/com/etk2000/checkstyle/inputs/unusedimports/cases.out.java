@@ -12,8 +12,39 @@ class InputUnusedImportsFqnUsageStaticImport {
 }
 // === end ===
 
+// === case: deletes_identifier_containing_simple_name_as_prefix ===
+class InputUnusedImportsIdentifierPrefix {
+	int maxCount;
+}
+// === end ===
+
+// === case: deletes_identifier_containing_simple_name_as_suffix ===
+class InputUnusedImportsIdentifierSuffix {
+	int admin;
+}
+// === end ===
+
+// === case: deletes_import_with_block_comment_in_fqn ===
+class InputUnusedImportsBlockCommentInFqn {
+	void m() {}
+}
+// === end ===
+
+// === case: deletes_import_with_trailing_line_comment ===
+class InputUnusedImportsTrailingLineComment {
+	void m() {}
+}
+// === end ===
+
 // === case: deletes_java_lang_import_even_when_simple_name_used ===
 class InputUnusedImportsJavaLangSimpleNameUsed { String s; }
+// === end ===
+
+// === case: deletes_sibling_import_line_containing_simple_name ===
+// imports: java.util.Map.Entry
+class InputUnusedImportsSiblingImportLine {
+	Entry<String, String> entry;
+}
 // === end ===
 
 // === case: deletes_string_literal_matched_does_not_keep_import ===

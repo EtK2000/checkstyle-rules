@@ -390,7 +390,30 @@ public class CheckstyleFixIntegrationTest {
 
 	@Test
 	public void testPreferSpecificApiImportLineWithTrailingWhitespaceStillDetected() throws Exception {
-		assertFullFixTopic("integrationtrailingws", "import_line_with_trailing_whitespace_still_detected", 2, true, MIN_SDK);
+		assertFullFix(
+				"import_line_with_trailing_whitespace_still_detected",
+				List.of(
+						"import java.util.Arrays; ",
+						"import java.util.List;",
+						"class T {",
+						"\tList<String> run() {",
+						"\t\treturn Arrays.asList(\"a\", \"b\");",
+						"\t}",
+						"}"
+				),
+				List.of(
+						"import java.util.Arrays;",
+						"import java.util.List;",
+						"class T {",
+						"\tList<String> run() {",
+						"\t\treturn List.of(\"a\", \"b\");",
+						"\t}",
+						"}"
+				),
+				2,
+				true,
+				MIN_SDK
+		);
 	}
 
 	@Test

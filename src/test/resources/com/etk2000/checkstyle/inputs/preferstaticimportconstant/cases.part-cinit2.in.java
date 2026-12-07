@@ -222,6 +222,28 @@ class InputPreferStaticImportConstantCinitMultipleWildcardsReturnsSkipSliceViola
 }
 // === end ===
 
+// === case: cinit_nested_class_with_a_same_name_field_and_its_own_static_block_is_auto_fixed ===
+// imports: foo.Foo
+class InputPreferStaticImportConstantCinitNestedClassWithASameNameFieldAndItsOwnStaticBlockIsAutoFixedSliceViolation {
+	private static final int X; // violation: Replace 'X' alias of 'Foo.X' with a static import.
+
+	static class Inner {
+		private static final int X;
+
+		static {
+			if (Boolean.getBoolean("x"))
+				X = 1;
+			else
+				X = 2;
+		}
+	}
+
+	static {
+		X = Foo.X;
+	}
+}
+// === end ===
+
 // === case: cinit_non_private_blank_final_returns_visibility_skip ===
 // skip-reason: cannot replace the alias: it is not private and may be referenced from outside the class
 // imports: foo.Foo

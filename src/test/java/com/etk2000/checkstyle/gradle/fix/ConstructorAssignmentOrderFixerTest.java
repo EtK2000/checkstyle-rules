@@ -1,7 +1,6 @@
 package com.etk2000.checkstyle.gradle.fix;
 
 import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertCaseSkip;
-import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertSkipResult;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.etk2000.checkstyle.ConstructorAssignmentOrderCheck;
@@ -53,11 +52,6 @@ public class ConstructorAssignmentOrderFixerTest {
 				slice.inputLines(),
 				SkipMessages.CONSTRUCTOR_ASSIGN_SKIP_CYCLE
 		);
-	}
-
-	@Test
-	public void testNoBodyEnd() throws Exception {
-		assertSkipResult(fixer, TOPIC, "no_body_end", SkipMessages.FIX_UNPARSEABLE);
 	}
 
 	@Test

@@ -1,5 +1,39 @@
 package com.etk2000.checkstyle.inputs.redundantimport;
 
+// === case: blank_line_above_only_stays ===
+// imports: java.util.List
+
+// imports: import java.lang.String; // violation: Redundant import from the java.lang package - java.lang.String.
+// imports: java.util.Map
+class InputBlankLineAboveOnlyStays {
+	List<String> names;
+	Map<String, String> byName;
+}
+// === end ===
+
+// === case: blank_line_below_only_stays ===
+// imports: java.util.List
+// imports: import java.lang.String; // violation: Redundant import from the java.lang package - java.lang.String.
+
+// imports: java.util.Map
+class InputBlankLineBelowOnlyStays {
+	List<String> names;
+	Map<String, String> byName;
+}
+// === end ===
+
+// === case: blank_lines_above_and_below_collapse_to_one ===
+// imports: java.util.List
+
+// imports: import java.lang.String; // violation: Redundant import from the java.lang package - java.lang.String.
+
+// imports: java.util.Map
+class InputBlankLinesAboveAndBelowCollapseToOne {
+	List<String> names;
+	Map<String, String> byName;
+}
+// === end ===
+
 // === case: delete_first_line ===
 // imports: import java.lang.String; // violation: Redundant import from the java.lang package - java.lang.String.
 class InputDeleteFirstLine {}
@@ -10,6 +44,11 @@ class InputDeleteFirstLine {}
 class InputDuplicateOnTheSameLine {
 	List<String> names;
 }
+// === end ===
+
+// === case: last_line_import_below_a_comment ===
+// note
+// imports: import java.lang.String; // violation: Redundant import from the java.lang package - java.lang.String.
 // === end ===
 
 // === case: trailing_line_comment_goes_with_the_import ===

@@ -1,5 +1,21 @@
 package com.etk2000.checkstyle.inputs.preferstaticimportconstant;
 
+// === case: cinit_nested_class_with_a_same_name_field_and_its_own_static_block_is_auto_fixed ===
+// imports: static foo.Foo.X
+class InputPreferStaticImportConstantCinitNestedClassWithASameNameFieldAndItsOwnStaticBlockIsAutoFixedSliceViolation {
+	static class Inner {
+		private static final int X;
+
+		static {
+			if (Boolean.getBoolean("x"))
+				X = 1;
+			else
+				X = 2;
+		}
+	}
+}
+// === end ===
+
 // === case: cinit_renamed_alias_method_reference_member_in_method_body_is_not_rewritten ===
 // imports: foo.Other
 // imports: java.util.function.IntSupplier

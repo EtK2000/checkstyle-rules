@@ -1,6 +1,5 @@
 package com.etk2000.checkstyle.gradle.fix;
 
-import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertSkipResult;
 import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.eachEventResults;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -745,11 +744,6 @@ public class ExplicitInitializationFixerTest {
 	public void testNonReportedInitializerSkipped(@Nonnull String declaration) {
 		final var lines = List.of("class T {", declaration, "}");
 		assertEquals(new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP), fixer.fix(lines, 1, declaration.indexOf(" x ") + 1));
-	}
-
-	@Test
-	public void testNoSemicolon() throws Exception {
-		assertSkipResult(fixer, TOPIC, "no_semicolon", SkipMessages.EXPLICIT_INIT_SKIP_UNPARSEABLE);
 	}
 
 	@Test

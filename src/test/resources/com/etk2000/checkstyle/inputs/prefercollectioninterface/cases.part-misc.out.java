@@ -589,6 +589,19 @@ class InputCollectionInterfacePrivateMemberSliceViolation {
 }
 // === end ===
 
+// === case: private_return_type_ignores_an_import_in_a_block_comment ===
+// imports: java.util.*
+// imports: java.util.List
+class InputCollectionInterfaceBlockCommentImportSliceViolation {
+	/*
+	import com.foo.ArrayList;
+	*/
+	private List<String> m() {
+		return null;
+	}
+}
+// === end ===
+
 // === case: private_return_type_is_a_warning_behind_a_method_reference_warns ===
 // imports: java.util.ArrayList
 // imports: java.util.function.Function
@@ -675,6 +688,18 @@ class InputCollectionInterfaceAcceptedReturnSliceViolation {
 
 	void use() {
 		System.out.println(cached);
+	}
+}
+// === end ===
+
+// === case: private_return_type_resolves_beside_a_package_and_a_static_import ===
+// package: com.foo
+// imports: static java.util.Collections.emptyList
+// imports: java.util.ArrayList
+// imports: java.util.List
+class InputCollectionInterfacePackageAndStaticImportSliceViolation {
+	private List<String> m() {
+		return new ArrayList<>(emptyList());
 	}
 }
 // === end ===

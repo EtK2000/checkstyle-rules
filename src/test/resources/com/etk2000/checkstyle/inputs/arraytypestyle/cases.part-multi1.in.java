@@ -200,6 +200,27 @@ class InputArrayTypeStyleMultiLineStringLiteralInitWithCommaSliceViolation {
 }
 // === end ===
 
+// === case: multi_line_text_block_on_bracket_line ===
+// skip-reason: cannot move the brackets: a possible text block prevents scanning the declaration
+@SuppressWarnings("unused")
+class InputArrayTypeStyleMultiLineTextBlockOnBracketLineSliceViolation {
+	String x
+			[] = """
+			a""".split(","); // violation@opener: Array brackets must be on the type, not after 'x'.
+}
+// === end ===
+
+// === case: multi_line_text_block_on_later_line ===
+// skip-reason: cannot move the brackets: a possible text block prevents scanning the declaration
+@SuppressWarnings("unused")
+class InputArrayTypeStyleMultiLineTextBlockOnLaterLineSliceViolation {
+	String x
+			[] = // violation: Array brackets must be on the type, not after 'x'.
+			"""
+			a""".split(",");
+}
+// === end ===
+
 // === case: multi_line_type_use_annotation_on_prev_line ===
 // imports: java.lang.annotation.ElementType
 // imports: java.lang.annotation.Target

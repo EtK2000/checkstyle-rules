@@ -758,6 +758,25 @@ class InputArrayTypeStyleTabIndentedSliceViolation {
 }
 // === end ===
 
+// === case: text_block_after_brackets_same_line ===
+// skip-reason: cannot move the brackets: a possible text block prevents scanning the declaration
+@SuppressWarnings("unused")
+class InputArrayTypeStyleTextBlockAfterBracketsSameLineSliceViolation {
+	String x[] = """
+			a""".split(",");
+}
+// === end ===
+
+// === case: text_block_opener_after_brackets ===
+// skip-reason: cannot move the brackets: a possible text block prevents scanning the declaration
+@SuppressWarnings("unused")
+class InputArrayTypeStyleTextBlockOpenerAfterBracketsSliceViolation {
+	String x[]
+			= """
+			a""".split(",");
+}
+// === end ===
+
 // === case: triple_quote_in_block_comment_does_not_block ===
 @SuppressWarnings("unused")
 class InputArrayTypeStyleTripleQuoteInBlockCommentDoesNotBlockSliceViolation {

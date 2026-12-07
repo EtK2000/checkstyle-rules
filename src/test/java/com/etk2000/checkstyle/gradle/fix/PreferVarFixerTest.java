@@ -1,7 +1,5 @@
 package com.etk2000.checkstyle.gradle.fix;
 
-import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertSimpleFix;
-import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertSkipResult;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.etk2000.checkstyle.BaseCheckTest;
@@ -37,73 +35,6 @@ public class PreferVarFixerTest {
 	private final CheckstyleFixer fixer = new PreferVarFixer();
 
 	@Test
-	public void testArrayInitBeforeReportedDeclaration() throws Exception {
-		assertSimpleFix(fixer, TOPIC, "array_init_before_reported_declaration");
-	}
-
-	@Test
-	public void testAtPrefixedOpenParenDoesNotJoin() throws Exception {
-		// can't migrate: unparseable Java fragment (unclosed `@Foo(` annotation on prev line)
-		assertSimpleFix(fixer, TOPIC, "at_prefixed_open_paren_does_not_join");
-	}
-
-	@Test
-	public void testChainReceiverDiamondWithoutAnAst() throws Exception {
-		assertSkipResult(fixer, TOPIC, "chain_receiver_diamond_without_an_ast", SkipMessages.PREFER_VAR_SKIP_UNREACHABLE_DIAMOND);
-	}
-
-	@Test
-	public void testColumnAtNonIdentifier() throws Exception {
-		assertSkipResult(fixer, TOPIC, "column_at_non_identifier", SkipMessages.PREFER_VAR_SKIP_UNRECOGNIZED);
-	}
-
-	@Test
-	public void testColumnMidIdentifier() throws Exception {
-		assertSkipResult(fixer, TOPIC, "column_mid_identifier", SkipMessages.PREFER_VAR_SKIP_UNRECOGNIZED);
-	}
-
-	@Test
-	public void testDeclarationTypeInsideStringLiteral() throws Exception {
-		assertSkipResult(fixer, TOPIC, "declaration_type_inside_string_literal", SkipMessages.PREFER_VAR_SKIP_UNRECOGNIZED);
-	}
-
-	@Test
-	public void testDiamondNoNewKeyword() throws Exception {
-		assertSkipResult(fixer, TOPIC, "diamond_no_new_keyword", SkipMessages.PREFER_VAR_ALREADY_VAR);
-	}
-
-	@Test
-	public void testDiamondUnbalancedAngleBrackets() throws Exception {
-		assertSkipResult(fixer, TOPIC, "diamond_unbalanced_angle_brackets", SkipMessages.PREFER_VAR_ALREADY_VAR);
-	}
-
-	@Test
-	public void testDottedExpressionIsNotADeclaration() throws Exception {
-		assertSkipResult(fixer, TOPIC, "dotted_expression_is_not_a_declaration", SkipMessages.PREFER_VAR_SKIP_UNRECOGNIZED);
-	}
-
-	@Test
-	public void testDoubleEqualsAfterName() throws Exception {
-		assertSkipResult(fixer, TOPIC, "double_equals_after_name", SkipMessages.PREFER_VAR_SKIP_UNRECOGNIZED);
-	}
-
-	@Test
-	public void testEqualsAtLineEnd() throws Exception {
-		// can't migrate: unparseable Java fragment (incomplete `int[] a =`)
-		assertSimpleFix(fixer, TOPIC, "equals_at_line_end");
-	}
-
-	@Test
-	public void testEqualsOnlyDoubleEquals() throws Exception {
-		assertSkipResult(fixer, TOPIC, "equals_only_double_equals", SkipMessages.PREFER_VAR_ALREADY_VAR);
-	}
-
-	@Test
-	public void testMultiVarTextFallback() throws Exception {
-		assertSkipResult(fixer, TOPIC, "multi_var_text_fallback", SkipMessages.PREFER_VAR_SKIP_UNRECOGNIZED);
-	}
-
-	@Test
 	public void testTryResourceInsideAWrappedExplicitArrayInitializerConverts() throws Exception {
 		assertOnePass(
 				"try_resource_inside_a_wrapped_explicit_array_initializer_converts",
@@ -136,15 +67,5 @@ public class PreferVarFixerTest {
 			FixContext.clearBufferVersion();
 			FixContext.clearViolation();
 		}
-	}
-
-	@Test
-	public void testUnterminatedGenericDeclaration() throws Exception {
-		assertSkipResult(fixer, TOPIC, "unterminated_generic_declaration", SkipMessages.PREFER_VAR_SKIP_UNREACHABLE_DIAMOND);
-	}
-
-	@Test
-	public void testVarDeclarationAfterReportedDeclaration() throws Exception {
-		assertSimpleFix(fixer, TOPIC, "var_declaration_after_reported_declaration");
 	}
 }

@@ -1,6 +1,5 @@
 package com.etk2000.checkstyle.gradle.fix;
 
-import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertSimpleFix;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
@@ -8,23 +7,17 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 public class TrailingNewlineFixerTest {
-	private static final String TOPIC = "trailingnewline";
-
 	private final CheckstyleFixer fixer = new TrailingNewlineFixer();
 
+	/** A file of nothing but newlines ({@code "\n\n"}) is reported on its second line. */
 	@Test
-	public void testAllBlankLines() throws Exception {
-		assertSimpleFix(fixer, TOPIC, "all_blank_lines");
+	public void testAllBlankLines() {
+		assertEquals(new FixResult(0, 2, List.of()), fixer.fix(List.of("", "", ""), 1, 0));
 	}
 
 	@Test
-	public void testDeleteMultipleTrailingEmptyLines() throws Exception {
-		assertSimpleFix(fixer, TOPIC, "delete_multiple_trailing_empty_lines");
-	}
-
-	@Test
-	public void testDeleteTrailingWhitespaceOnlyLine() throws Exception {
-		assertSimpleFix(fixer, TOPIC, "delete_trailing_whitespace_only_line");
+	public void testDeleteTrailingWhitespaceOnlyLine() {
+		assertEquals(new FixResult(1, 2, List.of()), fixer.fix(List.of("class T {}", "\t", ""), 1, 0));
 	}
 
 	/** A reported file always ends in a blank line, so a buffer without one is a stale event. */

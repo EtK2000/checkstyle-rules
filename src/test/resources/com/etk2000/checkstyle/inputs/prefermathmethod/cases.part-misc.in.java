@@ -632,6 +632,17 @@ class InputPreferMathMethodTernaryFoldOverLineBudgetReturnsSkipSliceViolation {
 }
 // === end ===
 
+// === case: ternary_multiline_comment_line_before_question_skip ===
+// skip-reason: cannot rewrite the expression: nothing here is a supported Math shape, or folding it would lose a comment
+class InputPreferMathMethodTernaryMultilineCommentLineBeforeQuestionSkipSliceViolation {
+	int m(int a, int b) {
+		return a > b
+			// note
+			? a : b; // violation: Use 'Math.max(a, b)' instead of 'a > b ? a : b'.
+	}
+}
+// === end ===
+
 // === case: ternary_multiline_plain ===
 class InputPreferMathMethodTernaryMultilinePlainSliceViolation {
 	int m(int a, int b) {

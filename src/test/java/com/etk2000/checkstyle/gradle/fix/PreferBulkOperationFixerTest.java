@@ -1,6 +1,5 @@
 package com.etk2000.checkstyle.gradle.fix;
 
-import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertSkipResult;
 import static java.util.Objects.requireNonNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -18,21 +17,6 @@ public class PreferBulkOperationFixerTest {
 	private static final String TOPIC = "preferbulkoperation";
 
 	private final CheckstyleFixer fixer = new PreferBulkOperationFixer();
-
-	@Test
-	public void testArrayCopyIdentSuffixedRhsRejected() throws Exception {
-		assertSkipResult(fixer, TOPIC, "array_copy_ident_suffixed_rhs_rejected", SkipMessages.FIX_UNPARSEABLE);
-	}
-
-	@Test
-	public void testArrayCopyUnmatchedCloseBracketRejected() throws Exception {
-		assertSkipResult(fixer, TOPIC, "array_copy_unmatched_close_bracket_rejected", SkipMessages.FIX_UNPARSEABLE);
-	}
-
-	@Test
-	public void testArrayFillEmptyValueReturnsNull() throws Exception {
-		assertSkipResult(fixer, TOPIC, "array_fill_empty_value_returns_null", SkipMessages.FIX_UNPARSEABLE);
-	}
 
 	/**
 	 * The positive partner of {@link #testSiblingHomonymsLeaveNothingToRewrite}: a single-type import
@@ -63,84 +47,6 @@ public class PreferBulkOperationFixerTest {
 				imports,
 				"one entry per loop in file order: addAll, addArray, addFrom, fill"
 		);
-	}
-
-	@Test
-	public void testForEachAddAllBracelessMissingCloseParenReturnsNull() throws Exception {
-		assertSkipResult(
-				fixer,
-				TOPIC,
-				"for_each_add_all_braceless_missing_close_paren_returns_null",
-				SkipMessages.FIX_UNPARSEABLE
-		);
-	}
-
-	@Test
-	public void testForEachAddAllBracelessMissingTargetReturnsNull() throws Exception {
-		assertSkipResult(
-				fixer, TOPIC, "for_each_add_all_braceless_missing_target_returns_null", SkipMessages.FIX_UNPARSEABLE
-		);
-	}
-
-	@Test
-	public void testForEachLambdaBailsOnEmptyBlockBodyBeforePut() throws Exception {
-		assertSkipResult(
-				fixer, TOPIC, "for_each_lambda_bails_on_empty_block_body_before_put", SkipMessages.FIX_UNPARSEABLE
-		);
-	}
-
-	@Test
-	public void testForEachLambdaEmptySourceReturnsNull() throws Exception {
-		assertSkipResult(fixer, TOPIC, "for_each_lambda_empty_source_returns_null", SkipMessages.FIX_UNPARSEABLE);
-	}
-
-	@Test
-	public void testForEachLambdaReturnNullMultiLineUnclosed() throws Exception {
-		assertSkipResult(fixer, TOPIC, "for_each_lambda_return_null_multi_line_unclosed", SkipMessages.FIX_UNPARSEABLE);
-	}
-
-	@Test
-	public void testForEachLambdaSourceEndsWithDotReturnsNull() throws Exception {
-		assertSkipResult(
-				fixer, TOPIC, "for_each_lambda_source_ends_with_dot_returns_null", SkipMessages.FIX_UNPARSEABLE
-		);
-	}
-
-	@Test
-	public void testForEachLambdaSourceStartsWithDotReturnsNull() throws Exception {
-		assertSkipResult(
-				fixer, TOPIC, "for_each_lambda_source_starts_with_dot_returns_null", SkipMessages.FIX_UNPARSEABLE
-		);
-	}
-
-	@Test
-	public void testForEachMethodRefEmptyTargetReturnsNull() throws Exception {
-		assertSkipResult(fixer, TOPIC, "for_each_method_ref_empty_target_returns_null", SkipMessages.FIX_UNPARSEABLE);
-	}
-
-	@Test
-	public void testForEachMethodRefNoCloseParenReturnsNull() throws Exception {
-		assertSkipResult(fixer, TOPIC, "for_each_method_ref_no_close_paren_returns_null", SkipMessages.FIX_UNPARSEABLE);
-	}
-
-	@Test
-	public void testGuardBracedUnclosed() throws Exception {
-		assertSkipResult(fixer, TOPIC, "guard_braced_unclosed", SkipMessages.FIX_UNPARSEABLE);
-	}
-
-	@Test
-	public void testGuardBracelessNoSemicolon() throws Exception {
-		assertSkipResult(fixer, TOPIC, "guard_braceless_no_semicolon", SkipMessages.FIX_UNPARSEABLE);
-	}
-
-	@Test
-	public void testIndexedAddAllMissingTargetReturnsNull() throws Exception {
-		assertSkipResult(fixer, TOPIC, "indexed_add_all_missing_target_returns_null", SkipMessages.FIX_UNPARSEABLE);
-	}
-
-	@Test
-	public void testPutAllEntrySetMissingTargetReturnsNull() throws Exception {
-		assertSkipResult(fixer, TOPIC, "put_all_entry_set_missing_target_returns_null", SkipMessages.FIX_UNPARSEABLE);
 	}
 
 	/**

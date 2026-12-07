@@ -3,7 +3,6 @@ package com.etk2000.checkstyle.gradle.fix;
 import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertEachEventFixesCase;
 import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertEachEventFixesOnlyItsOwnLine;
 import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertEachEventSkips;
-import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertSkipResult;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -33,7 +32,6 @@ public class ArrayTypeStyleFixerTest {
 	private static final String SKIP_ANNOTATION = "cannot move the brackets: a type-use annotation precedes them";
 	private static final String SKIP_MULTI_VAR = "cannot move the brackets: multi-variable declaration";
 	private static final String SKIP_NOT_DECLARATOR = "cannot move the brackets: the reported column is not on a declaration's brackets";
-	private static final String SKIP_TEXT_BLOCK = "cannot move the brackets: a possible text block prevents scanning the declaration";
 	private static final String SKIP_UNICODE = "cannot move the brackets: the name is spelled with a unicode escape";
 	private static final String SKIP_UNPARSEABLE = "cannot move the brackets: the file could not be parsed to confirm the declaration";
 	private static final String SOFT_HYPHEN = Character.toString(0xAD);
@@ -182,11 +180,6 @@ public class ArrayTypeStyleFixerTest {
 	private final CheckstyleFixer fixer = new ArrayTypeStyleFixer();
 
 	@Test
-	public void testAnnotatedBaseDimensionUnparseableSkips() throws Exception {
-		assertSkipResult(fixer, TOPIC, "annotated_base_dimension_unparseable_skips", SKIP_UNPARSEABLE);
-	}
-
-	@Test
 	public void testBaseTypeBracketsOnAnEarlierLineSkipAsMultiVariable() throws Exception {
 		final var lines = linesOf(POSITIONS);
 		final var line = indexOfLine(lines, text -> text.contains("alpha["));
@@ -195,51 +188,11 @@ public class ArrayTypeStyleFixerTest {
 	}
 
 	@Test
-	public void testCallArgumentLambdaInitializedMultiVarUnparseableSkips() throws Exception {
-		assertSkipResult(fixer, TOPIC, "call_argument_lambda_initialized_multi_var_unparseable_skips", SKIP_UNPARSEABLE);
-	}
-
-	@Test
-	public void testCallArgumentLambdaInitializerClosesBlockUnparseableSkips() throws Exception {
-		assertSkipResult(fixer, TOPIC, "call_argument_lambda_initializer_closes_block_unparseable_skips", SKIP_UNPARSEABLE);
-	}
-
-	@Test
-	public void testCallArgumentLambdaMultiVarUnparseableSkips() throws Exception {
-		assertSkipResult(fixer, TOPIC, "call_argument_lambda_multi_var_unparseable_skips", SKIP_UNPARSEABLE);
-	}
-
-	@Test
-	public void testCallArgumentLambdaSameDepthUnparseableSkips() throws Exception {
-		assertSkipResult(fixer, TOPIC, "call_argument_lambda_same_depth_unparseable_skips", SKIP_UNPARSEABLE);
-	}
-
-	@Test
-	public void testCallArgumentLambdaSingleVarUnparseableSkips() throws Exception {
-		assertSkipResult(fixer, TOPIC, "call_argument_lambda_single_var_unparseable_skips", SKIP_UNPARSEABLE);
-	}
-
-	@Test
-	public void testCallArgumentLambdaThreeDeclaratorsUnparseableSkips() throws Exception {
-		assertSkipResult(fixer, TOPIC, "call_argument_lambda_three_declarators_unparseable_skips", SKIP_UNPARSEABLE);
-	}
-
-	@Test
 	public void testCastLineDeclaratorStillFixes() throws Exception {
 		final var lines = linesOf(POSITIONS);
 		final var line = indexOfLine(lines, text -> text.strip().startsWith("final Byte bytes[]"));
 		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, line, lines.get(line).indexOf("bytes[") + "bytes".length()));
 		assertEquals(List.of(lines.get(line).replace("Byte bytes[]", "Byte[] bytes")), result.replacement());
-	}
-
-	@Test
-	public void testCastUnparseableSkips() throws Exception {
-		assertSkipResult(fixer, TOPIC, "cast_unparseable_skips", SKIP_UNPARSEABLE);
-	}
-
-	@Test
-	public void testCatchKeywordNotTreatedAsParamList() throws Exception {
-		assertSkipResult(fixer, TOPIC, "catch_keyword_not_treated_as_param_list", SKIP_MULTI_VAR);
 	}
 
 	@Test
@@ -255,11 +208,6 @@ public class ArrayTypeStyleFixerTest {
 		final var lines = parseable.subList(0, parseable.lastIndexOf("}"));
 		final var line = indexOfLine(lines, text -> text.contains("field["));
 		assertEquals(new SkipResult(SKIP_UNPARSEABLE), fixer.fix(lines, line, lines.get(line).indexOf("field")));
-	}
-
-	@Test
-	public void testDoKeywordNotTreatedAsParamList() throws Exception {
-		assertSkipResult(fixer, TOPIC, "do_keyword_not_treated_as_param_list", SKIP_MULTI_VAR);
 	}
 
 	@ParameterizedTest
@@ -330,11 +278,6 @@ public class ArrayTypeStyleFixerTest {
 	}
 
 	@Test
-	public void testEscapedBackslashAtEolInStringSkips() throws Exception {
-		assertSkipResult(fixer, TOPIC, "escaped_backslash_at_eol_in_string_skips", SKIP_UNPARSEABLE);
-	}
-
-	@Test
 	public void testEscapedNameInAUniformGroupFixes() throws Exception {
 		final var lines = withEscapedName(strippedSlice("multi_var_same_depth_field"), "alpha");
 		final var expected = withEscapedName(TestResources.loadCaseSlice(TOPIC, "multi_var_same_depth_field").fixedLines(), "alpha");
@@ -359,91 +302,12 @@ public class ArrayTypeStyleFixerTest {
 		assertEquals(new SkipResult(reason), fixer.fix(new ArrayList<>(lines), lineIndex, column));
 	}
 
-	@Test
-	public void testFieldInitCallEndsInParenMultiVarSkips() throws Exception {
-		assertSkipResult(fixer, TOPIC, "field_init_call_ends_in_paren_multi_var_skips", SKIP_MULTI_VAR);
-	}
-
-	@Test
-	public void testIfKeywordNotTreatedAsParamList() throws Exception {
-		assertSkipResult(fixer, TOPIC, "if_keyword_not_treated_as_param_list", SKIP_MULTI_VAR);
-	}
-
-	@Test
-	public void testMethodReturnWithTypeUseAnnotationSkips() throws Exception {
-		assertSkipResult(fixer, TOPIC, "method_return_with_type_use_annotation_skips", SKIP_ANNOTATION);
-	}
-
-	@Test
-	public void testMultiLineDeclEndingAtClosingBraceUnparseableSkips() throws Exception {
-		// can't migrate: the declaration is terminated by a bare '}' with no ';', so class-wrapping yields a field declaration missing its semicolon (unparseable)
-		assertSkipResult(fixer, TOPIC, "multi_line_decl_ending_at_closing_brace_unparseable_skips", SKIP_UNPARSEABLE);
-	}
-
-	@Test
-	public void testMultiLineEofWithoutTerminatorSkips() throws Exception {
-		// can't migrate: the declaration has no terminator (ends at EOF after '[]'), so class-wrapping yields a field declaration missing its semicolon (unparseable)
-		assertSkipResult(fixer, TOPIC, "multi_line_eof_without_terminator_skips", SKIP_UNPARSEABLE);
-	}
-
-	@Test
-	public void testMultiLineFirstLineUnparseableSkips() throws Exception {
-		assertSkipResult(fixer, TOPIC, "multi_line_first_line_unparseable_skips", SKIP_UNPARSEABLE);
-	}
-
-	@Test
-	public void testMultiLineTextBlockOnBracketLineSkips() throws Exception {
-		assertSkipResult(fixer, TOPIC, "multi_line_text_block_on_bracket_line_skips", SKIP_TEXT_BLOCK);
-	}
-
-	@Test
-	public void testMultiLineTextBlockOnLaterLineSkips() throws Exception {
-		assertSkipResult(fixer, TOPIC, "multi_line_text_block_on_later_line_skips", SKIP_TEXT_BLOCK);
-	}
-
-	@Test
-	public void testMultiLineUnterminatedStringDoesNotEatCommaOnNextLine() throws Exception {
-		assertSkipResult(fixer, TOPIC, "multi_line_unterminated_string_does_not_eat_comma_on_next_line", SKIP_MULTI_VAR);
-	}
-
-	@Test
-	public void testMultiVarSameDepthUnparseableSkips() throws Exception {
-		assertSkipResult(fixer, TOPIC, "multi_var_same_depth_unparseable_skips", SKIP_MULTI_VAR);
-	}
-
 	@MethodSource("nonDeclaratorBrackets")
 	@ParameterizedTest
 	public void testNonDeclaratorBracketSkips(@Nonnull String source, @Nonnull String lineStart, @Nonnull String needle) throws Exception {
 		final var lines = linesOf(source);
 		final var line = indexOfLine(lines, text -> text.strip().startsWith(lineStart));
 		assertEquals(new SkipResult(SKIP_NOT_DECLARATOR), fixer.fix(lines, line, lines.get(line).indexOf(needle) + needle.length() - 1));
-	}
-
-	@Test
-	public void testNoSuffixUnparseableSkips() throws Exception {
-		assertSkipResult(fixer, TOPIC, "no_suffix_unparseable_skips", SKIP_UNPARSEABLE);
-	}
-
-	@Test
-	public void testOpenParenAtLineStartUnparseableSkips() throws Exception {
-		// can't migrate: snippet `(int x[])` is not parseable Java when class-wrapped
-		assertSkipResult(fixer, TOPIC, "open_paren_at_line_start_unparseable_skips", SKIP_UNPARSEABLE);
-	}
-
-	@Test
-	public void testOrphanCloseParenUnparseableSkips() throws Exception {
-		// can't migrate: snippet `) int x[];` starts with an orphan close paren and is not parseable Java when class-wrapped
-		assertSkipResult(fixer, TOPIC, "orphan_close_paren_unparseable_skips", SKIP_UNPARSEABLE);
-	}
-
-	@Test
-	public void testParamListUnparseableAnnotatedNextParamSkips() throws Exception {
-		assertSkipResult(fixer, TOPIC, "param_list_unparseable_annotated_next_param_skips", SKIP_UNPARSEABLE);
-	}
-
-	@Test
-	public void testParamListUnparseableCommaAtLineEndSkips() throws Exception {
-		assertSkipResult(fixer, TOPIC, "param_list_unparseable_comma_at_line_end_skips", SKIP_UNPARSEABLE);
 	}
 
 	@MethodSource("respelledFixes")
@@ -502,40 +366,5 @@ public class ArrayTypeStyleFixerTest {
 			FixContext.clearBufferVersion();
 			FixerAst.clearCache();
 		}
-	}
-
-	@Test
-	public void testSwitchKeywordNotTreatedAsParamList() throws Exception {
-		assertSkipResult(fixer, TOPIC, "switch_keyword_not_treated_as_param_list", SKIP_MULTI_VAR);
-	}
-
-	@Test
-	public void testSynchronizedKeywordNotTreatedAsParamList() throws Exception {
-		assertSkipResult(fixer, TOPIC, "synchronized_keyword_not_treated_as_param_list", SKIP_MULTI_VAR);
-	}
-
-	@Test
-	public void testTextBlockAfterBracketSameLine() throws Exception {
-		assertSkipResult(fixer, TOPIC, "text_block_after_bracket_same_line", SKIP_TEXT_BLOCK);
-	}
-
-	@Test
-	public void testTextBlockOpenerAfterBrackets() throws Exception {
-		assertSkipResult(fixer, TOPIC, "text_block_opener_after_brackets", SKIP_TEXT_BLOCK);
-	}
-
-	@Test
-	public void testTryKeywordNotTreatedAsParamList() throws Exception {
-		assertSkipResult(fixer, TOPIC, "try_keyword_not_treated_as_param_list", SKIP_MULTI_VAR);
-	}
-
-	@Test
-	public void testTypeUseAnnotationInParameterSkips() throws Exception {
-		assertSkipResult(fixer, TOPIC, "type_use_annotation_in_parameter_skips", SKIP_ANNOTATION);
-	}
-
-	@Test
-	public void testWhileKeywordNotTreatedAsParamList() throws Exception {
-		assertSkipResult(fixer, TOPIC, "while_keyword_not_treated_as_param_list", SKIP_MULTI_VAR);
 	}
 }

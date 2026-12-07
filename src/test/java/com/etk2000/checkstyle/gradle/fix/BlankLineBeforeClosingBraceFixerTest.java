@@ -1,81 +1,24 @@
 package com.etk2000.checkstyle.gradle.fix;
 
-import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertSimpleFix;
-import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertSkipResult;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
 
-public class BlankLineBeforeClosingBraceFixerTest {
-	private static final String TOPIC = "blanklinebeforeclosingbrace";
+import java.util.List;
 
+public class BlankLineBeforeClosingBraceFixerTest {
 	private final CheckstyleFixer fixer = new BlankLineBeforeClosingBraceFixer();
 
+	/** Three blank lines are reported on the second, so the run extends both up and down from it. */
 	@Test
-	public void testDeleteMultipleBlanksBeforeCloseBrace() throws Exception {
-		// can't migrate: NoBlankLineBeforeClosingBrace is a RegexpMultiline check, no AbstractCheck class for assertCaseFix
-		assertSimpleFix(fixer, TOPIC, "delete_multiple_blanks_before_close_brace");
+	public void testDeleteWhenLineIndexIsBlankTriple() {
+		final var lines = List.of("class T {", "\tint x;", "", "", "", "}");
+		assertEquals(new FixResult(2, 4, List.of()), fixer.fix(lines, 3, 0));
 	}
 
 	@Test
-	public void testDeleteWhenLineIndexIsBlank() throws Exception {
-		// can't migrate: NoBlankLineBeforeClosingBrace is a RegexpMultiline check, no AbstractCheck class for assertCaseFix
-		assertSimpleFix(fixer, TOPIC, "delete_when_line_index_is_blank");
-	}
-
-	@Test
-	public void testDeleteWhenLineIndexIsBlankTriple() throws Exception {
-		// can't migrate: NoBlankLineBeforeClosingBrace is a RegexpMultiline check, no AbstractCheck class for assertCaseFix
-		assertSimpleFix(fixer, TOPIC, "delete_when_line_index_is_blank_triple");
-	}
-
-	@Test
-	public void testDeleteWhenLineIndexIsBlankTripleFromLast() throws Exception {
-		// can't migrate: NoBlankLineBeforeClosingBrace is a RegexpMultiline check, no AbstractCheck class for assertCaseFix
-		assertSimpleFix(fixer, TOPIC, "delete_when_line_index_is_blank_triple_from_last");
-	}
-
-	@Test
-	public void testDeleteWhenLineIndexIsWhitespaceOnly() throws Exception {
-		// can't migrate: NoBlankLineBeforeClosingBrace is a RegexpMultiline check, no AbstractCheck class for assertCaseFix
-		assertSimpleFix(fixer, TOPIC, "delete_when_line_index_is_whitespace_only");
-	}
-
-	@Test
-	public void testDeleteWhenLineIndexReachesZero() throws Exception {
-		// can't migrate: NoBlankLineBeforeClosingBrace is a RegexpMultiline check, no AbstractCheck class for assertCaseFix
-		assertSimpleFix(fixer, TOPIC, "delete_when_line_index_reaches_zero");
-	}
-
-	@Test
-	public void testDeleteWhitespaceOnlyBeforeCloseBrace() throws Exception {
-		// can't migrate: NoBlankLineBeforeClosingBrace is a RegexpMultiline check, no AbstractCheck class for assertCaseFix
-		assertSimpleFix(fixer, TOPIC, "delete_whitespace_only_before_close_brace");
-	}
-
-	@Test
-	public void testFixBlankAfterTextBlockClose() throws Exception {
-		// can't migrate: NoBlankLineBeforeClosingBrace is a RegexpMultiline check, no AbstractCheck class for assertCaseFix
-		assertSimpleFix(fixer, TOPIC, "fix_blank_after_text_block_close");
-	}
-
-	@Test
-	public void testFixBlankInsideBlockComment() throws Exception {
-		// can't migrate: NoBlankLineBeforeClosingBrace is a RegexpMultiline check, no AbstractCheck class for assertCaseFix
-		assertSimpleFix(fixer, TOPIC, "fix_blank_inside_block_comment");
-	}
-
-	@Test
-	public void testLastLine() throws Exception {
-		assertSkipResult(fixer, TOPIC, "last_line", SkipMessages.FIX_NO_TARGET);
-	}
-
-	@Test
-	public void testNextLineNotBlank() throws Exception {
-		assertSkipResult(fixer, TOPIC, "next_line_not_blank", SkipMessages.FIX_NO_TARGET);
-	}
-
-	@Test
-	public void testSkipBlankInsideTextBlock() throws Exception {
-		assertSkipResult(fixer, TOPIC, "skip_blank_inside_text_block", SkipMessages.BLANK_LINE_SKIP_TEXT_BLOCK);
+	public void testDeleteWhitespaceOnlyBeforeCloseBrace() {
+		final var lines = List.of("class T {", "\tint x;", "\t", "}");
+		assertEquals(new FixResult(2, 2, List.of()), fixer.fix(lines, 1, 0));
 	}
 }

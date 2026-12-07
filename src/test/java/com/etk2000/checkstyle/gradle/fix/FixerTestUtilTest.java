@@ -363,21 +363,6 @@ public class FixerTestUtilTest {
 	}
 
 	@Test
-	public void testFragmentCallersExposeNoViolationKey() throws Exception {
-		final var fixing = new KeyRecordingFixer(new NoArrayTrailingCommaFixer());
-		final var skipping = new KeyRecordingFixer(new ArrayTypeStyleFixer());
-		FixerTestUtil.assertSimpleFix(fixing, "noarraytrailingcomma", "remove_trailing_comma_with_trailing_whitespace");
-		FixerTestUtil.assertSkipResult(
-				skipping,
-				"arraytypestyle",
-				"catch_keyword_not_treated_as_param_list",
-				SkipMessages.ARRAY_TYPE_STYLE_SKIP_MULTI_VARIABLE
-		);
-		assertEquals(List.of("null"), fixing.keys);
-		assertEquals(List.of("null"), skipping.keys);
-	}
-
-	@Test
 	public void testInsertAddedImportsAtFixedPositionsBodyLocatedImportThrows() {
 		final var lines = new ArrayList<>(List.of("class X {}"));
 		final var ex = assertThrows(

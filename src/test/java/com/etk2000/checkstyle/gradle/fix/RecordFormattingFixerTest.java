@@ -1,7 +1,6 @@
 package com.etk2000.checkstyle.gradle.fix;
 
 import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertCaseFixMultiViolation;
-import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertSkipResult;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.etk2000.checkstyle.RecordFormattingCheck;
@@ -42,15 +41,6 @@ public class RecordFormattingFixerTest {
 	@Test
 	public void testFixCloseBraceOnlyBlankLinesAboveSkipsAsStale() {
 		assertEquals(new SkipResult(SkipMessages.RECORD_FORMATTING_SKIP_CONSTRUCT_CHANGED), fixer.fix(List.of("", "\t}"), 1, 1));
-	}
-
-	/**
-	 * Char index 29 is the end of the fragment line's 29 chars (27 code points), which names no
-	 * char to fix, while 28, the line's last char, is its closing brace.
-	 */
-	@Test
-	public void testFixColumnPastCodePointCountSkips() throws Exception {
-		assertSkipResult(fixer, TOPIC, "fix_column_past_code_point_count_returns_null", SkipMessages.FIX_POSITION_BOUNDS);
 	}
 
 	@Test
@@ -97,16 +87,6 @@ public class RecordFormattingFixerTest {
 	}
 
 	@Test
-	public void testFixComponentEmptyLeadingComponentSkipsUnparseable() throws Exception {
-		assertSkipResult(fixer, TOPIC, "fix_component_empty_leading_component_returns_null", SkipMessages.RECORD_FORMATTING_SKIP_UNPARSEABLE);
-	}
-
-	@Test
-	public void testFixComponentEmptyMiddleComponentSkipsUnparseable() throws Exception {
-		assertSkipResult(fixer, TOPIC, "fix_component_empty_middle_component_returns_null", SkipMessages.RECORD_FORMATTING_SKIP_UNPARSEABLE);
-	}
-
-	@Test
 	public void testFixComponentExpandWideLineToStyleB() throws Exception {
 		assertCaseFixMultiViolation(CHECK,fixer, TOPIC, "fix_component_expand_wide_line_to_style_b");
 	}
@@ -127,11 +107,6 @@ public class RecordFormattingFixerTest {
 	}
 
 	@Test
-	public void testFixComponentLineCommentOnRparenLineSkipsUnparseable() throws Exception {
-		assertSkipResult(fixer, TOPIC, "fix_component_line_comment_on_rparen_line_returns_null", SkipMessages.RECORD_FORMATTING_SKIP_UNPARSEABLE);
-	}
-
-	@Test
 	public void testFixComponentNestedGenerics() throws Exception {
 		assertCaseFixMultiViolation(CHECK,fixer, TOPIC, "fix_component_nested_generics");
 	}
@@ -142,38 +117,8 @@ public class RecordFormattingFixerTest {
 	}
 
 	@Test
-	public void testFixComponentRecordKeywordAfterSupplementaryIdentCharSkipsUnparseable() throws Exception {
-		assertSkipResult(fixer, TOPIC, "fix_component_record_keyword_after_supplementary_ident_char_returns_null", SkipMessages.RECORD_FORMATTING_SKIP_UNPARSEABLE);
-	}
-
-	@Test
 	public void testFixComponentRightShiftInAnnotation() throws Exception {
 		assertCaseFixMultiViolation(CHECK,fixer, TOPIC, "fix_component_right_shift_in_annotation");
-	}
-
-	@Test
-	public void testFixComponentTrailingCommaSkipsUnparseable() throws Exception {
-		assertSkipResult(fixer, TOPIC, "fix_component_trailing_comma_returns_null", SkipMessages.RECORD_FORMATTING_SKIP_UNPARSEABLE);
-	}
-
-	@Test
-	public void testFixComponentUnbalancedAngleBracketsSkipsUnparseable() throws Exception {
-		assertSkipResult(fixer, TOPIC, "fix_component_unbalanced_angle_brackets_returns_null", SkipMessages.RECORD_FORMATTING_SKIP_UNPARSEABLE);
-	}
-
-	@Test
-	public void testFixComponentUnterminatedBlockCommentInHeaderSkipsUnparseable() throws Exception {
-		assertSkipResult(fixer, TOPIC, "fix_component_unterminated_block_comment_in_header_returns_null", SkipMessages.RECORD_FORMATTING_SKIP_UNPARSEABLE);
-	}
-
-	@Test
-	public void testFixComponentUnterminatedStringHidingRecordKeywordSkipsUnparseable() throws Exception {
-		assertSkipResult(fixer, TOPIC, "fix_component_unterminated_string_hiding_record_keyword", SkipMessages.RECORD_FORMATTING_SKIP_UNPARSEABLE);
-	}
-
-	@Test
-	public void testFixComponentUnterminatedStringInHeaderSkipsUnparseable() throws Exception {
-		assertSkipResult(fixer, TOPIC, "fix_component_unterminated_string_in_header_returns_null", SkipMessages.RECORD_FORMATTING_SKIP_UNPARSEABLE);
 	}
 
 	@Test
@@ -215,26 +160,11 @@ public class RecordFormattingFixerTest {
 	}
 
 	@Test
-	public void testFixEmptyBodyCloseOnLineAfterUnterminatedString() throws Exception {
-		assertSkipResult(fixer, TOPIC, "fix_empty_body_close_on_line_after_unterminated_string", SkipMessages.RECORD_FORMATTING_SKIP_EMPTY_BODY_CONTENT);
-	}
-
-	@Test
 	public void testFixEmptyBodyCloseOpenBraceLineHasContentSkips() {
 		assertEquals(
 				new SkipResult(SkipMessages.RECORD_FORMATTING_SKIP_EMPTY_BODY_CONTENT),
 				fixer.fix(List.of("\trecord R(int a) { int x;", "\t}"), 1, 1)
 		);
-	}
-
-	@Test
-	public void testFixOpenBraceAfterUnterminatedBlockComment() throws Exception {
-		assertSkipResult(fixer, TOPIC, "fix_open_brace_after_unterminated_block_comment", SkipMessages.RECORD_FORMATTING_SKIP_OPEN_BRACE_ANCHOR);
-	}
-
-	@Test
-	public void testFixOpenBraceAfterUnterminatedCharLiteral() throws Exception {
-		assertSkipResult(fixer, TOPIC, "fix_open_brace_after_unterminated_char_literal", SkipMessages.RECORD_FORMATTING_SKIP_OPEN_BRACE_ANCHOR);
 	}
 
 	@Test

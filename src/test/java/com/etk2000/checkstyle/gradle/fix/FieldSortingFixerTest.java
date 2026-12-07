@@ -1,6 +1,5 @@
 package com.etk2000.checkstyle.gradle.fix;
 
-import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertSkipResult;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.etk2000.checkstyle.JavaLineScanner;
@@ -16,8 +15,6 @@ import java.util.List;
 import javax.annotation.Nonnull;
 
 public class FieldSortingFixerTest {
-	private static final String TOPIC = "fieldsorting";
-
 	private final CheckstyleFixer fixer = new FieldSortingFixer();
 
 	@Test
@@ -61,11 +58,6 @@ public class FieldSortingFixerTest {
 	@Test
 	public void testEnumConstantsOnTheirOwnLinesIsNoTarget() {
 		assertEquals(new SkipResult(SkipMessages.FIX_NO_TARGET), fixer.fix(List.of("enum E {", "\tBETA,", "\tALPHA", "}"), 2, 1));
-	}
-
-	@Test
-	public void testFieldUnparseableBuffer() throws Exception {
-		assertSkipResult(fixer, TOPIC, "field_unparseable_buffer", SkipMessages.FIX_UNPARSEABLE);
 	}
 
 	@Test

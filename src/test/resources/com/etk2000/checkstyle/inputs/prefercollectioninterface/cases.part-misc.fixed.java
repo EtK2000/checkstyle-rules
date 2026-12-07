@@ -42,6 +42,18 @@ final class InputCollectionInterfaceFinalOwnerSliceViolation {
 }
 // === end ===
 
+// === case: private_return_type_ignores_an_import_in_a_block_comment ===
+// imports: java.util.*
+class InputCollectionInterfaceBlockCommentImportSliceViolation {
+	/*
+	import com.foo.ArrayList;
+	*/
+	private List<String> m() {
+		return null;
+	}
+}
+// === end ===
+
 // === case: same_file_override_pair_is_flagged_on_both_sides_warns ===
 // imports: java.util.ArrayList
 class InputCollectionInterfaceOverridePairBase {

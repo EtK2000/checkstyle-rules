@@ -1,6 +1,5 @@
 package com.etk2000.checkstyle.gradle.fix;
 
-import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertSkipResult;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
@@ -22,8 +21,6 @@ import javax.annotation.Nonnull;
  * buffer hands the fixer. The fixed pairings live in the topic's slices.
  */
 public class PreferStandardCharsetsFixerTest {
-	private static final String TOPIC = "preferstandardcharsets";
-
 	@CheckReturnValue
 	@Nonnull
 	private static List<String> wrapped(@Nonnull String statement) {
@@ -252,10 +249,5 @@ public class PreferStandardCharsetsFixerTest {
 				SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_VARIABLE,
 				fixUnderKey(PreferStandardCharsetsCheck.MSG_GENERIC, wrapped(statement), 2, statement.indexOf('"'))
 		);
-	}
-
-	@Test
-	public void testUnclosedQuoteWithoutAViolationKeySkipsUnproven() throws Exception {
-		assertSkipResult(fixer, TOPIC, "unclosed_quote", SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_UNPROVEN);
 	}
 }

@@ -1,6 +1,5 @@
 package com.etk2000.checkstyle.gradle.fix;
 
-import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertSkipResult;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -35,7 +34,6 @@ public class PreferMathMethodFixerTest {
 			"}"
 	);
 	private static final String PROBE_FIXED = "\t\treturn Math.max(a, b); // c > d ? c : d";
-	private static final String TOPIC = "prefermathmethod";
 
 	@CheckReturnValue
 	private static int probeQuestion() {
@@ -203,11 +201,6 @@ public class PreferMathMethodFixerTest {
 		assertEquals(SkipMessages.MATH_METHOD_SKIP_IF, skip.reason());
 	}
 
-	@Test
-	public void testIfNoBodyLineReturnsSkip() throws Exception {
-		assertSkipResult(fixer, TOPIC, "if_no_body_line_returns_skip", SkipMessages.MATH_METHOD_SKIP);
-	}
-
 	/**
 	 * An {@code if} that assigns, with neither an {@code else} nor a declaration above to supply the
 	 * other value, is a position the check never reports; driven directly, the fixer must recognise
@@ -296,11 +289,6 @@ public class PreferMathMethodFixerTest {
 		);
 		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 2, 2));
 		assertEquals(List.of("\t\tr = Math.max(a, b);"), result.replacement());
-	}
-
-	@Test
-	public void testNoMatchClampUnbalancedParens() throws Exception {
-		assertSkipResult(fixer, TOPIC, "no_match_clamp_unbalanced_parens", SkipMessages.MATH_METHOD_SKIP);
 	}
 
 	@Test

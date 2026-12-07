@@ -144,6 +144,13 @@ class InputPreferImportInstanceofSliceViolation {
 }
 // === end ===
 
+// === case: java_lang_subpackage_imported_strips ===
+// imports: java.lang.invoke.MethodHandle
+class InputPreferImportJavaLangSubpackageImportedStripsSliceViolation {
+	java.lang.invoke.MethodHandle handle; // violation: Use an import instead of fully qualified name 'java.lang.invoke.MethodHandle'.
+}
+// === end ===
+
 // === case: java_lang_type ===
 class InputPreferImportJavaLangTypeSliceViolation {
 	java.lang.Runnable task; // violation: Use an import instead of fully qualified name 'java.lang.Runnable'.

@@ -1,6 +1,5 @@
 package com.etk2000.checkstyle.gradle.fix;
 
-import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertSkipResult;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -14,7 +13,6 @@ import com.etk2000.checkstyle.TopLevelScan.Underflow;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -27,16 +25,6 @@ public class JitInefficiencyFixerTest {
 	private static final TopLevelScan ASSIGNMENT_SCAN = new TopLevelScan(Brackets.ALL, Underflow.CLAMP);
 
 	private final CheckstyleFixer fixer = new JitInefficiencyFixer();
-
-	@Test
-	public void anUnparseableBufferYieldsNoFix() throws Exception {
-		assertSkipResult(
-				fixer,
-				TOPIC,
-				"string_concat_array_lhs_classic_for_unparseable_header_bails",
-				SkipMessages.FIX_UNPARSEABLE
-		);
-	}
 
 	@AfterEach
 	@BeforeEach

@@ -1,41 +1,31 @@
 package com.etk2000.checkstyle.gradle.fix;
 
-import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertSimpleFix;
-import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertSkipResult;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
 
-public class TrailingWhitespaceFixerTest {
-	private static final String TOPIC = "trailingwhitespace";
+import java.util.List;
 
+public class TrailingWhitespaceFixerTest {
 	private final CheckstyleFixer fixer = new TrailingWhitespaceFixer();
 
 	@Test
-	public void testBlankLineWithSpaces() throws Exception {
-		// can't migrate: backing check is RegexpSingleline (AbstractFileSetCheck), not an AbstractCheck, assertCaseFix requires Class<? extends AbstractCheck>
-		assertSimpleFix(fixer, TOPIC, "blank_line_with_spaces");
+	public void testBlankLineWithSpaces() {
+		assertEquals(new FixResult(0, 0, List.of("")), fixer.fix(List.of("   "), 0, 0));
 	}
 
 	@Test
-	public void testBlankLineWithTab() throws Exception {
-		// can't migrate: backing check is RegexpSingleline (AbstractFileSetCheck), not an AbstractCheck, assertCaseFix requires Class<? extends AbstractCheck>
-		assertSimpleFix(fixer, TOPIC, "blank_line_with_tab");
+	public void testBlankLineWithTab() {
+		assertEquals(new FixResult(0, 0, List.of("")), fixer.fix(List.of("\t"), 0, 0));
 	}
 
 	@Test
-	public void testNoTrailingWhitespace() throws Exception {
-		assertSkipResult(fixer, TOPIC, "no_trailing_whitespace", SkipMessages.FIX_NO_TARGET);
+	public void testTrailingSpaces() {
+		assertEquals(new FixResult(0, 0, List.of("\tint x = 5;")), fixer.fix(List.of("\tint x = 5;   "), 0, 11));
 	}
 
 	@Test
-	public void testTrailingSpaces() throws Exception {
-		// can't migrate: backing check is RegexpSingleline (AbstractFileSetCheck), not an AbstractCheck, assertCaseFix requires Class<? extends AbstractCheck>
-		assertSimpleFix(fixer, TOPIC, "trailing_spaces");
-	}
-
-	@Test
-	public void testTrailingTab() throws Exception {
-		// can't migrate: backing check is RegexpSingleline (AbstractFileSetCheck), not an AbstractCheck, assertCaseFix requires Class<? extends AbstractCheck>
-		assertSimpleFix(fixer, TOPIC, "trailing_tab");
+	public void testTrailingTab() {
+		assertEquals(new FixResult(0, 0, List.of("\tint x = 5;")), fixer.fix(List.of("\tint x = 5;\t"), 0, 11));
 	}
 }

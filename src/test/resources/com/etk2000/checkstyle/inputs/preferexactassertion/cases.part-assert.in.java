@@ -206,6 +206,24 @@ class AssertTrueInstanceOfNestedSlice {
 }
 // === end ===
 
+// === case: assert_true_instance_of_unicode_escape_in_block_comment ===
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class AssertTrueInstanceOfUnicodeEscapeInBlockCommentSlice {
+	void m(Object o) {
+		assertTrue(o instanceof String /* \u002F\u002F */); // violation: Use 'assertInstanceOf' instead of 'assertTrue' with 'instanceof'.
+	}
+}
+// === end ===
+
+// === case: assert_true_instance_of_unicode_escape_in_message ===
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class AssertTrueInstanceOfUnicodeEscapeInMessageSlice {
+	void m(Object o) {
+		assertTrue(o instanceof String, "prefix \u002F\u002F suffix"); // violation: Use 'assertInstanceOf' instead of 'assertTrue' with 'instanceof'.
+	}
+}
+// === end ===
+
 // === case: assert_true_le ===
 // skip-reason: cannot rewrite the assertion: a comparison needs the operand types to rewrite
 // imports: static org.junit.jupiter.api.Assertions.assertTrue

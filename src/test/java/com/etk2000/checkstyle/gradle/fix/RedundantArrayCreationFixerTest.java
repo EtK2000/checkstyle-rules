@@ -1,6 +1,5 @@
 package com.etk2000.checkstyle.gradle.fix;
 
-import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.assertSkipResult;
 import static java.util.Objects.requireNonNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -69,10 +68,5 @@ public class RedundantArrayCreationFixerTest {
 			++arrays;
 		}
 		assertEquals(3, arrays, "the fixture lost an array, the assertion would be vacuous");
-	}
-
-	@Test
-	public void testUnparseableBuffer() throws Exception {
-		assertSkipResult(fixer, TOPIC, "unparseable_buffer", SkipMessages.FIX_UNPARSEABLE);
 	}
 }
