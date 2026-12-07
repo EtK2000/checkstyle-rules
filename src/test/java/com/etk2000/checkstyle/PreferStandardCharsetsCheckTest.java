@@ -73,7 +73,7 @@ public class PreferStandardCharsetsCheckTest {
 	}
 
 	/**
-	 * Compiles the probe classes into {@code dir} and defines the one whose field type is then
+	 * Compiles the probe classes into {@code dir} and defines the ones whose member types are then
 	 * missing, once per JVM: defining a class a second time fails.
 	 */
 	private static synchronized void defineLinkageProbe(@Nonnull Path dir) throws Exception {
@@ -86,10 +86,12 @@ public class PreferStandardCharsetsCheckTest {
 				"-d",
 				dir.toString(),
 				LINKAGE_PROBE_SOURCES.resolve("InputLinkageProbeMissing.java").toString(),
-				LINKAGE_PROBE_SOURCES.resolve("InputLinkageProbeCharsetsScope.java").toString()
+				LINKAGE_PROBE_SOURCES.resolve("InputLinkageProbeCharsetsScope.java").toString(),
+				LINKAGE_PROBE_SOURCES.resolve("InputLinkageProbeUnreadableEncoderApi.java").toString()
 		);
 		assertEquals(0, compiled);
 		MethodHandles.lookup().defineClass(Files.readAllBytes(dir.resolve("com/etk2000/checkstyle/InputLinkageProbeCharsetsScope.class")));
+		MethodHandles.lookup().defineClass(Files.readAllBytes(dir.resolve("com/etk2000/checkstyle/InputLinkageProbeUnreadableEncoderApi.class")));
 		linkageProbeDefined = true;
 	}
 
@@ -893,6 +895,25 @@ public class PreferStandardCharsetsCheckTest {
 	void unreadableFieldTypeTakesStandardCharsets(@Nonnull String source, @Nonnull @TempDir Path dir) throws Exception {
 		defineLinkageProbe(dir);
 		assertSingleEvent(source, "getBytes", SeverityLevel.WARNING, MSG_TAKEN_NAME);
+	}
+
+	/**
+	 * A receiver class that loads but whose methods cannot be read proves no overload set, so its
+	 * {@code encode} keeps waiting for the latest Android level of any {@code encode} overload.
+	 */
+	@Test
+	void unreadableReceiverKeepsTheNameGate(@TempDir Path dir) throws Exception {
+		defineLinkageProbe(dir);
+		final var source = """
+				import com.etk2000.checkstyle.InputLinkageProbeUnreadableEncoderApi;
+				class T {
+					String m() {
+						return InputLinkageProbeUnreadableEncoderApi.encode("UTF-8");
+					}
+				}
+				""";
+		assertEquals(List.of(), BaseCheckTest.runCheckInline(PreferStandardCharsetsCheck.class, source, "minSdk", "32"));
+		assertSingleEventIn(BaseCheckTest.runCheckInline(PreferStandardCharsetsCheck.class, source, "minSdk", "33"), source, "encode", SeverityLevel.WARNING, MSG_TAKEN_NAME);
 	}
 
 	/**

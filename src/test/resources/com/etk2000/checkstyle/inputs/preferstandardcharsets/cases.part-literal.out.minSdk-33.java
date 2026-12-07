@@ -56,6 +56,18 @@ class InputStandardCharsetsLiteralCharsetOverloadWidensCheckedExceptionsSliceVio
 }
 // === end ===
 
+// === case: literal_classpath_class_named_formatter_skips_name_gate ===
+// imports: com.etk2000.checkstyle.testhelpers.ClasspathGatedNames
+// imports: com.etk2000.checkstyle.testhelpers.ClasspathGatedNames.Formatter
+// imports: java.io.File
+class InputStandardCharsetsLiteralClasspathClassNamedFormatterSkipsNameGateSliceViolation {
+	void m(File file) {
+		final var a = new Formatter(file, "UTF-8");
+		final var b = ClasspathGatedNames.encode("UTF-8");
+	}
+}
+// === end ===
+
 // === case: literal_for_name_charset_classpath_supertype_not_reported ===
 // imports: com.etk2000.checkstyle.testhelpers.ClasspathCharsetHolder
 // imports: java.nio.charset.Charset
@@ -350,6 +362,20 @@ class InputStandardCharsetsLiteralForNameVariableNamedCharsetNotReportedSliceVio
 }
 // === end ===
 
+// === case: literal_formatter_shadowed_by_member_class_keeps_name_gate ===
+// imports: java.io.File
+class InputStandardCharsetsLiteralFormatterShadowedByMemberClassKeepsNameGateSliceViolation {
+	static class Formatter {
+		Formatter(File file, String name) {
+		}
+	}
+
+	void m(File file) {
+		final var a = new Formatter(file, "UTF-8");
+	}
+}
+// === end ===
+
 // === case: literal_names_taken_by_fields_and_locals ===
 // imports: java.nio.charset.Charset
 // imports: java.util.List
@@ -437,6 +463,28 @@ class InputStandardCharsetsLiteralPlainStringParametersSliceViolation {
 		final var e = name.startsWith("UTF-8");
 		final var f = Charset.isSupported("latin1");
 		final var g = new <String>StringBuilder("UTF-8");
+	}
+}
+// === end ===
+
+// === case: literal_resolved_class_without_charset_overload_skips_name_gate ===
+// imports: java.io.ByteArrayOutputStream
+// imports: java.io.PrintStream
+// imports: java.io.PrintWriter
+// imports: java.net.URLDecoder
+// imports: java.net.URLEncoder
+// imports: java.util.Objects
+// imports: java.util.Properties
+// imports: java.util.Scanner
+class InputStandardCharsetsLiteralResolvedClassWithoutCharsetOverloadSkipsNameGateSliceViolation {
+	void m(Object value, Properties properties) throws Exception {
+		final var a = new PrintStream("UTF-8");
+		final var b = new PrintWriter("UTF-8");
+		final var c = new Scanner("UTF-8");
+		final var d = URLEncoder.encode("UTF-8");
+		final var e = URLDecoder.decode("UTF-8");
+		final var f = Objects.toString(value, "UTF-8");
+		properties.storeToXML(new ByteArrayOutputStream(), "UTF-8");
 	}
 }
 // === end ===
@@ -642,6 +690,20 @@ class InputStandardCharsetsLiteralUnresolvableReceiversNewerOverloadsSliceViolat
 		final var a = unknown.toString("UTF-8");
 		final var b = new Scanner(unknown, "UTF-8");
 		final var c = new Formatter(unknown, "UTF-8", Locale.ROOT);
+	}
+}
+// === end ===
+
+// === case: literal_unresolved_constructor_keeps_name_gate ===
+// imports: com.nonexistent.Formatter
+// imports: com.nonexistent.PrintStream
+// imports: com.nonexistent.Scanner
+// imports: java.io.File
+class InputStandardCharsetsLiteralUnresolvedConstructorKeepsNameGateSliceViolation {
+	void m(File file) {
+		final var a = new Formatter(file, "UTF-8");
+		final var b = new PrintStream("UTF-8");
+		final var c = new Scanner("UTF-8");
 	}
 }
 // === end ===

@@ -590,8 +590,10 @@ public class PreferStandardCharsetsCheck extends AbstractResolvingCheck {
 	}
 
 	/**
-	 * {@link #isOverloadAvailable} for a call with no proven {@code Charset} parameter, read off its
-	 * name alone: a method of a name ({@code encode}), or a constructor of a simple class name
+	 * {@link #isOverloadAvailable} for a call with no proven {@code Charset} parameter on a class the
+	 * check cannot load or read ({@link ReflectionUtil#readsExecutables}), read off its name alone: a
+	 * loaded class's own overloads answer instead, and none taking a {@code Charset} there means the
+	 * base level. A method of a name ({@code encode}), or a constructor of a simple class name
 	 * ({@code PrintStream}), that a later Android {@code Charset} overload has, waits for the latest
 	 * such level, since any of them may be the one called.
 	 */
@@ -639,7 +641,10 @@ public class PreferStandardCharsetsCheck extends AbstractResolvingCheck {
 			}
 		}
 
-		final var literalOverloadAvailable = parameter == null ? isUnresolvedOverloadAvailable(ast, callName) : isOverloadAvailable(parameter, ast);
+		final var literalOverloadAvailable = parameter == null
+				? fqcn != null && ReflectionUtil.readsExecutables(fqcn, ast.getType() == TokenTypes.LITERAL_NEW)
+						|| isUnresolvedOverloadAvailable(ast, callName)
+				: isOverloadAvailable(parameter, ast);
 		var i = 0;
 		for (var child = elist.getFirstChild(); child != null; child = child.getNextSibling()) {
 			if (child.getType() != TokenTypes.EXPR)

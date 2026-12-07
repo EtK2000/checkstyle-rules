@@ -1850,6 +1850,29 @@ public final class ReflectionUtil {
 	}
 
 	/**
+	 * Whether {@code fqcn} loads and its public constructors (with {@code constructors}) or methods
+	 * can be read, so finding no overload among them ({@link #findCharsetParameter}) is an answer
+	 * rather than a gap: {@link #executablesOf} folds an unreadable descriptor type into none.
+	 */
+	@CheckReturnValue
+	static boolean readsExecutables(@Nonnull String fqcn, boolean constructors) {
+		final var clazz = loadClass(fqcn);
+		if (clazz == null)
+			return false;
+
+		try {
+			if (constructors)
+				clazz.getConstructors();
+			else
+				clazz.getMethods();
+			return true;
+		}
+		catch (LinkageError e) {
+			return false;
+		}
+	}
+
+	/**
 	 * Whether a raw use erases the instance members {@code clazz} declares (JLS 4.8): only those of a
 	 * generic class, or of an inner class of one, whose types can name a type variable.
 	 */

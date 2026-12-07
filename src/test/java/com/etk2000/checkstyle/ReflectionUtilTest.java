@@ -5686,6 +5686,36 @@ public class ReflectionUtilTest {
 	}
 
 	@Test
+	public void testReadsExecutables() {
+		assertTrue(ReflectionUtil.readsExecutables("java.util.Formatter", true));
+		assertTrue(ReflectionUtil.readsExecutables("java.net.URLEncoder", false));
+	}
+
+	@Test
+	public void testReadsExecutablesUnknownClass() {
+		assertFalse(ReflectionUtil.readsExecutables("does.not.Exist", true));
+		assertFalse(ReflectionUtil.readsExecutables("does.not.Exist", false));
+	}
+
+	@Test
+	public void testReadsExecutablesWithUnreadableMembers(@TempDir Path dir) throws Exception {
+		final var probe = "InputLinkageProbeUnreadableEncoderApi";
+		compileProbes(dir, "InputLinkageProbeMissing", probe);
+		final var api = MethodHandles.lookup().defineClass(rewriteUtf8(probeBytes(dir, probe), renaming(Map.of(probe, probe + "Reads"))));
+		assertFalse(ReflectionUtil.readsExecutables(api.getName(), true));
+		assertFalse(ReflectionUtil.readsExecutables(api.getName(), false));
+	}
+
+	@Test
+	public void testReadsExecutablesWithUnreadableMethodsOnly(@TempDir Path dir) throws Exception {
+		final var probe = "InputLinkageProbeUnreadableSamApi";
+		compileProbes(dir, "InputLinkageProbeMissing", probe);
+		final var api = MethodHandles.lookup().defineClass(rewriteUtf8(probeBytes(dir, probe), renaming(Map.of(probe, probe + "Reads"))));
+		assertTrue(ReflectionUtil.readsExecutables(api.getName(), true));
+		assertFalse(ReflectionUtil.readsExecutables(api.getName(), false));
+	}
+
+	@Test
 	public void testResolveClassNameAlreadyQualified() {
 		assertEquals(
 				"java.util.List",
