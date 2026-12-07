@@ -84,14 +84,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.NavigableMap;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -236,26 +234,8 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 		final var importsToAdd = new TreeSet<String>();
 		final var skippedReasons = new LinkedHashMap<String, List<String>>();
 		final var reportedByCheck = new LinkedHashMap<String, Set<Long>>();
-		var deferred = false;
+		final var gate = new PassGate();
 		var fixed = 0;
-		var staleFrom = 0;
-		var staleLine = -1;
-		var suppressedLine = -1;
-		var passedThrough = false;
-		String openCheck = null;
-		// the original lines each applied fix rewrote or shifted, from its start down to the line
-		// above its own event's: a later event there points into text that is no longer what it
-		// reported. A fix that keeps the line count rewrites only its own range, while one that
-		// changes it moves every line below that range too. Events run bottom-up and a fix only
-		// moves lines from its own start on, so a line above every recorded span still means what
-		// it did. The fix's own line (staleLine) has changed
-		// once a fix reaches it, and its later events (in falling column order) are put off: another
-		// check's event may hang on text past its column (the initializer a cast removal changed),
-		// and a rewrite spanning lines may land a different declaration there. Only while every fix
-		// on the line was the same check (openCheck) editing just that line in place does that
-		// check's next event stay open, if it points ahead of staleFrom, the first char any of
-		// those fixes changed: a check's events on one line are separate constructs
-		final var rewritten = new TreeMap<Integer, Integer>();
 		// a fixer whose edit binds more than the construct it was called for asks whether its check
 		// reported the others too, which only the whole event list can answer
 		for (var event : violations) {
@@ -280,37 +260,11 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 					trackSkip(skippedReasons, checkName, SkipMessages.FIX_SEVERITY);
 					continue;
 				}
+				if (gate.holdsBack(lines, event, checkName, fixer)) {
+					trackSkip(skippedReasons, checkName, SkipMessages.FIX_SUPPRESSED);
+					continue;
+				}
 				final var lineIndex = event.getLine() - 1;
-				if (lineIndex == suppressedLine) {
-					// after a prior delete, a blank line may shift into this position
-					// (RedundantImport + UnusedImports double-fire: the first removes the
-					// import, the second the leftover blank when it opens the file or doubles another)
-					if (!passedThrough && lineIndex >= 0 && lineIndex < lines.size()
-							&& LineDeletion.isDroppableBlank(lines, lineIndex)
-							&& fixer instanceof LineDeleter)
-						passedThrough = true;
-					else {
-						deferred = true;
-						trackSkip(skippedReasons, checkName, SkipMessages.FIX_SUPPRESSED);
-						continue;
-					}
-				}
-				else
-					passedThrough = false;
-				if (staleLine >= 0 && lineIndex == staleLine
-						&& (!checkName.equals(openCheck) || eventCharIndex(lines.get(lineIndex), event) >= staleFrom)
-						|| insideAny(rewritten, lineIndex)) {
-					deferred = true;
-					trackSkip(skippedReasons, checkName, SkipMessages.FIX_SUPPRESSED);
-					continue;
-				}
-				// whether an import is unused was judged on the text before this pass, and an event
-				// put off to the next one may be what starts using it (PreferImport stripping a
-				// qualified name back to the import's simple name)
-				if (deferred && fixer instanceof UnusedImportsFixer) {
-					trackSkip(skippedReasons, checkName, SkipMessages.FIX_SUPPRESSED);
-					continue;
-				}
 				if (lineIndex < 0 || lineIndex >= lines.size()) {
 					trackSkip(skippedReasons, checkName, SkipMessages.FIX_BOUNDS);
 					continue;
@@ -363,30 +317,7 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 				splice(lines, result);
 				landed.add(new LandedFix(checkName, event.getLine(), result));
 				importsToAdd.addAll(result.importsToAdd());
-				final var keepsLineCount = result.replacement().size() == result.endLine() - result.startLine() + 1;
-				final var rewrittenEnd = keepsLineCount ? Math.min(result.endLine(), lineIndex - 1) : lineIndex - 1;
-				if (rewrittenEnd >= result.startLine())
-					rewritten.merge(result.startLine(), rewrittenEnd, Math::max);
-				// suppress the next violation whose lineIndex falls past the replacement range
-				// after an actual deletion, since that line belongs to content that shifted up
-				suppressedLine = result.endLine() >= result.startLine()
-						&& lineIndex >= result.startLine() + result.replacement().size()
-						? lineIndex : -1;
-				if (suppressedLine == lineIndex)
-					staleLine = -1;
-				else if (result.startLine() <= lineIndex) {
-					final var inPlace = result.startLine() == lineIndex && result.endLine() == lineIndex && result.replacement().size() == 1;
-					// a later fix on the line only ever comes from openCheck at a column ahead of
-					// staleFrom, and the events after it are further left still, so its own change
-					// point is the only one they can reach
-					staleFrom = inPlace ? commonPrefixLength(eventLine, result.replacement().getFirst()) : 0;
-					if (staleLine != lineIndex) {
-						staleLine = lineIndex;
-						openCheck = inPlace ? checkName : null;
-					}
-					else if (!inPlace)
-						openCheck = null;
-				}
+				gate.landed(lineIndex, eventLine, checkName, result);
 				++fixed;
 			}
 		}
@@ -403,7 +334,7 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 			RedundantCastCheck.clearCache();
 		}
 
-		var needsAnotherPass = deferred;
+		var needsAnotherPass = gate.deferred();
 		final var beforeImports = importsToAdd.isEmpty() ? null : List.copyOf(lines);
 		if (!importsToAdd.isEmpty() && insertMissingImports(lines, importsToAdd) > 0)
 			needsAnotherPass = true;
@@ -559,12 +490,6 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 				usedImports.put(entry.getKey(), entry.getValue());
 		}
 		return usedImports;
-	}
-
-	@CheckReturnValue
-	private static int commonPrefixLength(@Nonnull String a, @Nonnull String b) {
-		final var mismatch = Arrays.mismatch(a.toCharArray(), b.toCharArray());
-		return mismatch < 0 ? a.length() : mismatch;
 	}
 
 	/**
@@ -882,7 +807,7 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 
 	@CheckReturnValue
 	@Nonnull
-	private static String extractCheckShortName(@Nonnull AuditEvent event) {
+	static String extractCheckShortName(@Nonnull AuditEvent event) {
 		final var moduleId = event.getModuleId();
 		if (moduleId != null && !moduleId.isEmpty())
 			return moduleId;
@@ -1263,16 +1188,6 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 		}
 
 		return addedStatic + regularToAdd.size();
-	}
-
-	/** True when {@code line} falls in one of {@code spans}, each a first line mapped to its last. */
-	@CheckReturnValue
-	private static boolean insideAny(@Nonnull NavigableMap<Integer, Integer> spans, int line) {
-		for (var end : spans.headMap(line, true).values()) {
-			if (end >= line)
-				return true;
-		}
-		return false;
 	}
 
 	/** Per line of {@code lines}, whether it begins inside a block comment or a text block. */

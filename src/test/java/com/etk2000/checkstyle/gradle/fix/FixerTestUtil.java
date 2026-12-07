@@ -73,9 +73,11 @@ final class FixerTestUtil {
 	/**
 	 * Applies the errors among {@code violations} bottom-to-top, mirroring production
 	 * {@link CheckstyleFixAction#applyFixes}: a {@code SkipResult} is ignored, as production does,
-	 * and the caller's output and residual-error assertions catch any error left unfixed. With {@code untilStable}, a fix can expose a violation the check could not report before
-	 * it (a cascade), so the sweep repeats over what the check reports next, as the fix task's passes
-	 * do, until one fixes nothing.
+	 * and the caller's output and residual-error assertions catch any error left unfixed. An event
+	 * whose text an earlier fix in the sweep changed is held back by production's {@link PassGate}
+	 * and the sweep repeats, as the fix task's next pass does. With {@code untilStable}, a fix can
+	 * expose a violation the check could not report before it (a cascade), so the sweep repeats over
+	 * what the check reports next, as the fix task's passes do, until one fixes nothing.
 	 *
 	 * @return the imports the applied fixes ask for
 	 */
@@ -102,21 +104,27 @@ final class FixerTestUtil {
 			);
 			final var reported = reportedPositionsOf(lines, reportedEvents);
 			final var appliedBefore = applied;
+			final var gate = new PassGate();
 			for (var event : ordered) {
+				final var checkName = CheckstyleFixAction.extractCheckShortName(event);
+				if (gate.holdsBack(lines, event, checkName, fixer))
+					continue;
 				final var lineIndex = event.getLine() - 1;
 				// an earlier fix in this sweep can shrink the buffer past a later violation's
 				// line; production applyFixes bounds-checks the index before dispatching, so
 				// the sweep has to as well rather than throwing
 				if (lineIndex < 0 || lineIndex >= lines.size())
 					continue;
-				final var charColumn = CheckstyleFixAction.eventCharIndex(lines.get(lineIndex), event);
+				final var eventLine = lines.get(lineIndex);
+				final var charColumn = CheckstyleFixAction.eventCharIndex(eventLine, event);
 				if (invokeFixWithContext(fixer, lines, applied, lineIndex, charColumn, event.getViolation(), reported) instanceof FixResult result) {
 					importsToAdd.addAll(result.importsToAdd());
 					applyFixResult(lines, result);
+					gate.landed(lineIndex, eventLine, checkName, result);
 					++applied;
 				}
 			}
-			if (!untilStable || applied == appliedBefore)
+			if (!untilStable && !gate.deferred() || applied == appliedBefore)
 				break;
 			reportedEvents = module.runInline(String.join("\n", lines), checkProperties);
 			events = errorsOf(reportedEvents);
@@ -837,8 +845,9 @@ final class FixerTestUtil {
 
 	/**
 	 * Runs {@code module} on {@code lines} and applies {@code fixer} to every violation
-	 * bottom-up the way {@link #assertCaseFix} does, returning the text it ends with and adding
-	 * each skip reason to {@code skips}.
+	 * bottom-up in one pass, returning the text it ends with and adding each skip reason to
+	 * {@code skips}, a violation the pass holds back ({@link PassGate}) as
+	 * {@link SkipMessages#FIX_SUPPRESSED}.
 	 */
 	@CheckReturnValue
 	@Nonnull
@@ -857,14 +866,22 @@ final class FixerTestUtil {
 						.thenComparing(Comparator.comparingInt(AuditEvent::getColumn).reversed())
 		);
 		var applied = 0;
+		final var gate = new PassGate();
 		for (var event : violations) {
+			final var checkName = CheckstyleFixAction.extractCheckShortName(event);
+			if (gate.holdsBack(lines, event, checkName, fixer)) {
+				skips.add(SkipMessages.FIX_SUPPRESSED);
+				continue;
+			}
 			final var eventLine = event.getLine() - 1;
 			if (eventLine < 0 || eventLine >= lines.size())
 				continue;
-			final var column = CheckstyleFixAction.eventCharIndex(lines.get(eventLine), event);
+			final var eventText = lines.get(eventLine);
+			final var column = CheckstyleFixAction.eventCharIndex(eventText, event);
 			final var attempt = invokeFixWithContext(fixer, lines, applied, eventLine, column, event.getViolation(), reported);
 			if (attempt instanceof FixResult result) {
 				applyFixResult(lines, result);
+				gate.landed(eventLine, eventText, checkName, result);
 				++applied;
 			}
 			else if (attempt instanceof SkipResult skip)
