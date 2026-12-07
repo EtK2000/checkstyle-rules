@@ -3,4 +3,5 @@
 178 error: Fields 'beta' and 'alpha' (type 'String') must be declared on one line.
 345 error: Fields 'beta' and 'alpha' (type 'String') must be declared on one line.
 400 error: Fields 'alpha' and 'zebra' (type 'String') must be declared on one line.
-540 error: Fields 'alpha' and 'zebra' (type 'String') must be declared on one line.
+457 error: Fields 'alpha' and 'zebra' (type 'String') must be declared on one line.
+552 error: Fields 'alpha' and 'zebra' (type 'String') must be declared on one line.

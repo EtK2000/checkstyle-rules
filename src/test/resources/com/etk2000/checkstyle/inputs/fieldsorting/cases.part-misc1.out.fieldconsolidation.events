@@ -12,7 +12,7 @@
 507 error: Fields 'gamma' and 'alpha' (type 'int') must be declared on one line.
 600 error: Fields 'total' and 'count' (type 'int') must be declared on one line.
 681 error: Fields 'beta' and 'count' (type 'int') must be declared on one line.
-723 error: Fields 'total' and 'count' (type 'int') must be declared on one line.
-891 error: Fields 'alpha' and 'zeta' (type 'int') must be declared on one line.
-907 error: Fields 'alpha' and 'zeta' (type 'int') must be declared on one line.
-916 error: Fields 'alpha' and 'zeta' (type 'int') must be declared on one line.
+733 error: Fields 'total' and 'count' (type 'int') must be declared on one line.
+901 error: Fields 'alpha' and 'zeta' (type 'int') must be declared on one line.
+917 error: Fields 'alpha' and 'zeta' (type 'int') must be declared on one line.
+926 error: Fields 'alpha' and 'zeta' (type 'int') must be declared on one line.

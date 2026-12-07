@@ -20,6 +20,42 @@ class T {
 }
 // === end ===
 
+// === case: array_type_style_multi_var_final_local_cascade ===
+class T {
+	void m() {
+		final int[] alpha = {1}, beta = {2};
+		alpha[0] = beta[0];
+	}
+}
+// === end ===
+
+// === case: blank_line_after_class_brace_combined_with_before_close ===
+class T {
+	int x;
+}
+// === end ===
+
+// === case: blank_line_before_closing_brace_double ===
+class T {
+	int x;
+}
+// === end ===
+
+// === case: blank_line_before_closing_brace_triple ===
+class T {
+	int x;
+}
+// === end ===
+
+// === case: control_flow_brace_on_own_line_for_each_add_all ===
+// imports: java.util.List
+class T {
+	void f(List<String> target, List<String> source) {
+		target.addAll(source);
+	}
+}
+// === end ===
+
 // === case: do_execute_dry_run_does_not_modify_file ===
 class T {
 	int[] a = {1, 2};
@@ -49,11 +85,97 @@ class T {
 }
 // === end ===
 
+// === case: e2e_dry_vs_normal_run_fixable_count ===
+class T {
+	int x;
+	int[] a = {1};
+	long y = 3000000000L;
+}
+// === end ===
+
+// === case: explicit_initialization_stale_event_inside_field_consolidation_span ===
+class T {
+	int alpha, zeta;
+}
+// === end ===
+
 // === case: explicit_initialization_stale_event_inside_field_sorting_span ===
 class T {
 	private final int alpha = 0;
 
 	private int zeta;
+}
+// === end ===
+
+// === case: field_consolidation_and_annotation_reorder_with_comment_between ===
+class T {
+	@Deprecated
+	int alpha, beta;
+	// trailing comment
+
+	@A
+	@B
+	void f() {}
+}
+// === end ===
+
+// === case: field_consolidation_explicit_init_boxed_boolean ===
+class T {
+	// lazily
+	private Boolean cached = false, dirty;
+}
+// === end ===
+
+// === case: field_consolidation_explicit_init_boxed_wrapped ===
+class T {
+	private Integer connectionRetryCountForTheSessionManagerOfThisClient = 0;
+	private Integer connectionTimeoutMillisecondsForTheSessionManagerOfThisClient;
+}
+// === end ===
+
+// === case: field_consolidation_explicit_init_session ===
+class T {
+	private int retries;
+	// login name
+	private String token, user;
+}
+// === end ===
+
+// === case: field_consolidation_explicit_init_shortens_long_initializer ===
+class T {
+	private Integer connectionRetryDelayMillisecondsForTheSessionManagerOfThisClient,
+			connectionTimeoutMillisecondsForTheSessionManagerOfThisClient, retries = 0;
+}
+// === end ===
+
+// === case: field_consolidation_explicit_init_shrunk_line_three_fields ===
+class T {
+	private final boolean debug = false;
+
+	private int retries, volume = 5;
+}
+// === end ===
+
+// === case: field_consolidation_explicit_init_stale_same_line_wrapped ===
+class T {
+	private final boolean debug = false;
+
+	private int retryCountBeforeGivingUpOnTheRemotePlaybackServer;
+	private int volumeLevelAppliedToEveryNewlyCreatedPlaybackSession = 5;
+}
+// === end ===
+
+// === case: field_consolidation_explicit_init_wrapped_value ===
+class T {
+	private int retries, total;
+}
+// === end ===
+
+// === case: field_consolidation_interleaved_three_keys_fold ===
+class T {
+	int a, c;
+	static int s, t;
+	private int b, d;
 }
 // === end ===
 
@@ -63,10 +185,64 @@ class T {
 }
 // === end ===
 
+// === case: field_consolidation_prefer_import_shortens_long_initializer ===
+// imports: java.util.ArrayList
+class T {
+	private Object ab = new ArrayList<String>(), cd;
+}
+// === end ===
+
+// === case: field_consolidation_suppressed_field_sorting_source_order ===
+@SuppressWarnings("FieldSorting")
+class T {
+	private String zeta, alpha;
+	private int count;
+}
+// === end ===
+
+// === case: field_consolidation_suppressed_outer_nested_sorted ===
+@SuppressWarnings("FieldSorting")
+class T {
+	class Inner {
+		private int count;
+		private String alpha, zeta;
+	}
+
+	private int outer;
+}
+// === end ===
+
 // === case: field_consolidation_tool_directive_skipped ===
 class T {
 	int alpha;
 	int beta; // NOSONAR
+}
+// === end ===
+
+// === case: field_consolidation_wrapping_four_long_fields ===
+class T {
+	boolean aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb,
+			ccccccccccccccccccccccccccccccccccc, ddddddddddddddddddddddddddddddddddd;
+}
+// === end ===
+
+// === case: field_sorting_long_initializer_reorders_without_merge ===
+class T {
+	private int alpha, mid;
+	private int zeta = 1_000_000 + 2_000_000 + 3_000_000;
+}
+// === end ===
+
+// === case: field_sorting_move_exposes_field_consolidation_pair ===
+class T {
+	// separator
+	int alpha, beta, gamma;
+}
+// === end ===
+
+// === case: fix_order_bottom_to_top ===
+class T {
+	int[] a = {1}, b = {2}, c = {3};
 }
 // === end ===
 
@@ -100,6 +276,18 @@ class T {
 }
 // === end ===
 
+// === case: mixed_fix_and_skip_from_same_check ===
+class T {
+	enum E {
+		A,
+		B,
+		C
+	}
+
+	int a, b;
+}
+// === end ===
+
 // === case: mixed_one_fixable_one_skipped ===
 class T {
 	int x;
@@ -127,9 +315,78 @@ class T {
 }
 // === end ===
 
+// === case: multiline_open_close_third_party_same_line ===
+class T {
+	void m() {
+		foo(3000000000L, 2L);
+	}
+}
+// === end ===
+
+// === case: multiple_checks_skip_reasons ===
+class T {
+	int x;
+
+	void f(boolean a, boolean b) {
+		if (a
+				&& b) {
+			System.out.println(a);
+		}
+	}
+}
+// === end ===
+
 // === case: no_violations ===
 class T {
 	void m() {}
+}
+// === end ===
+
+// === case: prefer_import_inside_field_consolidation_span_keeps_import ===
+// imports: java.util.Map
+
+class T {
+	Map<String, Integer> alpha, zeta;
+}
+// === end ===
+
+// === case: prefer_specific_api_assert_junit5_beside_unused_junit4_import ===
+// imports: static org.junit.jupiter.api.Assertions.assertNull
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class T {
+	void run(boolean flag) {
+		assertTrue(flag);
+		assertNull(new Object());
+		assertNull(new Object(), "msg");
+	}
+}
+// === end ===
+
+// === case: prefer_specific_api_redundant_import_plus_usage_rewrite ===
+// imports: java.util.List
+class T {
+	List<String> run() {
+		return List.of("a");
+	}
+}
+// === end ===
+
+// === case: prefer_static_import_constant_alias_alone_in_chunk ===
+// imports: static foo.Foo.X
+
+class T {
+	private int a, b;
+
+	int f() {
+		return X + a + b;
+	}
+}
+// === end ===
+
+// === case: redundant_import_contiguous_suppresses_duplicate ===
+// imports: java.util.List
+class T {
+	List<String> s;
 }
 // === end ===
 
@@ -309,6 +566,29 @@ class T {
 class T {
 	void f(int a, int b) {
 		final float x = a + b;
+	}
+}
+// === end ===
+
+// === case: trailing_newline_plus_other_fix ===
+class T {
+	long x = 3000000000L;
+}
+// === end ===
+
+// === case: unused_import_held_back_by_deferral_deleted_next_pass ===
+// imports: java.util.Map
+class T {
+	int alpha, zeta;
+	Map<String, Integer> counts;
+}
+// === end ===
+
+// === case: verify_clean_handles_multi_pass_stabilization ===
+// imports: java.util.List
+class T {
+	Object run() {
+		return List.of();
 	}
 }
 // === end ===

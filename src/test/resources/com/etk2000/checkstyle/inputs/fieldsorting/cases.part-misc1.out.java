@@ -717,6 +717,16 @@ class InputFieldSortingInitForwardReadThisSkipsSliceViolation {
 }
 // === end ===
 
+// === case: init_forward_read_this_skips_other_group_sorts ===
+// skip-reason: cannot reorder fields: a field would move to or above an earlier field whose initializer reads it, which would then see the default value
+class InputFieldSortingInitForwardReadThisSkipsOtherGroupSortsSliceViolation {
+	private static final int ALPHA = 2;
+	private static final int ZETA = 1;
+	private int total = this.count * 2;
+	private int count = 3;
+}
+// === end ===
+
 // === case: init_forward_read_uninitialized_target_reorders ===
 class InputFieldSortingInitForwardReadUninitializedTargetReordersSliceViolation {
 	private int count;

@@ -400,6 +400,15 @@ class InputPreferBulkOperationForEachAddAllNotReportedTargetSelectsAFieldNamedLi
 }
 // === end ===
 
+// === case: for_each_add_all_one_liner ===
+// imports: java.util.List
+class InputPreferBulkOperationForEachAddAllOneLinerSliceViolation {
+	void m(List<String> target, List<String> source) {
+		for (var item : source) target.add(item); // violation: Use 'target.addAll(source)' instead of a loop that adds elements one at a time.
+	}
+}
+// === end ===
+
 // === case: for_each_add_all_paren_source ===
 // imports: java.util.List
 class InputPreferBulkOperationForEachAddAllParenSourceSliceViolation {

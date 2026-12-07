@@ -60,7 +60,7 @@ return new FixResult(lineIndex, lineIndex, List.of(fixed));
 `execute()` runs another pass whenever the last one fixed anything, over just the files that pass
 rewrote, up to `MAX_FIX_PASSES` (6) in total. `needsAnotherPass` alone is not enough: a fix can
 leave a violation that only a fresh check run reports (a FieldSorting move that brings two fields
-of one key together for FieldConsolidation). Every integration case and every topic's
+of one key together for FieldConsolidation). Every topic's
 `cases.in.java` settles within 5 passes, the last of which finds nothing to fix (measured; the
 same-line hold-back above costs the busiest files a pass), so the spare pass stops a file that
 never settles without cutting a slow one short; when it is hit, the task names the files still
@@ -192,29 +192,30 @@ Fix-producing integration tests go in `CheckstyleFixIntegrationTest`. This class
 `@AfterEach` that asserts `verifyFixedOutputClean` was called exactly once per test, so
 every fix test automatically re-checks its output for remaining fixable violations.
 
-Use `assertFullFix(caseName, fixCount, needsAnotherPass)` for most tests. The helper loads
-the fixture from a slice, runs the pipeline, asserts (content, fixCount, needsAnotherPass),
+Use `assertPipelineFix(caseName, fixCount, needsAnotherPass)` for most tests. The helper loads
+the `pipeline` topic slice, runs the pipeline, asserts (content, fixCount, needsAnotherPass),
 and calls `verifyFixedOutputClean` internally:
 
 ```java
 @Test
 public void testMyFix() throws Exception {
-  assertFullFix("my_fix", 1, false);
+  assertPipelineFix("my_fix", 1, false);
 }
 ```
 
 The case `my_fix` must be present in BOTH
-`src/test/resources/com/etk2000/checkstyle/inputs/integration/fragments.in.java` (input)
-AND `fragments.out.java` (expected post-pipeline output), inside `// === case: my_fix ===`
+`src/test/resources/com/etk2000/checkstyle/inputs/pipeline/cases.in.java` (input)
+AND `cases.out.java` (expected post-pipeline output), inside `// === case: my_fix ===`
 / `// === end ===` markers. Inline `Files.writeString(file, "class T { ... }")` is blocked
-by `NoInlineJavaSourceTest`.
+by `NoInlineJavaSourceTest`. A case that exercises one check belongs in that check's topic
+instead, with `assertSliceFix(topic, caseName, ...)`.
 
 Use inputs that only trigger the check
 being tested (avoid cross-check interference). Don't include imports that would become unused
 after fixing (Checkstyle is AST-based, so the check fires even without the import).
 
-If the fixer changes a class qualifier (e.g. `Collections.sort` to `list.sort`), also add an
-`integration` case with the import present in its input and a row to the `testFixUntilSettled`
+If the fixer changes a class qualifier (e.g. `Collections.sort` to `list.sort`), also add a
+`pipeline` case with the import present in its input and a row to the `testFixUntilSettledPipeline`
 `@CsvSource` in `CheckstyleFixIntegrationTest` giving the pass count, which runs the task's own
 pass loop and verifies the unused import is cleaned up on a later pass.
 

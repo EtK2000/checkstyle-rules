@@ -20,9 +20,9 @@
 604 error: Fields 'count' and 'total' (type 'int') must be declared on one line.
 652 error: Fields 'alpha' and 'total' (type 'int') must be declared on one line.
 686 error: Fields 'beta' and 'count' (type 'int') must be declared on one line.
-728 error: Fields 'count' and 'total' (type 'int') must be declared on one line.
-857 error: Fields 'alpha' and 'zebra' (type 'String') must be declared on one line.
-897 error: Fields 'alpha' and 'zeta' (type 'int') must be declared on one line.
-906 error: Fields 'alpha' and 'zeta' (type 'int') must be declared on one line.
-914 error: Fields 'alpha' and 'zeta' (type 'int') must be declared on one line.
-923 error: Fields 'alpha' and 'zeta' (type 'int') must be declared on one line.
+738 error: Fields 'count' and 'total' (type 'int') must be declared on one line.
+867 error: Fields 'alpha' and 'zebra' (type 'String') must be declared on one line.
+907 error: Fields 'alpha' and 'zeta' (type 'int') must be declared on one line.
+916 error: Fields 'alpha' and 'zeta' (type 'int') must be declared on one line.
+924 error: Fields 'alpha' and 'zeta' (type 'int') must be declared on one line.
+933 error: Fields 'alpha' and 'zeta' (type 'int') must be declared on one line.

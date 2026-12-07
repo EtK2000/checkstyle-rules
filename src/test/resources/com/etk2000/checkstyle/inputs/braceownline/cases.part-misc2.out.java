@@ -163,6 +163,17 @@ class InputBraceOwnLineMethodWithAllmanIfSliceViolation {
 }
 // === end ===
 
+// === case: mixed_tab_space_indent ===
+class InputBraceOwnLineMixedTabSpaceIndentSliceViolation {
+	void m(int x) {
+		if (x > 0) {
+			--x;
+			++x;
+		}
+	}
+}
+// === end ===
+
 // === case: multi_catch ===
 class InputBraceOwnLineMultiCatchSliceViolation {
 	void m() {

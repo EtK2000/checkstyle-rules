@@ -914,6 +914,17 @@ class InputSpecificApiSizeZeroSpaceBeforeDotSliceViolation {
 }
 // === end ===
 
+// === case: sort_beside_a_surviving_collections_call ===
+// imports: java.util.Collections
+// imports: java.util.List
+class InputSpecificApiSortBesideASurvivingCollectionsCallSliceViolation {
+	void sortBesideASurvivingCollectionsCall(List<String> list) {
+		Collections.sort(list); // violation [minSdk>=24]: Use '.sort(...)' instead of 'Collections.sort(...)'.
+		Collections.reverse(list);
+	}
+}
+// === end ===
+
 // === case: sort_cast_argument_parenthesized ===
 // imports: java.util.Collections
 // imports: java.util.List

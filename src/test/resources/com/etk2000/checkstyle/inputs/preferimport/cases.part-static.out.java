@@ -166,6 +166,15 @@ class InputPreferImportStaticImportMemberTypeOnDemandSkipSliceViolation {
 }
 // === end ===
 
+// === case: static_import_member_type_on_demand_skip_beside_strip ===
+// imports: static java.awt.geom.Point2D.*
+// skip-reason: cannot shorten the name: a static import brings in a member type of the same name
+class InputPreferImportStaticImportMemberTypeOnDemandSkipBesideStripSliceViolation {
+	java.lang.Double skipped;
+	Long stripped;
+}
+// === end ===
+
 // === case: static_import_member_type_on_demand_unknown_skip ===
 // imports: static com.unknown.Missing.*
 // skip-reason: cannot shorten the name: a class this file statically imports from cannot be read and may bring in a member type of the same name

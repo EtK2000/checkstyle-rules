@@ -286,6 +286,14 @@ class InputPreferVarExplicitArrayInitMethodCallArgSliceViolation {
 }
 // === end ===
 
+// === case: explicit_array_init_method_call_arg_non_final_local ===
+class InputPreferVarExplicitArrayInitMethodCallArgNonFinalLocalSliceViolation {
+	void m() {
+		var result = String.join(",", new String[]{"a", "b"});
+	}
+}
+// === end ===
+
 // === case: explicit_array_init_multi_arg_method_call ===
 // imports: java.util.List
 class InputPreferVarExplicitArrayInitMultiArgMethodCallSliceViolation {

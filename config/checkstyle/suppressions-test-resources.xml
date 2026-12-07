@@ -100,7 +100,7 @@
 	<suppress checks="OverloadMethodOrderCheck" files="inputs[\\/]overloadmethodorder[\\/]" />
 	<suppress checks="PreferBulkOperationCheck" files="inputs[\\/]preferbulkoperation[\\/]" />
 	<suppress checks="PreferCollectionInterfaceCheck" files="inputs[\\/]prefercollectioninterface[\\/]" />
-	<suppress checks="ControlFlowBracesCheck" files="inputs[\\/]preferdirectbooleanreturn[\\/]cases\.(part-(combine|masked|same1)\.in|part-(misc|multiline|opposite|same2)\.(in|out)|part-misc\.clean)\.java" />
+	<suppress checks="ControlFlowBracesCheck" files="inputs[\\/]preferdirectbooleanreturn[\\/]cases\.(part-(combine|masked|same1)\.in|part-(forward|misc|multiline|opposite|same2)\.(in|out)|part-misc\.clean)\.java" />
 	<suppress checks="EmptyBodyCheck" files="inputs[\\/]preferdirectbooleanreturn[\\/]cases\.part-misc\.clean\.java" />
 	<suppress checks="PreferDirectBooleanReturnCheck" files="inputs[\\/]preferdirectbooleanreturn[\\/]" />
 	<suppress checks="ControlFlowBracesCheck" files="inputs[\\/]preferdowhile[\\/]cases\.(clean|in|out)\.java" />
@@ -171,11 +171,21 @@
 	<suppress id="NoDoubleBlankLines" files="inputs[\\/]doubleblankline[\\/]" />
 	<suppress id="NoTrailingWhitespace" files="inputs[\\/]trailingwhitespace[\\/]" />
 	<!-- The pipeline topic's cases run whole through the fix pipeline, so its inputs break the fixable checks they exercise -->
+	<suppress checks="AnnotationOwnLineCheck" files="inputs[\\/]pipeline[\\/]cases\.in\.java" />
+	<suppress checks="BraceOwnLineCheck" files="inputs[\\/]pipeline[\\/]cases\.in\.java" />
+	<suppress checks="ClassStructureOrderCheck" files="inputs[\\/]pipeline[\\/]cases\.(in|out)\.java" />
 	<suppress checks="ControlFlowBracesCheck" files="inputs[\\/]pipeline[\\/]cases\.(in|out)\.java" />
 	<suppress checks="ExplicitInitialization" files="inputs[\\/]pipeline[\\/]cases\.(in|out)\.java" />
 	<suppress checks="FieldConsolidationCheck" files="inputs[\\/]pipeline[\\/]cases\.(in|out)\.java" />
 	<suppress checks="FieldSortingCheck" files="inputs[\\/]pipeline[\\/]cases\.in\.java" />
+	<suppress checks="FinalLocalVariable" files="inputs[\\/]pipeline[\\/]cases\.in\.java" />
+	<suppress checks="MultilineCallFormattingCheck" files="inputs[\\/]pipeline[\\/]cases\.in\.java" />
 	<suppress checks="NoArrayTrailingCommaCheck" files="inputs[\\/]pipeline[\\/]cases\.in\.java" />
+	<suppress id="NoBlankLineAfterClassBrace" files="inputs[\\/]pipeline[\\/]cases\.in\.java" />
+	<suppress id="NoBlankLineBeforeClosingBrace" files="inputs[\\/]pipeline[\\/]cases\.in\.java" />
+	<suppress id="NoDoubleBlankLines" files="inputs[\\/]pipeline[\\/]cases\.in\.java" />
+	<suppress checks="PreferBulkOperationCheck" files="inputs[\\/]pipeline[\\/]cases\.in\.java" />
+	<suppress checks="PreferImportCheck" files="inputs[\\/]pipeline[\\/]cases\.in\.java" />
 	<suppress checks="UpperEll" files="inputs[\\/]pipeline[\\/]cases\.in\.java" />
 	<!-- Suppress regex-based checks in the regex test directory (violation files intentionally break them) -->
 	<suppress id="BlankLineAfterBreak" files="inputs[\\/]regex[\\/]" />

@@ -45,8 +45,7 @@ import javax.annotation.Nullable;
  * fixer pipeline on that file. The pipeline output is then compared to
  * the slice's per-pipeline expected content (the slice's body inside
  * {@code cases.*.fixed.java} when present, falling back to the per-fixer
- * expected in {@code cases.*.out.java}). Like {@link CheckstyleFixIntegrationCasesTest}, it also
- * asserts nothing fixable is left and the run settled before
+ * expected in {@code cases.*.out.java}). It also asserts nothing fixable is left and the run settled before
  * {@link CheckstyleFixAction#MAX_FIX_PASSES}.
  *
  * <p>Per-slice synthesis means each slice is a self-contained file

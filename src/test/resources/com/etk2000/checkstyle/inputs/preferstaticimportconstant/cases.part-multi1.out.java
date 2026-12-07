@@ -203,6 +203,17 @@ class InputPreferStaticImportConstantMultiVarAllAliasesNoUsagesWithOwnLineAnnota
 }
 // === end ===
 
+// === case: multi_var_all_aliases_with_annotation_on_decl_line_and_usages_deletes_annotation ===
+// imports: foo.Foo
+// imports: static foo.Foo.X
+// imports: static foo.Foo.Y
+class InputPreferStaticImportConstantMultiVarAllAliasesWithAnnotationOnDeclLineAndUsagesDeletesAnnotationSliceViolation {
+	int f() {
+		return X + Y;
+	}
+}
+// === end ===
+
 // === case: multi_var_all_aliases_with_javadoc_above_and_usages_deletes_comment ===
 // imports: foo.Bar
 // imports: foo.Foo

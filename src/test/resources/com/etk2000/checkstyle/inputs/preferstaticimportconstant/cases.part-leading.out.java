@@ -152,6 +152,15 @@ class InputPreferStaticImportConstantLeadingEndregionCommentAboveIsKeptSliceViol
 }
 // === end ===
 
+// === case: leading_flagged_alias_before_alias_on_same_line_both_deleted ===
+// imports: foo.Bar
+// imports: foo.Foo
+// imports: static foo.Bar.Y
+// imports: static foo.Foo.X
+class InputPreferStaticImportConstantLeadingFlaggedAliasBeforeAliasOnSameLineBothDeletedSliceViolation {
+}
+// === end ===
+
 // === case: leading_formatter_off_comment_above_is_kept ===
 // imports: foo.Foo
 // imports: static foo.Foo.X

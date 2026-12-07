@@ -180,6 +180,18 @@ class InputBraceOwnLineMethodWithAllmanIfSliceViolation {
 }
 // === end ===
 
+// === case: mixed_tab_space_indent ===
+class InputBraceOwnLineMixedTabSpaceIndentSliceViolation {
+	void m(int x) {
+		if (x > 0) // violation: Opening brace must be on the same line as its header.
+	        {
+	        	--x;
+	        	++x;
+	        }
+	}
+}
+// === end ===
+
 // === case: multi_catch ===
 class InputBraceOwnLineMultiCatchSliceViolation {
 	void m() {

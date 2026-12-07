@@ -268,26 +268,26 @@ public class FixerTestUtilTest {
 	}
 
 	@Test
-	public void testAssertFixedPointFailsOnAResidualError() {
-		final var lines = TestResources.loadCase("integration", "upper_ell").inputLines();
+	public void testAssertFixedPointFailsOnAResidualError() throws Exception {
+		final var lines = FixerTestUtil.strippedSlice("upperell", "replace_lowercase_l");
 		final var error = assertThrows(
 				AssertionFailedError.class,
-				() -> FixerTestUtil.assertFixedPoint(new TreeWalkerCheck(UpperEllCheck.class),lines, "integration", "upper_ell")
+				() -> FixerTestUtil.assertFixedPoint(new TreeWalkerCheck(UpperEllCheck.class),lines, "upperell", "replace_lowercase_l")
 		);
 		assertTrue(
-				error.getMessage().startsWith("Case 'integration/upper_ell': fixed content is not a fixed point (1 residual errors from UpperEllCheck: ["),
+				error.getMessage().startsWith("Case 'upperell/replace_lowercase_l': fixed content is not a fixed point (1 residual errors from UpperEllCheck: ["),
 				error.getMessage()
 		);
 	}
 
 	@Test
 	public void testAssertFixedPointPassesOnAResidualWarning() throws Exception {
-		final var lines = TestResources.loadCase("integration", "field_sorting_enum_reorder").inputLines();
+		final var lines = FixerTestUtil.strippedSlice("fieldsorting", "reorder_two_constants_warns");
 		assertEquals(
 				List.of(SeverityLevel.WARNING),
 				BaseCheckTest.runCheckInline(FieldSortingCheck.class, String.join("\n", lines)).stream().map(AuditEvent::getSeverityLevel).toList()
 		);
-		FixerTestUtil.assertFixedPoint(new TreeWalkerCheck(FieldSortingCheck.class),lines, "integration", "field_sorting_enum_reorder");
+		FixerTestUtil.assertFixedPoint(new TreeWalkerCheck(FieldSortingCheck.class),lines, "fieldsorting", "reorder_two_constants_warns");
 	}
 
 	@Test

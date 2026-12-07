@@ -51,6 +51,15 @@ class InputPreferDirectBooleanReturnOppositeMaskedAtomicLengthExactlyMaxSliceVio
 }
 // === end ===
 
+// === case: opposite_nested_collapse_two_passes ===
+// multi-fix-expected
+class InputPreferDirectBooleanReturnOppositeNestedCollapseTwoPassesSliceViolation {
+	boolean m(boolean a, boolean b) {
+		return a && b;
+	}
+}
+// === end ===
+
 // === case: opposite_paren_literal ===
 class InputPreferDirectBooleanReturnOppositeParenLiteralSliceViolation {
 	boolean m(boolean flag) {

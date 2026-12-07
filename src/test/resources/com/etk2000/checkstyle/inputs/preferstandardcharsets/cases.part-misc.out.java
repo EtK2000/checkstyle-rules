@@ -125,6 +125,17 @@ class InputStandardCharsetsCharsetApi35StoreToXmlSliceViolation {
 }
 // === end ===
 
+// === case: charset_api_35_store_to_xml_output_stream_parameter ===
+// imports: java.io.OutputStream
+// imports: java.nio.charset.StandardCharsets
+// imports: java.util.Properties
+class InputStandardCharsetsCharsetApi35StoreToXmlOutputStreamParameterSliceViolation {
+	void m(Properties props, OutputStream out) throws Exception {
+		props.storeToXML(out, null, StandardCharsets.UTF_8);
+	}
+}
+// === end ===
+
 // === case: charset_api_gated_qualified_and_type_argument_calls ===
 // imports: java.io.ByteArrayInputStream
 // imports: java.io.File

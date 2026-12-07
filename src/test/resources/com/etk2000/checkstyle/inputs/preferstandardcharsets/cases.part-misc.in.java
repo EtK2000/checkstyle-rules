@@ -121,6 +121,16 @@ class InputStandardCharsetsCharsetApi35StoreToXmlSliceViolation {
 }
 // === end ===
 
+// === case: charset_api_35_store_to_xml_output_stream_parameter ===
+// imports: java.io.OutputStream
+// imports: java.util.Properties
+class InputStandardCharsetsCharsetApi35StoreToXmlOutputStreamParameterSliceViolation {
+	void m(Properties props, OutputStream out) throws Exception {
+		props.storeToXML(out, null, "UTF-8"); // violation [minSdk>=35]: Use 'StandardCharsets.UTF_8' instead of "UTF-8".
+	}
+}
+// === end ===
+
 // === case: charset_api_gated_qualified_and_type_argument_calls ===
 // multi-fix-expected
 // imports: java.io.ByteArrayInputStream

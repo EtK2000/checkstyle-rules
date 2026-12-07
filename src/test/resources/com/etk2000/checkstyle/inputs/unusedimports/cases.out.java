@@ -40,6 +40,16 @@ class InputUnusedImportsTrailingLineComment {
 class InputUnusedImportsJavaLangSimpleNameUsed { String s; }
 // === end ===
 
+// === case: deletes_orphaned_middle_group_import_with_its_blank_line ===
+// imports: java.io.File
+
+// imports: javax.annotation.Nonnull
+class InputUnusedImportsOrphanedMiddleGroup {
+	@Nonnull
+	File file;
+}
+// === end ===
+
 // === case: deletes_sibling_import_line_containing_simple_name ===
 // imports: java.util.Map.Entry
 class InputUnusedImportsSiblingImportLine {

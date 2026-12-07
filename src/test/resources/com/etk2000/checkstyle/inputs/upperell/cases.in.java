@@ -24,6 +24,12 @@ class InputUpperEllNegatedLiteralViolation {
 }
 // === end ===
 
+// === case: past_supplementary_character_and_tab ===
+class InputUpperEllPastSupplementaryCharacterAndTabViolation {
+	/* 𝑥𝑥𝑥 */	long x = 3000000000l; // violation: Should use uppercase 'L'.
+}
+// === end ===
+
 // === case: replace_lowercase_l ===
 class InputUpperEllReplaceLowercaseLViolation {
 	long m() {

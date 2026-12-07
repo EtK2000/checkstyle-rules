@@ -374,6 +374,15 @@ class InputPreferBulkOperationForEachAddAllNotReportedTargetSelectsAFieldNamedLi
 }
 // === end ===
 
+// === case: for_each_add_all_one_liner ===
+// imports: java.util.List
+class InputPreferBulkOperationForEachAddAllOneLinerSliceViolation {
+	void m(List<String> target, List<String> source) {
+		target.addAll(source);
+	}
+}
+// === end ===
+
 // === case: for_each_add_all_paren_source ===
 // imports: java.util.List
 class InputPreferBulkOperationForEachAddAllParenSourceSliceViolation {

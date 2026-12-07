@@ -484,6 +484,15 @@ class InputPreferBulkOperationArrayFillNumberIntValueSliceViolation {
 }
 // === end ===
 
+// === case: array_fill_one_liner ===
+// imports: java.util.Arrays
+class InputPreferBulkOperationArrayFillOneLinerSliceViolation {
+	void m(int[] arr) {
+		Arrays.fill(arr, 0);
+	}
+}
+// === end ===
+
 // === case: array_fill_post_inc ===
 // imports: java.util.Arrays
 class InputPreferBulkOperationArrayFillPostIncSliceViolation {

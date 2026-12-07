@@ -84,6 +84,20 @@ class InputThisCommentAfterDotSliceViolation {
 }
 // === end ===
 
+// === case: remove_this_comment_before_and_after_dot_one_pass ===
+class InputThisCommentBeforeAndAfterDotOnePassSliceViolation {
+	int a, b;
+
+	int first() {
+		return /* c */ a;
+	}
+
+	int second() {
+		return /* d */ b;
+	}
+}
+// === end ===
+
 // === case: remove_this_comment_before_dot ===
 class InputThisCommentBeforeDotSliceViolation {
 	String field;
@@ -337,6 +351,18 @@ class InputThisReceiverParameterSliceViolation {
 
 	String m(InputThisReceiverParameterSliceViolation this) {
 		return field;
+	}
+}
+// === end ===
+
+// === case: remove_this_six_reads_on_one_line ===
+// imports: java.util.Objects
+class InputThisSixReadsOnOneLineSliceViolation {
+	int a, b, c, d, e, f;
+
+	@Override
+	public int hashCode() {
+		return Objects.hash(a, b, c, d, e, f);
 	}
 }
 // === end ===

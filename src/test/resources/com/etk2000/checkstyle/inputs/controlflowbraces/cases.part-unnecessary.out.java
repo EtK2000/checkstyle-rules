@@ -360,6 +360,17 @@ class InputControlFlowBracesUnnecessaryBracesWithCommentOnBraceAndStringLiteralS
 }
 // === end ===
 
+// === case: unnecessary_braces_with_comment_on_brace_sole_if_one_liner_keeps_braces ===
+class InputControlFlowBracesUnnecessaryBracesWithCommentOnBraceSoleIfOneLinerKeepsBracesSliceViolation {
+	void m(int x, int y) {
+		if (x > 0) { // guard
+			if (y > 0)
+				--x;
+		}
+	}
+}
+// === end ===
+
 // === case: unnecessary_braces_yield_body ===
 class InputControlFlowBracesUnnecessaryBracesYieldBodySliceViolation {
 	void m(int k, int a, int b, boolean c) {

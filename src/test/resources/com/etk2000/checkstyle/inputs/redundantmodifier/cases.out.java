@@ -49,6 +49,18 @@ class InputRedundantModifierFinalResourceMultiSliceViolation {
 }
 // === end ===
 
+// === case: remove_private_from_enum_constructor ===
+enum InputRedundantModifierPrivateEnumConstructorSliceViolation {
+	RED(1);
+
+	private final int code;
+
+	InputRedundantModifierPrivateEnumConstructorSliceViolation(int code) {
+		this.code = code;
+	}
+}
+// === end ===
+
 // === case: remove_public_abstract_from_annotation_element ===
 @interface InputRedundantModifierPublicAbstractAnnotationElementSliceViolation {
 	int value();

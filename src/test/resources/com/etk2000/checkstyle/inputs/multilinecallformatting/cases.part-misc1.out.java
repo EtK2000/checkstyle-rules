@@ -518,6 +518,22 @@ class InputMultilineCallSpecialMethodGetStringTrackedVarNotOnOpeningSliceViolati
 }
 // === end ===
 
+// === case: get_string_tracked_var_single_line_not_on_closing ===
+class InputMultilineCallSpecialMethodGetStringTrackedVarSingleLineNotOnClosingSliceViolation {
+	void m() {
+		final var ctx = requireContext();
+		method(ctx.getString(1));
+	}
+
+	void method(Object a) {
+	}
+
+	Object requireContext() {
+		return null;
+	}
+}
+// === end ===
+
 // === case: get_string_tracked_var_type_witness_not_on_closing ===
 class InputMultilineCallSpecialMethodGetStringTrackedVarTypeWitnessNotOnClosingSliceViolation {
 	Object thing;

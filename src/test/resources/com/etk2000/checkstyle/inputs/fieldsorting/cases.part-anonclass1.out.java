@@ -443,6 +443,17 @@ class InputFieldSortingAnonClassMultiVarReaderMixedStaticSliceViolation {
 }
 // === end ===
 
+// === case: anonclass_multi_var_reader_mixed_static_other_group_sorts ===
+// skip-reason: cannot reorder fields: a multi-variable declaration mixes names that read an anonymous class field and names that must precede one
+class InputFieldSortingAnonClassMultiVarReaderMixedStaticOtherGroupSortsSliceViolation {
+	static final Object ANON = new Object() {
+	};
+	static final int P = 1, Q = ANON.hashCode();
+
+	final String alpha = "a", zebra = "z";
+}
+// === end ===
+
 // === case: anonclass_multi_var_reader_mixed_transitive_field ===
 // skip-reason: cannot reorder fields: a multi-variable declaration mixes names that read an anonymous class field and names that must precede one
 class InputFieldSortingAnonClassMultiVarReaderMixedTransitiveFieldSliceViolation {

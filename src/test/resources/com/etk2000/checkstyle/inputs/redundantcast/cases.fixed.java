@@ -179,6 +179,17 @@ class InputRedundantCastTernaryLongTargetSliceViolation {
 }
 // === end ===
 
+// === case: text_block_holding_comment_opener_above_receiver_paren ===
+class InputRedundantCastTextBlockHoldingCommentOpenerAboveReceiverParenSliceViolation {
+	int m(String s) {
+		final var text = """
+/*
+""";
+		return s.length();
+	}
+}
+// === end ===
+
 // === case: widening_char_to_int ===
 class InputRedundantCastWideningCharToIntSliceViolation {
 	void m() {

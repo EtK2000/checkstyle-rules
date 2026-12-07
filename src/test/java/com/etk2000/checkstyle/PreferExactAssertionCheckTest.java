@@ -237,9 +237,9 @@ public class PreferExactAssertionCheckTest {
 				Arguments.of(
 						"preferspecificapi/cases.part-assert1.out.java",
 						List.of(
-								"678 error: Use 'assertNotEquals' instead of 'assertFalse' with '=='.",
-								"698 error: Use 'assertNotEquals' instead of 'assertFalse' with '=='.",
-								"757 error: Use 'assertEquals' instead of 'assertTrue' with '=='."
+								"691 error: Use 'assertNotEquals' instead of 'assertFalse' with '=='.",
+								"711 error: Use 'assertNotEquals' instead of 'assertFalse' with '=='.",
+								"770 error: Use 'assertEquals' instead of 'assertTrue' with '=='."
 						)
 				),
 				Arguments.of("preferspecificapi/cases.part-assert2.fixed.java", List.of()),

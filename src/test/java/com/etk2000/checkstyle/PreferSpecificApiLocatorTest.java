@@ -285,7 +285,7 @@ public class PreferSpecificApiLocatorTest {
 				seen,
 				"rules the corpus never drives, which would leave a dispatch arm unreachable"
 		);
-		assertEquals(2740, located, "reported positions of every rule but the assertion one resolved; update when the corpus grows");
+		assertEquals(2748, located, "reported positions of every rule but the assertion one resolved; update when the corpus grows");
 	}
 
 	@Test
@@ -406,7 +406,7 @@ public class PreferSpecificApiLocatorTest {
 		}
 
 		assertEquals(List.of(), misses, "reported assertions the locator did not resolve to the assertion rule");
-		assertEquals(159, located, "reported assertions resolved; update when the slices change");
+		assertEquals(162, located, "reported assertions resolved; update when the slices change");
 	}
 
 	@Test

@@ -722,6 +722,16 @@ class InputFieldSortingInitForwardReadThisSkipsSliceViolation {
 }
 // === end ===
 
+// === case: init_forward_read_this_skips_other_group_sorts ===
+// skip-reason: cannot reorder fields: a field would move to or above an earlier field whose initializer reads it, which would then see the default value
+class InputFieldSortingInitForwardReadThisSkipsOtherGroupSortsSliceViolation {
+	private static final int ZETA = 1;
+	private static final int ALPHA = 2; // violation: Field 'ALPHA' must appear before 'ZETA' (alphabetical order, same type).
+	private int total = this.count * 2; // violation: Field 'total' must appear after 'count' (dependency order).
+	private int count = 3;
+}
+// === end ===
+
 // === case: init_forward_read_uninitialized_target_reorders ===
 class InputFieldSortingInitForwardReadUninitializedTargetReordersSliceViolation {
 	private int total = this.count * 2; // violation: Field 'total' must appear after 'count' (dependency order).

@@ -29,9 +29,10 @@ public final class FullPipelineRunner {
 	record PipelineRun(@Nonnull String content, int passes, int residualFixCount) {}
 
 	private static final Pattern VIOLATION_MARKER_PREFIX = Pattern.compile("// violation(?:\\s*\\(warning\\))?(?:\\s*\\[[^\\]]+\\])?(?:\\s*@opener)?\\s*:");
-	static final String INTEGRATION_TOPIC = "integration";
 	static final String MIN_SDK = String.valueOf(Integer.MAX_VALUE);
 	static final String PIPELINE_TOPIC = "pipeline";
+	static final String TRAILING_WHITESPACE_CASE = "trailing_whitespace_after_a_text_block_opener";
+	static final String TRAILING_WHITESPACE_TOPIC = "trailingwhitespace";
 
 	@CheckReturnValue
 	@Nonnull

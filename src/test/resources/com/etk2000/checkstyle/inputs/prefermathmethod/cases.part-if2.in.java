@@ -517,6 +517,18 @@ class InputPreferMathMethodIfMaxTrailingCommentAfterElseSliceViolation {
 }
 // === end ===
 
+// === case: if_max_trailing_comment_after_header ===
+class InputPreferMathMethodIfMaxTrailingCommentAfterHeaderSliceViolation {
+	int m(int a, int b, int r) {
+		if (a > b) // keep the larger // violation: Replace this if-else with 'Math.max(a, b)'.
+			r = a;
+		else
+			r = b;
+		return r;
+	}
+}
+// === end ===
+
 // === case: if_max_trailing_comment_after_trailing_return ===
 class InputPreferMathMethodIfMaxTrailingCommentAfterTrailingReturnSliceViolation {
 	int m(int a, int b) {

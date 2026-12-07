@@ -8,3 +8,16 @@ class InputBraceOwnLineFallbackLineCommentAfterBraceSliceViolation {
 	}
 }
 // === end ===
+
+// === case: nested_if_on_header_line ===
+class InputBraceOwnLineNestedIfOnHeaderLineSliceViolation {
+	void m(boolean a, boolean b, int x) {
+		if (a) {
+			if (b) {
+				--x;
+				++x;
+			}
+		}
+	}
+}
+// === end ===

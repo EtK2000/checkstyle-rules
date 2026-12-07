@@ -494,6 +494,19 @@ class InputSpecificApiAssertDonorJ5ThenJ4SliceViolation {
 }
 // === end ===
 
+// === case: assert_donor_j5_then_j4_three_sites ===
+// skip-reason: cannot rewrite the assertion: a static import of its replacement would clash with one from another class
+// imports: static org.junit.jupiter.api.Assertions.assertEquals
+// imports: static org.junit.Assert.assertNotEquals
+class InputSpecificApiAssertDonorJ5ThenJ4ThreeSitesSliceViolation {
+	void assertDonorJ5ThenJ4ThreeSites(boolean flag, Object value) {
+		assertEquals(true, flag);
+		assertEquals(value, null);
+		assertNotEquals("msg", false, flag);
+	}
+}
+// === end ===
+
 // === case: assert_donor_j5_then_j4_wildcard ===
 // skip-reason: cannot rewrite the assertion: a static import of its replacement would clash with one from another class
 // imports: static org.junit.jupiter.api.Assertions.assertEquals

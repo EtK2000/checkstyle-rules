@@ -84,6 +84,20 @@ class InputThisCommentAfterDotSliceViolation {
 }
 // === end ===
 
+// === case: remove_this_comment_before_and_after_dot_one_pass ===
+class InputThisCommentBeforeAndAfterDotOnePassSliceViolation {
+	int a, b;
+
+	int first() {
+		return this/* c */.a; // violation: Remove the unnecessary 'this.' from 'this.a' (only needed when shadowing or assigning a field).
+	}
+
+	int second() {
+		return this./* d */b; // violation: Remove the unnecessary 'this.' from 'this.b' (only needed when shadowing or assigning a field).
+	}
+}
+// === end ===
+
 // === case: remove_this_comment_before_dot ===
 class InputThisCommentBeforeDotSliceViolation {
 	String field;
@@ -338,6 +352,18 @@ class InputThisReceiverParameterSliceViolation {
 
 	String m(InputThisReceiverParameterSliceViolation this) {
 		return this.field; // violation: Remove the unnecessary 'this.' from 'this.field' (only needed when shadowing or assigning a field).
+	}
+}
+// === end ===
+
+// === case: remove_this_six_reads_on_one_line ===
+// imports: java.util.Objects
+class InputThisSixReadsOnOneLineSliceViolation {
+	int a, b, c, d, e, f;
+
+	@Override
+	public int hashCode() {
+		return Objects.hash(this.a, this.b, this.c, this.d, this.e, this.f); // violation: Remove the unnecessary 'this.' from 'this.a' (only needed when shadowing or assigning a field). // violation: Remove the unnecessary 'this.' from 'this.b' (only needed when shadowing or assigning a field). // violation: Remove the unnecessary 'this.' from 'this.c' (only needed when shadowing or assigning a field). // violation: Remove the unnecessary 'this.' from 'this.d' (only needed when shadowing or assigning a field). // violation: Remove the unnecessary 'this.' from 'this.e' (only needed when shadowing or assigning a field). // violation: Remove the unnecessary 'this.' from 'this.f' (only needed when shadowing or assigning a field).
 	}
 }
 // === end ===

@@ -647,6 +647,13 @@ class InputFieldConsolidationViolationBlockCommentAfterFieldName {
 }
 // === end ===
 
+// === case: violation_line_block_comment_and_tab_ahead_of_type ===
+class InputFieldConsolidationViolationBlockCommentAndTabAheadOfType {
+	// 𝑥𝑥𝑥
+	int alpha, beta;
+}
+// === end ===
+
 // === case: violation_line_block_comment_carry_inner ===
 // skip-reason: cannot consolidate: a comment that spans several lines and has to move above the merged declaration, but is a doc comment, trails the first declaration or ends on a line that stays
 class InputFieldConsolidationViolationBlockCommentCarryInner {

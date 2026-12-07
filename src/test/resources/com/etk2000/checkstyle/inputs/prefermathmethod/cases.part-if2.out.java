@@ -393,6 +393,15 @@ class InputPreferMathMethodIfMaxTrailingCommentAfterElseSliceViolation {
 }
 // === end ===
 
+// === case: if_max_trailing_comment_after_header ===
+class InputPreferMathMethodIfMaxTrailingCommentAfterHeaderSliceViolation {
+	int m(int a, int b, int r) {
+		r = Math.max(a, b); // keep the larger
+		return r;
+	}
+}
+// === end ===
+
 // === case: if_max_trailing_comment_after_trailing_return ===
 class InputPreferMathMethodIfMaxTrailingCommentAfterTrailingReturnSliceViolation {
 	int m(int a, int b) {

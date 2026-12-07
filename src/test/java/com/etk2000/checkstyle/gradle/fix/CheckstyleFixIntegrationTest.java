@@ -1,8 +1,10 @@
 package com.etk2000.checkstyle.gradle.fix;
 
-import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.INTEGRATION_TOPIC;
 import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.MIN_SDK;
 import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.PIPELINE_TOPIC;
+import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.TRAILING_WHITESPACE_CASE;
+import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.TRAILING_WHITESPACE_TOPIC;
+import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.pipelineSource;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -36,20 +38,13 @@ public class CheckstyleFixIntegrationTest {
 
 	record MultiPassOutput(@Nonnull String content, boolean pass1NeedsAnotherPass, int pass2FixCount) {}
 
+	private static final String TRAILING_NEWLINE_SINGLE = "delete_single_trailing_empty_line";
+	private static final String TRAILING_NEWLINE_TOPIC = "trailingnewline";
+
 	private int verifyCleanCallCount;
 
 	@TempDir
 	Path tempDir;
-
-	@Nonnull
-	private FixOutput assertFullFix(@Nonnull String caseName, int expectedFixCount, boolean expectedNeedsAnotherPass) throws Exception {
-		return assertFullFix(caseName, expectedFixCount, expectedNeedsAnotherPass, MIN_SDK);
-	}
-
-	@Nonnull
-	private FixOutput assertFullFix(@Nonnull String caseName, int expectedFixCount, boolean expectedNeedsAnotherPass, @Nonnull String minSdk) throws Exception {
-		return assertFullFixTopic(INTEGRATION_TOPIC, caseName, expectedFixCount, expectedNeedsAnotherPass, minSdk);
-	}
 
 	@Nonnull
 	private FixOutput assertFullFix(
@@ -71,19 +66,22 @@ public class CheckstyleFixIntegrationTest {
 		return output;
 	}
 
-	@Nonnull
-	private FixOutput assertFullFixTopic(@Nonnull String topic, @Nonnull String caseName, int expectedFixCount, boolean expectedNeedsAnotherPass, @Nonnull String minSdk) throws Exception {
-		final var fx = TestResources.loadCase(topic, caseName);
-		return assertFullFix(caseName, fx.inputLines(), fx.fixedLines(), expectedFixCount, expectedNeedsAnotherPass, minSdk);
+	private void assertMinSdkGate(@Nonnull String topic, @Nonnull String caseName, @Nonnull String belowSdk, @Nonnull String atSdk) throws Exception {
+		assertMinSdkGate(caseName, FixerTestUtil.strippedSlice(topic, caseName), TestResources.loadCaseSlice(topic, caseName).fixedLines(), belowSdk, atSdk);
 	}
 
-	private void assertMinSdkGate(@Nonnull String caseName, @Nonnull String belowSdk, @Nonnull String atSdk) throws Exception {
-		final var fx = TestResources.loadCase(INTEGRATION_TOPIC, caseName);
-		final var input = String.join("\n", fx.inputLines());
+	private void assertMinSdkGate(
+			@Nonnull String caseName,
+			@Nonnull List<String> inputLines,
+			@Nonnull List<String> fixedLines,
+			@Nonnull String belowSdk,
+			@Nonnull String atSdk
+	) throws Exception {
+		final var input = String.join("\n", inputLines);
 		final var file = tempDir.resolve(caseName + ".java").toFile();
 		Files.writeString(file.toPath(), input);
 		assertEquals(input, runFixAndGetResult(file, belowSdk).content());
-		assertEquals(String.join("\n", fx.fixedLines()), runFixAndGetResult(file, atSdk).content());
+		assertEquals(String.join("\n", fixedLines), runFixAndGetResult(file, atSdk).content());
 	}
 
 	@Nonnull
@@ -92,10 +90,26 @@ public class CheckstyleFixIntegrationTest {
 		return assertFullFix(caseName, slice.inputLines(), slice.fixedLines(), expectedFixCount, expectedNeedsAnotherPass, MIN_SDK);
 	}
 
+	private void assertSettles(@Nonnull String caseName, @Nonnull List<String> inputLines, @Nonnull List<String> fixedLines, int expectedPasses) throws Exception {
+		final var file = tempDir.resolve(caseName + ".java").toFile();
+		Files.writeString(file.toPath(), String.join("\n", inputLines));
+		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
+		assertEquals(expectedPasses, CheckstyleFixAction.fixUntilSettled(config, List.of(file), CheckstyleFixAction.MAX_FIX_PASSES, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS));
+		final var content = Files.readString(file.toPath());
+		assertEquals(String.join("\n", fixedLines), content);
+		verifyFixedOutputClean(file, content, MIN_SDK, false);
+	}
+
+	@Nonnull
+	private FixOutput assertSliceFix(@Nonnull String topic, @Nonnull String caseName, int expectedFixCount, boolean expectedNeedsAnotherPass, @Nonnull String minSdk) throws Exception {
+		final var fixedLines = TestResources.loadCaseSlice(topic, caseName).fixedLines();
+		return assertFullFix(caseName, FixerTestUtil.strippedSlice(topic, caseName), fixedLines, expectedFixCount, expectedNeedsAnotherPass, minSdk);
+	}
+
 	@Test
 	public void doExecuteNormalModeAnotherPassFlag() throws Exception {
 		final var file = tempDir.resolve("AnotherPass.java").toFile();
-		Files.writeString(file.toPath(), String.join("\n", TestResources.loadCase(INTEGRATION_TOPIC, "do_execute_charset_for_name").inputLines()));
+		Files.writeString(file.toPath(), String.join("\n", FixerTestUtil.strippedSlice("preferstandardcharsets", "for_name_utf_8")));
 
 		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
 		final var result = CheckstyleFixAction.doExecute(config, false, List.of(file));
@@ -107,7 +121,7 @@ public class CheckstyleFixIntegrationTest {
 	@Test
 	public void doExecuteNormalModePrintsSummary() throws Exception {
 		final var file = tempDir.resolve("NormalSummary.java").toFile();
-		Files.writeString(file.toPath(), String.join("\n", TestResources.loadCase(INTEGRATION_TOPIC, "array_trailing_comma").inputLines()));
+		Files.writeString(file.toPath(), pipelineSource("do_execute_dry_run_does_not_modify_file"));
 
 		final var origOut = System.out;
 		final var captured = new ByteArrayOutputStream();
@@ -126,7 +140,7 @@ public class CheckstyleFixIntegrationTest {
 	@Test
 	public void doExecuteNormalModeWritesFile() throws Exception {
 		final var file = tempDir.resolve("NormalExec.java").toFile();
-		Files.writeString(file.toPath(), String.join("\n", TestResources.loadCase(INTEGRATION_TOPIC, "array_trailing_comma").inputLines()));
+		Files.writeString(file.toPath(), pipelineSource("do_execute_dry_run_does_not_modify_file"));
 
 		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
 		final var result = CheckstyleFixAction.doExecute(config, false, List.of(file));
@@ -140,7 +154,7 @@ public class CheckstyleFixIntegrationTest {
 
 	@Test
 	public void e2eFixableCountMatchesBetweenDryRunAndNormalRun() throws Exception {
-		final var content = String.join("\n", TestResources.loadCase(INTEGRATION_TOPIC, "e2e_dry_vs_normal_run_fixable_count").inputLines());
+		final var content = pipelineSource("e2e_dry_vs_normal_run_fixable_count");
 		final var file1 = tempDir.resolve("E2E1.java").toFile();
 		Files.writeString(file1.toPath(), content);
 
@@ -252,12 +266,12 @@ public class CheckstyleFixIntegrationTest {
 	}
 
 	@CsvSource({
+			"array_type_style_multi_var_final_local_cascade, 3",
 			"explicit_initialization_stale_event_inside_field_consolidation_span, 3",
+			"field_consolidation_and_annotation_reorder_with_comment_between, 2",
 			"field_consolidation_explicit_init_session, 4",
-			"field_consolidation_explicit_init_shrunk_line, 3",
-			"field_consolidation_explicit_init_shrunk_line_three_fields, 4",
-			"field_consolidation_explicit_init_stale_same_line, 4",
 			"field_consolidation_explicit_init_shortens_long_initializer, 3",
+			"field_consolidation_explicit_init_shrunk_line_three_fields, 4",
 			"field_consolidation_explicit_init_stale_same_line_wrapped, 2",
 			"field_consolidation_interleaved_three_keys_fold, 2",
 			"field_consolidation_prefer_import_shortens_long_initializer, 3",
@@ -265,25 +279,30 @@ public class CheckstyleFixIntegrationTest {
 			"field_consolidation_suppressed_outer_nested_sorted, 3",
 			"field_consolidation_wrapping_four_long_fields, 2",
 			"field_sorting_move_exposes_field_consolidation_pair, 4",
-			"no_unnecessary_this_six_reads_on_one_line, 2",
+			"fix_until_settled_one_pass_merge_stale_line, 4",
 			"prefer_import_inside_field_consolidation_span_keeps_import, 3",
-			"record_formatting_component_and_non_empty_body_on_rparen_line, 2",
-			"record_formatting_open_brace_comment_on_brace_line, 2",
-			"record_formatting_open_brace_comment_own_line, 2",
-			"record_formatting_open_brace_next_line_and_empty_split, 2",
-			"record_formatting_open_brace_next_line_and_non_empty_same_line, 2",
+			"prefer_specific_api_assert_junit5_beside_unused_junit4_import, 4",
+			"prefer_specific_api_redundant_import_plus_usage_rewrite, 3",
+			"prefer_static_import_constant_alias_alone_in_chunk, 4",
 			"unused_import_held_back_by_deferral_deleted_next_pass, 3"
 	})
 	@ParameterizedTest
-	void testFixUntilSettled(@Nonnull String caseName, int expectedPasses) throws Exception {
-		final var fx = TestResources.loadCase(INTEGRATION_TOPIC, caseName);
-		final var file = tempDir.resolve(caseName + ".java").toFile();
-		Files.writeString(file.toPath(), String.join("\n", fx.inputLines()));
-		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
-		assertEquals(expectedPasses, CheckstyleFixAction.fixUntilSettled(config, List.of(file), CheckstyleFixAction.MAX_FIX_PASSES, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS));
-		final var content = Files.readString(file.toPath());
-		assertEquals(String.join("\n", fx.fixedLines()), content);
-		verifyFixedOutputClean(file, content, MIN_SDK, false);
+	void testFixUntilSettledPipeline(@Nonnull String caseName, int expectedPasses) throws Exception {
+		final var slice = TestResources.loadCaseSlice(PIPELINE_TOPIC, caseName);
+		assertSettles(caseName, slice.inputLines(), slice.fixedLines(), expectedPasses);
+	}
+
+	@CsvSource({
+			"nounnecessarythis, remove_this_six_reads_on_one_line, 2",
+			"recordformatting, fix_brace_open_next_line_and_empty_split, 2",
+			"recordformatting, fix_brace_open_next_line_and_non_empty_same_line, 2",
+			"recordformatting, fix_component_and_non_empty_body_on_rparen_line, 2",
+			"recordformatting, fix_open_brace_comment_on_brace_line, 2",
+			"recordformatting, fix_open_brace_comment_own_line, 2"
+	})
+	@ParameterizedTest
+	void testFixUntilSettledTopic(@Nonnull String topic, @Nonnull String caseName, int expectedPasses) throws Exception {
+		assertSettles(caseName, FixerTestUtil.strippedSlice(topic, caseName), TestResources.loadCaseSlice(topic, caseName).fixedLines(), expectedPasses);
 	}
 
 	/**
@@ -298,59 +317,53 @@ public class CheckstyleFixIntegrationTest {
 	})
 	@ParameterizedTest
 	void testImportCascadeBlankLine(@Nonnull String caseName, int expectedPasses) throws Exception {
-		final var fx = TestResources.loadCaseSlice(PIPELINE_TOPIC, caseName);
-		final var file = tempDir.resolve(caseName + ".java").toFile();
-		Files.writeString(file.toPath(), String.join("\n", fx.inputLines()));
-		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
-		assertEquals(expectedPasses, CheckstyleFixAction.fixUntilSettled(config, List.of(file), CheckstyleFixAction.MAX_FIX_PASSES, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS));
-		final var content = Files.readString(file.toPath());
-		assertEquals(String.join("\n", fx.fixedLines()), content);
-		verifyFixedOutputClean(file, content, MIN_SDK, false);
+		final var slice = TestResources.loadCaseSlice(PIPELINE_TOPIC, caseName);
+		assertSettles(caseName, slice.inputLines(), slice.fixedLines(), expectedPasses);
 	}
 
 	@Test
 	public void testJitInefficiencyToArraySized() throws Exception {
-		assertFullFix("jit_inefficiency_to_array_sized", 1, false, "29");
+		assertSliceFix("jitinefficiency", "allocation_to_array_sized_size_expr", 1, false, "29");
 	}
 
 	@Test
 	public void testMinSdkGatesCharsetForName() throws Exception {
-		assertMinSdkGate("prefer_standard_charsets_for_name", "18", "19");
+		assertMinSdkGate("preferstandardcharsets", "for_name_utf_8", "18", "19");
 	}
 
 	@Test
 	public void testMinSdkGatesCharsetScanner() throws Exception {
-		assertMinSdkGate("prefer_standard_charsets_scanner", "33", "34");
+		assertMinSdkGate("preferstandardcharsets", "specific_scanner_path_keeps_io_exception", "33", "34");
 	}
 
 	@Test
 	public void testMinSdkGatesCharsetStoreToXml() throws Exception {
-		assertMinSdkGate("prefer_standard_charsets_store_to_xml", "34", "35");
+		assertMinSdkGate("preferstandardcharsets", "charset_api_35_store_to_xml_output_stream_parameter", "34", "35");
 	}
 
 	@Test
 	public void testMinSdkGatesCharsetUrlEncoder() throws Exception {
-		assertMinSdkGate("prefer_standard_charsets_url_encoder", "32", "33");
+		assertMinSdkGate("preferstandardcharsets", "reflected_call_other_args_scanned", "32", "33");
 	}
 
 	@Test
 	public void testMinSdkGatesCollectionsSort() throws Exception {
-		assertMinSdkGate("prefer_specific_api_collections_sort_retains_collections_with_surviving_call", "23", "24");
+		assertMinSdkGate("preferspecificapi", "sort_beside_a_surviving_collections_call", "23", "24");
 	}
 
 	@Test
 	public void testMinSdkGatesStringFormat() throws Exception {
-		assertMinSdkGate("prefer_specific_api_string_format", "33", "34");
+		assertMinSdkGate("preferspecificapi", "format_one_arg", "33", "34");
 	}
 
 	@Test
 	public void testMinSdkGatesToArray() throws Exception {
-		assertMinSdkGate("prefer_specific_api_to_array_new_zero", "32", "33");
+		assertMinSdkGate("preferspecificapi", "to_array_string", "32", "33");
 	}
 
 	@Test
 	public void testMixedFixAndSkipFromSameCheck() throws Exception {
-		final var output = assertFullFix("mixed_fix_and_skip_from_same_check", 2, true);
+		final var output = assertPipelineFix("mixed_fix_and_skip_from_same_check", 2, true);
 		assertEquals(List.of(SkipMessages.FIX_SUPPRESSED), output.result().skippedReasons().get("FieldSortingCheck"));
 	}
 
@@ -360,13 +373,13 @@ public class CheckstyleFixIntegrationTest {
 	 */
 	@Test
 	public void testMultilineOpenCloseGeneral() throws Exception {
-		final var output = assertFullFix("multiline_open_close_general", 1, true);
+		final var output = assertSliceFix("multilinecallformatting", "open_close_two_args_collapse", 1, true, MIN_SDK);
 		assertEquals(List.of(SkipMessages.FIX_SUPPRESSED), output.result().skippedReasons().get("MultilineCallFormattingCheck"));
 	}
 
 	@Test
 	public void testMultipleChecksSkipReasons() throws Exception {
-		final var output = assertFullFix("multiple_checks_skip_reasons", 1, false);
+		final var output = assertPipelineFix("multiple_checks_skip_reasons", 1, false);
 		assertTrue(output.result().skippedReasons().containsKey("ControlFlowBracesCheck"));
 		assertEquals(
 				SkipMessages.CONTROL_FLOW_SKIP_MULTILINE_HEADER,
@@ -376,7 +389,7 @@ public class CheckstyleFixIntegrationTest {
 
 	@Test
 	public void testNoUnnecessaryThisCommentAroundDot() throws Exception {
-		final var output = assertFullFix("no_unnecessary_this_comment_around_dot", 2, false);
+		final var output = assertSliceFix("nounnecessarythis", "remove_this_comment_before_and_after_dot_one_pass", 2, false, MIN_SDK);
 		assertTrue(output.content().contains("/* c */"));
 		assertTrue(output.content().contains("/* d */"));
 		assertTrue(output.result().skippedReasons().getOrDefault("NoUnnecessaryThisCheck", List.of()).isEmpty());
@@ -389,19 +402,176 @@ public class CheckstyleFixIntegrationTest {
 	 */
 	@Test
 	public void testNoUnnecessaryThisDotOnNextLine() throws Exception {
-		final var output = assertFullFix("no_unnecessary_this_dot_on_next_line", 1, false);
+		final var output = assertSliceFix("nounnecessarythis", "remove_this_dot_on_next_line", 1, false, MIN_SDK);
 		assertTrue(output.result().skippedReasons().getOrDefault("NoUnnecessaryThisCheck", List.of()).isEmpty());
+	}
+
+	/**
+	 * ControlFlowBraces moves the {@code if} body off the line it shares with an earlier statement,
+	 * and PreferDirectBooleanReturn then collapses the pair behind that statement. OneStatementPerLine
+	 * keeps both shapes out of every slice.
+	 */
+	@Test
+	public void testPreferDirectBooleanReturnCodeBeforeIfSettles() throws Exception {
+		assertSettles(
+				"prefer_direct_boolean_return_code_before_if",
+				List.of(
+						"class T {",
+						"\tboolean set;",
+						"",
+						"\tboolean f(boolean flag) {",
+						"\t\tset = flag; if (flag) return true;",
+						"\t\treturn false;",
+						"\t}",
+						"}"
+				),
+				List.of(
+						"class T {",
+						"\tboolean set;",
+						"",
+						"\tboolean f(boolean flag) {",
+						"\t\tset = flag; return flag;",
+						"\t}",
+						"}"
+				),
+				3
+		);
+	}
+
+	/**
+	 * The redundant {@code if} is a do-while body whose {@code while} shares the {@code else} branch's
+	 * line, which OneStatementPerLine keeps out of every slice.
+	 */
+	@Test
+	public void testPreferDirectBooleanReturnCuddledWhileSettles() throws Exception {
+		assertSettles(
+				"prefer_direct_boolean_return_unbraced_parent_cuddled_while",
+				List.of(
+						"class T {",
+						"\tboolean f(boolean a, String s) {",
+						"\t\tdo",
+						"\t\t\tif (s.isEmpty() && s.isBlank())",
+						"\t\t\t\treturn true;",
+						"\t\t\telse",
+						"\t\t\t\treturn true; while (a);",
+						"\t}",
+						"}"
+				),
+				List.of(
+						"class T {",
+						"\tboolean f(boolean a, String s) {",
+						"\t\tdo {",
+						"\t\t\tif (s.isEmpty())",
+						"\t\t\t\ts.isBlank();",
+						"\t\t\treturn true;",
+						"\t\t} while (a);",
+						"\t}",
+						"}"
+				),
+				2
+		);
+	}
+
+	/**
+	 * A redundant {@code if} nested in an unbraced one, with both {@code else} branches on the same
+	 * line: ControlFlowBraces splits the line over three passes before PreferDirectBooleanReturn
+	 * hoists the call. OneStatementPerLine keeps the line out of every slice.
+	 */
+	@Test
+	public void testPreferDirectBooleanReturnElseSuffixSettles() throws Exception {
+		assertSettles(
+				"prefer_direct_boolean_return_unbraced_parent_else_suffix",
+				List.of(
+						"class T {",
+						"\tboolean f(boolean a) {",
+						"\t\tif (a) if (log()) return true; else return true; else return false;",
+						"\t}",
+						"",
+						"\tboolean log() {",
+						"\t\treturn true;",
+						"\t}",
+						"}"
+				),
+				List.of(
+						"class T {",
+						"\tboolean f(boolean a) {",
+						"\t\tif (a) {",
+						"\t\t\tlog();",
+						"\t\t\treturn true;",
+						"\t\t}",
+						"\t\telse",
+						"\t\t\treturn false;",
+						"\t}",
+						"",
+						"\tboolean log() {",
+						"\t\treturn true;",
+						"\t}",
+						"}"
+				),
+				5
+		);
+	}
+
+	/** An {@code if}-{@code else} pair on one line, which OneStatementPerLine keeps out of every slice. */
+	@Test
+	public void testPreferDirectBooleanReturnInlineElseSettles() throws Exception {
+		assertSettles(
+				"prefer_direct_boolean_return_two_statements_with_inline_else",
+				List.of(
+						"class T {",
+						"\tboolean f(boolean a) {",
+						"\t\tif (a) return true; else return false;",
+						"\t}",
+						"}"
+				),
+				List.of(
+						"class T {",
+						"\tboolean f(boolean a) {",
+						"\t\treturn a;",
+						"\t}",
+						"}"
+				),
+				4
+		);
+	}
+
+	/**
+	 * Dropping the negations leaves a comparison, which the next pass reports and refuses without
+	 * the operand types. A slice cannot hold the refused error its fix leaves behind.
+	 */
+	@Test
+	public void testPreferExactAssertionNegationChainComparisonHandoffSettles() throws Exception {
+		assertSettles(
+				"prefer_exact_assertion_negation_chain_comparison_handoff",
+				List.of(
+						"import org.junit.jupiter.api.Assertions;",
+						"class T {",
+						"\tvoid f(int a, int b) {",
+						"\t\tAssertions.assertTrue(!!(a == b));",
+						"\t}",
+						"}"
+				),
+				List.of(
+						"import org.junit.jupiter.api.Assertions;",
+						"class T {",
+						"\tvoid f(int a, int b) {",
+						"\t\tAssertions.assertTrue(a == b);",
+						"\t}",
+						"}"
+				),
+				2
+		);
 	}
 
 	@Test
 	public void testPreferExactAssertionNegationChainParity() throws Exception {
-		final var output = assertFullFix("prefer_exact_assertion_negation_chain_parity", 6, false);
+		final var output = assertSliceFix("preferexactassertion", "negation_chain_parity_six_sites", 6, false, MIN_SDK);
 		assertTrue(output.result().skippedReasons().isEmpty());
 	}
 
 	@Test
 	public void testPreferExactAssertionQualifiedJunit4NegationFallback() throws Exception {
-		final var output = assertFullFix("prefer_exact_assertion_qualified_junit4_negation_fallback", 1, false);
+		final var output = assertSliceFix("preferexactassertion", "qualified_assert_negated_instance_of_falls_back_to_negation", 1, false, MIN_SDK);
 		assertTrue(output.result().skippedReasons().isEmpty());
 	}
 
@@ -436,7 +606,7 @@ public class CheckstyleFixIntegrationTest {
 	@Test
 	public void testPreferSpecificApiZeroFixesNoTrigger() throws Exception {
 		final var file = tempDir.resolve("ZeroFixes.java").toFile();
-		Files.writeString(file.toPath(), String.join("\n", TestResources.loadCase(INTEGRATION_TOPIC, "prefer_specific_api_zero_fixes_no_trigger").inputLines()));
+		Files.writeString(file.toPath(), pipelineSource("no_violations"));
 
 		final var violations = runChecks(file);
 		final var lines = new ArrayList<>(FixerTestUtil.readSourceLines(file.toPath()));
@@ -446,9 +616,42 @@ public class CheckstyleFixIntegrationTest {
 		verifyFixedOutputClean(file, String.join("\n", lines), MIN_SDK, false);
 	}
 
+	/**
+	 * In the default package a {@code java.nio.charset.*} import is the only source of
+	 * {@code StandardCharsets}, so no import is added. Every slice is synthesized into a package,
+	 * where the same import warns instead, since a sibling type could take the name.
+	 */
+	@Test
+	public void testPreferStandardCharsetsForNameWildcardImportInDefaultPackageFixed() throws Exception {
+		assertFullFix(
+				"for_name_wildcard_import_in_default_package",
+				List.of(
+						"import java.nio.charset.*;",
+						"",
+						"class T {",
+						"\tCharset run() {",
+						"\t\treturn Charset.forName(\"UTF-8\");",
+						"\t}",
+						"}"
+				),
+				List.of(
+						"import java.nio.charset.*;",
+						"",
+						"class T {",
+						"\tCharset run() {",
+						"\t\treturn StandardCharsets.UTF_8;",
+						"\t}",
+						"}"
+				),
+				1,
+				false,
+				MIN_SDK
+		);
+	}
+
 	@Test
 	public void testRedundantImportContiguousSuppressesDuplicate() throws Exception {
-		final var output = assertFullFix("redundant_import_contiguous_suppresses_duplicate", 1, true);
+		final var output = assertPipelineFix("redundant_import_contiguous_suppresses_duplicate", 1, true);
 		assertFalse(output.result().skippedReasons().isEmpty());
 		assertTrue(
 				output.result().skippedReasons().values().stream()
@@ -458,39 +661,36 @@ public class CheckstyleFixIntegrationTest {
 
 	@Test
 	public void testTrailingNewlineDryRunHintCountsSingleNewline() throws Exception {
-		final var fx = TestResources.loadCase(INTEGRATION_TOPIC, "trailing_newline_single");
-		final var input = String.join("\n", fx.inputLines());
+		final var input = String.join("\n", FixerTestUtil.strippedSlice(TRAILING_NEWLINE_TOPIC, TRAILING_NEWLINE_SINGLE));
 		final var file = tempDir.resolve("TrailingNewlineDryRun.java").toFile();
 		Files.writeString(file.toPath(), input);
 		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
 		final var result = CheckstyleFixAction.doExecute(config, true, List.of(file));
 		assertEquals(1, result[1]);
 		assertEquals(input, Files.readString(file.toPath()));
-		verifyFixedOutputClean(file, String.join("\n", fx.fixedLines()), MIN_SDK, false);
+		verifyFixedOutputClean(file, String.join("\n", TestResources.loadCaseSlice(TRAILING_NEWLINE_TOPIC, TRAILING_NEWLINE_SINGLE).fixedLines()), MIN_SDK, false);
 	}
 
 	@Test
 	public void testTrailingNewlinePlusWhitespaceDryRunCountsBoth() throws Exception {
-		final var fx = TestResources.loadCase(INTEGRATION_TOPIC, "trailing_newline_plus_whitespace");
-		final var input = String.join("\n", fx.inputLines());
+		final var input = String.join("\n", FixerTestUtil.strippedSlice(TRAILING_WHITESPACE_TOPIC, TRAILING_WHITESPACE_CASE)) + "\n";
 		final var file = tempDir.resolve("TrailingNewlinePlusWsDryRun.java").toFile();
 		Files.writeString(file.toPath(), input);
 		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
 		final var result = CheckstyleFixAction.doExecute(config, true, List.of(file));
 		assertEquals(2, result[1]);
 		assertEquals(input, Files.readString(file.toPath()));
-		verifyFixedOutputClean(file, String.join("\n", fx.fixedLines()), MIN_SDK, false);
+		verifyFixedOutputClean(file, String.join("\n", TestResources.loadCaseSlice(TRAILING_WHITESPACE_TOPIC, TRAILING_WHITESPACE_CASE).fixedLines()), MIN_SDK, false);
 	}
 
 	@Test
 	public void testTrailingNewlineSingleWrittenByDoExecute() throws Exception {
-		final var fx = TestResources.loadCase(INTEGRATION_TOPIC, "trailing_newline_single");
 		final var file = tempDir.resolve("TrailingNewlineDoExecute.java").toFile();
-		Files.writeString(file.toPath(), String.join("\n", fx.inputLines()));
+		Files.writeString(file.toPath(), String.join("\n", FixerTestUtil.strippedSlice(TRAILING_NEWLINE_TOPIC, TRAILING_NEWLINE_SINGLE)));
 		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
 		final var result = CheckstyleFixAction.doExecute(config, false, List.of(file));
 		final var written = Files.readString(file.toPath());
-		assertEquals(String.join("\n", fx.fixedLines()), written);
+		assertEquals(String.join("\n", TestResources.loadCaseSlice(TRAILING_NEWLINE_TOPIC, TRAILING_NEWLINE_SINGLE).fixedLines()), written);
 		assertFalse(written.endsWith("\n"));
 		assertEquals(1, result[1]);
 		verifyFixedOutputClean(file, written, MIN_SDK, false);
@@ -498,7 +698,7 @@ public class CheckstyleFixIntegrationTest {
 
 	@Test
 	public void testVerifyCleanHandlesMultiPassStabilization() throws Exception {
-		final var content = String.join("\n", TestResources.loadCase(INTEGRATION_TOPIC, "verify_clean_handles_multi_pass_stabilization").inputLines());
+		final var content = pipelineSource("verify_clean_handles_multi_pass_stabilization");
 		final var file = tempDir.resolve("VerMulti.java").toFile();
 		Files.writeString(file.toPath(), content);
 		final var violations = runChecks(file);

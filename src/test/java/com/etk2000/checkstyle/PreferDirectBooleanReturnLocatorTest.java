@@ -255,7 +255,7 @@ public class PreferDirectBooleanReturnLocatorTest {
 				seen,
 				"rules the corpus never drives, which would leave a dispatch arm unreachable"
 		);
-		assertEquals(288, targets.size(), "reported positions resolved; update when the corpus grows");
+		assertEquals(296, targets.size(), "reported positions resolved; update when the corpus grows");
 	}
 
 	/** Resolving to the right rule is not enough: the fixer splices the span of the node it is handed. */

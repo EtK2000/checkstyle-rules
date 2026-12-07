@@ -49,6 +49,18 @@ class InputRedundantModifierFinalResourceMultiSliceViolation {
 }
 // === end ===
 
+// === case: remove_private_from_enum_constructor ===
+enum InputRedundantModifierPrivateEnumConstructorSliceViolation {
+	RED(1);
+
+	private final int code;
+
+	private InputRedundantModifierPrivateEnumConstructorSliceViolation(int code) { // violation: Redundant 'private' modifier.
+		this.code = code;
+	}
+}
+// === end ===
+
 // === case: remove_public_abstract_from_annotation_element ===
 @interface InputRedundantModifierPublicAbstractAnnotationElementSliceViolation {
 	public abstract int value(); // violation: Redundant 'public' modifier. // violation: Redundant 'abstract' modifier.

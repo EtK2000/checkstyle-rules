@@ -576,6 +576,23 @@ class InputMultilineCallSpecialMethodGetStringTrackedVarNotOnOpeningSliceViolati
 }
 // === end ===
 
+// === case: get_string_tracked_var_single_line_not_on_closing ===
+class InputMultilineCallSpecialMethodGetStringTrackedVarSingleLineNotOnClosingSliceViolation {
+	void m() {
+		final var ctx = requireContext();
+		method(ctx.getString(1)
+		); // violation: Inline block argument's closing brace/paren must be on the closing paren line.
+	}
+
+	void method(Object a) {
+	}
+
+	Object requireContext() {
+		return null;
+	}
+}
+// === end ===
+
 // === case: get_string_tracked_var_type_witness_not_on_closing ===
 class InputMultilineCallSpecialMethodGetStringTrackedVarTypeWitnessNotOnClosingSliceViolation {
 	Object thing;

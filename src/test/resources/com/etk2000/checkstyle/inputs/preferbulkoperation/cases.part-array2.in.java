@@ -491,6 +491,14 @@ class InputPreferBulkOperationArrayFillNumberIntValueSliceViolation {
 }
 // === end ===
 
+// === case: array_fill_one_liner ===
+class InputPreferBulkOperationArrayFillOneLinerSliceViolation {
+	void m(int[] arr) {
+		for (var i = 0; i < arr.length; ++i) arr[i] = 0; // violation: Use 'Arrays.fill(arr, 0)' instead of a loop that assigns a constant.
+	}
+}
+// === end ===
+
 // === case: array_fill_post_inc ===
 class InputPreferBulkOperationArrayFillPostIncSliceViolation {
 	void m(int[] arr) {

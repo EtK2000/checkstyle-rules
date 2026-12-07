@@ -21,6 +21,13 @@ class InputFieldConsolidationViolationWrapCStyleArrays {
 }
 // === end ===
 
+// === case: wrap_c_style_arrays_wraps ===
+class InputFieldConsolidationViolationWrapCStyleArraysWraps {
+	int aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa[];
+	int bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb[]; // violation: Fields 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb' and 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' (type 'int[]') must be declared on one line.
+}
+// === end ===
+
 // === case: wrap_continuation_comment_preserved ===
 class InputFieldConsolidationViolationWrapContinuationCommentPreserved {
 	int prevName;

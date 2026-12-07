@@ -188,3 +188,15 @@ class InputBraceOwnLineFallbackWhileStatementOnBraceLineSliceViolation {
 	}
 }
 // === end ===
+
+// === case: nested_if_on_header_line ===
+class InputBraceOwnLineNestedIfOnHeaderLineSliceViolation {
+	void m(boolean a, boolean b, int x) {
+		if (a) if (b) // violation: Opening brace must be on the same line as its header.
+		{
+			--x;
+			++x;
+		}
+	}
+}
+// === end ===

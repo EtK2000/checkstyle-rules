@@ -349,6 +349,13 @@ class InputArrayTypeStyleMultiVarBracketIndexInitSliceViolation {
 }
 // === end ===
 
+// === case: multi_var_field_sorting_cascade ===
+@SuppressWarnings("unused")
+class InputArrayTypeStyleMultiVarFieldSortingCascadeSliceViolation {
+	int beta[], alpha[]; // violation: Array brackets must be on the type, not after 'beta'. // violation: Array brackets must be on the type, not after 'alpha'.
+}
+// === end ===
+
 // === case: multi_var_function_call_init ===
 // skip-reason: cannot move the brackets: multi-variable declaration
 @SuppressWarnings("unused")

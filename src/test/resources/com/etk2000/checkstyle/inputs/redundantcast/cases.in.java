@@ -772,6 +772,17 @@ class InputRedundantCastTernaryLongTargetSliceViolation {
 }
 // === end ===
 
+// === case: text_block_holding_comment_opener_above_receiver_paren ===
+class InputRedundantCastTextBlockHoldingCommentOpenerAboveReceiverParenSliceViolation {
+	int m(String s) {
+		final String text = """
+/*
+""";
+		return ((String) s).length(); // violation: Remove the redundant cast to 'String' (the expression is already 'String').
+	}
+}
+// === end ===
+
 // === case: two_casts_one_line ===
 class InputRedundantCastTwoCastsOneLineSliceViolation {
 	int m(String a, String b) {

@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
@@ -212,8 +213,12 @@ public class BraceOwnLineCheckTest {
 				.map(line -> line.substring("// === case: ".length(), line.length() - " ===".length()))
 				.toList();
 		assertEquals(16, fallbackCases.size());
-		// ControlFlowBraces stays quiet on a block whose unwrap would hand a following else to an if inside it
-		final var unwrapReported = fallbackCases.stream().filter(name -> !"fallback_else_rebind".equals(name)).toList();
+		// ControlFlowBraces stays quiet on a block whose unwrap would hand a following else to an if inside it,
+		// and reports the outer if of nested_if_on_header_line, whose body spans lines
+		final var unwrapReported = Stream.concat(
+				fallbackCases.stream().filter(name -> !"fallback_else_rebind".equals(name)),
+				Stream.of("nested_if_on_header_line")
+		).toList();
 		assertEquals(markerLines(path, unwrapReported), firedLines(ControlFlowBracesCheck.class, path));
 		BaseCheckTest.assertNoViolations(
 				ControlFlowBracesCheck.class,

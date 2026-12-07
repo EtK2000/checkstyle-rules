@@ -188,6 +188,19 @@ class InputPreferDirectBooleanReturnSameLiteralExtractParentIfThenInlineNoguardS
 }
 // === end ===
 
+// === case: same_literal_extract_parent_if_then_mixed_tab_space_indent ===
+class InputPreferDirectBooleanReturnSameLiteralExtractParentIfThenMixedTabSpaceIndentSliceViolation {
+	boolean m(boolean flag, String s) {
+		if (flag)
+	        if (s.isEmpty() && s.isBlank()) // violation: Remove the redundant if (both branches return the same literal).
+	            return true;
+	        else
+	            return true;
+		return false;
+	}
+}
+// === end ===
+
 // === case: same_literal_extract_parent_if_then_multiline_cond ===
 class InputPreferDirectBooleanReturnSameLiteralExtractParentIfThenMultilineCondSliceViolation {
 	boolean m(boolean flag, String s) {
@@ -429,6 +442,24 @@ class InputPreferDirectBooleanReturnSameLiteralExtractStarAssignSliceViolation {
 		if ((x *= 2) > 0) // violation: Remove the redundant if (both branches return the same literal).
 			return true;
 		return true;
+	}
+}
+// === end ===
+
+// === case: same_literal_extract_two_parent_hoists ===
+class InputPreferDirectBooleanReturnSameLiteralExtractTwoParentHoistsSliceViolation {
+	boolean m(boolean flag, boolean other, String s) {
+		if (flag)
+			if (s.isEmpty() && s.isBlank()) // violation: Remove the redundant if (both branches return the same literal).
+				return true;
+			else
+				return true;
+		if (other)
+			if (s.isEmpty() && s.isBlank()) // violation: Remove the redundant if (both branches return the same literal).
+				return true;
+			else
+				return true;
+		return false;
 	}
 }
 // === end ===

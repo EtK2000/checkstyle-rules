@@ -153,6 +153,14 @@ class InputPreferStaticImportConstantLeadingEndregionCommentAboveIsKeptSliceViol
 }
 // === end ===
 
+// === case: leading_flagged_alias_before_alias_on_same_line_both_deleted ===
+// imports: foo.Bar
+// imports: foo.Foo
+class InputPreferStaticImportConstantLeadingFlaggedAliasBeforeAliasOnSameLineBothDeletedSliceViolation {
+	private static final int Y = Bar.Y; private static final int X = Foo.X; // violation: Replace 'Y' alias of 'Bar.Y' with a static import. // violation: Replace 'X' alias of 'Foo.X' with a static import.
+}
+// === end ===
+
 // === case: leading_formatter_off_comment_above_is_kept ===
 // imports: foo.Foo
 class InputPreferStaticImportConstantLeadingFormatterOffCommentAboveIsKeptSliceViolation {

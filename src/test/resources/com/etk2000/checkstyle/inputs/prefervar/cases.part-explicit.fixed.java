@@ -112,6 +112,14 @@ class InputPreferVarExplicitArrayInitMethodCallArgSliceViolation {
 }
 // === end ===
 
+// === case: explicit_array_init_method_call_arg_non_final_local ===
+class InputPreferVarExplicitArrayInitMethodCallArgNonFinalLocalSliceViolation {
+	void m() {
+		final var result = String.join(",", "a", "b");
+	}
+}
+// === end ===
+
 // === case: explicit_array_init_primitive_element_into_a_supertype_warns ===
 class InputPreferVarExplicitArrayInitPrimitiveElementIntoASupertypeWarnsSliceViolation {
 	void m() {

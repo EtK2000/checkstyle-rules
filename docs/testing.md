@@ -256,8 +256,8 @@ on "obvious" cases. Every single violation gets all three checks, no exceptions.
 
 Test classes run concurrently in one JVM (`build.gradle` turns on JUnit's parallel mode); the methods
 of one class run in sequence, except the `@TestFactory` harnesses (`StandardCheckTests`,
-`FullPipelineRegressionTest`, `CheckstyleFixIntegrationCasesTest`), whose dynamic tests also run
-concurrently. A new test must not share mutable state across threads:
+`FullPipelineRegressionTest`), whose dynamic tests also run concurrently. A new test must not
+share mutable state across threads:
 
 - **Timing**: a class that measures its own code (`assertScalesLinearly`, `assertTimeoutPreemptively`
   on real work) is `@Isolated`, so no other class competes for the CPU while it measures

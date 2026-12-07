@@ -342,6 +342,21 @@ class NegationChainParenthesizedReceiverKeptSlice {
 }
 // === end ===
 
+// === case: negation_chain_parity_six_sites ===
+// imports: static org.junit.jupiter.api.Assertions.assertFalse
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class NegationChainParitySixSitesSlice {
+	void m(boolean flag) {
+		assertFalse(!!flag); // violation: Remove the redundant negations from the 'assertFalse' argument.
+		assertFalse(!!!flag); // violation: Use 'assertTrue' instead of 'assertFalse' with a negated argument.
+		assertFalse(!!!!flag); // violation: Remove the redundant negations from the 'assertFalse' argument.
+		assertTrue(!!flag); // violation: Remove the redundant negations from the 'assertTrue' argument.
+		assertTrue(!!!flag); // violation: Use 'assertFalse' instead of 'assertTrue' with a negated argument.
+		assertTrue(!!!!flag); // violation: Remove the redundant negations from the 'assertTrue' argument.
+	}
+}
+// === end ===
+
 // === case: negation_chain_pattern_binding_assert_false ===
 // imports: static org.junit.jupiter.api.Assertions.assertFalse
 class NegationChainPatternBindingAssertFalseSlice {

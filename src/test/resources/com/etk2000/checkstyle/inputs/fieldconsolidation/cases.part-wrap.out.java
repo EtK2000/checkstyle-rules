@@ -19,6 +19,13 @@ class InputFieldConsolidationViolationWrapCStyleArrays {
 }
 // === end ===
 
+// === case: wrap_c_style_arrays_wraps ===
+class InputFieldConsolidationViolationWrapCStyleArraysWraps {
+	int[] aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,
+			bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb;
+}
+// === end ===
+
 // === case: wrap_continuation_comment_preserved ===
 class InputFieldConsolidationViolationWrapContinuationCommentPreserved {
 	// important

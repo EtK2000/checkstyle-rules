@@ -199,6 +199,16 @@ class InputPreferStaticImportConstantMultiVarAllAliasesNoUsagesWithOwnLineAnnota
 }
 // === end ===
 
+// === case: multi_var_all_aliases_with_annotation_on_decl_line_and_usages_deletes_annotation ===
+// imports: foo.Foo
+class InputPreferStaticImportConstantMultiVarAllAliasesWithAnnotationOnDeclLineAndUsagesDeletesAnnotationSliceViolation {
+	@Deprecated private static final int X = Foo.X, Y = Foo.Y; // violation: Replace 'X' alias of 'Foo.X' with a static import. // violation: Replace 'Y' alias of 'Foo.Y' with a static import.
+	int f() {
+		return X + Y;
+	}
+}
+// === end ===
+
 // === case: multi_var_all_aliases_with_javadoc_above_and_usages_deletes_comment ===
 // imports: foo.Bar
 // imports: foo.Foo

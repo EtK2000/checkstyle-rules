@@ -1,5 +1,18 @@
 package com.etk2000.checkstyle.inputs.preferstaticimportconstant;
 
+// === case: alias_inside_field_chunk_keeps_neighbors ===
+// imports: foo.Foo
+// imports: static foo.Foo.X
+class InputPreferStaticImportConstantAliasInsideFieldChunkKeepsNeighborsSliceViolation {
+	private static final int A = 1;
+	private static final int Z = 2;
+
+	int f() {
+		return A + X + Z + Foo.OTHER;
+	}
+}
+// === end ===
+
 // === case: alias_qualified_use_shadowed_by_lambda_parameter_returns_shadow_skip ===
 // skip-reason: cannot replace the alias: its local name clashes with a lambda parameter elsewhere (rename it manually to avoid scope conflicts)
 // imports: foo.Foo

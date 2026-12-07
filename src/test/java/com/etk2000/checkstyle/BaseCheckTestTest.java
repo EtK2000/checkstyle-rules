@@ -372,7 +372,7 @@ public class BaseCheckTestTest {
 				ex.getMessage().contains("Remove the unnecessary 'this.' from 'this.field'"),
 				"missing first violation message text: " + ex.getMessage()
 		);
-		assertTrue(ex.getMessage().contains("49 violation(s)"), "missing violation count: " + ex.getMessage());
+		assertTrue(ex.getMessage().contains("57 violation(s)"), "missing violation count: " + ex.getMessage());
 	}
 
 	@Test

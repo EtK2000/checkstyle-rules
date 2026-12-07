@@ -1,8 +1,9 @@
 package com.etk2000.checkstyle.gradle.fix;
 
-import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.INTEGRATION_TOPIC;
 import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.MIN_SDK;
 import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.PIPELINE_TOPIC;
+import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.TRAILING_WHITESPACE_CASE;
+import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.TRAILING_WHITESPACE_TOPIC;
 import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.pipelineSource;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -43,6 +44,7 @@ import javax.annotation.Nonnull;
 public class CheckstyleFixNoFixTest {
 	record FixOutput(@Nonnull String content, @Nonnull ApplyFixesResult result) {}
 
+	private static final String MERGE_SUPPRESSED_LINE_SETTLED = String.join("\n", "class T {", "\tprivate int count = 5, total;", "}");
 	private static final String TOPIC = "nofix";
 
 	/**
@@ -195,7 +197,7 @@ public class CheckstyleFixNoFixTest {
 
 	@Test
 	public void doExecuteDryRunReportsAFileItCouldNotProcessWithoutSummarizing() throws Exception {
-		final var inputLines = TestResources.loadCase(INTEGRATION_TOPIC, "trailing_whitespace").inputLines();
+		final var inputLines = FixerTestUtil.strippedSlice(TRAILING_WHITESPACE_TOPIC, TRAILING_WHITESPACE_CASE);
 		final var brokenInput = String.join("\n", inputLines.subList(0, inputLines.size() - 1));
 		final var broken = tempDir.resolve("Broken.java").toFile();
 		Files.writeString(broken.toPath(), brokenInput);
@@ -213,14 +215,14 @@ public class CheckstyleFixNoFixTest {
 		assertEquals(1, result[2]);
 		assertEquals(brokenInput, Files.readString(broken.toPath()));
 		assertEquals(
-				"Skipping " + broken + ": 2:8: mismatched input '<EOF>' expecting '}'" + System.lineSeparator(),
+				"Skipping " + broken + ": 4:7: mismatched input '<EOF>' expecting '}'" + System.lineSeparator(),
 				captured.toString()
 		);
 	}
 
 	@Test
 	public void doExecuteDryRunReportsAFileItsFixesLeaveUnparseableAndCountsTheRest() throws Exception {
-		final var input = String.join("\n", TestResources.loadCase(INTEGRATION_TOPIC, "array_trailing_comma").inputLines());
+		final var input = pipelineSource("do_execute_dry_run_does_not_modify_file");
 		final var broken = tempDir.resolve("BrokenFix.java").toFile();
 		final var sound = tempDir.resolve("SoundFix.java").toFile();
 		Files.writeString(broken.toPath(), input);
@@ -325,8 +327,7 @@ public class CheckstyleFixNoFixTest {
 
 	@Test
 	public void doExecuteSkipsAFileThatDoesNotParseAndFixesTheRest() throws Exception {
-		final var whitespace = TestResources.loadCase(INTEGRATION_TOPIC, "trailing_whitespace");
-		final var inputLines = whitespace.inputLines();
+		final var inputLines = FixerTestUtil.strippedSlice(TRAILING_WHITESPACE_TOPIC, TRAILING_WHITESPACE_CASE);
 		// the same source without its closing brace, so it stops parsing while the trailing
 		// whitespace stays exactly where a line-based module reports it without one
 		final var brokenInput = String.join("\n", inputLines.subList(0, inputLines.size() - 1));
@@ -348,10 +349,10 @@ public class CheckstyleFixNoFixTest {
 		}
 		assertEquals(1, result[2]);
 		assertEquals(brokenInput, Files.readString(broken.toPath()));
-		assertEquals(String.join("\n", whitespace.fixedLines()), Files.readString(sound.toPath()));
+		assertEquals(String.join("\n", TestResources.loadCaseSlice(TRAILING_WHITESPACE_TOPIC, TRAILING_WHITESPACE_CASE).fixedLines()), Files.readString(sound.toPath()));
 		assertEquals(List.of(sound), changed);
 		assertEquals(
-				"Skipping " + broken + ": 2:8: mismatched input '<EOF>' expecting '}'" + System.lineSeparator()
+				"Skipping " + broken + ": 4:7: mismatched input '<EOF>' expecting '}'" + System.lineSeparator()
 						+ "Could not process: [" + broken + "]" + System.lineSeparator(),
 				captured.toString()
 		);
@@ -360,7 +361,7 @@ public class CheckstyleFixNoFixTest {
 	@Test
 	public void doExecuteThrowsWhenItsFixesLeaveAFileUnparseable() throws Exception {
 		final var file = tempDir.resolve("BrokenFix.java").toFile();
-		final var input = String.join("\n", TestResources.loadCase(INTEGRATION_TOPIC, "array_trailing_comma").inputLines());
+		final var input = pipelineSource("do_execute_dry_run_does_not_modify_file");
 		Files.writeString(file.toPath(), input);
 		final CheckstyleFixer breaksTheParse = (lines, lineIndex, column) -> new FixResult(lineIndex, lineIndex, List.of("}{"));
 		final var changed = new ArrayList<File>();
@@ -387,7 +388,7 @@ public class CheckstyleFixNoFixTest {
 	@Test
 	public void doExecuteWritesAFileItsFixesLeaveParseable() throws Exception {
 		final var file = tempDir.resolve("SoundFix.java").toFile();
-		Files.writeString(file.toPath(), String.join("\n", TestResources.loadCase(INTEGRATION_TOPIC, "array_trailing_comma").inputLines()));
+		Files.writeString(file.toPath(), pipelineSource("do_execute_dry_run_does_not_modify_file"));
 		final var changed = new ArrayList<File>();
 		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
 		final var result = CheckstyleFixAction.doExecute(config, false, List.of(file), changed, Map.of(NoArrayTrailingCommaCheck.class.getName(), new NoArrayTrailingCommaFixer()), Map.of());
@@ -507,9 +508,8 @@ public class CheckstyleFixNoFixTest {
 	public void fixUntilSettledSettlesEveryFile() throws Exception {
 		final var stats = tempDir.resolve("Stats.java").toFile();
 		final var clean = tempDir.resolve("Clean.java").toFile();
-		final var statsCase = TestResources.loadCase(INTEGRATION_TOPIC, "field_consolidation_explicit_init_shrunk_line");
 		final var cleanSource = pipelineSource("no_violations");
-		Files.writeString(stats.toPath(), String.join("\n", statsCase.inputLines()));
+		Files.writeString(stats.toPath(), pipelineSource("fix_until_settled_one_pass_merge_suppressed_line"));
 		Files.writeString(clean.toPath(), cleanSource);
 		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
 		final var origErr = System.err;
@@ -521,7 +521,7 @@ public class CheckstyleFixNoFixTest {
 		finally {
 			System.setErr(origErr);
 		}
-		assertEquals(String.join("\n", statsCase.fixedLines()), Files.readString(stats.toPath()));
+		assertEquals(MERGE_SUPPRESSED_LINE_SETTLED, Files.readString(stats.toPath()));
 		assertEquals(cleanSource, Files.readString(clean.toPath()));
 		assertFalse(captured.toString().contains("Stopped after"), captured::toString);
 	}
@@ -562,7 +562,7 @@ public class CheckstyleFixNoFixTest {
 	@Test
 	public void fixUntilSettledThrowKeepsEarlierPassesWrites() throws Exception {
 		final var file = tempDir.resolve("BreaksOnPassTwo.java").toFile();
-		final var input = String.join("\n", TestResources.loadCase(INTEGRATION_TOPIC, "array_trailing_comma").inputLines());
+		final var input = pipelineSource("do_execute_dry_run_does_not_modify_file");
 		Files.writeString(file.toPath(), input);
 		final var calls = new AtomicInteger();
 		final CheckstyleFixer breaksOnPassTwo = (lines, lineIndex, column) -> new FixResult(lineIndex, lineIndex, List.of(calls.incrementAndGet() == 1 ? lines.get(lineIndex).replace("{1, 2,}", "{1, 2, 3,}") : "}{"));
@@ -578,7 +578,7 @@ public class CheckstyleFixNoFixTest {
 	@Test
 	public void fixUntilSettledThrowNamesTheFilesAlreadyWritten() throws Exception {
 		final var file = tempDir.resolve("BreaksOnPassTwo.java").toFile();
-		final var input = String.join("\n", TestResources.loadCase(INTEGRATION_TOPIC, "array_trailing_comma").inputLines());
+		final var input = pipelineSource("do_execute_dry_run_does_not_modify_file");
 		Files.writeString(file.toPath(), input);
 		final var calls = new AtomicInteger();
 		final CheckstyleFixer breaksOnPassTwo = (lines, lineIndex, column) -> new FixResult(lineIndex, lineIndex, List.of(calls.incrementAndGet() == 1 ? lines.get(lineIndex).replace("{1, 2,}", "{1, 2, 3,}") : "}{"));
@@ -606,7 +606,7 @@ public class CheckstyleFixNoFixTest {
 	public void fixUntilSettledThrowNamesTheFileTheFailingPassAlreadyWrote() throws Exception {
 		final var first = tempDir.resolve("A.java").toFile();
 		final var second = tempDir.resolve("B.java").toFile();
-		final var input = String.join("\n", TestResources.loadCase(INTEGRATION_TOPIC, "array_trailing_comma").inputLines());
+		final var input = pipelineSource("do_execute_dry_run_does_not_modify_file");
 		Files.writeString(first.toPath(), input);
 		Files.writeString(second.toPath(), input);
 		final var calls = new AtomicInteger();
@@ -638,7 +638,7 @@ public class CheckstyleFixNoFixTest {
 	@Test
 	public void fixUntilSettledThrowOnThePassThatWroteNothingNamesNoFile() throws Exception {
 		final var file = tempDir.resolve("BreaksOnPassOne.java").toFile();
-		final var input = String.join("\n", TestResources.loadCase(INTEGRATION_TOPIC, "array_trailing_comma").inputLines());
+		final var input = pipelineSource("do_execute_dry_run_does_not_modify_file");
 		Files.writeString(file.toPath(), input);
 		final CheckstyleFixer breaks = (lines, lineIndex, column) -> new FixResult(lineIndex, lineIndex, List.of("}{"));
 		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
@@ -661,16 +661,14 @@ public class CheckstyleFixNoFixTest {
 
 	@Test
 	public void fixUntilSettledThrowsAfterTheLastPassWhenCheckstyleCouldNotProcessAFile() throws Exception {
-		final var whitespace = TestResources.loadCase(INTEGRATION_TOPIC, "trailing_whitespace");
-		final var inputLines = whitespace.inputLines();
+		final var inputLines = FixerTestUtil.strippedSlice(TRAILING_WHITESPACE_TOPIC, TRAILING_WHITESPACE_CASE);
 		final var brokenInput = String.join("\n", inputLines.subList(0, inputLines.size() - 1));
 		final var firstBroken = tempDir.resolve("FirstBroken.java").toFile();
 		final var secondBroken = tempDir.resolve("SecondBroken.java").toFile();
 		final var settles = tempDir.resolve("Settles.java").toFile();
-		final var settlesCase = TestResources.loadCase(INTEGRATION_TOPIC, "field_consolidation_explicit_init_shrunk_line");
 		Files.writeString(firstBroken.toPath(), brokenInput);
 		Files.writeString(secondBroken.toPath(), brokenInput);
-		Files.writeString(settles.toPath(), String.join("\n", settlesCase.inputLines()));
+		Files.writeString(settles.toPath(), pipelineSource("fix_until_settled_one_pass_merge_suppressed_line"));
 		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
 		final var files = List.of(firstBroken, secondBroken, settles);
 		final var origErr = System.err;
@@ -687,7 +685,7 @@ public class CheckstyleFixNoFixTest {
 			System.setErr(origErr);
 		}
 		assertEquals("Fixed and wrote every readable file; could not process 2 of them, listed above", error.getMessage());
-		assertEquals(String.join("\n", settlesCase.fixedLines()), Files.readString(settles.toPath()));
+		assertEquals(MERGE_SUPPRESSED_LINE_SETTLED, Files.readString(settles.toPath()));
 		assertEquals(brokenInput, Files.readString(firstBroken.toPath()));
 		assertEquals(brokenInput, Files.readString(secondBroken.toPath()));
 		// later passes re-check only the rewritten file, so the two are counted once over the run
@@ -865,7 +863,7 @@ public class CheckstyleFixNoFixTest {
 	@Test
 	public void testFieldSortingEnumOrderWarningNotFixed() throws Exception {
 		final var file = tempDir.resolve("EnumOrder.java").toFile();
-		final var content = TestResources.loadCaseSource(INTEGRATION_TOPIC, "field_sorting_enum_reorder");
+		final var content = topicSliceSource("fieldsorting", "reorder_two_constants_warns");
 		Files.writeString(file.toPath(), content);
 
 		final var output = runFixAndGetResult(file);
