@@ -510,7 +510,6 @@ class InputRedundantSuffixLambdaTargetArrayInitializerSliceViolation {
 
 // === case: lambda_target_conditional ===
 // imports: java.util.function.LongSupplier
-// multi-fix-expected
 class InputRedundantSuffixLambdaTargetConditionalSliceViolation {
 	boolean flag;
 	LongSupplier supplier = flag ? () -> 1 : () -> 2;

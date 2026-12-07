@@ -263,7 +263,6 @@ class InputRedundantArrayCreationNestedParensInElementsSliceViolation {
 // === end ===
 
 // === case: nested_violation_inner_and_outer ===
-// multi-fix-expected
 // imports: java.util.List
 @SuppressWarnings("unused")
 class InputRedundantArrayCreationNestedViolationInnerAndOuterSliceViolation {

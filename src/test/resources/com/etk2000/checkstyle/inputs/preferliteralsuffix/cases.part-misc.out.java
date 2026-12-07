@@ -542,7 +542,6 @@ class InputPreferLiteralSuffixTernaryCastWithPositiveLiteralSliceViolation {
 // === end ===
 
 // === case: two_casts_on_one_line ===
-// multi-fix-expected
 class InputPreferLiteralSuffixTwoCastsOnOneLineSliceViolation {
 	long m(int a, int b) {
 		return a * 100L + b * 200L;

@@ -685,7 +685,6 @@ class InputRedundantArrayCreationNestedParensInElementsSliceViolation {
 // === end ===
 
 // === case: nested_violation_inner_and_outer ===
-// multi-fix-expected
 // imports: java.util.Arrays
 @SuppressWarnings("unused")
 class InputRedundantArrayCreationNestedViolationInnerAndOuterSliceViolation {
@@ -848,7 +847,6 @@ class InputRedundantArrayCreationTwoCreationsInOneArgumentListSliceViolation {
 // === end ===
 
 // === case: two_violations_one_line ===
-// multi-fix-expected
 @SuppressWarnings("unused")
 class InputRedundantArrayCreationTwoViolationsOneLineSliceViolation {
 	void m() {

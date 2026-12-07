@@ -312,7 +312,6 @@ class InputPreferStaticImportConstantMultiVarAnnotationWithInternalCommaAndEqual
 // === end ===
 
 // === case: multi_var_anonymous_class_closer_before_decl ===
-// multi-fix-expected
 // imports: foo.Bar
 // imports: foo.Foo
 // imports: java.util.Objects
@@ -644,7 +643,6 @@ class InputPreferStaticImportConstantMultiVarJavaLangImplicitImportOnLastVariabl
 // === end ===
 
 // === case: multi_var_leading_field_all_aliases ===
-// multi-fix-expected
 // imports: foo.Bar
 // imports: foo.Foo
 // imports: static foo.Bar.Y

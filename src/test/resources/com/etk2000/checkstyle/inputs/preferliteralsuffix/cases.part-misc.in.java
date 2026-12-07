@@ -553,7 +553,6 @@ class InputPreferLiteralSuffixTernaryCastWithPositiveLiteralSliceViolation {
 // === end ===
 
 // === case: two_casts_on_one_line ===
-// multi-fix-expected
 class InputPreferLiteralSuffixTwoCastsOnOneLineSliceViolation {
 	long m(int a, int b) {
 		return (long) a * 100 + (long) b * 200; // violation: Use 'L' suffix on '100' instead of a cast. // violation: Use 'L' suffix on '200' instead of a cast.
