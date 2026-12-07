@@ -130,7 +130,7 @@ public class StandardCheckTests {
 			new Entry(FinalLocalVariableCheck.class, true),
 			new Entry(InfiniteEmptyLoopCheck.class),
 			new Entry(InstanceofBeforeCastCheck.class),
-			new Entry(JitInefficiencyCheck.class, false, Map.of("minSdk", "34")),
+			new Entry(JitInefficiencyCheck.class, true, Map.of("minSdk", "34")),
 			new Entry(JitInefficiencyCheck.class, true, Map.of("minSdk", "35"), List.of("staticimportbindings")),
 			new Entry(LambdaParameterTypeCheck.class, true),
 			new Entry(MethodAlphabeticalOrderCheck.class),
@@ -304,6 +304,23 @@ public class StandardCheckTests {
 		}
 		if (!issues.isEmpty())
 			fail("cases topic registry drift:\n  " + String.join("\n  ", issues));
+	}
+
+	/**
+	 * The fix task leaves a slice that is warning-only in every run unchanged, so no sub-test compares
+	 * against its Fixed slice: one that differs from the input states an expectation nothing checks.
+	 */
+	@Test
+	public void fixedSlicesAreReadBySomeSubTest() {
+		final var runs = new ArrayList<Map<String, Boolean>>();
+		for (var e : ENTRIES) {
+			runs.add(StandardFixerCases.fixedSliceUses(e.hasFixer(), e.properties(), e.topic(), ""));
+			for (var fixtureKey : e.fixtureKeys())
+				runs.add(StandardFixerCases.fixedSliceUses(e.hasFixer(), e.properties(), e.topic(), fixtureKey));
+		}
+		final var dead = StandardFixerCases.deadDirectives(runs.stream());
+		if (!dead.isEmpty())
+			fail("\nthe Fixed slice(s) below differ from a warning-only input no sub-test fixes:\n  " + String.join("\n  ", dead));
 	}
 
 	@CsvSource({

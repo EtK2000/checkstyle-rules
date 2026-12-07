@@ -15,8 +15,12 @@ import static org.junit.jupiter.api.DynamicTest.dynamicTest;
 import static java.util.Objects.requireNonNull;
 
 import com.etk2000.checkstyle.BaseCheckTest;
+import com.etk2000.checkstyle.BaseCheckTest.ExpectedViolation;
 import com.etk2000.checkstyle.TestResources;
 import com.etk2000.checkstyle.TestResources.CaseSlice;
+import com.etk2000.checkstyle.gradle.fix.CheckstyleFixAction.ApplyFixesResult;
+import com.puppycrawl.tools.checkstyle.api.AuditEvent;
+import com.puppycrawl.tools.checkstyle.api.SeverityLevel;
 
 import org.junit.jupiter.api.DynamicNode;
 import org.junit.jupiter.api.DynamicTest;
@@ -45,6 +49,20 @@ public final class StandardFixerCases {
 	private static final String MULTI_FIX_DIRECTIVE_STEM = "// multi-fix";
 	private static final String SKIP_REASON_PREFIX = "// skip-reason: ";
 	private static final String SKIP_REASON_STEM = "// skip-reason";
+
+	/** Production's {@link CheckstyleFixAction#applyFixes} with only {@code module}'s {@code fixer} registered. */
+	@Nonnull
+	private static ApplyFixesResult applyOwnFixer(
+			@Nonnull CheckModule module,
+			@Nonnull CheckstyleFixer fixer,
+			@Nonnull List<String> lines,
+			@Nonnull List<AuditEvent> violations
+	) {
+		return switch (module) {
+			case RegexRule rule -> CheckstyleFixAction.applyFixes(lines, violations, Map.of(), Map.of(rule.id(), fixer));
+			case TreeWalkerCheck check -> CheckstyleFixAction.applyFixes(lines, violations, Map.of(check.checkClass().getName(), fixer));
+		};
+	}
 
 	private static void assertClean(
 			@Nonnull CheckModule module,
@@ -85,11 +103,7 @@ public final class StandardFixerCases {
 		final var propertyArgs = PropertiesUtil.propertiesAsArray(properties);
 		final var lines = new ArrayList<>(List.of(original.split("\n", -1)));
 		for (var pass = 0; pass < MAX_CLEAN_FIXER_PASSES; ++pass) {
-			final var violations = module.runInline(String.join("\n", lines), propertyArgs);
-			final var result = switch (module) {
-				case RegexRule rule -> CheckstyleFixAction.applyFixes(lines, violations, Map.of(), Map.of(rule.id(), fixer));
-				case TreeWalkerCheck check -> CheckstyleFixAction.applyFixes(lines, violations, Map.of(check.checkClass().getName(), fixer));
-			};
+			final var result = applyOwnFixer(module, fixer, lines, module.runInline(String.join("\n", lines), propertyArgs));
 			if (result.fixCount() == 0 && !result.needsAnotherPass())
 				break;
 		}
@@ -98,6 +112,20 @@ public final class StandardFixerCases {
 				String.join("\n", lines),
 				module.name() + "'s fixer modified its clean fixture " + topic + "/" + cleanFileName + " (not a fixed point)"
 		);
+	}
+
+	/** Asserts the fix task, which only fixes errors, leaves a slice whose violations are all warnings unchanged. */
+	static void assertWarningsOnlyUnchanged(
+			@Nonnull CheckModule module,
+			@Nonnull CheckstyleFixer fixer,
+			@Nonnull String[] propertyArgs,
+			@Nonnull List<String> sliceLines,
+			@Nonnull String context
+	) throws Exception {
+		final var input = FullPipelineRunner.stripViolationComments(String.join("\n", sliceLines));
+		final var lines = new ArrayList<>(List.of(input.split("\n", -1)));
+		applyOwnFixer(module, fixer, lines, module.runInline(input, propertyArgs));
+		assertEquals(input, String.join("\n", lines), "Case '" + context + "': every violation is a warning, so the fix task must leave it unchanged");
 	}
 
 	@CheckReturnValue
@@ -120,7 +148,8 @@ public final class StandardFixerCases {
 	 * nothing there. Under a {@code // skip-reason:} these become {@code fix-skip}, where the site must
 	 * refuse with that reason, and {@code fix-multi-skip}, which sweeps and compares the same way but
 	 * then needs every error left to be refused, one of them with that reason. A slice whose markers
-	 * are all gated off gets {@code imports-unchanged}.
+	 * are all gated off gets {@code imports-unchanged}, and one whose markers are all warnings gets
+	 * {@code fix-warnings-only}, skip reason or not, where the fix task must leave the input unchanged.
 	 */
 	@CheckReturnValue
 	@Nonnull
@@ -156,7 +185,7 @@ public final class StandardFixerCases {
 					skipReason == null ? "violations" : "violations (skipped: " + skipReason + ")",
 					() -> BaseCheckTest.assertCheckMatchesMarkers(module, sliceLines, topic + "/" + name, propertyArgs)
 			));
-			switch (FixRoute.of(hasFixer, countLinesWithGatedInMarkers(sliceLines, properties), skipReason != null)) {
+			switch (routeOf(hasFixer, sliceLines, properties, skipReason != null)) {
 				case FIX -> {
 					perCase.add(dynamicTest(
 							"fix",
@@ -197,6 +226,10 @@ public final class StandardFixerCases {
 							() -> assertCaseSkipSupplementary(module, fixer, topic, name, properties, skipReason)
 					);
 				}
+				case FIX_WARNINGS_ONLY -> perCase.add(dynamicTest(
+						"fix-warnings-only",
+						() -> assertWarningsOnlyUnchanged(module, fixer, propertyArgs, sliceLines, topic + "/" + name)
+				));
 				case IMPORTS_UNCHANGED -> perCase.add(dynamicTest(
 						"imports-unchanged",
 						() -> assertEquals(
@@ -252,15 +285,6 @@ public final class StandardFixerCases {
 		return propSuffix + "." + fixtureKey;
 	}
 
-	@CheckReturnValue
-	private static int countLinesWithGatedInMarkers(@Nonnull List<String> lines, @Nonnull Map<String, String> properties) {
-		final var seenLines = new HashSet<Integer>();
-		final var parsed = BaseCheckTest.parseViolationMarkers(lines, properties);
-		for (var v : parsed)
-			seenLines.add(v.line());
-		return seenLines.size();
-	}
-
 	/**
 	 * The directive lines no run reads, given each run's {@link #directiveUses}. A minSdk variant can give a
 	 * slice another sub-test, so a line one run ignores is dead only when every other run ignores it too.
@@ -293,7 +317,7 @@ public final class StandardFixerCases {
 			for (var name : readCaseNames(topic, inputFileName)) {
 				final var sliceLines = loadSlice(topic, name, variantSuffix).inputLines();
 				final var skipReason = findSkipReason(sliceLines);
-				final var route = FixRoute.of(hasFixer, countLinesWithGatedInMarkers(sliceLines, properties), skipReason != null);
+				final var route = routeOf(hasFixer, sliceLines, properties, skipReason != null);
 				var multiFixRead = false;
 				var skipReasonRead = false;
 				for (var i = 0; i < sliceLines.size(); ++i) {
@@ -325,6 +349,41 @@ public final class StandardFixerCases {
 				return trimmed.substring(SKIP_REASON_PREFIX.length()).trim();
 		}
 		return null;
+	}
+
+	/**
+	 * The Fixed slice of every slice {@link #casesFor} runs for these arguments, keyed by the file it is read from,
+	 * mapped to whether it holds: its route keeps it an expectation, or it equals the input a {@code fix-warnings-only}
+	 * sub-test leaves unchanged. Feed the runs to {@link #deadDirectives} to find the Fixed slices no run holds to.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	public static Map<String, Boolean> fixedSliceUses(
+			boolean hasFixer,
+			@Nonnull Map<String, String> properties,
+			@Nonnull String topic,
+			@Nonnull String fixtureKey
+	) {
+		final var propSuffix = PropertiesUtil.variantSuffix(properties);
+		final var variantSuffix = combineSuffix(propSuffix, fixtureKey);
+		final var uses = new LinkedHashMap<String, Boolean>();
+		for (var inputFileName : fixtureFiles(topic, propSuffix, fixtureKey, "in")) {
+			final String fixedFileName;
+			try {
+				fixedFileName = TestResources.fixedFileName(topic, inputFileName, variantSuffix);
+			}
+			catch (URISyntaxException e) {
+				throw new IllegalStateException("Failed to resolve the Fixed file of " + topic + "/" + inputFileName, e);
+			}
+			for (var name : readCaseNames(topic, inputFileName)) {
+				final var slice = loadSlice(topic, name, variantSuffix);
+				final var sliceLines = slice.inputLines();
+				final var route = routeOf(hasFixer, sliceLines, properties, findSkipReason(sliceLines) != null);
+				final var strippedInput = FullPipelineRunner.stripViolationComments(String.join("\n", sliceLines));
+				uses.put(topic + "/" + fixedFileName + " > " + name, route.readsFixedSlice() || String.join("\n", slice.fixedLines()).equals(strippedInput));
+			}
+		}
+		return uses;
 	}
 
 	@CheckReturnValue
@@ -385,6 +444,27 @@ public final class StandardFixerCases {
 		catch (URISyntaxException e) {
 			throw new IllegalStateException("Failed to read case names for topic: " + topic, e);
 		}
+	}
+
+	/** The route for a slice, from its markers that apply under {@code properties}. */
+	@CheckReturnValue
+	@Nonnull
+	private static FixRoute routeOf(
+			boolean hasFixer,
+			@Nonnull List<String> sliceLines,
+			@Nonnull Map<String, String> properties,
+			boolean hasSkipReason
+	) {
+		final var markers = BaseCheckTest.parseViolationMarkers(sliceLines, properties);
+		final var markerLines = new HashSet<Integer>();
+		for (var marker : markers)
+			markerLines.add(marker.line());
+		return FixRoute.of(hasFixer, markerLines.size(), warningsOnly(markers), hasSkipReason);
+	}
+
+	@CheckReturnValue
+	static boolean warningsOnly(@Nonnull List<ExpectedViolation> markers) {
+		return !markers.isEmpty() && markers.stream().allMatch(marker -> marker.severity() == SeverityLevel.WARNING);
 	}
 
 	private StandardFixerCases() {

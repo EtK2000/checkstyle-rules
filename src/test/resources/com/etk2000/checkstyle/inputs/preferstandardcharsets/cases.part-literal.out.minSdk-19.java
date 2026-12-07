@@ -1,7 +1,6 @@
 package com.etk2000.checkstyle.inputs.preferstandardcharsets;
 
 // === case: literal_cast_and_ternary_receivers ===
-// multi-fix-expected
 // imports: java.io.ByteArrayOutputStream
 class InputStandardCharsetsLiteralCastAndTernaryReceiversSliceViolation {
 	void m(Object stream, boolean flag, String first, String second) throws Exception {

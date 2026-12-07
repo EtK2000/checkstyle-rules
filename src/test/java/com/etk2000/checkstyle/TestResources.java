@@ -82,6 +82,14 @@ public final class TestResources {
 		return written;
 	}
 
+	/** The name of the file {@link #loadCaseSlice(String, String, String)} reads the Fixed slices of {@code inputFileName}'s cases from. */
+	@CheckReturnValue
+	@Nonnull
+	public static String fixedFileName(@Nonnull String topic, @Nonnull String inputFileName, @Nonnull String variantSuffix) throws URISyntaxException {
+		final var topicDir = resolveResource(INPUTS_BASE + topic + "/");
+		return resolveFixedPath(topicDir.resolve(inputFileName), topicDir, variantSuffix).getFileName().toString();
+	}
+
 	/**
 	 * The fixture {@code <stem>.<kind>.java} in {@code topicDir} and its parts
 	 * {@code <stem>.part-<concern>.<kind>.java} ({@code <concern>} is {@code [a-z0-9]+}), those that
