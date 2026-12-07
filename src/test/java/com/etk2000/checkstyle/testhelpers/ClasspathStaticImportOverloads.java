@@ -15,6 +15,11 @@ public class ClasspathStaticImportOverloads {
 		public static int inherited(int value) {
 			return value;
 		}
+
+		@CheckReturnValue
+		static StringBuilder pkgInherited(@Nonnull String value) {
+			return new StringBuilder(value);
+		}
 	}
 
 	public static class OnDemand {
@@ -55,6 +60,11 @@ public class ClasspathStaticImportOverloads {
 
 		@CheckReturnValue
 		public static String otherParam(@Nonnull String value) {
+			return value;
+		}
+
+		@CheckReturnValue
+		public static String pkgInherited(@Nonnull String value) {
 			return value;
 		}
 

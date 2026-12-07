@@ -1,5 +1,19 @@
 package com.etk2000.checkstyle.inputs.prefervar;
 
+// === case: pattern_variable_after_a_labeled_negated_if_converts ===
+// imports: java.io.IOException
+class InputPreferVarPatternVariableAfterALabeledNegatedIfConvertsSliceViolation {
+	Exception error;
+
+	void m(Object cause) {
+		check: if (!(cause instanceof IOException error))
+			return;
+		final var shown = error;
+		System.out.println(shown);
+	}
+}
+// === end ===
+
 // === case: pattern_variable_after_a_negated_if_converts ===
 // imports: java.io.IOException
 class InputPreferVarPatternVariableAfterANegatedIfConvertsSliceViolation {
@@ -23,6 +37,25 @@ class InputPreferVarPatternVariableAfterANegatedIfShadowsAFieldWarnsSliceViolati
 		if (!(cause instanceof IOException error))
 			return;
 		final Exception shown = error;
+		System.out.println(shown);
+	}
+}
+// === end ===
+
+// === case: pattern_variable_after_a_while_with_an_inner_labeled_break_converts ===
+// imports: java.io.IOException
+class InputPreferVarPatternVariableAfterAWhileWithAnInnerLabeledBreakConvertsSliceViolation {
+	Exception error;
+
+	void m(Throwable cause) {
+		while (!(cause instanceof IOException error)) {
+			inner: {
+				if (cause.getCause() == null)
+					break inner;
+				cause = cause.getCause();
+			}
+		}
+		final var shown = error;
 		System.out.println(shown);
 	}
 }

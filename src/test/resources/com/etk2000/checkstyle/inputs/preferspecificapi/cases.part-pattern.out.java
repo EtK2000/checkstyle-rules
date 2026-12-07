@@ -73,6 +73,20 @@ class InputSpecificApiPatternReceiverGetZeroAfterAForLoopSliceViolation {
 }
 // === end ===
 
+// === case: pattern_receiver_get_zero_after_a_labeled_negated_early_return ===
+// imports: java.util.List
+// imports: java.util.Map
+class InputSpecificApiPatternReceiverGetZeroAfterALabeledNegatedEarlyReturnSliceViolation {
+	private final Map<Integer, String> m = Map.of();
+
+	Object first(Object o) {
+		check: if (!(o instanceof List<?> m))
+			return null;
+		return m.getFirst();
+	}
+}
+// === end ===
+
 // === case: pattern_receiver_get_zero_after_a_while_loop ===
 // imports: java.util.Iterator
 // imports: java.util.List
@@ -81,6 +95,27 @@ class InputSpecificApiPatternReceiverGetZeroAfterAWhileLoopSliceViolation {
 		var o = it.next();
 		while (!(o instanceof List<?> m))
 			o = it.next();
+		return m.getFirst();
+	}
+}
+// === end ===
+
+// === case: pattern_receiver_get_zero_after_a_while_loop_with_an_inner_labeled_break ===
+// imports: java.util.Iterator
+// imports: java.util.List
+// imports: java.util.Map
+class InputSpecificApiPatternReceiverGetZeroAfterAWhileLoopWithAnInnerLabeledBreakSliceViolation {
+	private final Map<Integer, String> m = Map.of();
+
+	Object first(Iterator<Object> it) {
+		var o = it.next();
+		while (!(o instanceof List<?> m)) {
+			inner: {
+				if (!it.hasNext())
+					break inner;
+				o = it.next();
+			}
+		}
 		return m.getFirst();
 	}
 }
@@ -156,6 +191,25 @@ class InputSpecificApiPatternReceiverGetZeroNotReportedAfterAWhileLoopWithABreak
 		while (!(o instanceof List<?> m)) {
 			if (!it.hasNext())
 				break;
+			o = it.next();
+		}
+		return m.get(0);
+	}
+}
+// === end ===
+
+// === case: pattern_receiver_get_zero_not_reported_after_a_while_loop_with_a_break_of_its_label ===
+// imports: java.util.Iterator
+// imports: java.util.List
+// imports: java.util.Map
+class InputSpecificApiPatternReceiverGetZeroNotReportedAfterAWhileLoopWithABreakOfItsLabelSliceViolation {
+	private final Map<Integer, String> m = Map.of();
+
+	Object first(Iterator<Object> it) {
+		var o = it.next();
+		loop: while (!(o instanceof List<?> m)) {
+			if (!it.hasNext())
+				break loop;
 			o = it.next();
 		}
 		return m.get(0);

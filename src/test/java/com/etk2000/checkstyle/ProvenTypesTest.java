@@ -1483,6 +1483,7 @@ public class ProvenTypesTest {
 				Arguments.of("java.lang.String", helper + "Single.prot; " + onDemand + "class P { Object m() { return prot(\"x\"); } }"),
 				Arguments.of("int", samePackage + helper + "Single.prot; " + onDemand + "class P { Object m() { return prot(\"x\"); } }"),
 				Arguments.of("int", helper + "Single.inherited; " + onDemand + "class P { Object m() { return inherited(1); } }"),
+				Arguments.of("java.lang.StringBuilder", samePackage + helper + "Single.pkgInherited; " + onDemand + "class P { Object m() { return pkgInherited(\"x\"); } }"),
 				Arguments.of("java.lang.String", helper + "Single.viaInterface; " + onDemand + "class P { Object m() { return viaInterface(\"x\"); } }"),
 				Arguments.of("int", helper + "Statics.viaInterface; " + onDemand + "class P { Object m() { return viaInterface(1); } }"),
 				Arguments.of(null, "import static com.nonexistent.Holder.sameParam; " + onDemand + "class P { Object m() { return sameParam(\"x\"); } }"),

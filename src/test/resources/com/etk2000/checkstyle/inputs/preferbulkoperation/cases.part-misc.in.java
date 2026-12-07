@@ -220,6 +220,18 @@ class InputPreferBulkOperationCollectionsAddAllParenSourceSliceViolation {
 }
 // === end ===
 
+// === case: collections_add_all_pattern_variable_after_a_labeled_negated_early_return ===
+// imports: java.util.List
+class InputPreferBulkOperationCollectionsAddAllPatternVariableAfterALabeledNegatedEarlyReturnSliceViolation {
+	void m(List<String> target, Object o) {
+		check: if (!(o instanceof String[] arr))
+			return;
+		for (var item : arr) // violation: Use 'Collections.addAll(target, arr)' instead of a loop that adds elements one at a time.
+			target.add(item);
+	}
+}
+// === end ===
+
 // === case: collections_add_all_pattern_variable_after_a_negated_early_return ===
 // imports: java.util.List
 class InputPreferBulkOperationCollectionsAddAllPatternVariableAfterANegatedEarlyReturnSliceViolation {
@@ -240,6 +252,25 @@ class InputPreferBulkOperationCollectionsAddAllPatternVariableAfterAWhileLoopSli
 		var current = it.next();
 		while (!(current instanceof String[] arr))
 			current = it.next();
+		for (var item : arr) // violation: Use 'Collections.addAll(target, arr)' instead of a loop that adds elements one at a time.
+			target.add(item);
+	}
+}
+// === end ===
+
+// === case: collections_add_all_pattern_variable_after_a_while_loop_with_an_inner_labeled_break ===
+// imports: java.util.Iterator
+// imports: java.util.List
+class InputPreferBulkOperationCollectionsAddAllPatternVariableAfterAWhileLoopWithAnInnerLabeledBreakSliceViolation {
+	void m(List<String> target, Iterator<Object> it) {
+		var current = it.next();
+		while (!(current instanceof String[] arr)) {
+			inner: {
+				if (!it.hasNext())
+					break inner;
+				current = it.next();
+			}
+		}
 		for (var item : arr) // violation: Use 'Collections.addAll(target, arr)' instead of a loop that adds elements one at a time.
 			target.add(item);
 	}
