@@ -1447,7 +1447,7 @@ public class PreferCollectionInterfaceCheck extends AbstractResolvingCheck {
 
 		final var field = receiver.getLastChild();
 		final var fqcn = owner == null ? null : resolve(owner);
-		return fqcn == null || field == null ? null : ReflectionUtil.fieldTypeName(fqcn, field.getText());
+		return fqcn == null || field == null ? null : ReflectionUtil.fieldTypeName(fqcn, field.getText(), AstText.getPackageName(call));
 	}
 
 	/**

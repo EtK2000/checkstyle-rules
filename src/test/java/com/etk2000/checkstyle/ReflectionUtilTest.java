@@ -2802,7 +2802,7 @@ public class ReflectionUtilTest {
 				++outcomes[1];
 			if (ReflectionUtil.exactMethods("java.util.ArrayList", "get", 1, null, false, true) == null)
 				++outcomes[1];
-			if (ReflectionUtil.exactFieldType("java.lang.System", "out", null) == null)
+			if (ReflectionUtil.exactInheritedFieldType("java.lang.System", "out", null, null) == null)
 				++outcomes[1];
 			if (!ReflectionUtil.isFunctionalInterface("java.util.Comparator"))
 				++outcomes[1];
@@ -3983,139 +3983,6 @@ public class ReflectionUtilTest {
 		assertNull(ReflectionUtil.enumConstantTypeName(holder.getName(), "missing"));
 	}
 
-	@Test
-	public void testExactFieldTypeCapsAClassArrayKey(@TempDir Path dir) throws Exception {
-		final var fitting = defineLongNamed(dir, "InputLongNameFieldForge", "E", ProvenTypes.MAX_KEY_LENGTH - "[]".length());
-		final var overlong = defineLongNamed(dir, "InputLongNameFieldForge", "G", ProvenTypes.MAX_KEY_LENGTH - "[".length());
-		assertEquals(fitting.getName() + "[]", ReflectionUtil.exactFieldType(fitting.getName(), "selves", null));
-		assertNull(ReflectionUtil.exactFieldType(overlong.getName(), "selves", null));
-	}
-
-	@Test
-	public void testExactFieldTypeCapsADoublingKey() {
-		final var string = List.of("java.lang.String");
-		assertEquals(doubledKey("java.lang.String", 7), ReflectionUtil.exactFieldType(DoublingField7.class.getName(), "value", string));
-		assertNull(ReflectionUtil.exactFieldType(DoublingField8.class.getName(), "value", string));
-		assertEquals("java.lang.Object", ReflectionUtil.exactFieldType(DoublingField8.class.getName(), "value", null));
-	}
-
-	@Test
-	public void testExactFieldTypeCapsAGenericArrayKey() {
-		final var fits = "a".repeat(ProvenTypes.MAX_KEY_LENGTH - "[]".length());
-		assertEquals(fits + "[]", ReflectionUtil.exactFieldType(ArrayField.class.getName(), "values", List.of(fits)));
-		assertNull(ReflectionUtil.exactFieldType(ArrayField.class.getName(), "values", List.of(fits + "a")));
-	}
-
-	@Test
-	public void testExactFieldTypeCapsALongClassName(@TempDir Path dir) throws Exception {
-		final var fitting = defineLongNamed(dir, "InputLongNameFieldForge", "C", ProvenTypes.MAX_KEY_LENGTH);
-		final var overlong = defineLongNamed(dir, "InputLongNameFieldForge", "D", ProvenTypes.MAX_KEY_LENGTH + 1);
-		assertEquals(fitting.getName(), ReflectionUtil.exactFieldType(fitting.getName(), "self", null));
-		assertNull(ReflectionUtil.exactFieldType(overlong.getName(), "self", null));
-	}
-
-	@Test
-	public void testExactFieldTypeCapsAStaticFieldKey(@TempDir Path dir) throws Exception {
-		final var written = "Ljava/util/Map<Ljava/lang/String;Ljava/lang/String;>;";
-		final var fits = nestedMapType(ProvenTypes.MAX_KEY_LENGTH);
-		final var over = nestedMapType(ProvenTypes.MAX_KEY_LENGTH + 1);
-		final UnaryOperator<String> fittingRewrite = text -> written.equals(text) ? fits.signature() : renaming(Map.of("InputStaticMapFieldForge", "InputStaticMapFieldForgeK1")).apply(text);
-		final UnaryOperator<String> overlongRewrite = text -> written.equals(text) ? over.signature() : renaming(Map.of("InputStaticMapFieldForge", "InputStaticMapFieldForgeK2")).apply(text);
-		final var fitting = defineRewritten(dir, "InputStaticMapFieldForge", fittingRewrite);
-		final var overlong = defineRewritten(dir, "InputStaticMapFieldForge", overlongRewrite);
-		assertEquals(fits.key(), ReflectionUtil.exactFieldType(fitting.getName(), "values", null));
-		assertNull(ReflectionUtil.exactFieldType(overlong.getName(), "values", null));
-	}
-
-	@Test
-	public void testExactFieldTypeCapsATypeVariableKey() {
-		final var fits = "a".repeat(ProvenTypes.MAX_KEY_LENGTH);
-		assertEquals(fits, ReflectionUtil.exactFieldType(DoublingField0.class.getName(), "value", List.of(fits)));
-		assertNull(ReflectionUtil.exactFieldType(DoublingField0.class.getName(), "value", List.of(fits + "a")));
-	}
-
-	@Test
-	public void testExactFieldTypeKeepsAFieldNoRawUseErases() {
-		assertEquals("java.util.List<java.lang.String>", ReflectionUtil.exactFieldType(GenericOverPlainListField.class.getName(), "plain", null));
-	}
-
-	@Test
-	public void testExactFieldTypeNoSuchField() {
-		assertNull(ReflectionUtil.exactFieldType("java.lang.System", "nope", null));
-		assertNull(ReflectionUtil.exactFieldType("java.lang.Integer", "value", null), "a private field is no public one");
-	}
-
-	@Test
-	public void testExactFieldTypeOfAnEnumConstant() {
-		assertEquals("java.lang.Thread$State", ReflectionUtil.exactFieldType("java.lang.Thread$State", "NEW", null));
-	}
-
-	@Test
-	public void testExactFieldTypeOfAWildcardField() {
-		assertEquals("java.util.List<*>", ReflectionUtil.exactFieldType(WildField.class.getName(), "values", null));
-	}
-
-	/**
-	 * Null type arguments read a generic class, or an inner class of one, as a raw type, whose
-	 * instance fields, its supertypes' included, read as their erasure (JLS 4.8); an empty list reads
-	 * the inner class through a parameterised enclosing instance.
-	 */
-	@Test
-	public void testExactFieldTypeReadsARawUseAsItsErasure() {
-		final var strings = "java.util.List<java.lang.String>";
-		assertEquals("java.util.List", ReflectionUtil.exactFieldType(ListFieldBox.class.getName(), "items", null));
-		assertEquals(strings, ReflectionUtil.exactFieldType(ListFieldBox.class.getName(), "items", List.of("java.lang.Integer")));
-		assertEquals(strings, ReflectionUtil.exactFieldType(ListFieldBox.class.getName(), "shared", null));
-		assertEquals("java.util.List", ReflectionUtil.exactFieldType(RawListFieldChild.class.getName(), "items", null));
-		assertEquals(strings, ReflectionUtil.exactFieldType(RawListFieldChild.class.getName(), "shared", null));
-		assertEquals(strings, ReflectionUtil.exactFieldType(StringListFieldChild.class.getName(), "items", null));
-		assertEquals("java.util.List", ReflectionUtil.exactFieldType(ListFieldBox.Inner.class.getName(), "names", null));
-		assertEquals(strings, ReflectionUtil.exactFieldType(ListFieldBox.Inner.class.getName(), "names", List.of()));
-	}
-
-	@Test
-	public void testExactFieldTypeUnknownClass() {
-		assertNull(ReflectionUtil.exactFieldType("com.nonexistent.FakeClass", "out", null));
-	}
-
-	@Test
-	public void testExactFieldTypeWithAnOverDeepFieldSignature(@TempDir Path dir) throws Exception {
-		final var written = "Ljava/util/Map<Ljava/lang/String;Ljava/lang/String;>;";
-		final var forged = "Ljava/util/Map<" + "[".repeat(256) + "ILjava/lang/String;>;";
-		final UnaryOperator<String> rewrite = text -> written.equals(text) ? forged : renaming(Map.of("InputStaticMapFieldForge", "InputStaticMapFieldForgeT3")).apply(text);
-		final var holder = defineRewritten(dir, "InputStaticMapFieldForge", rewrite);
-		assertThrows(IllegalArgumentException.class, holder.getField("values")::getGenericType);
-		assertNull(ReflectionUtil.exactFieldType(holder.getName(), "values", null));
-	}
-
-	@CsvSource({
-			"T1, Ljava/util/Map<Ljava/lang/String;>;, java.lang.reflect.MalformedParameterizedTypeException",
-			"T2, Ljava/util/Map<Lnope/Gone;Ljava/lang/String;>;, java.lang.TypeNotPresentException"
-	})
-	@ParameterizedTest
-	public void testExactFieldTypeWithAnUnreadableFieldSignature(
-			@Nonnull String variant,
-			@Nonnull String forged,
-			@Nonnull Class<? extends Throwable> thrown,
-			@Nonnull @TempDir Path dir
-	) throws Exception {
-		final var written = "Ljava/util/Map<Ljava/lang/String;Ljava/lang/String;>;";
-		final UnaryOperator<String> rewrite = text -> written.equals(text) ? forged : renaming(Map.of("InputStaticMapFieldForge", "InputStaticMapFieldForge" + variant)).apply(text);
-		final var holder = defineRewritten(dir, "InputStaticMapFieldForge", rewrite);
-		assertThrows(thrown, holder.getField("values")::getGenericType);
-		assertEquals("java.util.Map", ReflectionUtil.fieldTypeName(holder.getName(), "values"), "getFields() must still read the holder");
-		assertNull(ReflectionUtil.exactFieldType(holder.getName(), "values", null));
-	}
-
-	@Test
-	public void testExactFieldTypeWithAnUnreadablePublicFieldType(@TempDir Path dir) throws Exception {
-		compileProbes(dir, "InputLinkageProbeMissing", "InputLinkageProbePublicFieldTypeHolder");
-		final var holder = MethodHandles.lookup().defineClass(probeBytes(dir, "InputLinkageProbePublicFieldTypeHolder"));
-		assertTrue(ReflectionUtil.isResolvableClass(holder.getName()), "ReflectionUtil must load the defined holder");
-		assertThrows(LinkageError.class, holder::getFields);
-		assertNull(ReflectionUtil.exactFieldType(holder.getName(), "missing", null));
-	}
-
 	@CsvSource(delimiter = '|', nullValues = "null", value = {
 			"int | java.io.ByteArrayOutputStream | count | null",
 			"int | java.awt.Point | y | null",
@@ -4134,12 +4001,126 @@ public class ReflectionUtilTest {
 	}
 
 	@Test
+	public void testExactInheritedFieldTypeCapsAClassArrayKey(@TempDir Path dir) throws Exception {
+		final var fitting = defineLongNamed(dir, "InputLongNameFieldForge", "E", ProvenTypes.MAX_KEY_LENGTH - "[]".length());
+		final var overlong = defineLongNamed(dir, "InputLongNameFieldForge", "G", ProvenTypes.MAX_KEY_LENGTH - "[".length());
+		assertEquals(fitting.getName() + "[]", ReflectionUtil.exactInheritedFieldType(fitting.getName(), "selves", null, null));
+		assertNull(ReflectionUtil.exactInheritedFieldType(overlong.getName(), "selves", null, null));
+	}
+
+	@Test
+	public void testExactInheritedFieldTypeCapsADoublingKey() {
+		final var string = List.of("java.lang.String");
+		assertEquals(doubledKey("java.lang.String", 7), ReflectionUtil.exactInheritedFieldType(DoublingField7.class.getName(), "value", string, null));
+		assertNull(ReflectionUtil.exactInheritedFieldType(DoublingField8.class.getName(), "value", string, null));
+		assertEquals("java.lang.Object", ReflectionUtil.exactInheritedFieldType(DoublingField8.class.getName(), "value", null, null));
+	}
+
+	@Test
+	public void testExactInheritedFieldTypeCapsAGenericArrayKey() {
+		final var fits = "a".repeat(ProvenTypes.MAX_KEY_LENGTH - "[]".length());
+		assertEquals(fits + "[]", ReflectionUtil.exactInheritedFieldType(ArrayField.class.getName(), "values", List.of(fits), null));
+		assertNull(ReflectionUtil.exactInheritedFieldType(ArrayField.class.getName(), "values", List.of(fits + "a"), null));
+	}
+
+	@Test
+	public void testExactInheritedFieldTypeCapsALongClassName(@TempDir Path dir) throws Exception {
+		final var fitting = defineLongNamed(dir, "InputLongNameFieldForge", "C", ProvenTypes.MAX_KEY_LENGTH);
+		final var overlong = defineLongNamed(dir, "InputLongNameFieldForge", "D", ProvenTypes.MAX_KEY_LENGTH + 1);
+		assertEquals(fitting.getName(), ReflectionUtil.exactInheritedFieldType(fitting.getName(), "self", null, null));
+		assertNull(ReflectionUtil.exactInheritedFieldType(overlong.getName(), "self", null, null));
+	}
+
+	@Test
+	public void testExactInheritedFieldTypeCapsAStaticFieldKey(@TempDir Path dir) throws Exception {
+		final var written = "Ljava/util/Map<Ljava/lang/String;Ljava/lang/String;>;";
+		final var fits = nestedMapType(ProvenTypes.MAX_KEY_LENGTH);
+		final var over = nestedMapType(ProvenTypes.MAX_KEY_LENGTH + 1);
+		final UnaryOperator<String> fittingRewrite = text -> written.equals(text) ? fits.signature() : renaming(Map.of("InputStaticMapFieldForge", "InputStaticMapFieldForgeK1")).apply(text);
+		final UnaryOperator<String> overlongRewrite = text -> written.equals(text) ? over.signature() : renaming(Map.of("InputStaticMapFieldForge", "InputStaticMapFieldForgeK2")).apply(text);
+		final var fitting = defineRewritten(dir, "InputStaticMapFieldForge", fittingRewrite);
+		final var overlong = defineRewritten(dir, "InputStaticMapFieldForge", overlongRewrite);
+		assertEquals(fits.key(), ReflectionUtil.exactInheritedFieldType(fitting.getName(), "values", null, null));
+		assertNull(ReflectionUtil.exactInheritedFieldType(overlong.getName(), "values", null, null));
+	}
+
+	@Test
+	public void testExactInheritedFieldTypeCapsATypeVariableKey() {
+		final var fits = "a".repeat(ProvenTypes.MAX_KEY_LENGTH);
+		assertEquals(fits, ReflectionUtil.exactInheritedFieldType(DoublingField0.class.getName(), "value", List.of(fits), null));
+		assertNull(ReflectionUtil.exactInheritedFieldType(DoublingField0.class.getName(), "value", List.of(fits + "a"), null));
+	}
+
+	@Test
+	public void testExactInheritedFieldTypeKeepsAFieldNoRawUseErases() {
+		assertEquals("java.util.List<java.lang.String>", ReflectionUtil.exactInheritedFieldType(GenericOverPlainListField.class.getName(), "plain", null, null));
+	}
+
+	@Test
+	public void testExactInheritedFieldTypeOfAnEnumConstant() {
+		assertEquals("java.lang.Thread$State", ReflectionUtil.exactInheritedFieldType("java.lang.Thread$State", "NEW", null, null));
+	}
+
+	@Test
+	public void testExactInheritedFieldTypeOfAWildcardField() {
+		assertEquals("java.util.List<*>", ReflectionUtil.exactInheritedFieldType(WildField.class.getName(), "values", null, null));
+	}
+
+	/**
+	 * Null type arguments read a generic class, or an inner class of one, as a raw type, whose
+	 * instance fields, its supertypes' included, read as their erasure (JLS 4.8); an empty list reads
+	 * the inner class through a parameterised enclosing instance.
+	 */
+	@Test
+	public void testExactInheritedFieldTypeReadsARawUseAsItsErasure() {
+		final var strings = "java.util.List<java.lang.String>";
+		assertEquals("java.util.List", ReflectionUtil.exactInheritedFieldType(ListFieldBox.class.getName(), "items", null, null));
+		assertEquals(strings, ReflectionUtil.exactInheritedFieldType(ListFieldBox.class.getName(), "items", List.of("java.lang.Integer"), null));
+		assertEquals(strings, ReflectionUtil.exactInheritedFieldType(ListFieldBox.class.getName(), "shared", null, null));
+		assertEquals("java.util.List", ReflectionUtil.exactInheritedFieldType(RawListFieldChild.class.getName(), "items", null, null));
+		assertEquals(strings, ReflectionUtil.exactInheritedFieldType(RawListFieldChild.class.getName(), "shared", null, null));
+		assertEquals(strings, ReflectionUtil.exactInheritedFieldType(StringListFieldChild.class.getName(), "items", null, null));
+		assertEquals("java.util.List", ReflectionUtil.exactInheritedFieldType(ListFieldBox.Inner.class.getName(), "names", null, null));
+		assertEquals(strings, ReflectionUtil.exactInheritedFieldType(ListFieldBox.Inner.class.getName(), "names", List.of(), null));
+	}
+
+	@Test
+	public void testExactInheritedFieldTypeWithAnOverDeepFieldSignature(@TempDir Path dir) throws Exception {
+		final var written = "Ljava/util/Map<Ljava/lang/String;Ljava/lang/String;>;";
+		final var forged = "Ljava/util/Map<" + "[".repeat(256) + "ILjava/lang/String;>;";
+		final UnaryOperator<String> rewrite = text -> written.equals(text) ? forged : renaming(Map.of("InputStaticMapFieldForge", "InputStaticMapFieldForgeT3")).apply(text);
+		final var holder = defineRewritten(dir, "InputStaticMapFieldForge", rewrite);
+		assertThrows(IllegalArgumentException.class, holder.getField("values")::getGenericType);
+		assertNull(ReflectionUtil.exactInheritedFieldType(holder.getName(), "values", null, null));
+	}
+
+	@CsvSource({
+			"T1, Ljava/util/Map<Ljava/lang/String;>;, java.lang.reflect.MalformedParameterizedTypeException",
+			"T2, Ljava/util/Map<Lnope/Gone;Ljava/lang/String;>;, java.lang.TypeNotPresentException"
+	})
+	@ParameterizedTest
+	public void testExactInheritedFieldTypeWithAnUnreadableFieldSignature(
+			@Nonnull String variant,
+			@Nonnull String forged,
+			@Nonnull Class<? extends Throwable> thrown,
+			@Nonnull @TempDir Path dir
+	) throws Exception {
+		final var written = "Ljava/util/Map<Ljava/lang/String;Ljava/lang/String;>;";
+		final UnaryOperator<String> rewrite = text -> written.equals(text) ? forged : renaming(Map.of("InputStaticMapFieldForge", "InputStaticMapFieldForge" + variant)).apply(text);
+		final var holder = defineRewritten(dir, "InputStaticMapFieldForge", rewrite);
+		assertThrows(thrown, holder.getField("values")::getGenericType);
+		assertEquals("java.util.Map", ReflectionUtil.fieldTypeName(holder.getName(), "values", null), "the holder's fields must still be read");
+		assertNull(ReflectionUtil.exactInheritedFieldType(holder.getName(), "values", null, null));
+	}
+
+	@Test
 	public void testExactInheritedFieldTypeWithAnUnreadableFieldType(@TempDir Path dir) throws Exception {
 		final var probe = "InputLinkageProbePublicFieldTypeHolder";
 		compileProbes(dir, "InputLinkageProbeMissing", probe);
 		final var holder = MethodHandles.lookup().defineClass(rewriteUtf8(probeBytes(dir, probe), renaming(Map.of(probe, probe + "ForInherited"))));
 		assertThrows(LinkageError.class, holder::getDeclaredFields);
 		assertNull(ReflectionUtil.exactInheritedFieldType(holder.getName(), "missing", null, null));
+		assertNull(ReflectionUtil.fieldTypeName(holder.getName(), "missing", null));
 		assertFalse(ReflectionUtil.isConstantField(holder.getName(), "missing", null));
 		assertFalse(ReflectionUtil.isDroppableFieldRead(holder.getName(), "missing", null));
 	}
@@ -4800,20 +4781,20 @@ public class ReflectionUtilTest {
 		assertNull(ReflectionUtil.exactSam(api.getName(), null));
 	}
 
-	@Test
-	public void testFieldTypeName() {
-		assertEquals("java.io.PrintStream", ReflectionUtil.fieldTypeName("java.lang.System", "out"));
-		assertEquals("int", ReflectionUtil.fieldTypeName("java.lang.Integer", "MAX_VALUE"));
-	}
-
-	@Test
-	public void testFieldTypeNameNoSuchField() {
-		assertNull(ReflectionUtil.fieldTypeName("java.lang.System", "notAField"));
-	}
-
-	@Test
-	public void testFieldTypeNameUnknownClass() {
-		assertNull(ReflectionUtil.fieldTypeName("does.not.Exist", "out"));
+	@CsvSource(delimiter = '|', nullValues = "null", value = {
+			"java.io.PrintStream | java.lang.System | out | null",
+			"int | java.lang.Integer | MAX_VALUE | null",
+			"int | javax.swing.JLabel | CENTER | null",
+			"com.etk2000.checkstyle.testhelpers.ClasspathSinkHolder$ArrayListSink | com.etk2000.checkstyle.testhelpers.ClasspathSinkHolderChild | SINK | com.etk2000.checkstyle.testhelpers",
+			"com.etk2000.checkstyle.testhelpers.ClasspathSinkHolder$ListSink | com.etk2000.checkstyle.testhelpers.ClasspathSinkHolderChild | GUARDED_SINK | com.etk2000.checkstyle",
+			"null | com.etk2000.checkstyle.testhelpers.ClasspathSinkHolderChild | SINK | com.etk2000.checkstyle",
+			"null | java.lang.Integer | value | null",
+			"null | java.lang.System | notAField | null",
+			"null | does.not.Exist | out | null"
+	})
+	@ParameterizedTest
+	public void testFieldTypeName(@Nullable String expected, @Nonnull String fqcn, @Nonnull String fieldName, @Nullable String fromPackage) {
+		assertEquals(expected, ReflectionUtil.fieldTypeName(fqcn, fieldName, fromPackage));
 	}
 
 	@Test

@@ -810,6 +810,26 @@ final class InputCollectionInterfaceWrappedSignatureSliceViolation {
 }
 // === end ===
 
+// === case: static_field_receiver_hidden_by_a_package_private_field ===
+// package: com.etk2000.checkstyle.testhelpers
+// imports: java.util.ArrayList
+class InputCollectionInterfaceStaticFieldReceiverHiddenSliceViolation {
+	void f(ArrayList<String> values) {
+		ClasspathSinkHolderChild.SINK.take(values);
+	}
+}
+// === end ===
+
+// === case: static_field_receiver_inherited_protected_field_warns ===
+// imports: com.etk2000.checkstyle.testhelpers.ClasspathSinkHolderChild
+// imports: java.util.ArrayList
+class InputCollectionInterfaceStaticFieldReceiverProtectedSliceViolation extends ClasspathSinkHolderChild {
+	void f(ArrayList<String> values) { // violation (warning): Consider using 'List' instead of 'ArrayList'.
+		ClasspathSinkHolderChild.GUARDED_SINK.take(values);
+	}
+}
+// === end ===
+
 // === case: supplementary_char_before_the_collection_type_warns ===
 // imports: java.util.ArrayList
 class InputCollectionInterfaceSupplementaryBeforeTypeSliceViolation {

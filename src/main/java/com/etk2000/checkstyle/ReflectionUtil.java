@@ -749,7 +749,7 @@ public final class ReflectionUtil {
 		};
 	}
 
-	/** The exact type of {@code field} read through {@code clazz}, as {@link #exactFieldType} reads it. */
+	/** The exact type of {@code field} read through {@code clazz}, as {@link #exactInheritedFieldType} reads it. */
 	@CheckReturnValue
 	@Nonnull
 	private static String exactFieldKey(@Nonnull Class<?> clazz, @Nonnull Field field, @Nullable List<String> typeArguments) {
@@ -764,36 +764,11 @@ public final class ReflectionUtil {
 	}
 
 	/**
-	 * The exact type of the public field {@code fieldName} read through {@code fqcn}, as an
-	 * {@link #exactMethods} key, or null when the class does not load or has no such field. Null
+	 * The exact type of the field {@code fieldName} that a subclass of {@code fqcn} in
+	 * {@code fromPackage} inherits ({@link #inheritedField}), as an {@link #exactMethods} key, or null
+	 * when the class does not load, no field is inherited or its fields cannot be read. Null
 	 * {@code typeArguments} is a raw receiver as there, and an instance field it, or a raw supertype
 	 * on the way, erases reads as its erasure.
-	 */
-	@CheckReturnValue
-	@Nullable
-	static String exactFieldType(@Nonnull String fqcn, @Nonnull String fieldName, @Nullable List<String> typeArguments) {
-		final var clazz = loadClass(fqcn);
-		if (clazz == null)
-			return null;
-
-		try {
-			for (var field : clazz.getFields()) {
-				if (field.getName().equals(fieldName))
-					return exactFieldKey(clazz, field, typeArguments);
-			}
-		}
-		catch (IllegalArgumentException | LinkageError | MalformedParameterizedTypeException | OversizedKeyException
-				| StackOverflowError | TypeNotPresentException | UnsupportedOperationException e) {
-			return null;
-		}
-		return null;
-	}
-
-	/**
-	 * The exact type of the field {@code fieldName} that a subclass of {@code fqcn} in
-	 * {@code fromPackage} inherits ({@link #inheritedField}), read as {@link #exactFieldType} reads a
-	 * public one, or null when the class does not load, no field is inherited or its fields cannot be
-	 * read.
 	 */
 	@CheckReturnValue
 	@Nullable
@@ -1003,26 +978,24 @@ public final class ReflectionUtil {
 	}
 
 	/**
-	 * The declared type of the public field {@code fieldName} on {@code fqcn}, or null when there is
-	 * no such field.
+	 * The declared type of the field {@code fieldName} that code in {@code fromPackage} reads through
+	 * {@code fqcn} ({@link #inheritedField}), or null when the class does not load, no such field is
+	 * visible there or its fields cannot be read.
 	 */
 	@CheckReturnValue
 	@Nullable
-	static String fieldTypeName(@Nonnull String fqcn, @Nonnull String fieldName) {
+	static String fieldTypeName(@Nonnull String fqcn, @Nonnull String fieldName, @Nullable String fromPackage) {
 		final var clazz = loadClass(fqcn);
 		if (clazz == null)
 			return null;
 
 		try {
-			for (var field : clazz.getFields()) {
-				if (field.getName().equals(fieldName))
-					return field.getType().getName();
-			}
+			final var field = inheritedField(clazz, fieldName, fromPackage);
+			return field == null ? null : field.getType().getName();
 		}
-		catch (LinkageError e) {
+		catch (LinkageError | SecurityException e) {
 			return null;
 		}
-		return null;
 	}
 
 	/**
