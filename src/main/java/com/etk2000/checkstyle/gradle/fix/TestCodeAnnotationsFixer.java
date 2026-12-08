@@ -14,8 +14,6 @@ import java.util.Set;
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
 
-import org.jetbrains.annotations.VisibleForTesting;
-
 /**
  * Adds the annotation {@link TestCodeAnnotationsCheck} reports missing, at its alphabetical place
  * among the declaration's own annotations: inline before a parameter or record component, on a line
@@ -39,21 +37,14 @@ class TestCodeAnnotationsFixer implements CheckstyleFixer {
 		return modifiers.getNextSibling();
 	}
 
-	/**
-	 * Writes {@code missing} into {@code lines}, or the skip its refusal names. Visible to tests
-	 * because a fix through {@link #fix} chooses its family from the real classpath, which always
-	 * holds {@code javax.annotation} in this build, so no refusal for a classpath without a family
-	 * reaches it there.
-	 */
+	/** Writes {@code missing} into {@code lines}, or the skip its refusal names. */
 	@CheckReturnValue
 	@Nonnull
-	@VisibleForTesting
-	static FixAttempt insert(@Nonnull List<String> lines, @Nonnull MissingAnnotation missing) {
+	private static FixAttempt insert(@Nonnull List<String> lines, @Nonnull MissingAnnotation missing) {
 		final var annotation = missing.annotation();
 		if (annotation.refusal() != null) {
 			final var reason = switch (annotation.refusal()) {
 				case NAME_TAKEN -> SkipMessages.TEST_CODE_ANNOTATIONS_SKIP_NAME_TAKEN;
-				case NO_FAMILY -> SkipMessages.TEST_CODE_ANNOTATIONS_SKIP_NO_FAMILY;
 				case UNAVAILABLE -> SkipMessages.TEST_CODE_ANNOTATIONS_SKIP_UNAVAILABLE;
 			};
 			return new SkipResult(reason);
@@ -74,7 +65,8 @@ class TestCodeAnnotationsFixer implements CheckstyleFixer {
 	@Nonnull
 	@Override
 	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int column) {
-		final var missing = FixerAst.locate(lines, lineIndex, column, TestCodeAnnotationsCheck::missingAt);
+		final var path = FixContext.getFilePath();
+		final var missing = FixerAst.locate(lines, lineIndex, column, (root, line, charColumn) -> TestCodeAnnotationsCheck.missingAt(root, line, charColumn, path));
 		return missing == null ? FixerAst.noTarget(lines, lineIndex, column) : insert(lines, missing);
 	}
 }

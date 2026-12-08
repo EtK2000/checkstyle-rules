@@ -63,9 +63,10 @@ dependencies {
 	checkstyle 'com.google.code.findbugs:jsr305:3.0.2'
 
 	compileOnly "com.puppycrawl.tools:checkstyle:${checkstyleVersion}"
+	compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
 	compileOnly 'org.jetbrains:annotations:26.0.2'
-	implementation 'com.google.code.findbugs:jsr305:3.0.2'
 
+	testImplementation 'com.google.code.findbugs:jsr305:3.0.2'
 	testImplementation "com.puppycrawl.tools:checkstyle:${checkstyleVersion}"
 	testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
 	testImplementation 'org.junit.platform:junit-platform-launcher'

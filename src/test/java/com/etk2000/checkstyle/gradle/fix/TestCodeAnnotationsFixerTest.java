@@ -2,15 +2,8 @@ package com.etk2000.checkstyle.gradle.fix;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import com.etk2000.checkstyle.TestCodeAnnotationsCheck.AnnotationChoice;
-import com.etk2000.checkstyle.TestCodeAnnotationsCheck.MissingAnnotation;
-import com.etk2000.checkstyle.TestCodeAnnotationsCheck.Refusal;
-import com.puppycrawl.tools.checkstyle.JavaParser;
-import com.puppycrawl.tools.checkstyle.api.FileText;
-
 import org.junit.jupiter.api.Test;
 
-import java.io.File;
 import java.util.List;
 import java.util.Set;
 
@@ -36,14 +29,6 @@ public class TestCodeAnnotationsFixerTest {
 				new FixResult(2, 2, List.of("\t@CheckReturnValue", "\tString text() {"), Set.of("javax.annotation.CheckReturnValue")),
 				fixer.fix(lines, 1, 1)
 		);
-	}
-
-	@Test
-	public void testFamilyMissingFromTheClasspathRefusesTheFix() throws Exception {
-		final var lines = List.of("class A {", "\tvoid use(String s) {}", "}");
-		final var root = JavaParser.parseFileText(new FileText(new File("A.java"), lines), JavaParser.Options.WITHOUT_COMMENTS);
-		final var missing = new MissingAnnotation(root.getFirstChild(), false, new AnnotationChoice("Nonnull", null, Refusal.NO_FAMILY));
-		assertEquals(new SkipResult(SkipMessages.TEST_CODE_ANNOTATIONS_SKIP_NO_FAMILY), TestCodeAnnotationsFixer.insert(lines, missing));
 	}
 
 	@Test

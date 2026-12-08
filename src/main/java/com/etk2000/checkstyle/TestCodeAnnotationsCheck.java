@@ -1,5 +1,8 @@
 package com.etk2000.checkstyle;
 
+import static java.util.Objects.requireNonNullElse;
+import static java.util.stream.Collectors.toUnmodifiableSet;
+
 import com.etk2000.checkstyle.ast.AstQuery;
 import com.etk2000.checkstyle.ast.AstText;
 import com.puppycrawl.tools.checkstyle.api.DetailAST;
@@ -10,11 +13,13 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
@@ -44,25 +49,28 @@ public class TestCodeAnnotationsCheck extends AbstractAstCheck {
 	 * families' on-demand imports both spell, which no single-type import settles; the methods a
 	 * {@code @MethodSource} names; for each {@code @MethodSource} value the file alone cannot read,
 	 * the text the name of the method it names ends with ({@link MethodSourceConstants#suffixOf}); the
-	 * annotation family a fix writes from, null when the file imports none and none loads; and the
-	 * one its {@code @CheckReturnValue} comes from, null when none on the classpath has it.
+	 * annotation family a fix writes from; and the {@code @CheckReturnValue} it writes, null when
+	 * neither that family nor {@code javax.annotation} has one on the classpath.
 	 */
 	public record FileFacts(
 			@Nonnull Map<String, String> imports,
 			@Nonnull Set<String> ambiguous,
 			@Nonnull Set<String> providers,
 			@Nonnull Set<String> unreadProviderSuffixes,
-			@Nullable String family,
-			@Nullable String checkReturnValueFamily
+			@Nonnull NullnessFamily family,
+			@Nullable String checkReturnValue
 	) {}
 
 	/** Why a file cannot spell the annotation a fix would write. */
 	public enum Refusal {
 		/** Another type already owns its simple name there, or two on-demand imports both spell it. */
 		NAME_TAKEN,
-		/** The file imports no annotation family, and no family's non-null annotation loads from the classpath. */
-		NO_FAMILY,
-		/** The classpath's {@code org.jetbrains.annotations} predates its {@code CheckReturnValue}, and no fallback loads. */
+		/**
+		 * The family has no {@code CheckReturnValue} on the classpath (JSpecify and the Checker
+		 * Framework have none, and a family whose non-null annotation loads without it, such as
+		 * {@code org.jetbrains.annotations} before version 25, has none there either), and
+		 * {@code javax.annotation}'s, the fallback, does not load either.
+		 */
 		UNAVAILABLE
 	}
 
@@ -83,30 +91,33 @@ public class TestCodeAnnotationsCheck extends AbstractAstCheck {
 	private static final int NONNULL_ROLE = 0;
 	private static final int NULLABLE_ROLE = 1;
 	private static final int[] TOKENS = {TokenTypes.CTOR_DEF, TokenTypes.METHOD_DEF, TokenTypes.RECORD_COMPONENT_DEF, TokenTypes.VARIABLE_DEF};
+	/** The simple names a {@code @CheckReturnValue} of a family found on the classpath may have, the first loading one taken. */
+	private static final List<String> DISCOVERED_CHECK_RETURN_VALUE_NAMES = List.of("CheckReturnValue", "CheckResult");
+	/** The simple names a non-null annotation of a family found on the classpath may have, the first loading one taken. */
+	private static final List<String> DISCOVERED_NONNULL_NAMES = List.of("NonNull", "Nonnull", "NotNull");
 	/**
-	 * The families a file importing none writes from, in order of preference: the first whose
-	 * non-null annotation loads. {@code javax.annotation} leads so a classpath that has it keeps the
-	 * output it always had; {@code android.support.annotation} is the predecessor of
-	 * {@code androidx.annotation}, so it follows it.
+	 * The families this check knows, ahead of any it finds the project using, in the order a file
+	 * importing none breaks a tie in: among those whose non-null annotation loads, the one its source
+	 * root imports most, the earliest here on a tie or when the root imports none.
+	 * {@code android.support.annotation} is the predecessor of {@code androidx.annotation}, so it
+	 * follows it. JSpecify and the Checker Framework have no {@code @CheckReturnValue} of their own.
 	 */
-	private static final List<String> FAMILY_ORDER = List.of(
-			"javax.annotation",
-			"androidx.annotation",
-			"android.support.annotation",
-			"org.jetbrains.annotations"
-	);
-	/** Each annotation family's role names, by package: nonnull, nullable, check-return-value. */
-	private static final Map<String, List<String>> FAMILIES = Map.of(
-			"android.support.annotation", List.of("NonNull", "Nullable", "CheckResult"),
-			"androidx.annotation", List.of("NonNull", "Nullable", "CheckResult"),
-			"javax.annotation", List.of("Nonnull", "Nullable", "CheckReturnValue"),
-			"org.jetbrains.annotations", List.of("NotNull", "Nullable", "CheckReturnValue")
+	@VisibleForTesting
+	static final List<NullnessFamily> KNOWN_FAMILIES = List.of(
+			new NullnessFamily("androidx.annotation.NonNull", "androidx.annotation.Nullable", "androidx.annotation.CheckResult"),
+			new NullnessFamily("android.support.annotation.NonNull", "android.support.annotation.Nullable", "android.support.annotation.CheckResult"),
+			new NullnessFamily("javax.annotation.Nonnull", "javax.annotation.Nullable", "javax.annotation.CheckReturnValue"),
+			new NullnessFamily("org.jetbrains.annotations.NotNull", "org.jetbrains.annotations.Nullable", "org.jetbrains.annotations.CheckReturnValue"),
+			new NullnessFamily("org.jspecify.annotations.NonNull", "org.jspecify.annotations.Nullable", null),
+			new NullnessFamily("org.checkerframework.checker.nullness.qual.NonNull", "org.checkerframework.checker.nullness.qual.Nullable", null)
 	);
 	/**
 	 * A {@code src/test/} directory that is the file's last {@code src} directory, so a checkout that
 	 * itself sits under some {@code src/test/} does not make its main sources test code.
 	 */
 	private static final Pattern DEFAULT_TEST_PATH = Pattern.compile("[\\\\/]src[\\\\/]test[\\\\/](?!.*[\\\\/]src[\\\\/])");
+	/** The packages of {@link #KNOWN_FAMILIES}, which no family found on the classpath may come from. */
+	private static final Set<String> KNOWN_PACKAGES = KNOWN_FAMILIES.stream().map(NullnessFamily::packageName).collect(toUnmodifiableSet());
 	private static final Set<String> CHECK_RETURN_VALUE_NAMES = Set.of("CheckResult", "CheckReturnValue");
 	private static final Set<String> EXEMPT_ANNOTATIONS = Set.of(
 			"After", "AfterAll", "AfterClass", "AfterEach", "AfterGroups", "AfterMethod", "AfterSuite", "AfterTest",
@@ -119,10 +130,16 @@ public class TestCodeAnnotationsCheck extends AbstractAstCheck {
 	private static final Set<String> NONNULL_PARAMETERS_BY_DEFAULT_NAMES = Set.of("NotNullByDefault", "ParametersAreNonnullByDefault");
 	private static final Set<String> NULLNESS_NAMES = Set.of("CheckForNull", "NonNull", "Nonnull", "NotNull", "Nullable");
 	private static final Set<String> PARAMETERIZED_TEST = Set.of("ParameterizedTest");
-	private static final String JAVAX_FAMILY = "javax.annotation";
+	/** The simple name of a family's nullable annotation. */
+	private static final String NULLABLE = "Nullable";
+	/** The simple names a family's annotations go by ({@link SourceRootImports}). */
+	static final Set<String> ROLE_NAMES = Stream.of(DISCOVERED_CHECK_RETURN_VALUE_NAMES, DISCOVERED_NONNULL_NAMES, List.of(NULLABLE))
+			.flatMap(List::stream)
+			.collect(toUnmodifiableSet());
+	/** The {@code @CheckReturnValue} standing in for a family's own when it has none ({@link #checkReturnValueOf}). */
+	private static final String JAVAX_CHECK_RETURN_VALUE = "javax.annotation.CheckReturnValue";
 	/** The packages of the JDK's own on-demand imports, none of which declares a type named after a role. */
 	private static final String JDK_PACKAGE_PREFIX = "java.";
-	private static final String JETBRAINS_FAMILY = "org.jetbrains.annotations";
 	private static final String METHOD_SOURCE = "MethodSource";
 	private static final String MSG_CHECK_RETURN_VALUE = "test.code.annotations.check.return.value";
 	private static final String MSG_NULLNESS = "test.code.annotations.nullness";
@@ -154,38 +171,55 @@ public class TestCodeAnnotationsCheck extends AbstractAstCheck {
 	}
 
 	/**
-	 * The {@code @CheckReturnValue} family for a file writing from {@code family}: itself, unless
-	 * {@code org.jetbrains.annotations} loads without its {@code CheckReturnValue} (added in version
-	 * 25), where {@code javax.annotation} stands in when it loads and nothing does otherwise. A
-	 * classpath on which the jetbrains annotations do not load at all says nothing about their
-	 * version, so the family stands. Null when {@code family} is.
+	 * The annotations of {@code candidates} in {@code pkg}, each once, which an on-demand import of
+	 * it spells.
 	 */
 	@CheckReturnValue
-	@Nullable
-	private static String checkReturnValueFamily(@Nullable String family, @Nonnull Predicate<String> loads) {
-		if (!JETBRAINS_FAMILY.equals(family) || !loads.test(JETBRAINS_FAMILY + ".NotNull")
-				|| loads.test(JETBRAINS_FAMILY + ".CheckReturnValue"))
-			return family;
-		return loads.test(JAVAX_FAMILY + ".CheckReturnValue") ? JAVAX_FAMILY : null;
+	@Nonnull
+	private static Set<String> annotationsIn(@Nonnull String pkg, @Nonnull List<NullnessFamily> candidates) {
+		final var annotations = new LinkedHashSet<String>();
+		for (var family : candidates) {
+			for (var role : family.roles()) {
+				if (pkg.equals(NullnessFamily.packageOf(role)))
+					annotations.add(role);
+			}
+		}
+		return annotations;
 	}
 
 	/**
-	 * The annotation playing {@code role} in the family the file already imports one of, or in the
-	 * first of {@link #FAMILY_ORDER} on the classpath when it imports none. Refused when the file
-	 * cannot spell it: it imports no family and none loads, another type owns its simple name there,
-	 * an import from another package or an on-demand import of another family spells it too, or no
-	 * family on the classpath has a {@code @CheckReturnValue}.
+	 * The {@code @CheckReturnValue} a file writing from {@code family} writes: its own, unless it has
+	 * none or its non-null annotation loads without it (an {@code org.jetbrains.annotations} older
+	 * than 25, say), where {@code javax.annotation}'s stands in when it loads and nothing does
+	 * otherwise. A classpath on which the family does not load at all says nothing about its version,
+	 * so the family's own stands.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static String checkReturnValueOf(@Nonnull NullnessFamily family, @Nonnull Predicate<String> loads) {
+		final var own = family.checkReturnValue();
+		if (own != null && (!loads.test(family.nonNull()) || loads.test(own)))
+			return own;
+		return loads.test(JAVAX_CHECK_RETURN_VALUE) ? JAVAX_CHECK_RETURN_VALUE : null;
+	}
+
+	/**
+	 * The annotation playing {@code role} in the {@linkplain FileFacts#family family} a fix writes
+	 * from. Refused when the file cannot spell it: another type owns its simple name there, an import
+	 * from another package or an on-demand import of another family spells it too, or no family on
+	 * the classpath has a {@code @CheckReturnValue}.
 	 */
 	@CheckReturnValue
 	@Nonnull
 	private static AnnotationChoice choose(@Nonnull FileFacts facts, int role) {
-		if (facts.family() == null)
-			return new AnnotationChoice(FAMILIES.get(FAMILY_ORDER.getFirst()).get(role), null, Refusal.NO_FAMILY);
-		final var family = role == CHECK_RETURN_VALUE_ROLE ? facts.checkReturnValueFamily() : facts.family();
-		if (family == null)
-			return new AnnotationChoice(FAMILIES.get(facts.family()).get(role), null, Refusal.UNAVAILABLE);
-		final var name = FAMILIES.get(family).get(role);
-		final var fqcn = family + '.' + name;
+		final var fqcn = switch (role) {
+			case CHECK_RETURN_VALUE_ROLE -> facts.checkReturnValue();
+			case NONNULL_ROLE -> facts.family().nonNull();
+			default -> facts.family().nullable();
+		};
+		if (fqcn == null)
+			return new AnnotationChoice(AstText.simpleName(requireNonNullElse(facts.family().checkReturnValue(), JAVAX_CHECK_RETURN_VALUE)), null, Refusal.UNAVAILABLE);
+		final var name = AstText.simpleName(fqcn);
 		final var imported = facts.imports().get(name);
 		if (facts.ambiguous().contains(name) || imported != null && !imported.equals(fqcn))
 			return new AnnotationChoice(name, null, Refusal.NAME_TAKEN);
@@ -222,6 +256,41 @@ public class TestCodeAnnotationsCheck extends AbstractAstCheck {
 	}
 
 	/**
+	 * A family found from {@code nonNull} and {@code nullable}, whose {@code @CheckReturnValue} is
+	 * the first of {@link #DISCOVERED_CHECK_RETURN_VALUE_NAMES} that {@code loads} in the package of
+	 * {@code nonNull}, else none.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static NullnessFamily discovered(@Nonnull String nonNull, @Nonnull String nullable, @Nonnull Predicate<String> loads) {
+		return new NullnessFamily(nonNull, nullable, firstLoading(NullnessFamily.packageOf(nonNull), DISCOVERED_CHECK_RETURN_VALUE_NAMES, loads));
+	}
+
+	/**
+	 * The families the files of a source root use that this check does not know, each found from a
+	 * package {@code rootImports} names (an import of a role name from it, or of all of it) where
+	 * both a non-null annotation ({@link #DISCOVERED_NONNULL_NAMES}) and a {@code Nullable} load as
+	 * annotation types; an import alone, of a type that does not load, never makes one. Its
+	 * {@code @CheckReturnValue} is the first of {@link #DISCOVERED_CHECK_RETURN_VALUE_NAMES} that
+	 * loads, else none. In package order.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static List<NullnessFamily> discoveredFamilies(@Nonnull Predicate<String> loads, @Nonnull SourceRootImports rootImports) {
+		final var families = new ArrayList<NullnessFamily>();
+		for (var pkg : rootImports.packages()) {
+			final var nullable = pkg + '.' + NULLABLE;
+			if (KNOWN_PACKAGES.contains(pkg) || !loads.test(nullable))
+				continue;
+
+			final var nonNull = firstLoading(pkg, DISCOVERED_NONNULL_NAMES, loads);
+			if (nonNull != null)
+				families.add(discovered(nonNull, nullable, loads));
+		}
+		return families;
+	}
+
+	/**
 	 * Whether a type enclosing {@code ast} carries an annotation named in {@code names}, so a
 	 * class-level default covers the members below it.
 	 */
@@ -241,18 +310,30 @@ public class TestCodeAnnotationsCheck extends AbstractAstCheck {
 		return false;
 	}
 
-	/** What the check and its fixer both read off {@code root} before classifying any method. */
+	/**
+	 * What the check and its fixer both read off {@code root}, the file at {@code path}, before
+	 * classifying any method. Null when the file imports no annotation family and none loads, so no
+	 * annotation can be written and nothing is reported.
+	 */
 	@CheckReturnValue
-	@Nonnull
-	public static FileFacts factsOf(@Nonnull DetailAST root) {
-		return factsOf(root, ReflectionUtil::isResolvableClass);
+	@Nullable
+	public static FileFacts factsOf(@Nonnull DetailAST root, @Nullable String path) {
+		return factsOf(root, ReflectionUtil::isAnnotationType, SourceRootImports.of(path));
 	}
 
-	/** {@link #factsOf(DetailAST)}, with {@code loads} saying which classes the classpath holds. */
+	/**
+	 * {@link #factsOf(DetailAST, String)}, with {@code loads} saying which annotation types the
+	 * classpath holds and {@code rootImports} what the file's source root imports.
+	 */
 	@CheckReturnValue
-	@Nonnull
+	@Nullable
 	@VisibleForTesting
-	static FileFacts factsOf(@Nonnull DetailAST root, @Nonnull Predicate<String> loads) {
+	static FileFacts factsOf(@Nonnull DetailAST root, @Nonnull Predicate<String> loads, @Nonnull SourceRootImports rootImports) {
+		final var ideFamily = ideFamily(loads, rootImports.ide());
+		final var candidates = new ArrayList<>(KNOWN_FAMILIES);
+		candidates.addAll(discoveredFamilies(loads, rootImports));
+		if (ideFamily != null && !candidates.contains(ideFamily))
+			candidates.add(ideFamily);
 		final var ambiguous = new HashSet<String>();
 		final var imports = new LinkedHashMap<String, String>();
 		final var singleType = new HashSet<String>();
@@ -269,17 +350,17 @@ public class TestCodeAnnotationsCheck extends AbstractAstCheck {
 				if (singleType.add(simpleName))
 					imports.put(simpleName, qualifier + '.' + simpleName);
 			}
-			else if (FAMILIES.containsKey(qualifier)) {
-				// a family's wildcard import spells all of its role names
-				for (var familyName : FAMILIES.get(qualifier)) {
-					final var fqcn = qualifier + '.' + familyName;
+			else {
+				// a family's wildcard import spells all of its annotations in that package
+				final var spelled = annotationsIn(qualifier, candidates);
+				for (var fqcn : spelled) {
+					final var familyName = AstText.simpleName(fqcn);
 					final var earlier = imports.putIfAbsent(familyName, fqcn);
 					if (earlier != null && !earlier.equals(fqcn))
 						ambiguous.add(familyName);
 				}
+				otherOnDemand |= spelled.isEmpty() && !qualifier.startsWith(JDK_PACKAGE_PREFIX);
 			}
-			else
-				otherOnDemand |= !qualifier.startsWith(JDK_PACKAGE_PREFIX);
 		}
 		// a name only an on-demand import spells is ambiguous once another on-demand import may spell it
 		// too: two families' imports, or one of a package whose types are unknown here
@@ -289,32 +370,70 @@ public class TestCodeAnnotationsCheck extends AbstractAstCheck {
 		}
 		ambiguous.removeAll(singleType);
 
-		final var family = familyOf(imports, loads);
+		final var family = familyOf(imports, candidates, ideFamily, loads, rootImports);
+		if (family == null)
+			return null;
 		final var providers = new HashSet<String>();
 		final var unreadSuffixes = new HashSet<String>();
 		for (var annotation : AstQuery.collectMatching(root, ast -> ast.getType() == TokenTypes.ANNOTATION)) {
 			if (METHOD_SOURCE.equals(AstText.annotationName(annotation)))
 				readProviders(annotation, singleType, providers, unreadSuffixes);
 		}
-		return new FileFacts(imports, ambiguous, providers, unreadSuffixes, family, checkReturnValueFamily(family, loads));
+		return new FileFacts(imports, ambiguous, providers, unreadSuffixes, family, checkReturnValueOf(family, loads));
 	}
 
 	/**
-	 * The family whose role name the first of {@code imports} names, else the first of
-	 * {@link #FAMILY_ORDER} whose non-null annotation {@code loads}, else null.
+	 * The family a file writes from: the one an annotation of which the first of {@code imports}
+	 * names; else of the {@code candidates} whose non-null annotation {@code loads}, the one
+	 * {@code rootImports} counts most imports of, the earliest on a tie; else, when the root imports
+	 * none of those, {@code ideFamily}, the one the IDE is set to write, so code a fix committed
+	 * outweighs one machine's setting; else the earliest of those candidates; else null.
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static String familyOf(@Nonnull Map<String, String> imports, @Nonnull Predicate<String> loads) {
+	private static NullnessFamily familyOf(
+			@Nonnull Map<String, String> imports,
+			@Nonnull List<NullnessFamily> candidates,
+			@Nullable NullnessFamily ideFamily,
+			@Nonnull Predicate<String> loads,
+			@Nonnull SourceRootImports rootImports
+	) {
 		for (var fqcn : imports.values()) {
-			final var dot = fqcn.lastIndexOf('.');
-			final var names = FAMILIES.get(fqcn.substring(0, dot));
-			if (names != null && names.contains(fqcn.substring(dot + 1)))
-				return fqcn.substring(0, dot);
+			for (var family : candidates) {
+				if (family.roles().contains(fqcn))
+					return family;
+			}
 		}
-		for (var family : FAMILY_ORDER) {
-			if (loads.test(family + '.' + FAMILIES.get(family).get(NONNULL_ROLE)))
+
+		NullnessFamily mostUsed = null;
+		var mostUsedCount = 0;
+		for (var family : candidates) {
+			final var count = rootImports.count(family);
+			if (count > mostUsedCount && loads.test(family.nonNull())) {
+				mostUsed = family;
+				mostUsedCount = count;
+			}
+		}
+		if (mostUsed != null)
+			return mostUsed;
+		if (ideFamily != null)
+			return ideFamily;
+
+		for (var family : candidates) {
+			if (loads.test(family.nonNull()))
 				return family;
+		}
+		return null;
+	}
+
+	/** The first of {@code names} in {@code pkg} that {@code loads}, by fully qualified name, or null. */
+	@CheckReturnValue
+	@Nullable
+	private static String firstLoading(@Nonnull String pkg, @Nonnull List<String> names, @Nonnull Predicate<String> loads) {
+		for (var name : names) {
+			final var fqcn = pkg + '.' + name;
+			if (loads.test(fqcn))
+				return fqcn;
 		}
 		return null;
 	}
@@ -350,6 +469,26 @@ public class TestCodeAnnotationsCheck extends AbstractAstCheck {
 				stack.push(child);
 		}
 		return false;
+	}
+
+	/**
+	 * The family the IDE is set to write ({@link IdeNullnessDefaults}), or null when it sets none, or
+	 * either annotation does not load as an annotation type, or names one this check does not read as
+	 * nullness, whose fix the check would keep reporting. The known family with both annotations it
+	 * is when there is one, else one whose {@code @CheckReturnValue} is the first of
+	 * {@link #DISCOVERED_CHECK_RETURN_VALUE_NAMES} loading beside its non-null annotation.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static NullnessFamily ideFamily(@Nonnull Predicate<String> loads, @Nullable IdeNullnessDefaults ide) {
+		if (ide == null || !NULLNESS_NAMES.contains(AstText.simpleName(ide.notNull())) || !NULLNESS_NAMES.contains(AstText.simpleName(ide.nullable()))
+				|| !loads.test(ide.notNull()) || !loads.test(ide.nullable()))
+			return null;
+		for (var family : KNOWN_FAMILIES) {
+			if (family.nonNull().equals(ide.notNull()) && family.nullable().equals(ide.nullable()))
+				return family;
+		}
+		return discovered(ide.notNull(), ide.nullable(), loads);
 	}
 
 	/** Whether {@code variable} is a field: a member of a class body rather than a local. */
@@ -404,15 +543,18 @@ public class TestCodeAnnotationsCheck extends AbstractAstCheck {
 	 * The missing annotation the check reports at {@code (line, column)}, a 0-based line and
 	 * code-point column: the first token of a method ({@code @CheckReturnValue}), of a parameter or
 	 * of a record component, or the name of a method (its return type) or of a field. Null when
-	 * nothing is missing there.
+	 * nothing is missing there, or no family can be written ({@link #factsOf(DetailAST, String)}).
+	 * {@code path} is the file's, whose source root may decide the family.
 	 */
 	@CheckReturnValue
 	@Nullable
-	public static MissingAnnotation missingAt(@Nonnull DetailAST root, int line, int column) {
+	public static MissingAnnotation missingAt(@Nonnull DetailAST root, int line, int column, @Nullable String path) {
 		var top = root;
 		while (top.getParent() != null)
 			top = top.getParent();
-		final var facts = factsOf(top);
+		final var facts = factsOf(top, path);
+		if (facts == null)
+			return null;
 		for (var declaration : AstQuery.collectMatching(top, ast -> TokenUtil.isOfType(ast, TOKENS))) {
 			if (AstQuery.firstLine(declaration) - 1 > line || AstQuery.lastLine(declaration) - 1 < line)
 				continue;
@@ -655,13 +797,19 @@ public class TestCodeAnnotationsCheck extends AbstractAstCheck {
 	@Override
 	public void beginTree(@Nullable DetailAST rootAST) {
 		final var path = getFilePath();
-		facts = rootAST != null && path != null && testPathPattern.matcher(path).find() ? factsOf(rootAST) : null;
+		facts = rootAST != null && path != null && testPathPattern.matcher(path).find() ? factsOf(rootAST, path) : null;
 	}
 
 	@Nonnull
 	@Override
 	public int[] getDefaultTokens() {
 		return TOKENS.clone();
+	}
+
+	/** Starts a run: the files of a source root may have changed since the last one counted them. */
+	@Override
+	public void init() {
+		SourceRootImports.clearCache();
 	}
 
 	private void logAtStart(@Nonnull DetailAST ast, @Nonnull String key, @Nonnull Object... args) {

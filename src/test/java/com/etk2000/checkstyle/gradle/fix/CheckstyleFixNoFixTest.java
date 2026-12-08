@@ -11,6 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.etk2000.checkstyle.JavaFiles;
 import com.etk2000.checkstyle.NoArrayTrailingCommaCheck;
 import com.etk2000.checkstyle.TestResources;
 import com.etk2000.checkstyle.gradle.fix.CheckstyleFixAction.ApplyFixesResult;
@@ -119,7 +120,7 @@ public class CheckstyleFixNoFixTest {
 	public void collectJavaFilesEmptyDir() throws Exception {
 		final var dir = Files.createDirectory(tempDir.resolve("empty"));
 		final var files = new ArrayList<File>();
-		CheckstyleFixAction.collectJavaFiles(dir, files);
+		JavaFiles.collect(dir, files);
 		assertTrue(files.isEmpty());
 	}
 
@@ -129,7 +130,7 @@ public class CheckstyleFixNoFixTest {
 		TestResources.writeScenario(TOPIC, "collect_java_files_filters_non_java", dir);
 		Files.writeString(dir.resolve("B.txt"), "not java");
 		final var files = new ArrayList<File>();
-		CheckstyleFixAction.collectJavaFiles(dir, files);
+		JavaFiles.collect(dir, files);
 		assertEquals(2, files.size());
 		assertTrue(files.stream().allMatch(f -> f.getName().endsWith(".java")));
 	}
@@ -138,7 +139,7 @@ public class CheckstyleFixNoFixTest {
 	public void collectJavaFilesNonExistentDir() throws Exception {
 		final var dir = tempDir.resolve("does-not-exist");
 		final var files = new ArrayList<File>();
-		CheckstyleFixAction.collectJavaFiles(dir, files);
+		JavaFiles.collect(dir, files);
 		assertTrue(files.isEmpty());
 	}
 
@@ -147,7 +148,7 @@ public class CheckstyleFixNoFixTest {
 		final var dir = tempDir.resolve("src");
 		TestResources.writeScenario(TOPIC, "collect_java_files_recursive", dir);
 		final var files = new ArrayList<File>();
-		CheckstyleFixAction.collectJavaFiles(dir, files);
+		JavaFiles.collect(dir, files);
 		assertEquals(2, files.size());
 	}
 

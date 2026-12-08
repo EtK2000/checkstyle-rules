@@ -5338,6 +5338,18 @@ public class ReflectionUtilTest {
 		assertNull(ReflectionUtil.inheritsMethodNamed("com.nonexistent.FakeClass", "assertTrue", Set.of()));
 	}
 
+	@CsvSource({
+			"java.lang.Deprecated, true",
+			"javax.annotation.Nonnull, true",
+			"java.lang.String, false",
+			"java.lang.Runnable, false",
+			"com.nonexistent.FakeAnnotation, false"
+	})
+	@ParameterizedTest
+	public void testIsAnnotationType(@Nonnull String fqcn, boolean expected) {
+		assertEquals(expected, ReflectionUtil.isAnnotationType(fqcn));
+	}
+
 	@ParameterizedTest
 	@ValueSource(strings = {
 			"java.lang.String",

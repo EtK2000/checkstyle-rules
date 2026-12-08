@@ -1431,6 +1431,13 @@ public final class ReflectionUtil {
 		return clazz == null ? null : hasMethodNamed(fqcn, clazz, methodName, true, ignoredDeclarers);
 	}
 
+	/** Whether {@code fqcn} loads ({@link #loadClass}) as an annotation type. */
+	@CheckReturnValue
+	static boolean isAnnotationType(@Nonnull String fqcn) {
+		final var clazz = loadClass(fqcn);
+		return clazz != null && clazz.isAnnotation();
+	}
+
 	@CheckReturnValue
 	static boolean isCharSequenceNotString(@Nonnull String fqcn) {
 		if ("java.lang.String".equals(fqcn))

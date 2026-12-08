@@ -728,6 +728,13 @@ class InputTestCodeAnnotationsNullnessJetbrainsFamilySliceViolation {
 }
 // === end ===
 
+// === case: nullness_jspecify_family ===
+// imports: org.jspecify.annotations.NonNull
+class InputTestCodeAnnotationsNullnessJspecifyFamilySliceViolation {
+	void use(@NonNull String a, @NonNull String b) {}
+}
+// === end ===
+
 // === case: nullness_multi_first_and_last ===
 // imports: javax.annotation.Nonnull
 class InputTestCodeAnnotationsNullnessMultiFirstAndLastSliceViolation {
@@ -964,7 +971,7 @@ class InputTestCodeAnnotationsNullnessTypeArgumentAnnotationSliceViolation {
 
 // === case: nullness_type_use_foreign_nullable_on_qualified_type ===
 // skip-reason: cannot add the annotation: its simple name already names another type in the file, through an import from another package or two on-demand imports
-// imports: org.jspecify.annotations.Nullable
+// imports: com.example.foreign.Nullable
 class InputTestCodeAnnotationsNullnessTypeUseForeignNullableOnQualifiedTypeSliceViolation {
 	static class Holder {}
 

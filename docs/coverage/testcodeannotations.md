@@ -20,30 +20,58 @@ or when the method returns `null`, and the non-null annotation otherwise.
 ## Annotation families
 
 The fixer picks the annotation from the family the file already imports one of, and imports it when
-the file does not have it yet. A file importing none writes from the first family whose non-null
-annotation is on the classpath, in this order: `javax.annotation`, `androidx.annotation`,
-`android.support.annotation`, `org.jetbrains.annotations`. So an Android build without jsr305 gets
-`@NonNull` from `androidx.annotation`, and a build with jsr305 keeps `@Nonnull`. When the file
-imports no family and none is on the classpath, the check still reports the missing annotation,
-since any family satisfies it, but the fixer refuses to write an import that would not compile.
+the file does not have it yet. A file importing none writes from, in this order:
+
+1. among the families whose non-null annotation is on the project's classpath, the one the other
+   files of its source root import most, counting imports of the family's annotations and of its
+   whole package; on a tie, the first of them in the order below. The source root is the source
+   directory the Gradle plugin lists for the task that holds the file (a custom `srcDir` included),
+   else the directory two below `src`, as `src/test/java` is. Imports are read as the compiler reads
+   them: one in a comment or a string is none, and two on one line or one wrapped across lines
+   both count
+2. when the source root imports none of them, the family IntelliJ is set to write
+   (`myDefaultNotNull` and `myDefaultNullable` of the `NullableNotNullManager` in the nearest
+   `.idea/misc.xml` above the source root), when both its annotations load as annotation types and
+   are named `NonNull`, `Nonnull` or `NotNull` and `Nullable` or `CheckForNull`
+3. otherwise the first on the classpath in this order: `androidx.annotation`,
+   `android.support.annotation`, `javax.annotation`, `org.jetbrains.annotations`,
+   `org.jspecify.annotations`, `org.checkerframework.checker.nullness.qual`, then the families found
+   in the source root by package name
+
+So a test file in an Android project whose tests import `androidx.annotation.NonNull` gets
+`@NonNull` even with jsr305 on the classpath, and a project whose tests use `@Nonnull` keeps getting
+it. A family the source root imports but the classpath lacks is never chosen. A file outside any
+source root, and a file of the root that cannot be read, count nothing. When the file imports no
+family and none is on the classpath, nothing in the file is reported (see the known limitation
+below). `.idea/misc.xml` is usually not committed, so the IDE setting only counts when no code
+settles the family: once a fix written from it is committed, the source root's imports decide on
+every machine.
 
 | Family the file imports from | Non-null | Nullable | Check return value |
 | --- | --- | --- | --- |
 | `javax.annotation` | `@Nonnull` | `@Nullable` | `@CheckReturnValue` |
 | `androidx.annotation` or `android.support.annotation` | `@NonNull` | `@Nullable` | `@CheckResult` |
 | `org.jetbrains.annotations` | `@NotNull` | `@Nullable` | `@CheckReturnValue` |
+| `org.jspecify.annotations` or `org.checkerframework.checker.nullness.qual` | `@NonNull` | `@Nullable` | `@javax.annotation.CheckReturnValue`, when that loads |
+| A package the source root imports from (`import com.example.nullness.NonNull;` or `import com.example.nullness.*;`), whose `Nullable` and `NonNull`, `Nonnull` or `NotNull` load as annotation types | the first of `@NonNull`, `@Nonnull`, `@NotNull` that loads | `@Nullable` | its own `@CheckReturnValue` or `@CheckResult` when one loads, else `@javax.annotation.CheckReturnValue` when that loads |
 
-A wildcard import of a family's package (`import androidx.annotation.*;`) counts as importing all
-three, so nothing is added.
+A package is only found this way when its annotations load: an import alone, or a `Nullable` that
+loads as a class, makes no family. `lombok.NonNull` has no `Nullable` beside it, so Lombok is never
+a family. Its `@NonNull` still counts as a nullness annotation, and a file importing it cannot get
+another family's `@NonNull` (see Not supported).
 
-On a classpath whose `org.jetbrains.annotations` loads without `CheckReturnValue` (a version before
-25), a jetbrains file gets `@javax.annotation.CheckReturnValue` instead, imported, when that loads.
+A wildcard import of a family's package (`import androidx.annotation.*;`) counts as importing all of
+its annotations, so nothing is added.
+
+On a classpath where a family's non-null annotation loads but its own check return value annotation
+does not (`org.jetbrains.annotations` before 25, say), a file of that family gets
+`@javax.annotation.CheckReturnValue` instead, imported, when that loads.
 
 ## Supported (auto-fixable)
 
 | Pattern | Replacement |
 | --- | --- |
-| `void use(String s) {}` | `void use(@Nonnull String s) {}`, importing `javax.annotation.Nonnull` |
+| `void use(String s) {}` | `void use(@Nonnull String s) {}`, importing `javax.annotation.Nonnull`, when javax is the family chosen; `void use(@NonNull String s) {}`, importing `androidx.annotation.NonNull`, when androidx is |
 | Parameter compared with `null` in the body (`if (s == null)`, `if (null != s)`, `if ((s) == null)`) | `@Nullable String s` |
 | A `final` parameter (`void use(final String s)`) | `void use(@Nonnull final String s)` |
 | Parameter compared with another parameter only (`if (a == b)`) | `@Nonnull` on both |
@@ -76,9 +104,8 @@ On a classpath whose `org.jetbrains.annotations` loads without `CheckReturnValue
 | Pattern | Reason |
 | --- | --- |
 | Text before the method's or field's first token on its line (`/* c */ String text() {`, `int count; String text;`), including an earlier annotation of the declaration sharing that line (`@AnyThread String text() {`, `@Deprecated String text;`) | `cannot add the annotation: no annotation slot of the declaration starts its own line, so it has no line of its own to go on` |
-| The name is imported from another package (`import lombok.NonNull;` in an androidx file, `import org.jspecify.annotations.Nullable;` with no family import), two families' wildcards both spell it (`androidx.annotation.*` and `javax.annotation.*` for `@Nullable`), or a family wildcard sits beside a wildcard of a package outside `java.*` (`lombok.*`) | `cannot add the annotation: its simple name already names another type in the file, through an import from another package or two on-demand imports`; the written annotation would bind to the other type, or not compile |
-| A file importing no family, on a classpath without `javax.annotation.Nonnull`, `androidx.annotation.NonNull`, `android.support.annotation.NonNull` or `org.jetbrains.annotations.NotNull` | `cannot add the annotation: the file imports no nullness annotation family, and none of javax.annotation, androidx.annotation, android.support.annotation or org.jetbrains.annotations is on the classpath` |
-| `@CheckReturnValue` in a jetbrains file whose classpath has jetbrains annotations older than 25 and no `javax.annotation.CheckReturnValue` | `cannot add the annotation: the classpath's org.jetbrains.annotations has no CheckReturnValue, and javax.annotation.CheckReturnValue is not on it either` |
+| The name is imported from another package (`import lombok.NonNull;` in an androidx file, `import com.example.foreign.Nullable;` with no family import), two families' wildcards both spell it (`androidx.annotation.*` and `javax.annotation.*` for `@Nullable`), or a family wildcard sits beside a wildcard of a package outside `java.*` (`lombok.*`) | `cannot add the annotation: its simple name already names another type in the file, through an import from another package or two on-demand imports`; the written annotation would bind to the other type, or not compile |
+| `@CheckReturnValue` in a file whose family has none on the classpath (jspecify, the Checker Framework, a found family without one, a family whose non-null annotation loads without it, such as jetbrains annotations older than 25) and no `javax.annotation.CheckReturnValue` | `cannot add the annotation: the file's annotation family has no CheckReturnValue on the classpath, and javax.annotation.CheckReturnValue is not on it either` |
 
 ## Not flagged by check (correct behavior, not a limitation)
 
@@ -105,6 +132,12 @@ On a classpath whose `org.jetbrains.annotations` loads without `CheckReturnValue
 
 Known limitation: a local variable's initializer counts as an assignment, so
 `int localVariable() { final var y = 1; return y; }` is not reported although it has no side effect.
+
+Known limitation: a file that imports no annotation family, on a project classpath where no family's
+non-null annotation loads (none of the six above, no family found in its source root and none the
+IDE is set to), is not reported at all, even when other files of its source root import one. No
+annotation it could be given would compile, so the check stays quiet rather than report what nothing
+can fix.
 
 ## Reading a `@MethodSource` value
 

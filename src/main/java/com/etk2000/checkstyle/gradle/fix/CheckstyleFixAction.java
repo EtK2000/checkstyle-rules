@@ -14,6 +14,7 @@ import com.etk2000.checkstyle.EmptyBodyCheck;
 import com.etk2000.checkstyle.FieldConsolidationCheck;
 import com.etk2000.checkstyle.FieldSortingCheck;
 import com.etk2000.checkstyle.ImportLine;
+import com.etk2000.checkstyle.JavaFiles;
 import com.etk2000.checkstyle.JavaLineScanner;
 import com.etk2000.checkstyle.JitInefficiencyCheck;
 import com.etk2000.checkstyle.LambdaParameterTypeCheck;
@@ -469,17 +470,6 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 		return bodyLines;
 	}
 
-	@VisibleForTesting
-	static void collectJavaFiles(@Nonnull Path dir, @Nonnull List<File> out) throws IOException {
-		if (!Files.isDirectory(dir))
-			return;
-		try (var stream = Files.walk(dir)) {
-			stream.filter(p -> p.toString().endsWith(".java"))
-					.map(Path::toFile)
-					.forEach(out::add);
-		}
-	}
-
 	@CheckReturnValue
 	@Nonnull
 	private static Map<String, String> collectUsedImports(@Nonnull List<String> lines) {
@@ -612,29 +602,6 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 		checkerConfig.addChild(trailingWsConfig);
 
 		return checkerConfig;
-	}
-
-	/**
-	 * Every import {@code lines} declare, read a statement at a time rather than a line at a time, so an
-	 * import sharing its line with another statement ({@code package p; import a.B;},
-	 * {@code import a.B; import a.C;}, {@code import a.B;;}) or wrapped across lines counts too. The
-	 * imports end where the first type declaration opens its body.
-	 */
-	@CheckReturnValue
-	@Nonnull
-	private static List<ImportLine> declaredImports(@Nonnull List<String> lines) {
-		final var declared = new ArrayList<ImportLine>();
-		for (var statement : String.join("\n", JavaLineScanner.maskAll(lines)).split(";")) {
-			final var stripped = statement.strip();
-			if (stripped.indexOf('{') >= 0)
-				break;
-			if (!LineText.startsWithSeparatedWord(stripped, IMPORT))
-				continue;
-			final var parsed = ImportLine.parse(stripped + ";");
-			if (parsed != null)
-				declared.add(parsed);
-		}
-		return declared;
 	}
 
 	/**
@@ -1036,7 +1003,7 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 			else
 				regularToAdd.add(fqn);
 		}
-		for (var declared : declaredImports(lines))
+		for (var declared : ImportLine.declaredIn(lines))
 			removeImported(declared.staticImport() ? staticToAdd : regularToAdd, declared);
 		var added = 0;
 		if (!regularToAdd.isEmpty() || !staticToAdd.isEmpty()) {
@@ -1548,8 +1515,12 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 	@Override
 	public void execute() {
 		final var params = getParameters();
-		// its fixers run after Checker.process has destroyed the ProjectClasspath module a checkstyle task installs through
-		ProjectTypes.install(new ProjectClasspathFile(List.copyOf(params.getBootClasspath().getFiles()), List.copyOf(params.getProjectClasspath().getFiles())));
+		final var sourceRoots = new ArrayList<File>();
+		sourceRoots.add(params.getSource().get().getAsFile());
+		if (params.getTestSource().isPresent())
+			sourceRoots.add(params.getTestSource().get().getAsFile());
+		// the fixers run after Checker.process has destroyed the ProjectClasspath module a checkstyle task installs through
+		ProjectTypes.install(new ProjectClasspathFile(List.copyOf(params.getBootClasspath().getFiles()), List.copyOf(params.getProjectClasspath().getFiles()), sourceRoots));
 		try {
 			final var checkerConfig = createCheckerConfig(
 					params.getMinSdk().get(),
@@ -1558,9 +1529,8 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 			final var dryRun = params.getDryRun().getOrElse(false).booleanValue();
 
 			final var files = new ArrayList<File>();
-			collectJavaFiles(params.getSource().get().getAsFile().toPath(), files);
-			if (params.getTestSource().isPresent())
-				collectJavaFiles(params.getTestSource().get().getAsFile().toPath(), files);
+			for (var root : sourceRoots)
+				JavaFiles.collect(root.toPath(), files);
 
 			if (dryRun) {
 				final var fixable = doExecute(checkerConfig, true, files)[1];

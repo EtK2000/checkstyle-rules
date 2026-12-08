@@ -598,6 +598,13 @@ class InputTestCodeAnnotationsNullnessJetbrainsFamilySliceViolation {
 }
 // === end ===
 
+// === case: nullness_jspecify_family ===
+// imports: org.jspecify.annotations.NonNull
+class InputTestCodeAnnotationsNullnessJspecifyFamilySliceViolation {
+	void use(@NonNull String a, String b) {}
+}
+// === end ===
+
 // === case: nullness_multi_first_and_last ===
 class InputTestCodeAnnotationsNullnessMultiFirstAndLastSliceViolation {
 	void use(String a, int b, String c) {}

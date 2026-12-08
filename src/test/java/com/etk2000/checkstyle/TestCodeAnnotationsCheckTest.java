@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.etk2000.checkstyle.TestCodeAnnotationsCheck.AnnotationChoice;
 import com.etk2000.checkstyle.TestCodeAnnotationsCheck.Refusal;
 import com.etk2000.checkstyle.ast.AstQuery;
+import com.etk2000.checkstyle.ast.AstText;
 import com.etk2000.checkstyle.gradle.fix.FullPipelineRunner;
 import com.puppycrawl.tools.checkstyle.JavaParser;
 import com.puppycrawl.tools.checkstyle.api.DetailAST;
@@ -23,6 +24,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Set;
 
@@ -37,6 +39,8 @@ import javax.annotation.Nullable;
  * source-set paths.
  */
 public class TestCodeAnnotationsCheckTest {
+	private static final String ALL_FAMILIES = "android.support.annotation.NonNull androidx.annotation.NonNull javax.annotation.Nonnull "
+			+ "org.jetbrains.annotations.CheckReturnValue org.jetbrains.annotations.NotNull";
 	private static final String CONSTANT_SOURCE = "InputTestCodeAnnotationsNonLiteralSource.java";
 	private static final String MIN_SDK = String.valueOf(Integer.MAX_VALUE);
 	private static final String PIPELINE = "InputTestCodeAnnotationsPipeline.java";
@@ -139,6 +143,33 @@ public class TestCodeAnnotationsCheckTest {
 				}""".formatted(sources);
 	}
 
+	/** {@link #usageOf(String, IdeNullnessDefaults)} without IDE defaults. */
+	@CheckReturnValue
+	@Nonnull
+	private static SourceRootImports usageOf(@Nonnull String pairs) {
+		return usageOf(pairs, null);
+	}
+
+	/**
+	 * What a source root imports as {@code pairs} lists it, space-separated, none when blank:
+	 * {@code package.Name=count} for that many single-type imports, {@code package=count} for that
+	 * many on-demand ones, which count toward a family as its role imports do.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static SourceRootImports usageOf(@Nonnull String pairs, @Nullable IdeNullnessDefaults ide) {
+		final var imports = new HashMap<String, Integer>();
+		for (var pair : pairs.split(" ")) {
+			if (pair.isEmpty())
+				continue;
+
+			final var name = pair.substring(0, pair.indexOf('='));
+			final var count = Integer.parseInt(pair.substring(pair.indexOf('=') + 1));
+			imports.put(Character.isUpperCase(AstText.simpleName(name).charAt(0)) ? name : name + ".*", count);
+		}
+		return new SourceRootImports(imports, ide);
+	}
+
 	@Test
 	public void testConstantMethodSourceResolvesUnderSrcTest(@Nonnull @TempDir Path dir) throws Exception {
 		final var violations = BaseCheckTest.runCheckOnDiskFile(TestCodeAnnotationsCheck.class, copy(dir.resolve("src/test/java"), CONSTANT_SOURCE));
@@ -178,25 +209,65 @@ public class TestCodeAnnotationsCheckTest {
 	}
 
 	/**
-	 * A file importing no family writes from the first of javax, androidx, android.support and
-	 * jetbrains whose non-null annotation loads, and refuses the fix when none does.
+	 * A file importing no family writes from the family its source root imports most among those
+	 * whose non-null annotation loads, the first of androidx, android.support, javax, jetbrains,
+	 * jspecify and the Checker Framework, then those the root's imports name whose non-null and
+	 * {@code Nullable} annotations both load, by package, on a tie or when the root imports none.
+	 * {@code usage} is as {@link #usageOf(String, IdeNullnessDefaults)} reads it.
 	 */
 	@CsvSource({
-			"javax.annotation.Nonnull, Nonnull, javax.annotation.Nonnull, , CheckReturnValue, javax.annotation.CheckReturnValue, ",
-			"androidx.annotation.NonNull, NonNull, androidx.annotation.NonNull, , CheckResult, androidx.annotation.CheckResult, ",
-			"android.support.annotation.NonNull, NonNull, android.support.annotation.NonNull, , CheckResult, android.support.annotation.CheckResult, ",
-			"org.jetbrains.annotations.NotNull org.jetbrains.annotations.CheckReturnValue, NotNull, org.jetbrains.annotations.NotNull, , CheckReturnValue, org.jetbrains.annotations.CheckReturnValue, ",
-			"org.jetbrains.annotations.NotNull, NotNull, org.jetbrains.annotations.NotNull, , CheckReturnValue, , UNAVAILABLE",
-			"androidx.annotation.NonNull javax.annotation.Nonnull, Nonnull, javax.annotation.Nonnull, , CheckReturnValue, javax.annotation.CheckReturnValue, ",
-			"android.support.annotation.NonNull androidx.annotation.NonNull, NonNull, androidx.annotation.NonNull, , CheckResult, androidx.annotation.CheckResult, ",
-			"org.jetbrains.annotations.NotNull android.support.annotation.NonNull, NonNull, android.support.annotation.NonNull, , CheckResult, android.support.annotation.CheckResult, ",
-			"org.jetbrains.annotations.NotNull android.support.annotation.NonNull androidx.annotation.NonNull javax.annotation.Nonnull, Nonnull, javax.annotation.Nonnull, , CheckReturnValue, javax.annotation.CheckReturnValue, ",
-			"'', Nonnull, , NO_FAMILY, CheckReturnValue, , NO_FAMILY",
-			"androidx.annotation.Nullable, Nonnull, , NO_FAMILY, CheckReturnValue, , NO_FAMILY"
+			"javax.annotation.Nonnull javax.annotation.CheckReturnValue, '', Nonnull, javax.annotation.Nonnull, , CheckReturnValue, javax.annotation.CheckReturnValue, ",
+			"androidx.annotation.NonNull androidx.annotation.CheckResult, '', NonNull, androidx.annotation.NonNull, , CheckResult, androidx.annotation.CheckResult, ",
+			"android.support.annotation.NonNull android.support.annotation.CheckResult, '', NonNull, android.support.annotation.NonNull, , CheckResult, android.support.annotation.CheckResult, ",
+			"org.jetbrains.annotations.NotNull org.jetbrains.annotations.CheckReturnValue, '', NotNull, org.jetbrains.annotations.NotNull, , CheckReturnValue, org.jetbrains.annotations.CheckReturnValue, ",
+			"org.jetbrains.annotations.NotNull, '', NotNull, org.jetbrains.annotations.NotNull, , CheckReturnValue, , UNAVAILABLE",
+			"androidx.annotation.NonNull androidx.annotation.CheckResult javax.annotation.Nonnull, '', NonNull, androidx.annotation.NonNull, , CheckResult, androidx.annotation.CheckResult, ",
+			"android.support.annotation.NonNull androidx.annotation.NonNull androidx.annotation.CheckResult, '', NonNull, androidx.annotation.NonNull, , CheckResult, androidx.annotation.CheckResult, ",
+			"android.support.annotation.NonNull android.support.annotation.CheckResult javax.annotation.Nonnull, '', NonNull, android.support.annotation.NonNull, , CheckResult, android.support.annotation.CheckResult, ",
+			"org.jetbrains.annotations.NotNull javax.annotation.Nonnull javax.annotation.CheckReturnValue, '', Nonnull, javax.annotation.Nonnull, , CheckReturnValue, javax.annotation.CheckReturnValue, ",
+			"org.jetbrains.annotations.NotNull android.support.annotation.NonNull android.support.annotation.CheckResult, '', NonNull, android.support.annotation.NonNull, , CheckResult, android.support.annotation.CheckResult, ",
+			"org.jetbrains.annotations.NotNull android.support.annotation.NonNull androidx.annotation.NonNull androidx.annotation.CheckResult javax.annotation.Nonnull, '', NonNull, androidx.annotation.NonNull, , CheckResult, androidx.annotation.CheckResult, ",
+			"org.jetbrains.annotations.NotNull android.support.annotation.NonNull androidx.annotation.NonNull androidx.annotation.CheckResult javax.annotation.Nonnull, androidx.annotation=3, NonNull, androidx.annotation.NonNull, , CheckResult, androidx.annotation.CheckResult, ",
+			"org.jetbrains.annotations.NotNull android.support.annotation.NonNull android.support.annotation.CheckResult androidx.annotation.NonNull javax.annotation.Nonnull, android.support.annotation=2, NonNull, android.support.annotation.NonNull, , CheckResult, android.support.annotation.CheckResult, ",
+			"org.jetbrains.annotations.NotNull android.support.annotation.NonNull androidx.annotation.NonNull javax.annotation.Nonnull javax.annotation.CheckReturnValue, javax.annotation=1, Nonnull, javax.annotation.Nonnull, , CheckReturnValue, javax.annotation.CheckReturnValue, ",
+			"org.jetbrains.annotations.NotNull org.jetbrains.annotations.CheckReturnValue android.support.annotation.NonNull androidx.annotation.NonNull javax.annotation.Nonnull, org.jetbrains.annotations=5, NotNull, org.jetbrains.annotations.NotNull, , CheckReturnValue, org.jetbrains.annotations.CheckReturnValue, ",
+			"androidx.annotation.NonNull androidx.annotation.CheckResult javax.annotation.Nonnull, javax.annotation=2 androidx.annotation=5, NonNull, androidx.annotation.NonNull, , CheckResult, androidx.annotation.CheckResult, ",
+			"androidx.annotation.NonNull javax.annotation.Nonnull javax.annotation.CheckReturnValue, androidx.annotation=2 javax.annotation=5, Nonnull, javax.annotation.Nonnull, , CheckReturnValue, javax.annotation.CheckReturnValue, ",
+			"androidx.annotation.NonNull androidx.annotation.CheckResult javax.annotation.Nonnull, javax.annotation=3 androidx.annotation=3, NonNull, androidx.annotation.NonNull, , CheckResult, androidx.annotation.CheckResult, ",
+			"androidx.annotation.NonNull javax.annotation.Nonnull javax.annotation.CheckReturnValue, javax.annotation=4 androidx.annotation=3, Nonnull, javax.annotation.Nonnull, , CheckReturnValue, javax.annotation.CheckReturnValue, ",
+			"android.support.annotation.NonNull androidx.annotation.NonNull androidx.annotation.CheckResult, android.support.annotation=3 androidx.annotation=3, NonNull, androidx.annotation.NonNull, , CheckResult, androidx.annotation.CheckResult, ",
+			"org.jetbrains.annotations.NotNull javax.annotation.Nonnull javax.annotation.CheckReturnValue, org.jetbrains.annotations=3 javax.annotation=3, Nonnull, javax.annotation.Nonnull, , CheckReturnValue, javax.annotation.CheckReturnValue, ",
+			"org.jetbrains.annotations.NotNull android.support.annotation.NonNull android.support.annotation.CheckResult, org.jetbrains.annotations=3 android.support.annotation=3, NonNull, android.support.annotation.NonNull, , CheckResult, android.support.annotation.CheckResult, ",
+			"javax.annotation.Nonnull javax.annotation.CheckReturnValue, androidx.annotation=547, Nonnull, javax.annotation.Nonnull, , CheckReturnValue, javax.annotation.CheckReturnValue, ",
+			"org.jetbrains.annotations.NotNull org.jetbrains.annotations.CheckReturnValue javax.annotation.Nonnull, androidx.annotation=5 org.jetbrains.annotations=1, NotNull, org.jetbrains.annotations.NotNull, , CheckReturnValue, org.jetbrains.annotations.CheckReturnValue, ",
+			"androidx.annotation.NonNull androidx.annotation.CheckResult javax.annotation.Nonnull, androidx.annotation=5, NonNull, androidx.annotation.NonNull, , CheckResult, androidx.annotation.CheckResult, ",
+			"org.jetbrains.annotations.NotNull javax.annotation.CheckReturnValue, org.jetbrains.annotations=2, NotNull, org.jetbrains.annotations.NotNull, , CheckReturnValue, javax.annotation.CheckReturnValue, ",
+			"org.jetbrains.annotations.NotNull, org.jetbrains.annotations=2, NotNull, org.jetbrains.annotations.NotNull, , CheckReturnValue, , UNAVAILABLE",
+			"org.jetbrains.annotations.NotNull javax.annotation.Nonnull, org.jetbrains.annotations=2, NotNull, org.jetbrains.annotations.NotNull, , CheckReturnValue, , UNAVAILABLE",
+			"org.jspecify.annotations.NonNull, '', NonNull, org.jspecify.annotations.NonNull, , CheckReturnValue, , UNAVAILABLE",
+			"org.jspecify.annotations.NonNull javax.annotation.CheckReturnValue, '', NonNull, org.jspecify.annotations.NonNull, , CheckReturnValue, javax.annotation.CheckReturnValue, ",
+			"org.checkerframework.checker.nullness.qual.NonNull, '', NonNull, org.checkerframework.checker.nullness.qual.NonNull, , CheckReturnValue, , UNAVAILABLE",
+			"org.checkerframework.checker.nullness.qual.NonNull javax.annotation.CheckReturnValue, '', NonNull, org.checkerframework.checker.nullness.qual.NonNull, , CheckReturnValue, javax.annotation.CheckReturnValue, ",
+			"org.jspecify.annotations.NonNull org.checkerframework.checker.nullness.qual.NonNull, '', NonNull, org.jspecify.annotations.NonNull, , CheckReturnValue, , UNAVAILABLE",
+			"org.jspecify.annotations.NonNull org.checkerframework.checker.nullness.qual.NonNull, org.checkerframework.checker.nullness.qual=2, NonNull, org.checkerframework.checker.nullness.qual.NonNull, , CheckReturnValue, , UNAVAILABLE",
+			"androidx.annotation.NonNull org.jspecify.annotations.NonNull, org.jspecify.annotations.Nullable=1, NonNull, org.jspecify.annotations.NonNull, , CheckReturnValue, , UNAVAILABLE",
+			"androidx.annotation.NonNull androidx.annotation.CheckResult org.jspecify.annotations.NonNull, '', NonNull, androidx.annotation.NonNull, , CheckResult, androidx.annotation.CheckResult, ",
+			"com.example.nullness.NonNull com.example.nullness.Nullable com.example.nullness.CheckReturnValue androidx.annotation.NonNull, com.example.nullness.NonNull=2 androidx.annotation=1, NonNull, com.example.nullness.NonNull, , CheckReturnValue, com.example.nullness.CheckReturnValue, ",
+			"com.example.nullness.NonNull com.example.nullness.CheckReturnValue androidx.annotation.NonNull androidx.annotation.CheckResult, com.example.nullness.NonNull=2 androidx.annotation=1, NonNull, androidx.annotation.NonNull, , CheckResult, androidx.annotation.CheckResult, ",
+			"com.example.nullness.NonNull com.example.nullness.Nullable androidx.annotation.NonNull, com.example.nullness=2 androidx.annotation=1, NonNull, com.example.nullness.NonNull, , CheckReturnValue, , UNAVAILABLE",
+			"com.example.nullness.NonNull com.example.nullness.Nullable javax.annotation.CheckReturnValue, com.example.nullness.Nullable=1, NonNull, com.example.nullness.NonNull, , CheckReturnValue, javax.annotation.CheckReturnValue, ",
+			"com.example.nullness.NotNull com.example.nullness.Nullable com.example.nullness.CheckResult, com.example.nullness.Nullable=1, NotNull, com.example.nullness.NotNull, , CheckResult, com.example.nullness.CheckResult, ",
+			"com.example.nullness.Nonnull com.example.nullness.Nullable, com.example.nullness.Nullable=1, Nonnull, com.example.nullness.Nonnull, , CheckReturnValue, , UNAVAILABLE",
+			"com.example.nullness.NonNull com.example.nullness.Nonnull com.example.nullness.Nullable, com.example.nullness.Nullable=1, NonNull, com.example.nullness.NonNull, , CheckReturnValue, , UNAVAILABLE",
+			"com.example.nullness.NonNull com.example.nullness.Nullable javax.annotation.Nonnull javax.annotation.CheckReturnValue, com.example.nullness.NonNull=1 javax.annotation.Nonnull=1, Nonnull, javax.annotation.Nonnull, , CheckReturnValue, javax.annotation.CheckReturnValue, ",
+			"com.example.nullness.NonNull com.example.nullness.Nullable javax.annotation.Nonnull, com.example.nullness.NonNull=2 javax.annotation.Nonnull=1, NonNull, com.example.nullness.NonNull, , CheckReturnValue, , UNAVAILABLE",
+			"a.b.NonNull a.b.Nullable c.d.NonNull c.d.Nullable, c.d.NonNull=1 a.b.NonNull=1, NonNull, a.b.NonNull, , CheckReturnValue, , UNAVAILABLE",
+			"a.b.NonNull a.b.Nullable c.d.NonNull c.d.Nullable, c.d.NonNull=2 a.b.NonNull=1, NonNull, c.d.NonNull, , CheckReturnValue, , UNAVAILABLE"
 	})
 	@ParameterizedTest
-	public void testDefaultFamilyFollowsTheClasspath(
+	public void testDefaultFamilyFollowsUsageAndTheClasspath(
 			@Nonnull String loadable,
+			@Nonnull String usage,
 			@Nonnull String nullnessName,
 			@Nullable String nullnessImport,
 			@Nullable Refusal nullnessRefusal,
@@ -205,7 +276,7 @@ public class TestCodeAnnotationsCheckTest {
 			@Nullable Refusal checkReturnValueRefusal
 	) throws Exception {
 		final var root = parseSlice("check_return_value_and_nullness_generic");
-		final var facts = TestCodeAnnotationsCheck.factsOf(root, Set.of(loadable.split(" "))::contains);
+		final var facts = TestCodeAnnotationsCheck.factsOf(root, Set.of(loadable.split(" "))::contains, usageOf(usage));
 		final var method = methodOf(root, "id");
 		assertEquals(
 				new AnnotationChoice(nullnessName, nullnessImport, nullnessRefusal),
@@ -217,13 +288,30 @@ public class TestCodeAnnotationsCheckTest {
 		);
 	}
 
-	@Test
-	public void testDefaultFamilyYieldsToTheImportedFamily() throws Exception {
-		final var root = parseSlice("nullness_androidx_family");
-		final var facts = TestCodeAnnotationsCheck.factsOf(root, Set.of("javax.annotation.Nonnull")::contains);
+	/** The family the file imports wins over the one its source root uses most, whether or not it loads. */
+	@CsvSource({
+			"nullness_androidx_family, use, " + ALL_FAMILIES + ", javax.annotation=99, NonNull, androidx.annotation.NonNull",
+			"nullness_androidx_family, use, javax.annotation.Nonnull, javax.annotation=99, NonNull, androidx.annotation.NonNull",
+			"android_support_family, nul, " + ALL_FAMILIES + ", androidx.annotation=99, Nullable, android.support.annotation.Nullable",
+			"nullness_imported, use, " + ALL_FAMILIES + ", androidx.annotation=99, Nonnull, ",
+			"nullness_jetbrains_family, use, " + ALL_FAMILIES + ", androidx.annotation=99, NotNull, ",
+			"nullness_jspecify_family, use, " + ALL_FAMILIES + ", androidx.annotation=99, NonNull, "
+	})
+	@ParameterizedTest
+	public void testDefaultFamilyYieldsToTheImportedFamily(
+			@Nonnull String slice,
+			@Nonnull String method,
+			@Nonnull String loadable,
+			@Nonnull String usage,
+			@Nonnull String name,
+			@Nullable String importToAdd
+	) throws Exception {
+		final var root = parseSlice(slice);
+		final var facts = TestCodeAnnotationsCheck.factsOf(root, Set.of(loadable.split(" "))::contains, usageOf(usage));
+		final var owner = methodOf(root, method);
 		assertEquals(
-				new AnnotationChoice("NonNull", "androidx.annotation.NonNull", null),
-				TestCodeAnnotationsCheck.missingNullness(methodOf(root, "use"), parameterOf(root, "use"), facts).annotation()
+				new AnnotationChoice(name, importToAdd, null),
+				TestCodeAnnotationsCheck.missingNullness(owner, owner.findFirstToken(TokenTypes.PARAMETERS).getLastChild(), facts).annotation()
 		);
 	}
 
@@ -262,6 +350,18 @@ public class TestCodeAnnotationsCheckTest {
 	}
 
 	/** Inline because {@code String text = null;} fails the fixture lint (ExplicitInitialization). */
+	/** A found family's on-demand import spells its names, so another family's on-demand import beside it leaves them ambiguous. */
+	@Test
+	public void testDiscoveredFamilyOnDemandBesideAnotherIsAmbiguous() throws Exception {
+		final var root = parseText("import com.example.nullness.*;\nimport androidx.annotation.*;\n\nclass A {\n\tvoid use(String a) {}\n}");
+		final var loadable = Set.of("com.example.nullness.NonNull", "com.example.nullness.Nullable", "androidx.annotation.NonNull");
+		final var facts = TestCodeAnnotationsCheck.factsOf(root, loadable::contains, usageOf("com.example.nullness=1"));
+		assertEquals(
+				new AnnotationChoice("NonNull", null, Refusal.NAME_TAKEN),
+				TestCodeAnnotationsCheck.missingNullness(methodOf(root, "use"), parameterOf(root, "use"), facts).annotation()
+		);
+	}
+
 	@Test
 	public void testFieldInitializedToNullIsNullable() throws Exception {
 		final var root = JavaParser.parseFileText(
@@ -271,7 +371,7 @@ public class TestCodeAnnotationsCheckTest {
 		final var field = AstQuery.collectMatching(root, ast -> ast.getType() == TokenTypes.VARIABLE_DEF).getFirst();
 		assertEquals(
 				new AnnotationChoice("Nullable", "javax.annotation.Nullable", null),
-				TestCodeAnnotationsCheck.missingFieldNullness(field, TestCodeAnnotationsCheck.factsOf(root)).annotation()
+				TestCodeAnnotationsCheck.missingFieldNullness(field, TestCodeAnnotationsCheck.factsOf(root, null)).annotation()
 		);
 	}
 
@@ -287,6 +387,61 @@ public class TestCodeAnnotationsCheckTest {
 		final var file = copy(dir.resolve("src/main/java"), PIPELINE);
 		final var original = Files.readString(file.toPath());
 		assertEquals(original, FullPipelineRunner.runFixToFixedPoint(file, MIN_SDK));
+	}
+
+	/**
+	 * A file importing no family writes from the one its source root uses most among those that
+	 * load; when the root uses none of them, from the one the IDE is set to write, when both its
+	 * annotations load as nullness annotations the check reads (a family the check does not know or
+	 * one mixing two packages included), over the fixed order. Committed code outweighs one machine's
+	 * setting.
+	 */
+	@CsvSource({
+			ALL_FAMILIES + " javax.annotation.Nullable javax.annotation.CheckReturnValue, '', javax.annotation.Nonnull, javax.annotation.Nullable, Nonnull, javax.annotation.Nonnull, CheckReturnValue, javax.annotation.CheckReturnValue",
+			ALL_FAMILIES + " androidx.annotation.CheckResult, '', javax.annotation.Nonnull, javax.annotation.Nullable, NonNull, androidx.annotation.NonNull, CheckResult, androidx.annotation.CheckResult",
+			"javax.annotation.Nonnull com.example.ide.NonNull com.example.ide.Nullable com.example.ide.CheckResult, '', com.example.ide.NonNull, com.example.ide.Nullable, NonNull, com.example.ide.NonNull, CheckResult, com.example.ide.CheckResult",
+			ALL_FAMILIES + " javax.annotation.Nullable, '', org.jetbrains.annotations.NotNull, javax.annotation.Nullable, NotNull, org.jetbrains.annotations.NotNull, CheckReturnValue, org.jetbrains.annotations.CheckReturnValue",
+			"javax.annotation.Nonnull javax.annotation.CheckReturnValue com.example.ide.NonNullDecl com.example.ide.Nullable, '', com.example.ide.NonNullDecl, com.example.ide.Nullable, Nonnull, javax.annotation.Nonnull, CheckReturnValue, javax.annotation.CheckReturnValue",
+			ALL_FAMILIES + " androidx.annotation.Nullable javax.annotation.CheckReturnValue, javax.annotation=1, androidx.annotation.NonNull, androidx.annotation.Nullable, Nonnull, javax.annotation.Nonnull, CheckReturnValue, javax.annotation.CheckReturnValue",
+			ALL_FAMILIES + " javax.annotation.Nullable javax.annotation.CheckReturnValue, com.example.unloaded.NonNull=3, javax.annotation.Nonnull, javax.annotation.Nullable, Nonnull, javax.annotation.Nonnull, CheckReturnValue, javax.annotation.CheckReturnValue",
+			ALL_FAMILIES + " org.jetbrains.annotations.Nullable androidx.annotation.CheckResult, androidx.annotation=2 javax.annotation=2,org.jetbrains.annotations.NotNull, org.jetbrains.annotations.Nullable, NonNull, androidx.annotation.NonNull, CheckResult, androidx.annotation.CheckResult",
+			ALL_FAMILIES + " androidx.annotation.Nullable com.example.nullness.NonNull com.example.nullness.Nullable javax.annotation.CheckReturnValue, com.example.nullness.NonNull=2, androidx.annotation.NonNull, androidx.annotation.Nullable, NonNull, com.example.nullness.NonNull, CheckReturnValue, javax.annotation.CheckReturnValue"
+	})
+	@ParameterizedTest
+	public void testIdeFamilyOnlyWhenTheRootUsesNone(
+			@Nonnull String loadable,
+			@Nonnull String usage,
+			@Nonnull String ideNotNull,
+			@Nonnull String ideNullable,
+			@Nonnull String nullnessName,
+			@Nonnull String nullnessImport,
+			@Nonnull String checkReturnValueName,
+			@Nonnull String checkReturnValueImport
+	) throws Exception {
+		final var root = parseSlice("check_return_value_and_nullness_generic");
+		final var facts = TestCodeAnnotationsCheck.factsOf(
+				root,
+				Set.of(loadable.split(" "))::contains,
+				usageOf(usage, new IdeNullnessDefaults(ideNotNull, ideNullable))
+		);
+		final var method = methodOf(root, "id");
+		assertEquals(new AnnotationChoice(nullnessName, nullnessImport, null), TestCodeAnnotationsCheck.missingNullness(method, parameterOf(root, "id"), facts).annotation());
+		assertEquals(new AnnotationChoice(checkReturnValueName, checkReturnValueImport, null), TestCodeAnnotationsCheck.missingCheckReturnValue(method, facts).annotation());
+	}
+
+	@Test
+	public void testIdeFamilyYieldsToTheImportedFamily() throws Exception {
+		final var root = parseText("import javax.annotation.Nonnull;\n\nclass A {\n\tvoid use(@Nonnull String a, String b) {}\n}");
+		final var facts = TestCodeAnnotationsCheck.factsOf(
+				root,
+				Set.of((ALL_FAMILIES + " androidx.annotation.Nullable").split(" "))::contains,
+				usageOf("", new IdeNullnessDefaults("androidx.annotation.NonNull", "androidx.annotation.Nullable"))
+		);
+		final var use = methodOf(root, "use");
+		assertEquals(
+				new AnnotationChoice("Nonnull", null, null),
+				TestCodeAnnotationsCheck.missingNullness(use, use.findFirstToken(TokenTypes.PARAMETERS).getLastChild(), facts).annotation()
+		);
 	}
 
 	@CsvSource({
@@ -322,7 +477,7 @@ public class TestCodeAnnotationsCheckTest {
 			@Nullable Refusal refusal
 	) throws Exception {
 		final var root = parseSlice("check_return_value_jetbrains_family");
-		final var facts = TestCodeAnnotationsCheck.factsOf(root, Set.of(loadable.split(" "))::contains);
+		final var facts = TestCodeAnnotationsCheck.factsOf(root, Set.of(loadable.split(" "))::contains, SourceRootImports.NONE);
 		assertEquals(
 				new AnnotationChoice("CheckReturnValue", importToAdd, refusal),
 				TestCodeAnnotationsCheck.missingCheckReturnValue(methodOf(root, "echo"), facts).annotation()
@@ -333,14 +488,14 @@ public class TestCodeAnnotationsCheckTest {
 	public void testLocatorFindsParameterWhenSourcesAreLiteral() throws Exception {
 		final var root = parse(PIPELINE);
 		final var parameter = parameterOf(root, "count");
-		assertNotNull(TestCodeAnnotationsCheck.missingAt(root, AstQuery.firstLine(parameter) - 1, AstQuery.firstColumn(parameter)));
+		assertNotNull(TestCodeAnnotationsCheck.missingAt(root, AstQuery.firstLine(parameter) - 1, AstQuery.firstColumn(parameter), null));
 	}
 
 	@Test
 	public void testLocatorFindsParameterWhenTheSourceIsAConstant() throws Exception {
 		final var root = parse(CONSTANT_SOURCE);
 		final var parameter = parameterOf(root, "use");
-		assertNotNull(TestCodeAnnotationsCheck.missingAt(root, AstQuery.firstLine(parameter) - 1, AstQuery.firstColumn(parameter)));
+		assertNotNull(TestCodeAnnotationsCheck.missingAt(root, AstQuery.firstLine(parameter) - 1, AstQuery.firstColumn(parameter), null));
 	}
 
 	@Test
@@ -348,7 +503,7 @@ public class TestCodeAnnotationsCheckTest {
 		final var root = parseText(UNREAD_SOURCE);
 		final var field = AstQuery.collectMatching(root, ast -> ast.getType() == TokenTypes.VARIABLE_DEF).getFirst();
 		final var name = field.findFirstToken(TokenTypes.IDENT);
-		assertNotNull(TestCodeAnnotationsCheck.missingAt(root, name.getLineNo() - 1, name.getColumnNo()));
+		assertNotNull(TestCodeAnnotationsCheck.missingAt(root, name.getLineNo() - 1, name.getColumnNo(), null));
 	}
 
 	@Test
@@ -356,8 +511,28 @@ public class TestCodeAnnotationsCheckTest {
 		final var root = parseText(UNREAD_SOURCE);
 		final var method = methodOf(root, "other");
 		final var name = method.findFirstToken(TokenTypes.IDENT);
-		assertNull(TestCodeAnnotationsCheck.missingAt(root, AstQuery.firstLine(method) - 1, AstQuery.firstColumn(method)));
-		assertNull(TestCodeAnnotationsCheck.missingAt(root, name.getLineNo() - 1, name.getColumnNo()));
+		assertNull(TestCodeAnnotationsCheck.missingAt(root, AstQuery.firstLine(method) - 1, AstQuery.firstColumn(method), null));
+		assertNull(TestCodeAnnotationsCheck.missingAt(root, name.getLineNo() - 1, name.getColumnNo(), null));
+	}
+
+	/**
+	 * Lombok's {@code NonNull} has no {@code Nullable} beside it, so it is never a family, however
+	 * much the root imports it; a file importing it cannot spell another family's {@code NonNull}.
+	 */
+	@Test
+	public void testLombokIsNeverAFamily() throws Exception {
+		final var loadable = Set.of("lombok.NonNull", "androidx.annotation.NonNull", "androidx.annotation.Nullable");
+		final var usage = usageOf("lombok.NonNull=5");
+		final var generic = parseSlice("check_return_value_and_nullness_generic");
+		assertEquals(
+				new AnnotationChoice("NonNull", "androidx.annotation.NonNull", null),
+				TestCodeAnnotationsCheck.missingNullness(methodOf(generic, "id"), parameterOf(generic, "id"), TestCodeAnnotationsCheck.factsOf(generic, loadable::contains, usage)).annotation()
+		);
+		final var lombok = parseText("import lombok.NonNull;\n\nclass A {\n\tvoid use(String a) {}\n}");
+		assertEquals(
+				new AnnotationChoice("NonNull", null, Refusal.NAME_TAKEN),
+				TestCodeAnnotationsCheck.missingNullness(methodOf(lombok, "use"), parameterOf(lombok, "use"), TestCodeAnnotationsCheck.factsOf(lombok, loadable::contains, usage)).annotation()
+		);
 	}
 
 	@Test
@@ -407,6 +582,24 @@ public class TestCodeAnnotationsCheckTest {
 	@Test
 	public void testMethodSourceValuePairUnreadSilencesItsCandidates() throws Exception {
 		assertEquals(List.of(), reported(sourcedBy("PROVIDER")));
+	}
+
+	/**
+	 * A file importing no family with none loading has nothing to write from, so nothing is reported,
+	 * whatever its source root imports, and a family's other role loading does not count.
+	 */
+	@CsvSource({
+			"'', ''",
+			"'', androidx.annotation=3",
+			"androidx.annotation.Nullable, ''",
+			"'', com.example.nullness.NonNull=3",
+			"com.example.nullness.NonNull, com.example.nullness.NonNull=3",
+			"com.example.nullness.Nullable, com.example.nullness=3"
+	})
+	@ParameterizedTest
+	public void testNoLoadingFamilyLeavesTheFileQuiet(@Nonnull String loadable, @Nonnull String usage) throws Exception {
+		final var root = parseSlice("check_return_value_and_nullness_generic");
+		assertNull(TestCodeAnnotationsCheck.factsOf(root, Set.of(loadable.split(" "))::contains, usageOf(usage)));
 	}
 
 	/** A nullness annotation spelled on a qualified type or by its own qualified name still counts, and so does a qualified {@code @Test}. */

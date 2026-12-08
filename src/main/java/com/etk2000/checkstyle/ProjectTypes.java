@@ -8,6 +8,7 @@ import java.lang.System.Logger.Level;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.net.URLClassLoader;
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -139,11 +140,14 @@ public final class ProjectTypes {
 
 	/** What each name loads as, empty when it does not. */
 	final Map<String, Optional<Class<?>>> cache = new ConcurrentHashMap<>();
+	/** What the files of each source root import ({@link SourceRootImports#of}), read once while this is installed. */
+	final Map<Path, SourceRootImports> sourceRootImports = new ConcurrentHashMap<>();
 
 	@Nonnull
 	final ClassLoader loader;
+	/** The classpath this loads from, and the source roots of the sources looking types up in it. */
 	@Nonnull
-	private final ProjectClasspathFile classpath;
+	final ProjectClasspathFile classpath;
 	/** How many threads have this installed, read and written under {@link #SHARED}'s lock. */
 	private int users;
 

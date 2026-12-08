@@ -1,5 +1,7 @@
 package com.etk2000.checkstyle;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.regex.Pattern;
 
 import javax.annotation.CheckReturnValue;
@@ -35,6 +37,31 @@ public record ImportLine(@Nonnull String fqn, boolean staticImport, boolean wild
 			"^\\s*import\\s+(static\\s+)?([^;\\s](?:[^;]*[^;\\s])?)\\s*;\\s*$"
 	);
 	private static final Pattern WHITESPACE = Pattern.compile("\\s+");
+	private static final String IMPORT = "import";
+
+	/**
+	 * Every import {@code lines} declare, read a statement at a time rather than a line at a time, so an
+	 * import sharing its line with another statement ({@code package p; import a.B;},
+	 * {@code import a.B; import a.C;}, {@code import a.B;;}) or wrapped across lines counts too, and
+	 * one in a comment or string does not. The imports end where the first type declaration opens its
+	 * body, so {@code lines} may stop anywhere past that.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	public static List<ImportLine> declaredIn(@Nonnull List<String> lines) {
+		final var declared = new ArrayList<ImportLine>();
+		for (var statement : String.join("\n", JavaLineScanner.maskAll(lines)).split(";")) {
+			final var stripped = statement.strip();
+			if (stripped.indexOf('{') >= 0)
+				break;
+			if (!LineText.startsWithSeparatedWord(stripped, IMPORT))
+				continue;
+			final var parsed = parse(stripped + ";");
+			if (parsed != null)
+				declared.add(parsed);
+		}
+		return declared;
+	}
 
 	@CheckReturnValue
 	@Nullable
