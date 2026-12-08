@@ -81,6 +81,8 @@ test {
 	reports.html.required = project.hasProperty('htmlTestReport')
 	// `-PupdateSnapshots` rewrites the checked-in event snapshots instead of comparing against them
 	systemProperty 'updateSnapshots', project.hasProperty('updateSnapshots')
+	// DocLintTest reads these, so a docs-only edit has to rerun the tests
+	inputs.files(fileTree('docs'), 'README.md').withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 tasks.withType(Checkstyle).configureEach {
