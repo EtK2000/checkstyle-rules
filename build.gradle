@@ -57,7 +57,13 @@ dependencies {
 
 	testImplementation "com.puppycrawl.tools:checkstyle:${checkstyleVersion}"
 	testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
-	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+	testImplementation 'org.junit.platform:junit-platform-launcher'
+}
+
+// checkstyle brings slf4j-simple, a second SLF4J provider next to the one in Gradle's API jar, which
+// `ProjectBuilder` needs
+configurations.testRuntimeClasspath {
+	exclude group: 'org.slf4j', module: 'slf4j-simple'
 }
 
 test {
