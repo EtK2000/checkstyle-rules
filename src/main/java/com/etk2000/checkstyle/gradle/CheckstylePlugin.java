@@ -2,14 +2,23 @@ package com.etk2000.checkstyle.gradle;
 
 import com.etk2000.checkstyle.gradle.fix.CheckstyleFixTask;
 
+import org.gradle.api.Action;
 import org.gradle.api.DefaultTask;
+import org.gradle.api.GradleException;
 import org.gradle.api.Plugin;
 import org.gradle.api.Project;
+import org.gradle.api.Task;
 import org.gradle.api.artifacts.Configuration;
+import org.gradle.api.file.FileCollection;
 import org.gradle.api.file.RegularFileProperty;
+import org.gradle.api.plugins.AppliedPlugin;
+import org.gradle.api.plugins.JavaBasePlugin;
 import org.gradle.api.plugins.quality.Checkstyle;
 import org.gradle.api.plugins.quality.CheckstyleExtension;
+import org.gradle.api.tasks.ClasspathNormalizer;
 import org.gradle.api.tasks.OutputFile;
+import org.gradle.api.tasks.SourceSet;
+import org.gradle.api.tasks.SourceSetContainer;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.work.DisableCachingByDefault;
 import org.jetbrains.annotations.VisibleForTesting;
@@ -18,8 +27,14 @@ import java.io.File;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Properties;
 import java.util.Set;
+import java.util.concurrent.Callable;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 import javax.annotation.CheckReturnValue;
@@ -58,6 +73,15 @@ public class CheckstylePlugin implements Plugin<Project> {
 	private static final Pattern XML_ATTR_SEVERITY = Pattern.compile("severity=\"([^\"]+)\"");
 	private static final Pattern XML_ATTR_SOURCE = Pattern.compile("source=\"([^\"]+)\"");
 	private static final Pattern XML_ERROR = Pattern.compile("<error\\b[^>]*/>");
+	private static final String BOOT_CLASSPATH_UNAVAILABLE = "AGP gave no Android boot classpath";
+	private static final String CHECKSTYLE_MAIN = "checkstyleMain";
+	/** What Gradle's checkstyle plugin names a source set's checkstyle task after. */
+	private static final String CHECKSTYLE_TASK_VERB = "checkstyle";
+	private static final String CHECKSTYLE_TEST = "checkstyleTest";
+	private static final String FIX_HINT = "checkstyleFixHint";
+	private static final String MIN_SDK = "minSdk";
+	/** The config property the bundled {@code checkstyle.xml} reads its {@link HandProjectClasspath} file from. */
+	static final String PROJECT_CLASSPATH_FILE_PROPERTY = "projectClasspathFile";
 	private static final String CHECKSTYLE_VERSION;
 
 	static {
@@ -87,6 +111,17 @@ public class CheckstylePlugin implements Plugin<Project> {
 		}
 		if (pluginJar != null)
 			checkstyleConfig.getDependencies().add(project.getDependencies().create(project.files(new File(pluginJar))));
+	}
+
+	/**
+	 * Keeps a task that ran without Android types, since AGP gave no boot classpath, from being
+	 * cached, taken as up to date or stored in the configuration cache, so the next build asks AGP
+	 * again.
+	 */
+	private static void bootClasspathUnavailable(@Nonnull Task task) {
+		task.getOutputs().doNotCacheIf(BOOT_CLASSPATH_UNAVAILABLE, t -> true);
+		task.getOutputs().upToDateWhen(t -> false);
+		task.notCompatibleWithConfigurationCache(BOOT_CLASSPATH_UNAVAILABLE);
 	}
 
 	/**
@@ -135,6 +170,20 @@ public class CheckstylePlugin implements Plugin<Project> {
 		}
 	}
 
+	/**
+	 * Fails, saying to apply {@code java} first, when this plugin already registered {@code taskName},
+	 * which the {@code java} plugin's checkstyle plugin is about to register for a source set: the
+	 * script looked it up before applying {@code java}, so this plugin's rule registered its own, and
+	 * Gradle cannot unregister a task, so the two cannot be reconciled.
+	 */
+	private static void failOnTaskClash(@Nonnull Project project, @Nonnull String taskName) {
+		if (project.getTasks().getNames().contains(taskName)) {
+			throw new GradleException(
+					"Apply the java plugin before looking up " + taskName + ": the lookup came first, so com.etk2000.checkstyle registered its own for a module without it"
+			);
+		}
+	}
+
 	@VisibleForTesting
 	static String readMinSdkFromManifest(@Nonnull Project project) {
 		final var manifest = new File(project.getProjectDir(), "src/main/AndroidManifest.xml");
@@ -152,21 +201,64 @@ public class CheckstylePlugin implements Plugin<Project> {
 		return null;
 	}
 
+	/**
+	 * Registers this plugin's tasks, and has every checkstyle task, the plugin's own, a {@code java}
+	 * source set's or one the consumer registers, resolve types from what the sources it checks
+	 * compile against: a {@code java} source set's checkstyle task from that source set's, the
+	 * plugin's own {@value #CHECKSTYLE_TEST} from the test sources', any other from the main
+	 * sources'. Each source set's classpath is built once, and shared by every task reading it.
+	 */
 	private static void registerTasks(
 			@Nonnull Project project,
 			@Nonnull String extractTaskName,
-			@Nonnull Configuration checkstyleConfig
+			@Nonnull Configuration checkstyleConfig,
+			@Nonnull CheckstyleExtension extension
 	) {
-		final var configDirectory = project.getExtensions().getByType(CheckstyleExtension.class).getConfigDirectory();
+		final var boot = new AtomicReference<BootClasspath>();
+		final Supplier<BootClasspath> bootLookup = () -> boot.updateAndGet(looked -> looked != null ? looked : ProjectClasspaths.bootClasspath(project));
+		final var bootClasspath = project.files((Callable<List<File>>) () -> bootLookup.get().files());
+		// AGP's boot classpath is only final once every project is evaluated, and a failed lookup must not outlive this build
+		project.getGradle().projectsEvaluated(gradle -> {
+			if (bootLookup.get().unavailable()) {
+				project.getTasks().withType(Checkstyle.class).configureEach(CheckstylePlugin::bootClasspathUnavailable);
+				project.getTasks().withType(CheckstyleFixTask.class).configureEach(CheckstylePlugin::bootClasspathUnavailable);
+			}
+		});
+		final var classpaths = new HashMap<String, FileCollection>();
+		final Function<String, FileCollection> classpathOf = sourceSet -> classpaths.computeIfAbsent(sourceSet, name -> ProjectClasspaths.of(project, name));
+		final var mainClasspath = classpathOf.apply(SourceSet.MAIN_SOURCE_SET_NAME);
+		final var testClasspath = classpathOf.apply(SourceSet.TEST_SOURCE_SET_NAME);
+		final var sourceSetOfTask = new HashMap<String, String>();
+		final Action<AppliedPlugin> mapSourceSetTasks = java -> project.getExtensions().getByType(SourceSetContainer.class).all(sourceSet ->
+				sourceSetOfTask.put(sourceSet.getTaskName(CHECKSTYLE_TASK_VERB, null), sourceSet.getName())
+		);
+		project.getPluginManager().withPlugin("java", mapSourceSetTasks);
+
+		project.getTasks().withType(Checkstyle.class).configureEach(task -> {
+			final var sourceSet = sourceSetOfTask.getOrDefault(task.getName(), SourceSet.MAIN_SOURCE_SET_NAME);
+			final var projectClasspath = classpathOf.apply(sourceSet);
+			task.dependsOn(extractTaskName);
+			task.doFirst(new HandProjectClasspath(extension.getConfigProperties(), bootClasspath, projectClasspath, ProjectClasspaths.sourceRoots(project, sourceSet)));
+			task.getInputs().files(bootClasspath, projectClasspath).withPropertyName("projectClasspath").withNormalizer(ClasspathNormalizer.class);
+			if (CHECKSTYLE_MAIN.equals(task.getName()) || CHECKSTYLE_TEST.equals(task.getName()))
+				task.finalizedBy(FIX_HINT);
+		});
+
+		final var configDirectory = extension.getConfigDirectory();
+		final var configProperties = extension.getConfigProperties();
+		project.getTasks().withType(CheckstyleFixTask.class).configureEach(task -> {
+			task.getBootClasspath().from(bootClasspath);
+			task.getCheckstyleClasspath().from(checkstyleConfig);
+			task.getConfigDirectory().set(configDirectory);
+			task.getMinSdk().set(project.getProviders().provider(() -> String.valueOf(configProperties.get(MIN_SDK))));
+		});
 		project.getTasks().register(
 				"checkstyleFix",
 				CheckstyleFixTask.class,
 				task -> {
 					task.setDescription("Auto-fix simple checkstyle violations in main sources.");
 					task.setGroup("verification");
-					task.getCheckstyleClasspath().from(checkstyleConfig);
-					task.getConfigDirectory().set(configDirectory);
-					task.getMinSdk().set(project.provider(() -> resolveMinSdk(project)));
+					task.getProjectClasspath().from(mainClasspath);
 					task.getSource().set(project.file("src/main/java"));
 				}
 		);
@@ -188,9 +280,7 @@ public class CheckstylePlugin implements Plugin<Project> {
 				task -> {
 					task.setDescription("Auto-fix simple checkstyle violations in test sources.");
 					task.setGroup("verification");
-					task.getCheckstyleClasspath().from(checkstyleConfig);
-					task.getConfigDirectory().set(configDirectory);
-					task.getMinSdk().set(project.provider(() -> resolveMinSdk(project)));
+					task.getProjectClasspath().from(testClasspath);
 					task.onlyIf(t -> testDir.exists());
 					task.getSource().set(testDir);
 				}
@@ -198,15 +288,14 @@ public class CheckstylePlugin implements Plugin<Project> {
 
 		final var reportsDir = new File(project.getLayout().getBuildDirectory().getAsFile().get(), "reports/checkstyle");
 		project.getTasks().register(
-				"checkstyleFixHint",
+				FIX_HINT,
 				CheckstyleFixTask.class,
 				task -> {
-					task.mustRunAfter("checkstyleMain", "checkstyleTest");
+					task.mustRunAfter(CHECKSTYLE_MAIN, CHECKSTYLE_TEST);
 					task.getOutputs().upToDateWhen(t -> false);
-					task.getCheckstyleClasspath().from(checkstyleConfig);
 					task.getDryRun().set(true);
-					task.getConfigDirectory().set(configDirectory);
-					task.getMinSdk().set(project.provider(() -> resolveMinSdk(project)));
+					// one run counts main and test sources together, so it sees what either compiles against
+					task.getProjectClasspath().from(mainClasspath, testClasspath);
 					task.getSource().set(project.file("src/main/java"));
 					final var testSrcDir = project.file("src/test/java");
 					if (testSrcDir.isDirectory())
@@ -226,51 +315,56 @@ public class CheckstylePlugin implements Plugin<Project> {
 				}
 		);
 
-		project.getTasks().register(
-				"checkstyleMain",
-				Checkstyle.class,
-				task -> {
-					task.dependsOn(extractTaskName);
-					task.finalizedBy("checkstyleFixHint");
-					task.include("**/*.java");
-					task.setClasspath(project.files());
-					task.setSource(project.fileTree("src/main/java"));
-				}
-		);
-
-		project.getTasks().register(
-				"checkstyleTest",
-				Checkstyle.class,
-				task -> {
-					task.dependsOn(extractTaskName);
-					task.finalizedBy("checkstyleFixHint");
-					task.include("**/*.java");
-					task.onlyIf(t -> testDir.exists());
-					task.setClasspath(project.files());
-					task.setSource(project.fileTree("src/test/java"));
+		// the java plugin's checkstyle plugin registers these for its source sets, whether it comes before
+		// or after this plugin, so a rule registers the plugin's own only once a lookup finds neither.
+		// It must create the task, not just register it, as findByName misses a task a rule only registered
+		sourceSetOfTask.put(CHECKSTYLE_TEST, SourceSet.TEST_SOURCE_SET_NAME);
+		project.getTasks().addRule(
+				CHECKSTYLE_MAIN + ", " + CHECKSTYLE_TEST + ": check src/main/java, src/test/java in a module without the java plugin",
+				name -> {
+					if (CHECKSTYLE_MAIN.equals(name)) {
+						project.getTasks().register(
+								CHECKSTYLE_MAIN,
+								Checkstyle.class,
+								task -> {
+									task.include("**/*.java");
+									task.setClasspath(project.files());
+									task.setSource(project.fileTree("src/main/java"));
+								}
+						).get();
+					}
+					else if (CHECKSTYLE_TEST.equals(name)) {
+						project.getTasks().register(
+								CHECKSTYLE_TEST,
+								Checkstyle.class,
+								task -> {
+									task.include("**/*.java");
+									task.onlyIf(t -> testDir.exists());
+									task.setClasspath(project.files());
+									task.setSource(project.fileTree("src/test/java"));
+								}
+						).get();
+					}
 				}
 		);
 
 		project.afterEvaluate(p -> {
+			// a name in dependsOn or mustRunAfter never consults rules, so both must exist once the script ran
+			final var checkstyleMain = p.getTasks().named(CHECKSTYLE_MAIN);
+			final var checkstyleTest = p.getTasks().named(CHECKSTYLE_TEST);
 			final var checkTask = p.getTasks().findByName("check");
 			if (checkTask != null)
-				checkTask.dependsOn("checkstyleMain", "checkstyleTest");
+				checkTask.dependsOn(checkstyleMain, checkstyleTest);
 		});
 	}
 
 	@VisibleForTesting
 	static String resolveMinSdk(@Nonnull Project project) {
-		try {
-			final var android = project.getExtensions().findByName("android");
-			if (android != null) {
-				final var defaultConfig = android.getClass().getMethod("getDefaultConfig").invoke(android);
-				final var minSdkObj = defaultConfig.getClass().getMethod("getMinSdk").invoke(defaultConfig);
-				if (minSdkObj != null)
-					return minSdkObj.toString();
-			}
-		}
-		catch (Exception ignored) {
-		}
+		final var android = project.getExtensions().findByName("android");
+		final var defaultConfig = android == null ? null : ProjectClasspaths.getter(android, "getDefaultConfig");
+		final var minSdk = defaultConfig == null ? null : ProjectClasspaths.getter(defaultConfig, "getMinSdk");
+		if (minSdk != null)
+			return minSdk.toString();
 
 		final var manifestMinSdk = readMinSdkFromManifest(project);
 		if (manifestMinSdk != null)
@@ -293,6 +387,11 @@ public class CheckstylePlugin implements Plugin<Project> {
 
 	@Override
 	public void apply(@Nonnull Project project) {
+		// ahead of the checkstyle plugin's own hook, so this fails first when java comes after the plugin's own tasks
+		final Action<JavaBasePlugin> guardTaskNames = javaBase -> project.getExtensions().getByType(SourceSetContainer.class).all(sourceSet ->
+				failOnTaskClash(project, sourceSet.getTaskName(CHECKSTYLE_TASK_VERB, null))
+		);
+		project.getPlugins().withType(JavaBasePlugin.class, guardTaskNames);
 		project.getPluginManager().apply("checkstyle");
 
 		final var configFile = new File(project.getLayout().getBuildDirectory().getAsFile().get(), "checkstyle/checkstyle.xml");
@@ -311,17 +410,8 @@ public class CheckstylePlugin implements Plugin<Project> {
 		final var checkstyleConfig = project.getConfigurations().getByName("checkstyle");
 		addDependencies(project, checkstyleConfig);
 
-		project.afterEvaluate(p -> {
-			ext.getConfigProperties().put("minSdk", resolveMinSdk(p));
+		project.afterEvaluate(p -> ext.getConfigProperties().put(MIN_SDK, resolveMinSdk(p)));
 
-			// add compile and test classpaths so reflection-based checks can resolve project types
-			for (var name : new String[]{"compileClasspath", "testCompileClasspath"}) {
-				final var classpath = p.getConfigurations().findByName(name);
-				if (classpath != null)
-					checkstyleConfig.getDependencies().add(p.getDependencies().create(p.files(classpath)));
-			}
-		});
-
-		registerTasks(project, extractTask.getName(), checkstyleConfig);
+		registerTasks(project, extractTask.getName(), checkstyleConfig, ext);
 	}
 }

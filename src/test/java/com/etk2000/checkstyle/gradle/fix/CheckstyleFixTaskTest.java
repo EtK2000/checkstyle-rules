@@ -12,6 +12,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.parallel.ResourceLock;
 
 import java.io.File;
+import java.util.Set;
 
 import javax.annotation.Nonnull;
 
@@ -34,6 +35,20 @@ public class CheckstyleFixTaskTest {
 		final var params = project.getObjects().newInstance(CheckstyleFixAction.Params.class);
 		task.populate(params);
 		assertFalse(params.getConfigDirectory().isPresent());
+	}
+
+	@Test
+	public void testPopulatePassesProjectClasspath() {
+		final var project = project();
+		final var task = project.getTasks().register("fix", CheckstyleFixTask.class).get();
+		final var androidJar = new File(projectDir, "android.jar");
+		final var lib = new File(projectDir, "lib.jar");
+		task.getBootClasspath().from(androidJar);
+		task.getProjectClasspath().from(lib);
+		final var params = project.getObjects().newInstance(CheckstyleFixAction.Params.class);
+		task.populate(params);
+		assertEquals(Set.of(androidJar), params.getBootClasspath().getFiles());
+		assertEquals(Set.of(lib), params.getProjectClasspath().getFiles());
 	}
 
 	@Test

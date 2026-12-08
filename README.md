@@ -22,9 +22,35 @@ This automatically:
 
 - Applies the built-in `checkstyle` plugin
 - Configures checkstyle with the bundled rules
-- Registers `checkstyleMain` and `checkstyleTest` tasks
+- Registers `checkstyleMain` and `checkstyleTest` tasks in a module without the `java` plugin,
+  whose own take their place whether it is applied before or after this plugin
 - Registers `checkstyleFix` and `checkstyleFixTest` auto-fix tasks
 - Hooks both check tasks into `check`
+
+## Type resolution
+
+Some checks load the classes a file uses, to see their methods and supertypes. They load them
+from what the sources compile against, and from nothing else. With the `java` plugin, each source
+set's checkstyle task reads that source set's compile classpath, which for tests includes the main
+classes. Without it, main sources read `compileClasspath` and test sources `testCompileClasspath`.
+Any other `Checkstyle` task reads the main sources' classpath. Checkstyle's own dependencies and
+this plugin's never pass for project classes. Config properties set on a checkstyle task are kept
+over the extension's.
+
+An Android module reads `debugCompileClasspath` and `debugUnitTestCompileClasspath` as classes
+jars. Its test sources also see the classes the variant's Java and Kotlin compile tasks write,
+which run first. Pass `-Petk2000.checkstyle.variant=release` (or set it in
+`gradle.properties`) to read another variant. Its `android.jar`, from AGP's
+`androidComponents.sdkComponents.bootClasspath`, is searched first, and only the JDK packages it
+lists are visible (`java.awt` is not). When AGP cannot give it (offline with the compileSdk
+platform not installed, or no SDK at all), a warning says so, Android types go unresolved and the
+checks needing them stay quiet, and that run's result is never cached, taken as up to date or kept
+in the configuration cache, so the next build asks AGP again. When none of its boot classpath can
+be read, the whole JDK stays visible and a warning says so. `android.jar` is the compileSdk level.
+What an older device lacks is still up to each check's `minSdk` rules.
+
+Outside the plugin (an IDE, the Checkstyle CLI) the checks load classes from Checkstyle's own
+classpath.
 
 ## Auto-fix
 

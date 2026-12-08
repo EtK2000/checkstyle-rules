@@ -18,6 +18,17 @@ repositories {
 	mavenCentral()
 }
 
+/** Hands the tests the plugin jar's path, fingerprinted by its content so neither the path nor the jar task is realized early. */
+abstract class PluginJarArgument implements CommandLineArgumentProvider {
+	@Classpath
+	abstract ConfigurableFileCollection getJar()
+
+	@Override
+	Iterable<String> asArguments() {
+		['-DpluginJar=' + jar.singleFile.absolutePath]
+	}
+}
+
 java {
 	toolchain {
 		languageVersion = JavaLanguageVersion.of(21)
@@ -83,6 +94,9 @@ test {
 	systemProperty 'updateSnapshots', project.hasProperty('updateSnapshots')
 	// DocLintTest reads these, so a docs-only edit has to rerun the tests
 	inputs.files(fileTree('docs'), 'README.md').withPathSensitivity(PathSensitivity.RELATIVE)
+	// the TestKit builds apply the plugin from its jar, which carries checkstyle.xml and the messages
+	// into the checkstyle worker as a consumer's build gets them
+	jvmArgumentProviders.add(objects.newInstance(PluginJarArgument).tap { jar.from(tasks.named('jar')) })
 }
 
 tasks.withType(Checkstyle).configureEach {

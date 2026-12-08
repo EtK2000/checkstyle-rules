@@ -11,6 +11,11 @@
 		<property name="optional" value="true" />
 	</module>
 
+	<!-- The project's classpath, which the Gradle plugin lists for each run; blank elsewhere -->
+	<module name="com.etk2000.checkstyle.ProjectClasspath">
+		<property name="file" value="${projectClasspathFile}" default="" />
+	</module>
+
 	<!-- TABs for indentation (flag lines starting with spaces, excluding Javadoc/block comment continuation).
 		 Regex: `^ ` matches a line starting with a space. `(?!\*)` excludes Javadoc/block comment
 		 continuation lines (which start with ` *`). `(?!@)` excludes annotation lines that

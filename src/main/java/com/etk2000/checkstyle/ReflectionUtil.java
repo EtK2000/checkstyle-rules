@@ -28,7 +28,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.Queue;
 import java.util.Set;
@@ -64,12 +63,6 @@ public final class ReflectionUtil {
 	 */
 	@TestOnly
 	static final AtomicInteger classForNameCallCount = new AtomicInteger();
-
-	// concurrent because Gradle runs checkstyleMain/checkstyleTest/checkstyleTestResources
-	// in one daemon against one loaded copy of this class, and a plain HashMap can lose
-	// entries or throw under that. Optional.empty() represents a known-absent class so
-	// retries don't repeat Class.forName scans for unresolvable names.
-	private static final Map<String, Optional<Class<?>>> CLASS_CACHE = new ConcurrentHashMap<>();
 
 	/** What {@link #inheritedMemberClass} answers when two different member types of the name reach the class. */
 	static final String AMBIGUOUS_TYPE_KEY = "<ambiguous>";
@@ -242,8 +235,9 @@ public final class ReflectionUtil {
 	}
 
 	/**
-	 * What {@code fqcn} loads as ({@link #resolveAndLoad}), cached for the run: empty when it does not
-	 * load, or null when an overflow cut the lookup short. That is no answer, so it is not cached: the
+	 * What {@code fqcn} loads as ({@link #resolveAndLoad}) from the {@link ProjectTypes} in use,
+	 * cached with them: empty when it does not load, which spares a known-absent name another scan,
+	 * or null when an overflow cut the lookup short. That is no answer, so it is not cached: the
 	 * name may load fine with stack to spare. The cache is filled with a plain {@code putIfAbsent}
 	 * rather than {@code computeIfAbsent}, since an overflow inside the latter can leave its bin
 	 * reserved for good, so every later lookup landing there throws.
@@ -251,13 +245,14 @@ public final class ReflectionUtil {
 	@CheckReturnValue
 	@Nullable
 	private static Optional<Class<?>> cachedLoad(@Nonnull String fqcn) {
-		final var cached = CLASS_CACHE.get(fqcn);
+		final var types = ProjectTypes.current();
+		final var cached = types.cache.get(fqcn);
 		if (cached != null)
 			return cached;
 
-		final var loaded = resolveAndLoad(fqcn);
+		final var loaded = resolveAndLoad(fqcn, types.loader);
 		if (loaded != null)
-			CLASS_CACHE.putIfAbsent(fqcn, loaded);
+			types.cache.putIfAbsent(fqcn, loaded);
 		return loaded;
 	}
 
@@ -376,7 +371,7 @@ public final class ReflectionUtil {
 
 	@TestOnly
 	static void clearCache() {
-		CLASS_CACHE.clear();
+		ProjectTypes.current().cache.clear();
 	}
 
 	/**
@@ -2136,17 +2131,17 @@ public final class ReflectionUtil {
 	 * stack ({@link #tryLoadClass}), so the answer is not known.
 	 */
 	@Nullable
-	private static Optional<Class<?>> resolveAndLoad(@Nonnull String fqcn) {
+	private static Optional<Class<?>> resolveAndLoad(@Nonnull String fqcn, @Nonnull ClassLoader loader) {
 		final var heuristic = applyJavaNamingHeuristic(fqcn);
 		if (!heuristic.equals(fqcn)) {
-			final var loaded = tryLoadClass(heuristic);
+			final var loaded = tryLoadClass(heuristic, loader);
 			if (loaded == null || loaded.isPresent())
 				return loaded;
 		}
 
 		var name = fqcn;
 		for (var attempt = 0; attempt <= MAX_INNER_CLASS_DEPTH; ++attempt) {
-			final var loaded = tryLoadClass(name);
+			final var loaded = tryLoadClass(name, loader);
 			if (loaded == null || loaded.isPresent())
 				return loaded;
 			final var lastDot = name.lastIndexOf('.');
@@ -2694,17 +2689,19 @@ public final class ReflectionUtil {
 	}
 
 	/**
-	 * The class {@code name} loads as, empty when it does not, or null when the attempt overflowed
-	 * the stack, which says nothing about the name.
+	 * The class {@code name} loads as from {@code loader}, empty when it does not, or null when the
+	 * attempt overflowed the stack, which says nothing about the name. A boot classpath class in a
+	 * package only the JDK may define ({@code java.*}) throws {@link SecurityException}, and does not
+	 * load either.
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static Optional<Class<?>> tryLoadClass(@Nonnull String name) {
+	private static Optional<Class<?>> tryLoadClass(@Nonnull String name, @Nonnull ClassLoader loader) {
 		classForNameCallCount.incrementAndGet();
 		try {
-			return Optional.of(Class.forName(name, false, ReflectionUtil.class.getClassLoader()));
+			return Optional.of(Class.forName(name, false, loader));
 		}
-		catch (ClassNotFoundException | LinkageError e) {
+		catch (ClassNotFoundException | LinkageError | SecurityException e) {
 			return Optional.empty();
 		}
 		catch (StackOverflowError e) {

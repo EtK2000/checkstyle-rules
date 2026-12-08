@@ -29,6 +29,10 @@ public abstract class CheckstyleFixTask extends DefaultTask {
 		).submit(CheckstyleFixAction.class, this::populate);
 	}
 
+	/** An Android project's {@code android.jar}, which the checks resolve types from first; empty otherwise. */
+	@Classpath
+	public abstract ConfigurableFileCollection getBootClasspath();
+
 	@Classpath
 	public abstract ConfigurableFileCollection getCheckstyleClasspath();
 
@@ -48,6 +52,10 @@ public abstract class CheckstyleFixTask extends DefaultTask {
 	@Input
 	public abstract Property<String> getMinSdk();
 
+	/** What the sources compile against, which the checks resolve types from. */
+	@Classpath
+	public abstract ConfigurableFileCollection getProjectClasspath();
+
 	@Internal
 	public abstract DirectoryProperty getSource();
 
@@ -59,9 +67,11 @@ public abstract class CheckstyleFixTask extends DefaultTask {
 
 	/** Hands the worker this task's inputs, an optional one only when it is set. */
 	void populate(@Nonnull CheckstyleFixAction.Params params) {
+		params.getBootClasspath().from(getBootClasspath());
 		if (getConfigDirectory().isPresent())
 			params.getConfigDirectory().set(getConfigDirectory());
 		params.getMinSdk().set(getMinSdk());
+		params.getProjectClasspath().from(getProjectClasspath());
 		params.getSource().set(getSource());
 		if (getDryRun().isPresent()) {
 			params.getDryRun().set(getDryRun());

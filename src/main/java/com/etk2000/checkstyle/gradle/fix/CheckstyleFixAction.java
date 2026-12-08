@@ -38,6 +38,8 @@ import com.etk2000.checkstyle.PreferStandardCharsetsCheck;
 import com.etk2000.checkstyle.PreferStaticImportCheck;
 import com.etk2000.checkstyle.PreferStaticImportConstantCheck;
 import com.etk2000.checkstyle.PreferVarCheck;
+import com.etk2000.checkstyle.ProjectClasspathFile;
+import com.etk2000.checkstyle.ProjectTypes;
 import com.etk2000.checkstyle.ProvenTypes;
 import com.etk2000.checkstyle.RecordFormattingCheck;
 import com.etk2000.checkstyle.RedundantAnnotationSyntaxCheck;
@@ -71,6 +73,7 @@ import com.puppycrawl.tools.checkstyle.checks.imports.RedundantImportCheck;
 import com.puppycrawl.tools.checkstyle.checks.imports.UnusedImportsCheck;
 import com.puppycrawl.tools.checkstyle.checks.modifier.RedundantModifierCheck;
 
+import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.workers.WorkAction;
@@ -107,6 +110,8 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 	) {}
 
 	interface Params extends WorkParameters {
+		ConfigurableFileCollection getBootClasspath();
+
 		DirectoryProperty getConfigDirectory();
 
 		Property<Boolean> getDryRun();
@@ -116,6 +121,8 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 		Property<Integer> getDryRunTotal();
 
 		Property<String> getMinSdk();
+
+		ConfigurableFileCollection getProjectClasspath();
 
 		DirectoryProperty getSource();
 
@@ -1540,8 +1547,10 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 
 	@Override
 	public void execute() {
+		final var params = getParameters();
+		// its fixers run after Checker.process has destroyed the ProjectClasspath module a checkstyle task installs through
+		ProjectTypes.install(new ProjectClasspathFile(List.copyOf(params.getBootClasspath().getFiles()), List.copyOf(params.getProjectClasspath().getFiles())));
 		try {
-			final var params = getParameters();
 			final var checkerConfig = createCheckerConfig(
 					params.getMinSdk().get(),
 					params.getConfigDirectory().isPresent() ? params.getConfigDirectory().get().getAsFile() : null
@@ -1568,6 +1577,9 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 		}
 		catch (CheckstyleException | IOException e) {
 			throw new RuntimeException("Checkstyle fix failed", e);
+		}
+		finally {
+			ProjectTypes.uninstall();
 		}
 	}
 }

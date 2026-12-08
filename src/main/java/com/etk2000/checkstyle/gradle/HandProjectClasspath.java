@@ -1,0 +1,81 @@
+package com.etk2000.checkstyle.gradle;
+
+import com.etk2000.checkstyle.ProjectClasspathFile;
+
+import org.gradle.api.Action;
+import org.gradle.api.Task;
+import org.gradle.api.file.FileCollection;
+import org.gradle.api.plugins.quality.Checkstyle;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import javax.annotation.CheckReturnValue;
+import javax.annotation.Nonnull;
+
+/**
+ * Hands a checkstyle task its {@link ProjectClasspathFile}, as the run starts: writes
+ * {@code bootClasspath}, {@code projectClasspath} and {@code sourceRoots} to a file in the task's
+ * temporary directory, and passes its path in the config properties, the extension's as they stand
+ * then with the task's own over them. Set this late, a property the consumer gives the task or adds
+ * to the extension after the plugin is applied is kept, and the file's absolute path stays out of
+ * the inputs the build cache keys on, since those are read before any action runs; the classpath
+ * itself is an input of its own ({@link CheckstylePlugin}). {@code extensionProperties} is the
+ * extension's own map, read when the task runs. A class rather than a record, since the
+ * configuration cache restores a record through its constructor, which it cannot reach here, and
+ * any other object field by field.
+ */
+final class HandProjectClasspath implements Action<Task> {
+	private static final String FILE_NAME = "classpath.txt";
+
+	/** Where {@code task} has its classpath file written. */
+	@CheckReturnValue
+	@Nonnull
+	static File fileOf(@Nonnull Task task) {
+		return new File(task.getTemporaryDir(), FILE_NAME);
+	}
+
+	@Nonnull
+	private final FileCollection bootClasspath, projectClasspath, sourceRoots;
+	@Nonnull
+	private final Map<String, Object> extensionProperties;
+
+	HandProjectClasspath(
+			@Nonnull Map<String, Object> extensionProperties,
+			@Nonnull FileCollection bootClasspath,
+			@Nonnull FileCollection projectClasspath,
+			@Nonnull FileCollection sourceRoots
+	) {
+		this.bootClasspath = bootClasspath;
+		this.extensionProperties = extensionProperties;
+		this.projectClasspath = projectClasspath;
+		this.sourceRoots = sourceRoots;
+	}
+
+	@Override
+	public void execute(@Nonnull Task task) {
+		final var file = fileOf(task);
+		try {
+			new ProjectClasspathFile(
+					List.copyOf(bootClasspath.getFiles()),
+					List.copyOf(projectClasspath.getFiles()),
+					List.copyOf(sourceRoots.getFiles())
+			).write(file.toPath());
+		}
+		catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+
+		final var checkstyle = (Checkstyle) task;
+		final var properties = new HashMap<>(extensionProperties);
+		final var own = checkstyle.getConfigProperties();
+		if (own != null)
+			properties.putAll(own);
+		properties.put(CheckstylePlugin.PROJECT_CLASSPATH_FILE_PROPERTY, file.getAbsolutePath());
+		checkstyle.setConfigProperties(properties);
+	}
+}
