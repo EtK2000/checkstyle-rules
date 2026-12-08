@@ -1,7 +1,6 @@
 package com.etk2000.checkstyle.inputs.controlflowbraces;
 
 // === case: unnecessary_braces_close_brace_after_text_block ===
-// skip-reason: cannot reshape the body: the block does not end where the body does
 class InputControlFlowBracesUnnecessaryBracesCloseBraceAfterTextBlockSliceViolation {
 	void m(int x) {
 		var s = "";
@@ -9,6 +8,71 @@ class InputControlFlowBracesUnnecessaryBracesCloseBraceAfterTextBlockSliceViolat
 			s = """
 } """; }
 		System.out.println(s);
+	}
+}
+// === end ===
+
+// === case: unnecessary_braces_close_brace_cuddled_after_braced_do_while ===
+// multi-fix-expected
+class InputControlFlowBracesUnnecessaryBracesCloseBraceCuddledAfterBracedDoWhileSliceViolation {
+	void m(boolean b, int x) {
+		if (b) {
+			do { // violation: Remove the unnecessary braces from the single-line control flow body.
+				--x;
+			} while (x > 0); }
+	}
+}
+// === end ===
+
+// === case: unnecessary_braces_close_brace_cuddled_after_do_while ===
+class InputControlFlowBracesUnnecessaryBracesCloseBraceCuddledAfterDoWhileSliceViolation {
+	void m(boolean b, int x) {
+		if (b) { // violation: Remove the unnecessary braces from the single-line control flow body.
+			do --x;
+			while (x > 0); }
+	}
+}
+// === end ===
+
+// === case: unnecessary_braces_close_brace_cuddled_after_do_while_trailing_comment ===
+class InputControlFlowBracesUnnecessaryBracesCloseBraceCuddledAfterDoWhileTrailingCommentSliceViolation {
+	void m(boolean b, int x) {
+		if (b) { // violation: Remove the unnecessary braces from the single-line control flow body.
+			do --x;
+			while (x > 0); } // done
+	}
+}
+// === end ===
+
+// === case: unnecessary_braces_close_brace_cuddled_after_multiline_statement ===
+class InputControlFlowBracesUnnecessaryBracesCloseBraceCuddledAfterMultilineStatementSliceViolation {
+	void m(boolean b, int x) {
+		if (b) { // violation: Remove the unnecessary braces from the single-line control flow body.
+			x = x
+					- 1; }
+	}
+}
+// === end ===
+
+// === case: unnecessary_braces_close_brace_cuddled_after_tier3_braced_do_while ===
+class InputControlFlowBracesUnnecessaryBracesCloseBraceCuddledAfterTier3BracedDoWhileSliceViolation {
+	void m(boolean b, int x) {
+		if (b) {
+			do { // violation: Remove the unnecessary braces from the single-line control flow body.
+				x = Math.max(x - 1, 0);
+			} while (x > 0); }
+	}
+}
+// === end ===
+
+// === case: unnecessary_braces_close_brace_cuddled_on_body_line_behind_comment ===
+// skip-reason: cannot reshape the body: the block does not end where the body does
+class InputControlFlowBracesUnnecessaryBracesCloseBraceCuddledOnBodyLineBehindCommentSliceViolation {
+	void m(boolean b, int x) {
+		if (b) { // violation: Remove the unnecessary braces from the single-line control flow body.
+			// c
+			x = 1; }
+		System.out.println(x);
 	}
 }
 // === end ===

@@ -7,8 +7,10 @@ condition or parameter list, the `throws` / `implements` / `permits` line of a d
 
 A single-statement brace-optional body (`if`, `else`, `for`, for-each, `while`, `do`) whose braces
 [ControlFlowBraces](controlflowbraces.md) reports as unnecessary is left to that check, which removes
-the braces and the own-line brace with them. Only when its fixer refuses the unwrap is the brace
-reported here too, so the two checks report the same keyword and this one pulls the brace up.
+the braces and the own-line brace with them. Only when its fixer does not remove them is the brace
+reported here too, so the two checks report the same keyword and this one pulls the brace up. That
+covers a refused unwrap and a `}` cuddled after a statement spanning lines, which ControlFlowBraces
+moves to its own line while keeping the braces.
 
 ## Supported (auto-fixable)
 

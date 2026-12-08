@@ -211,7 +211,6 @@ class InputControlFlowBracesBraceOnOwnLineIfSliceViolation {
 // === end ===
 
 // === case: brace_on_own_line_if_close_brace_after_text_block ===
-// skip-reason: cannot reshape the body: the block does not end where the body does
 class InputControlFlowBracesBraceOnOwnLineIfCloseBraceAfterTextBlockSliceViolation {
 	void m(int x) {
 		var s = "";
@@ -220,6 +219,17 @@ class InputControlFlowBracesBraceOnOwnLineIfCloseBraceAfterTextBlockSliceViolati
 			s = """
 } """; }
 		System.out.println(s);
+	}
+}
+// === end ===
+
+// === case: brace_on_own_line_if_close_brace_cuddled_after_do_while ===
+class InputControlFlowBracesBraceOnOwnLineIfCloseBraceCuddledAfterDoWhileSliceViolation {
+	void m(boolean b, int x) {
+		if (b) // violation: Remove the unnecessary braces from the single-line control flow body.
+		{
+			do --x;
+			while (x > 0); }
 	}
 }
 // === end ===

@@ -39,6 +39,7 @@ public class BraceOwnLineCheckTest {
 			"brace_on_own_line_do_with_comment_on_do_and_body",
 			"brace_on_own_line_do_with_comment_on_do_and_brace",
 			"brace_on_own_line_if_close_brace_after_text_block",
+			"brace_on_own_line_if_close_brace_cuddled_after_do_while",
 			"brace_on_own_line_if_comment_before_close_brace",
 			"brace_on_own_line_if_comment_on_brace_line",
 			"brace_on_own_line_with_block_comment_on_brace"

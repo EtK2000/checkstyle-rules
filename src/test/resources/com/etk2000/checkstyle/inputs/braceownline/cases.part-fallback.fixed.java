@@ -1,5 +1,18 @@
 package com.etk2000.checkstyle.inputs.braceownline;
 
+// === case: fallback_close_brace_after_text_block ===
+class InputBraceOwnLineFallbackCloseBraceAfterTextBlockSliceViolation {
+	void m(int x) {
+		var s = "";
+		if (x > 0) {
+			s = """
+} """;
+		}
+		System.out.println(s);
+	}
+}
+// === end ===
+
 // === case: fallback_line_comment_after_brace ===
 class InputBraceOwnLineFallbackLineCommentAfterBraceSliceViolation {
 	void m(int x) {

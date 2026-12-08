@@ -1,5 +1,6 @@
 package com.etk2000.checkstyle.gradle.fix;
 
+import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.MIN_SDK;
 import static java.util.Objects.requireNonNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -13,11 +14,14 @@ import com.puppycrawl.tools.checkstyle.api.DetailAST;
 import com.puppycrawl.tools.checkstyle.api.TokenTypes;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
@@ -27,7 +31,8 @@ import javax.annotation.Nonnull;
 
 /**
  * Direct calls at positions the check never reports: the shape a stale coordinate hands the fixer
- * after an earlier fix in the pass reshaped the statement.
+ * after an earlier fix in the pass reshaped the statement. Also reported inputs that the fixture lint
+ * keeps out of every slice.
  */
 public class ControlFlowBracesFixerTest {
 	private static final List<String> BRACED_DO = List.of(
@@ -103,6 +108,10 @@ public class ControlFlowBracesFixerTest {
 
 	private final CheckstyleFixer fixer = new ControlFlowBracesFixer();
 
+	@Nonnull
+	@TempDir
+	Path tempDir;
+
 	/**
 	 * A {@code while} at or above the block's {@code }} cannot come from the parse, and a rewrite
 	 * ending on it would cover too few lines and drop the rest of the statement, so it throws
@@ -131,6 +140,30 @@ public class ControlFlowBracesFixerTest {
 	public void testBraceOnOwnLineCloseBraceEndsTheBodyLineIsStale() {
 		final var lines = List.of("class T {", "\tvoid m(int x) {", "\t\tif (x > 0)", "\t\t{", "\t\t\t--x; } } }");
 		assertEquals(new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_CONSTRUCT_CHANGED), fixer.fix(lines, 2, 2));
+	}
+
+	/** The input's `} else` after `while (...);` fails RightCurly, so it cannot be a slice. */
+	@Test
+	public void testCloseBraceCuddledAfterDoWhileAheadOfElseSplitsOffWithTheElse() throws Exception {
+		final var lines = inMethod("\t\tif (c) {", "\t\t\tdo --x;", "\t\t\twhile (x > 0); } else", "\t\t\tx = 1;");
+		assertEquals(new FixResult(4, 4, List.of("\t\t\twhile (x > 0);", "\t\t} else")), fixer.fix(lines, 2, 2));
+
+		final var file = tempDir.resolve("T.java");
+		Files.writeString(file, String.join("\n", lines));
+		final var fixed = inMethod("\t\tif (c) {", "\t\t\tdo --x;", "\t\t\twhile (x > 0);", "\t\t} else", "\t\t\tx = 1;");
+		assertEquals(String.join("\n", fixed), FullPipelineRunner.runFixToFixedPoint(file.toFile(), MIN_SDK));
+	}
+
+	/** An `else` block's `}` sharing a line with code fails RightCurly, so it cannot be a slice. */
+	@Test
+	public void testCloseBraceCuddledAfterDoWhileEndingAnElseBodySplitsOff() throws Exception {
+		final var lines = inMethod("\t\tif (c)", "\t\t\t++x;", "\t\telse {", "\t\t\tdo --x;", "\t\t\twhile (x > 0); }");
+		assertEquals(new FixResult(6, 6, List.of("\t\t\twhile (x > 0);", "\t\t}")), fixer.fix(lines, 4, 2));
+
+		final var file = tempDir.resolve("T.java");
+		Files.writeString(file, String.join("\n", lines));
+		final var fixed = inMethod("\t\tif (c)", "\t\t\t++x;", "\t\telse {", "\t\t\tdo --x;", "\t\t\twhile (x > 0);", "\t\t}");
+		assertEquals(String.join("\n", fixed), FullPipelineRunner.runFixToFixedPoint(file.toFile(), MIN_SDK));
 	}
 
 	@Test

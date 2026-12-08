@@ -94,6 +94,14 @@ class InputControlFlowClean {
 		}
 	}
 
+	void closeBraceCuddledAfterMultiStatementDoWhile(boolean b, int x) {
+		if (b) {
+			do {
+				--x;
+				x -= 2;
+			} while (x > 0); }
+	}
+
 	void doWhileEmptyBody(int x) {
 		do; while (x > 0);
 	}

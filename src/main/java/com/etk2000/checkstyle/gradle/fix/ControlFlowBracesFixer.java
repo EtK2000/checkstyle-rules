@@ -710,7 +710,7 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		final var closeMasked = masked.get(closeBrace);
 		final var closeStripped = lines.get(closeBrace).stripLeading();
 		if (!closeMasked.stripLeading().startsWith("}"))
-			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_CLOSE_BRACE);
+			return splitCloseBraceOffBody(lines, masked, bodyLine, closeBrace, indent);
 		if (!JavaLineScanner.opensWith(lines.get(closeBrace), closeMasked, '}'))
 			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_BRACE_LINE_CONTENT);
 		if (!bodyIsBalanced(masked, bodyLine - 1, closeBrace))
@@ -873,7 +873,7 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		final var closeMasked = masked.get(closeBrace);
 		final var closeStripped = lines.get(closeBrace).stripLeading();
 		if (!closeMasked.stripLeading().startsWith("}"))
-			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_CLOSE_BRACE);
+			return splitCloseBraceOffBody(lines, masked, bodyLine, closeBrace, indent);
 		if (!JavaLineScanner.opensWith(lines.get(closeBrace), closeMasked, '}'))
 			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_BRACE_LINE_CONTENT);
 		if (!bodyIsBalanced(masked, bodyLine - 1, closeBrace))
@@ -1331,6 +1331,43 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 	}
 
 	/**
+	 * Moves the block's {@code &#125;} off {@code closeLine}, where a body statement that opened on
+	 * {@code bodyLine} ends ({@code do --x;\n while (x > 0); &#125;}), onto a line of its own. The body spans
+	 * lines, so the braces stay: removing them would leave a body the check reports as missing them.
+	 * Whatever follows the {@code &#125;} (an {@code else}, a comment) stays with it as written.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static FixAttempt splitCloseBraceOffBody(
+			@Nonnull List<String> lines,
+			@Nonnull List<String> masked,
+			int bodyLine,
+			int closeLine,
+			@Nonnull String indent
+	) {
+		var depth = 0;
+		for (var i = bodyLine; i <= closeLine; ++i) {
+			final var text = masked.get(i);
+			for (var j = 0; j < text.length(); ++j) {
+				switch (text.charAt(j)) {
+					case '(', '[', '{' -> ++depth;
+					case ')', ']', '}' -> --depth;
+					default -> { }
+				}
+				if (depth >= 0)
+					continue;
+				// a comment line ahead of the statement made the check count one body line, but the block
+				// closes on the statement's own line, so `closeLine` lies past it
+				if (i != closeLine)
+					return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_CLOSE_BRACE);
+				final var line = lines.get(closeLine);
+				return new FixResult(closeLine, closeLine, List.of(line.substring(0, j).stripTrailing(), indent + line.substring(j)));
+			}
+		}
+		return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_CLOSE_BRACE);
+	}
+
+	/**
 	 * The statement {@code keyword} starts, taking in the labels written on its line ahead of it, when
 	 * an earlier statement of its statement list shares its line, else null.
 	 */
@@ -1383,7 +1420,10 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		if (lineIndex < 0 || lineIndex >= lines.size() || keyword.getType() != TokenTypes.LITERAL_DO && ControlFlowBracesCheck.bodyOf(keyword) == null)
 			return false;
 		final var charColumn = LineText.charIndexOfColumn(lines.get(lineIndex), keyword.getColumnNo());
-		return charColumn >= 0 && fixAt(lines, lineIndex, charColumn, new KeywordSite(keyword)) instanceof FixResult;
+		// a fix starting below the keyword only splits a cuddled `}` off the body and keeps both braces
+		return charColumn >= 0
+				&& fixAt(lines, lineIndex, charColumn, new KeywordSite(keyword)) instanceof FixResult result
+				&& result.startLine() == lineIndex;
 	}
 
 	@CheckReturnValue
