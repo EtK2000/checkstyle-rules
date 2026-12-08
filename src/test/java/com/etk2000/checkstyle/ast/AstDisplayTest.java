@@ -7,6 +7,7 @@ import static com.etk2000.checkstyle.ast.AstTestSupport.parseSource;
 import static com.etk2000.checkstyle.ast.AstTestSupport.parseSourceWithComments;
 import static java.util.Objects.requireNonNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 import com.puppycrawl.tools.checkstyle.api.DetailAST;
 import com.puppycrawl.tools.checkstyle.api.TokenTypes;
@@ -157,6 +158,49 @@ public class AstDisplayTest {
 	 * The render reaches a file as code through the collapse hint, so this is a correctness row
 	 * rather than a formatting one.
 	 */
+	private static Stream<Arguments> displayTextTypeDistinctProvider() {
+		return Stream.of(
+				Arguments.of("a.BC", "aB.C"),
+				Arguments.of("Comparable<Integer>", "Comparable<? extends Number>"),
+				Arguments.of("int[]", "int[][]"),
+				Arguments.of("List<? extends Number>", "List<? super Number>"),
+				Arguments.of("List<@A String>", "List<String>"),
+				Arguments.of("List<String>", "List<Integer>")
+		);
+	}
+
+	private static Stream<Arguments> displayTextTypeProvider() {
+		return Stream.of(
+				Arguments.of("Comparable<Comparable<? super Integer>> f", "Comparable<Comparable<? super Integer>>"),
+				Arguments.of("int @A [] @B [] f", "int @A [] @B []"),
+				Arguments.of("int f", "int"),
+				Arguments.of("int f[]", "int[]"),
+				Arguments.of("int[] f", "int[]"),
+				Arguments.of("int[] f[]", "int[][]"),
+				Arguments.of("java.lang.@A String f", "java.lang.@A String"),
+				Arguments.of("java.util.List f", "java.util.List"),
+				Arguments.of("java.util.List<String> f", "java.util.List<String>"),
+				Arguments.of("List< ? > f", "List<?>"),
+				Arguments.of("List<? extends @A Number> f", "List<? extends @A Number>"),
+				Arguments.of("List<? extends Number> f", "List<? extends Number>"),
+				Arguments.of("List<? super a.B> f", "List<? super a.B>"),
+				Arguments.of("List<@A ?> f", "List<@A ?>"),
+				Arguments.of("List<@A String> f", "List<@A String>"),
+				Arguments.of("List<@A(1) String> f", "List<@A(value=1) String>"),
+				Arguments.of("List<@A(value = 1) String> f", "List<@A(value=1) String>"),
+				Arguments.of("List<@a.B String> f", "List<@a.B String>"),
+				Arguments.of("List<String> f", "List<String>"),
+				Arguments.of("List<String>[] f", "List<String>[]"),
+				Arguments.of("Map<String, List<int[]>> f", "Map<String, List<int[]>>"),
+				Arguments.of("Map<String,Integer> f", "Map<String, Integer>"),
+				Arguments.of("Outer . /*c*/ Inner f", "Outer.Inner"),
+				Arguments.of("Outer.@A @B Inner f", "Outer.@A @B Inner"),
+				Arguments.of("Outer<String>.Inner<Integer> f", "Outer<String>.Inner<Integer>"),
+				Arguments.of("String @A [] f", "String @A []"),
+				Arguments.of("String f", "String")
+		);
+	}
+
 	private static Stream<Arguments> displayTextUnaryFusionProvider() {
 		return Stream.of(
 				Arguments.of("- -i", "- -i"),
@@ -170,6 +214,11 @@ public class AstDisplayTest {
 				Arguments.of("-i", "-i"),
 				Arguments.of("+i", "+i")
 		);
+	}
+
+	@Nonnull
+	private static String fieldTypeOf(@Nonnull String field) throws Exception {
+		return AstDisplay.displayText(requireNonNull(findFirst(parseSource("class T { " + field + "; }"), TokenTypes.TYPE)));
 	}
 
 	@Nonnull
@@ -437,6 +486,30 @@ public class AstDisplayTest {
 		assertEquals("c ? a : d ? b : e", AstDisplay.displayText(node));
 	}
 
+	@MethodSource("displayTextTypeProvider")
+	@ParameterizedTest
+	void testDisplayTextType(@Nonnull String field, @Nonnull String expected) throws Exception {
+		assertSameWithAndWithoutComments(
+				"class T { " + field + "; }",
+				expected,
+				root -> AstDisplay.displayText(requireNonNull(findFirst(root, TokenTypes.TYPE)))
+		);
+	}
+
+	@Test
+	public void testDisplayTextTypeAnnotationPastDepthCap() throws Exception {
+		final var written = new StringBuilder("@A");
+		final var identity = new StringBuilder("@A");
+		for (var i = 1; i < AstText.MAX_ANNOTATION_DEPTH; ++i) {
+			written.insert(0, "@A(").append(')');
+			identity.insert(0, "@A(value=").append(')');
+		}
+		assertEquals("List<" + identity + " String>", fieldTypeOf("List<" + written + " String> f"));
+
+		written.insert(0, "@A(").append(')');
+		assertEquals("List<" + written + " String>", fieldTypeOf("List<" + written + " String> f"));
+	}
+
 	@Test
 	public void testDisplayTextTypecast() throws Exception {
 		final var ast = parseSource("class T { void f(Object o) { var x = (String) o; } }");
@@ -463,6 +536,12 @@ public class AstDisplayTest {
 		final var ast = parseSource("class T { void f(Object o) { var x = (String) (o); } }");
 		final var node = findFirst(ast, TokenTypes.TYPECAST);
 		assertEquals("(String) (o)", AstDisplay.displayText(node));
+	}
+
+	@MethodSource("displayTextTypeDistinctProvider")
+	@ParameterizedTest
+	void testDisplayTextTypeDistinct(@Nonnull String type, @Nonnull String other) throws Exception {
+		assertNotEquals(fieldTypeOf(type + " f"), fieldTypeOf(other + " f"));
 	}
 
 	@MethodSource("displayTextUnaryFusionProvider")

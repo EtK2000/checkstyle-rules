@@ -22,23 +22,45 @@ public final class AstDisplay {
 	private record Parenthesized(@Nonnull DetailAST node, int depth) {}
 
 	/**
-	 * Adds {@code node}'s children to {@code parts} in source order, past comments, type-use
-	 * annotations and the punctuation a caller writes itself ({@code <}, {@code >}, {@code ]}). A
-	 * qualified name's {@code DOT} carries every segment after the first as a sibling {@code IDENT},
-	 * so {@code dotted} writes the {@code .} the parser keeps as the parent instead.
+	 * Adds {@code node}'s children to {@code parts} in source order, past comments and the
+	 * punctuation a caller writes itself ({@code <}, {@code >}, {@code ]}). Type-use annotations are
+	 * written only when {@code annotated}. A qualified name's {@code DOT} carries every segment after
+	 * the first as a sibling {@code IDENT}, with that segment's annotations just ahead of it, so
+	 * {@code dotted} writes the {@code .} the parser keeps as the parent instead.
 	 */
-	private static void addTypeParts(@Nonnull List<Object> parts, @Nonnull DetailAST node, boolean dotted) {
+	private static void addTypeParts(@Nonnull List<Object> parts, @Nonnull DetailAST node, boolean dotted, boolean annotated) {
+		var afterAnnotations = false;
 		var first = true;
 		for (var child = AstText.firstRealChild(node); child != null; child = AstText.nextRealSibling(child)) {
 			final var kind = child.getType();
-			if (kind == TokenTypes.ANNOTATIONS || kind == TokenTypes.GENERIC_END
-					|| kind == TokenTypes.GENERIC_START || kind == TokenTypes.RBRACK)
+			if (kind == TokenTypes.GENERIC_END || kind == TokenTypes.GENERIC_START || kind == TokenTypes.RBRACK
+					|| kind == TokenTypes.ANNOTATIONS && !annotated)
 				continue;
-			if (dotted && !first && kind == TokenTypes.IDENT)
+			if (dotted && !first && !afterAnnotations && (kind == TokenTypes.ANNOTATIONS || kind == TokenTypes.IDENT))
 				parts.add(".");
-			parts.add(child);
+			else if (!dotted && !first && kind == TokenTypes.ANNOTATIONS)
+				parts.add(" ");
+			if (kind != TokenTypes.ANNOTATIONS)
+				parts.add(child);
+			else {
+				for (var annotation = AstText.firstRealChild(child); annotation != null; annotation = AstText.nextRealSibling(annotation))
+					parts.add(annotationText(annotation) + " ");
+			}
+			afterAnnotations = kind == TokenTypes.ANNOTATIONS;
 			first = false;
 		}
+	}
+
+	/**
+	 * An annotation as {@code @} and its {@link AstText#annotationIdentity}, so {@code @A(1)} and
+	 * {@code @A(value = 1)} read alike, or its leaf text when it nests past
+	 * {@link AstText#MAX_ANNOTATION_DEPTH}.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static String annotationText(@Nonnull DetailAST annotation) {
+		final var identity = AstText.annotationIdentity(annotation, AstText.MAX_ANNOTATION_DEPTH);
+		return identity == null ? AstText.exprText(annotation) : "@" + identity;
 	}
 
 	/**
@@ -324,6 +346,7 @@ public final class AstDisplay {
 					stack.push(" * ");
 					stack.push(first);
 				}
+				case TokenTypes.TYPE -> sb.append(typeText(node, true));
 				case TokenTypes.TYPECAST -> {
 					// the cast's own `)` closes the type, so the operand starts after it and any
 					// grouping parens around the operand are the siblings that follow
@@ -410,14 +433,24 @@ public final class AstDisplay {
 	@CheckReturnValue
 	@Nonnull
 	public static String parameterTypeText(@Nonnull DetailAST paramDef) {
-		final var sb = new StringBuilder();
-		final var stack = new ArrayDeque<>();
-		if (paramDef.findFirstToken(TokenTypes.ELLIPSIS) != null)
-			stack.push("...");
 		// an implicit parameter still carries a TYPE, childless, whose own text is the token's name
 		final var type = paramDef.findFirstToken(TokenTypes.TYPE);
-		if (type != null && AstText.firstRealChild(type) != null)
-			stack.push(type);
+		final var written = type != null && AstText.firstRealChild(type) != null ? typeText(type, false) : "";
+		return paramDef.findFirstToken(TokenTypes.ELLIPSIS) != null ? written + "..." : written;
+	}
+
+	/**
+	 * A type as written: every segment, type argument, wildcard bound and array dimension (a C-style
+	 * one too, which the parser moves into the type), with whitespace normalised and type-use
+	 * annotations kept only when {@code annotated}. Iterative, so a deeply nested type argument
+	 * cannot overflow the stack.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static String typeText(@Nonnull DetailAST type, boolean annotated) {
+		final var sb = new StringBuilder();
+		final var stack = new ArrayDeque<>();
+		stack.push(type);
 		while (!stack.isEmpty()) {
 			final var task = stack.pop();
 			if (task instanceof String text) {
@@ -433,10 +466,10 @@ public final class AstDisplay {
 			final var parts = new ArrayList<>();
 			switch (node.getType()) {
 				case TokenTypes.ARRAY_DECLARATOR -> {
-					addTypeParts(parts, node, false);
+					addTypeParts(parts, node, false, annotated);
 					parts.add("[]");
 				}
-				case TokenTypes.DOT -> addTypeParts(parts, node, true);
+				case TokenTypes.DOT -> addTypeParts(parts, node, true, annotated);
 				case TokenTypes.TYPE_ARGUMENTS -> {
 					parts.add("<");
 					for (var child = AstText.firstRealChild(node); child != null; child = AstText.nextRealSibling(child)) {
@@ -450,13 +483,13 @@ public final class AstDisplay {
 				}
 				case TokenTypes.TYPE_LOWER_BOUNDS -> {
 					parts.add(" super ");
-					addTypeParts(parts, node, false);
+					addTypeParts(parts, node, false, annotated);
 				}
 				case TokenTypes.TYPE_UPPER_BOUNDS -> {
 					parts.add(" extends ");
-					addTypeParts(parts, node, false);
+					addTypeParts(parts, node, false, annotated);
 				}
-				default -> addTypeParts(parts, node, false);
+				default -> addTypeParts(parts, node, false, annotated);
 			}
 			for (var k = parts.size() - 1; k >= 0; --k)
 				stack.push(parts.get(k));
