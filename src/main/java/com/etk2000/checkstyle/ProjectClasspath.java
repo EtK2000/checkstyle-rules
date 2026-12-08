@@ -13,18 +13,21 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 /**
- * Installs the {@link ProjectTypes} the Gradle plugin lists in {@link ProjectClasspathFile its
- * classpath file} before the checks run, and uninstalls them when the run ends. Its
- * {@code file} property is blank outside the plugin (an IDE, the Checkstyle CLI), and the checks
- * then look types up through this plugin's own loader.
+ * Enters the {@link ProjectTypes} the Gradle plugin lists in {@link ProjectClasspathFile its
+ * classpath file} before the checks run, and closes that scope when the run ends, handing back
+ * whatever the thread had entered before. Its {@code file} property is blank outside the plugin (an
+ * IDE, the Checkstyle CLI), and the checks then look types up through this plugin's own loader.
  */
 public class ProjectClasspath extends AbstractFileSetCheck {
-	private boolean installed;
+	@Nullable
+	private ProjectTypesScope scope;
 	@Nonnull
 	private String file = "";
 
 	@Override
 	public void beginProcessing(@Nullable String charset) {
+		// a Checker.process that threw skipped destroy, so the scope it entered is still open
+		closeScope();
 		if (file.isBlank())
 			return;
 
@@ -33,20 +36,23 @@ public class ProjectClasspath extends AbstractFileSetCheck {
 			return;
 
 		try {
-			ProjectTypes.install(ProjectClasspathFile.read(path));
+			scope = ProjectTypes.enter(ProjectClasspathFile.read(path));
 		}
 		catch (IOException e) {
 			throw new UncheckedIOException(e);
 		}
-		installed = true;
+	}
+
+	private void closeScope() {
+		if (scope != null) {
+			scope.close();
+			scope = null;
+		}
 	}
 
 	@Override
 	public void destroy() {
-		if (installed) {
-			installed = false;
-			ProjectTypes.uninstall();
-		}
+		closeScope();
 		super.destroy();
 	}
 

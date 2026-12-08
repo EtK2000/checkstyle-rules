@@ -11,6 +11,8 @@ import org.gradle.api.tasks.TaskAction;
 import org.gradle.work.DisableCachingByDefault;
 import org.gradle.workers.WorkerExecutor;
 
+import java.io.File;
+
 import javax.annotation.Nonnull;
 import javax.inject.Inject;
 
@@ -22,6 +24,8 @@ import javax.inject.Inject;
  */
 @DisableCachingByDefault(because = "Modifies source files in place")
 public abstract class CheckstyleFixTask extends DefaultTask {
+	private static final String CLASSPATH_FILE_NAME = "classpath.txt";
+
 	@TaskAction
 	public void fix() {
 		getWorkerExecutor().classLoaderIsolation(spec ->
@@ -68,6 +72,7 @@ public abstract class CheckstyleFixTask extends DefaultTask {
 	/** Hands the worker this task's inputs, an optional one only when it is set. */
 	void populate(@Nonnull CheckstyleFixAction.Params params) {
 		params.getBootClasspath().from(getBootClasspath());
+		params.getClasspathFile().set(new File(getTemporaryDir(), CLASSPATH_FILE_NAME));
 		if (getConfigDirectory().isPresent())
 			params.getConfigDirectory().set(getConfigDirectory());
 		params.getMinSdk().set(getMinSdk());

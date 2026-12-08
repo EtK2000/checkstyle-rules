@@ -17,6 +17,7 @@ import java.util.List;
 
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 
 /**
  * The family a file importing none is fixed with, through the project loader a Gradle task installs:
@@ -65,11 +66,6 @@ public class TestCodeAnnotationsProjectFamilyTest {
 		return target.toFile();
 	}
 
-	/** Installs {@code jars} as the project classpath, with no boot classpath. */
-	private static void install(@Nonnull File... jars) {
-		ProjectTypes.install(new ProjectClasspathFile(List.of(), List.of(jars)));
-	}
-
 	@CheckReturnValue
 	@Nonnull
 	private static String javaxFixed() throws Exception {
@@ -81,9 +77,18 @@ public class TestCodeAnnotationsProjectFamilyTest {
 		Files.writeString(file, imports);
 	}
 
+	@Nullable
+	private ProjectTypesScope scope;
+
+	/** Enters {@code jars} as the project classpath, with no boot classpath. */
+	private void install(@Nonnull File... jars) {
+		scope = ProjectTypes.enter(new ProjectClasspathFile(List.of(), List.of(jars)));
+	}
+
 	@AfterEach
 	void restorePluginLoader() {
-		ProjectTypes.uninstall();
+		if (scope != null)
+			scope.close();
 	}
 
 	@Test

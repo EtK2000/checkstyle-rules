@@ -22,11 +22,14 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 
 /** Installs {@link ProjectTypes}, which every class calling into {@link ReflectionUtil} reads, so it runs alone. */
 @Isolated
@@ -36,15 +39,6 @@ public class ProjectClasspathTest {
 	@Nonnull
 	@TempDir
 	static Path dir;
-
-	@CheckReturnValue
-	@Nonnull
-	private static ProjectClasspath begin(@Nonnull String file) {
-		final var module = new ProjectClasspath();
-		module.setFile(file);
-		module.beginProcessing(StandardCharsets.UTF_8.name());
-		return module;
-	}
 
 	@BeforeAll
 	static void buildJars() throws Exception {
@@ -109,9 +103,39 @@ public class ProjectClasspathTest {
 		return Files.writeString(Files.createTempFile(dir, "classpath", ".txt"), classpath.format()).toString();
 	}
 
+	/** The modules this test began, destroyed after it unless the test destroys them. */
+	private final Deque<ProjectClasspath> modules = new ArrayDeque<>();
+
+	/** What this test entered itself, around the modules it begins. */
+	@Nullable
+	private ProjectTypesScope outer;
+
+	@Nonnull
+	private ProjectClasspath begin(@Nonnull String file) {
+		final var module = new ProjectClasspath();
+		module.setFile(file);
+		module.beginProcessing(StandardCharsets.UTF_8.name());
+		modules.push(module);
+		return module;
+	}
+
 	@AfterEach
 	void restorePluginLoader() {
-		ProjectTypes.uninstall();
+		while (!modules.isEmpty())
+			modules.pop().destroy();
+		if (outer != null)
+			outer.close();
+	}
+
+	/** Checker.process skips destroy when a file throws, then begins the same module again for the next file. */
+	@Test
+	public void testBeginAgainClosesTheStaleScope() throws Exception {
+		outer = ProjectTypes.enter(new ProjectClasspathFile(List.of(), List.of(libJar)));
+		final var module = begin(write(new ProjectClasspathFile(List.of(androidBoot), List.of())));
+		module.beginProcessing(StandardCharsets.UTF_8.name());
+		module.destroy();
+		assertSame(outer.types, ProjectTypes.current());
+		assertTrue(ReflectionUtil.isResolvableClass("java.awt.Point"));
 	}
 
 	@Test
@@ -155,8 +179,27 @@ public class ProjectClasspathTest {
 
 	@Test
 	public void testDestroyLeavesAnotherInstallAlone() throws Exception {
-		ProjectTypes.install(new ProjectClasspathFile(List.of(), List.of(libJar)));
+		outer = ProjectTypes.enter(new ProjectClasspathFile(List.of(), List.of(libJar)));
 		begin("").destroy();
+		assertTrue(ReflectionUtil.isResolvableClass("lib.Bag"));
+	}
+
+	@Test
+	public void testDestroyRestoresTheOuterInstall() throws Exception {
+		outer = ProjectTypes.enter(new ProjectClasspathFile(List.of(), List.of(libJar)));
+		begin(write(new ProjectClasspathFile(List.of(androidBoot), List.of()))).destroy();
+		assertSame(outer.types, ProjectTypes.current());
+		assertTrue(ReflectionUtil.isResolvableClass("lib.Bag"));
+		assertTrue(ReflectionUtil.isResolvableClass("java.awt.Point"));
+	}
+
+	/** The fix run's case: its Checker's module enters the very classpath the run entered around it. */
+	@Test
+	public void testDestroyRestoresTheOuterInstallOfTheSameClasspath() throws Exception {
+		final var classpath = new ProjectClasspathFile(List.of(), List.of(libJar));
+		outer = ProjectTypes.enter(classpath);
+		begin(write(classpath)).destroy();
+		assertSame(outer.types, ProjectTypes.current());
 		assertTrue(ReflectionUtil.isResolvableClass("lib.Bag"));
 	}
 

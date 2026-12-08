@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.puppycrawl.tools.checkstyle.api.SeverityLevel;
@@ -22,6 +23,8 @@ import java.net.URLClassLoader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.logging.Formatter;
@@ -60,10 +63,6 @@ public class ProjectTypesTest {
 				"java/sql/Connection.class"
 		);
 		shadowJar = TestJars.jar(dir, "shadow");
-	}
-
-	private static void install(@Nonnull List<File> bootClasspath, @Nonnull List<File> projectClasspath) {
-		ProjectTypes.install(new ProjectClasspathFile(bootClasspath, projectClasspath));
 	}
 
 	/** What {@link ProjectTypes} logs while {@code body} runs, a {@code LEVEL: message} line each, kept off the console. */
@@ -115,9 +114,20 @@ public class ProjectTypesTest {
 			throw new AssertionError(thrown.get());
 	}
 
+	private final Deque<ProjectTypesScope> scopes = new ArrayDeque<>();
+
+	/** Enters the classpath on this thread, closed after the test unless the test closes it. */
+	@Nonnull
+	private ProjectTypesScope install(@Nonnull List<File> bootClasspath, @Nonnull List<File> projectClasspath) {
+		final var scope = ProjectTypes.enter(new ProjectClasspathFile(bootClasspath, projectClasspath));
+		scopes.push(scope);
+		return scope;
+	}
+
 	@AfterEach
 	void restorePluginLoader() {
-		ProjectTypes.uninstall();
+		while (!scopes.isEmpty())
+			scopes.pop().close();
 	}
 
 	@Test
@@ -172,29 +182,44 @@ public class ProjectTypesTest {
 	public void testBootJarInstalledLaterIsRead() throws Exception {
 		final var later = dir.resolve("later/android.jar");
 		final var boot = List.of(later.toFile(), androidListing);
-		install(boot, List.of());
+		final var missing = install(boot, List.of());
 		assertFalse(ReflectionUtil.isResolvableClass("android.view.View"));
-		ProjectTypes.uninstall();
+		missing.close();
 		Files.createDirectories(later.getParent());
 		Files.copy(androidBoot.toPath(), later);
 		install(boot, List.of());
 		assertTrue(ReflectionUtil.isResolvableClass("android.view.View"));
 	}
 
+	/** A scope belongs to the thread that entered it, so another thread closing it would hand that thread's loader back to the wrong one. */
+	@Test
+	public void testCloseOnAnotherThreadThrows() {
+		final var scope = install(List.of(), List.of(libJar));
+		final var thrown = assertThrows(AssertionError.class, () -> runOnOtherThread(scope::close));
+		assertEquals(IllegalStateException.class, thrown.getCause().getClass());
+		assertSame(scope.types, ProjectTypes.current());
+		assertTrue(ReflectionUtil.isResolvableClass("lib.Thing"));
+	}
+
 	@Test
 	public void testCloseRestoresFallbackAndReleasesJars() {
-		install(List.of(), List.of(libJar));
+		final var scope = install(List.of(), List.of(libJar));
 		final var loader = (URLClassLoader) ProjectTypes.current().loader;
 		assertTrue(ReflectionUtil.isResolvableClass("lib.Thing"));
-		ProjectTypes.uninstall();
+		scope.close();
 		assertSame(ReflectionUtil.class.getClassLoader(), ProjectTypes.current().loader);
 		assertNull(loader.getResource("lib/Thing.class"));
 	}
 
+	/** A second close must not release the loader again, which would close one another scope still shares. */
 	@Test
-	public void testCloseWithoutInstallIsNoOp() {
-		ProjectTypes.uninstall();
-		assertSame(ReflectionUtil.class.getClassLoader(), ProjectTypes.current().loader);
+	public void testCloseTwiceIsNoOp() {
+		final var outer = install(List.of(), List.of(libJar));
+		final var inner = install(List.of(), List.of(libJar));
+		inner.close();
+		inner.close();
+		assertSame(outer.types, ProjectTypes.current());
+		assertNotNull(((URLClassLoader) outer.types.loader).getResource("lib/Thing.class"));
 	}
 
 	@Test
@@ -209,6 +234,15 @@ public class ProjectTypesTest {
 		assertTrue(ReflectionUtil.isResolvableClass("com.etk2000.checkstyle.testhelpers.ClasspathForName"));
 		assertTrue(ReflectionUtil.isResolvableClass(NONNULL));
 		assertFalse(ReflectionUtil.isResolvableClass("lib.Thing"));
+	}
+
+	@Test
+	public void testInnerCloseRestoresOuter() {
+		final var outer = install(List.of(), List.of(libJar));
+		install(List.of(), List.of(otherJar)).close();
+		assertSame(outer.types, ProjectTypes.current());
+		assertTrue(ReflectionUtil.isResolvableClass("lib.Thing"));
+		assertFalse(ReflectionUtil.isResolvableClass("lib.Other"));
 	}
 
 	@Test
@@ -253,6 +287,7 @@ public class ProjectTypesTest {
 		assertTrue(ReflectionUtil.isResolvableClass("lib.Thing"));
 	}
 
+	/** The inner scope sees only its own classpath, while the outer one's loader stays open for when it closes. */
 	@Test
 	public void testNewKeySwapsLoaderAndClearsCache() {
 		install(List.of(), List.of(libJar));
@@ -262,7 +297,7 @@ public class ProjectTypesTest {
 		assertNotSame(first, ProjectTypes.current());
 		assertFalse(ReflectionUtil.isResolvableClass("lib.Thing"));
 		assertTrue(ReflectionUtil.isResolvableClass("lib.Other"));
-		assertNull(((URLClassLoader) first.loader).getResource("lib/Thing.class"));
+		assertNotNull(((URLClassLoader) first.loader).getResource("lib/Thing.class"));
 	}
 
 	@Test
@@ -277,13 +312,30 @@ public class ProjectTypesTest {
 	public void testOtherThreadsRunKeepsThisThreadsLoader() throws Exception {
 		install(List.of(), List.of(libJar));
 		final var mine = ProjectTypes.current();
-		runOnOtherThread(() -> {
-			install(List.of(), List.of(otherJar));
-			ProjectTypes.uninstall();
-		});
+		runOnOtherThread(() -> ProjectTypes.enter(new ProjectClasspathFile(List.of(), List.of(otherJar))).close());
 		assertSame(mine, ProjectTypes.current());
 		assertTrue(ReflectionUtil.isResolvableClass("lib.Thing"));
 		assertNotNull(((URLClassLoader) mine.loader).getResource("lib/Thing.class"));
+	}
+
+	/** A Checker that threw before destroying its {@link ProjectClasspath} leaves its scope open inside the run's own. */
+	@Test
+	public void testOuterCloseReleasesSharedInnerLeftOpen() {
+		final var outer = install(List.of(), List.of(libJar));
+		install(List.of(), List.of(libJar));
+		outer.close();
+		assertSame(ReflectionUtil.class.getClassLoader(), ProjectTypes.current().loader);
+		assertNull(((URLClassLoader) outer.types.loader).getResource("lib/Thing.class"));
+	}
+
+	@Test
+	public void testOuterCloseUnwindsInnerLeftOpen() {
+		final var outer = install(List.of(), List.of(libJar));
+		final var inner = install(List.of(), List.of(otherJar));
+		outer.close();
+		assertSame(ReflectionUtil.class.getClassLoader(), ProjectTypes.current().loader);
+		assertNull(((URLClassLoader) inner.types.loader).getResource("lib/Other.class"));
+		assertNull(((URLClassLoader) outer.types.loader).getResource("lib/Thing.class"));
 	}
 
 	@Test
@@ -306,18 +358,18 @@ public class ProjectTypesTest {
 	}
 
 	@Test
-	public void testSameKeyOnTwoThreadsSharesOneLoaderUntilBothUninstall() throws Exception {
-		install(List.of(), List.of(libJar));
+	public void testSameKeyOnTwoThreadsSharesOneLoaderUntilBothClose() throws Exception {
+		final var scope = install(List.of(), List.of(libJar));
 		final var mine = ProjectTypes.current();
 		final var theirs = new AtomicReference<ProjectTypes>();
 		runOnOtherThread(() -> {
-			install(List.of(), List.of(libJar));
-			theirs.set(ProjectTypes.current());
-			ProjectTypes.uninstall();
+			try (var theirScope = ProjectTypes.enter(new ProjectClasspathFile(List.of(), List.of(libJar)))) {
+				theirs.set(ProjectTypes.current());
+			}
 		});
 		assertSame(mine, theirs.get());
 		assertNotNull(((URLClassLoader) mine.loader).getResource("lib/Thing.class"));
-		ProjectTypes.uninstall();
+		scope.close();
 		assertNull(((URLClassLoader) mine.loader).getResource("lib/Thing.class"));
 	}
 
@@ -327,10 +379,13 @@ public class ProjectTypesTest {
 		final var first = ProjectTypes.current();
 		assertTrue(ReflectionUtil.isResolvableClass("lib.Thing"));
 		final var calls = ReflectionUtil.classForNameCallCount.get();
-		install(List.of(), List.of(libJar));
+		final var inner = install(List.of(), List.of(libJar));
 		assertSame(first, ProjectTypes.current());
 		assertTrue(ReflectionUtil.isResolvableClass("lib.Thing"));
 		assertEquals(calls, ReflectionUtil.classForNameCallCount.get());
+		inner.close();
+		assertSame(first, ProjectTypes.current());
+		assertNotNull(((URLClassLoader) first.loader).getResource("lib/Thing.class"));
 	}
 
 	@Test
@@ -365,7 +420,7 @@ public class ProjectTypesTest {
 			install(boot, List.of(libJar));
 			assertTrue(ReflectionUtil.isResolvableClass("java.util.List"));
 			assertTrue(ReflectionUtil.isResolvableClass("java.awt.Point"));
-			ProjectTypes.uninstall();
+			scopes.pop().close();
 			install(boot, List.of(otherJar));
 		});
 		assertEquals(

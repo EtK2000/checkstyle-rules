@@ -22,21 +22,22 @@ import javax.annotation.Nonnull;
 
 /**
  * The classes a project compiles against, as {@link ReflectionUtil} looks them up, with what it has
- * learned about each name. A checkstyle run {@link #install installs} its project's classpath
+ * learned about each name. A checkstyle run {@link #enter enters} its project's classpath
  * ({@link ProjectClasspath}) in a loader of its own, so neither Checkstyle's dependencies nor this
- * plugin's pass for project types, and {@link #uninstall uninstalls} it when done. What a thread
- * installs is what its lookups see, as a run installs, looks up and uninstalls on one thread, so
- * runs that overlap in one JVM (two tasks of a build, or modules sharing a worker) each see their
- * own. A loader lives while any thread has its classpath installed: runs installing the same
- * classpath share it, and the last to uninstall closes it with its jars. Until a thread installs one
- * (tests, an IDE, the Checkstyle CLI) its lookups go through the loader this plugin was loaded by.
+ * plugin's pass for project types, and closes the {@link ProjectTypesScope} when done. What a thread
+ * entered last is what its lookups see, as a run enters, looks up and closes on one thread, so runs
+ * that overlap in one JVM (two tasks of a build, or modules sharing a worker) each see their own,
+ * and a scope entered inside another (a fix run's Checker) hands the outer one back when closed. A
+ * loader lives while any scope of its classpath is open: scopes of the same classpath share it, and
+ * the last to close closes it with its jars. Until a thread enters one (tests, an IDE, the
+ * Checkstyle CLI) its lookups go through the loader this plugin was loaded by.
  */
 public final class ProjectTypes {
 	private static final Logger LOGGER = System.getLogger(ProjectTypes.class.getName());
 	private static final Map<ProjectClasspathFile, ProjectTypes> SHARED = new HashMap<>();
 	private static final ProjectTypes PLUGIN = new ProjectTypes(new ProjectClasspathFile(List.of(), List.of()), ProjectTypes.class.getClassLoader());
 	private static final Set<List<File>> UNREADABLE_BOOT_WARNED = ConcurrentHashMap.newKeySet();
-	private static final ThreadLocal<ProjectTypes> INSTALLED = new ThreadLocal<>();
+	private static final ThreadLocal<ProjectTypesScope> INSTALLED = new ThreadLocal<>();
 
 	/**
 	 * The loader of {@code classpath}, shared with the threads that have it installed already, else
@@ -69,21 +70,43 @@ public final class ProjectTypes {
 	@Nonnull
 	static ProjectTypes current() {
 		final var installed = INSTALLED.get();
-		return installed == null ? PLUGIN : installed;
+		return installed == null ? PLUGIN : installed.types;
 	}
 
 	/**
-	 * Makes the project classpath of {@code classpath} what this thread's lookups see, after its
-	 * boot classpath: an Android project's {@code android.jar}, which also limits the JDK packages
-	 * lookups reach to the ones it lists ({@link SdkPlatformLoader}). Without one, or when none of
-	 * its entries can be read, the whole platform loader stays visible, as a Java project compiles
-	 * against it. What this thread had installed is uninstalled once the new one is in hand, so
-	 * installing the same classpath again keeps its loader.
+	 * Makes the project classpath of {@code classpath} what this thread's lookups see until the
+	 * returned scope closes, after its boot classpath: an Android project's {@code android.jar},
+	 * which also limits the JDK packages lookups reach to the ones it lists
+	 * ({@link SdkPlatformLoader}). Without one, or when none of its entries can be read, the whole
+	 * platform loader stays visible, as a Java project compiles against it.
 	 */
-	public static void install(@Nonnull ProjectClasspathFile classpath) {
-		final var next = acquire(classpath);
-		uninstall();
-		INSTALLED.set(next);
+	@CheckReturnValue
+	@Nonnull
+	public static ProjectTypesScope enter(@Nonnull ProjectClasspathFile classpath) {
+		final var scope = new ProjectTypesScope(acquire(classpath), INSTALLED.get());
+		INSTALLED.set(scope);
+		return scope;
+	}
+
+	/**
+	 * Closes {@code scope} and every scope this thread entered inside it and left open, as a
+	 * {@link ProjectClasspath} does when its Checker throws before destroying it, then restores what
+	 * the thread had before {@code scope}.
+	 */
+	static void exit(@Nonnull ProjectTypesScope scope) {
+		var open = INSTALLED.get();
+		while (open != null && open != scope)
+			open = open.previous;
+		if (open == null)
+			throw new IllegalStateException("A project classpath scope must be closed on the thread that entered it");
+
+		for (var inner = INSTALLED.get(); inner != scope; inner = inner.previous)
+			release(inner);
+		release(scope);
+		if (scope.previous == null)
+			INSTALLED.remove();
+		else
+			INSTALLED.set(scope.previous);
 	}
 
 	@CheckReturnValue
@@ -112,6 +135,18 @@ public final class ProjectTypes {
 		return ClassLoader.getPlatformClassLoader();
 	}
 
+	/** Marks {@code scope} closed and closes its loader once no other open scope uses it. */
+	private static void release(@Nonnull ProjectTypesScope scope) {
+		scope.closed = true;
+		final var types = scope.types;
+		synchronized (SHARED) {
+			if (--types.users > 0)
+				return;
+			SHARED.remove(types.classpath);
+		}
+		types.close();
+	}
+
 	@CheckReturnValue
 	@Nonnull
 	private static URL toUrl(@Nonnull File file) {
@@ -123,24 +158,9 @@ public final class ProjectTypes {
 		}
 	}
 
-	/** Takes this thread back to the plugin's own loader, closing the one it had installed once no other thread uses it. */
-	public static void uninstall() {
-		final var installed = INSTALLED.get();
-		if (installed == null)
-			return;
-
-		INSTALLED.remove();
-		synchronized (SHARED) {
-			if (--installed.users > 0)
-				return;
-			SHARED.remove(installed.classpath);
-		}
-		installed.close();
-	}
-
 	/** What each name loads as, empty when it does not. */
 	final Map<String, Optional<Class<?>>> cache = new ConcurrentHashMap<>();
-	/** What the files of each source root import ({@link SourceRootImports#of}), read once while this is installed. */
+	/** What the files of each source root import ({@link SourceRootImports#of}), read once while this is entered. */
 	final Map<Path, SourceRootImports> sourceRootImports = new ConcurrentHashMap<>();
 
 	@Nonnull
@@ -148,7 +168,7 @@ public final class ProjectTypes {
 	/** The classpath this loads from, and the source roots of the sources looking types up in it. */
 	@Nonnull
 	final ProjectClasspathFile classpath;
-	/** How many threads have this installed, read and written under {@link #SHARED}'s lock. */
+	/** How many open scopes, on any thread, have this entered, read and written under {@link #SHARED}'s lock. */
 	private int users;
 
 	private ProjectTypes(@Nonnull ProjectClasspathFile classpath, @Nonnull ClassLoader loader) {
@@ -156,7 +176,7 @@ public final class ProjectTypes {
 		this.loader = loader;
 	}
 
-	/** Closes the loader {@link #open} made, which only an installed classpath has. */
+	/** Closes the loader {@link #open} made, which only an entered classpath has. */
 	private void close() {
 		try {
 			((URLClassLoader) loader).close();

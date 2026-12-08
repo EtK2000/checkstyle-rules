@@ -50,6 +50,8 @@ public class ReflectionUtilMissingDependencyTest {
 	@Nonnull
 	@TempDir
 	static Path dir;
+	@Nonnull
+	private static ProjectTypesScope scope;
 
 	@CheckReturnValue
 	@Nullable
@@ -87,7 +89,7 @@ public class ReflectionUtilMissingDependencyTest {
 
 	@BeforeAll
 	static void installClassesWithMissingDependencies() throws Exception {
-		ProjectTypes.install(new ProjectClasspathFile(List.of(), List.of(TestJars.jar(dir, "missingdeps", List.of("lib/")))));
+		scope = ProjectTypes.enter(new ProjectClasspathFile(List.of(), List.of(TestJars.jar(dir, "missingdeps", List.of("lib/")))));
 	}
 
 	@CheckReturnValue
@@ -102,7 +104,7 @@ public class ReflectionUtilMissingDependencyTest {
 
 	@AfterAll
 	static void restorePluginLoader() {
-		ProjectTypes.uninstall();
+		scope.close();
 	}
 
 	/** Calls {@code method} with every argument shape its parameters take, failing on a missing-type error. */

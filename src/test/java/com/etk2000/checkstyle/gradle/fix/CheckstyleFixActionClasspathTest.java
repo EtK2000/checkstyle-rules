@@ -42,6 +42,7 @@ public class CheckstyleFixActionClasspathTest {
 	@Nonnull
 	private static CheckstyleFixAction action(@Nonnull Project project, @Nonnull File source) {
 		final var params = project.getObjects().newInstance(Params.class);
+		params.getClasspathFile().set(new File(source.getParentFile(), "classpath.txt"));
 		params.getMinSdk().set(String.valueOf(Integer.MAX_VALUE));
 		params.getProjectClasspath().from(libJar);
 		params.getSource().set(source);
@@ -84,6 +85,21 @@ public class CheckstyleFixActionClasspathTest {
 		final var file = Files.copy(HOLDER, source.resolve(HOLDER.getFileName()));
 		final var project = ProjectBuilder.builder().withProjectDir(dir.resolve("fixing").toFile()).build();
 		action(project, source.toFile()).execute();
+		assertEquals(
+				Files.readString(HOLDER).replace("lib.Bag", "java.util.List").replace("(Bag items)", "(List items)"),
+				Files.readString(file)
+		);
+		assertPluginLoaderRestored();
+	}
+
+	/** The Checker throws on the file that does not parse, before destroying the module whose scope it entered. */
+	@Test
+	public void testActionRestoresLoaderAfterAnUnparseableFile() throws Exception {
+		final var source = Files.createDirectories(dir.resolve("unparseable/src"));
+		final var file = Files.copy(HOLDER, source.resolve(HOLDER.getFileName()));
+		Files.writeString(source.resolve("ZBroken.java"), "}");
+		final var project = ProjectBuilder.builder().withProjectDir(dir.resolve("unparseable").toFile()).build();
+		assertThrows(RuntimeException.class, action(project, source.toFile())::execute);
 		assertEquals(
 				Files.readString(HOLDER).replace("lib.Bag", "java.util.List").replace("(Bag items)", "(List items)"),
 				Files.readString(file)

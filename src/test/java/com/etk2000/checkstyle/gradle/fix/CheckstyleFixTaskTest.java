@@ -38,6 +38,15 @@ public class CheckstyleFixTaskTest {
 	}
 
 	@Test
+	public void testPopulatePassesAClasspathFileInTheTasksTemporaryDir() {
+		final var project = project();
+		final var task = project.getTasks().register("fix", CheckstyleFixTask.class).get();
+		final var params = project.getObjects().newInstance(CheckstyleFixAction.Params.class);
+		task.populate(params);
+		assertEquals(new File(task.getTemporaryDir(), "classpath.txt"), params.getClasspathFile().get().getAsFile());
+	}
+
+	@Test
 	public void testPopulatePassesProjectClasspath() {
 		final var project = project();
 		final var task = project.getTasks().register("fix", CheckstyleFixTask.class).get();

@@ -39,6 +39,7 @@ import com.etk2000.checkstyle.PreferStandardCharsetsCheck;
 import com.etk2000.checkstyle.PreferStaticImportCheck;
 import com.etk2000.checkstyle.PreferStaticImportConstantCheck;
 import com.etk2000.checkstyle.PreferVarCheck;
+import com.etk2000.checkstyle.ProjectClasspath;
 import com.etk2000.checkstyle.ProjectClasspathFile;
 import com.etk2000.checkstyle.ProjectTypes;
 import com.etk2000.checkstyle.ProvenTypes;
@@ -76,6 +77,7 @@ import com.puppycrawl.tools.checkstyle.checks.modifier.RedundantModifierCheck;
 
 import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.DirectoryProperty;
+import org.gradle.api.file.RegularFileProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.workers.WorkAction;
 import org.gradle.workers.WorkParameters;
@@ -112,6 +114,9 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 
 	interface Params extends WorkParameters {
 		ConfigurableFileCollection getBootClasspath();
+
+		/** Where the run writes the classpath its Checker's {@link ProjectClasspath} module reads. */
+		RegularFileProperty getClasspathFile();
 
 		DirectoryProperty getConfigDirectory();
 
@@ -1519,13 +1524,20 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 		sourceRoots.add(params.getSource().get().getAsFile());
 		if (params.getTestSource().isPresent())
 			sourceRoots.add(params.getTestSource().get().getAsFile());
-		// the fixers run after Checker.process has destroyed the ProjectClasspath module a checkstyle task installs through
-		ProjectTypes.install(new ProjectClasspathFile(List.copyOf(params.getBootClasspath().getFiles()), List.copyOf(params.getProjectClasspath().getFiles()), sourceRoots));
+		final var classpath = new ProjectClasspathFile(List.copyOf(params.getBootClasspath().getFiles()), List.copyOf(params.getProjectClasspath().getFiles()), sourceRoots);
+		// the fixers run after Checker.process has destroyed its ProjectClasspath module, whose scope
+		// nests inside this one and hands the same loader back when it closes
+		final var scope = ProjectTypes.enter(classpath);
 		try {
+			final var classpathFile = params.getClasspathFile().get().getAsFile();
+			classpath.write(classpathFile.toPath());
 			final var checkerConfig = createCheckerConfig(
 					params.getMinSdk().get(),
 					params.getConfigDirectory().isPresent() ? params.getConfigDirectory().get().getAsFile() : null
 			);
+			final var classpathConfig = new DefaultConfiguration(ProjectClasspath.class.getName());
+			classpathConfig.addProperty("file", classpathFile.getAbsolutePath());
+			checkerConfig.addChild(classpathConfig);
 			final var dryRun = params.getDryRun().getOrElse(false).booleanValue();
 
 			final var files = new ArrayList<File>();
@@ -1549,7 +1561,7 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 			throw new RuntimeException("Checkstyle fix failed", e);
 		}
 		finally {
-			ProjectTypes.uninstall();
+			scope.close();
 		}
 	}
 }

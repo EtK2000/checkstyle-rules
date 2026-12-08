@@ -46,12 +46,8 @@ public class SourceRootImportsTest {
 	@CheckReturnValue
 	@Nullable
 	private static Path rootOfInstalled(@Nonnull List<Path> sourceRoots, @Nonnull Path file) {
-		ProjectTypes.install(new ProjectClasspathFile(List.of(), List.of(), sourceRoots.stream().map(Path::toFile).toList()));
-		try {
+		try (var scope = ProjectTypes.enter(new ProjectClasspathFile(List.of(), List.of(), sourceRoots.stream().map(Path::toFile).toList()))) {
 			return SourceRootImports.rootOf(file.toString());
-		}
-		finally {
-			ProjectTypes.uninstall();
 		}
 	}
 
