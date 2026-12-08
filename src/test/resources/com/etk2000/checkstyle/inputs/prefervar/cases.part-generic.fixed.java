@@ -1,21 +1,3 @@
-// === case: generic_type ===
-// imports: java.util.List
-class InputPreferVarGenericTypeSliceViolation {
-	void m() {
-		final var l = List.of();
-	}
-}
-// === end ===
-
-// === case: nested_generic ===
-// imports: java.util.Map
-class InputPreferVarNestedGenericSliceViolation {
-	void m() {
-		final var map = Map.of();
-	}
-}
-// === end ===
-
 // === case: non_generic_call_with_a_switch_argument_of_agreeing_arms_converts ===
 class InputPreferVarNonGenericCallWithASwitchArgumentOfAgreeingArmsConvertsSliceViolation {
 	void m(int kind, Object first, Object second) {
@@ -52,15 +34,6 @@ class InputPreferVarReflectionStaticCallGenericVarSliceViolation {
 	void m() {
 		final var list = List.of();
 		final var opt = Optional.empty();
-	}
-}
-// === end ===
-
-// === case: wildcard_generic ===
-// imports: java.util.List
-class InputPreferVarWildcardGenericSliceViolation {
-	void m() {
-		final var l = List.of();
 	}
 }
 // === end ===

@@ -309,6 +309,37 @@ public class StandardCheckTests {
 	}
 
 	/**
+	 * Every sub-test pairs an expected-output slice with the input slice of the same name, so one whose
+	 * name no {@code .in} file of its topic declares states an expectation nothing checks.
+	 */
+	@Test
+	public void expectedSlicesHaveAnInputCase() throws IOException {
+		final var orphans = new ArrayList<String>();
+		try (var topics = Files.newDirectoryStream(INPUTS_ROOT, Files::isDirectory)) {
+			for (var topicDir : topics) {
+				final var expectedFiles = new ArrayList<Path>();
+				final var inputCases = new TreeSet<String>();
+				try (var files = Files.list(topicDir)) {
+					for (var file : files.filter(p -> isCasesFixture(p.getFileName().toString())).sorted().toList()) {
+						final var segments = List.of(file.getFileName().toString().split("\\."));
+						if (segments.contains("in"))
+							inputCases.addAll(TestResources.caseNamesIn(Files.readAllLines(file)));
+						else if (segments.contains("fixed") || segments.contains("out"))
+							expectedFiles.add(file);
+					}
+				}
+				for (var file : expectedFiles) {
+					for (var name : TestResources.caseNamesIn(Files.readAllLines(file))) {
+						if (!inputCases.contains(name))
+							orphans.add(topicDir.getFileName() + "/" + file.getFileName() + ": " + name);
+					}
+				}
+			}
+		}
+		assertEquals(List.of(), orphans, "expected-output slices with no input case of the same name");
+	}
+
+	/**
 	 * The fix task leaves a slice that is warning-only in every run unchanged, so no sub-test compares
 	 * against its Fixed slice: one that differs from the input states an expectation nothing checks.
 	 */
