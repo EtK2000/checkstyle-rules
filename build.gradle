@@ -151,21 +151,28 @@ abstract class CheckstyleFailureUnwrapper implements BuildService<Params>, Opera
 		for (Failure failure = event.result.failures.find(); failure != null; failure = failure.causes.find())
 			chain << failure
 
-		// the Ant task wraps a check's exception in one carrying this message prefix
-		def processingPrefix = 'Exception was thrown while processing '
-		def processing = chain.find { it.message?.startsWith(processingPrefix) }
-		if (processing == null)
+		// Checkstyle wraps what a check throws in a failure naming the file: "Exception was thrown while
+		// processing <file>" for an exception, "Error was thrown while processing <file>" for an Error,
+		// whose message Gradle may print behind the class name. The innermost one is the wrapper itself,
+		// as an outer failure may repeat its message
+		def processingMessage = ~/(?:Exception|Error) was thrown while processing (.+)/
+		def processingIndex = chain.findLastIndexOf { (it.message ?: '') =~ processingMessage }
+		if (processingIndex < 0)
 			return
 
-		// a Failure keeps its exception only as printed text: toString() line, then its frames
-		def rootTrace = chain.last().description.readLines()
+		def file = ((chain[processingIndex].message ?: '') =~ processingMessage)[0][1]
 		def lines = [
 				'',
-				"${taskPath}: a checkstyle check threw an exception (this is NOT a rule violation):",
-				"  file:  ${processing.message - processingPrefix}",
-				"  cause: ${rootTrace.first()}"
+				"${taskPath}: a checkstyle check threw (this is NOT a rule violation):",
+				"  file:  ${file}"
 		]
-		rootTrace.findAll { it.startsWith('\tat com.etk2000.checkstyle') }.take(6).each {
+		// a Failure keeps its exception only as printed text: toString() line, then its frames. With no
+		// failure below the wrapper, the wrapper's own line is the only cause there is
+		def causes = chain.drop(processingIndex + 1) ?: [chain[processingIndex]]
+		causes.each {
+			lines << "  cause: ${(it.description ?: it.message ?: '').readLines().find() ?: it.message}"
+		}
+		(chain.last().description ?: '').readLines().findAll { it.startsWith('\tat com.etk2000.checkstyle') }.take(6).each {
 			lines << "    ${it.trim()}"
 		}
 		Logging.getLogger(CheckstyleFailureUnwrapper).error(lines.join('\n'))
