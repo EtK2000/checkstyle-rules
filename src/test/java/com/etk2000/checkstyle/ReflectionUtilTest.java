@@ -18,6 +18,7 @@ import com.etk2000.checkstyle.testhelpers.ClasspathBoxNumberDiamond;
 import com.etk2000.checkstyle.testhelpers.ClasspathBoxSam;
 import com.etk2000.checkstyle.testhelpers.ClasspathBridgedCloseableSource;
 import com.etk2000.checkstyle.testhelpers.ClasspathCharsetCountOverloads;
+import com.etk2000.checkstyle.testhelpers.ClasspathFieldStability;
 import com.etk2000.checkstyle.testhelpers.ClasspathGenericSam;
 import com.etk2000.checkstyle.testhelpers.ClasspathIntegerCallable;
 import com.etk2000.checkstyle.testhelpers.ClasspathIntegerListSam;
@@ -137,6 +138,16 @@ public class ReflectionUtilTest {
 		public int size(@Nonnull String value) {
 			return hidden(value);
 		}
+	}
+
+	public static class InheritsFieldStability extends ClasspathFieldStability {}
+
+	public static class WidePublicField {
+		public long wide;
+	}
+
+	public static class NarrowProtectedField extends WidePublicField {
+		protected int wide;
 	}
 
 	public interface InheritedVarargs {
@@ -3719,18 +3730,25 @@ public class ReflectionUtilTest {
 		assertEquals(-1, ReflectionUtil.declaredTypeParameterCount("does.not.Exist"));
 	}
 
-	@Test
-	public void testDeclaresFieldNamed() {
-		assertTrue(ReflectionUtil.declaresFieldNamed("java.io.FilterInputStream", "in"));
-		assertTrue(ReflectionUtil.declaresFieldNamed("java.io.BufferedInputStream", "in"));
-		assertTrue(ReflectionUtil.declaresFieldNamed("java.lang.Integer", "MAX_VALUE"));
-		assertFalse(ReflectionUtil.declaresFieldNamed("java.lang.Integer", "value"));
-		assertFalse(ReflectionUtil.declaresFieldNamed("java.io.FilterInputStream", "stream"));
+	@CsvSource(delimiter = '|', nullValues = "null", value = {
+			"true | java.io.FilterInputStream | in | null",
+			"true | java.io.BufferedInputStream | in | null",
+			"true | java.lang.Integer | MAX_VALUE | null",
+			"true | com.etk2000.checkstyle.testhelpers.ClasspathFieldStability | packaged | com.etk2000.checkstyle.testhelpers",
+			"true | com.etk2000.checkstyle.testhelpers.ClasspathFieldStability | plain | com.etk2000.checkstyle",
+			"false | java.lang.Integer | value | null",
+			"false | java.io.FilterInputStream | stream | null",
+			"false | com.etk2000.checkstyle.testhelpers.ClasspathFieldStability | packaged | com.etk2000.checkstyle",
+			"false | com.etk2000.checkstyle.testhelpers.ClasspathFieldStability | hidden | com.etk2000.checkstyle.testhelpers"
+	})
+	@ParameterizedTest
+	public void testDeclaresFieldNamed(boolean expected, @Nonnull String fqcn, @Nonnull String fieldName, @Nullable String fromPackage) {
+		assertEquals(expected, ReflectionUtil.declaresFieldNamed(fqcn, fieldName, fromPackage));
 	}
 
 	@Test
 	public void testDeclaresFieldNamedUnknownClass() {
-		assertNull(ReflectionUtil.declaresFieldNamed("does.not.Exist", "in"));
+		assertNull(ReflectionUtil.declaresFieldNamed("does.not.Exist", "in", null));
 	}
 
 	@Test
@@ -4096,6 +4114,34 @@ public class ReflectionUtilTest {
 		assertTrue(ReflectionUtil.isResolvableClass(holder.getName()), "ReflectionUtil must load the defined holder");
 		assertThrows(LinkageError.class, holder::getFields);
 		assertNull(ReflectionUtil.exactFieldType(holder.getName(), "missing", null));
+	}
+
+	@CsvSource(delimiter = '|', nullValues = "null", value = {
+			"int | java.io.ByteArrayOutputStream | count | null",
+			"int | java.awt.Point | y | null",
+			"int | javax.swing.JLabel | CENTER | null",
+			"int | com.etk2000.checkstyle.testhelpers.ClasspathFieldStability | packaged | com.etk2000.checkstyle.testhelpers",
+			"int | com.etk2000.checkstyle.ReflectionUtilTest$NarrowProtectedField | wide | null",
+			"null | com.etk2000.checkstyle.testhelpers.ClasspathFieldStability | packaged | com.etk2000.checkstyle",
+			"null | com.etk2000.checkstyle.testhelpers.ClasspathFieldStability | hidden | com.etk2000.checkstyle.testhelpers",
+			"null | com.etk2000.checkstyle.ReflectionUtilTest$InheritsFieldStability | packaged | com.etk2000.checkstyle.testhelpers",
+			"null | java.lang.Integer | missing | null",
+			"null | com.nonexistent.Gone | y | null"
+	})
+	@ParameterizedTest
+	public void testExactInheritedFieldType(@Nullable String expected, @Nonnull String fqcn, @Nonnull String fieldName, @Nullable String fromPackage) {
+		assertEquals(expected, ReflectionUtil.exactInheritedFieldType(fqcn, fieldName, null, fromPackage));
+	}
+
+	@Test
+	public void testExactInheritedFieldTypeWithAnUnreadableFieldType(@TempDir Path dir) throws Exception {
+		final var probe = "InputLinkageProbePublicFieldTypeHolder";
+		compileProbes(dir, "InputLinkageProbeMissing", probe);
+		final var holder = MethodHandles.lookup().defineClass(rewriteUtf8(probeBytes(dir, probe), renaming(Map.of(probe, probe + "ForInherited"))));
+		assertThrows(LinkageError.class, holder::getDeclaredFields);
+		assertNull(ReflectionUtil.exactInheritedFieldType(holder.getName(), "missing", null, null));
+		assertFalse(ReflectionUtil.isConstantField(holder.getName(), "missing", null));
+		assertFalse(ReflectionUtil.isDroppableFieldRead(holder.getName(), "missing", null));
 	}
 
 	@Test
@@ -5336,6 +5382,50 @@ public class ReflectionUtilTest {
 		assertTrue(ReflectionUtil.isCharSequenceNotString(fqcn));
 	}
 
+	/** {@code JLabel.CENTER} is declared by the interface {@code SwingConstants}, whose class file is the one read. */
+	@CsvSource(delimiter = '|', value = {
+			"true | java.lang.Integer | MAX_VALUE",
+			"true | javax.swing.JLabel | CENTER",
+			"true | com.etk2000.checkstyle.testhelpers.ClasspathFieldStability | CONSTANT",
+			"true | com.etk2000.checkstyle.testhelpers.ClasspathFieldStability | GUARDED_CONSTANT",
+			"false | com.etk2000.checkstyle.testhelpers.ClasspathFieldStability | COMPUTED",
+			"false | com.etk2000.checkstyle.testhelpers.ClasspathFieldStability | counter",
+			"false | com.etk2000.checkstyle.testhelpers.ClasspathFieldStability | guardedCounter",
+			"false | com.etk2000.checkstyle.testhelpers.ClasspathFieldStability | plain",
+			"false | java.lang.System | out",
+			"false | java.lang.Integer | missing",
+			"false | com.nonexistent.Gone | MAX_VALUE"
+	})
+	@ParameterizedTest
+	public void testIsConstantField(boolean expected, @Nonnull String fqcn, @Nonnull String fieldName) {
+		assertEquals(expected, ReflectionUtil.isConstantField(fqcn, fieldName, null));
+	}
+
+	@CsvSource(delimiter = '|', nullValues = "null", value = {
+			"true | com.etk2000.checkstyle.testhelpers.ClasspathFieldStability | CONSTANT | null",
+			"true | com.etk2000.checkstyle.testhelpers.ClasspathFieldStability | GUARDED_CONSTANT | null",
+			"true | com.etk2000.checkstyle.testhelpers.ClasspathFieldStability | guarded | null",
+			"true | com.etk2000.checkstyle.testhelpers.ClasspathFieldStability | packaged | com.etk2000.checkstyle.testhelpers",
+			"true | com.etk2000.checkstyle.testhelpers.ClasspathFieldStability | plain | null",
+			"true | java.awt.Point | y | null",
+			"true | java.io.ByteArrayOutputStream | count | null",
+			"true | javax.swing.JLabel | CENTER | null",
+			"false | com.etk2000.checkstyle.testhelpers.ClasspathFieldStability | COMPUTED | null",
+			"false | com.etk2000.checkstyle.testhelpers.ClasspathFieldStability | counter | null",
+			"false | com.etk2000.checkstyle.testhelpers.ClasspathFieldStability | flag | null",
+			"false | com.etk2000.checkstyle.testhelpers.ClasspathFieldStability | guardedCounter | null",
+			"false | com.etk2000.checkstyle.testhelpers.ClasspathFieldStability | guardedFlag | null",
+			"false | com.etk2000.checkstyle.testhelpers.ClasspathFieldStability | hidden | com.etk2000.checkstyle.testhelpers",
+			"false | com.etk2000.checkstyle.testhelpers.ClasspathFieldStability | packaged | com.etk2000.checkstyle",
+			"false | com.etk2000.checkstyle.ReflectionUtilTest$InheritsFieldStability | packaged | com.etk2000.checkstyle.testhelpers",
+			"false | java.lang.Integer | missing | null",
+			"false | com.nonexistent.Gone | y | null"
+	})
+	@ParameterizedTest
+	public void testIsDroppableFieldRead(boolean expected, @Nonnull String fqcn, @Nonnull String fieldName, @Nullable String fromPackage) {
+		assertEquals(expected, ReflectionUtil.isDroppableFieldRead(fqcn, fieldName, fromPackage));
+	}
+
 	@Test
 	public void testIsFunctionalInterfaceCapsAClassArrayKey(@TempDir Path dir) throws Exception {
 		final var fits = defineLongNamed(dir, "InputLongNameForge", "N", ProvenTypes.MAX_KEY_LENGTH - "[]".length());
@@ -5623,6 +5713,26 @@ public class ReflectionUtilTest {
 	@Test
 	public void testKeyCapThrowsAStacklessException() {
 		assertEquals(0, OversizedKeyException.INSTANCE.getStackTrace().length);
+	}
+
+	/** A shared interface the nearest shared class lacks makes the bound an intersection, which no one class is. */
+	@CsvSource(delimiter = '|', nullValues = "null", value = {
+			"java.lang.RuntimeException | java.lang.IllegalArgumentException, java.lang.IllegalStateException",
+			"java.lang.RuntimeException | java.lang.IllegalArgumentException, java.lang.IllegalStateException, java.lang.ArithmeticException",
+			"java.lang.Exception | java.io.IOException, java.sql.SQLException",
+			"java.lang.IllegalStateException | java.lang.IllegalStateException",
+			"null | com.etk2000.checkstyle.testhelpers.ClasspathMarkedFailureA, com.etk2000.checkstyle.testhelpers.ClasspathMarkedFailureB",
+			"null | java.lang.IllegalStateException, com.nonexistent.Gone",
+			"null | java.util.ArrayList, java.util.LinkedList"
+	})
+	@ParameterizedTest
+	public void testLeastUpperBound(@Nullable String expected, @Nonnull String fqcns) {
+		assertEquals(expected, ReflectionUtil.leastUpperBound(List.of(fqcns.split(", "))));
+	}
+
+	@Test
+	public void testLeastUpperBoundOfNothing() {
+		assertNull(ReflectionUtil.leastUpperBound(List.of()));
 	}
 
 	/**

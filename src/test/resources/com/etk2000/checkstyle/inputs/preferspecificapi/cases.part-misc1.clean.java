@@ -797,10 +797,6 @@ class InputSpecificApiStripReceiverClean {
 		return BLANK.strip().isEmpty();
 	}
 
-	boolean parenReceiverStripLength(String a, String b) {
-		return (a + b).strip().length() == 0;
-	}
-
 	Text sameFileCallReceiverReplaceAll() {
 		return text().replaceAll("x", "y");
 	}

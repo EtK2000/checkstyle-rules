@@ -59,8 +59,8 @@ public class PreferLiteralSuffixCheck extends AbstractResolvingCheck {
 	@CheckReturnValue
 	@Nullable
 	private static String binaryPromoted(@Nullable String left, @Nullable String right) {
-		final var a = unaryPromoted(left);
-		final var b = unaryPromoted(right);
+		final var a = ProvenTypes.unaryPromoted(left);
+		final var b = ProvenTypes.unaryPromoted(right);
 		if (a == null || b == null)
 			return null;
 		final var rank = Math.max(PROMOTION_ORDER.indexOf(a), PROMOTION_ORDER.indexOf(b));
@@ -167,9 +167,9 @@ public class PreferLiteralSuffixCheck extends AbstractResolvingCheck {
 						: binaryPromoted(subjectKey(left, types, depth + 1), subjectKey(right, types, depth + 1));
 			}
 			case TokenTypes.BNOT, TokenTypes.UNARY_MINUS, TokenTypes.UNARY_PLUS ->
-					left == null ? null : unaryPromoted(subjectKey(left, types, depth + 1));
+					left == null ? null : ProvenTypes.unaryPromoted(subjectKey(left, types, depth + 1));
 			case TokenTypes.BSR, TokenTypes.SL, TokenTypes.SR ->
-					left == null ? null : unaryPromoted(subjectKey(left, types, depth + 1));
+					left == null ? null : ProvenTypes.unaryPromoted(subjectKey(left, types, depth + 1));
 			case TokenTypes.DEC, TokenTypes.INC, TokenTypes.POST_DEC, TokenTypes.POST_INC ->
 					left == null ? null : subjectKey(left, types, depth + 1);
 			default -> types.keyOf(node);
@@ -282,17 +282,6 @@ public class PreferLiteralSuffixCheck extends AbstractResolvingCheck {
 			case TokenTypes.LITERAL_FLOAT -> "float";
 			case TokenTypes.LITERAL_INT -> "int";
 			case TokenTypes.LITERAL_LONG -> "long";
-			default -> null;
-		};
-	}
-
-	/** Unary numeric promotion (JLS 5.6.1): the narrow integral types become {@code int}. */
-	@CheckReturnValue
-	@Nullable
-	private static String unaryPromoted(@Nullable String key) {
-		return switch (key == null ? "" : key) {
-			case "byte", "char", "int", "short" -> "int";
-			case "double", "float", "long" -> key;
 			default -> null;
 		};
 	}

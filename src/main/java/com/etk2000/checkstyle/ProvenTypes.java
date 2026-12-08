@@ -83,6 +83,12 @@ public final class ProvenTypes {
 		}
 	}
 
+	/**
+	 * A field {@link #fieldReadFrom} found: its type's key, and the classpath class it was read
+	 * through, or null for one this file declares.
+	 */
+	private record FieldRead(@Nullable String key, @Nullable String classpathOwner) {}
+
 	/** One method {@link #candidates} found, and how many supertype levels down. */
 	private record Found(@Nonnull ExactMethod method, int depth) {}
 
@@ -238,6 +244,25 @@ public final class ProvenTypes {
 		while (end < key.length() && key.charAt(end) != '<' && key.charAt(end) != '[')
 			++end;
 		return key.substring(0, end);
+	}
+
+	/**
+	 * Binary numeric promotion (JLS 5.6.2) of the primitive types {@code left} and {@code right}:
+	 * {@code double}, {@code float} or {@code long} when either side is one, in that order, and
+	 * {@code int} otherwise. Null when either is no numeric primitive.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static String binaryPromoted(@Nullable String left, @Nullable String right) {
+		final var leftPromoted = unaryPromoted(left);
+		final var rightPromoted = unaryPromoted(right);
+		if (leftPromoted == null || rightPromoted == null)
+			return null;
+		for (var wider : List.of("double", "float", "long")) {
+			if (wider.equals(leftPromoted) || wider.equals(rightPromoted))
+				return wider;
+		}
+		return "int";
 	}
 
 	/**
@@ -677,7 +702,7 @@ public final class ProvenTypes {
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static DetailAST nakedParameterLambda(@Nonnull DetailAST at, @Nonnull String name) {
+	static DetailAST nakedParameterLambda(@Nonnull DetailAST at, @Nonnull String name) {
 		for (var scope = at.getParent(); scope != null; scope = scope.getParent()) {
 			final var parameter = scope.getType() == TokenTypes.LAMBDA ? scope.getFirstChild() : null;
 			if (parameter != null && parameter.getType() == TokenTypes.IDENT && name.equals(parameter.getText()))
@@ -795,6 +820,22 @@ public final class ProvenTypes {
 	}
 
 	/**
+	 * The body whose members {@code this} or {@code super}, written as {@code qualifier} before a
+	 * member at {@code at}, reads from: the enclosing type's for a bare keyword, and the named
+	 * enclosing class's for one qualified by it. Null when that class is not declared in this file.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static DetailAST receiverBody(@Nonnull DetailAST qualifier, @Nonnull DetailAST at) {
+		if (qualifier.getType() == TokenTypes.LITERAL_SUPER || qualifier.getType() == TokenTypes.LITERAL_THIS)
+			return enclosingBody(at);
+
+		final var outer = AstText.typeName(qualifier.getFirstChild());
+		final var classDef = outer == null ? null : AstResolve.sameFileClassDef(at, outer);
+		return classDef == null ? null : classDef.findFirstToken(TokenTypes.OBJBLOCK);
+	}
+
+	/**
 	 * Whether something in scope at {@code site} takes the leading simple name of {@code typeName}
 	 * ahead of the imports and {@code java.lang} ({@link #shadowsImportedTypeName}), read through the
 	 * file {@code site} sits in ({@link #forRoot}). Such a type is the file's own or a member type it
@@ -866,6 +907,37 @@ public final class ProvenTypes {
 			}
 		}
 		return varargs ? arity >= count - 1 : arity == count;
+	}
+
+	/**
+	 * Unary numeric promotion (JLS 5.6.1): the narrow integral types become {@code int}. Null for
+	 * anything but a numeric primitive, a box included, whose unboxing is not proven here.
+	 */
+	@CheckReturnValue
+	@Nullable
+	static String unaryPromoted(@Nullable String key) {
+		return switch (key == null ? "" : key) {
+			case "byte", "char", "int", "short" -> "int";
+			case "double", "float", "long" -> key;
+			default -> null;
+		};
+	}
+
+	/** The primitive type a box {@code key} unboxes to (JLS 5.1.8), or {@code key} itself when it is no box. */
+	@CheckReturnValue
+	@Nullable
+	private static String unboxed(@Nullable String key) {
+		return switch (key == null ? "" : key) {
+			case BOOLEAN_FQCN -> BOOLEAN;
+			case "java.lang.Byte" -> "byte";
+			case "java.lang.Character" -> "char";
+			case "java.lang.Double" -> "double";
+			case "java.lang.Float" -> "float";
+			case "java.lang.Integer" -> "int";
+			case "java.lang.Long" -> "long";
+			case "java.lang.Short" -> "short";
+			default -> key;
+		};
 	}
 
 	/** Whether {@code written}, the first child of a declaration's type, is the reserved type name {@code var}. */
@@ -957,6 +1029,21 @@ public final class ProvenTypes {
 
 		final var found = callCandidates(call, false);
 		return found.unknown() ? null : agree(found.parameterKeys(index));
+	}
+
+	/**
+	 * The type of the arithmetic {@code operator}: {@code String} for a {@code +} with a
+	 * {@code String} operand (JLS 15.18.1), whatever the other is, and otherwise the binary numeric
+	 * promotion of its operands, each box unboxed first ({@link #binaryPromoted}).
+	 */
+	@CheckReturnValue
+	@Nullable
+	private String arithmeticKey(@Nonnull DetailAST operator) {
+		final var left = keyOf(operator.getFirstChild());
+		final var right = keyOf(AstQuery.unwrapParensAndExprFromEnd(operator.getLastChild()));
+		if (operator.getType() == TokenTypes.PLUS && (STRING_FQCN.equals(left) || STRING_FQCN.equals(right)))
+			return STRING_FQCN;
+		return binaryPromoted(unboxed(left), unboxed(right));
 	}
 
 	/**
@@ -1073,15 +1160,16 @@ public final class ProvenTypes {
 
 	/**
 	 * {@code boolean} for a {@code &}, {@code |} or {@code ^} whose operands are both proven
-	 * {@code boolean} or {@code Boolean}, the one case those operators are logical rather than
-	 * bitwise (JLS 15.22.2). Null otherwise: on integral operands the result is a promoted numeric
-	 * type this does not compute.
+	 * {@code boolean} or {@code Boolean}, where those operators are logical rather than bitwise
+	 * (JLS 15.22.2), and otherwise the binary numeric promotion of its integral operands, each box
+	 * unboxed first (JLS 15.22.1).
 	 */
 	@CheckReturnValue
 	@Nullable
 	private String bitwiseOperatorKey(@Nonnull DetailAST operator) {
-		final var right = AstQuery.unwrapParensAndExprFromEnd(operator.getLastChild());
-		return isBooleanOrBoxed(keyOf(operator.getFirstChild())) && isBooleanOrBoxed(keyOf(right)) ? BOOLEAN : null;
+		final var left = keyOf(operator.getFirstChild());
+		final var right = keyOf(AstQuery.unwrapParensAndExprFromEnd(operator.getLastChild()));
+		return isBooleanOrBoxed(left) && isBooleanOrBoxed(right) ? BOOLEAN : binaryPromoted(unboxed(left), unboxed(right));
 	}
 
 	/** {@link #callCandidates(DetailAST, boolean)}, refusing a call with a poly argument. */
@@ -1225,12 +1313,16 @@ public final class ProvenTypes {
 	}
 
 	/**
-	 * Whether the classpath class {@code fqcn} or a supertype of it has a non-private field named
-	 * {@code name}, or cannot be read, so may have one, unless {@code unreadPassesNothing}.
+	 * Whether the classpath class {@code fqcn} or a supertype of it has a field named {@code name}
+	 * that a subclass in this file's package may inherit ({@link ReflectionUtil#declaresFieldNamed}),
+	 * or cannot be read, so may have one, unless {@code unreadPassesNothing}.
 	 */
 	@CheckReturnValue
 	private boolean classpathDeclaresField(@Nonnull String fqcn, @Nonnull String name, boolean unreadPassesNothing) {
-		final var declares = classpathFields.computeIfAbsent(fqcn + '#' + name, key -> Optional.ofNullable(ReflectionUtil.declaresFieldNamed(fqcn, name)));
+		final var declares = classpathFields.computeIfAbsent(
+				fqcn + '#' + name,
+				key -> Optional.ofNullable(ReflectionUtil.declaresFieldNamed(fqcn, name, packageName))
+		);
 		return declares.orElse(!unreadPassesNothing);
 	}
 
@@ -1283,6 +1375,60 @@ public final class ProvenTypes {
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * The classpath class whose field {@code read} reads, where its type is proven: a bare
+	 * name no declaration of this file binds ({@link #classpathFieldRead}), or a member read through
+	 * {@code this}, {@code super} or either qualified by an enclosing class
+	 * ({@link #fieldReadFrom}). Null for anything else.
+	 */
+	@CheckReturnValue
+	@Nullable
+	String classpathFieldOwner(@Nonnull DetailAST read) {
+		final FieldRead found;
+		if (read.getType() == TokenTypes.IDENT) {
+			final var name = read.getText();
+			found = AstResolve.patternVariableInScope(read, name) != null || mayBindPattern(read, name)
+					|| AstResolve.variableDeclarator(read, name) != null || nakedParameterLambda(read, name) != null
+					|| AstResolve.staticImportedEnumConstant(read, name) != null
+					? null
+					: classpathFieldRead(read, name);
+		}
+		else {
+			final var qualifier = read.getFirstChild();
+			final var member = read.getLastChild();
+			final var keyword = qualifier.getType() == TokenTypes.DOT ? qualifier.getLastChild() : qualifier;
+			final var receiver = keyword.getType() == TokenTypes.LITERAL_SUPER || keyword.getType() == TokenTypes.LITERAL_THIS
+					? receiverBody(qualifier, read)
+					: null;
+			found = receiver == null || member.getType() != TokenTypes.IDENT
+					? null
+					: fieldReadFrom(ownLevel(receiver), member.getText(), keyword.getType() == TokenTypes.LITERAL_SUPER);
+		}
+		return found == null || !isExact(found.key()) ? null : found.classpathOwner();
+	}
+
+	/**
+	 * The field the bare name {@code ident} reads where no variable of this file binds it: one a body
+	 * around it inherits from a classpath supertype, the innermost such body first (JLS 6.4.1), or
+	 * failing that a static field the file's static imports bring in
+	 * ({@link VariableScope#staticImportedFieldOwner}). Null when neither does.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private FieldRead classpathFieldRead(@Nonnull DetailAST ident, @Nonnull String name) {
+		if (classpathFieldMayBind(ident, name, null)) {
+			for (var body = enclosingBody(ident); body != null; body = enclosingBody(body)) {
+				final var read = fieldReadFrom(ownLevel(body), name, false);
+				if (read != null)
+					return read;
+			}
+			return null;
+		}
+
+		final var owner = staticImportsOf(ident).staticImportedFieldOwner(name);
+		return owner == null ? null : new FieldRead(ReflectionUtil.exactInheritedFieldType(owner, name, null, packageName), owner);
 	}
 
 	/**
@@ -1463,22 +1609,33 @@ public final class ProvenTypes {
 		return owner == null ? null : memberFieldKey(owner.key(), member.getText());
 	}
 
+	/** The type of the field {@link #fieldReadFrom} finds, or null when it finds none. */
+	@CheckReturnValue
+	@Nullable
+	private String fieldKeyFrom(@Nonnull Level start, @Nonnull String fieldName, boolean superRead) {
+		final var read = fieldReadFrom(start, fieldName, superRead);
+		return read == null ? null : read.key();
+	}
+
 	/**
-	 * The type of the field {@code fieldName} that the type whose body {@code start} reads declares
-	 * or inherits: the nearest declaration, its own skipped when {@code skipOwn}, read through the
-	 * type arguments the hierarchy binds on the way down to it, an instance one as its level's
-	 * {@link Reading}. A field hides rather than overrides, so the nearest one wins outright, unlike
-	 * {@link #candidates}, where every method found has to agree on a return type. One whose type
-	 * this file cannot read answers nothing, never a farther field's type; a supertype without a key
-	 * ({@link Supertype}) is read at its erased class.
+	 * The field {@code fieldName} that the type whose body {@code start} reads declares or
+	 * inherits: the nearest declaration, read through the type arguments the hierarchy binds on the
+	 * way down to it, an instance one as its level's {@link Reading}. A field hides rather than
+	 * overrides, so the nearest one wins outright, unlike {@link #candidates}, where every method
+	 * found has to agree on a return type. One whose type this file cannot read answers nothing,
+	 * never a farther field's type; a supertype without a key ({@link Supertype}) is read at its
+	 * erased class. A {@code superRead} ({@code super.f}) skips the type's own declarations and
+	 * starts at its superclass alone, never its own superinterfaces (JLS 15.11.2), which is the
+	 * first of its {@link #supertypes}.
 	 *
 	 * <p>Unknown when a supertype cannot be read or is a type variable, since either may declare the
 	 * field. A cycle needs no guard of its own here: every path in reaches {@link #keyOf}, whose
-	 * {@code inProgress} set and {@code MAX_DEPTH} already stop one.
+	 * {@code inProgress} set and {@code MAX_DEPTH} already stop one. Null when no type on the way
+	 * has the field.
 	 */
 	@CheckReturnValue
 	@Nullable
-	private String fieldKeyFrom(@Nonnull Level start, @Nonnull String fieldName, boolean skipOwn) {
+	private FieldRead fieldReadFrom(@Nonnull Level start, @Nonnull String fieldName, boolean superRead) {
 		final var visited = new HashSet<DetailAST>();
 		final var pending = new ArrayDeque<Level>();
 		pending.add(start);
@@ -1487,13 +1644,17 @@ public final class ProvenTypes {
 			if (!visited.add(level.body()))
 				continue;
 
-			final var declarator = level.depth() > 0 || !skipOwn ? AstResolve.fieldDeclaratorIn(level.body(), fieldName) : null;
+			final var declarator = level.depth() > 0 || !superRead ? AstResolve.fieldDeclaratorIn(level.body(), fieldName) : null;
 			if (declarator != null && declaresField(level.body(), declarator)) {
 				final var declared = declaredKey(declarator);
-				return declared == null || isStaticField(declarator) ? declared : readAs(readThrough(declared, level.bindings()), level.reading());
+				return new FieldRead(
+						declared == null || isStaticField(declarator) ? declared : readAs(readThrough(declared, level.bindings()), level.reading()),
+						null
+				);
 			}
 
-			for (var supertype : supertypes(level.body())) {
+			final var supertypes = supertypes(level.body());
+			for (var supertype : level.depth() == 0 && superRead ? List.of(supertypes.getFirst()) : supertypes) {
 				final var bound = supertype.key() == null ? null : substitute(supertype.key(), level.bindings());
 				final var base = bound == null ? supertype.base() : base(bound);
 				final var superBody = base.startsWith("#") ? declarations.get(base) : null;
@@ -1502,15 +1663,15 @@ public final class ProvenTypes {
 					continue;
 				}
 				if (UNKNOWN_TYPE_KEY.equals(base) || base.startsWith("'"))
-					return UNKNOWN_TYPE_KEY;
+					return new FieldRead(UNKNOWN_TYPE_KEY, null);
 
 				final var reading = readingOf(level, supertype, base);
-				final var field = ReflectionUtil.exactFieldType(base, fieldName, classpathArguments(bound, base, reading));
+				final var field = ReflectionUtil.exactInheritedFieldType(base, fieldName, classpathArguments(bound, base, reading), packageName);
 				if (field != null)
-					return reading == Reading.EITHER ? readAs(field, reading) : field;
+					return new FieldRead(reading == Reading.EITHER ? readAs(field, reading) : field, base);
 				// it may declare the field and only be unreadable at this one, so an answer here would guess
 				if (classpathDeclaresField(base, fieldName, false))
-					return UNKNOWN_TYPE_KEY;
+					return new FieldRead(UNKNOWN_TYPE_KEY, null);
 			}
 		}
 		return null;
@@ -1589,10 +1750,11 @@ public final class ProvenTypes {
 	 * binding it ({@link #bareFieldStep}), or, for a lambda's sole parameter written without parentheses
 	 * and so without a declarator of its own, what the target type gives it
 	 * ({@link #lambdaParameterKey}), or failing all of those, the enum of a constant of this file a
-	 * static import brings in ({@link AstResolve#staticImportedEnumConstant}). Null for a name a
-	 * pattern of the enclosing member may bind where
-	 * its scope is not modelled ({@link #mayBindPattern}), or a classpath field may
-	 * ({@link #classpathFieldMayBind}).
+	 * static import brings in ({@link AstResolve#staticImportedEnumConstant}), or the type of the
+	 * classpath field a body around it inherits or a static import brings in
+	 * ({@link #classpathFieldRead}). Null for a name a pattern of the enclosing member may bind where
+	 * its scope is not modelled ({@link #mayBindPattern}), or a classpath field may bind ahead of the
+	 * declaration found ({@link #classpathFieldMayBind}).
 	 */
 	@CheckReturnValue
 	@Nonnull
@@ -1613,7 +1775,11 @@ public final class ProvenTypes {
 			return Step.of(lambdaParameterKey(lambda, 0));
 
 		final var imported = AstResolve.staticImportedEnumConstant(ident, name);
-		return imported == null || classpathFieldMayBind(ident, name, null) ? Step.of(null) : declaredStep(imported);
+		if (imported != null)
+			return classpathFieldMayBind(ident, name, null) ? Step.of(null) : declaredStep(imported);
+
+		final var read = classpathFieldRead(ident, name);
+		return Step.of(read == null || !isExact(read.key()) ? null : read.key());
 	}
 
 	/**
@@ -1634,14 +1800,7 @@ public final class ProvenTypes {
 	@CheckReturnValue
 	@Nullable
 	private String inheritedFieldKey(@Nonnull DetailAST qualifier, @Nonnull DetailAST at, @Nonnull String fieldName) {
-		final DetailAST receiver;
-		if (qualifier.getType() == TokenTypes.LITERAL_SUPER)
-			receiver = enclosingBody(at);
-		else {
-			final var outer = AstText.typeName(qualifier.getFirstChild());
-			final var classDef = outer == null ? null : AstResolve.sameFileClassDef(at, outer);
-			receiver = classDef == null ? null : classDef.findFirstToken(TokenTypes.OBJBLOCK);
-		}
+		final var receiver = receiverBody(qualifier, at);
 		return receiver == null ? null : fieldKeyFrom(ownLevel(receiver), fieldName, true);
 	}
 
@@ -1897,8 +2056,9 @@ public final class ProvenTypes {
 
 	/**
 	 * The type of the field {@code fieldName} read off a value or a type named {@code owner}: one a
-	 * classpath class has ({@link ReflectionUtil#exactFieldType}), or the nearest one a same-file
-	 * type declares or inherits ({@link #fieldKeyFrom}).
+	 * classpath class has as this file's package reads it, a package-private one hiding a public one
+	 * included ({@link ReflectionUtil#exactInheritedFieldType}), or the nearest one a same-file type
+	 * declares or inherits ({@link #fieldKeyFrom}).
 	 */
 	@CheckReturnValue
 	@Nullable
@@ -1912,7 +2072,7 @@ public final class ProvenTypes {
 
 		final var body = base.startsWith("#") ? declarations.get(base) : null;
 		return body == null
-				? ReflectionUtil.exactFieldType(base, fieldName, arguments(owner))
+				? ReflectionUtil.exactInheritedFieldType(base, fieldName, arguments(owner), packageName)
 				: fieldKeyFrom(receiverLevel(body, arguments(owner)), fieldName, false);
 	}
 
@@ -2097,7 +2257,11 @@ public final class ProvenTypes {
 	private String nodeKey(@Nonnull DetailAST node) {
 		return switch (node.getType()) {
 			case TokenTypes.BAND, TokenTypes.BOR, TokenTypes.BXOR -> bitwiseOperatorKey(node);
+			// a shift's type is its left operand's alone (JLS 15.19)
+			case TokenTypes.BNOT, TokenTypes.BSR, TokenTypes.SL, TokenTypes.SR, TokenTypes.UNARY_MINUS, TokenTypes.UNARY_PLUS ->
+					unaryPromoted(unboxed(keyOf(node.getFirstChild())));
 			case TokenTypes.CHAR_LITERAL -> "char";
+			case TokenTypes.DIV, TokenTypes.MINUS, TokenTypes.MOD, TokenTypes.PLUS, TokenTypes.STAR -> arithmeticKey(node);
 			case TokenTypes.DOT -> fieldKey(node);
 			case TokenTypes.EQUAL, TokenTypes.GE, TokenTypes.GT, TokenTypes.LAND, TokenTypes.LE,
 			     TokenTypes.LITERAL_FALSE, TokenTypes.LITERAL_INSTANCEOF, TokenTypes.LITERAL_TRUE,
@@ -2194,6 +2358,13 @@ public final class ProvenTypes {
 	@Nonnull
 	private Level ownLevel(@Nonnull DetailAST body) {
 		return new Level(body, ownBindings(body), 0, Reading.WRITTEN);
+	}
+
+	/** The file's package, null for the default package. */
+	@CheckReturnValue
+	@Nullable
+	String packageName() {
+		return packageName;
 	}
 
 	/**
@@ -2808,8 +2979,8 @@ public final class ProvenTypes {
 	/**
 	 * The key of the type a {@code TYPE} or {@code TYPE_ARGUMENT} node writes, its names resolved
 	 * where they are written or, with {@code spelled}, as written. Annotations name no type, and a
-	 * wildcard is unknown. Null for a multi-catch parameter's union of types, which is of the least
-	 * upper bound of its alternatives (JLS 14.20), none of them in particular.
+	 * wildcard is unknown. A multi-catch parameter's union of types is of the least upper bound of
+	 * its alternatives (JLS 14.20), which {@link #unionKey} resolves; written, it spells no one type.
 	 */
 	@CheckReturnValue
 	@Nullable
@@ -2824,7 +2995,7 @@ public final class ProvenTypes {
 				}
 				case TokenTypes.ARRAY_DECLARATOR -> ++dimensions;
 				case TokenTypes.BOR -> {
-					return null;
+					return spelled ? null : unionKey(type);
 				}
 				case TokenTypes.TYPE_ARGUMENTS -> arguments = child;
 				case TokenTypes.WILDCARD_TYPE -> {
@@ -2889,6 +3060,26 @@ public final class ProvenTypes {
 
 		final var arguments = name.getNextSibling();
 		return nameKey(name, arguments != null && arguments.getType() == TokenTypes.TYPE_ARGUMENTS ? arguments : null, false);
+	}
+
+	/**
+	 * The least upper bound of the alternatives the multi-catch {@code type} writes, where it is one
+	 * class ({@link ReflectionUtil#leastUpperBound}). Null when an alternative is declared in this
+	 * file or does not resolve, since only the classpath's hierarchies are read here.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private String unionKey(@Nonnull DetailAST type) {
+		final var alternatives = new ArrayList<String>();
+		for (var child = type.getFirstChild(); child != null; child = child.getNextSibling()) {
+			if (child.getType() != TokenTypes.IDENT && child.getType() != TokenTypes.DOT)
+				continue;
+			final var key = nameKey(child, null, false);
+			if (key == null || !isExact(key) || key.startsWith("#") || key.startsWith("'"))
+				return null;
+			alternatives.add(key);
+		}
+		return ReflectionUtil.leastUpperBound(alternatives);
 	}
 
 	/**

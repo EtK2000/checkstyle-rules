@@ -67,9 +67,11 @@ The clamp value may be an arbitrary expression (casts and ternaries included), w
 are numeric literals. The applied fix reproduces the arguments verbatim from the source, including
 a comment written between an argument and its comma, which travels with the argument to its new
 position. The violation message re-renders them from the parsed form, which is faithful for
-ordinary casts and ternaries but imprecise for exotic value syntax (an `instanceof`-pattern
-ternary, an intersection/annotated cast type, or a call with explicit type arguments, whose method
-name the renderer drops). This affects the message text only, never the applied fix.
+ordinary casts and ternaries but imprecise for exotic value syntax: an `instanceof`-pattern
+ternary, an intersection/annotated cast type, a call with explicit type arguments (`this.<T>foo()`
+reads `this.<T>()`), an array creation (`new int[]{1, 2}[0]`), a `new` with type arguments or an
+anonymous body (`new Foo<>(a)` reads `new Foo(a)`), and a lambda argument (`f(x -> x)` reads `f()`).
+This affects the message text only, never the applied fix.
 
 ## If-else (max/min/abs)
 

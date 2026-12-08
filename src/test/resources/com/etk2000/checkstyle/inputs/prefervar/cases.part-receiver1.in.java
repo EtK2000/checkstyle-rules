@@ -55,14 +55,14 @@ class InputPreferVarCallOnALambdaParameterReceiverOfAParameterizedTargetIsNotRes
 }
 // === end ===
 
-// === case: call_on_a_multi_catch_parameter_receiver_warns ===
-class InputPreferVarCallOnAMultiCatchParameterReceiverWarnsSliceViolation {
+// === case: call_on_a_multi_catch_parameter_receiver ===
+class InputPreferVarCallOnAMultiCatchParameterReceiverSliceViolation {
 	void m() {
 		try {
 			m();
 		}
 		catch (IllegalStateException | IllegalArgumentException e) {
-			final String message = e.getMessage(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+			final String message = e.getMessage(); // violation: Local variable must use 'var' instead of an explicit type.
 			System.out.println(message);
 		}
 	}

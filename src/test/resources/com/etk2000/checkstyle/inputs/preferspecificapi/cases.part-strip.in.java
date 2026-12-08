@@ -79,6 +79,15 @@ class InputSpecificApiStripIsBlankCastReceiverSliceViolation {
 }
 // === end ===
 
+// === case: strip_is_blank_concatenation_receiver ===
+// skip-reason: cannot rewrite: unrecognized API pattern
+class InputSpecificApiStripIsBlankConcatenationReceiverSliceViolation {
+	boolean m(String a, String b) {
+		return (a + b).strip().length() == 0; // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().length() == 0'.
+	}
+}
+// === end ===
+
 // === case: strip_is_blank_field_read_through_a_same_file_variable ===
 class InputSpecificApiStripIsBlankFieldReadThroughASameFileVariableSliceViolation {
 	static class Holder {

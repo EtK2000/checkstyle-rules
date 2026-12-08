@@ -61,7 +61,7 @@ class InputJitInefficiencyEmptyStringConcatSwitchExpressionSliceViolation {
 // === case: empty_string_concat_switch_expression_operand_plus ===
 class InputJitInefficiencyEmptyStringConcatSwitchExpressionOperandPlusSliceViolation {
 	String m(int kind, String a, String b) {
-		final String label = String.valueOf(switch (kind) {
+		final var label = String.valueOf(switch (kind) {
 			case 1 -> a + b;
 			default -> "c";
 		});

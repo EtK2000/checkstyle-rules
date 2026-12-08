@@ -589,6 +589,34 @@ public final class VariableScope {
 	}
 
 	/**
+	 * The classpath class whose static field named {@code name} the static imports of the file bring
+	 * in: the one a single static import of the name brings it from, or failing that the one a static
+	 * on-demand import does, which a single one shadows (JLS 6.4.1). Null when none does, when two
+	 * owners do, which only code that does not compile reads, when an owner cannot be read, so
+	 * another may bring the field, or when the owner is declared in this file.
+	 */
+	@CheckReturnValue
+	@Nullable
+	String staticImportedFieldOwner(@Nonnull String name) {
+		final var single = new ArrayList<String>();
+		for (var imported : staticImports.getOrDefault(name, List.of()))
+			single.add(imported.substring(0, imported.lastIndexOf('.')));
+		final var owners = new LinkedHashSet<String>();
+		for (var candidates : List.of(single, onDemandOwners)) {
+			for (var owner : candidates) {
+				final var lookup = staticFieldOf(owner, name);
+				if (lookup == ScopeLookup.UNKNOWN)
+					return null;
+				if (lookup == ScopeLookup.FOUND)
+					owners.add(owner);
+			}
+			if (!owners.isEmpty())
+				break;
+		}
+		return owners.size() != 1 || sameFileOwner(owners.getFirst()) != null ? null : owners.getFirst();
+	}
+
+	/**
 	 * The static member type named {@code simpleName} a single static import of the name brings in
 	 * ({@link #staticMemberTypeOf}); one of a field or method is passed over. Null when none does,
 	 * {@link #UNKNOWN_TYPE} when none does but an imported class cannot be read.

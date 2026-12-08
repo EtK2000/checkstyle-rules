@@ -17,6 +17,7 @@
 	<suppress checks="ArrayTypeStyleCheck" files="inputs[\\/]preferimport[\\/]cases\.part-obscure1\.clean\.java" />
 	<suppress checks="ArrayTypeStyleCheck" files="inputs[\\/]preferstaticimportconstant[\\/]cases\.(part-misc1\.in|part-multi1\.(in|out))\.java" />
 	<suppress checks="ArrayTypeStyleCheck" files="inputs[\\/]prefervar[\\/]cases\.(clean|part-explicit\.(in|out))\.java" />
+	<suppress checks="ArrayTypeStyleCheck" files="inputs[\\/]redundantequalitybranch[\\/]cases\.part-cstyle\.in\.java" />
 	<suppress checks="ArrayTypeStyleCheck" files="inputs[\\/]redundantnumericsuffix[\\/]cases\.(clean|in|out)\.java" />
 	<suppress checks="BraceOwnLineCheck" files="inputs[\\/]arraytypestyle[\\/]cases\.(part-(annotated|misc)\.(in|out)|part-multi1\.in)\.java" />
 	<suppress checks="BraceOwnLineCheck" files="inputs[\\/]braceownline[\\/]" />

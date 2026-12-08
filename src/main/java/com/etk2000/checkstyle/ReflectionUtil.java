@@ -2,7 +2,11 @@ package com.etk2000.checkstyle;
 
 import org.jetbrains.annotations.TestOnly;
 
+import java.io.BufferedInputStream;
+import java.io.DataInputStream;
+import java.io.IOException;
 import java.lang.reflect.Executable;
+import java.lang.reflect.Field;
 import java.lang.reflect.GenericArrayType;
 import java.lang.reflect.GenericSignatureFormatError;
 import java.lang.reflect.MalformedParameterizedTypeException;
@@ -42,9 +46,17 @@ import javax.annotation.Nullable;
  * type information beyond what the AST provides.
  */
 public final class ReflectionUtil {
+	/** The first four bytes of every class file (JVMS 4.1). */
+	private static final int CLASS_FILE_MAGIC = 0xCAFEBABE;
 	/** The most dimensions an array type may have (JVMS 4.4.1). */
 	private static final int MAX_ARRAY_DIMENSIONS = 255;
 	private static final int MAX_INNER_CLASS_DEPTH = 10;
+	/**
+	 * The bytes each constant pool entry holds after its tag, indexed by the tag (JVMS 4.4). Zero
+	 * marks a tag with no fixed size: {@code CONSTANT_Utf8} (1), which spells its own length, and
+	 * any tag the JVMS does not define.
+	 */
+	private static final int[] CONSTANT_POOL_ENTRY_SIZES = {0, 0, 0, 4, 4, 8, 8, 2, 2, 4, 4, 4, 4, 0, 0, 3, 2, 4, 4, 2, 2};
 
 	/**
 	 * Atomic because the same daemon runs several checkstyle tasks against one
@@ -61,6 +73,8 @@ public final class ReflectionUtil {
 
 	/** What {@link #inheritedMemberClass} answers when two different member types of the name reach the class. */
 	static final String AMBIGUOUS_TYPE_KEY = "<ambiguous>";
+	/** The attribute javac gives a constant variable's field, and reads back to inline it (JVMS 4.7.2). */
+	private static final String CONSTANT_VALUE_ATTRIBUTE = "ConstantValue";
 	/**
 	 * What a {@link #declaredKey} spells before a wildcard's bound and before a parameterized owner
 	 * type. {@link Class#getName} never holds it, as the JVM forbids it in a class name's segments
@@ -534,18 +548,20 @@ public final class ReflectionUtil {
 	}
 
 	/**
-	 * Whether {@code fqcn} or a supertype of it has a field named {@code fieldName} that is not
-	 * private: a public one of a class or an interface, or a protected or package-private one of a
-	 * superclass, which a subclass in its package inherits. Null when the class does not load or its
-	 * fields cannot be read, since an unread field may be that one.
+	 * Whether {@code fqcn} or a supertype of it has a field named {@code fieldName} that a subclass in
+	 * {@code fromPackage} (null for the default package) may inherit: a public one of a class or an
+	 * interface, a protected one of a superclass, or a package-private one of a superclass in
+	 * {@code fromPackage}. Null when the class does not load or its fields cannot be read, since an
+	 * unread field may be that one.
 	 */
 	@CheckReturnValue
 	@Nullable
-	static Boolean declaresFieldNamed(@Nonnull String fqcn, @Nonnull String fieldName) {
+	static Boolean declaresFieldNamed(@Nonnull String fqcn, @Nonnull String fieldName, @Nullable String fromPackage) {
 		final var clazz = loadClass(fqcn);
 		if (clazz == null)
 			return null;
 
+		final var packageName = fromPackage == null ? "" : fromPackage;
 		try {
 			for (var field : clazz.getFields()) {
 				if (field.getName().equals(fieldName))
@@ -553,7 +569,9 @@ public final class ReflectionUtil {
 			}
 			for (var owner = clazz; owner != null; owner = owner.getSuperclass()) {
 				for (var field : owner.getDeclaredFields()) {
-					if (field.getName().equals(fieldName) && !Modifier.isPrivate(field.getModifiers()))
+					final var modifiers = field.getModifiers();
+					if (field.getName().equals(fieldName) && !Modifier.isPrivate(modifiers)
+							&& (Modifier.isProtected(modifiers) || owner.getPackageName().equals(packageName)))
 						return true;
 				}
 			}
@@ -731,6 +749,20 @@ public final class ReflectionUtil {
 		};
 	}
 
+	/** The exact type of {@code field} read through {@code clazz}, as {@link #exactFieldType} reads it. */
+	@CheckReturnValue
+	@Nonnull
+	private static String exactFieldKey(@Nonnull Class<?> clazz, @Nonnull Field field, @Nullable List<String> typeArguments) {
+		if (Modifier.isStatic(field.getModifiers()))
+			return exactKey(field.getGenericType(), Map.of());
+
+		final var declaring = field.getDeclaringClass();
+		final var erased = typeArguments == null && readsRaw(clazz) ? readsRaw(declaring) : reachedRaw(clazz, declaring);
+		return erased
+				? exactKey(field.getType(), Map.of())
+				: exactKey(field.getGenericType(), memberBindings(clazz, declaring, typeArguments));
+	}
+
 	/**
 	 * The exact type of the public field {@code fieldName} read through {@code fqcn}, as an
 	 * {@link #exactMethods} key, or null when the class does not load or has no such field. Null
@@ -745,18 +777,9 @@ public final class ReflectionUtil {
 			return null;
 
 		try {
-			final var raw = typeArguments == null && readsRaw(clazz);
 			for (var field : clazz.getFields()) {
-				if (!field.getName().equals(fieldName))
-					continue;
-				if (Modifier.isStatic(field.getModifiers()))
-					return exactKey(field.getGenericType(), Map.of());
-
-				final var declaring = field.getDeclaringClass();
-				final var erased = raw ? readsRaw(declaring) : reachedRaw(clazz, declaring);
-				return erased
-						? exactKey(field.getType(), Map.of())
-						: exactKey(field.getGenericType(), memberBindings(clazz, declaring, typeArguments));
+				if (field.getName().equals(fieldName))
+					return exactFieldKey(clazz, field, typeArguments);
 			}
 		}
 		catch (IllegalArgumentException | LinkageError | MalformedParameterizedTypeException | OversizedKeyException
@@ -764,6 +787,34 @@ public final class ReflectionUtil {
 			return null;
 		}
 		return null;
+	}
+
+	/**
+	 * The exact type of the field {@code fieldName} that a subclass of {@code fqcn} in
+	 * {@code fromPackage} inherits ({@link #inheritedField}), read as {@link #exactFieldType} reads a
+	 * public one, or null when the class does not load, no field is inherited or its fields cannot be
+	 * read.
+	 */
+	@CheckReturnValue
+	@Nullable
+	static String exactInheritedFieldType(
+			@Nonnull String fqcn,
+			@Nonnull String fieldName,
+			@Nullable List<String> typeArguments,
+			@Nullable String fromPackage
+	) {
+		final var clazz = loadClass(fqcn);
+		if (clazz == null)
+			return null;
+
+		try {
+			final var field = inheritedField(clazz, fieldName, fromPackage);
+			return field == null ? null : exactFieldKey(clazz, field, typeArguments);
+		}
+		catch (IllegalArgumentException | LinkageError | MalformedParameterizedTypeException | OversizedKeyException | SecurityException
+				| StackOverflowError | TypeNotPresentException | UnsupportedOperationException e) {
+			return null;
+		}
 	}
 
 	/**
@@ -1146,6 +1197,63 @@ public final class ReflectionUtil {
 	}
 
 	/**
+	 * Whether the class file of {@code owner} gives its field {@code fieldName} a
+	 * {@code ConstantValue} attribute (JVMS 4.7.2), which javac writes for a constant variable
+	 * (JLS 4.12.4) and reads back to inline every use of it. False when the class file cannot be
+	 * read, so an unread field never passes for a constant.
+	 */
+	@CheckReturnValue
+	private static boolean hasConstantValue(@Nonnull Class<?> owner, @Nonnull String fieldName) {
+		final var binaryName = owner.getName();
+		try (var stream = owner.getResourceAsStream(binaryName.substring(binaryName.lastIndexOf('.') + 1) + ".class")) {
+			if (stream == null)
+				return false;
+
+			final var in = new DataInputStream(new BufferedInputStream(stream));
+			if (in.readInt() != CLASS_FILE_MAGIC)
+				return false;
+			// the minor and major version
+			in.skipNBytes(4);
+			final var poolCount = in.readUnsignedShort();
+			final var utf8 = new String[poolCount];
+			var index = 1;
+			while (index < poolCount) {
+				final var tag = in.readUnsignedByte();
+				if (tag == 1)
+					utf8[index] = in.readUTF();
+				else if (tag >= CONSTANT_POOL_ENTRY_SIZES.length || CONSTANT_POOL_ENTRY_SIZES[tag] == 0)
+					return false;
+				else
+					in.skipNBytes(CONSTANT_POOL_ENTRY_SIZES[tag]);
+				// a long or a double takes two entries (JVMS 4.4.5)
+				index += CONSTANT_POOL_ENTRY_SIZES[tag] == 8 ? 2 : 1;
+			}
+			// the access flags, this class and its superclass, then the interfaces
+			in.skipNBytes(6);
+			in.skipNBytes(2L * in.readUnsignedShort());
+			final var fieldCount = in.readUnsignedShort();
+			for (var i = 0; i < fieldCount; ++i) {
+				in.skipNBytes(2);
+				final var matches = fieldName.equals(utf8[in.readUnsignedShort()]);
+				in.skipNBytes(2);
+				final var attributeCount = in.readUnsignedShort();
+				for (var j = 0; j < attributeCount; ++j) {
+					final var attribute = utf8[in.readUnsignedShort()];
+					if (matches && CONSTANT_VALUE_ATTRIBUTE.equals(attribute))
+						return true;
+					in.skipNBytes(Integer.toUnsignedLong(in.readInt()));
+				}
+				if (matches)
+					return false;
+			}
+			return false;
+		}
+		catch (IOException | IndexOutOfBoundsException e) {
+			return false;
+		}
+	}
+
+	/**
 	 * Checks whether every overload of the named method on the given class
 	 * accepting {@code argCount} arguments returns a method-level
 	 * {@link TypeVariable} (one declared on the method itself, not the class)
@@ -1255,6 +1363,37 @@ public final class ReflectionUtil {
 	}
 
 	/**
+	 * The field named {@code fieldName} that a subclass of {@code clazz} in {@code fromPackage} (null
+	 * for the default package) inherits (JLS 8.3): the nearest declaration up its superclasses, which
+	 * hides every farther one, when it is public or protected, or package-private with each class from
+	 * {@code clazz} up to its declarer in {@code fromPackage}; failing any such declaration, a public
+	 * field of an interface. Null when the nearest declaration is private or package-private elsewhere,
+	 * which no subclass there inherits, or when no type has the field.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static Field inheritedField(@Nonnull Class<?> clazz, @Nonnull String fieldName, @Nullable String fromPackage) {
+		final var packageName = fromPackage == null ? "" : fromPackage;
+		var inPackage = true;
+		for (var owner = clazz; owner != null; owner = owner.getSuperclass()) {
+			inPackage &= owner.getPackageName().equals(packageName);
+			for (var field : owner.getDeclaredFields()) {
+				if (!field.getName().equals(fieldName))
+					continue;
+				final var modifiers = field.getModifiers();
+				return Modifier.isPublic(modifiers) || Modifier.isProtected(modifiers) || inPackage && !Modifier.isPrivate(modifiers)
+						? field
+						: null;
+			}
+		}
+		for (var field : clazz.getFields()) {
+			if (field.getName().equals(fieldName))
+				return field;
+		}
+		return null;
+	}
+
+	/**
 	 * The binary name of the member class or interface named {@code simpleName} that a subclass of
 	 * {@code fqcn} in {@code fromPackage} (null for the default package) inherits (JLS 8.5), or, with
 	 * {@code staticOnly}, that a static import of {@code fqcn} there brings in (JLS 7.5.3), along every
@@ -1347,6 +1486,35 @@ public final class ReflectionUtil {
 	}
 
 	/**
+	 * Whether {@code field} is a constant variable (JLS 4.12.4): {@code final}, and given a
+	 * {@code ConstantValue} by its class file ({@link #hasConstantValue}), so javac inlines a read of
+	 * it rather than reaching its class.
+	 */
+	@CheckReturnValue
+	private static boolean isConstantField(@Nonnull Field field) {
+		return Modifier.isFinal(field.getModifiers()) && hasConstantValue(field.getDeclaringClass(), field.getName());
+	}
+
+	/**
+	 * Whether the field {@code fieldName} that code of {@code fromPackage} reads through {@code fqcn}
+	 * ({@link #inheritedField}) is a constant variable ({@link #isConstantField(Field)}).
+	 */
+	@CheckReturnValue
+	static boolean isConstantField(@Nonnull String fqcn, @Nonnull String fieldName, @Nullable String fromPackage) {
+		final var clazz = loadClass(fqcn);
+		if (clazz == null)
+			return false;
+
+		try {
+			final var field = inheritedField(clazz, fieldName, fromPackage);
+			return field != null && isConstantField(field);
+		}
+		catch (LinkageError | SecurityException e) {
+			return false;
+		}
+	}
+
+	/**
 	 * Whether {@code supertype} is a proper supertype of {@code clazz} by its descriptors. A class
 	 * Signature listing anything else, {@code clazz} itself included, is forged, and following it can
 	 * cycle, so the supertype walks skip it.
@@ -1354,6 +1522,31 @@ public final class ReflectionUtil {
 	@CheckReturnValue
 	private static boolean isDescriptorSupertype(@Nonnull Class<?> supertype, @Nonnull Class<?> clazz) {
 		return supertype != clazz && supertype.isAssignableFrom(clazz);
+	}
+
+	/**
+	 * Whether a read of the field {@code fieldName} that code of {@code fromPackage} reads through
+	 * {@code fqcn} ({@link #inheritedField}) can be dropped with nothing lost: an instance field that is
+	 * not {@code volatile}, whose read has no happens-before edge, or a constant variable
+	 * ({@link #isConstantField(Field)}), whose read initializes no class. Any other static read may be
+	 * the one that initializes its class (JLS 12.4.1). False when the class does not load, has no such
+	 * field or its fields cannot be read.
+	 */
+	@CheckReturnValue
+	static boolean isDroppableFieldRead(@Nonnull String fqcn, @Nonnull String fieldName, @Nullable String fromPackage) {
+		final var clazz = loadClass(fqcn);
+		if (clazz == null)
+			return false;
+
+		try {
+			final var field = inheritedField(clazz, fieldName, fromPackage);
+			if (field == null)
+				return false;
+			return Modifier.isStatic(field.getModifiers()) ? isConstantField(field) : !Modifier.isVolatile(field.getModifiers());
+		}
+		catch (LinkageError | SecurityException e) {
+			return false;
+		}
 	}
 
 	/**
@@ -1477,6 +1670,59 @@ public final class ReflectionUtil {
 				throw new TypeNotPresentException(name, null);
 		}
 		return name;
+	}
+
+	/**
+	 * The least upper bound (JLS 4.10.4) of the classes {@code fqcns} name, where it is one class: the
+	 * only minimal type among the supertypes they all share. Null when there are none, a class does
+	 * not load, or they share a supertype that the nearest shared class lacks, which makes the bound
+	 * an intersection, or that class is generic, whose arguments the bound would have to infer.
+	 */
+	@CheckReturnValue
+	@Nullable
+	static String leastUpperBound(@Nonnull List<String> fqcns) {
+		final var shared = new HashSet<Class<?>>();
+		for (var i = 0; i < fqcns.size(); ++i) {
+			final var clazz = loadClass(fqcns.get(i));
+			if (clazz == null)
+				return null;
+
+			final var supertypes = new HashSet<Class<?>>();
+			final var pending = new ArrayDeque<Class<?>>();
+			pending.add(clazz);
+			try {
+				while (!pending.isEmpty()) {
+					final var type = pending.poll();
+					if (!supertypes.add(type))
+						continue;
+					if (type.getSuperclass() != null)
+						pending.add(type.getSuperclass());
+					pending.addAll(List.of(type.getInterfaces()));
+				}
+			}
+			catch (LinkageError e) {
+				return null;
+			}
+			if (i == 0)
+				shared.addAll(supertypes);
+			else
+				shared.retainAll(supertypes);
+		}
+
+		Class<?> minimal = null;
+		for (var candidate : shared) {
+			if (shared.stream().anyMatch(other -> other != candidate && candidate.isAssignableFrom(other)))
+				continue;
+			if (minimal != null)
+				return null;
+			minimal = candidate;
+		}
+		try {
+			return minimal == null || minimal.getTypeParameters().length > 0 ? null : keyName(minimal);
+		}
+		catch (GenericSignatureFormatError | TypeNotPresentException e) {
+			return null;
+		}
 	}
 
 	/** The class {@code fqcn} names ({@link #cachedLoad}), or null when it does not load or the attempt overflowed. */

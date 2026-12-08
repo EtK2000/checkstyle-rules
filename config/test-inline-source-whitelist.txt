@@ -110,7 +110,8 @@ ProvenTypesScalingTest               # generates an N-link local chain per size 
 ProvenTypesTest                      # direct AST inspection on inline snippets: each row needs its own class hierarchy (a Base/P pair, generic, raw, unresolvable), and one asserts the answer for `extends com.nonexistent.Base`, which no lint-clean fixture can spell
 RecordFormattingCheckTest            # direct AST inspection on inline snippets: the header locator's answer at positions the check never logs
 RedundantArrayCreationLocatorTest    # a single-type import of java.lang.ProcessBuilder beside a sibling ProcessBuilder.java, which RedundantImport bars from a lint-clean resource
-RedundantNumericSuffixCheckTest      # a qualified type name (java.lang.Long) is a PreferImport violation, so the qualified-target shapes cannot be slices
+RedundantEqualityBranchCheckTest     # a dropped `"x"` or `true` operand, which StringLiteralEquality and SimplifyBooleanExpression bar from every fixture; a declaration straight in an old-style case group, which the lint bars as an unbraced case-group local; and a multi-line target starting on a text block's closing line, whose violation marker would sit inside the target's span and refuse it
+RedundantNumericSuffixCheckTest      #a qualified type name (java.lang.Long) is a PreferImport violation, so the qualified-target shapes cannot be slices
 RegexRulesTest                       # regex patterns trip Java-fixture heuristics
 TestCodeAnnotationsCheckTest         # a `@MethodSource(value = ...)` pair, which RedundantAnnotationSyntax bars from fixtures, and qualified type and annotation names (`java.lang.@Nonnull String`, `@javax.annotation.Nonnull`, `@org.junit.jupiter.api.Test`), which PreferImport bars
 TypeGraphTest                        # a cyclic class hierarchy, which javac rejects, so no fixture may hold one; it pins that the same-file graph walk terminates

@@ -39,6 +39,46 @@ import org.junit.jupiter.params.provider.ValueSource;
  */
 public class ProvenTypesTest {
 	/**
+	 * Numeric operators: binary numeric promotion (JLS 5.6.2) over the operands, a box unboxed first,
+	 * unary promotion for a sign, {@code ~} and a shift's left operand (JLS 15.19), and string
+	 * concatenation where either side of {@code +} is a {@code String} (JLS 15.18.1).
+	 */
+	@Nonnull
+	private static Stream<Arguments> arithmeticOperatorKeyProvider() {
+		return Stream.of(
+				Arguments.of("int", "class P { Object m(char c, char d) { return c + d; } }"),
+				Arguments.of("int", "class P { Object m(byte a, short b) { return a * b; } }"),
+				Arguments.of("long", "class P { Object m(long l, int i) { return l * i; } }"),
+				Arguments.of("long", "class P { Object m(int i, long l) { return i - l; } }"),
+				Arguments.of("float", "class P { Object m(float f, int i) { return f / i; } }"),
+				Arguments.of("float", "class P { Object m(float f, long l) { return f % l; } }"),
+				Arguments.of("double", "class P { Object m(double d, float f) { return d % f; } }"),
+				Arguments.of("double", "class P { Object m(int i) { return i + 1.0; } }"),
+				Arguments.of("int", "class P { Object m(Integer boxed) { return boxed + 1; } }"),
+				Arguments.of("double", "class P { Object m(Double boxed, Integer other) { return boxed * other; } }"),
+				Arguments.of("int", "class P { Object m(Character boxed) { return -boxed; } }"),
+				Arguments.of("java.lang.String", "class P { Object m(String s) { return s + 1; } }"),
+				Arguments.of("java.lang.String", "class P { Object m(String s) { return 1 + s; } }"),
+				Arguments.of("java.lang.String", "class P { Object m(String s, Object o) { return o + s; } }"),
+				Arguments.of(null, "class P { Object m(Object o) { return o + 1; } }"),
+				Arguments.of(null, "class P { Object m(String s) { return s - 1; } }"),
+				Arguments.of(null, "class P { Object m(boolean p) { return p + 1; } }"),
+				Arguments.of(null, "class P { Object m() { return unknown() + 1; } }"),
+				Arguments.of("long", "class P { Object m(long l, int i) { return l >> i; } }"),
+				Arguments.of("int", "class P { Object m(int i, long l) { return i << l; } }"),
+				Arguments.of("int", "class P { Object m(char c) { return c >>> 1; } }"),
+				Arguments.of("long", "class P { Object m(long l, int i) { return l & i; } }"),
+				Arguments.of("int", "class P { Object m(byte a, char c) { return a ^ c; } }"),
+				Arguments.of("int", "class P { Object m(byte b) { return -b; } }"),
+				Arguments.of("int", "class P { Object m(short s) { return +s; } }"),
+				Arguments.of("long", "class P { Object m(long l) { return ~l; } }"),
+				Arguments.of("double", "class P { Object m(double d) { return -d; } }"),
+				Arguments.of("int", "class P { Object m(int y) { final var b = (y + 1); return b; } }"),
+				Arguments.of("long", "class P { Object m(long y) { final var b = y + 1; return b; } }")
+		);
+	}
+
+	/**
 	 * Reads {@code reads} in order through one instance, so each may hit what an earlier one cached,
 	 * and asserts every answer is the one a fresh instance gives.
 	 */
@@ -70,20 +110,20 @@ public class ProvenTypesTest {
 	private static Stream<Arguments> booleanOperatorKeyProvider() {
 		return Stream.of(
 				Arguments.of("boolean", "class P { boolean m(int a, int b) { return a == b; } }"),
-				Arguments.of(null, "class P { int m(int a, int b) { return a + b; } }"),
+				Arguments.of("int", "class P { int m(int a, int b) { return a + b; } }"),
 				Arguments.of("boolean", "class P { boolean m(int a, int b) { return a != b; } }"),
-				Arguments.of(null, "class P { int m(int a, int b) { return a - b; } }"),
+				Arguments.of("int", "class P { int m(int a, int b) { return a - b; } }"),
 				Arguments.of("boolean", "class P { boolean m(int a, int b) { return a < b; } }"),
 				Arguments.of("boolean", "class P { boolean m(int a, int b) { return a > b; } }"),
 				Arguments.of("boolean", "class P { boolean m(int a, int b) { return a <= b; } }"),
 				Arguments.of("boolean", "class P { boolean m(int a, int b) { return a >= b; } }"),
-				Arguments.of(null, "class P { int m(int a) { return a << 1; } }"),
+				Arguments.of("int", "class P { int m(int a) { return a << 1; } }"),
 				Arguments.of("boolean", "class P { boolean m(boolean flag) { return !flag; } }"),
-				Arguments.of(null, "class P { int m(int a) { return ~a; } }"),
+				Arguments.of("int", "class P { int m(int a) { return ~a; } }"),
 				Arguments.of("boolean", "class P { boolean m(boolean p, boolean q) { return p && q; } }"),
-				Arguments.of(null, "class P { int m(int a, int b) { return a & b; } }"),
+				Arguments.of("int", "class P { int m(int a, int b) { return a & b; } }"),
 				Arguments.of("boolean", "class P { boolean m(boolean p, boolean q) { return p || q; } }"),
-				Arguments.of(null, "class P { int m(int a, int b) { return a | b; } }"),
+				Arguments.of("int", "class P { int m(int a, int b) { return a | b; } }"),
 				Arguments.of("boolean", "class P { boolean m(Object o) { return o instanceof String; } }"),
 				Arguments.of("java.lang.String", "class P { String m(Object o) { return (String) o; } }"),
 				Arguments.of("boolean", "class P { boolean m(Object o) { return o instanceof String s; } }"),
@@ -97,17 +137,17 @@ public class ProvenTypesTest {
 						null,
 						"import java.util.Objects; class P { boolean m(boolean p, Boolean boxed) { return (p) & Objects.requireNonNull(boxed); } }"
 				),
-				Arguments.of(null, "class P { int m(Integer boxed, int a) { return boxed & a; } }"),
+				Arguments.of("int", "class P { int m(Integer boxed, int a) { return boxed & a; } }"),
 				Arguments.of("boolean", "class P { boolean m(boolean p, boolean q) { return p | q; } }"),
 				Arguments.of("boolean", "class P { boolean m(Boolean boxed, Boolean other) { return boxed | other; } }"),
 				Arguments.of("boolean", "class P { boolean m(boolean p, boolean q) { return p ^ q; } }"),
-				Arguments.of(null, "class P { int m(int a, int b) { return a ^ b; } }"),
+				Arguments.of("int", "class P { int m(int a, int b) { return a ^ b; } }"),
 				Arguments.of(null, "import java.util.Objects; class P { boolean m(boolean p, Boolean boxed) { return p ^ Objects.requireNonNull(boxed); } }"),
 				Arguments.of("boolean", "class P { boolean m() { return true; } }"),
 				Arguments.of("boolean", "class P { boolean m() { return false; } }"),
 				Arguments.of("java.lang.Boolean", "class P { Boolean m() { return Boolean.TRUE; } }"),
 				Arguments.of("boolean", "class P { boolean m(int a, int b) { return (a == b); } }"),
-				Arguments.of(null, "class P { int m(int a, int b) { return ((a + b)); } }"),
+				Arguments.of("int", "class P { int m(int a, int b) { return ((a + b)); } }"),
 				Arguments.of("boolean", "class P { boolean m(int a, int b) { return !(a == b); } }"),
 				Arguments.of("boolean", "class P { boolean m(int a, int b) { final var s = a == b; return s; } }"),
 				Arguments.of("java.lang.Boolean", "class P { Boolean m(int a, int b) { final Boolean s = a == b; return s; } }"),
@@ -148,7 +188,8 @@ public class ProvenTypesTest {
 
 	/**
 	 * A catch parameter read in its block: one caught type is the parameter's, while a multi-catch
-	 * parameter is of the least upper bound of its alternatives (JLS 14.20), which no one of them is.
+	 * parameter is of the least upper bound of its alternatives (JLS 14.20), which is a class only
+	 * where the alternatives share no supertype that their nearest common superclass lacks.
 	 */
 	@Nonnull
 	private static Stream<Arguments> catchParameterKeyProvider() {
@@ -156,16 +197,33 @@ public class ProvenTypesTest {
 				Arguments.of("java.lang.IllegalStateException", """
 						class P { Object m() { try { return null; } catch (IllegalStateException e) { return e; } } }
 						"""),
-				Arguments.of(null, """
+				Arguments.of("java.lang.RuntimeException", """
 						class P { Object m() { try { return null; } catch (IllegalStateException | IllegalArgumentException e) { return e; } } }
 						"""),
-				Arguments.of(null, """
+				Arguments.of("java.lang.RuntimeException", """
 						class P { Object m() { try { return null; } catch (IllegalStateException | IllegalArgumentException | ArithmeticException e) { return e; } } }
 						"""),
-				Arguments.of(null, """
-						class P { Object m() { try { return null; } catch (final IllegalStateException | IllegalArgumentException e) { return e; } } }
+				Arguments.of("java.lang.Exception", """
+						class P { Object m() { try { return null; } catch (java.io.IOException | java.sql.SQLException e) { return e; } } }
 						"""),
 				Arguments.of(null, """
+						import com.etk2000.checkstyle.testhelpers.ClasspathMarkedFailureA;
+						import com.etk2000.checkstyle.testhelpers.ClasspathMarkedFailureB;
+						class P { Object m() { try { return null; } catch (ClasspathMarkedFailureA | ClasspathMarkedFailureB e) { return e; } } }
+						"""),
+				Arguments.of(null, """
+						class P {
+							static class Mine extends RuntimeException {}
+							Object m() { try { return null; } catch (Mine | IllegalStateException e) { return e; } }
+						}
+						"""),
+				Arguments.of(null, """
+						class P { Object m() { try { return null; } catch (com.nonexistent.Gone | IllegalStateException e) { return e; } } }
+						"""),
+				Arguments.of("java.lang.RuntimeException", """
+						class P { Object m() { try { return null; } catch (final IllegalStateException | IllegalArgumentException e) { return e; } } }
+						"""),
+				Arguments.of("java.lang.RuntimeException", """
 						class P {
 							Object m() {
 								try { return null; }
@@ -175,6 +233,32 @@ public class ProvenTypesTest {
 							}
 						}
 						""")
+		);
+	}
+
+	/**
+	 * A bare name no declaration of the file binds: a field a body around it inherits from a
+	 * classpath supertype, the innermost first, or a static field the static imports bring in, a
+	 * single import ahead of an on-demand one (JLS 6.4.1).
+	 */
+	@Nonnull
+	private static Stream<Arguments> classpathFieldKeyProvider() {
+		return Stream.of(
+				Arguments.of("int", "import static java.lang.Integer.MAX_VALUE; class P { Object m() { return MAX_VALUE; } }"),
+				Arguments.of("short", "import static java.lang.Short.*; class P { Object m() { return MIN_VALUE; } }"),
+				Arguments.of(
+						"int",
+						"import static java.lang.Integer.MAX_VALUE; import static java.lang.Long.*; class P { Object m() { return MAX_VALUE; } }"
+				),
+				Arguments.of("java.io.PrintStream", "import static java.lang.System.out; class P { Object m() { return out; } }"),
+				Arguments.of("int", "class P extends java.awt.Point { Object m() { return y; } }"),
+				Arguments.of("int", "class P extends java.awt.Point { class Q { Object m() { return y; } } }"),
+				Arguments.of("double", "class P extends java.awt.Point { class Q extends java.awt.geom.Point2D.Double { Object m() { return y; } } }"),
+				Arguments.of("int", "class P extends java.io.ByteArrayOutputStream { Object m() { return count; } }"),
+				Arguments.of(null, "class P extends java.lang.Number { Object m() { return serialVersionUID; } }"),
+				Arguments.of(null, "class P extends com.nonexistent.Base { Object m() { return y; } }"),
+				Arguments.of(null, "import static com.nonexistent.Gone.*; class P { Object m() { return MAX_VALUE; } }"),
+				Arguments.of(null, "class P { Object m() { return MAX_VALUE; } }")
 		);
 	}
 
@@ -263,7 +347,7 @@ public class ProvenTypesTest {
 				Arguments.of("#1:51", "package p; import static p.O.E.a; class O { enum E { a } } class T { Object m() { return a; } }"),
 				Arguments.of("java.lang.String", "package p; import static p.T.E.a; class T { enum E { a } Object m() { String a = \"\"; return a; } }"),
 				Arguments.of(null, "package p; import static p.T.E.a; class T extends com.nonexistent.Base { enum E { a } Object m() { return a; } }"),
-				Arguments.of(null, "package p; import static java.lang.Thread.State.NEW; class T { Object m() { return NEW; } }"),
+				Arguments.of("java.lang.Thread$State", "package p; import static java.lang.Thread.State.NEW; class T { Object m() { return NEW; } }"),
 				Arguments.of("java.lang.String", "package p; import static p.T.E.a; class T { enum E { a } Object m() { return a.name(); } }"),
 				Arguments.of(null, "package p; import static p.T.E.a; class T extends com.nonexistent.Base { enum E { a } Object m() { return a.name(); } }")
 		);
@@ -1598,6 +1682,12 @@ public class ProvenTypesTest {
 		);
 	}
 
+	@MethodSource("arithmeticOperatorKeyProvider")
+	@ParameterizedTest
+	public void testArithmeticOperatorKey(@Nullable String expected, @Nonnull String source) throws Exception {
+		assertEquals(expected, returnedKey(source));
+	}
+
 	@MethodSource("booleanOperatorKeyProvider")
 	@ParameterizedTest
 	public void testBooleanOperatorKey(@Nullable String expected, @Nonnull String source) throws Exception {
@@ -1607,6 +1697,12 @@ public class ProvenTypesTest {
 	@MethodSource("catchParameterKeyProvider")
 	@ParameterizedTest
 	public void testCatchParameterKey(@Nullable String expected, @Nonnull String source) throws Exception {
+		assertEquals(expected, returnedKey(source));
+	}
+
+	@MethodSource("classpathFieldKeyProvider")
+	@ParameterizedTest
+	public void testClasspathFieldKey(@Nullable String expected, @Nonnull String source) throws Exception {
 		assertEquals(expected, returnedKey(source));
 	}
 

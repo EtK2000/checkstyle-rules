@@ -8,6 +8,7 @@ import static com.etk2000.checkstyle.ast.AstTestSupport.parseSourceWithComments;
 import static java.util.Objects.requireNonNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import com.puppycrawl.tools.checkstyle.api.DetailAST;
 import com.puppycrawl.tools.checkstyle.api.TokenTypes;
@@ -115,6 +116,28 @@ public class AstDisplayTest {
 				Arguments.of("(i) > j", "(i) > j"),
 				Arguments.of("i > (j)", "i > (j)"),
 				Arguments.of("(i) > (j)", "(i) > (j)"),
+				Arguments.of("i > ((j))", "i > ((j))"),
+				Arguments.of("((i)) > ((j))", "((i)) > ((j))"),
+				Arguments.of("arr[((i))]", "arr[((i))]"),
+				Arguments.of("((o)).toString()", "((o)).toString()"),
+				Arguments.of("((i > j)) ? ((a)) : ((b))", "((i > j)) ? ((a)) : ((b))"),
+				Arguments.of("(i) & (j)", "(i) & (j)"),
+				Arguments.of("(i) | (j)", "(i) | (j)"),
+				Arguments.of("(i) >>> (j)", "(i) >>> (j)"),
+				Arguments.of("(i) ^ (j)", "(i) ^ (j)"),
+				Arguments.of("(i) / (j)", "(i) / (j)"),
+				Arguments.of("(i) == (j)", "(i) == (j)"),
+				Arguments.of("(i) >= (j)", "(i) >= (j)"),
+				Arguments.of("(p) && (p)", "(p) && (p)"),
+				Arguments.of("(i) <= (j)", "(i) <= (j)"),
+				Arguments.of("(p) || (p)", "(p) || (p)"),
+				Arguments.of("(i) < (j)", "(i) < (j)"),
+				Arguments.of("(i) - (j)", "(i) - (j)"),
+				Arguments.of("(i) % (j)", "(i) % (j)"),
+				Arguments.of("(i) != (j)", "(i) != (j)"),
+				Arguments.of("(i) + (j)", "(i) + (j)"),
+				Arguments.of("(i) << (j)", "(i) << (j)"),
+				Arguments.of("(i) >> (j)", "(i) >> (j)"),
 				Arguments.of("((i)) > j", "((i)) > j"),
 				Arguments.of("(i + j) * i", "(i + j) * i"),
 				Arguments.of("i * (i + j)", "i * (i + j)"),
@@ -183,6 +206,7 @@ public class AstDisplayTest {
 				Arguments.of("List< ? > f", "List<?>"),
 				Arguments.of("List<? extends @A Number> f", "List<? extends @A Number>"),
 				Arguments.of("List<? extends Number> f", "List<? extends Number>"),
+				Arguments.of("List<? super @A Number> f", "List<? super @A Number>"),
 				Arguments.of("List<? super a.B> f", "List<? super a.B>"),
 				Arguments.of("List<@A ?> f", "List<@A ?>"),
 				Arguments.of("List<@A String> f", "List<@A String>"),
@@ -211,6 +235,9 @@ public class AstDisplayTest {
 				Arguments.of("- +i", "-+i"),
 				Arguments.of("+ -i", "+-i"),
 				Arguments.of("-(-i)", "-(-i)"),
+				Arguments.of("+(+i)", "+(+i)"),
+				Arguments.of("-(--i)", "-(--i)"),
+				Arguments.of("+(++i)", "+(++i)"),
 				Arguments.of("-i", "-i"),
 				Arguments.of("+i", "+i")
 		);
@@ -333,6 +360,7 @@ public class AstDisplayTest {
 		final var node = parseExprFirstChild("class T { int y; int x = switch (y) { default -> 1; }; }");
 		assertEquals(TokenTypes.LITERAL_SWITCH, node.getType(), "expected a compound node no arm formats for this test to be meaningful");
 		assertEquals(AstText.exprText(node), AstDisplay.displayText(node));
+		assertEquals("(y){default->1;}", AstDisplay.displayText(node));
 	}
 
 	@Test
@@ -340,6 +368,7 @@ public class AstDisplayTest {
 		final var node = parseExprFirstChild("class T { Object o; boolean x = o instanceof String; }");
 		assertEquals(TokenTypes.LITERAL_INSTANCEOF, node.getType(), "expected a non-switch compound node for this test to be meaningful");
 		assertEquals(AstText.exprText(node), AstDisplay.displayText(node));
+		assertEquals("oString", AstDisplay.displayText(node));
 	}
 
 	@Test
@@ -347,6 +376,7 @@ public class AstDisplayTest {
 		final var node = parseExprFirstChild("class T { Runnable x = () -> {}; }");
 		assertEquals(TokenTypes.LAMBDA, node.getType(), "expected a non-switch compound node for this test to be meaningful");
 		assertEquals(AstText.exprText(node), AstDisplay.displayText(node));
+		assertEquals("(PARAMETERS)}", AstDisplay.displayText(node));
 	}
 
 	@Test
@@ -354,6 +384,7 @@ public class AstDisplayTest {
 		final var node = parseExprFirstChild("class T { Object x = String::valueOf; }");
 		assertEquals(TokenTypes.METHOD_REF, node.getType(), "expected a non-switch compound node for this test to be meaningful");
 		assertEquals(AstText.exprText(node), AstDisplay.displayText(node));
+		assertEquals("StringvalueOf", AstDisplay.displayText(node));
 	}
 
 	@Test
@@ -419,10 +450,41 @@ public class AstDisplayTest {
 		assertEquals(expected, AstDisplay.displayText(parseExprFirstChild(source)));
 	}
 
+	/**
+	 * Object and array creations this renderer still gets wrong, pinned like
+	 * {@link #testDisplayTextCastTypeKnownGaps}. Message-only for the same reason: a {@code new} is
+	 * no pure expression, so it never becomes a collapse hint, and a target is sliced, not rendered.
+	 */
+	@Test
+	public void testDisplayTextLiteralNewKnownGaps() throws Exception {
+		// an array creation falls back to exprText, which drops `new` and ARRAY_DECLARATOR's own `[`
+		assertEquals("int2]", AstDisplay.displayText(parseExprFirstChild("class T { Object x = new int[2]; }")));
+		assertEquals("Foo2]", AstDisplay.displayText(parseExprFirstChild("class T { Object x = new Foo[2]; }")));
+		assertEquals("int]1,2}", AstDisplay.displayText(parseExprFirstChild("class T { Object x = new int[]{1, 2}; }")));
+		// the class name is read bare, so its type arguments and an anonymous body are dropped
+		assertEquals("new Foo(a)", AstDisplay.displayText(parseExprFirstChild("class T { Object x = new Foo<String>(a); }")));
+		assertEquals("new Foo(a)", AstDisplay.displayText(parseExprFirstChild("class T { Object x = new Foo<>(a); }")));
+		assertEquals("new Foo(a)", AstDisplay.displayText(parseExprFirstChild("class T { Object x = new Foo(a) {}; }")));
+		// a lambda argument is a direct ELIST child, not an EXPR, so the argument walk skips it
+		assertEquals("new Foo()", AstDisplay.displayText(parseExprFirstChild("class T { Object x = new Foo(y -> y); }")));
+	}
+
 	@MethodSource("displayTextMethodCallProvider")
 	@ParameterizedTest
 	void testDisplayTextMethodCall(@Nonnull String source, @Nonnull String expected) throws Exception {
 		assertEquals(expected, AstDisplay.displayText(parseExprFirstChild(source)));
+	}
+
+	/** Calls this renderer still gets wrong, pinned like {@link #testDisplayTextCastTypeKnownGaps}. */
+	@Test
+	public void testDisplayTextMethodCallKnownGaps() throws Exception {
+		// a lambda argument is a direct ELIST child, not an EXPR, so the argument walk skips it
+		assertEquals("foo()", AstDisplay.displayText(parseExprFirstChild("class T { Object x = foo(y -> y); }")));
+		assertEquals("foo(a)", AstDisplay.displayText(parseExprFirstChild("class T { Object x = foo(a, y -> y); }")));
+		// explicit type arguments make the DOT's operands three, and its arm reads only the first two,
+		// so the type arguments stand where the method name belongs
+		assertEquals("this.<String>()", AstDisplay.displayText(parseExprFirstChild("class T { Object x = this.<String>foo(); }")));
+		assertEquals("Outer.<String>(a)", AstDisplay.displayText(parseExprFirstChild("class T { Object x = Outer.<String>foo(a); }")));
 	}
 
 	/**
@@ -514,6 +576,7 @@ public class AstDisplayTest {
 	public void testDisplayTextTypecast() throws Exception {
 		final var ast = parseSource("class T { void f(Object o) { var x = (String) o; } }");
 		final var node = findFirst(ast, TokenTypes.TYPECAST);
+		assertNull(requireNonNull(findFirst(node, TokenTypes.TYPE)).findFirstToken(TokenTypes.ANNOTATIONS), "an unannotated cast type has no ANNOTATIONS node at all");
 		assertEquals("(String) o", AstDisplay.displayText(node));
 	}
 
