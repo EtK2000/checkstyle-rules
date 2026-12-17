@@ -479,6 +479,7 @@ class InputPreferImportObscureStaticImportOnDemandVisibilitySamePackageSliceViol
 // === end ===
 
 // === case: obscure_static_import_single_field ===
+// package: com.etk2000.checkstyle.inputs.preferimport
 // imports: static com.etk2000.checkstyle.inputs.preferimport.InputPreferImportObscureStaticImportSingleFieldSliceViolation.Holder.Integer
 class InputPreferImportObscureStaticImportSingleFieldSliceViolation {
 	static class Holder {

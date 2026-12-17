@@ -146,3 +146,24 @@ class InputPreferVarDiamondVarInVariableNameSliceViolation {
 	}
 }
 // === end ===
+
+// === case: qualified_new_resolvable_diamond ===
+// imports: java.util.ArrayList
+// imports: java.util.List
+class InputPreferVarQualifiedNewResolvableDiamondSliceViolation {
+	void m() {
+		final List<String> names = new ArrayList<>();
+		System.out.println(names);
+	}
+}
+// === end ===
+
+// === case: qualified_new_resolvable_diamond_exact ===
+// imports: java.util.ArrayList
+class InputPreferVarQualifiedNewResolvableDiamondExactSliceViolation {
+	void m() {
+		final var names = new ArrayList<String>();
+		System.out.println(names);
+	}
+}
+// === end ===

@@ -380,7 +380,7 @@ public class BaseCheckTest {
 	}
 
 	@Nonnull
-	private static List<AuditEvent> runCheckOnFiles(
+	static List<AuditEvent> runCheckOnFiles(
 			@Nonnull Class<? extends AbstractCheck> checkClass,
 			@Nonnull List<File> files,
 			@Nonnull String... properties

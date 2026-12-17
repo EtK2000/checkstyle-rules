@@ -3734,6 +3734,7 @@ public class ReflectionUtilTest {
 			"true | java.io.FilterInputStream | in | null",
 			"true | java.io.BufferedInputStream | in | null",
 			"true | java.lang.Integer | MAX_VALUE | null",
+			"true | java.io.ObjectOutputStream | TC_NULL | null",
 			"true | com.etk2000.checkstyle.testhelpers.ClasspathFieldStability | packaged | com.etk2000.checkstyle.testhelpers",
 			"true | com.etk2000.checkstyle.testhelpers.ClasspathFieldStability | plain | com.etk2000.checkstyle",
 			"false | java.lang.Integer | value | null",
@@ -5237,6 +5238,38 @@ public class ReflectionUtilTest {
 	@Test
 	public void testHasUnreadableMembersUnknownClass() {
 		assertFalse(ReflectionUtil.hasUnreadableMembers("does.not.Exist"));
+	}
+
+	/**
+	 * A member type written through a type that inherits it, from a class one or two supertypes up or
+	 * from an interface, at any segment of the name, names its declaring type's canonical name. One
+	 * that loads as written, one declared where it is written under a name that does not load as
+	 * written, one two member types of the name pass down to, and one whose segment past the loading
+	 * prefix names no member type have none.
+	 */
+	@CsvSource({
+			"java.util.HashMap.Entry, , java.util.Map.Entry",
+			"java.util.LinkedHashMap.SimpleEntry, , java.util.AbstractMap.SimpleEntry",
+			"java.util.SortedMap.Entry, , java.util.Map.Entry",
+			"java.awt.Point.Double.Float, , java.awt.geom.Point2D.Float",
+			"java.awt.geom.Point2D.Double.Float, , java.awt.geom.Point2D.Float",
+			"com.etk2000.checkstyle.testhelpers.ClasspathLowercaseMemberType.inner, , ",
+			"com.etk2000.checkstyle.testhelpers.ClasspathLinkedEntryMap.Entry, com.etk2000.checkstyle.testhelpers, java.util.Map.Entry",
+			"com.etk2000.checkstyle.testhelpers.ClasspathLinkedEntryMap.Entry, java.util, ",
+			"java.util.Map.Entry, , ",
+			"java.util.HashMap.Missing, , ",
+			"java.util.HashMap.Entry.Missing, , ",
+			"com.unknown.Sub.Inner, , "
+	})
+	@ParameterizedTest
+	public void testInheritedMemberCanonicalName(@Nonnull String qualifiedName, @Nullable String fromPackage, @Nullable String expected) {
+		assertEquals(expected, ReflectionUtil.inheritedMemberCanonicalName(qualifiedName, fromPackage));
+	}
+
+	@Test
+	public void testInheritedMemberCanonicalNameWithAnUnreadableMemberType(@TempDir Path dir) throws Exception {
+		defineLinkageProbes(dir);
+		assertEquals(ReflectionUtil.UNKNOWN_TYPE_KEY, ReflectionUtil.inheritedMemberCanonicalName("com.etk2000.checkstyle.InputLinkageProbeOuter.Anything", null));
 	}
 
 	/** An empty package is the default package. */

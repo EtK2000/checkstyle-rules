@@ -15,7 +15,7 @@ import javax.annotation.Nullable;
 
 /** The Java source files under a directory. */
 public final class JavaFiles {
-	private static final String JAVA_SUFFIX = ".java";
+	public static final String JAVA_SUFFIX = ".java";
 
 	/**
 	 * Adds every regular {@code .java} file under {@code dir} to {@code out}, nothing when it is no

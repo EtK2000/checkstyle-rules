@@ -1,7 +1,9 @@
 package com.etk2000.checkstyle.gradle.fix;
 
+import com.etk2000.checkstyle.JavaFiles;
 import com.etk2000.checkstyle.JavaLangClasses;
 import com.etk2000.checkstyle.JavaLineScanner;
+import com.etk2000.checkstyle.JavaNaming;
 import com.etk2000.checkstyle.JavaLineScanner.LexerState;
 
 import java.nio.file.Files;
@@ -17,16 +19,15 @@ import javax.annotation.Nullable;
  * Shared resolver that maps a Java type/class name (a simple name or a dotted
  * chain) to the fully-qualified name the compiler would bind it to from a
  * single source file, using only information visible in that file: explicit
- * single-type imports, sibling source files in the same package directory, and
- * the implicit {@code java.lang} import. Also owns the source-line
+ * single-type imports, sibling source files in the same package directory, the
+ * implicit {@code java.lang} import, and a lone on-demand import. Also owns the source-line
  * classification primitives (text-block masking and comment stripping) the
  * resolution relies on, so callers don't duplicate them.
  *
  * <p>{@link #resolve} returns a {@link Resolution} carrying both the resolved
  * FQN and the {@link ResolutionSource} that bound it, so callers can apply
  * their own precedence policy (e.g. treating a wildcard-fallback resolution as
- * unconfirmed). {@link #resolveFqcn} is the legacy string-only entry preserving
- * the exact behavior {@code PreferStaticImportConstantFixer} relied on.
+ * unconfirmed). {@link #resolveFqcn} is the string-only entry.
  */
 final class FqnResolver {
 	enum ResolutionSource {
@@ -44,8 +45,7 @@ final class FqnResolver {
 	/**
 	 * Per-line "starts inside" masks computed in a single source scan: for each
 	 * line index, whether that line begins inside an unterminated block comment
-	 * and/or text block. Both are produced together because they share the same
-	 * scan.
+	 * and/or text block.
 	 */
 	record LineMasks(@Nonnull boolean[] inBlockComment, @Nonnull boolean[] inTextBlock) {
 		/**
@@ -105,8 +105,7 @@ final class FqnResolver {
 				continue;
 			if (!stripped.endsWith(";"))
 				continue;
-			final var fqn = stripped.substring("import ".length(), stripped.length() - 1)
-					.replaceAll("\\s+", "");
+			final var fqn = stripped.substring("import ".length(), stripped.length() - 1).replaceAll("\\s+", "");
 			if (fqn.endsWith(".*")) {
 				final var wildcardPrefix = fqn.substring(0, fqn.length() - 2);
 				if (wildcardPrefix.isEmpty() || wildcardPrefix.startsWith(".") || wildcardPrefix.endsWith("."))
@@ -127,7 +126,7 @@ final class FqnResolver {
 		if (filePath != null) {
 			try {
 				final var parentDir = Path.of(filePath).getParent();
-				if (parentDir != null && Files.exists(parentDir.resolve(simpleClass + ".java"))) {
+				if (parentDir != null && Files.exists(parentDir.resolve(simpleClass + JavaFiles.JAVA_SUFFIX))) {
 					if (packageName != null && !packageName.isEmpty())
 						return new Resolution(packageName + "." + simpleClass, ResolutionSource.SAME_PACKAGE_SIBLING);
 					return new Resolution(simpleClass, ResolutionSource.SAME_PACKAGE_SIBLING);
@@ -137,17 +136,14 @@ final class FqnResolver {
 			}
 		}
 
-		// java.lang is implicitly imported; if no explicit import already
-		// named this simple name (handled above), resolve to java.lang. The
-		// wildcard fallback below would otherwise misroute e.g. `Math.PI`
-		// through a wildcard-imported sibling package.
+		// the wildcard fallback below would otherwise misroute e.g. `Math.PI`
+		// through a wildcard-imported sibling package
 		if (JavaLangClasses.forJavaTarget(Integer.MAX_VALUE).contains(simpleClass))
-			return new Resolution("java.lang." + simpleClass, ResolutionSource.JAVA_LANG);
+			return new Resolution(JavaLangClasses.PACKAGE_PREFIX + simpleClass, ResolutionSource.JAVA_LANG);
 
-		// Non-java.lang fallback: when a single wildcard import is in scope
-		// we assume the class lives there. This may misroute when the class
-		// actually lives elsewhere (sibling package or another wildcard),
-		// but without sibling-package class lookup we have no better signal.
+		// this may misroute when the class actually lives elsewhere (sibling
+		// package or another wildcard), but without sibling-package class
+		// lookup we have no better signal
 		if (wildcardCount == 1)
 			return new Resolution(wildcardCandidate, ResolutionSource.WILDCARD);
 		return Resolution.NONE;
@@ -164,7 +160,7 @@ final class FqnResolver {
 		final var firstDot = classChain.indexOf('.');
 		if (firstDot >= 0) {
 			final var first = classChain.substring(0, firstDot);
-			if (!first.isEmpty() && Character.isLowerCase(first.charAt(0)))
+			if (JavaNaming.looksLikePackage(first))
 				return classChain;
 			final var leftmostFqn = resolve(lines, inTextBlockMask, first, filePath).fqn();
 			return leftmostFqn == null ? null : leftmostFqn + classChain.substring(firstDot);

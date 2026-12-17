@@ -312,6 +312,16 @@ public final class AstText {
 		return child;
 	}
 
+	/** The first segment of the dotted name {@code name}: itself when it is an {@code IDENT}, not a {@code DOT} chain. */
+	@CheckReturnValue
+	@Nonnull
+	public static DetailAST firstSegment(@Nonnull DetailAST name) {
+		var first = name;
+		while (first.getType() == TokenTypes.DOT)
+			first = firstRealChild(first);
+		return first;
+	}
+
 	@CheckReturnValue
 	@Nullable
 	public static String getEnclosingTypeName(@Nonnull DetailAST objBlock) {

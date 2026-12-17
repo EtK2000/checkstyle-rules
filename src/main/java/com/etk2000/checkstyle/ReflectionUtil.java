@@ -199,8 +199,7 @@ public final class ReflectionUtil {
 		var pastFirstClass = false;
 		for (var i = 0; i < fqcn.length(); ++i) {
 			if (i == 0 || fqcn.charAt(i - 1) == '.') {
-				final var c = fqcn.charAt(i);
-				if (Character.isUpperCase(c))
+				if (JavaNaming.looksLikeType(fqcn, i))
 					pastFirstClass = true;
 				else if (pastFirstClass)
 					return fqcn;
@@ -211,10 +210,9 @@ public final class ReflectionUtil {
 		var seenFirstClass = false;
 		for (var i = 0; i < fqcn.length(); ++i) {
 			final var c = fqcn.charAt(i);
-			if ((i == 0 || fqcn.charAt(i - 1) == '.') && Character.isUpperCase(c))
+			if ((i == 0 || fqcn.charAt(i - 1) == '.') && JavaNaming.looksLikeType(fqcn, i))
 				seenFirstClass = true;
-			if (c == '.' && seenFirstClass && i + 1 < fqcn.length()
-					&& Character.isUpperCase(fqcn.charAt(i + 1)))
+			if (c == '.' && seenFirstClass && JavaNaming.looksLikeType(fqcn, i + 1))
 				sb.append('$');
 			else
 				sb.append(c);
@@ -1362,6 +1360,43 @@ public final class ReflectionUtil {
 	}
 
 	/**
+	 * The canonical name of the member type {@code qualifiedName} names through a type that inherits
+	 * it rather than declares it ({@link #inheritedMemberClass}), such as {@code java.util.Map.Entry}
+	 * for {@code java.util.HashMap.Entry}: the only name an import of it may spell (JLS 6.7, 7.5.1).
+	 * Null when {@code qualifiedName} is that canonical name, whether it loads as written or not, when
+	 * no prefix of it loads, or when a segment past its longest prefix that loads names no member type
+	 * or two. {@link #UNKNOWN_TYPE_KEY} when a class along the way cannot be read, since the name may
+	 * be either.
+	 */
+	@CheckReturnValue
+	@Nullable
+	static String inheritedMemberCanonicalName(@Nonnull String qualifiedName, @Nullable String fromPackage) {
+		var owner = loadClass(qualifiedName);
+		if (owner != null)
+			return null;
+		var end = qualifiedName.length();
+		while (owner == null) {
+			end = qualifiedName.lastIndexOf('.', end - 1);
+			if (end < 0)
+				return null;
+			owner = loadClass(qualifiedName.substring(0, end));
+		}
+		var member = owner.getName();
+		for (var segment : qualifiedName.substring(end + 1).split("\\.")) {
+			member = inheritedMemberClass(member, segment, false, fromPackage);
+			if (member == null || AMBIGUOUS_TYPE_KEY.equals(member))
+				return null;
+			if (UNKNOWN_TYPE_KEY.equals(member))
+				return UNKNOWN_TYPE_KEY;
+		}
+		final var memberClass = loadClass(member);
+		if (memberClass == null)
+			return UNKNOWN_TYPE_KEY;
+		final var canonical = memberClass.getCanonicalName();
+		return qualifiedName.equals(canonical) ? null : canonical;
+	}
+
+	/**
 	 * The binary name of the member class or interface named {@code simpleName} that a subclass of
 	 * {@code fqcn} in {@code fromPackage} (null for the default package) inherits (JLS 8.5), or, with
 	 * {@code staticOnly}, that a static import of {@code fqcn} there brings in (JLS 7.5.3), along every
@@ -2152,8 +2187,7 @@ public final class ReflectionUtil {
 			if (loaded == null || loaded.isPresent())
 				return loaded;
 			final var lastDot = name.lastIndexOf('.');
-			if (lastDot < 0 || lastDot + 1 >= name.length()
-					|| !Character.isUpperCase(name.charAt(lastDot + 1)))
+			if (lastDot < 0 || !JavaNaming.looksLikeType(name, lastDot + 1))
 				return Optional.empty();
 			name = name.substring(0, lastDot) + '$' + name.substring(lastDot + 1);
 		}
@@ -2204,7 +2238,7 @@ public final class ReflectionUtil {
 			}
 		}
 
-		final var candidate = "java.lang." + simpleName;
+		final var candidate = JavaLangClasses.PACKAGE_PREFIX + simpleName;
 		if (loadClass(candidate) != null)
 			return candidate;
 

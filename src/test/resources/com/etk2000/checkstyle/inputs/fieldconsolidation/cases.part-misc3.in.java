@@ -283,7 +283,7 @@ class InputFieldConsolidationViolationQualifiedTypeArgumentAnnotationMatch {
 // === end ===
 
 // === case: range_directive_formatter_trailing_non_run_line_skips ===
-// skip-reason: cannot consolidate: a comment around the fields switches a tool off or on for the lines after it or counts lines, and the merge would move names into or out of its reach
+// skip-reason: cannot consolidate: a comment around the fields switches a tool off or on for the lines after it, and the merge would move names into or out of its reach
 class InputFieldConsolidationViolationRangeDirectiveFormatterTrailingNonRunLineSkips {
 	String header; // @formatter:off
 	int alpha = 7;
@@ -293,7 +293,7 @@ class InputFieldConsolidationViolationRangeDirectiveFormatterTrailingNonRunLineS
 // === end ===
 
 // === case: range_directive_off_trailing_non_run_line_skips ===
-// skip-reason: cannot consolidate: a comment around the fields switches a tool off or on for the lines after it or counts lines, and the merge would move names into or out of its reach
+// skip-reason: cannot consolidate: a comment around the fields switches a tool off or on for the lines after it, and the merge would move names into or out of its reach
 class InputFieldConsolidationViolationRangeDirectiveOffTrailingNonRunLineSkips {
 	String header; // CHECKSTYLE:OFF
 	int alpha = 7;
@@ -303,7 +303,7 @@ class InputFieldConsolidationViolationRangeDirectiveOffTrailingNonRunLineSkips {
 // === end ===
 
 // === case: range_directive_on_alone_trailing_non_run_line_skips ===
-// skip-reason: cannot consolidate: a comment around the fields switches a tool off or on for the lines after it or counts lines, and the merge would move names into or out of its reach
+// skip-reason: cannot consolidate: a comment around the fields switches a tool off or on for the lines after it, and the merge would move names into or out of its reach
 class InputFieldConsolidationViolationRangeDirectiveOnAloneTrailingNonRunLineSkips {
 	int alpha = 7;
 	long footer; // CHECKSTYLE:ON
@@ -320,7 +320,7 @@ class InputFieldConsolidationViolationRangeDirectivePastRunMerges {
 // === end ===
 
 // === case: range_directive_region_trailing_non_run_line_skips ===
-// skip-reason: cannot consolidate: a comment around the fields switches a tool off or on for the lines after it or counts lines, and the merge would move names into or out of its reach
+// skip-reason: cannot consolidate: a comment around the fields switches a tool off or on for the lines after it, and the merge would move names into or out of its reach
 class InputFieldConsolidationViolationRangeDirectiveRegionTrailingNonRunLineSkips {
 	String header; //region Tuning
 	int alpha = 7;

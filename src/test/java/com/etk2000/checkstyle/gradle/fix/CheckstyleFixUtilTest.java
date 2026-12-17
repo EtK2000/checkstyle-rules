@@ -12,6 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.etk2000.checkstyle.BaseCheckTest;
 import com.etk2000.checkstyle.NoArrayTrailingCommaCheck;
+import com.etk2000.checkstyle.PreferImportCheck;
 import com.etk2000.checkstyle.PreferVarCheck;
 import com.etk2000.checkstyle.RedundantNumericSuffixCheck;
 import com.etk2000.checkstyle.ast.AstQuery;
@@ -1014,6 +1015,18 @@ public class CheckstyleFixUtilTest {
 	}
 
 	@Test
+	public void testCreateCheckerConfigSetsIgnoredAnnotations() throws Exception {
+		final var ignoredAnnotations = new ArrayList<String>();
+		for (var module : CheckstyleFixAction.createCheckerConfig("21").getChildren()) {
+			for (var check : module.getChildren()) {
+				if (check.getName().equals(PreferImportCheck.class.getName()))
+					ignoredAnnotations.add(check.getProperty("ignoredAnnotations"));
+			}
+		}
+		assertEquals(List.of(CheckstyleFixAction.fixerIgnoredAnnotations()), ignoredAnnotations);
+	}
+
+	@Test
 	public void testCreateCheckerConfigSetsTheCheckersTabWidth() throws Exception {
 		assertEquals(String.valueOf(LineLength.TAB_WIDTH), CheckstyleFixAction.createCheckerConfig("21").getProperty("tabWidth"));
 	}
@@ -1112,6 +1125,24 @@ public class CheckstyleFixUtilTest {
 		assertEquals(0, result.fixCount());
 	}
 
+	/** Events apply bottom-up, so the line-3 import lands and the line-2 one, of the same simple name, waits. */
+	@Test
+	public void testImportOfAQueuedSimpleNameWaitsForTheNextPass() {
+		final var lines = new ArrayList<>(List.of("class T {", "\tjava.awt.List awt;", "\tjava.util.List<String> names;", "}"));
+		final CheckstyleFixer awt = (l, i, c) -> new FixResult(1, 1, List.of("\tList awt;"), Set.of("java.awt.List"));
+		final CheckstyleFixer util = (l, i, c) -> new FixResult(2, 2, List.of("\tList<String> names;"), Set.of("java.util.List"));
+		final var result = CheckstyleFixAction.applyFixes(
+				lines,
+				new ArrayList<>(List.of(createEventWithColumn(2, 1, Object.class), createEventWithColumn(3, 1, Number.class))),
+				Map.of("java.lang.Object", awt, "java.lang.Number", util),
+				Map.of()
+		);
+		assertEquals(1, result.fixCount());
+		assertEquals(List.of(SkipMessages.FIX_SUPPRESSED), result.skippedReasons().get("Object"));
+		assertTrue(result.needsAnotherPass());
+		assertEquals(List.of("import java.util.List;", "", "class T {", "\tjava.awt.List awt;", "\tList<String> names;", "}"), lines);
+	}
+
 	@Test
 	public void testInsertOnlyFixDefersLaterEventOnItsLine() {
 		final var event1 = createEventWithColumn(2, 10, Object.class);
@@ -1192,7 +1223,6 @@ public class CheckstyleFixUtilTest {
 		assertTrue(reasons.contains(REFUSES.reason()));
 	}
 
-	/** A null breaks the fixer contract, so it is an error the run survives, like a throw. */
 	@Test
 	public void testNullFixerReturnIsAFixError() {
 		final var lines = new ArrayList<>(List.of("a", "b"));

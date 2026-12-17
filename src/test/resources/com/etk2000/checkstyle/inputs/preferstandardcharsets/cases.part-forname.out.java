@@ -65,7 +65,6 @@ class InputStandardCharsetsForNameCommentInsideCallSliceViolation {
 		final var c = Charset./* c */forName("UTF-8");
 		final var d = Charset /* c */.forName("UTF-8");
 		final var e = Charset.forName /* c */("UTF-8");
-		final var f = java.nio./* c */charset.Charset.forName("UTF-8");
 	}
 }
 // === end ===
@@ -190,6 +189,22 @@ class InputStandardCharsetsForNameLocalClassDeclaredAfterCallSliceViolation {
 		}
 
 		return charset.equals(fallback) ? charset : new Charset().name();
+	}
+}
+// === end ===
+
+// === case: for_name_local_class_named_in_its_member_header ===
+// imports: java.nio.charset.Charset
+// imports: java.nio.charset.StandardCharsets
+class InputStandardCharsetsForNameLocalClassNamedInItsMemberHeaderSliceViolation {
+	void m() {
+		class Local {
+			class Inner extends Local {
+				Charset charset() {
+					return StandardCharsets.UTF_8;
+				}
+			}
+		}
 	}
 }
 // === end ===

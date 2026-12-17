@@ -20,10 +20,51 @@ enum InputRedundantAnnotationSyntaxEmptyParensOnEnumAndConstantSliceViolation {
 }
 // === end ===
 
+// === case: empty_parens_on_lambda_param ===
+// imports: java.util.function.IntUnaryOperator
+class InputRedundantAnnotationSyntaxEmptyParensOnLambdaParamSliceViolation {
+	IntUnaryOperator op = (@B var x) -> x;
+}
+// === end ===
+
+// === case: empty_parens_on_try_resource ===
+// imports: java.io.Closeable
+// imports: java.io.IOException
+class InputRedundantAnnotationSyntaxEmptyParensOnTryResourceSliceViolation {
+	void m(Closeable open) throws IOException {
+		try (@B var in = open) {
+			in.hashCode();
+		}
+	}
+}
+// === end ===
+
 // === case: empty_parens_tail_block_comment ===
 class InputRedundantAnnotationSyntaxEmptyParensTailBlockCommentSliceViolation {
 	@B
 	/* c */int field;
+}
+// === end ===
+
+// === case: empty_parens_type_use_nested_generic ===
+// imports: java.util.List
+// imports: java.util.Map
+class InputRedundantAnnotationSyntaxEmptyParensTypeUseNestedGenericSliceViolation {
+	Map<String, List<@B Integer>> field;
+}
+// === end ===
+
+// === case: empty_parens_type_use_type_arg ===
+// imports: java.util.List
+class InputRedundantAnnotationSyntaxEmptyParensTypeUseTypeArgSliceViolation {
+	List<@B String> field;
+}
+// === end ===
+
+// === case: empty_parens_type_use_wildcard_bound ===
+// imports: java.util.List
+class InputRedundantAnnotationSyntaxEmptyParensTypeUseWildcardBoundSliceViolation {
+	List<? extends @B Number> field;
 }
 // === end ===
 
@@ -61,6 +102,13 @@ class InputRedundantAnnotationSyntaxExplicitValueNumericLiteralFormsSliceViolati
 	int hex;
 	@C(1_000)
 	int grouped;
+}
+// === end ===
+
+// === case: explicit_value_type_use_type_arg ===
+// imports: java.util.List
+class InputRedundantAnnotationSyntaxExplicitValueTypeUseTypeArgSliceViolation {
+	List<@C(1) String> field;
 }
 // === end ===
 

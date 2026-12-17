@@ -1,5 +1,15 @@
 package com.etk2000.checkstyle.inputs.preferimport;
 
+// === case: add_import_for_each_header ===
+// imports: java.util.Map
+class InputPreferImportAddImportForEachHeaderSliceViolation {
+	void each(Map<String, String> map) {
+		for (java.util.Map.Entry<String, String> entry : map.entrySet()) // violation: Use an import instead of fully qualified name 'java.util.Map.Entry'.
+			use(entry);
+	}
+}
+// === end ===
+
 // === case: annotated_first_segment_fqn_strips ===
 // imports: java.lang.annotation.ElementType
 // imports: java.lang.annotation.Target
@@ -13,11 +23,10 @@ class InputPreferImportAnnotatedFirstSegmentFqnStripsSliceViolation {
 }
 // === end ===
 
-// === case: annotated_first_segment_unimported_fqn_skip ===
+// === case: annotated_first_segment_unimported_fqn_adds_import ===
 // imports: java.lang.annotation.ElementType
 // imports: java.lang.annotation.Target
-// skip-reason: cannot shorten the name: no single-type import, same-package type, or java.lang type binds the short name (adding an import is the general PreferImport fixer's job)
-class InputPreferImportAnnotatedFirstSegmentUnimportedFqnSkipSliceViolation {
+class InputPreferImportAnnotatedFirstSegmentUnimportedFqnAddsImportSliceViolation {
 	@Target(ElementType.FIELD)
 	@interface Ann {}
 
@@ -26,15 +35,14 @@ class InputPreferImportAnnotatedFirstSegmentUnimportedFqnSkipSliceViolation {
 }
 // === end ===
 
-// === case: annotated_last_segment_unimported_fqn_skip ===
+// === case: annotated_last_segment_unimported_fqn_adds_import ===
 // imports: java.lang.annotation.ElementType
 // imports: java.lang.annotation.Target
-// skip-reason: cannot shorten the name: the qualified name is not contiguous at the violation column (comments, unusual whitespace, or a type annotation split the dotted run)
-class InputPreferImportAnnotatedLastSegmentUnimportedFqnSkipSliceViolation {
+class InputPreferImportAnnotatedLastSegmentUnimportedFqnAddsImportSliceViolation {
 	@Target(ElementType.TYPE_USE)
 	@interface Ann {}
 
-	com.foo.@Ann Outer field; // violation: Use an import instead of fully qualified name 'com.foo.Outer'.
+	void accept(com.foo.@Ann Outer field) {} // violation: Use an import instead of fully qualified name 'com.foo.Outer'.
 }
 // === end ===
 
@@ -42,12 +50,16 @@ class InputPreferImportAnnotatedLastSegmentUnimportedFqnSkipSliceViolation {
 // imports: com.foo.Outer.Inner
 // imports: java.lang.annotation.ElementType
 // imports: java.lang.annotation.Target
-// skip-reason: cannot shorten the name: the qualified name is not contiguous at the violation column (comments, unusual whitespace, or a type annotation split the dotted run)
+// skip-reason: cannot shorten the name: a type annotation sits on an enclosing segment, which the short name would drop
 class InputPreferImportAnnotatedMiddleSegmentImportedFqnSkipSliceViolation {
 	@Target(ElementType.TYPE_USE)
 	@interface Ann {}
 
 	com.foo.@Ann Outer.Inner field; // violation: Use an import instead of fully qualified name 'com.foo.Outer.Inner'.
+
+	Inner unwrap() {
+		return field;
+	}
 }
 // === end ===
 
@@ -55,7 +67,7 @@ class InputPreferImportAnnotatedMiddleSegmentImportedFqnSkipSliceViolation {
 // imports: com.foo.Outer
 // imports: java.lang.annotation.ElementType
 // imports: java.lang.annotation.Target
-// skip-reason: cannot shorten the name: the qualified name is not contiguous at the violation column (comments, unusual whitespace, or a type annotation split the dotted run)
+// skip-reason: cannot shorten the name: a type annotation sits on an enclosing segment, which the short name would drop
 class InputPreferImportAnnotatedMiddleSegmentOwnerImportedFqnSkipSliceViolation {
 	@Target(ElementType.TYPE_USE)
 	@interface Ann {}
@@ -64,11 +76,10 @@ class InputPreferImportAnnotatedMiddleSegmentOwnerImportedFqnSkipSliceViolation 
 }
 // === end ===
 
-// === case: annotated_segment_new_fqn_skip ===
-// skip-reason: cannot shorten the name: the qualified name is not contiguous at the violation column (comments, unusual whitespace, or a type annotation split the dotted run)
+// === case: annotated_segment_new_fqn_adds_import ===
 // imports: java.lang.annotation.ElementType
 // imports: java.lang.annotation.Target
-class InputPreferImportAnnotatedSegmentNewFqnSkipSliceViolation {
+class InputPreferImportAnnotatedSegmentNewFqnAddsImportSliceViolation {
 	@Target(ElementType.TYPE_USE)
 	@interface Ann {}
 
@@ -76,8 +87,7 @@ class InputPreferImportAnnotatedSegmentNewFqnSkipSliceViolation {
 }
 // === end ===
 
-// === case: annotated_type_arg_fqn_skip ===
-// skip-reason: cannot shorten the name: the qualified name is not contiguous at the violation column (comments, unusual whitespace, or a type annotation split the dotted run)
+// === case: annotated_type_arg_fqn_strips ===
 // imports: java.lang.annotation.ElementType
 // imports: java.lang.annotation.Target
 // imports: java.util.List
@@ -101,6 +111,14 @@ class InputPreferImportAnnotationArgFqnSliceViolation {
 }
 // === end ===
 
+// === case: annotation_at_wrapped_before_name_strips ===
+class InputPreferImportAnnotationAtWrappedBeforeNameSliceViolation {
+	@ // violation: Use an import instead of fully qualified name 'java.lang.Deprecated'.
+	java.lang.Deprecated
+	void m() {}
+}
+// === end ===
+
 // === case: annotation_comment_naming_type_kept ===
 class InputPreferImportAnnotationCommentNamingTypeKeptSliceViolation {
 	@/* see java.lang.Override */ java.lang.Deprecated // violation: Use an import instead of fully qualified name 'java.lang.Deprecated'.
@@ -115,7 +133,6 @@ class InputPreferImportAnnotationFqnSliceViolation {}
 
 // === case: annotation_fqn_wildcard ===
 // imports: java.util.*
-// skip-reason: cannot shorten the name: the short name is a java.lang type but a wildcard import in scope could bind the same simple name
 @java.lang.SuppressWarnings("unused") // violation: Use an import instead of fully qualified name 'java.lang.SuppressWarnings'.
 class InputPreferImportAnnotationFqnWildcardSliceViolation {}
 // === end ===
@@ -129,7 +146,6 @@ class InputPreferImportArrayOfGenericTypeArgSliceViolation {
 // === end ===
 
 // === case: block_comment_package_masked ===
-// skip-reason: cannot shorten the name: no single-type import, same-package type, or java.lang type binds the short name (adding an import is the general PreferImport fixer's job)
 class InputPreferImportBlockCommentPackageMaskedSliceViolation {
 	/*
 package com.etk2000.checkstyle.gradle.fix;
@@ -175,11 +191,11 @@ class InputPreferImportClassLiteralFqnSliceViolation {
 }
 // === end ===
 
-// === case: collision_different_fqn ===
-// imports: java.util.List
-// skip-reason: cannot shorten the name: the short name resolves to a different type than the qualified name (a single-type import, same-package type, or dependency type with the same simple name shadows it)
-class InputPreferImportCollisionDifferentFqnSliceViolation {
-	com.foo.List<String> field; // violation: Use an import instead of fully qualified name 'com.foo.List'.
+// === case: comment_after_dot_same_line_outer_only_import_adds_import ===
+// imports: java.util.Map
+class InputPreferImportCommentAfterDotSameLineSliceViolation {
+	java.util.Map./* owner */Entry<String, String> entry; // violation: Use an import instead of fully qualified name 'java.util.Map.Entry'.
+	Map<String, String> map;
 }
 // === end ===
 
@@ -210,6 +226,11 @@ class InputPreferImportImplementsFqnSliceViolation
 		implements java.io.Serializable {} // violation: Use an import instead of fully qualified name 'java.io.Serializable'.
 // === end ===
 
+// === case: implements_two_fqns_one_clause ===
+// imports: java.io.Serializable
+abstract class InputPreferImportImplementsTwoFqnsOneClauseSliceViolation implements java.io.Serializable, java.lang.Runnable {} // violation: Use an import instead of fully qualified name 'java.io.Serializable'. // violation: Use an import instead of fully qualified name 'java.lang.Runnable'.
+// === end ===
+
 // === case: instanceof_fqn ===
 // imports: java.util.List
 class InputPreferImportInstanceofSliceViolation {
@@ -218,6 +239,11 @@ class InputPreferImportInstanceofSliceViolation {
 			System.out.println(obj);
 	}
 }
+// === end ===
+
+// === case: interface_extends_two_fqns ===
+// imports: java.io.Serializable
+interface InputPreferImportInterfaceExtendsTwoFqnsSliceViolation extends java.io.Serializable, java.lang.Runnable {} // violation: Use an import instead of fully qualified name 'java.io.Serializable'. // violation: Use an import instead of fully qualified name 'java.lang.Runnable'.
 // === end ===
 
 // === case: java_lang_subpackage_imported_strips ===
@@ -255,9 +281,8 @@ class InputPreferImportLocalVarTypeSliceViolation {
 comment
 */
 // imports: foo.*
-// skip-reason: cannot shorten the name: the short name is a java.lang type but a wildcard import in scope could bind the same simple name
 class InputPreferImportMaskNoLeakNextLineWildcardSliceViolation {
-	java.lang.Runnable task; // violation: Use an import instead of fully qualified name 'java.lang.Runnable'.
+	java.lang.Runnable task; // violation (warning): Consider an import instead of fully qualified name 'java.lang.Runnable'; a class this file cannot read may give the short name another meaning.
 }
 // === end ===
 
@@ -308,7 +333,6 @@ class InputPreferImportMethodReturnTypeSliceViolation {
 // === end ===
 
 // === case: mixed_fqn_and_nested ===
-// skip-reason: cannot shorten the name: no single-type import, same-package type, or java.lang type binds the short name (adding an import is the general PreferImport fixer's job)
 // imports: java.util.Map
 class InputPreferImportMixedFqnAndNestedSliceViolation {
 	Map.Entry nestedFirst() { // violation (warning): Consider importing the nested type 'Entry' instead of qualifying it through 'Map'.
@@ -441,7 +465,6 @@ class InputPreferImportNestedTypeExactSliceViolation {
 
 // === case: nested_type_prefix ===
 // imports: java.util.Map
-// skip-reason: cannot shorten the name: no single-type import, same-package type, or java.lang type binds the short name (adding an import is the general PreferImport fixer's job)
 class InputPreferImportNestedTypePrefixSliceViolation {
 	java.util.Map.Entry<String, Integer> entry; // violation: Use an import instead of fully qualified name 'java.util.Map.Entry'.
 }
@@ -464,9 +487,8 @@ class InputPreferImportNestedWildcardImportSliceViolation {
 
 // === case: nested_wildcard_no_bind ===
 // imports: java.io.*
-// skip-reason: cannot shorten the name: resolution depends on a wildcard import whose contents cannot be confirmed from this file
 class InputPreferImportNestedWildcardNoBindSliceViolation {
-	Map.Entry<String, Integer> entry; // violation: Use an import instead of fully qualified name 'Map.Entry'.
+	Map.Entry<String, Integer> entry; // violation (warning): Consider an import instead of fully qualified name 'Map.Entry'; a class this file cannot read may give the short name another meaning.
 }
 // === end ===
 
@@ -494,7 +516,6 @@ class InputPreferImportNewExpressionSliceViolation {
 // === case: new_expression_nested_type_arg ===
 // imports: java.util.ArrayList
 // imports: java.util.Map
-// skip-reason: cannot shorten the name: no single-type import, same-package type, or java.lang type binds the short name (adding an import is the general PreferImport fixer's job)
 class InputPreferImportNewExpressionNestedTypeArgSliceViolation {
 	void m() {
 		new ArrayList<java.util.Map.Entry>(); // violation: Use an import instead of fully qualified name 'java.util.Map.Entry'.
@@ -514,7 +535,6 @@ class InputPreferImportNewExpressionTypeArgSliceViolation {
 
 // === case: new_expression_type_arg_offclasspath ===
 // imports: java.util.ArrayList
-// skip-reason: cannot shorten the name: no single-type import, same-package type, or java.lang type binds the short name (adding an import is the general PreferImport fixer's job)
 class InputPreferImportNewExpressionTypeArgOffclasspathSliceViolation {
 	void m() {
 		new ArrayList<com.foo.Unknown>(); // violation: Use an import instead of fully qualified name 'com.foo.Unknown'.
@@ -522,27 +542,21 @@ class InputPreferImportNewExpressionTypeArgOffclasspathSliceViolation {
 }
 // === end ===
 
-// === case: real_import_collision_unmasked ===
-// imports: some.other.PreferImportFixer
-// skip-reason: cannot shorten the name: the short name resolves to a different type than the qualified name (a single-type import, same-package type, or dependency type with the same simple name shadows it)
-class InputPreferImportRealImportCollisionUnmaskedSliceViolation {
-	com.etk2000.checkstyle.gradle.fix.PreferImportFixer fixer; // violation: Use an import instead of fully qualified name 'com.etk2000.checkstyle.gradle.fix.PreferImportFixer'.
+// === case: new_keyword_wrapped_before_name_strips ===
+// imports: java.util.ArrayList
+class InputPreferImportNewKeywordWrappedBeforeNameSliceViolation {
+	void m() {
+		final var list = new // violation: Use an import instead of fully qualified name 'java.util.ArrayList'.
+			java.util.ArrayList<String>();
+		System.out.println(list);
+	}
 }
 // === end ===
 
 // === case: real_wildcard_blocks_java_lang ===
 // imports: foo.*
-// skip-reason: cannot shorten the name: the short name is a java.lang type but a wildcard import in scope could bind the same simple name
 class InputPreferImportRealWildcardBlocksJavaLangSliceViolation {
-	java.lang.Runnable task; // violation: Use an import instead of fully qualified name 'java.lang.Runnable'.
-}
-// === end ===
-
-// === case: reflection_dependency_collision ===
-// package: com.etk2000.checkstyle.gradle.fix
-// skip-reason: cannot shorten the name: the short name resolves to a different type than the qualified name (a single-type import, same-package type, or dependency type with the same simple name shadows it)
-class InputPreferImportReflectionDependencyCollisionSliceViolation {
-	some.other.PreferImportFixer fixer; // violation: Use an import instead of fully qualified name 'some.other.PreferImportFixer'.
+	java.lang.Runnable task; // violation (warning): Consider an import instead of fully qualified name 'java.lang.Runnable'; a class this file cannot read may give the short name another meaning.
 }
 // === end ===
 
@@ -573,60 +587,23 @@ import some.other.PreferImportFixer;
 }
 // === end ===
 
-// === case: shadow_annotation_type ===
-// skip-reason: cannot shorten the name: the short name is shadowed by a type declaration or type parameter in this file
-class InputPreferImportShadowAnnotationTypeSliceViolation {
-	@interface Map {}
-
-	java.util.Map<String, Integer> field; // violation: Use an import instead of fully qualified name 'java.util.Map'.
+// === case: static_field_two_member_segments_strips ===
+// imports: java.util.concurrent.TimeUnit
+class InputPreferImportStaticFieldTwoMemberSegmentsStripsSliceViolation {
+	Object unit = java.util.concurrent.TimeUnit.SECONDS.MINUTES; // violation: Use an import instead of fully qualified name 'java.util.concurrent.TimeUnit'.
 }
 // === end ===
 
-// === case: shadow_enum_type ===
-// skip-reason: cannot shorten the name: the short name is shadowed by a type declaration or type parameter in this file
-class InputPreferImportShadowEnumTypeSliceViolation {
-	enum Map { A }
-
-	java.util.Map<String, Integer> field; // violation: Use an import instead of fully qualified name 'java.util.Map'.
-}
-// === end ===
-
-// === case: shadow_interface_type ===
-// skip-reason: cannot shorten the name: the short name is shadowed by a type declaration or type parameter in this file
-class InputPreferImportShadowInterfaceTypeSliceViolation {
-	interface List {}
-
-	java.util.List<String> field; // violation: Use an import instead of fully qualified name 'java.util.List'.
-}
-// === end ===
-
-// === case: shadow_nested_type ===
-// skip-reason: cannot shorten the name: the short name is shadowed by a type declaration or type parameter in this file
-class InputPreferImportShadowNestedTypeSliceViolation {
-	static final class List {}
-
-	java.util.List<String> field; // violation: Use an import instead of fully qualified name 'java.util.List'.
-}
-// === end ===
-
-// === case: shadow_record_type ===
-// skip-reason: cannot shorten the name: the short name is shadowed by a type declaration or type parameter in this file
-class InputPreferImportShadowRecordTypeSliceViolation {
-	record List() {}
-
-	java.util.List<String> field; // violation: Use an import instead of fully qualified name 'java.util.List'.
-}
-// === end ===
-
-// === case: shadow_type_param ===
-// skip-reason: cannot shorten the name: the short name is shadowed by a type declaration or type parameter in this file
-class InputPreferImportShadowTypeParamSliceViolation<List> {
-	java.util.List<String> field; // violation: Use an import instead of fully qualified name 'java.util.List'.
+// === case: supplementary_char_before_name_strips ===
+// imports: java.util.ArrayList
+class InputPreferImportSupplementaryCharBeforeNameStripsSliceViolation {
+	Object m(boolean flag) {
+		return flag ? "𠀀-as-literal-char" : new java.util.ArrayList<String>(); // violation: Use an import instead of fully qualified name 'java.util.ArrayList'.
+	}
 }
 // === end ===
 
 // === case: text_block_package_masked ===
-// skip-reason: cannot shorten the name: no single-type import, same-package type, or java.lang type binds the short name (adding an import is the general PreferImport fixer's job)
 class InputPreferImportTextBlockPackageMaskedSliceViolation {
 	com.etk2000.checkstyle.gradle.fix.PreferImportFixer fixer; // violation: Use an import instead of fully qualified name 'com.etk2000.checkstyle.gradle.fix.PreferImportFixer'.
 	String s = """
@@ -651,6 +628,56 @@ class InputPreferImportThrowsSliceViolation {
 }
 // === end ===
 
+// === case: throws_two_fqns_one_clause ===
+// imports: java.io.IOException
+class InputPreferImportThrowsTwoFqnsOneClauseSliceViolation {
+	void m() throws java.io.IOException, java.lang.InterruptedException {} // violation: Use an import instead of fully qualified name 'java.io.IOException'. // violation: Use an import instead of fully qualified name 'java.lang.InterruptedException'.
+}
+// === end ===
+
+// === case: trailing_dot_wrap_comment_after_dot_outer_only_import_adds_import ===
+// imports: java.util.Map
+class InputPreferImportTrailingDotWrapCommentAfterDotSliceViolation {
+	java.util.Map. // owner // violation: Use an import instead of fully qualified name 'java.util.Map.Entry'.
+		Entry<String, String> entry;
+}
+// === end ===
+
+// === case: trailing_dot_wrap_field_access_strips ===
+class InputPreferImportTrailingDotWrapFieldAccessSliceViolation {
+	int max() {
+		return java.lang.Integer. // violation: Use an import instead of fully qualified name 'java.lang.Integer'.
+			MAX_VALUE;
+	}
+}
+// === end ===
+
+// === case: trailing_dot_wrap_outer_only_import_adds_import ===
+// imports: java.util.Map
+class InputPreferImportTrailingDotWrapImportedNestedSliceViolation {
+	java.util.Map. // violation: Use an import instead of fully qualified name 'java.util.Map.Entry'.
+		Entry<String, String> entry;
+	Map<String, String> map;
+}
+// === end ===
+
+// === case: trailing_dot_wrap_reported_on_continuation_adds_import ===
+class InputPreferImportTrailingDotWrapReportedOnContinuationSliceViolation {
+	com.foo.
+		java.lang.Strang text; // violation: Use an import instead of fully qualified name 'com.foo.java.lang.Strang'.
+}
+// === end ===
+
+// === case: trailing_dot_wrap_type_witness_strips ===
+// imports: java.util.Collections
+class InputPreferImportTrailingDotWrapTypeWitnessSliceViolation {
+	Object empty() {
+		return java.util.Collections. // violation: Use an import instead of fully qualified name 'java.util.Collections'.
+			<String>emptyList();
+	}
+}
+// === end ===
+
 // === case: type_arg_two_fqns_one_line ===
 // imports: java.util.List
 // imports: java.util.Map
@@ -660,8 +687,7 @@ class InputPreferImportTypeArgTwoFqnsOneLineSliceViolation {
 }
 // === end ===
 
-// === case: whitespace_split_qualified_name ===
-// skip-reason: cannot shorten the name: the qualified name is not contiguous at the violation column (comments, unusual whitespace, or a type annotation split the dotted run)
+// === case: whitespace_split_unimported_adds_import ===
 class InputPreferImportWhitespaceSplitSliceViolation {
 	java . util . List field; // violation: Use an import instead of fully qualified name 'java.util.List'.
 }
@@ -677,7 +703,6 @@ class InputPreferImportWildcardLowerBoundTypeArgSliceViolation {
 
 // === case: wildcard_only ===
 // imports: java.util.*
-// skip-reason: cannot shorten the name: resolution depends on a wildcard import whose contents cannot be confirmed from this file
 class InputPreferImportWildcardOnlySliceViolation {
 	java.util.Map<String, Integer> field; // violation: Use an import instead of fully qualified name 'java.util.Map'.
 }

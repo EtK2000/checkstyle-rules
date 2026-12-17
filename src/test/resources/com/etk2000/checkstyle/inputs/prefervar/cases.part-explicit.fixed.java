@@ -132,11 +132,12 @@ class InputPreferVarExplicitArrayInitPrimitiveElementIntoASupertypeWarnsSliceVio
 // === end ===
 
 // === case: explicit_array_init_qualified_declared_and_new_type ===
+// imports: java.util.Date
 class InputPreferVarExplicitArrayInitQualifiedDeclaredAndNewTypeSliceViolation {
 	void m() {
 		final String[] both = {"b"};
 		final String[] cStyle = {"c"};
-		final java.util.Date[] dates = {new java.util.Date()};
+		final Date[] dates = {new Date()};
 		System.out.println(both.length + cStyle.length + dates.length);
 	}
 }

@@ -1866,8 +1866,9 @@ public class ProvenTypesTest {
 
 	/**
 	 * {@link VariableScope#lookupVariable} at the last method call for a name a single static import
-	 * brings in: a method alone is no variable, while a field, a member type or a class that cannot
-	 * be read keeps the name from the type imports. Each import of the name is weighed, in either order.
+	 * brings in: a method alone is no variable, while a field or a member type keeps the name from the
+	 * type imports. A class that cannot be read is unknown, unless a local, a parameter, a field or
+	 * another import of the name binds it. Each import of the name is weighed, in either order.
 	 * Of a class this file declares, only a static field or enum constant it may import counts, single
 	 * or on demand: not an instance field, nor a private one, nor one a supertype keeps private.
 	 */
@@ -1883,7 +1884,13 @@ public class ProvenTypesTest {
 			"FOUND | Charset | import static com.etk2000.checkstyle.testhelpers.ClasspathCharsetHolder.Charset; class P { Object m() { return Charset.forName(null); } }",
 			"ABSENT | Charset | import static com.etk2000.checkstyle.testhelpers.ClasspathStaticImportBindings.Charset; import java.nio.charset.Charset; class P { Object m() { return Charset.forName(null); } }",
 			"FOUND | Arrays | import static com.etk2000.checkstyle.testhelpers.ClasspathJdkNamedMembers.ArraysHolder.Arrays; class P { Object m() { return Arrays.asList(); } }",
-			"FOUND | Charset | import static com.nonexistent.Holder.Charset; class P { Object m() { return Charset.forName(null); } }",
+			"UNKNOWN | Charset | import static com.nonexistent.Holder.Charset; class P { Object m() { return Charset.forName(null); } }",
+			"UNKNOWN | Charset | import static com.nonexistent.Holder.Charset; import static com.etk2000.checkstyle.testhelpers.ClasspathStaticImportBindings.Charset; class P { Object m() { return Charset.forName(null); } }",
+			"FOUND | Charset | import static com.nonexistent.Holder.Charset; class P { Object m() { final Object Charset = null; return Charset.forName(null); } }",
+			"FOUND | Charset | import static com.nonexistent.Holder.Charset; class P { Object m(Object Charset) { return Charset.forName(null); } }",
+			"FOUND | Charset | import static com.nonexistent.Holder.Charset; class P { Object Charset; Object m() { return Charset.forName(null); } }",
+			"FOUND | Charset | import static com.nonexistent.Holder.Charset; import static com.etk2000.checkstyle.testhelpers.ClasspathCharsetHolder.Charset; class P { Object m() { return Charset.forName(null); } }",
+			"FOUND | Charset | import static com.etk2000.checkstyle.testhelpers.ClasspathCharsetHolder.Charset; import static com.nonexistent.Holder.Charset; class P { Object m() { return Charset.forName(null); } }",
 			"ABSENT | Charset | package p; import static p.P.Holder.Charset; import java.nio.charset.Charset; class P { static class Holder { static Object Charset() { return null; } } Object m() { return Charset.forName(null); } }",
 			"FOUND | Charset | package p; import static p.P.Holder.Charset; class P { static class Holder { static final Object Charset = null; } Object m() { return Charset.forName(null); } }",
 			"FOUND | Charset | import static com.etk2000.checkstyle.testhelpers.ClasspathStaticImportBindings.Charset; import static com.etk2000.checkstyle.testhelpers.ClasspathCharsetHolder.Charset; class P { Object m() { return Charset.forName(null); } }",

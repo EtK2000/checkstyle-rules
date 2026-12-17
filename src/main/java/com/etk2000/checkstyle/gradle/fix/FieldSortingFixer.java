@@ -749,12 +749,11 @@ class FieldSortingFixer implements CheckstyleFixer {
 
 	/**
 	 * True when a {@linkplain SourceComments#isRangeDirective range directive} sits on a line from
-	 * {@code from} to {@code to} (0-based, inclusive), or one counting lines counts one of them.
+	 * {@code from} to {@code to} (0-based, inclusive).
 	 */
 	@CheckReturnValue
 	private static boolean holdsRangeDirective(@Nonnull List<String> lines, int from, int to) {
-		final var comments = SourceComments.scan(lines);
-		return SourceComments.rangeDirectiveOn(comments, from + 1, to + 1) || SourceComments.lineCountWindows(comments).reaches(from + 1, to + 1);
+		return SourceComments.rangeDirectiveOn(SourceComments.scan(lines), from + 1, to + 1);
 	}
 
 	/** {@link FieldSortingCheck#initTimeForwardReads} over every field of {@code objBlock}. */
@@ -1585,7 +1584,7 @@ class FieldSortingFixer implements CheckstyleFixer {
 		final var span = enumSpan(objBlock, consts);
 		final var startLine = lcurly.getLineNo();
 		final var startCol = lcurly.getColumnNo() + 1;
-		// the split moves constants off the lines such a comment counts or switches
+		// the split moves constants off the lines such a comment switches
 		if (holdsRangeDirective(lines, startLine - 1, span.endLine() - 1))
 			return new SkipResult(SkipMessages.FIELD_SORTING_SKIP_RANGE_DIRECTIVE);
 		if (sharedLineHoldsDirective(lines, consts))
@@ -1886,7 +1885,7 @@ class FieldSortingFixer implements CheckstyleFixer {
 		if (declLineHoldsDirective(entry))
 			return new SkipResult(SkipMessages.FIELD_SORTING_SKIP_MULTI_VAR_DIRECTIVE);
 		final var rewrite = sortNamesWithin(entry, ordered, stripped);
-		// names re-wrapped across lines move into or out of the lines such a comment counts or switches
+		// names re-wrapped across lines move into or out of the lines such a comment switches
 		final var declarationLines = entry.lines.size() - entry.declLineOffset;
 		final var rewrittenLines = rewrite.replacement().size() - entry.declLineOffset;
 		if ((declarationLines > 1 || rewrittenLines > 1) && holdsRangeDirective(lines, entry.startLineIndex, entry.startLineIndex + entry.lines.size() - 1))

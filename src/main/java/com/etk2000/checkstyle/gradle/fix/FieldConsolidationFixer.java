@@ -10,7 +10,6 @@ import com.etk2000.checkstyle.LineColumns;
 import com.etk2000.checkstyle.LineText;
 import com.etk2000.checkstyle.SourceComments;
 import com.etk2000.checkstyle.SourceComments.Comment;
-import com.etk2000.checkstyle.SourceComments.LineCountWindows;
 import com.etk2000.checkstyle.ast.AstQuery;
 import com.etk2000.checkstyle.ast.AstText;
 import com.etk2000.checkstyle.ast.DocComments;
@@ -58,8 +57,7 @@ import javax.annotation.Nullable;
  * declaration's line opens inside a block comment that starts after other code (the moved comments
  * would have no line of their own), when a tool directive moves, trails the first declaration,
  * sits on the line the other names join or sits in a rebuilt declarator, when a
- * {@linkplain SourceComments#isRangeDirective range directive} sits on a line of the run or
- * counts lines reaching one of its declarations, or when
+ * {@linkplain SourceComments#isRangeDirective range directive} sits on a line of the run, or when
  * {@link FieldRewriteVerifier} finds the rewrite changed more than the layout or moved a pair of
  * fields that may not trade places. An event on a declaration with no partner ahead of it, left
  * behind by a merge earlier in the pass, is refused as a changed construct.
@@ -100,8 +98,7 @@ class FieldConsolidationFixer implements CheckstyleFixer {
 
 	/**
 	 * The {@link #runs} last found, the class body of the parse they were found in, the lines and
-	 * comments they were read with, the {@linkplain SourceComments#lineCountWindows lines counted}
-	 * by those comments, the runs' {@linkplain #declarations declarations}, the run each
+	 * comments they were read with, the runs' {@linkplain #declarations declarations}, the run each
 	 * declarator of a later declaration belongs to, and whether FieldSorting is suppressed in the
 	 * class body ({@link #fieldSortingSuppressed}), which keeps the fields in the order written.
 	 */
@@ -109,7 +106,6 @@ class FieldConsolidationFixer implements CheckstyleFixer {
 			@Nonnull DetailAST objBlock,
 			@Nonnull LineColumns lines,
 			@Nonnull List<Comment> comments,
-			@Nonnull LineCountWindows lineCountWindows,
 			@Nonnull List<List<List<DetailAST>>> runs,
 			@Nonnull List<List<Declaration>> declarations,
 			@Nonnull Map<DetailAST, Integer> laterRunOf,
@@ -365,7 +361,7 @@ class FieldConsolidationFixer implements CheckstyleFixer {
 			return new SkipResult(refusal);
 		final var all = memo.declarations();
 		final var inOrder = memo.inOrder();
-		final var rendered = render(columns, all.get(targetRun), comments, memo.lineCountWindows(), inOrder);
+		final var rendered = render(columns, all.get(targetRun), comments, inOrder);
 		if (rendered instanceof Refused refused) {
 			refusals.put(runStart, refused.reason());
 			return new SkipResult(refused.reason());
@@ -386,7 +382,7 @@ class FieldConsolidationFixer implements CheckstyleFixer {
 				if (DocComments.line(run.getFirst().start()) > end || DocComments.line(run.getLast().semi()) < start)
 					continue;
 				it.remove();
-				if (render(columns, run, comments, memo.lineCountWindows(), inOrder) instanceof Block block) {
+				if (render(columns, run, comments, inOrder) instanceof Block block) {
 					blocks.add(block);
 					grown = true;
 				}
@@ -469,19 +465,12 @@ class FieldConsolidationFixer implements CheckstyleFixer {
 	 * later declaration's line; every other one is moved above the first declaration, and above a
 	 * block comment its line opens inside, one spanning lines as written. A run is
 	 * also refused when a {@linkplain SourceComments#isRangeDirective range directive} sits on a
-	 * line from its first declaration to its last one's {@code ;}, or one of {@code lineCountWindows}
-	 * holds a line of one of its declarations, since the merge would move names into or out of the
-	 * lines the directive acts on.
+	 * line from its first declaration to its last one's {@code ;}, since the merge would move names
+	 * into or out of the lines the directive acts on.
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static Rendered render(
-			@Nonnull LineColumns parsed,
-			@Nonnull List<Declaration> run,
-			@Nonnull List<Comment> comments,
-			@Nonnull LineCountWindows lineCountWindows,
-			boolean inOrder
-	) {
+	private static Rendered render(@Nonnull LineColumns parsed, @Nonnull List<Declaration> run, @Nonnull List<Comment> comments, boolean inOrder) {
 		final var first = run.getFirst();
 		final var firstDeclarator = first.declarators().getFirst();
 		final var startLine = DocComments.line(first.start());
@@ -490,10 +479,6 @@ class FieldConsolidationFixer implements CheckstyleFixer {
 		final var endLine = DocComments.line(run.getLast().semi());
 		if (SourceComments.rangeDirectiveOn(comments, startLine, endLine))
 			return new Refused(SKIP_RANGE_DIRECTIVE);
-		for (var declaration : run) {
-			if (lineCountWindows.reaches(DocComments.line(declaration.start()), DocComments.line(declaration.semi())))
-				return new Refused(SKIP_RANGE_DIRECTIVE);
-		}
 		final var kept = new ArrayList<long[]>();
 		final var declarators = new ArrayList<DetailAST>();
 		for (var declaration : run)
@@ -672,7 +657,7 @@ class FieldConsolidationFixer implements CheckstyleFixer {
 					laterRunOf.putIfAbsent(declarator, r);
 			}
 		}
-		RUNS_MEMO.set(new RunsMemo(objBlock, columns, comments, SourceComments.lineCountWindows(comments), runs, declarations(runs), laterRunOf, inOrder));
+		RUNS_MEMO.set(new RunsMemo(objBlock, columns, comments, runs, declarations(runs), laterRunOf, inOrder));
 		return runs;
 	}
 

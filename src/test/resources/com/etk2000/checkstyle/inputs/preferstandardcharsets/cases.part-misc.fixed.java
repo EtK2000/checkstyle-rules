@@ -17,6 +17,24 @@ class InputStandardCharsetsCharsetApi35StoreToXmlSliceViolation {
 }
 // === end ===
 
+// === case: charset_api_gated_qualified_and_type_argument_calls ===
+// imports: java.io.ByteArrayInputStream
+// imports: java.io.File
+// imports: java.io.InputStreamReader
+// imports: java.io.PrintStream
+// imports: java.net.URLEncoder
+// imports: java.nio.charset.StandardCharsets
+// imports: java.util.Scanner
+class InputStandardCharsetsCharsetApiGatedQualifiedAndTypeArgumentCallsSliceViolation {
+	void m(byte[] data, File file) throws Exception {
+		final var a = new <String>PrintStream(file, "UTF-8");
+		final var b = new Scanner(new ByteArrayInputStream(data), StandardCharsets.UTF_8);
+		final var c = URLEncoder.encode("x", StandardCharsets.UTF_8);
+		final var d = new InputStreamReader(new ByteArrayInputStream(data), StandardCharsets.UTF_8);
+	}
+}
+// === end ===
+
 // === case: fq_string_local ===
 // skip-reason: cannot replace the charset name: the violation names a String variable, not a charset literal
 // imports: java.net.URLEncoder

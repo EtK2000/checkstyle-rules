@@ -11,8 +11,6 @@ import java.nio.file.Path;
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
-import javax.xml.XMLConstants;
-import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
 
 /**
@@ -22,7 +20,6 @@ import javax.xml.parsers.ParserConfigurationException;
  * {@code NullableNotNullManager} component.
  */
 record IdeNullnessDefaults(@Nonnull String notNull, @Nonnull String nullable) {
-	private static final String DOCTYPE_FEATURE = "http://apache.org/xml/features/disallow-doctype-decl";
 	private static final String IDEA = ".idea";
 	private static final String MANAGER = "NullableNotNullManager";
 	private static final String MISC = "misc.xml";
@@ -31,7 +28,7 @@ record IdeNullnessDefaults(@Nonnull String notNull, @Nonnull String nullable) {
 
 	/**
 	 * The defaults of the project {@code dir} belongs to: the one whose {@code .idea} directory is
-	 * nearest above it. Null when there is none, or it sets neither default.
+	 * nearest above it. Null when there is none, or it does not set both defaults.
 	 */
 	@CheckReturnValue
 	@Nullable
@@ -64,7 +61,7 @@ record IdeNullnessDefaults(@Nonnull String notNull, @Nonnull String nullable) {
 	}
 
 	/**
-	 * The defaults {@code misc} sets, or null when it sets only one, or cannot be read: missing,
+	 * The defaults {@code misc} sets, or null when it does not set both, or cannot be read: missing,
 	 * malformed, or declaring a DOCTYPE, which IntelliJ never writes.
 	 */
 	@CheckReturnValue
@@ -73,11 +70,7 @@ record IdeNullnessDefaults(@Nonnull String notNull, @Nonnull String nullable) {
 		if (!Files.isRegularFile(misc))
 			return null;
 		try {
-			final var factory = DocumentBuilderFactory.newInstance();
-			factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-			factory.setFeature(DOCTYPE_FEATURE, true);
-			factory.setExpandEntityReferences(false);
-			final var builder = factory.newDocumentBuilder();
+			final var builder = SecureXml.factory(false).newDocumentBuilder();
 			// its fatal errors throw, which the default handler also prints
 			builder.setErrorHandler(new DefaultHandler());
 			final var components = builder.parse(misc.toFile()).getElementsByTagName("component");

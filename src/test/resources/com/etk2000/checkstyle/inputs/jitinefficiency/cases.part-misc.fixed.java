@@ -148,3 +148,16 @@ class InputJitInefficiencyForeignCategoryReusableObjectDoesNotBorrowConcatRewrit
 	}
 }
 // === end ===
+
+// === case: structural_double_brace_fqn ===
+// imports: java.util.ArrayList
+// skip-reason: cannot rewrite the double-brace initialization: this shape is not supported
+class InputJitInefficiencyStructuralDoubleBraceFqnSliceViolation {
+	void m() {
+		final var list = new ArrayList<String>() {{
+			add("a");
+		}};
+		System.out.println(list);
+	}
+}
+// === end ===

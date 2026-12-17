@@ -1,5 +1,6 @@
 package com.etk2000.checkstyle;
 
+import static com.etk2000.checkstyle.ScalingAssertions.assertScalesLinearly;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
@@ -17,12 +18,13 @@ import java.nio.file.attribute.PosixFilePermissions;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
-/** Isolated because every Checker that starts a TestCodeAnnotationsCheck clears the cache one test relies on. */
+/** Isolated because every Checker that starts a TestCodeAnnotationsCheck clears the cache two tests rely on, and one test measures time. */
 @Isolated
 public class SourceRootImportsTest {
 	private static final String ANDROIDX = "androidx.annotation";
@@ -86,7 +88,6 @@ public class SourceRootImportsTest {
 		assertEquals(Map.of(ANDROIDX, 3, "javax.annotation", 1), countsFor(root.resolve("Target.java").toString()));
 	}
 
-	/** The IDE's defaults are read from the project around the root, once with its imports. */
 	@Test
 	public void testIdeDefaultsReadAroundTheRoot(@Nonnull @TempDir Path dir) throws Exception {
 		write(
@@ -98,10 +99,25 @@ public class SourceRootImportsTest {
 		assertEquals(new IdeNullnessDefaults("a.NonNull", "a.Nullable"), SourceRootImports.of(dir.resolve("src/test/java/Two.java").toString()).ide());
 	}
 
-	/**
-	 * Imports are read as declarations: one in a comment, or in a text block past where the class
-	 * opens, is none, while two sharing a line and one wrapped across lines both count.
-	 */
+	@Test
+	public void testImportBlockScalesLinearlyInCommentedOutBraces(@Nonnull @TempDir Path dir) throws Exception {
+		assertScalesLinearly(
+				500,
+				8000,
+				size -> {
+					final var root = dir.resolve(size + "/src/test/java");
+					write(root.resolve("A.java"), ANDROIDX_NONNULL + "// public void m() {\n".repeat(size) + "class A {\n}\n");
+					return root;
+				},
+				(size, root) -> {
+					SourceRootImports.clearCache();
+					final var start = System.nanoTime();
+					assertEquals(Map.of(ANDROIDX + ".NonNull", 1), SourceRootImports.ofRoot(root).imports());
+					return System.nanoTime() - start;
+				}
+		);
+	}
+
 	@Test
 	public void testImportsReadAsDeclarations(@Nonnull @TempDir Path dir) throws Exception {
 		final var root = dir.resolve("src/test/java");
@@ -121,6 +137,26 @@ public class SourceRootImportsTest {
 						"""
 		);
 		assertEquals(Map.of(ANDROIDX, 2, "javax.annotation", 1), countsFor(root.resolve("Target.java").toString()));
+	}
+
+	@Test
+	public void testImportsReadPastACommentedOutClass(@Nonnull @TempDir Path dir) throws Exception {
+		final var root = dir.resolve("src/test/java");
+		write(
+				root.resolve("A.java"),
+				"""
+						// public class Old {
+						/* class Older { */
+						/*
+						 * class Oldest {
+						 */
+						import androidx.annotation.NonNull;
+
+						class A {
+						}
+						"""
+		);
+		assertEquals(Map.of(ANDROIDX, 1), countsFor(root.resolve("Target.java").toString()));
 	}
 
 	@Test
@@ -164,10 +200,6 @@ public class SourceRootImportsTest {
 		assertEquals(root, rootOfInstalled(List.of(dir.resolve("custom")), root.resolve("A.java")));
 	}
 
-	/**
-	 * Every package a role name is imported from is recorded, a family or not, and every on-demand
-	 * import but a static one; a name no family role uses is left out.
-	 */
 	@Test
 	public void testRecordsRoleNamesOfAnyPackageAndEveryOnDemandImport(@Nonnull @TempDir Path dir) throws Exception {
 		final var root = dir.resolve("src/test/java");
@@ -179,7 +211,8 @@ public class SourceRootImportsTest {
 		assertEquals(
 				new SourceRootImports(
 						Map.of("com.example.nullness.NonNull", 2, "com.example.nullness.Nullable", 1, "lombok.NonNull", 1, "org.other.*", 1),
-						null
+						null,
+						Set.of()
 				),
 				SourceRootImports.of(root.resolve("Target.java").toString())
 		);
@@ -231,5 +264,12 @@ public class SourceRootImportsTest {
 		finally {
 			Files.setPosixFilePermissions(root.resolve("hidden"), PosixFilePermissions.fromString("rwx------"));
 		}
+	}
+
+	@Test
+	public void testUnterminatedBlockCommentRunsToTheEnd(@Nonnull @TempDir Path dir) throws Exception {
+		final var root = dir.resolve("src/test/java");
+		write(root.resolve("A.java"), ANDROIDX_NONNULL + "/* class A {\nimport javax.annotation.Nonnull;\n");
+		assertEquals(Map.of(ANDROIDX, 1), countsFor(root.resolve("Target.java").toString()));
 	}
 }

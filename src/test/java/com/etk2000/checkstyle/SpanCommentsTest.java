@@ -31,6 +31,23 @@ public class SpanCommentsTest {
 	}
 
 	@Test
+	public void insideLeavesOutABlockCommentAKeptRegionSpansAcrossLines() {
+		final var lines = List.of("\tf(/* a", "\t // b */ x);");
+		final var span = new TextSpan(new TextPos(0, 1), new TextPos(1, lines.get(1).length()));
+		final var kept = new TextSpan(new TextPos(0, 3), new TextPos(1, lines.get(1).indexOf("*/") + 2));
+		assertEquals(List.of(), SpanComments.inside(lines, span, List.of(kept)));
+	}
+
+	/** The kept block comment's second line starts with {@code //}, which is its text, not a line comment. */
+	@Test
+	public void insideLeavesOutAnUnindentedLineOfABlockCommentAKeptRegionSpans() {
+		final var lines = List.of("\tf(/* a", "// b */ x);");
+		final var span = new TextSpan(new TextPos(0, 1), new TextPos(1, lines.get(1).length()));
+		final var kept = new TextSpan(new TextPos(0, 3), new TextPos(1, lines.get(1).indexOf("*/") + 2));
+		assertEquals(List.of(), SpanComments.inside(lines, span, List.of(kept)));
+	}
+
+	@Test
 	public void insideListsABlockCommentCarriedAcrossLinesOncePerLine() {
 		final var lines = List.of("\tf(x /* a", "\t b */);");
 		final var span = new TextSpan(new TextPos(0, 1), new TextPos(1, lines.get(1).length()));
@@ -45,13 +62,64 @@ public class SpanCommentsTest {
 	}
 
 	@Test
+	public void insideListsEachLineOfABlockCommentSpanningThreeLines() {
+		final var lines = List.of("\tf(x /* a", "\t middle", "\t b */);");
+		final var span = new TextSpan(new TextPos(0, 1), new TextPos(2, lines.get(2).length()));
+		assertEquals(List.of("/* a", "\t middle", "\t b */"), SpanComments.inside(lines, span, List.of()));
+	}
+
+	@Test
+	public void insideOnOneLineIgnoresACommentMarkerInAStringLiteral() {
+		final var line = "\tf(\"/* x */\", y); // z";
+		assertEquals(List.of("// z"), SpanComments.insideOnOneLine(List.of(line), spanOf(line, "f(", "")));
+	}
+
+	@Test
+	public void insideOnOneLineJoinsABlockCommentWrittenAcrossLines() {
+		final var lines = List.of("\tf(x /* first", "", "\t second */y);");
+		final var span = new TextSpan(new TextPos(0, 1), new TextPos(2, lines.get(2).length()));
+		assertEquals(List.of("/* first second */"), SpanComments.insideOnOneLine(lines, span));
+	}
+
+	@Test
+	public void insideOnOneLineKeepsALineCommentMarkerInsideABlockCommentAsItsText() {
+		final var lines = List.of("\tf(x /* a", "\t // b */y);");
+		final var span = new TextSpan(new TextPos(0, 1), new TextPos(1, lines.get(1).length()));
+		assertEquals(List.of("/* a // b */"), SpanComments.insideOnOneLine(lines, span));
+	}
+
+	@Test
+	public void insideOnOneLineListsEveryCommentInSourceOrder() {
+		final var lines = List.of("\tf(x /* a", "\t b */, /* c */ y, // d", "\t z);");
+		final var span = new TextSpan(new TextPos(0, 1), new TextPos(2, lines.get(2).length()));
+		assertEquals(List.of("/* a b */", "/* c */", "// d"), SpanComments.insideOnOneLine(lines, span));
+	}
+
+	@Test
+	public void insideOnOneLineSkipsAWhitespaceOnlyLineInsideABlockComment() {
+		final var lines = List.of("\tf(x /* first", "\t ", "\t second */y);");
+		final var span = new TextSpan(new TextPos(0, 1), new TextPos(2, lines.get(2).length()));
+		assertEquals(List.of("/* first second */"), SpanComments.insideOnOneLine(lines, span));
+	}
+
+	@Test
 	public void mergeDropsCommentsWithoutContent() {
 		assertEquals("", SpanComments.merge(List.of("/**/", "//", "/***/")));
 	}
 
 	@Test
+	public void mergeKeepsALineCommentMarkerOnALaterLineOfABlockCommentAsText() {
+		assertEquals("// advance // until done", SpanComments.merge(List.of("/* advance", "\t // until done */")));
+	}
+
+	@Test
 	public void mergeOfNoCommentsIsEmpty() {
 		assertEquals("", SpanComments.merge(List.of()));
+	}
+
+	@Test
+	public void mergeStripsTheDelimitersOfEachLineOfABlockComment() {
+		assertEquals("// a middle b", SpanComments.merge(List.of("/* a", "\t * middle", "\t b */")));
 	}
 
 	@Test
@@ -65,7 +133,6 @@ public class SpanCommentsTest {
 		assertEquals("// NOSONAR", SpanComments.relocate(List.of(line), spanOf(line, "f(", ""), List.of()));
 	}
 
-	/** The rewrite keeps the last line's code as written, so the directive still trails exactly that code. */
 	@Test
 	public void relocateKeepsALoneDirectiveEndingAMultiLineSpanWhoseLastLineStays() {
 		final var lines = List.of("\tf(x,", "\ty); // NOSONAR");
@@ -112,7 +179,6 @@ public class SpanCommentsTest {
 		assertNull(SpanComments.relocate(lines, span, List.of(), "g(x,\ny);"));
 	}
 
-	/** The span ends at the comment, but code past it stays on the line, after the trailing comment's place. */
 	@Test
 	public void relocateRefusesADirectiveEndingTheSpanBeforeCode() {
 		final var line = "\tf(x /* NOSONAR */); g();";
@@ -139,5 +205,12 @@ public class SpanCommentsTest {
 	public void relocateRefusesALoneEscapedLineBreakEndingTheLine() {
 		final var line = "\tf(x); /* a " + ESCAPED_LINE_BREAK + " b */";
 		assertNull(SpanComments.relocate(List.of(line), spanOf(line, "f(", ""), List.of()));
+	}
+
+	@Test
+	public void relocateRefusesARegionMarker() {
+		final var lines = List.of("\tf(x, // region Tuning", "\ty);");
+		final var span = new TextSpan(new TextPos(0, 1), new TextPos(1, lines.get(1).length()));
+		assertNull(SpanComments.relocate(lines, span, List.of()));
 	}
 }

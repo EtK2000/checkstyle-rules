@@ -21,6 +21,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -290,7 +291,26 @@ public class CheckstyleFixIntegrationTest {
 			"field_sorting_move_exposes_field_consolidation_pair, 4",
 			"field_sorting_split_final_rejoins_field_consolidation, 3",
 			"fix_until_settled_one_pass_merge_stale_line, 4",
+			"prefer_import_add_import_beside_collection_interface_same_simple_name, 3",
+			"prefer_import_add_import_beside_specific_api_same_simple_name, 2",
+			"prefer_import_add_import_expression_site, 2",
+			"prefer_import_add_import_held_back_reverse_order, 2",
+			"prefer_import_add_import_inside_field_sorting_move, 3",
+			"prefer_import_add_import_on_demand_homonym_stays_qualified, 3",
+			"prefer_import_add_import_same_fqn_three_sites, 2",
+			"prefer_import_add_import_wildcard_bare_beside_collection_interface, 2",
+			"prefer_import_add_import_wildcard_strip_beside_collection_interface, 2",
+			"prefer_import_add_import_wildcard_strip_beside_specific_api, 2",
+			"prefer_import_comment_inside_charset_qualifier, 4",
 			"prefer_import_inside_field_consolidation_span_keeps_import, 3",
+			"prefer_import_last_segment_annotation_after_modifier_cascade, 3",
+			"prefer_import_last_segment_annotation_field_cascade, 3",
+			"prefer_import_last_segment_annotation_local_variable_target_cascade, 3",
+			"prefer_import_last_segment_annotation_unreadable_then_field_target_cascade, 3",
+			"prefer_import_nested_outer_import_becomes_unused, 2",
+			"prefer_import_split_name_explicit_init_same_continuation_line, 3",
+			"prefer_import_split_name_fold_holds_same_line_event, 3",
+			"prefer_import_split_name_keeps_binding_import, 2",
 			"prefer_specific_api_assert_junit5_beside_unused_junit4_import, 4",
 			"prefer_specific_api_redundant_import_plus_usage_rewrite, 3",
 			"prefer_static_import_constant_alias_alone_in_chunk, 4",
@@ -585,6 +605,168 @@ public class CheckstyleFixIntegrationTest {
 	public void testPreferExactAssertionQualifiedJunit4NegationFallback() throws Exception {
 		final var output = assertSliceFix("preferexactassertion", "qualified_assert_negated_instance_of_falls_back_to_negation", 1, false, MIN_SDK);
 		assertTrue(output.result().skippedReasons().isEmpty());
+	}
+
+	@Test
+	public void testPreferImportAddsImportCrlf() throws Exception {
+		final var slice = TestResources.loadCaseSlice(PIPELINE_TOPIC, "prefer_import_add_import_package_no_imports");
+		final var file = tempDir.resolve("Crlf.java").toFile();
+		Files.writeString(file.toPath(), String.join("\r\n", slice.inputLines()));
+		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
+		assertEquals(1, CheckstyleFixAction.doExecute(config, false, List.of(file))[1]);
+		final var content = Files.readString(file.toPath());
+		assertEquals(String.join("\r\n", slice.fixedLines()), content);
+		verifyFixedOutputClean(file, content, MIN_SDK, true);
+	}
+
+	/** Where the one pass puts the import it adds, against the package line, the imports and what heads the file. */
+	@CsvSource({
+			"prefer_import_add_import_before_javadoc_class, 1",
+			"prefer_import_add_import_below_license_header, 1",
+			"prefer_import_add_import_below_static_only, 1",
+			"prefer_import_add_import_default_package_no_imports, 1",
+			"prefer_import_add_import_into_new_group, 1",
+			"prefer_import_add_import_into_same_group, 1",
+			"prefer_import_add_import_nested_sorts_before_outer, 1",
+			"prefer_import_add_import_package_no_imports, 1",
+			"prefer_import_add_import_split_name_tab_indented, 1",
+			"prefer_import_add_import_two_fqns_two_imports, 2"
+	})
+	@ParameterizedTest
+	public void testPreferImportAddsImportPlacement(@Nonnull String caseName, int expectedFixCount) throws Exception {
+		assertPipelineFix(caseName, expectedFixCount, true);
+	}
+
+	/** Another file of the Android module imports {@code android.R}, so the report is an error and the fix adds the import. */
+	@Test
+	public void testPreferImportAndroidRErrorAddsImport() throws Exception {
+		TestResources.writeScenario("preferimport", "android_r_imported_elsewhere", tempDir);
+		final var file = tempDir.resolve("src/main/java/com/example/Foo.java").toFile();
+		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
+		assertEquals(1, CheckstyleFixAction.doExecute(config, false, List.of(file))[1]);
+		final var content = Files.readString(file.toPath());
+		assertEquals(String.join("\n", "package com.example;", "", "import android.R;", "", "class Foo {", "\tR r;", "}"), content);
+		verifyFixedOutputClean(file, content, MIN_SDK, true);
+	}
+
+	/** The fold lands on a line the initializer's removal already rewrote, in the same pass. */
+	@Test
+	public void testPreferImportFoldAfterExplicitInitOnLastLine() throws Exception {
+		assertPipelineFix("prefer_import_split_name_explicit_init_on_last_line", 2, false);
+	}
+
+	/**
+	 * The name binds through an import sharing its line with another, which the fixer reads from the
+	 * parse tree, so the strip lands in the same pass that splits the imports. A slice cannot hold two
+	 * imports on one line.
+	 */
+	@Test
+	public void testPreferImportLineSharingImportStripsInOnePass() throws Exception {
+		assertSettles(
+				"prefer_import_line_sharing_import",
+				List.of(
+						"package com.example;",
+						"",
+						"import java.util.List; import java.util.concurrent.Future;",
+						"",
+						"class T {",
+						"\tjava.util.concurrent.Future<List<String>> future;",
+						"}"
+				),
+				List.of(
+						"package com.example;",
+						"",
+						"import java.util.List;",
+						"import java.util.concurrent.Future;",
+						"",
+						"class T {",
+						"\tFuture<List<String>> future;",
+						"}"
+				),
+				2
+		);
+	}
+
+	@Test
+	public void testPreferImportParameterisedOwnerUnimportedAddsImport() throws Exception {
+		assertFullFix(
+				"parameterised_owner_classpath_fqn_adds_import",
+				FixerTestUtil.strippedSlice("preferimport", "parameterised_owner_classpath_fqn_adds_import"),
+				List.of(
+						"import com.etk2000.checkstyle.testhelpers.ClasspathGenericOuter;",
+						"",
+						"class InputPreferImportParameterisedOwnerClasspathFqnAddsImportSliceViolation {",
+						"\tClasspathGenericOuter<String>.Inner qualified;",
+						"}"
+				),
+				1,
+				true,
+				MIN_SDK
+		);
+	}
+
+	/** Reported on the deeper-tabbed continuation line, so the event's tab-expanded column has to be converted. */
+	@Test
+	public void testPreferImportSplitAnnotatedLastSegmentTwoAdds() throws Exception {
+		final var caseName = "annotated_last_segment_qualified_unreadable_annotation_strips";
+		assertFullFix(
+				caseName,
+				FixerTestUtil.strippedSlice("preferimport", caseName),
+				List.of(
+						"import com.bar.Ann;",
+						"import com.foo.Outer;",
+						"class InputPreferImportAnnotatedLastSegmentQualifiedUnreadableAnnotationStripsSliceViolation {",
+						"\t@Ann",
+						"\tOuter field;",
+						"}"
+				),
+				2,
+				true,
+				MIN_SDK
+		);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"\n", "\r\n", "\r"})
+	public void testPreferImportSplitNameKeepsLineEnding(@Nonnull String separator) throws Exception {
+		final var caseName = "line_break_after_dot_nested_import_strips";
+		final var file = tempDir.resolve("LineEnding.java").toFile();
+		Files.writeString(file.toPath(), String.join(separator, FixerTestUtil.strippedSlice("preferimport", caseName)));
+		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
+		assertEquals(1, CheckstyleFixAction.doExecute(config, false, List.of(file))[1]);
+		final var content = Files.readString(file.toPath());
+		assertEquals(String.join(separator, TestResources.loadCaseSlice("preferimport", caseName).fixedLines()), content);
+		verifyFixedOutputClean(file, content, MIN_SDK, true);
+	}
+
+	@Test
+	public void testPreferImportSplitNameTabIndentedContinuationLine() throws Exception {
+		assertSliceFix("preferimport", "line_break_reported_on_continuation_strips", 1, false, MIN_SDK);
+	}
+
+	/** The shared inserter compares whole import lines, so the nested type's import sorts above its owner's ({@code .} before {@code ;}). */
+	@Test
+	public void testPreferImportTrailingDotWrapOuterOnlyImportAddsNestedImport() throws Exception {
+		assertFullFix(
+				"trailing_dot_wrap_outer_only_import_adds_import",
+				FixerTestUtil.strippedSlice("preferimport", "trailing_dot_wrap_outer_only_import_adds_import"),
+				List.of(
+						"import java.util.Map.Entry;",
+						"import java.util.Map;",
+						"class InputPreferImportTrailingDotWrapImportedNestedSliceViolation {",
+						"\tEntry<String, String> entry;",
+						"\tMap<String, String> map;",
+						"}"
+				),
+				1,
+				true,
+				MIN_SDK
+		);
+	}
+
+	@Test
+	public void testPreferImportTwoSplitNamesOnePass() throws Exception {
+		assertSliceFix("preferimport", "line_break_two_names_bottom_in_place_first_strips", 2, false, MIN_SDK);
 	}
 
 	@Test

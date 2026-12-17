@@ -1,10 +1,12 @@
 package com.etk2000.checkstyle.gradle.fix;
 
+import com.etk2000.checkstyle.ast.AstText;
 import com.puppycrawl.tools.checkstyle.api.AuditEvent;
 
 import java.util.Arrays;
 import java.util.List;
 import java.util.NavigableMap;
+import java.util.Set;
 import java.util.TreeMap;
 
 import javax.annotation.CheckReturnValue;
@@ -88,6 +90,27 @@ final class PassGate {
 		// put off to the next one may be what starts using it (PreferImport stripping a
 		// qualified name back to the import's simple name)
 		return deferred && fixer instanceof UnusedImportsFixer;
+	}
+
+	/**
+	 * Whether a fix asking for {@code imports} waits for the next pass because an import the pass already
+	 * queued ({@code passImports}) gives one of their simple names to another type: both imports
+	 * together would not compile, and the next pass judges the fix against the one that landed.
+	 */
+	@CheckReturnValue
+	boolean holdsBackImports(@Nonnull Set<String> passImports, @Nonnull Set<String> imports) {
+		for (var fqn : imports) {
+			if (fqn.startsWith(CheckstyleFixAction.STATIC_IMPORT_PREFIX))
+				continue;
+			final var simpleName = AstText.simpleName(fqn);
+			for (var queued : passImports) {
+				if (!queued.startsWith(CheckstyleFixAction.STATIC_IMPORT_PREFIX) && !queued.equals(fqn) && AstText.simpleName(queued).equals(simpleName)) {
+					deferred = true;
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	/**

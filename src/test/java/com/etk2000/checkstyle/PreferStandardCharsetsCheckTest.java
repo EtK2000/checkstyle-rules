@@ -86,10 +86,12 @@ public class PreferStandardCharsetsCheckTest {
 				"-d",
 				dir.toString(),
 				LINKAGE_PROBE_SOURCES.resolve("InputLinkageProbeMissing.java").toString(),
+				LINKAGE_PROBE_SOURCES.resolve("InputLinkageProbeCharsetsMemberScope.java").toString(),
 				LINKAGE_PROBE_SOURCES.resolve("InputLinkageProbeCharsetsScope.java").toString(),
 				LINKAGE_PROBE_SOURCES.resolve("InputLinkageProbeUnreadableEncoderApi.java").toString()
 		);
 		assertEquals(0, compiled);
+		MethodHandles.lookup().defineClass(Files.readAllBytes(dir.resolve("com/etk2000/checkstyle/InputLinkageProbeCharsetsMemberScope.class")));
 		MethodHandles.lookup().defineClass(Files.readAllBytes(dir.resolve("com/etk2000/checkstyle/InputLinkageProbeCharsetsScope.class")));
 		MethodHandles.lookup().defineClass(Files.readAllBytes(dir.resolve("com/etk2000/checkstyle/InputLinkageProbeUnreadableEncoderApi.class")));
 		linkageProbeDefined = true;
@@ -620,7 +622,6 @@ public class PreferStandardCharsetsCheckTest {
 		assertSingleEvent(source, "getBytes", SeverityLevel.WARNING, MSG_TAKEN_NAME);
 	}
 
-	/** A single-type import of the JDK class outranks a same-package {@code StandardCharsets}, with a package and without. */
 	@ParameterizedTest
 	@ValueSource(strings = {"", "package p;\n\n"})
 	void jdkStandardCharsetsImportOutranksTheSiblingSource(@Nonnull String packageLine, @Nonnull @TempDir Path dir) throws Exception {
@@ -784,7 +785,6 @@ public class PreferStandardCharsetsCheckTest {
 		assertSingleEvent(source, "getBytes", SeverityLevel.WARNING, MSG_TAKEN_NAME);
 	}
 
-	/** A {@code Charset.java} next to the file does not affect a single-type import of the JDK class, or a literal argument. */
 	@MethodSource("siblingCases")
 	@ParameterizedTest
 	void siblingCharsetSourceKeepsTheCharsetReportFixable(@Nonnull String source, @Nonnull @TempDir Path dir) throws Exception {
@@ -893,6 +893,36 @@ public class PreferStandardCharsetsCheckTest {
 			"""
 	})
 	void unreadableFieldTypeTakesStandardCharsets(@Nonnull String source, @Nonnull @TempDir Path dir) throws Exception {
+		defineLinkageProbe(dir);
+		assertSingleEvent(source, "getBytes", SeverityLevel.WARNING, MSG_TAKEN_NAME);
+	}
+
+	/**
+	 * A single static import of the name from a class that loads and has no such field but whose
+	 * member types cannot be read may bring in a member type of the name, which an inserted
+	 * single-type import of the JDK class would clash with (JLS 7.5.3), so the name stays taken.
+	 */
+	@ParameterizedTest
+	@ValueSource(strings = {
+			"""
+			import static com.etk2000.checkstyle.InputLinkageProbeCharsetsMemberScope.StandardCharsets;
+			class T {
+				byte[] encode(String s) throws Exception {
+					return s.getBytes("UTF-8");
+				}
+			}
+			""",
+			"""
+			import java.nio.charset.*;
+			import static com.etk2000.checkstyle.InputLinkageProbeCharsetsMemberScope.Charset;
+			class T {
+				byte[] encode(String s) throws Exception {
+					return s.getBytes(Charset.forName("UTF-8"));
+				}
+			}
+			"""
+	})
+	void unreadableMemberTypesTakeTheName(@Nonnull String source, @Nonnull @TempDir Path dir) throws Exception {
 		defineLinkageProbe(dir);
 		assertSingleEvent(source, "getBytes", SeverityLevel.WARNING, MSG_TAKEN_NAME);
 	}

@@ -3,6 +3,36 @@
 Which checks and sub-rules have auto-fix support via `checkstyleFix`/`checkstyleFixTest`.
 Per-check detail lives in [`docs/coverage/`](coverage/), one file per check.
 
+Known limitation: a file holding a Checkstyle suppression comment that counts lines, as a
+`SuppressWithNearbyCommentFilter` configured with a line count reads one
+(`// CHECKSTYLE IGNORE MagicNumber FOR NEXT 2 LINES`, also signed, `FOR -1 LINES`, or in a block
+comment), is not fixed at all. Fixes join, split, insert and delete lines, which would move code into
+or out of the lines such a comment covers, so no fixer runs on the file and each of its fixable
+violations is skipped with `cannot fix: the file holds a Checkstyle suppression comment counting lines
+(CHECKSTYLE ... FOR NEXT n LINES), and a fix adding or removing lines would shift the lines it covers,
+so no fixer runs on the file`. The same text inside a string literal or text block is not a comment and
+does not count.
+
+Known limitation: a file that an element of the config directory's `suppressions.xml` pins lines or
+columns in (`<suppress checks="MagicNumber" files="Foo\.java" lines="40-42"/>`, also `columns=`, or
+no `files` at all, which matches every file) is not fixed at all, whichever check the element names.
+The user's own `checkstyle` run reads the same file, so a fix adding, removing or moving a line would
+leave the element covering other code. Each fixable violation is skipped with `cannot fix: an element
+of the suppressions file pins lines or columns in this file, and a fix adding, removing or moving
+lines would leave it covering other code, so no fixer runs on the file`. An element without `lines`
+or `columns`, or one whose `files` pattern does not match the file, does not count.
+
+Two fixes of one pass that ask for imports of the same simple name but different types
+(`java.awt.List` and `java.util.List`) would not compile together. The pipeline applies the first
+one it reaches and holds the other back to the next pass, which judges it against the import that
+landed (`java.awt.List awt;` + `private void take(ArrayList<String> names)` -> `import java.util.List;`
++ `java.awt.List awt;` + `private void take(List<String> names)`). Fixes apply from the bottom of the
+file up, so the lower one wins in either order (`java.util.Collections.emptyList()` above
+`void n(java.awt.List awt)` -> `import java.awt.List;` + `void n(List awt)`). A name an on-demand
+import already brings in keeps its meaning across fixes too: beside `import java.awt.*;`,
+`java.awt.List awt;` -> `List awt;` while `ArrayList<String>` stays as written, and beside
+`import java.util.*;`, `ArrayList<String>` -> `List<String>` while `java.awt.List awt;` stays qualified.
+
 ## TreeWalker checks
 
 | Check | Fixer | Notes |
@@ -16,7 +46,7 @@ Per-check detail lives in [`docs/coverage/`](coverage/), one file per check.
 | ControlFlowBracesCheck | ControlFlowBracesFixer | Do-while: removes unnecessary braces, fixes one-liners, adds missing braces. Non-do-while: adds braces to multi-line braceless bodies, removes unnecessary braces, moves one-liner bodies to their own line, and merges an `else` / `if` split across lines into `else if`. See [non-do-while sub-rules](coverage/controlflowbraces.md#non-do-while-sub-rules) and [do-while sub-rules](coverage/controlflowbraces.md#do-while-sub-rules) |
 | EmptyBodyCheck | EmptyBodyFixer | Deletes the empty construct, hoisting an `if` condition's side effects out as statements in its place; a stray `;` is cut out of its line, leaving anything that shared it. See [sub-rules](coverage/emptybody.md) |
 | ExplicitInitializationCheck | ExplicitInitializationFixer | Removes the `= <default>` initializer (`= 0`/`= null`/`= false`/`'\0'`/etc.) from a declaration. See [sub-rules](coverage/explicitinitialization.md) |
-| FieldConsolidationCheck | FieldConsolidationFixer | Merges each run of same-key fields in a stretch of fields into its first declaration, names in FieldSorting order, moving the other declarations' comments above it, and joining a declarator that spans lines onto one; wraps after a comma if >120 chars. Fields with a long initializer are left on their own, and constants are left as written. A run with a comment switching a tool off or on, or counting lines, among or over its lines is left as written. See [C-style arrays](c-style-array-fixer.md) and [limitations](coverage/fieldconsolidation.md) |
+| FieldConsolidationCheck | FieldConsolidationFixer | Merges each run of same-key fields in a stretch of fields into its first declaration, names in FieldSorting order, moving the other declarations' comments above it, and joining a declarator that spans lines onto one; wraps after a comma if >120 chars. Fields with a long initializer are left on their own, and constants are left as written. A run with a comment switching a tool off or on among its lines is left as written. See [C-style arrays](c-style-array-fixer.md) and [limitations](coverage/fieldconsolidation.md) |
 | FieldSortingCheck | FieldSortingFixer | Enum constants: splits same-line, in the order written; their order is reported as a warning and never auto-fixed. Fields: sorts by chunk, type (primitives first, then by simple type name ignoring case), annotations, type-arg annotations, name; handles dependencies; splits a `final` declaration mixing names with and without a value, those with a value first, repeating its annotations on both and keeping a comment above it on the first. See [sub-rules](coverage/fieldsorting.md) |
 | FinalLocalVariableCheck | FinalLocalVariableFixer | Adds `final` keyword (split declarations: inserts on the type line). See [sub-rules](coverage/finallocalvariable.md) |
 | JitInefficiencyCheck | JitInefficiencyFixer | See [sub-rules](coverage/jitinefficiency.md) |
@@ -34,7 +64,7 @@ Per-check detail lives in [`docs/coverage/`](coverage/), one file per check.
 | PreferDirectBooleanReturnCheck | PreferDirectBooleanReturnFixer | Collapses an `if` whose body and paired return are each a single boolean return (opposite literals, same literal, or one non-literal branch via short-circuit). See [sub-rules](coverage/preferdirectbooleanreturn.md) |
 | PreferDoWhileCheck | PreferDoWhileFixer | Collapses pre-loop statement + `while` into a `do-while`, in whichever of the two forms the body calls for. See [sub-rules](coverage/preferdowhile.md) |
 | PreferExactAssertionCheck | PreferExactAssertionFixer | Converts `assertTrue(x instanceof Y)` (and `assertFalse(!(x instanceof Y))`) to `assertInstanceOf(Y.class, x)`, and `assertTrue/assertFalse(!x)` to `assertFalse/assertTrue(x)`, stripping a whole `!` chain in one fix (an even chain keeps the method: `assertTrue(!!x)` -> `assertTrue(x)`). See [sub-rules](coverage/preferexactassertion.md) |
-| PreferImportCheck | PreferImportFixer | Strips a fully-qualified type name to its simple name, only when that name provably re-binds to the same FQN from this file; never inserts an import. A qualifier a same-named variable would take over (`java.nio.charset.Charset.defaultCharset()` with a local `Charset`) is not reported. See [sub-rules](coverage/preferimport.md) |
+| PreferImportCheck | PreferImportFixer | Strips a fully-qualified type name to its simple name, adding `import <FQN>;` (once per file, sorted into the imports) when nothing in the file binds the simple name yet (`java.util.List<String> names;` -> `import java.util.List;` + `List<String> names;`; a nested type gets its own import, `java.util.Map.Entry` -> `import java.util.Map.Entry;` + `Entry`). A name whose simple name the file also writes bare is not reported when an on-demand import provably gives that bare use the name (`import java.awt.*;` + `List l;` + `java.util.List`), and is a warning when that cannot be decided. A qualifier a same-named variable would take over (`java.nio.charset.Charset.defaultCharset()` with a local `Charset`) is not reported, nor is a name whose simple name already names another type where it is written (`import java.util.List;` + `com.foo.List`, or a member type a supertype passes down or a static import brings in), nor two names of the same simple name but different types in one file (`com.a.Widget` + `com.b.Widget`), unless a name's simple name already names it. An on-demand import of the name's own package or class makes it strippable when every other on-demand import provably lacks the name (`import java.util.*;` + `java.util.Map` -> `Map`); only one in `java.*` can be read. A name whose answer depends on a class the check cannot read, an on-demand import outside `java.*` included, is a warning, never fixed, as is a member type written through a type that inherits it (`java.util.HashMap.Entry`), whose import would have to spell another name. A member type written through a class of the unnamed package is not reported. See [sub-rules](coverage/preferimport.md) |
 | PreferLiteralSuffixCheck | PreferLiteralSuffixFixer | Removes the `(long)`/`(float)`/`(double)` cast and appends the corresponding `L`/`f`/`d` suffix to the paired integer literal (binary ops and ternary branches). See [sub-rules](coverage/preferliteralsuffix.md) |
 | PreferMathMethodCheck | PreferMathMethodFixer | See [sub-rules](coverage/prefermathmethod.md) |
 | PreferPrefixIncrementCheck | PreferPrefixIncrementFixer | Moves `++`/`--` to prefix position, including qualified (`h.count++`), chained (`a.b.c++`), `this`-qualified, array (`arr[i]++`), cast (`((T) o).x++`) and call-qualified (`holder().count++`) operands. Not fixed when the operand begins on an earlier line than its `++`/`--` (e.g. `h` on one line and `.count++` on the next): the operator would have to move across the line break |
@@ -82,14 +112,13 @@ Custom checks without auto-fix support and why.
 | EmptyBodyCheck (a few shapes) | Most empty constructs are fixed; the shapes that are not (comment inside the construct, an `else` branch to re-attach, a loop header or short-circuited condition whose side effects cannot be hoisted, an `if` condition that can throw or initialize a class, a construct that is its enclosing clause's whole body, an `else if` whose condition changes state, an `else` whose removal would let a later `else` bind to a nearer `if`) are each skipped with a documented reason. See [EmptyBodyCheck sub-rules](coverage/emptybody.md) |
 | EmptySwitchCheck | Replacing `switch (expr) {}` with `expr;` is only equivalent when `expr` is side-effect-free, and when it is, the whole statement should go; deciding between the two needs the author's intent |
 | FieldSortingCheck (enum constant order) | Reported as a warning and never auto-fixed: code anywhere, in this file or another, may depend on the declared order (a persisted or compared ordinal, a natural-order sort, an `EnumSet` range), so only a person can decide to change it |
-| FieldSortingCheck (some dependency / anon.class / multi-var / shared-line shapes) | A few unresolvable shapes (dependency cycle, dependency on a field in a later chunk, multi-var comment/initialized/C-style-array/secondary-name-dependency/secondary-name-interleaved, multi-var mixing anonymous-class and plain initializers, multi-var mixing anonymous-class readers and free fields, multi-var names on a line holding a tool directive, a field sharing a line with other code, a field with a runtime value that would move above an initializer block, a tool directive set apart from the field it leads, a comment switching a tool off or on or counting lines among the fields, a rewrite whose re-parse does not reproduce the members, comments and surrounding code) are skipped with a documented reason rather than fixed; see the FieldSorting sub-rules table |
+| FieldSortingCheck (some dependency / anon.class / multi-var / shared-line shapes) | A few unresolvable shapes (dependency cycle, dependency on a field in a later chunk, multi-var comment/initialized/C-style-array/secondary-name-dependency/secondary-name-interleaved, multi-var mixing anonymous-class and plain initializers, multi-var mixing anonymous-class readers and free fields, multi-var names on a line holding a tool directive, a field sharing a line with other code, a field with a runtime value that would move above an initializer block, a tool directive set apart from the field it leads, a comment switching a tool off or on among the fields, a rewrite whose re-parse does not reproduce the members, comments and surrounding code) are skipped with a documented reason rather than fixed; see the FieldSorting sub-rules table |
 | InfiniteEmptyLoopCheck | Flags bugs (infinite empty loops), not a stylistic issue with a deterministic fix |
 | InstanceofBeforeCastCheck | Reordering sub-expressions in compound boolean conditions while preserving short-circuit semantics |
 | MethodAlphabeticalOrderCheck | Reordering methods requires moving multi-line blocks |
 | NoCaseBracesCheck | Removing braces requires scope analysis to verify no variable declarations leak |
 | OverloadMethodOrderCheck | Reordering method overloads requires moving multi-line blocks |
 | PreferExactAssertionCheck (comparison form) | No deterministic fix for `assertTrue(a > b)`-style: the exact expected value depends on domain knowledge |
-| PreferImportCheck (FQN needing a new import) | `PreferImportFixer` strips an FQN only when its simple name already resolves (existing import / same-package / `java.lang`); inserting and sorting a brand-new import is unsupported. See [PreferImportCheck sub-rules](coverage/preferimport.md) |
 | PreferLambdaCheck | Structural transformation: anonymous class to lambda, must handle a qualified `Outer.this` (the unqualified form and `super` are not reported) and method parameter names that collide with enclosing locals, which a lambda body shares. See [PreferLambdaCheck sub-rules](coverage/preferlambda.md) |
 | PreferPatternMatchingInstanceofCheck | Restructuring instanceof + subsequent cast into pattern matching across multiple statements |
 | PreferRecordCheck | Multi-line structural transformation: must rewrite class header, remove fields/constructor, adjust annotations |

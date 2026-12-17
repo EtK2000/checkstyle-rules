@@ -158,6 +158,8 @@ public final class ProjectTypes {
 		}
 	}
 
+	/** What each module directory is ({@link AndroidModule}), read once while this is entered. */
+	final Map<Path, AndroidModule> androidModules = new ConcurrentHashMap<>();
 	/** What each name loads as, empty when it does not. */
 	final Map<String, Optional<Class<?>>> cache = new ConcurrentHashMap<>();
 	/** What the files of each source root import ({@link SourceRootImports#of}), read once while this is entered. */

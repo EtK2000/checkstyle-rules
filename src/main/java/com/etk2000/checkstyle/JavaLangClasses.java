@@ -14,11 +14,6 @@ import javax.annotation.Nonnull;
  * Java compilation unit. {@link #forJavaTarget(int)} returns the set available as standard
  * (non-preview) API at a given source language level.
  *
- * <p>Static-import-constant resolution uses this to short-circuit the wildcard-import fallback: when
- * a class chain's leftmost segment is a known {@code java.lang} type and no explicit import names a
- * class with the same simple name, the chain resolves to {@code java.lang.<Name>} instead of being
- * misrouted to an unrelated wildcard-imported package.</p>
- *
  * <p>The data is generated from {@code $JDK/lib/ct.sym} (the per-release API database
  * {@code --release} uses) and gated on each type's <em>finalization</em> release, not its preview
  * introduction. Preview-only and withdrawn types are excluded. Regenerate when bumping the supported
@@ -144,6 +139,7 @@ public final class JavaLangClasses {
 			"VirtualMachineError",
 			"Void"
 	);
+	public static final String PACKAGE_PREFIX = "java.lang.";
 
 	@CheckReturnValue
 	@Nonnull

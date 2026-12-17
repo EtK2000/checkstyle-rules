@@ -42,6 +42,7 @@ class InputPreferVarForEachFinalOnlyPrevLineSliceViolation {
 
 // === case: for_each_final_qualified_generic_element_type_converts ===
 // imports: java.util.List
+// imports: java.util.Map.Entry
 // imports: java.util.Map
 class InputPreferVarForEachFinalQualifiedGenericElementTypeConvertsSliceViolation {
 	void m(List<Map.Entry<String, Integer>> entries) {

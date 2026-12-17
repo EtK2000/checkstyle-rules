@@ -1,5 +1,6 @@
 package com.etk2000.checkstyle.ast;
 
+import com.etk2000.checkstyle.JavaNaming;
 import com.etk2000.checkstyle.ProvenTypes;
 import com.etk2000.checkstyle.ReflectionUtil;
 import com.puppycrawl.tools.checkstyle.api.DetailAST;
@@ -601,7 +602,7 @@ public final class AstResolve {
 		// with no binding, only a type name is left to try; reading a lowercase qualifier as one
 		// would make resolveSameFileFieldType answer off the *enclosing* class instead. A binding
 		// whose type is not written still obscures the type
-		return !qualifierName.isEmpty() && Character.isUpperCase(qualifierName.charAt(0))
+		return JavaNaming.looksLikeType(qualifierName)
 				&& !variableIsBound(dot, qualifierName)
 				? resolveSameFileFieldType(dot, qualifierName, fieldName)
 				: null;
@@ -818,7 +819,7 @@ public final class AstResolve {
 		if (staticImportMayBind(methodCall, receiverName))
 			return null;
 
-		return !receiverName.isEmpty() && Character.isUpperCase(receiverName.charAt(0)) ? receiverName : null;
+		return JavaNaming.looksLikeType(receiverName) ? receiverName : null;
 	}
 
 	/**

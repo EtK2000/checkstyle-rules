@@ -54,7 +54,20 @@ class InputPreferVarQualifiedTypeSliceViolation {
 }
 // === end ===
 
+// === case: qualified_type_argument_nested_not_widening ===
+// imports: java.util.List
+// imports: java.util.Map
+class InputPreferVarQualifiedTypeArgumentNestedNotWideningSliceViolation {
+	void m(Map<String, List<String>> src) {
+		final var index = src;
+		System.out.println(index);
+	}
+}
+// === end ===
+
 // === case: qualified_types_are_reported_at_their_first_token_warns ===
+// imports: java.util.Collections
+// imports: java.util.List
 class InputPreferVarQualifiedTypesAreReportedAtTheirFirstTokenWarnsSliceViolation {
 	@interface Marker {
 	}
@@ -80,8 +93,8 @@ class InputPreferVarQualifiedTypesAreReportedAtTheirFirstTokenWarnsSliceViolatio
 		}
 		for (String item : holder.items)
 			System.out.println(item);
-		final java.util.List<String> first = java.util.List.of(x), second = java.util.List.of(y);
-		final java.util.List<String> empty = java.util.Collections.<String>emptyList();
+		final List<String> first = List.of(x), second = List.of(y);
+		final List<String> empty = Collections.<String>emptyList();
 		System.out.println(String.valueOf(first) + second + empty);
 	}
 }

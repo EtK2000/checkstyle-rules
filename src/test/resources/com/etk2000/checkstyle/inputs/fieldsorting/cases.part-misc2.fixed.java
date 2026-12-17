@@ -37,3 +37,17 @@ class InputFieldSortingTypeArgAnnotationExplicitValueKeywordSliceViolation {
 	List<@TAnnParam(2) String> higher;
 }
 // === end ===
+
+// === case: typeargannotation_qualified ===
+// imports: java.lang.annotation.ElementType
+// imports: java.lang.annotation.Target
+// imports: java.util.Set
+@Target(ElementType.TYPE_USE)
+@interface TAnnA {}
+
+@SuppressWarnings("PreferImport")
+class InputFieldSortingTypeArgAnnotationQualifiedSliceViolation {
+	Set<String> plain;
+	Set<@TAnnA String> annotated;
+}
+// === end ===

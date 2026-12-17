@@ -5,6 +5,27 @@ class InputCollectionInterfaceArrayListFqnSliceViolation {
 }
 // === end ===
 
+// === case: array_list_to_list_with_a_type_use_annotation_on_a_qualified_name_warns ===
+// imports: java.lang.annotation.ElementType
+// imports: java.lang.annotation.Target
+// imports: java.util.ArrayList
+class InputCollectionInterfaceQualifiedTypeUseAnnotationSliceViolation {
+	@Target(ElementType.TYPE_USE)
+	@interface Ann {}
+
+	void f(@Ann ArrayList<String> rows) {
+		System.out.println(rows);
+	}
+}
+// === end ===
+
+// === case: concurrent_hash_map_fqn_warns ===
+// imports: java.util.concurrent.ConcurrentHashMap
+class InputCollectionInterfaceConcurrentHashMapFqnSliceViolation {
+	ConcurrentHashMap<String, Integer> lookup() { return null; }
+}
+// === end ===
+
 // === case: constructor_collapse_ignores_a_supertype_constructor ===
 // imports: java.util.List
 class InputCollectionInterfaceCtorCollapseBase {
@@ -39,6 +60,13 @@ final class InputCollectionInterfaceFinalOwnerSliceViolation {
 	ArrayList<String> f(Set<Integer> items) {
 		return null;
 	}
+}
+// === end ===
+
+// === case: hash_map_to_map_fqn_warns ===
+// imports: java.util.HashMap
+class InputCollectionInterfaceHashMapToMapFqnWarnSliceViolation {
+	void f(HashMap<String, Integer> items) {}
 }
 // === end ===
 

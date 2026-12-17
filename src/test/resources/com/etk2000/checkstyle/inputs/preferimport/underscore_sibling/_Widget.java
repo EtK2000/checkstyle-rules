@@ -1,4 +1,4 @@
 package com.example;
 
-class Entry {
+class _Widget {
 }

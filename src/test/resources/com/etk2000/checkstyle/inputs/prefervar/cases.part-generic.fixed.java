@@ -1,3 +1,19 @@
+// === case: generic_return_mentioned_in_a_qualified_type_warns ===
+// imports: java.util.ArrayList
+// imports: java.util.List
+class InputPreferVarGenericReturnMentionedInAQualifiedTypeSliceViolation {
+	static <T> List<T> empty() {
+		return new ArrayList<>();
+	}
+
+	void m() {
+		final List<String> names = empty();
+		final var all = empty();
+		System.out.println(names.getFirst().length() + all.size());
+	}
+}
+// === end ===
+
 // === case: non_generic_call_with_a_switch_argument_of_agreeing_arms_converts ===
 class InputPreferVarNonGenericCallWithASwitchArgumentOfAgreeingArmsConvertsSliceViolation {
 	void m(int kind, Object first, Object second) {
@@ -22,6 +38,16 @@ class InputPreferVarNonGenericCallWithASwitchArgumentOfAnUnprovenArmWarnsSliceVi
 			default -> make();
 		});
 		System.out.println(text);
+	}
+}
+// === end ===
+
+// === case: qualified_static_call_generic_var_warns ===
+// imports: java.util.List
+class InputPreferVarQualifiedStaticCallGenericVarSliceViolation {
+	void m() {
+		final var values = List.of();
+		System.out.println(values);
 	}
 }
 // === end ===

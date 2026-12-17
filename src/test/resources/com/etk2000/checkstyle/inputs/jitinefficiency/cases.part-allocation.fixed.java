@@ -33,6 +33,20 @@ class InputJitInefficiencyAllocationAppendConcatThisReceiverUnrelatedOperandSlic
 }
 // === end ===
 
+// === case: allocation_empty_string_concat_nested_generic_witness ===
+// imports: java.util.List
+class InputJitInefficiencyAllocationEmptyStringConcatNestedGenericWitnessSliceViolation {
+	interface Holder {
+		<T> T get();
+	}
+
+	void m(Holder obj) {
+		final var s = String.valueOf(obj.<List<String>>get());
+		System.out.println(s);
+	}
+}
+// === end ===
+
 // === case: allocation_string_buffer_explicit_type_bails ===
 // skip-reason: cannot replace the local 'StringBuffer': this shape is not supported
 class InputJitInefficiencyAllocationStringBufferExplicitTypeBailsSliceViolation {

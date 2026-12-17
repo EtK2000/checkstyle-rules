@@ -38,3 +38,11 @@ class InputFieldConsolidationViolationNamedNestedAnnotation {
 	int alpha, beta;
 }
 // === end ===
+
+// === case: nested_qualified_annotation_match ===
+// imports: first.Inner
+class InputFieldConsolidationViolationNestedQualifiedAnnotationMatch {
+	@Container(@Inner)
+	int alpha, beta;
+}
+// === end ===

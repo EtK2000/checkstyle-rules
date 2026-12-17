@@ -1,15 +1,13 @@
 package com.etk2000.checkstyle.inputs.preferimport;
 
-// === case: parameterised_first_of_two_fqn_skip ===
-// skip-reason: cannot shorten the name: no single-type import, same-package type, or java.lang type binds the short name (adding an import is the general PreferImport fixer's job)
-class InputPreferImportParameterisedFirstOfTwoFqnSkipSliceViolation {
+// === case: parameterised_first_of_two_fqn_adds_import ===
+class InputPreferImportParameterisedFirstOfTwoFqnAddsImportSliceViolation {
 	com.foo.A.B<String>.C<Integer>.D x; // violation: Use an import instead of fully qualified name 'com.foo.A.B'.
 }
 // === end ===
 
-// === case: parameterised_first_only_fqn_skip ===
-// skip-reason: cannot shorten the name: no single-type import, same-package type, or java.lang type binds the short name (adding an import is the general PreferImport fixer's job)
-class InputPreferImportParameterisedFirstOnlyFqnSkipSliceViolation {
+// === case: parameterised_first_only_fqn_adds_import ===
+class InputPreferImportParameterisedFirstOnlyFqnAddsImportSliceViolation {
 	com.foo.A.B<String>.C.D x; // violation: Use an import instead of fully qualified name 'com.foo.A.B'.
 }
 // === end ===
@@ -125,6 +123,12 @@ class InputPreferImportParameterisedMiddleJavaLangRootSliceViolation {
 }
 // === end ===
 
+// === case: parameterised_middle_offclasspath_fqn_adds_import ===
+class InputPreferImportParameterisedMiddleOffclasspathFqnAddsImportSliceViolation {
+	com.foo.Outer.Mid<String>.Leaf middle; // violation: Use an import instead of fully qualified name 'com.foo.Outer.Mid'.
+}
+// === end ===
+
 // === case: parameterised_middle_offclasspath_fqn_exact_import_strips ===
 // imports: com.foo.Outer.Mid
 class InputPreferImportParameterisedMiddleOffclasspathFqnExactImportStripsSliceViolation {
@@ -132,25 +136,16 @@ class InputPreferImportParameterisedMiddleOffclasspathFqnExactImportStripsSliceV
 }
 // === end ===
 
-// === case: parameterised_middle_offclasspath_fqn_owner_import_skip ===
+// === case: parameterised_middle_offclasspath_fqn_owner_import_adds_import ===
 // imports: com.foo.Outer
-// skip-reason: cannot shorten the name: no single-type import, same-package type, or java.lang type binds the short name (adding an import is the general PreferImport fixer's job)
-class InputPreferImportParameterisedMiddleOffclasspathFqnOwnerImportSkipSliceViolation {
-	com.foo.Outer.Mid<String>.Leaf middle; // violation: Use an import instead of fully qualified name 'com.foo.Outer.Mid'.
-}
-// === end ===
-
-// === case: parameterised_middle_offclasspath_fqn_skip ===
-// skip-reason: cannot shorten the name: no single-type import, same-package type, or java.lang type binds the short name (adding an import is the general PreferImport fixer's job)
-class InputPreferImportParameterisedMiddleOffclasspathFqnSkipSliceViolation {
+class InputPreferImportParameterisedMiddleOffclasspathFqnOwnerImportAddsImportSliceViolation {
 	com.foo.Outer.Mid<String>.Leaf middle; // violation: Use an import instead of fully qualified name 'com.foo.Outer.Mid'.
 }
 // === end ===
 
 // === case: parameterised_middle_unresolved_root_skip ===
-// skip-reason: cannot shorten the name: no single-type import, same-package type, or java.lang type binds the short name (adding an import is the general PreferImport fixer's job)
 class InputPreferImportParameterisedMiddleUnresolvedRootSkipSliceViolation {
-	MissingOwner.Mid<String>.Inner unresolved; // violation: Use an import instead of fully qualified name 'MissingOwner.Mid'.
+	MissingOwner.Mid<String>.Inner unresolved; // violation (warning): Consider an import instead of fully qualified name 'MissingOwner.Mid'; a class this file cannot read may give the short name another meaning.
 }
 // === end ===
 
@@ -163,9 +158,8 @@ class InputPreferImportParameterisedMiddleWildcardImportSliceViolation {
 
 // === case: parameterised_middle_wildcard_no_bind ===
 // imports: java.io.*
-// skip-reason: cannot shorten the name: resolution depends on a wildcard import whose contents cannot be confirmed from this file
 class InputPreferImportParameterisedMiddleWildcardNoBindSliceViolation {
-	Map.Entry<String, Integer>.Member member; // violation: Use an import instead of fully qualified name 'Map.Entry'.
+	Map.Entry<String, Integer>.Member member; // violation (warning): Consider an import instead of fully qualified name 'Map.Entry'; a class this file cannot read may give the short name another meaning.
 }
 // === end ===
 
@@ -200,16 +194,16 @@ class InputPreferImportParameterisedOwnerAnnotatedMemberFqnStripsSliceViolation 
 }
 // === end ===
 
-// === case: parameterised_owner_annotated_prefix_segment_fqn ===
+// === case: parameterised_owner_annotated_prefix_segment_fqn_strips ===
 // imports: com.foo.Outer
 // imports: java.lang.annotation.ElementType
 // imports: java.lang.annotation.Target
-// skip-reason: cannot shorten the name: the qualified name is not contiguous at the violation column (comments, unusual whitespace, or a type annotation split the dotted run)
 class InputPreferImportParameterisedOwnerAnnotatedPrefixSegmentFqnSliceViolation {
 	@Target(ElementType.TYPE_USE)
 	@interface Ann {}
 
-	com.foo.@Ann Outer<String>.Inner annotated; // violation: Use an import instead of fully qualified name 'com.foo.Outer'.
+	com.foo.@Ann // violation: Use an import instead of fully qualified name 'com.foo.Outer'.
+	Outer<String>.Inner annotated;
 }
 // === end ===
 
@@ -222,6 +216,12 @@ class InputPreferImportParameterisedOwnerCastFqnStripsSliceViolation {
 }
 // === end ===
 
+// === case: parameterised_owner_classpath_fqn_adds_import ===
+class InputPreferImportParameterisedOwnerClasspathFqnAddsImportSliceViolation {
+	com.etk2000.checkstyle.testhelpers.ClasspathGenericOuter<String>.Inner qualified; // violation: Use an import instead of fully qualified name 'com.etk2000.checkstyle.testhelpers.ClasspathGenericOuter'.
+}
+// === end ===
+
 // === case: parameterised_owner_classpath_fqn_imported_strips ===
 // imports: com.etk2000.checkstyle.testhelpers.ClasspathGenericOuter
 class InputPreferImportParameterisedOwnerClasspathFqnImportedStripsSliceViolation {
@@ -231,24 +231,15 @@ class InputPreferImportParameterisedOwnerClasspathFqnImportedStripsSliceViolatio
 }
 // === end ===
 
-// === case: parameterised_owner_classpath_fqn_member_import_only_skip ===
+// === case: parameterised_owner_classpath_fqn_member_import_only_adds_import ===
 // imports: com.etk2000.checkstyle.testhelpers.ClasspathGenericOuter.Inner
-// skip-reason: cannot shorten the name: no single-type import, same-package type, or java.lang type binds the short name (adding an import is the general PreferImport fixer's job)
-class InputPreferImportParameterisedOwnerClasspathFqnMemberImportOnlySkipSliceViolation {
+class InputPreferImportParameterisedOwnerClasspathFqnMemberImportOnlyAddsImportSliceViolation {
 	com.etk2000.checkstyle.testhelpers.ClasspathGenericOuter<String>.Inner qualified; // violation: Use an import instead of fully qualified name 'com.etk2000.checkstyle.testhelpers.ClasspathGenericOuter'.
 }
 // === end ===
 
-// === case: parameterised_owner_classpath_fqn_skip ===
-// skip-reason: cannot shorten the name: no single-type import, same-package type, or java.lang type binds the short name (adding an import is the general PreferImport fixer's job)
-class InputPreferImportParameterisedOwnerClasspathFqnSkipSliceViolation {
-	com.etk2000.checkstyle.testhelpers.ClasspathGenericOuter<String>.Inner qualified; // violation: Use an import instead of fully qualified name 'com.etk2000.checkstyle.testhelpers.ClasspathGenericOuter'.
-}
-// === end ===
-
-// === case: parameterised_owner_commented_fqn ===
+// === case: parameterised_owner_commented_fqn_strips ===
 // imports: com.foo.Outer
-// skip-reason: cannot shorten the name: the qualified name is not contiguous at the violation column (comments, unusual whitespace, or a type annotation split the dotted run)
 class InputPreferImportParameterisedOwnerCommentedFqnSliceViolation {
 	com.foo/* c */.Outer<String>.Inner commented; // violation: Use an import instead of fully qualified name 'com.foo.Outer'.
 }
@@ -280,9 +271,8 @@ class InputPreferImportParameterisedOwnerImplementsFqnStripsSliceViolation {
 }
 // === end ===
 
-// === case: parameterised_owner_instanceof_fqn_skip ===
-// skip-reason: cannot shorten the name: no single-type import, same-package type, or java.lang type binds the short name (adding an import is the general PreferImport fixer's job)
-class InputPreferImportParameterisedOwnerInstanceofFqnSkipSliceViolation {
+// === case: parameterised_owner_instanceof_fqn_adds_import ===
+class InputPreferImportParameterisedOwnerInstanceofFqnAddsImportSliceViolation {
 	boolean isInner(Object obj) {
 		return obj instanceof com.foo.Outer<?>.Inner; // violation: Use an import instead of fully qualified name 'com.foo.Outer'.
 	}
@@ -299,7 +289,6 @@ class InputPreferImportParameterisedOwnerMethodRefFqnSliceViolation {
 
 // === case: parameterised_owner_method_ref_split_comment_fqn ===
 // imports: com.foo.Outer
-// skip-reason: cannot shorten the name: the qualified name is not contiguous at the violation column (comments, unusual whitespace, or a type annotation split the dotted run)
 class InputPreferImportParameterisedOwnerMethodRefSplitCommentFqnSliceViolation {
 	Object reference = com.foo/* c */.Outer<String>.Inner::value; /* was java.lang.Runnable */ // violation: Use an import instead of fully qualified name 'com.foo.Outer'.
 }
@@ -308,10 +297,9 @@ class InputPreferImportParameterisedOwnerMethodRefSplitCommentFqnSliceViolation 
 // === case: parameterised_owner_method_ref_unreadable_supertype ===
 // imports: com.etk2000.checkstyle.testhelpers.ClasspathGenericOuter
 // imports: java.util.function.Function
-// skip-reason: cannot shorten the name: a supertype that cannot be read may pass down a member type of the same name
 class InputPreferImportParameterisedOwnerMethodRefUnreadableSupertypeSliceViolation {
 	static class Sub extends MissingSupertype {
-		Function<ClasspathGenericOuter<String>.Inner, Object> reference = com.etk2000.checkstyle.testhelpers.ClasspathGenericOuter<String>.Inner::value; // violation: Use an import instead of fully qualified name 'com.etk2000.checkstyle.testhelpers.ClasspathGenericOuter'.
+		Function<ClasspathGenericOuter<String>.Inner, Object> reference = com.etk2000.checkstyle.testhelpers.ClasspathGenericOuter<String>.Inner::value; // violation (warning): Consider an import instead of fully qualified name 'com.etk2000.checkstyle.testhelpers.ClasspathGenericOuter'; a class this file cannot read may give the short name another meaning.
 	}
 }
 // === end ===
@@ -324,7 +312,6 @@ class InputPreferImportParameterisedOwnerMultiDeclaratorFqnStripsSliceViolation 
 // === end ===
 
 // === case: parameterised_owner_new_diamond_fqn ===
-// skip-reason: cannot shorten the name: no single-type import, same-package type, or java.lang type binds the short name (adding an import is the general PreferImport fixer's job)
 class InputPreferImportParameterisedOwnerNewDiamondFqnSliceViolation {
 	Object create() {
 		return new com.foo.Outer<>.Inner(); // violation: Use an import instead of fully qualified name 'com.foo.Outer'.
@@ -345,6 +332,12 @@ class InputPreferImportParameterisedOwnerNewFqnStripsSliceViolation {
 }
 // === end ===
 
+// === case: parameterised_owner_offclasspath_fqn_adds_import ===
+class InputPreferImportParameterisedOwnerOffclasspathFqnAddsImportSliceViolation {
+	com.foo.Outer<String>.Inner owner; // violation: Use an import instead of fully qualified name 'com.foo.Outer'.
+}
+// === end ===
+
 // === case: parameterised_owner_offclasspath_fqn_imported_strips ===
 // imports: com.foo.Outer
 class InputPreferImportParameterisedOwnerOffclasspathFqnImportedStripsSliceViolation {
@@ -352,16 +345,8 @@ class InputPreferImportParameterisedOwnerOffclasspathFqnImportedStripsSliceViola
 }
 // === end ===
 
-// === case: parameterised_owner_offclasspath_fqn_skip ===
-// skip-reason: cannot shorten the name: no single-type import, same-package type, or java.lang type binds the short name (adding an import is the general PreferImport fixer's job)
-class InputPreferImportParameterisedOwnerOffclasspathFqnSkipSliceViolation {
-	com.foo.Outer<String>.Inner owner; // violation: Use an import instead of fully qualified name 'com.foo.Outer'.
-}
-// === end ===
-
-// === case: parameterised_owner_record_component_fqn_skip ===
-// skip-reason: cannot shorten the name: no single-type import, same-package type, or java.lang type binds the short name (adding an import is the general PreferImport fixer's job)
-class InputPreferImportParameterisedOwnerRecordComponentFqnSkipSliceViolation {
+// === case: parameterised_owner_record_component_fqn_adds_import ===
+class InputPreferImportParameterisedOwnerRecordComponentFqnAddsImportSliceViolation {
 	record Holder(com.foo.Outer<String>.Inner inner) {} // violation: Use an import instead of fully qualified name 'com.foo.Outer'.
 }
 // === end ===
@@ -396,16 +381,14 @@ class InputPreferImportParameterisedOwnerTypeArgFqnStripsSliceViolation {
 }
 // === end ===
 
-// === case: parameterised_owner_wildcard_arg_fqn_skip ===
-// skip-reason: cannot shorten the name: no single-type import, same-package type, or java.lang type binds the short name (adding an import is the general PreferImport fixer's job)
-class InputPreferImportParameterisedOwnerWildcardArgFqnSkipSliceViolation {
+// === case: parameterised_owner_wildcard_arg_fqn_adds_import ===
+class InputPreferImportParameterisedOwnerWildcardArgFqnAddsImportSliceViolation {
 	com.foo.Outer<?>.Inner wild; // violation: Use an import instead of fully qualified name 'com.foo.Outer'.
 }
 // === end ===
 
 // === case: parameterised_owner_wrapped_before_owner_fqn ===
 // imports: com.foo.Outer
-// skip-reason: cannot shorten the name: the qualified name is not contiguous at the violation column (comments, unusual whitespace, or a type annotation split the dotted run)
 class InputPreferImportParameterisedOwnerWrappedBeforeOwnerFqnSliceViolation {
 	com.foo
 		.Outer<String> /* was java.lang.Runnable */ // violation: Use an import instead of fully qualified name 'com.foo.Outer'.
@@ -534,21 +517,18 @@ class InputPreferImportParameterisedQualifierNewOuterInstanceFqnSliceViolation {
 // === end ===
 
 // === case: parameterised_qualifier_offclasspath_last_args_fqn ===
-// skip-reason: cannot shorten the name: no single-type import, same-package type, or java.lang type binds the short name (adding an import is the general PreferImport fixer's job)
 class InputPreferImportParameterisedQualifierOffclasspathLastArgsFqnSliceViolation {
 	com.foo.Outer.Inner<String> last; // violation: Use an import instead of fully qualified name 'com.foo.Outer.Inner'.
 }
 // === end ===
 
 // === case: parameterised_qualifier_offclasspath_raw_fqn ===
-// skip-reason: cannot shorten the name: no single-type import, same-package type, or java.lang type binds the short name (adding an import is the general PreferImport fixer's job)
 class InputPreferImportParameterisedQualifierOffclasspathRawFqnSliceViolation {
 	com.foo.Outer.Inner raw; // violation: Use an import instead of fully qualified name 'com.foo.Outer.Inner'.
 }
 // === end ===
 
 // === case: parameterised_qualifier_offclasspath_three_segment_last_args_fqn ===
-// skip-reason: cannot shorten the name: no single-type import, same-package type, or java.lang type binds the short name (adding an import is the general PreferImport fixer's job)
 class InputPreferImportParameterisedQualifierOffclasspathThreeSegmentLastArgsFqnSliceViolation {
 	com.foo.Outer.Mid.Leaf<String> last; // violation: Use an import instead of fully qualified name 'com.foo.Outer.Mid.Leaf'.
 }
@@ -579,7 +559,7 @@ class InputPreferImportParameterisedQualifierOwnerTypeArgNestedSliceViolation {
 // === case: parameterised_qualifier_raw_annotated_fqn_segment ===
 // imports: java.lang.annotation.ElementType
 // imports: java.lang.annotation.Target
-// skip-reason: cannot shorten the name: the qualified name is not contiguous at the violation column (comments, unusual whitespace, or a type annotation split the dotted run)
+// skip-reason: cannot shorten the name: a type annotation sits on an enclosing segment, which the short name would drop
 class InputPreferImportParameterisedQualifierRawAnnotatedFqnSegmentSliceViolation {
 	@Target(ElementType.TYPE_USE)
 	@interface Ann {}
@@ -637,15 +617,13 @@ class InputPreferImportParameterisedQualifierTypeArgBesideFqnSliceViolation {
 // === end ===
 
 // === case: parameterised_qualifier_unresolved_root_raw_fqn ===
-// skip-reason: cannot shorten the name: no single-type import, same-package type, or java.lang type binds the short name (adding an import is the general PreferImport fixer's job)
 class InputPreferImportParameterisedQualifierUnresolvedRootRawFqnSliceViolation {
-	MissingOwner.Inner raw; // violation: Use an import instead of fully qualified name 'MissingOwner.Inner'.
+	MissingOwner.Inner raw; // violation (warning): Consider an import instead of fully qualified name 'MissingOwner.Inner'; a class this file cannot read may give the short name another meaning.
 }
 // === end ===
 
-// === case: parameterised_second_only_fqn_skip ===
-// skip-reason: cannot shorten the name: no single-type import, same-package type, or java.lang type binds the short name (adding an import is the general PreferImport fixer's job)
-class InputPreferImportParameterisedSecondOnlyFqnSkipSliceViolation {
+// === case: parameterised_second_only_fqn_adds_import ===
+class InputPreferImportParameterisedSecondOnlyFqnAddsImportSliceViolation {
 	com.foo.A.B.C<Integer>.D x; // violation: Use an import instead of fully qualified name 'com.foo.A.B.C'.
 }
 // === end ===

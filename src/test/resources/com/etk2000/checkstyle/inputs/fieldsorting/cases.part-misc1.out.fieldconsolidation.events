@@ -14,6 +14,3 @@
 611 error: Fields 'total' and 'count' (type 'int') must be declared on one line.
 692 error: Fields 'beta' and 'count' (type 'int') must be declared on one line.
 752 error: Fields 'total' and 'count' (type 'int') must be declared on one line.
-920 error: Fields 'alpha' and 'zeta' (type 'int') must be declared on one line.
-936 error: Fields 'alpha' and 'zeta' (type 'int') must be declared on one line.
-945 error: Fields 'alpha' and 'zeta' (type 'int') must be declared on one line.

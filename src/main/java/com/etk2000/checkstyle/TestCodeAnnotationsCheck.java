@@ -138,8 +138,6 @@ public class TestCodeAnnotationsCheck extends AbstractAstCheck {
 			.collect(toUnmodifiableSet());
 	/** The {@code @CheckReturnValue} standing in for a family's own when it has none ({@link #checkReturnValueOf}). */
 	private static final String JAVAX_CHECK_RETURN_VALUE = "javax.annotation.CheckReturnValue";
-	/** The packages of the JDK's own on-demand imports, none of which declares a type named after a role. */
-	private static final String JDK_PACKAGE_PREFIX = "java.";
 	private static final String METHOD_SOURCE = "MethodSource";
 	private static final String MSG_CHECK_RETURN_VALUE = "test.code.annotations.check.return.value";
 	private static final String MSG_NULLNESS = "test.code.annotations.nullness";
@@ -351,7 +349,6 @@ public class TestCodeAnnotationsCheck extends AbstractAstCheck {
 					imports.put(simpleName, qualifier + '.' + simpleName);
 			}
 			else {
-				// a family's wildcard import spells all of its annotations in that package
 				final var spelled = annotationsIn(qualifier, candidates);
 				for (var fqcn : spelled) {
 					final var familyName = AstText.simpleName(fqcn);
@@ -359,7 +356,8 @@ public class TestCodeAnnotationsCheck extends AbstractAstCheck {
 					if (earlier != null && !earlier.equals(fqcn))
 						ambiguous.add(familyName);
 				}
-				otherOnDemand |= spelled.isEmpty() && !qualifier.startsWith(JDK_PACKAGE_PREFIX);
+				// the JDK's own packages declare no type named after a role
+				otherOnDemand |= spelled.isEmpty() && !qualifier.startsWith(JavaNaming.JDK_PACKAGE_PREFIX);
 			}
 		}
 		// a name only an on-demand import spells is ambiguous once another on-demand import may spell it

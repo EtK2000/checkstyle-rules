@@ -268,6 +268,16 @@ public final class AstQuery {
 		}
 	}
 
+	/** The root of the tree {@code node} sits in, the compilation unit for a parsed file. */
+	@CheckReturnValue
+	@Nonnull
+	public static DetailAST fileRoot(@Nonnull DetailAST node) {
+		var root = node;
+		while (root.getParent() != null)
+			root = root.getParent();
+		return root;
+	}
+
 	/**
 	 * Finds the class-level TYPE_ARGUMENTS on a LITERAL_NEW node,
 	 * handling both simple names ({@code new Foo<T>()}) and qualified
@@ -304,9 +314,7 @@ public final class AstQuery {
 	@CheckReturnValue
 	@Nullable
 	public static DetailAST findNodeAt(@Nonnull DetailAST root, int line, int column, @Nonnull Predicate<DetailAST> predicate) {
-		var top = root;
-		while (top.getParent() != null)
-			top = top.getParent();
+		final var top = fileRoot(root);
 		final var index = POSITION_INDEX.get();
 		if (index != null && index.top() == top)
 			return index.find(line, column, predicate);

@@ -348,7 +348,7 @@ public class JitInefficiencyCheck extends AbstractMinSdkCheck {
 		if (elist == null || AstQuery.countArguments(elist) != 0)
 			return null;
 		final var receiverName = first.getText();
-		if (receiverName.isEmpty() || !Character.isUpperCase(receiverName.charAt(0)))
+		if (!JavaNaming.looksLikeType(receiverName))
 			return null;
 		if (!ancestorIsLoop(methodCall))
 			return null;
@@ -626,7 +626,7 @@ public class JitInefficiencyCheck extends AbstractMinSdkCheck {
 			return null;
 		if (receiver.getType() == TokenTypes.IDENT) {
 			final var receiverName = receiver.getText();
-			if (receiverName.isEmpty() || Character.isUpperCase(receiverName.charAt(0)))
+			if (receiverName.isEmpty() || JavaNaming.looksLikeType(receiverName))
 				return null;
 			final var receiverType = AstResolve.resolveVariableType(methodCall, receiverName);
 			if (receiverType != null && !isStringTypeName(receiverType, () -> typeSite(methodCall, receiverName)))
@@ -920,10 +920,9 @@ public class JitInefficiencyCheck extends AbstractMinSdkCheck {
 		if (name.getType() == TokenTypes.IDENT)
 			return name.getText();
 		final var qualified = AstText.dottedName(name);
-		final var prefix = "java.lang.";
-		if (qualified == null || !qualified.startsWith(prefix))
+		if (qualified == null || !qualified.startsWith(JavaLangClasses.PACKAGE_PREFIX))
 			return null;
-		final var simple = qualified.substring(prefix.length());
+		final var simple = qualified.substring(JavaLangClasses.PACKAGE_PREFIX.length());
 		// `java.lang.invoke.MethodHandle` also starts with the prefix, and its simple name is not
 		// what survives the dot
 		return simple.indexOf('.') < 0 ? simple : null;
@@ -1078,7 +1077,6 @@ public class JitInefficiencyCheck extends AbstractMinSdkCheck {
 	@CheckReturnValue
 	@Nonnull
 	private static WrittenType resolveReceiverChainType(@Nonnull DetailAST chain) {
-		// Collect the chain bottom-up: dots' field-IDENTs get pushed, then resolved left-to-right.
 		final var unknown = new WrittenType(null, () -> chain);
 		final var fieldNames = new ArrayDeque<String>();
 		var node = chain;

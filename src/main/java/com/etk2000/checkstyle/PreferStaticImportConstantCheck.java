@@ -35,8 +35,9 @@ import javax.annotation.Nullable;
  *       {@code Outer.Inner.X}, {@code com.foo.Bar.X}, or {@code (Foo.X)}. No
  *       arithmetic, casts, method calls, ternaries, array access, etc.</li>
  *   <li>The leftmost segment of the chain is reachable as a class, either via
- *       an explicit {@code import}, a wildcard import, or a sibling
- *       {@code SimpleClass.java}, and this file declares no type of that name.
+ *       an explicit {@code import}, a wildcard import, a sibling
+ *       {@code SimpleClass.java} or {@code java.lang}, and this file declares no
+ *       type of that name.
  *       Fully-qualified chains (leading lowercase package segment) are trusted
  *       as-is.</li>
  *   <li>The field is not annotated with
@@ -82,8 +83,7 @@ public class PreferStaticImportConstantCheck extends AbstractAstCheck {
 	 * within {@code objBlock} (matching either bare {@code FIELD = ...} or
 	 * {@code EnclosingType.FIELD = ...}/{@code pkg.EnclosingType.FIELD = ...}),
 	 * returning its {@code ASSIGN} node, or {@code null} when there is no such
-	 * assignment or more than one. Shared with {@code PreferStaticImportConstantFixer}
-	 * so the fixer matches cinit assignments by the same rule the check enforces.
+	 * assignment or more than one.
 	 */
 	@CheckReturnValue
 	@Nullable
@@ -152,7 +152,7 @@ public class PreferStaticImportConstantCheck extends AbstractAstCheck {
 	/**
 	 * Extracts the declared package name from a {@code PACKAGE_DEF} node (the
 	 * qualified name before the terminating {@code ;}), or {@code null} for the
-	 * default package. Used to build a same-package sibling class's FQCN.
+	 * default package.
 	 */
 	@CheckReturnValue
 	@Nullable
@@ -237,8 +237,6 @@ public class PreferStaticImportConstantCheck extends AbstractAstCheck {
 	 * {@code classFqcn}. Adding our own static import of {@code member} from
 	 * {@code classFqcn} would then be a duplicate-member compile error, so the
 	 * alias cannot be replaced with a static import and the check must stay silent.
-	 * Shares the conflict rule the fixer applies in
-	 * {@code PreferStaticImportConstantFixer.conflictsWithExistingStaticImport}.
 	 */
 	@CheckReturnValue
 	private boolean conflictsWithExistingStaticImport(@Nonnull String classFqcn, @Nonnull String member) {
@@ -266,16 +264,12 @@ public class PreferStaticImportConstantCheck extends AbstractAstCheck {
 		if (filePath != null) {
 			try {
 				final var parentDir = Path.of(filePath).getParent();
-				if (parentDir != null && Files.exists(parentDir.resolve(simpleClass + ".java")))
+				if (parentDir != null && Files.exists(parentDir.resolve(simpleClass + JavaFiles.JAVA_SUFFIX)))
 					return true;
 			}
 			catch (InvalidPathException ignored) {
 			}
 		}
-		// java.lang is implicitly imported; an unqualified reference to one of
-		// those types resolves there in the absence of an explicit shadowing
-		// import (already checked above). The wildcard fallback must not be
-		// allowed to misroute these to an unrelated wildcard-imported package.
 		return JavaLangClasses.forJavaTarget(Integer.MAX_VALUE).contains(simpleClass) || !wildcardPackages.isEmpty();
 	}
 
@@ -299,13 +293,10 @@ public class PreferStaticImportConstantCheck extends AbstractAstCheck {
 		final var leftmostSegment = firstDot < 0 ? classChain : classChain.substring(0, firstDot);
 		if (leftmostSegment.isEmpty())
 			return;
-		if (!Character.isLowerCase(leftmostSegment.charAt(0))
+		if (!JavaNaming.looksLikePackage(leftmostSegment)
 				&& (declaresTypeNamed(reportTarget, leftmostSegment) || !isClassResolvable(leftmostSegment)))
 			return;
 
-		// An alias whose static-import replacement would collide with an existing
-		// `import static <other>.<member>;` (different class, same member) can't be
-		// auto-converted, so flagging it would suggest an impossible fix; stay silent.
 		// When the class FQCN can't be determined (e.g. two wildcard imports) no
 		// conflict can be proven, so fire conservatively.
 		final var member = rightmostIdent.getText();
@@ -318,8 +309,7 @@ public class PreferStaticImportConstantCheck extends AbstractAstCheck {
 
 	/**
 	 * Resolves the fully-qualified name of the class named by {@code classChain}
-	 * (a simple name or a dotted chain), mirroring the fixer's
-	 * {@code FqnResolver.resolveFqcn}: a leading-lowercase chain is already
+	 * (a simple name or a dotted chain): a leading-lowercase chain is already
 	 * fully-qualified; otherwise the leftmost segment is resolved via an explicit
 	 * import, a same-package sibling file, the implicit {@code java.lang}, or a
 	 * lone wildcard import, and the remainder appended. Returns {@code null} when
@@ -331,7 +321,7 @@ public class PreferStaticImportConstantCheck extends AbstractAstCheck {
 		final var firstDot = classChain.indexOf('.');
 		if (firstDot >= 0) {
 			final var first = classChain.substring(0, firstDot);
-			if (!first.isEmpty() && Character.isLowerCase(first.charAt(0)))
+			if (JavaNaming.looksLikePackage(first))
 				return classChain;
 			final var leftmost = resolveSimpleClassFqcn(first);
 			return leftmost == null ? null : leftmost + classChain.substring(firstDot);
@@ -349,14 +339,14 @@ public class PreferStaticImportConstantCheck extends AbstractAstCheck {
 		if (filePath != null) {
 			try {
 				final var parentDir = Path.of(filePath).getParent();
-				if (parentDir != null && Files.exists(parentDir.resolve(simpleClass + ".java")))
+				if (parentDir != null && Files.exists(parentDir.resolve(simpleClass + JavaFiles.JAVA_SUFFIX)))
 					return packageName == null ? simpleClass : packageName + "." + simpleClass;
 			}
 			catch (InvalidPathException ignored) {
 			}
 		}
 		if (JavaLangClasses.forJavaTarget(Integer.MAX_VALUE).contains(simpleClass))
-			return "java.lang." + simpleClass;
+			return JavaLangClasses.PACKAGE_PREFIX + simpleClass;
 		if (wildcardPackages.size() == 1)
 			return wildcardPackages.iterator().next() + "." + simpleClass;
 		return null;

@@ -63,9 +63,8 @@ public class LambdaParameterTypeCheck extends AbstractAstCheck {
 		final var span = params.listSpan();
 		final var first = span.start().line();
 		final var last = span.end().line();
-		// indexing a span directly would let a substring throw out of visitToken and fail the file
-		// rather than one fix. The mask is checked separately because it is a second buffer: it is
-		// length-preserving per line, but a caller could still pass a shorter list
+		// the mask is checked separately because it is a second buffer: it is length-preserving per
+		// line, but a caller could still pass a shorter list
 		if (AstSpan.outOfBounds(lines, span.start(), span.end()) || last >= masked.size())
 			return false;
 
@@ -328,7 +327,7 @@ public class LambdaParameterTypeCheck extends AbstractAstCheck {
 		final var typeName = qualifier == null ? null
 				: qualifier.getType() == TokenTypes.DOT ? qualifier.getLastChild() : qualifier;
 		if (callee.getType() != TokenTypes.IDENT
-				&& (typeName == null || typeName.getType() != TokenTypes.IDENT || !Character.isUpperCase(typeName.getText().charAt(0))))
+				&& (typeName == null || typeName.getType() != TokenTypes.IDENT || !JavaNaming.looksLikeType(typeName.getText())))
 			return false;
 
 		final var holder = call.getParent();

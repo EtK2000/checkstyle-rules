@@ -13,6 +13,16 @@ class InputPreferVarFieldAssignedAboveShadowingLocalSliceViolation {
 }
 // === end ===
 
+// === case: final_class_shortcut_fully_qualified_warns ===
+// imports: java.time.Duration
+class InputPreferVarFinalClassShortcutFullyQualifiedWarnsSliceViolation {
+	void m(Holder holder) {
+		final Duration total = holder.total;
+		System.out.println(total);
+	}
+}
+// === end ===
+
 // === case: multi_dim_array ===
 class InputPreferVarMultiDimArraySliceViolation {
 	void m() {

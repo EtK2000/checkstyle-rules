@@ -1,3 +1,15 @@
+// === case: array_type_c_style_prev_qualified_type_annotation_merges ===
+// imports: java.lang.annotation.ElementType
+// imports: java.lang.annotation.Target
+@Target(ElementType.TYPE_USE)
+@interface ViolationTypeAnn {}
+
+class InputFieldConsolidationViolationArrayTypeCStylePrevQualifiedTypeAnnotation {
+	@ViolationTypeAnn
+	String[] alpha, beta;
+}
+// === end ===
+
 // === case: array_type_c_style_prev_with_modifier_annotation_type_dims_merges ===
 class InputFieldConsolidationViolationArrayTypeCStylePrevWithModifierAnnotationTypeDims {
 	@Deprecated

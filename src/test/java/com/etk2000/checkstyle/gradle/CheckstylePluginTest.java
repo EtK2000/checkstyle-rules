@@ -51,12 +51,20 @@ public class CheckstylePluginTest {
 			"<property\\s+name=\"id\"\\s+value=\"([^\"]+)\"",
 			Pattern.MULTILINE
 	);
+	private static final Pattern IGNORED_ANNOTATIONS_PATTERN = Pattern.compile(
+			"<property\\s+name=\"ignoredAnnotations\"\\s+value=\"([^\"]+)\""
+	);
 	private static final Pattern MODULE_PATTERN = Pattern.compile(
 			"<module\\s+name=\"Regexp(?:Multiline|Singleline)\">(.*?)</module>",
 			Pattern.DOTALL
 	);
 	private static final Pattern MSG_PATTERN = Pattern.compile(
 			"<property\\s+name=\"message\"[^>]*value=\"([^\"]+)\"",
+			Pattern.DOTALL
+	);
+	private static final Pattern PREFER_IMPORT_MODULE_PATTERN = Pattern.compile(
+			"<module\\s+name=\"com\\.etk2000\\.checkstyle\\.PreferImportCheck\">"
+					+ "(.*?)</module>",
 			Pattern.DOTALL
 	);
 	private static final Pattern PREFER_VAR_MODULE_PATTERN = Pattern.compile(
@@ -637,6 +645,18 @@ public class CheckstylePluginTest {
 		final var propMatcher = ALLOWED_METHODS_PATTERN.matcher(moduleMatcher.group(1));
 		assertTrue(propMatcher.find(), "allowedMethods property not found on PreferVarCheck");
 		assertEquals(CheckstyleFixAction.fixerAllowedMethods(), propMatcher.group(1));
+	}
+
+	@Test
+	public void fixerIgnoredAnnotationsSyncWithCheckstyleXml() throws Exception {
+		final var xml = shippedConfigXml();
+
+		final var moduleMatcher = PREFER_IMPORT_MODULE_PATTERN.matcher(xml);
+		assertTrue(moduleMatcher.find(), "PreferImportCheck module not found in checkstyle.xml");
+
+		final var propMatcher = IGNORED_ANNOTATIONS_PATTERN.matcher(moduleMatcher.group(1));
+		assertTrue(propMatcher.find(), "ignoredAnnotations property not found on PreferImportCheck");
+		assertEquals(CheckstyleFixAction.fixerIgnoredAnnotations(), propMatcher.group(1));
 	}
 
 	@Test

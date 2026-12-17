@@ -83,7 +83,7 @@ class InputFieldConsolidationViolationDirectiveCheckstyleSkips {
 // === end ===
 
 // === case: directive_formatter_skips ===
-// skip-reason: cannot consolidate: a comment around the fields switches a tool off or on for the lines after it or counts lines, and the merge would move names into or out of its reach
+// skip-reason: cannot consolidate: a comment around the fields switches a tool off or on for the lines after it, and the merge would move names into or out of its reach
 class InputFieldConsolidationViolationDirectiveFormatterSkips {
 	int alpha;
 	int beta; // @formatter:off
@@ -308,7 +308,7 @@ class InputFieldConsolidationViolationDirectiveRepeatingKeptTrailingSkips {
 // === end ===
 
 // === case: directive_spotless_skips ===
-// skip-reason: cannot consolidate: a comment around the fields switches a tool off or on for the lines after it or counts lines, and the merge would move names into or out of its reach
+// skip-reason: cannot consolidate: a comment around the fields switches a tool off or on for the lines after it, and the merge would move names into or out of its reach
 class InputFieldConsolidationViolationDirectiveSpotlessSkips {
 	int alpha;
 	int beta; // spotless:off

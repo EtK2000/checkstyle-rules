@@ -167,7 +167,7 @@ public class TestCodeAnnotationsCheckTest {
 			final var count = Integer.parseInt(pair.substring(pair.indexOf('=') + 1));
 			imports.put(Character.isUpperCase(AstText.simpleName(name).charAt(0)) ? name : name + ".*", count);
 		}
-		return new SourceRootImports(imports, ide);
+		return new SourceRootImports(imports, ide, Set.of());
 	}
 
 	@Test
@@ -288,7 +288,6 @@ public class TestCodeAnnotationsCheckTest {
 		);
 	}
 
-	/** The family the file imports wins over the one its source root uses most, whether or not it loads. */
 	@CsvSource({
 			"nullness_androidx_family, use, " + ALL_FAMILIES + ", javax.annotation=99, NonNull, androidx.annotation.NonNull",
 			"nullness_androidx_family, use, javax.annotation.Nonnull, javax.annotation=99, NonNull, androidx.annotation.NonNull",
@@ -349,8 +348,6 @@ public class TestCodeAnnotationsCheckTest {
 		assertEquals(List.of(), BaseCheckTest.runCheckOnDiskFile(TestCodeAnnotationsCheck.class, copy(dir.resolve("src/testFixtures/java"), PIPELINE)));
 	}
 
-	/** Inline because {@code String text = null;} fails the fixture lint (ExplicitInitialization). */
-	/** A found family's on-demand import spells its names, so another family's on-demand import beside it leaves them ambiguous. */
 	@Test
 	public void testDiscoveredFamilyOnDemandBesideAnotherIsAmbiguous() throws Exception {
 		final var root = parseText("import com.example.nullness.*;\nimport androidx.annotation.*;\n\nclass A {\n\tvoid use(String a) {}\n}");
@@ -362,6 +359,7 @@ public class TestCodeAnnotationsCheckTest {
 		);
 	}
 
+	/** Inline because {@code String text = null;} fails the fixture lint (ExplicitInitialization). */
 	@Test
 	public void testFieldInitializedToNullIsNullable() throws Exception {
 		final var root = JavaParser.parseFileText(
@@ -602,7 +600,6 @@ public class TestCodeAnnotationsCheckTest {
 		assertNull(TestCodeAnnotationsCheck.factsOf(root, Set.of(loadable.split(" "))::contains, usageOf(usage)));
 	}
 
-	/** A nullness annotation spelled on a qualified type or by its own qualified name still counts, and so does a qualified {@code @Test}. */
 	@Test
 	public void testQualifiedSpellingsCount() throws Exception {
 		assertEquals(

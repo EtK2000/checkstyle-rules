@@ -22,11 +22,11 @@ abstract class AbstractAstCheck extends AbstractCheck {
 	static boolean siblingSourceFileExists(@Nullable String filePath, @Nonnull String simpleName) {
 		// a same-package sibling names a type, whose source file starts uppercase
 		// by convention; skip the filesystem probe for lowercase package roots
-		if (filePath == null || simpleName.isEmpty() || !Character.isUpperCase(simpleName.charAt(0)))
+		if (filePath == null || !JavaNaming.looksLikeType(simpleName))
 			return false;
 		try {
 			final var parent = Path.of(filePath).getParent();
-			return parent != null && Files.exists(parent.resolve(simpleName + ".java"));
+			return parent != null && Files.exists(parent.resolve(simpleName + JavaFiles.JAVA_SUFFIX));
 		}
 		catch (InvalidPathException | SecurityException ignored) {
 			return false;

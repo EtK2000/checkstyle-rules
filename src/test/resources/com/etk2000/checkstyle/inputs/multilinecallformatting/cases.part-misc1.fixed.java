@@ -1,3 +1,17 @@
+// === case: get_string_fqn_context_param_not_on_opening ===
+// imports: android.content.Context
+class InputMultilineCallSpecialMethodGetStringFqnContextParamNotOnOpeningSliceViolation {
+	void m(Context ctx) {
+		method(ctx.getString(
+				1
+		));
+	}
+
+	void method(Object a) {
+	}
+}
+// === end ===
+
 // === case: list_of_fqn_not_on_opening ===
 // skip-reason: cannot reformat: this multi-line call shape is not supported yet
 // imports: java.util.List

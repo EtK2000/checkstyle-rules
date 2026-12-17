@@ -324,3 +324,46 @@ class InputPreferImportTextBlockClean {
 		return textBlock.trim();
 	}
 }
+
+class InputPreferImportPackageHeadVariableClean {
+	static class Encoder {
+		String encode(String s) {
+			return s;
+		}
+	}
+
+	static class FieldHolder {
+		Root java;
+
+		String m() {
+			return java.net.URLEncoder.encode("x");
+		}
+	}
+
+	static class LocalHolder {
+		String m(Root root) {
+			final var java = root;
+			return java.net.URLEncoder.encode("x");
+		}
+	}
+
+	static class Net {
+		Encoder URLEncoder;
+	}
+
+	static class ParameterHolder {
+		String m(Root java) {
+			return java.net.URLEncoder.encode("x");
+		}
+	}
+
+	static class Root {
+		Net net;
+	}
+}
+
+class InputPreferImportTypeParameterBoundNotReportedClean {
+	sealed interface Shape permits com.foo.Circle {}
+
+	<T extends java.util.Deque<String>> void bounded(T items) {}
+}

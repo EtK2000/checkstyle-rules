@@ -5,14 +5,11 @@ import com.puppycrawl.tools.checkstyle.api.DetailAST;
 import com.puppycrawl.tools.checkstyle.api.TokenTypes;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
 
 /**
  * The comments of a file as its lines spell them, and which of them are tool directives.
@@ -24,30 +21,9 @@ public final class SourceComments {
 	 */
 	public record Comment(long start, long end, @Nonnull String text) {}
 
-	/**
-	 * The lines the comments counting lines act on ({@link #lineCountWindows}): each window's first
-	 * and last line (1-based, inclusive), ordered by first line, and in {@code reach} the furthest
-	 * last line of the windows up to each, which makes {@link #reaches} a binary search.
-	 */
-	public record LineCountWindows(@Nonnull List<long[]> windows, @Nonnull long[] reach) {
-		/** True when one of the windows holds a line from {@code fromLine} to {@code toLine} (1-based, inclusive). */
-		@CheckReturnValue
-		public boolean reaches(int fromLine, int toLine) {
-			var low = 0;
-			var high = windows.size();
-			while (low < high) {
-				final var mid = (low + high) >>> 1;
-				if (windows.get(mid)[0] <= toLine)
-					low = mid + 1;
-				else
-					high = mid;
-			}
-			return low > 0 && reach[low - 1] >= fromLine;
-		}
-	}
-
-	// a count of more digits than this covers every line there is
-	private static final int MAX_LINE_COUNT_DIGITS = 9;
+	// Checkstyle's SuppressionCommentFilter tags, which it compares to an event by column as well as
+	// by line, so moving one along its line changes what it covers
+	private static final List<String> COLUMN_DIRECTIVES = List.of("CHECKSTYLE.OFF", "CHECKSTYLE.ON", "CHECKSTYLE:OFF", "CHECKSTYLE:ON");
 	private static final List<String> DIRECTIVES = List.of("$NON-NLS-", "@formatter:", "CHECKSTYLE", "NOPMD", "NOSONAR", "language=", "noinspection", "spotless:");
 	// comments that switch a tool off or on for the lines after them, which a rewrite would carry
 	// to the other side of the lines they were written around
@@ -64,7 +40,7 @@ public final class SourceComments {
 	private static final List<String> REGION_MARKERS = List.of("#endregion", "#region", "</editor-fold>", "<editor-fold", "endregion", "region");
 	// the count of lines a Checkstyle suppression comment covers after it (or, signed `-`, before
 	// it), as SuppressWithNearbyCommentFilter configurations spell one, past LINE_COUNT_MARKER
-	private static final Pattern LINE_COUNT = Pattern.compile("\\b(?i:next|for)\\s+([+-]?)(\\d+)\\s+(?i:lines?)\\b");
+	private static final Pattern LINE_COUNT = Pattern.compile("\\b(?i:next|for)\\s+[+-]?\\d+\\s+(?i:lines?)\\b");
 	private static final String LINE_COUNT_MARKER = "CHECKSTYLE";
 	private static final String STATEMENT_DIRECTIVE = "noinspection";
 
@@ -99,6 +75,28 @@ public final class SourceComments {
 		return low;
 	}
 
+	/**
+	 * True when {@code comment} is a Checkstyle suppression comment counting lines:
+	 * {@code CHECKSTYLE} followed by {@code NEXT} or {@code FOR}, the count, optionally signed, and
+	 * {@code LINE} or {@code LINES}, the words in any case
+	 * ({@code // CHECKSTYLE IGNORE MagicNumber FOR NEXT 2 LINES}, {@code // CHECKSTYLE SUPPRESS X FOR -1 LINES}).
+	 */
+	@CheckReturnValue
+	private static boolean countsLines(@Nonnull String comment) {
+		final var marker = comment.indexOf(LINE_COUNT_MARKER);
+		return marker >= 0 && LINE_COUNT.matcher(comment).find(marker + LINE_COUNT_MARKER.length());
+	}
+
+	/** True when one of the comments of {@code lines} {@linkplain #countsLines counts lines}, whatever the count. */
+	@CheckReturnValue
+	public static boolean holdsLineCount(@Nonnull List<String> lines) {
+		for (var comment : scan(lines)) {
+			if (countsLines(comment.text()))
+				return true;
+		}
+		return false;
+	}
+
 	/** True when the source from {@code from} up to {@code to} is whitespace. */
 	@CheckReturnValue
 	public static boolean isBlank(@Nonnull LineColumns lines, long from, long to) {
@@ -113,6 +111,21 @@ public final class SourceComments {
 			}
 		}
 		return true;
+	}
+
+	/**
+	 * Whether {@code comment} holds a tag Checkstyle's {@code SuppressionCommentFilter} places by line
+	 * and column ({@code CHECKSTYLE:OFF}, {@code CHECKSTYLE:ON}, also spelled with a {@code .}), so
+	 * that it covers a violation after it on its own line only; moving it along that line changes what
+	 * it covers.
+	 */
+	@CheckReturnValue
+	public static boolean isColumnDirective(@Nonnull String comment) {
+		for (var directive : COLUMN_DIRECTIVES) {
+			if (comment.contains(directive))
+				return true;
+		}
+		return false;
 	}
 
 	/**
@@ -132,12 +145,11 @@ public final class SourceComments {
 	}
 
 	/**
-	 * True when {@code comment} switches a tool off or on for the lines after it, or covers a count
-	 * of them: it holds one of {@link #RANGE_DIRECTIVES}, opens or closes a folding region, its text
-	 * starting with one of {@link #REGION_MARKERS}, a word marker as a word of its own
-	 * ({@code //region Tuning}, {@code // endregion}, {@code //#region}, {@code // <editor-fold desc="x">}),
-	 * or is a Checkstyle suppression comment with a {@linkplain #lineCount line count}
-	 * ({@code // CHECKSTYLE IGNORE MagicNumber FOR NEXT 2 LINES}).
+	 * True when {@code comment} switches a tool off or on for the lines after it: it holds one of
+	 * {@link #RANGE_DIRECTIVES}, or opens or closes a folding region, its text starting with one of
+	 * {@link #REGION_MARKERS}, a word marker as a word of its own ({@code //region Tuning},
+	 * {@code // endregion}, {@code //#region}, {@code // <editor-fold desc="x">}). A Checkstyle
+	 * suppression comment counting lines ({@link #holdsLineCount}) is not one.
 	 */
 	@CheckReturnValue
 	public static boolean isRangeDirective(@Nonnull String comment) {
@@ -150,7 +162,7 @@ public final class SourceComments {
 			if (body.startsWith(marker) && (marker.startsWith("<") || body.length() == marker.length() || Character.isWhitespace(body.charAt(marker.length()))))
 				return true;
 		}
-		return lineCount(comment) != null;
+		return false;
 	}
 
 	/**
@@ -215,51 +227,6 @@ public final class SourceComments {
 				&& isBlank(lines, DocComments.position(startLine, 0), comment.start())
 				&& (endLine > startLine || isBlank(lines, comment.end(), DocComments.position(endLine, lastLine.codePointCount(0, lastLine.length()))))
 				&& isDirective(comment.text());
-	}
-
-	/**
-	 * The match of the count of lines {@code comment} covers, its sign as group 1 and its digits
-	 * as group 2, when it is a Checkstyle suppression comment counting lines
-	 * ({@code CHECKSTYLE} followed by {@code NEXT} or {@code FOR}, the count and {@code LINE} or
-	 * {@code LINES}, the words in any case), or null.
-	 */
-	@CheckReturnValue
-	@Nullable
-	private static Matcher lineCount(@Nonnull String comment) {
-		final var marker = comment.indexOf(LINE_COUNT_MARKER);
-		if (marker < 0)
-			return null;
-		final var matcher = LINE_COUNT.matcher(comment);
-		return matcher.find(marker + LINE_COUNT_MARKER.length()) ? matcher : null;
-	}
-
-	/**
-	 * The lines each {@linkplain #isRangeDirective range directive} of {@code comments} counting
-	 * lines acts on, as its first and last (1-based, inclusive):
-	 * {@code // CHECKSTYLE IGNORE MagicNumber FOR NEXT 2 LINES} counts the two after its own last line,
-	 * and a count signed {@code -} the lines above its first.
-	 */
-	@CheckReturnValue
-	@Nonnull
-	public static LineCountWindows lineCountWindows(@Nonnull List<Comment> comments) {
-		final var windows = new ArrayList<long[]>();
-		for (var comment : comments) {
-			final var matcher = lineCount(comment.text());
-			if (matcher == null)
-				continue;
-			final var counted = matcher.group(2).length() > MAX_LINE_COUNT_DIGITS ? Integer.MAX_VALUE : Long.parseLong(matcher.group(2));
-			if (counted == 0)
-				continue;
-			if ("-".equals(matcher.group(1)))
-				windows.add(new long[]{DocComments.line(comment.start()) - counted, DocComments.line(comment.start()) - 1L});
-			else
-				windows.add(new long[]{DocComments.line(comment.end()) + 1L, DocComments.line(comment.end()) + counted});
-		}
-		windows.sort(Comparator.comparingLong(window -> window[0]));
-		final var reach = new long[windows.size()];
-		for (var i = 0; i < reach.length; ++i)
-			reach[i] = i == 0 ? windows.get(i)[1] : Math.max(reach[i - 1], windows.get(i)[1]);
-		return new LineCountWindows(windows, reach);
 	}
 
 	/**

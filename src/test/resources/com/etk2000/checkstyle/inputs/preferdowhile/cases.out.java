@@ -93,6 +93,15 @@ class InputPreferDoWhileBlockCommentInConditionSliceViolation {
 }
 // === end ===
 
+// === case: block_comment_spanning_lines_before_while ===
+class InputPreferDoWhileBlockCommentSpanningLinesBeforeWhileSliceViolation {
+	void m(int i) {
+		do ++i;
+		while (i < 10); // advance // until done
+	}
+}
+// === end ===
+
 // === case: braced_body ===
 class InputPreferDoWhileBracedBodySliceViolation {
 	void m(int i) {

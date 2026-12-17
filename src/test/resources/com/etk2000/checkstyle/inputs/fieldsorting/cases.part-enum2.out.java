@@ -338,7 +338,7 @@ enum InputFieldSortingEnumSplitFormatterOffAboveHeaderSplitsSliceViolation {
 // === end ===
 
 // === case: enumsplit_formatter_off_on_header_skips ===
-// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it or counts lines
+// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it
 enum InputFieldSortingEnumSplitFormatterOffOnHeaderSkipsSliceViolation { // @formatter:off
 	ALPHA, BETA
 }
@@ -366,35 +366,6 @@ enum InputFieldSortingEnumSplitJavadocBeforeTerminatorSliceViolation {
 	ZETA /** @deprecated */;
 
 	int legacy;
-}
-// === end ===
-
-// === case: enumsplit_line_count_window_ending_above_header_splits ===
-class InputFieldSortingEnumSplitLineCountWindowEndingAboveHeaderSplitsSliceViolation {
-	// CHECKSTYLE IGNORE MagicNumber FOR NEXT 1 LINES
-	static final int LIMIT = 42;
-
-	enum Inner {
-		ALPHA,
-		BETA
-	}
-}
-// === end ===
-
-// === case: enumsplit_line_count_window_from_below_skips ===
-// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it or counts lines
-enum InputFieldSortingEnumSplitLineCountWindowFromBelowSkipsSliceViolation {
-	ALPHA(42), ZETA(7);
-	// CHECKSTYLE IGNORE MagicNumber FOR -1 LINES
-	static final int OTHER = 1;
-}
-// === end ===
-
-// === case: enumsplit_line_count_window_skips ===
-// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it or counts lines
-enum InputFieldSortingEnumSplitLineCountWindowSkipsSliceViolation {
-	// CHECKSTYLE IGNORE MagicNumber FOR NEXT 1 LINES
-	ALPHA(42), ZETA(7)
 }
 // === end ===
 
@@ -479,7 +450,7 @@ enum InputFieldSortingEnumSplitStackedAnnotationsAfterPreviousSliceViolation {
 // === end ===
 
 // === case: enumsplit_switch_directive_skips ===
-// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it or counts lines
+// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it
 enum InputFieldSortingEnumSplitSwitchDirectiveSkipsSliceViolation {
 	// @formatter:off
 	ALPHA, ZETA

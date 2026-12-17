@@ -24,6 +24,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -497,7 +498,7 @@ public class FieldConsolidationFixerTest {
 					final var result = CheckstyleFixAction.applyFixes(lines, new ArrayList<>(events), Map.of(FieldConsolidationCheck.class.getName(), fixer), Map.of());
 					final var took = System.nanoTime() - start;
 					assertEquals(0, result.fixCount());
-					assertEquals(size, result.skippedReasons().get("FieldConsolidationCheck").size());
+					assertEquals(Collections.nCopies(size, SkipMessages.FIX_LINE_COUNT_SUPPRESSION), result.skippedReasons().get("FieldConsolidationCheck"));
 					return took;
 				}
 		);

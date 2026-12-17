@@ -29,7 +29,7 @@ equality and two statements differing only in spacing are the same statement.
 | Blank line between the pre-statement and the loop | Fixed; the blank line is absorbed |
 | Multi-line `while` condition | Fixed; the condition is folded onto the emitted `while (cond);` |
 | Multi-line pre-statement or body statement | Fixed; the body is folded onto one line |
-| Comment anywhere inside the collapsed region | Fixed; the displaced comments merge into one comment trailing the emitted `while (cond);` |
+| Comment anywhere inside the collapsed region | Fixed; the displaced comments merge into one comment trailing the emitted `while (cond);`. A block comment written across lines merges line by line, a `//` inside it kept as its text (`/* advance` / `// until done */` -> `while (i < 10); // advance // until done`) |
 | Comment between the body's last token and the body's `;` | Fixed; it stays where it is, since the body is copied through its terminator rather than displaced |
 | Comment after the body's `;`, or content after a braced body's `}` | Fixed; it lands after the emitted `while (cond);`, having never been inside the region |
 | Braced body whose `}` is at an unexpected indent or carries trailing content | Fixed |

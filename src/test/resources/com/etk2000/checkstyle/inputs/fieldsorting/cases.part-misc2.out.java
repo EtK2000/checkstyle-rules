@@ -105,7 +105,7 @@ class InputFieldSortingRangeDirectiveBeforeSpanSkipsSliceViolation {
 // === end ===
 
 // === case: range_directive_block_comment_skips ===
-// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it or counts lines
+// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it
 class InputFieldSortingRangeDirectiveBlockCommentSkipsSliceViolation {
 	/* @formatter:off */
 	int zeta;
@@ -114,7 +114,7 @@ class InputFieldSortingRangeDirectiveBlockCommentSkipsSliceViolation {
 // === end ===
 
 // === case: range_directive_checkstyle_colon_on_alone_skips ===
-// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it or counts lines
+// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it
 class InputFieldSortingRangeDirectiveCheckstyleColonOnAloneSkipsSliceViolation {
 	int zeta;
 	// CHECKSTYLE:ON
@@ -123,7 +123,7 @@ class InputFieldSortingRangeDirectiveCheckstyleColonOnAloneSkipsSliceViolation {
 // === end ===
 
 // === case: range_directive_checkstyle_colon_skips ===
-// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it or counts lines
+// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it
 class InputFieldSortingRangeDirectiveCheckstyleColonSkipsSliceViolation {
 	// CHECKSTYLE:OFF
 	int zeta;
@@ -133,7 +133,7 @@ class InputFieldSortingRangeDirectiveCheckstyleColonSkipsSliceViolation {
 // === end ===
 
 // === case: range_directive_checkstyle_dot_on_alone_skips ===
-// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it or counts lines
+// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it
 class InputFieldSortingRangeDirectiveCheckstyleDotOnAloneSkipsSliceViolation {
 	int zeta;
 	// CHECKSTYLE.ON: MagicNumber
@@ -142,7 +142,7 @@ class InputFieldSortingRangeDirectiveCheckstyleDotOnAloneSkipsSliceViolation {
 // === end ===
 
 // === case: range_directive_checkstyle_dot_skips ===
-// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it or counts lines
+// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it
 class InputFieldSortingRangeDirectiveCheckstyleDotSkipsSliceViolation {
 	// CHECKSTYLE.OFF: MagicNumber
 	int zeta;
@@ -168,7 +168,7 @@ enum InputFieldSortingRangeDirectiveEnumWarnsSliceViolation {
 // === end ===
 
 // === case: range_directive_formatter_on_alone_skips ===
-// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it or counts lines
+// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it
 class InputFieldSortingRangeDirectiveFormatterOnAloneSkipsSliceViolation {
 	int zeta;
 	// @formatter:on
@@ -177,7 +177,7 @@ class InputFieldSortingRangeDirectiveFormatterOnAloneSkipsSliceViolation {
 // === end ===
 
 // === case: range_directive_formatter_skips ===
-// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it or counts lines
+// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it
 class InputFieldSortingRangeDirectiveFormatterSkipsSliceViolation {
 	// @formatter:off
 	int zeta;
@@ -204,7 +204,7 @@ class InputFieldSortingRangeDirectiveNosonarRidesReordersSliceViolation {
 // === end ===
 
 // === case: range_directive_off_alone_skips ===
-// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it or counts lines
+// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it
 class InputFieldSortingRangeDirectiveOffAloneSkipsSliceViolation {
 	// @formatter:off
 	int zeta;
@@ -213,7 +213,7 @@ class InputFieldSortingRangeDirectiveOffAloneSkipsSliceViolation {
 // === end ===
 
 // === case: range_directive_other_group_interleaved_skips ===
-// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it or counts lines
+// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it
 class InputFieldSortingRangeDirectiveOtherGroupInterleavedSkipsSliceViolation {
 	int zeta;
 	static int beta; // @formatter:off
@@ -240,7 +240,7 @@ class InputFieldSortingRangeDirectiveSingleDeclarationReordersSliceViolation {
 // === end ===
 
 // === case: range_directive_spotless_on_alone_skips ===
-// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it or counts lines
+// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it
 class InputFieldSortingRangeDirectiveSpotlessOnAloneSkipsSliceViolation {
 	int zeta;
 	// spotless:on
@@ -249,7 +249,7 @@ class InputFieldSortingRangeDirectiveSpotlessOnAloneSkipsSliceViolation {
 // === end ===
 
 // === case: range_directive_spotless_skips ===
-// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it or counts lines
+// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it
 class InputFieldSortingRangeDirectiveSpotlessSkipsSliceViolation {
 	// spotless:off
 	int zeta;
@@ -259,7 +259,7 @@ class InputFieldSortingRangeDirectiveSpotlessSkipsSliceViolation {
 // === end ===
 
 // === case: range_directive_trailing_skips ===
-// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it or counts lines
+// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it
 class InputFieldSortingRangeDirectiveTrailingSkipsSliceViolation {
 	int zeta; // @formatter:off
 	int alpha; // @formatter:on
@@ -284,7 +284,7 @@ class InputFieldSortingRegionMarkerBlankLineLayoutSkipsSliceViolation {
 // === end ===
 
 // === case: region_marker_block_comment_skips ===
-// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it or counts lines
+// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it
 class InputFieldSortingRegionMarkerBlockCommentSkipsSliceViolation {
 	/* region Tuning */
 	private int zeta;
@@ -294,7 +294,7 @@ class InputFieldSortingRegionMarkerBlockCommentSkipsSliceViolation {
 // === end ===
 
 // === case: region_marker_compact_skips ===
-// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it or counts lines
+// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it
 class InputFieldSortingRegionMarkerCompactSkipsSliceViolation {
 	//region Tuning
 	private int zeta;
@@ -304,7 +304,7 @@ class InputFieldSortingRegionMarkerCompactSkipsSliceViolation {
 // === end ===
 
 // === case: region_marker_editor_fold_close_alone_skips ===
-// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it or counts lines
+// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it
 class InputFieldSortingRegionMarkerEditorFoldCloseAloneSkipsSliceViolation {
 	private int zeta;
 	// </editor-fold>
@@ -313,7 +313,7 @@ class InputFieldSortingRegionMarkerEditorFoldCloseAloneSkipsSliceViolation {
 // === end ===
 
 // === case: region_marker_editor_fold_skips ===
-// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it or counts lines
+// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it
 class InputFieldSortingRegionMarkerEditorFoldSkipsSliceViolation {
 	// <editor-fold desc="Tuning">
 	private int zeta;
@@ -323,7 +323,7 @@ class InputFieldSortingRegionMarkerEditorFoldSkipsSliceViolation {
 // === end ===
 
 // === case: region_marker_end_alone_skips ===
-// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it or counts lines
+// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it
 class InputFieldSortingRegionMarkerEndAloneSkipsSliceViolation {
 	private int zeta;
 	// endregion
@@ -332,7 +332,7 @@ class InputFieldSortingRegionMarkerEndAloneSkipsSliceViolation {
 // === end ===
 
 // === case: region_marker_hash_end_alone_skips ===
-// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it or counts lines
+// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it
 class InputFieldSortingRegionMarkerHashEndAloneSkipsSliceViolation {
 	private int zeta;
 	// #endregion
@@ -349,7 +349,7 @@ class InputFieldSortingRegionMarkerHashNearMissReordersSliceViolation {
 // === end ===
 
 // === case: region_marker_hash_skips ===
-// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it or counts lines
+// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it
 class InputFieldSortingRegionMarkerHashSkipsSliceViolation {
 	//#region Tuning
 	private int zeta;
@@ -368,7 +368,7 @@ class InputFieldSortingRegionMarkerNearMissProseReordersSliceViolation {
 // === end ===
 
 // === case: region_marker_spaced_skips ===
-// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it or counts lines
+// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it
 class InputFieldSortingRegionMarkerSpacedSkipsSliceViolation {
 	// region
 	private int zeta;

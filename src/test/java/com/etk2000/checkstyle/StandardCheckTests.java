@@ -155,6 +155,8 @@ public class StandardCheckTests {
 			new Entry(PreferDoWhileCheck.class, true),
 			new Entry(PreferExactAssertionCheck.class, true, List.of("bothframeworks", "commentimports", "junit4", "junit4wildcard", "junit5", "junit5wildcard", "lookalikeexact", "lookalikefqn", "lookalikej4", "lookalikej5", "lookalikewildcard", "mixedimports", "nonstaticj4withj5static", "nostaticimport", "typewildcard", "unknownreceiver", "wrapfqn", "wrapsemi", "wrapstatic")),
 			new Entry(PreferImportCheck.class, true),
+			new Entry(PreferImportCheck.class, true, Map.of("ignoredAnnotations", "")),
+			new Entry(PreferImportCheck.class, true, Map.of("ignoredAnnotations", "com.example.Alias")),
 			new Entry(PreferLambdaCheck.class),
 			new Entry(PreferLiteralSuffixCheck.class, true),
 			new Entry(PreferMathMethodCheck.class, true, Map.of("minSdk", "34")),

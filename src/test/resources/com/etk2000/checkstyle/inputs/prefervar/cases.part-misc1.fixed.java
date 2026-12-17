@@ -53,6 +53,18 @@ class InputPreferVarBoxedTypeFromQualifiedBoxedInitializerSliceViolation {
 }
 // === end ===
 
+// === case: call_on_a_qualified_unloadable_class_parameter_is_not_resolvable ===
+// imports: com.example.Registry
+// imports: java.util.Objects
+class InputPreferVarCallOnAQualifiedUnloadableClassParameterIsNotResolvableSliceViolation {
+	void m(Registry registry) {
+		final String name = registry.lookup("k");
+		final var text = Objects.toString(1);
+		System.out.println(name + text);
+	}
+}
+// === end ===
+
 // === case: cast_to_matching_type ===
 class InputPreferVarLiteralMismatchCastToMatchingTypeSliceViolation {
 	void m(Object obj, int x) {

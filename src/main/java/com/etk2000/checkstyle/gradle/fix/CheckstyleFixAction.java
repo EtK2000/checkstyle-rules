@@ -49,6 +49,7 @@ import com.etk2000.checkstyle.RedundantArrayCreationCheck;
 import com.etk2000.checkstyle.RedundantCastCheck;
 import com.etk2000.checkstyle.RedundantEqualityBranchCheck;
 import com.etk2000.checkstyle.RedundantNumericSuffixCheck;
+import com.etk2000.checkstyle.SourceComments;
 import com.etk2000.checkstyle.TestCodeAnnotationsCheck;
 import com.etk2000.checkstyle.gradle.FixableCheckNames;
 import com.puppycrawl.tools.checkstyle.Checker;
@@ -146,6 +147,7 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 	private static final String BLANK_LINE_BEFORE_CLOSING_BRACE_ID = "NoBlankLineBeforeClosingBrace";
 	private static final String DOUBLE_BLANK_LINES_ID = "NoDoubleBlankLines";
 	private static final String IMPORT = "import";
+	static final String STATIC_IMPORT_PREFIX = "static ";
 	private static final String SUPPRESSIONS_FILE = "suppressions.xml";
 	private static final String TRAILING_NEWLINE_ID = "NoTrailingNewline";
 	private static final String TRAILING_WHITESPACE_ID = "NoTrailingWhitespace";
@@ -235,6 +237,23 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 			@Nonnull Map<String, CheckstyleFixer> fixers,
 			@Nonnull Map<String, CheckstyleFixer> moduleIdFixers
 	) {
+		return applyFixes(lines, violations, fixers, moduleIdFixers, false);
+	}
+
+	/**
+	 * Fixes {@code violations} in {@code lines}, or none when a comment of the file
+	 * {@linkplain SourceComments#holdsLineCount counts lines} or the run's suppressions file
+	 * {@code pinsPositions} in the file.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	static ApplyFixesResult applyFixes(
+			@Nonnull List<String> lines,
+			@Nonnull List<AuditEvent> violations,
+			@Nonnull Map<String, CheckstyleFixer> fixers,
+			@Nonnull Map<String, CheckstyleFixer> moduleIdFixers,
+			boolean pinsPositions
+	) {
 		// a statement split only lays out the code the pass's other fixes leave, and a fix that reads that
 		// layout (a collapse keeping its comment above a tail opening a text block) must see it unsplit,
 		// so splits come after every other event of the pass
@@ -253,6 +272,14 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 		final var skippedReasons = new LinkedHashMap<String, List<String>>();
 		final var reportedByCheck = new LinkedHashMap<String, Set<Long>>();
 		final var gate = new PassGate();
+		// fixes join, split, insert and delete lines, which would move code into or out of the lines a
+		// line-counting comment suppresses checks on, or the suppressions file pins, so the file is left
+		// alone whole
+		final String fileSkip;
+		if (!violations.isEmpty() && SourceComments.holdsLineCount(source))
+			fileSkip = SkipMessages.FIX_LINE_COUNT_SUPPRESSION;
+		else
+			fileSkip = pinsPositions ? SkipMessages.FIX_SUPPRESSIONS_POSITIONS : null;
 		var fixed = 0;
 		// a fixer whose edit binds more than the construct it was called for asks whether its check
 		// reported the others too, which only the whole event list can answer
@@ -278,6 +305,10 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 					trackSkip(skippedReasons, checkName, SkipMessages.FIX_SEVERITY);
 					continue;
 				}
+				if (fileSkip != null) {
+					trackSkip(skippedReasons, checkName, fileSkip);
+					continue;
+				}
 				if (OneStatementPerLineCheck.class.getName().equals(event.getSourceName()) && gate.holdsBackSplit(event.getLine() - 1)
 						|| gate.holdsBack(lines, event, checkName, fixer)) {
 					trackSkip(skippedReasons, checkName, SkipMessages.FIX_SUPPRESSED);
@@ -297,7 +328,6 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 				FixContext.setBufferVersion(fixed);
 				final FixAttempt attempt;
 				try {
-					// a null breaks the fixer contract, so it is reported like any other fixer bug
 					attempt = requireNonNull(fixer.fix(lines, lineIndex, charColumn), "fix returned null");
 				}
 				// the fixer only saw that the buffer stopped parsing; the culprit is an earlier fix
@@ -331,6 +361,10 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 				// even when the lines match, so a fix carrying one is never a no-op
 				if (result.importsToAdd().isEmpty() && replacesNothing(lines, result)) {
 					trackSkip(skippedReasons, checkName, SkipMessages.FIX_NO_CHANGE);
+					continue;
+				}
+				if (gate.holdsBackImports(importsToAdd, result.importsToAdd())) {
+					trackSkip(skippedReasons, checkName, SkipMessages.FIX_SUPPRESSED);
 					continue;
 				}
 				splice(lines, result);
@@ -552,6 +586,8 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 					|| checkName.equals(PreferStandardCharsetsCheck.class.getName())
 					|| checkName.equals(PreferStaticImportCheck.class.getName()))
 				checkConfig.addProperty("minSdk", minSdk);
+			if (checkName.equals(PreferImportCheck.class.getName()))
+				checkConfig.addProperty("ignoredAnnotations", PreferImportCheck.DEFAULT_IGNORED_ANNOTATIONS);
 			if (checkName.equals(PreferVarCheck.class.getName()))
 				checkConfig.addProperty("allowedMethods", ALLOWED_METHODS);
 			treeWalkerConfig.addChild(checkConfig);
@@ -670,6 +706,7 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 			checker.destroy();
 		}
 		final var filters = checkerFilters(checkerConfig);
+		final var pinned = SuppressionPositions.read(checkerConfig);
 
 		var needsAnotherPass = false;
 		var filesFixed = 0;
@@ -701,7 +738,7 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 			);
 			final ApplyFixesResult result;
 			try {
-				result = applyFixes(lines, violations, fixers, moduleIdFixers);
+				result = applyFixes(lines, violations, fixers, moduleIdFixers, pinned.pinsPositionsIn(fileName));
 			}
 			// a dry run writes nothing and only counts for a hint, so a fixer bug fails the real run alone
 			catch (FixBrokeParseError e) {
@@ -826,6 +863,12 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 		return ALLOWED_METHODS;
 	}
 
+	@CheckReturnValue
+	@Nonnull
+	public static String fixerIgnoredAnnotations() {
+		return PreferImportCheck.DEFAULT_IGNORED_ANNOTATIONS;
+	}
+
 	/**
 	 * Fixes {@code files} pass after pass, re-checking only the files the last pass rewrote, since a
 	 * fix can leave a violation only a fresh check run reports. Returns how many passes ran.
@@ -886,12 +929,6 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 	}
 
 	/**
-	 * The message of the innermost cause of {@code failure} that has one, falling back to the
-	 * failure's own {@code toString}. Checkstyle wraps a parse failure in two layers that each name
-	 * the file and neither of which says what is wrong with it; the innermost one carries the line,
-	 * the column and the token.
-	 */
-	/**
 	 * Where {@link #splitImportLines} cuts {@code line}, masked as {@code maskedLine}: just past each
 	 * import's {@code ;} and the {@code ;}s and whitespace after it, for every import the line leads
 	 * with, one after the other. The last import is not cut off what follows it when that is blank
@@ -925,6 +962,12 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 		}
 	}
 
+	/**
+	 * The message of the innermost cause of {@code failure} that has one, falling back to the
+	 * failure's own {@code toString}. Checkstyle wraps a parse failure in two layers that each name
+	 * the file and neither of which says what is wrong with it; the innermost one carries the line,
+	 * the column and the token.
+	 */
 	@CheckReturnValue
 	@Nonnull
 	private static String innermostMessage(@Nonnull Throwable failure) {
@@ -1003,8 +1046,8 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 		final var regularToAdd = new TreeSet<String>();
 		final var staticToAdd = new TreeSet<String>();
 		for (var fqn : fqns) {
-			if (fqn.startsWith("static "))
-				staticToAdd.add(fqn.substring(7));
+			if (fqn.startsWith(STATIC_IMPORT_PREFIX))
+				staticToAdd.add(fqn.substring(STATIC_IMPORT_PREFIX.length()));
 			else
 				regularToAdd.add(fqn);
 		}
@@ -1025,8 +1068,8 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 	}
 
 	/**
-	 * {@link #insertMissingImports} with any byte-order mark already held aside, and {@code regularToAdd}
-	 * and {@code staticToAdd} holding only the names the file does not import yet.
+	 * {@link #insertMissingImports} with {@code regularToAdd} and {@code staticToAdd} holding only the
+	 * names the file does not import yet.
 	 */
 	private static int insertMissingImportsInto(
 			@Nonnull List<String> lines,
@@ -1256,7 +1299,6 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 				: lines.subList(result.startLine(), result.endLine() + 1).equals(result.replacement());
 	}
 
-	/** {@code source} with the first {@code count} of {@code landed} applied. */
 	@CheckReturnValue
 	@Nonnull
 	private static List<String> replay(@Nonnull List<String> source, @Nonnull List<LandedFix> landed, int count) {
@@ -1298,10 +1340,6 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 			lines.add(idx, "");
 	}
 
-	/**
-	 * Advances {@code idx} past a contiguous run of masked lines (inside a block
-	 * comment or text block).
-	 */
 	@CheckReturnValue
 	private static int skipMaskedRun(@Nonnull List<Boolean> masked, int idx) {
 		while (idx < masked.size() && masked.get(idx))
@@ -1309,7 +1347,6 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 		return idx;
 	}
 
-	/** Replaces {@code result}'s line range of {@code lines} with its replacement. */
 	private static void splice(@Nonnull List<String> lines, @Nonnull FixResult result) {
 		if (result.endLine() >= result.startLine())
 			lines.subList(result.startLine(), result.endLine() + 1).clear();

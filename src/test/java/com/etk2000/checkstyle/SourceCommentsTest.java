@@ -3,7 +3,6 @@ package com.etk2000.checkstyle;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.etk2000.checkstyle.SourceComments.Comment;
-import com.etk2000.checkstyle.SourceComments.LineCountWindows;
 import com.etk2000.checkstyle.ast.DocComments;
 import com.puppycrawl.tools.checkstyle.JavaParser;
 import com.puppycrawl.tools.checkstyle.api.FileContents;
@@ -20,7 +19,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
-import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
 
 public class SourceCommentsTest {
@@ -33,6 +31,49 @@ public class SourceCommentsTest {
 				Arguments.of("doc comment", "/** region */", "region"),
 				Arguments.of("starred block comment", "/***/", ""),
 				Arguments.of("empty block comment", "/**/", "")
+		);
+	}
+
+	private static Stream<Arguments> holdsLineCountProvider() {
+		return Stream.of(
+				Arguments.of("line comment counting the lines after it", List.of("// CHECKSTYLE IGNORE X FOR NEXT 2 LINES"), true),
+				Arguments.of("block comment counting from its last line", List.of("/* CHECKSTYLE IGNORE X FOR NEXT 1 LINES", "*/"), true),
+				Arguments.of("count trailing code", List.of("int a; // CHECKSTYLE IGNORE X FOR NEXT 1 LINES"), true),
+				Arguments.of("count signed plus", List.of("// CHECKSTYLE SUPPRESS X FOR +1 LINES"), true),
+				Arguments.of("count signed minus", List.of("int a;", "int b;", "/* CHECKSTYLE SUPPRESS X FOR -2 LINES", "*/"), true),
+				Arguments.of("count of ten digits", List.of("// CHECKSTYLE IGNORE X FOR NEXT 1000000000 LINES"), true),
+				Arguments.of("count of zero lines", List.of("// CHECKSTYLE IGNORE X FOR NEXT 0 LINES"), true),
+				Arguments.of("count after a text block", List.of("String s = \"\"\"", "\ta", "\t\"\"\"; // CHECKSTYLE IGNORE X FOR NEXT 1 LINES"), true),
+				Arguments.of("two directives", List.of("// CHECKSTYLE IGNORE X FOR NEXT 1 LINES", "int a;", "// CHECKSTYLE IGNORE Y FOR NEXT 1 LINES"), true),
+				Arguments.of("range directive without a count", List.of("// CHECKSTYLE:OFF"), false),
+				Arguments.of("count without the marker", List.of("// IGNORE X FOR NEXT 2 LINES"), false),
+				Arguments.of("no comment", List.of("int a;"), false),
+				Arguments.of("count in a string", List.of("String s = \"// CHECKSTYLE IGNORE X FOR NEXT 2 LINES\";"), false),
+				Arguments.of("count in a text block", List.of("String s = \"\"\"", "\t// CHECKSTYLE IGNORE X FOR NEXT 2 LINES", "\t\"\"\";"), false),
+				Arguments.of("count after a string holding an escaped quote", List.of("String s = \"a\\\"b\"; // CHECKSTYLE IGNORE X FOR NEXT 1 LINES"), true),
+				Arguments.of("count after a char literal of a quote", List.of("char c = '\"'; // CHECKSTYLE IGNORE X FOR NEXT 1 LINES"), true),
+				Arguments.of("count ahead of the marker", List.of("// FOR NEXT 2 LINES, see CHECKSTYLE"), false),
+				Arguments.of("count of one line", List.of("// CHECKSTYLE IGNORE MagicNumber FOR NEXT 1 LINE"), true),
+				Arguments.of("count in lower case", List.of("// CHECKSTYLE IGNORE MagicNumber for next 3 lines"), true),
+				Arguments.of("count in a one-line block comment", List.of("/* CHECKSTYLE IGNORE MagicNumber FOR NEXT 2 LINES */"), true),
+				Arguments.of("marker without a count", List.of("// CHECKSTYLE IGNORE MagicNumber"), false),
+				Arguments.of("count without a number", List.of("// CHECKSTYLE IGNORE MagicNumber FOR NEXT LINES"), false),
+				Arguments.of("count glued to a word", List.of("// CHECKSTYLE IGNORE MagicNumber FOR NEXT 2 LINESX"), false),
+				Arguments.of("count under a lower-case marker", List.of("// checkstyle IGNORE MagicNumber FOR NEXT 2 LINES"), false)
+		);
+	}
+
+	private static Stream<Arguments> isColumnDirectiveProvider() {
+		return Stream.of(
+				Arguments.of("/* CHECKSTYLE:OFF */", true),
+				Arguments.of("// CHECKSTYLE:ON", true),
+				Arguments.of("/* CHECKSTYLE.OFF: MagicNumber */", true),
+				Arguments.of("// CHECKSTYLE.ON: MagicNumber", true),
+				Arguments.of("/* checkstyle:off */", false),
+				Arguments.of("// CHECKSTYLE IGNORE MagicNumber FOR NEXT 2 LINES", false),
+				Arguments.of("// region Tuning", false),
+				Arguments.of("// spotless:off", false),
+				Arguments.of("/* NOSONAR */", false)
 		);
 	}
 
@@ -62,17 +103,8 @@ public class SourceCommentsTest {
 				Arguments.of("// #regional default", false),
 				Arguments.of("// #endregions", false),
 				Arguments.of("// the region it ends", false),
-				Arguments.of("// CHECKSTYLE IGNORE MagicNumber FOR NEXT 2 LINES", true),
-				Arguments.of("// CHECKSTYLE IGNORE MagicNumber FOR NEXT 1 LINE", true),
-				Arguments.of("// CHECKSTYLE IGNORE MagicNumber for next 3 lines", true),
-				Arguments.of("// CHECKSTYLE SUPPRESS MagicNumber FOR +2 LINES", true),
-				Arguments.of("// CHECKSTYLE SUPPRESS MagicNumber FOR -2 LINES", true),
-				Arguments.of("/* CHECKSTYLE IGNORE MagicNumber FOR NEXT 2 LINES */", true),
-				Arguments.of("// CHECKSTYLE IGNORE MagicNumber", false),
-				Arguments.of("// CHECKSTYLE IGNORE MagicNumber FOR NEXT LINES", false),
-				Arguments.of("// CHECKSTYLE IGNORE MagicNumber FOR NEXT 2 LINESX", false),
-				Arguments.of("// IGNORE MagicNumber FOR NEXT 2 LINES", false),
-				Arguments.of("// checkstyle IGNORE MagicNumber FOR NEXT 2 LINES", false),
+				Arguments.of("// CHECKSTYLE IGNORE MagicNumber FOR NEXT 2 LINES", false),
+				Arguments.of("/* CHECKSTYLE IGNORE MagicNumber FOR NEXT 2 LINES */", false),
 				Arguments.of("// NOSONAR", false)
 		);
 	}
@@ -113,23 +145,6 @@ public class SourceCommentsTest {
 		);
 	}
 
-	private static Stream<Arguments> lineCountWindowsProvider() {
-		return Stream.of(
-				Arguments.of("line comment counting the lines after it", List.of("// CHECKSTYLE IGNORE X FOR NEXT 2 LINES"), List.of(List.of(2L, 3L))),
-				Arguments.of("block comment counting from its last line", List.of("/* CHECKSTYLE IGNORE X FOR NEXT 1 LINES", "*/"), List.of(List.of(3L, 3L))),
-				Arguments.of("count signed plus", List.of("// CHECKSTYLE SUPPRESS X FOR +1 LINES"), List.of(List.of(2L, 2L))),
-				Arguments.of("count signed minus", List.of("int a;", "int b;", "/* CHECKSTYLE SUPPRESS X FOR -2 LINES", "*/"), List.of(List.of(1L, 2L))),
-				Arguments.of("count of nine digits", List.of("// CHECKSTYLE IGNORE X FOR NEXT 999999999 LINES"), List.of(List.of(2L, 1_000_000_000L))),
-				Arguments.of("count of ten digits", List.of("// CHECKSTYLE IGNORE X FOR NEXT 1000000000 LINES"), List.of(List.of(2L, 1L + Integer.MAX_VALUE))),
-				Arguments.of("count of zero lines", List.of("// CHECKSTYLE IGNORE X FOR NEXT 0 LINES"), List.of()),
-				Arguments.of("count of zero lines signed minus", List.of("int a;", "// CHECKSTYLE SUPPRESS X FOR -0 LINES"), List.of()),
-				Arguments.of("count of zero lines signed plus", List.of("// CHECKSTYLE SUPPRESS X FOR +0 LINES"), List.of()),
-				Arguments.of("two directives", List.of("// CHECKSTYLE IGNORE X FOR NEXT 1 LINES", "int a;", "// CHECKSTYLE IGNORE Y FOR NEXT 1 LINES"), List.of(List.of(2L, 2L), List.of(4L, 4L))),
-				Arguments.of("range directive without a count", List.of("// CHECKSTYLE:OFF"), List.of()),
-				Arguments.of("count in a string", List.of("String s = \"// CHECKSTYLE IGNORE X FOR NEXT 2 LINES\";"), List.of())
-		);
-	}
-
 	private static Stream<Arguments> rangeDirectiveOnProvider() {
 		return Stream.of(
 				Arguments.of("on the first line", List.of("int a;", "// CHECKSTYLE:OFF", "int b;"), 2, 3, true),
@@ -141,20 +156,26 @@ public class SourceCommentsTest {
 				Arguments.of("block comment spanning the range", List.of("/* @formatter:off", "int a;", "*/"), 2, 2, true),
 				Arguments.of("plain directive", List.of("// NOSONAR", "int a;"), 1, 2, false),
 				Arguments.of("range directive after a plain comment on the line", List.of("int a; /* x */ // CHECKSTYLE:OFF"), 1, 1, true),
-				Arguments.of("directive counting lines", List.of("// CHECKSTYLE IGNORE X FOR NEXT 1 LINES", "int a;"), 1, 1, true)
+				Arguments.of("directive counting lines", List.of("// CHECKSTYLE IGNORE X FOR NEXT 1 LINES", "int a;"), 1, 1, false)
 		);
-	}
-
-	@CheckReturnValue
-	@Nonnull
-	private static List<List<Long>> spans(@Nonnull LineCountWindows windows) {
-		return windows.windows().stream().map(window -> List.of(window[0], window[1])).toList();
 	}
 
 	@MethodSource("bodyProvider")
 	@ParameterizedTest(name = "{0}")
 	public void body(@Nonnull String name, @Nonnull String comment, @Nonnull String expected) {
 		assertEquals(expected, SourceComments.body(comment));
+	}
+
+	@MethodSource("holdsLineCountProvider")
+	@ParameterizedTest(name = "{0}")
+	public void holdsLineCount(@Nonnull String name, @Nonnull List<String> lines, boolean expected) {
+		assertEquals(expected, SourceComments.holdsLineCount(lines));
+	}
+
+	@MethodSource("isColumnDirectiveProvider")
+	@ParameterizedTest(name = "{0}")
+	public void isColumnDirective(@Nonnull String comment, boolean expected) {
+		assertEquals(expected, SourceComments.isColumnDirective(comment));
 	}
 
 	@MethodSource("isRangeDirectiveProvider")
@@ -179,12 +200,6 @@ public class SourceCommentsTest {
 		assertEquals(expected, directives.stream().map(Comment::text).toList());
 	}
 
-	@MethodSource("lineCountWindowsProvider")
-	@ParameterizedTest(name = "{0}")
-	public void lineCountWindows(@Nonnull String name, @Nonnull List<String> lines, @Nonnull List<List<Long>> expected) {
-		assertEquals(expected, spans(SourceComments.lineCountWindows(SourceComments.scan(lines))));
-	}
-
 	@MethodSource("rangeDirectiveOnProvider")
 	@ParameterizedTest(name = "{0}")
 	public void rangeDirectiveOn(@Nonnull String name, @Nonnull List<String> lines, int fromLine, int toLine, boolean expected) {
@@ -207,44 +222,5 @@ public class SourceCommentsTest {
 						SourceComments.commentsFrom(comments, DocComments.position(3, 5))
 				)
 		);
-	}
-
-	@Test
-	public void testLineCountReachesAShortWindowPastALongEarlierOne() {
-		final var windows = SourceComments.lineCountWindows(SourceComments.scan(List.of(
-				"// CHECKSTYLE IGNORE X FOR NEXT 9 LINES",
-				"// CHECKSTYLE IGNORE Y FOR NEXT 1 LINES"
-		)));
-		assertEquals(List.of(List.of(2L, 10L), List.of(3L, 3L)), spans(windows));
-		assertEquals(List.of(true, false), List.of(windows.reaches(8, 9), windows.reaches(11, 20)));
-	}
-
-	@Test
-	public void testLineCountReachesTheLinesOfAWindow() {
-		final var windows = SourceComments.lineCountWindows(SourceComments.scan(List.of("int a;", "// CHECKSTYLE IGNORE X FOR NEXT 2 LINES")));
-		assertEquals(
-				List.of(false, true, true, true, false, false),
-				List.of(
-						windows.reaches(1, 2),
-						windows.reaches(2, 3),
-						windows.reaches(3, 4),
-						windows.reaches(4, 5),
-						windows.reaches(5, 6),
-						SourceComments.lineCountWindows(List.of()).reaches(1, 9)
-				)
-		);
-	}
-
-	@Test
-	public void testLineCountWindowsAreOrderedByTheirFirstLine() {
-		final var windows = SourceComments.lineCountWindows(SourceComments.scan(List.of(
-				"// CHECKSTYLE IGNORE Y FOR NEXT 1 LINES",
-				"int a;",
-				"int b;",
-				"int c;",
-				"// CHECKSTYLE IGNORE X FOR -4 LINES"
-		)));
-		assertEquals(List.of(List.of(1L, 4L), List.of(2L, 2L)), spans(windows));
-		assertEquals(List.of(true, true, false), List.of(windows.reaches(1, 1), windows.reaches(4, 4), windows.reaches(5, 9)));
 	}
 }

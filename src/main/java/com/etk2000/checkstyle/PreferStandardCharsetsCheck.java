@@ -155,16 +155,8 @@ public class PreferStandardCharsetsCheck extends AbstractResolvingCheck {
 	/** Whether {@code scope}, a type or method declaration, declares a type parameter named {@code name}. */
 	@CheckReturnValue
 	private static boolean declaresTypeParameter(@Nonnull DetailAST scope, @Nonnull String name) {
-		if (!TYPE_DEFS.contains(scope.getType()) && scope.getType() != TokenTypes.METHOD_DEF && scope.getType() != TokenTypes.CTOR_DEF)
-			return false;
-		final var parameters = scope.findFirstToken(TokenTypes.TYPE_PARAMETERS);
-		if (parameters == null)
-			return false;
-		for (var parameter = parameters.getFirstChild(); parameter != null; parameter = parameter.getNextSibling()) {
-			if (parameter.getType() == TokenTypes.TYPE_PARAMETER && name.equals(parameter.findFirstToken(TokenTypes.IDENT).getText()))
-				return true;
-		}
-		return false;
+		return (TYPE_DEFS.contains(scope.getType()) || scope.getType() == TokenTypes.METHOD_DEF || scope.getType() == TokenTypes.CTOR_DEF)
+				&& VariableScope.typeParameter(scope, name) != null;
 	}
 
 	/**
@@ -509,8 +501,9 @@ public class PreferStandardCharsetsCheck extends AbstractResolvingCheck {
 	 * declared earlier in an enclosing block, a top-level type of the file, or a variable that may be
 	 * in scope ({@link VariableScope#lookupVariable}), which obscures the type. A supertype that
 	 * cannot be read is taken to pass down no field of the name, as it is for every JDK name, while a
-	 * static on-demand import whose class cannot be read may bring one in, which javac cannot rule
-	 * out either, so it counts as taking the name unless {@code proven} asks for proof. As a method
+	 * static import whose class cannot be read may bring one in, as may a single static import of the
+	 * name whose class's member types cannot be read, which javac cannot rule out either, so it counts
+	 * as taking the name unless {@code proven} asks for proof. As a method
 	 * name: a method of that name in any enclosing class body or same-file supertype body. Member
 	 * types and methods of supertypes declared in other files are not seen.
 	 */
@@ -519,7 +512,9 @@ public class PreferStandardCharsetsCheck extends AbstractResolvingCheck {
 		if (typeName) {
 			final var lookup = variableScope.lookupVariable(node, name);
 			if (lookup == ScopeLookup.FOUND
-					|| !proven && lookup == ScopeLookup.UNKNOWN && variableScope.staticImportMayBindVariable(name, false))
+					|| !proven
+							&& lookup == ScopeLookup.UNKNOWN
+							&& (variableScope.singleStaticImportLookup(name) == ScopeLookup.UNKNOWN || variableScope.staticImportMayBindVariable(name, false)))
 				return true;
 		}
 		final var declarationTypes = typeName ? TYPE_DEFS : METHOD_DEFS;

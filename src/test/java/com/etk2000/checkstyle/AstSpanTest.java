@@ -6,11 +6,17 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import com.etk2000.checkstyle.AstSpan.TextPos;
+import com.etk2000.checkstyle.AstSpan.TextSpan;
 import com.puppycrawl.tools.checkstyle.JavaParser;
 import com.puppycrawl.tools.checkstyle.api.DetailAST;
+import com.puppycrawl.tools.checkstyle.api.FileContents;
+import com.puppycrawl.tools.checkstyle.api.FileText;
 import com.puppycrawl.tools.checkstyle.api.TokenTypes;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.io.File;
 import java.net.URL;
@@ -19,19 +25,46 @@ import java.nio.file.Files;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
-/**
- * Direct tests for {@link AstSpan#sliceSpan}, whose two ends are caller-supplied {@link TextPos}
- * values rather than AST positions: every refusal arm, and the empty-result asymmetry (a zero-width
- * single-line span is {@code ""} while an all-blank multi-line one is {@code null}), is reachable
- * here and was invisible while the method was private to one check.
- */
 public class AstSpanTest {
 	private static final String FIXTURE = "astspan/InputAstSpan.java";
+
+	@CheckReturnValue
+	@Nonnull
+	private static Stream<Arguments> dottedNameSpanRows() {
+		final var annotatedName = List.of("class T { java.util.@A List f; }");
+		final var dotName = List.of("class T { java.util.List<String> f; }");
+		final var wrappedName = List.of("class T { java.util.", "List f; }");
+		return Stream.of(
+				Arguments.of("annotation on the last segment", annotatedName, annotatedName, new TextSpan(new TextPos(0, 10), new TextPos(0, 27))),
+				Arguments.of("dot name", dotName, dotName, new TextSpan(new TextPos(0, 10), new TextPos(0, 24))),
+				Arguments.of("end at its line's end", dotName, List.of("class T { java.util.List"), new TextSpan(new TextPos(0, 10), new TextPos(0, 24))),
+				Arguments.of("end line past the buffer", wrappedName, wrappedName.subList(0, 1), null),
+				Arguments.of("end past its line's end", dotName, List.of("class T { java.util.Li"), null),
+				Arguments.of("ends on different lines", wrappedName, wrappedName, new TextSpan(new TextPos(0, 10), new TextPos(1, 4))),
+				Arguments.of("identifier name", List.of("class T { List f; }"), List.of("class T { List f; }"), new TextSpan(new TextPos(0, 10), new TextPos(0, 14))),
+				Arguments.of("start column past its line's end", wrappedName, List.of("", "List f; }"), null),
+				Arguments.of("start line past the buffer", dotName, List.of(), null),
+				Arguments.of(
+						"supplementary character before the name",
+						List.of("class T { /*\uD840\uDC00*/ java.util.List f; }"),
+						List.of("class T { /*\uD840\uDC00*/ java.util.List f; }"),
+						new TextSpan(new TextPos(0, 17), new TextPos(0, 31))
+				)
+		);
+	}
+
+	@CheckReturnValue
+	@Nonnull
+	private static DetailAST fieldTypeName(@Nonnull List<String> source) throws Exception {
+		final var root = JavaParser.parse(new FileContents(new FileText(new File("T.java"), source)));
+		return requireNonNull(requireNonNull(firstOfType(root, TokenTypes.TYPE)).getFirstChild());
+	}
 
 	@CheckReturnValue
 	@Nullable
@@ -88,6 +121,12 @@ public class AstSpanTest {
 		return Files.readAllLines(new File(fixtureUrl().toURI()).toPath(), StandardCharsets.UTF_8);
 	}
 
+	@MethodSource("dottedNameSpanRows")
+	@ParameterizedTest(name = "{0}")
+	public void dottedNameSpan(@Nonnull String description, @Nonnull List<String> source, @Nonnull List<String> buffer, @Nullable TextSpan expected) throws Exception {
+		assertEquals(expected, AstSpan.nameSpan(buffer, fieldTypeName(source)));
+	}
+
 	@Test
 	public void extendedOverACommentAbsorbsItIntoTheSpan() {
 		final var lines = List.of("return flag; // why");
@@ -130,11 +169,6 @@ public class AstSpanTest {
 		);
 	}
 
-	/**
-	 * An identifier may legitimately be spelled like a token name, and {@code TokenTypes.IDENT} is
-	 * written constantly in this very codebase. Deciding "imaginary" by comparing a node's text to
-	 * its own token name misreads that one as structure and truncates the span before it.
-	 */
 	@Test
 	public void sliceNodeKeepsAnIdentifierSpelledLikeItsOwnTokenName() throws Exception {
 		final var body = methodBody("identifierSpelledLikeItsOwnTokenName");
@@ -142,13 +176,6 @@ public class AstSpanTest {
 		assertEquals("Names.IDENT", AstSpan.sliceNode(sourceLines(), dot));
 	}
 
-	/**
-	 * The wrapper's token name is a strict PREFIX of the identifier it borrows its position from, so
-	 * the source check admits both and only the longer one may measure the span. Taking the first
-	 * verified node instead would slice {@code EXPR} out of {@code EXPRESSION}. The traversal starts
-	 * at the wrapper, not above it: {@code spanEnd} walks only its own subtree, so rooting at the
-	 * {@code DOT} below would never visit the wrapper and the tie would not arise.
-	 */
 	@Test
 	public void sliceNodeOnExprWrapperKeepsAnIdentifierPrefixedByTheWrapperTokenName() throws Exception {
 		final var wrapper = requireNonNull(firstOfType(methodBody("expression"), TokenTypes.EXPR));
@@ -156,11 +183,6 @@ public class AstSpanTest {
 		assertEquals("EXPRESSION", AstSpan.sliceNode(sourceLines(), wrapper));
 	}
 
-	/**
-	 * The regression this guards: an {@code EXPR} wrapper ties with the {@code IDENT} it takes its
-	 * position from and wins the tie, so measuring the span by its {@code getText()} once yielded
-	 * {@code "sour"} - four characters, the length of the token name - instead of the identifier.
-	 */
 	@Test
 	public void sliceNodeOnExprWrapperYieldsTheWholeIdentifier() throws Exception {
 		final var call = requireNonNull(firstOfType(methodBody("singleLineCall"), TokenTypes.METHOD_CALL));
@@ -185,7 +207,6 @@ public class AstSpanTest {
 		assertNull(AstSpan.sliceSpan(List.of("ab", "cd"), new TextPos(1, 0), new TextPos(0, 0)));
 	}
 
-	/** Paired with {@link #sliceSpanIndexPastLineLengthIsNull}: one past the last char is a valid end. */
 	@Test
 	public void sliceSpanIndexAtLineLengthIsAccepted() {
 		assertEquals("abc", AstSpan.sliceSpan(List.of("abc"), new TextPos(0, 0), new TextPos(0, 3)));
@@ -289,18 +310,11 @@ public class AstSpanTest {
 		assertNull(AstSpan.sliceSpan(List.of("abc", "de"), new TextPos(0, 4), new TextPos(1, 2)));
 	}
 
-	/** Paired with {@link #sliceSpanAllBlankMultiLineIsNull}: both spans are empty, the answers differ. */
 	@Test
 	public void sliceSpanZeroWidthSingleLineIsEmptyString() {
 		assertEquals("", AstSpan.sliceSpan(List.of("abcdef"), new TextPos(0, 3), new TextPos(0, 3)));
 	}
 
-	/**
-	 * A childless imaginary node is its own whole subtree, so no real token is found anywhere and
-	 * the search ends with nothing selected. All four null-returning {@code spanEnd} tests share
-	 * that one arm now that the post-selection bounds guards are gone; each reaches it from a
-	 * different input class.
-	 */
 	@Test
 	public void spanEndNullForImaginaryNode() throws Exception {
 		final var elist = requireNonNull(firstOfType(methodBody("noArgCall"), TokenTypes.ELIST));
@@ -314,7 +328,6 @@ public class AstSpanTest {
 		assertNull(AstSpan.spanEnd(sourceLines(), content));
 	}
 
-	/** The buffer-LINE-shorter case; {@link #spanEndNullWhenNodeLineBeyondBuffer} is the list-shorter one. */
 	@Test
 	public void spanEndNullWhenColumnPastLineEnd() throws Exception {
 		final var call = requireNonNull(firstOfType(methodBody("singleLineCall"), TokenTypes.METHOD_CALL));
@@ -323,7 +336,6 @@ public class AstSpanTest {
 		assertNull(AstSpan.spanEnd(truncated, call));
 	}
 
-	/** The buffer-shorter-than-the-AST case a stale same-pass edit would produce. */
 	@Test
 	public void spanEndNullWhenNodeLineBeyondBuffer() throws Exception {
 		final var call = requireNonNull(firstOfType(methodBody("singleLineCall"), TokenTypes.METHOD_CALL));
@@ -336,7 +348,6 @@ public class AstSpanTest {
 		assertEquals(new TextPos(call.getLineNo() - 1, 28), AstSpan.spanEnd(sourceLines(), call));
 	}
 
-	/** The wrapper and its {@code IDENT} share a position; only the identifier's length may measure it. */
 	@Test
 	public void spanEndSkipsTheImaginaryExprWrapper() throws Exception {
 		final var call = requireNonNull(firstOfType(methodBody("singleLineCall"), TokenTypes.METHOD_CALL));
@@ -344,11 +355,6 @@ public class AstSpanTest {
 		assertEquals(new TextPos(call.getLineNo() - 1, 27), AstSpan.spanEnd(sourceLines(), wrapper));
 	}
 
-	/**
-	 * The astral character earlier on the line makes {@code marker}'s code-point column one less than
-	 * its char index, which is the whole reason both ends convert through
-	 * {@code LineText.charIndexOfColumn} rather than indexing by column.
-	 */
 	@Test
 	public void spanStartConvertsColumnPastSupplementaryChar() throws Exception {
 		final var body = methodBody("supplementaryBeforeOperand");
@@ -366,7 +372,6 @@ public class AstSpanTest {
 		assertEquals(new TextPos(call.getLineNo() - 1, 2), AstSpan.spanStart(sourceLines(), call));
 	}
 
-	/** The sibling of {@link #spanEndNullWhenColumnPastLineEnd}, on the other end of every span. */
 	@Test
 	public void spanStartNullWhenColumnPastLineEnd() throws Exception {
 		final var call = requireNonNull(firstOfType(methodBody("singleLineCall"), TokenTypes.METHOD_CALL));

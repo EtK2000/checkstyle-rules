@@ -45,14 +45,11 @@ class InputPreferImportStaticImportMemberTypeExplicitImportWinsStripsSliceViolat
 }
 // === end ===
 
-// === case: static_import_member_type_inherited_reason_wins_skip ===
-// imports: java.awt.geom.Point2D
+// === case: static_import_member_type_on_demand_bound_beside_strip ===
 // imports: static java.awt.geom.Point2D.*
-// skip-reason: cannot shorten the name: a supertype declared outside this file passes down a member type of the same name
-class InputPreferImportStaticImportMemberTypeInheritedReasonWinsSkipSliceViolation {
-	abstract static class Shape extends Point2D {
-		java.lang.Double value; // violation: Use an import instead of fully qualified name 'java.lang.Double'.
-	}
+class InputPreferImportStaticImportMemberTypeOnDemandBoundBesideStripSliceViolation {
+	java.lang.Double bound;
+	java.lang.Long stripped; // violation: Use an import instead of fully qualified name 'java.lang.Long'.
 }
 // === end ===
 
@@ -73,158 +70,115 @@ class InputPreferImportStaticImportMemberTypeOnDemandHiddenByInnerClassStripsSli
 }
 // === end ===
 
-// === case: static_import_member_type_on_demand_kinds_skip ===
-// imports: java.util.function.Supplier
-// imports: static com.etk2000.checkstyle.testhelpers.ClasspathMemberTypes.*
-// skip-reason: cannot shorten the name: a static import brings in a member type of the same name
-class InputPreferImportStaticImportMemberTypeOnDemandKindsSkipSliceViolation {
-	static class Failure extends java.lang.Exception {} // violation: Use an import instead of fully qualified name 'java.lang.Exception'.
-
-	abstract static class Task implements java.lang.Runnable {} // violation: Use an import instead of fully qualified name 'java.lang.Runnable'.
-
-	java.lang.Integer boxed; // violation: Use an import instead of fully qualified name 'java.lang.Integer'.
-
-	@java.lang.Deprecated // violation: Use an import instead of fully qualified name 'java.lang.Deprecated'.
-	Object annotated() {
-		return null;
-	}
-
-	Object caught() {
-		try {
-			fail();
-		}
-		catch (java.lang.Exception e) { // violation: Use an import instead of fully qualified name 'java.lang.Exception'.
-			return e;
-		}
-		return null;
-	}
-
-	Supplier<Object> constructorReference() {
-		return java.lang.Exception::new; // violation: Use an import instead of fully qualified name 'java.lang.Exception'.
-	}
-
-	void fail() throws java.lang.Exception { // violation: Use an import instead of fully qualified name 'java.lang.Exception'.
-		throw new Failure();
-	}
+// === case: static_import_member_type_on_demand_itself_before_unreadable_static_on_demand_warns ===
+// imports: static java.util.Map.*
+// imports: static org.unreadable.Consts.*
+class InputPreferImportStaticImportMemberTypeOnDemandItselfBeforeUnreadableStaticOnDemandWarnsSliceViolation {
+	java.util.Map.Entry<String, String> entry; // violation (warning): Consider an import instead of fully qualified name 'java.util.Map.Entry'; a class this file cannot read may give the short name another meaning.
 }
 // === end ===
 
-// === case: static_import_member_type_on_demand_skip ===
-// imports: java.util.List
-// imports: java.util.function.Function
-// imports: static java.awt.geom.Point2D.*
-// skip-reason: cannot shorten the name: a static import brings in a member type of the same name
-class InputPreferImportStaticImportMemberTypeOnDemandSkipSliceViolation {
-	record Box(java.lang.Double value) {} // violation: Use an import instead of fully qualified name 'java.lang.Double'.
-
-	java.lang.Double field; // violation: Use an import instead of fully qualified name 'java.lang.Double'.
-	java.lang.Float second; // violation: Use an import instead of fully qualified name 'java.lang.Float'.
-
-	Object array() {
-		return new java.lang.Double[0]; // violation: Use an import instead of fully qualified name 'java.lang.Double'.
-	}
-
-	Object cast(Object value) {
-		return (java.lang.Double) value; // violation: Use an import instead of fully qualified name 'java.lang.Double'.
-	}
-
-	Object classLiteral() {
-		return java.lang.Double.class; // violation: Use an import instead of fully qualified name 'java.lang.Double'.
-	}
-
-	double fieldAccess() {
-		return java.lang.Double.MAX_VALUE; // violation: Use an import instead of fully qualified name 'java.lang.Double'.
-	}
-
-	boolean instanceOf(Object value) {
-		return value instanceof java.lang.Double; // violation: Use an import instead of fully qualified name 'java.lang.Double'.
-	}
-
-	double methodCall() {
-		return java.lang.Double.parseDouble("1"); // violation: Use an import instead of fully qualified name 'java.lang.Double'.
-	}
-
-	Function<String, Object> methodReference() {
-		return java.lang.Double::parseDouble; // violation: Use an import instead of fully qualified name 'java.lang.Double'.
-	}
-
-	java.lang.Double returned() { // violation: Use an import instead of fully qualified name 'java.lang.Double'.
-		return null;
-	}
-
-	List<java.lang.Double> typeArgument() { // violation: Use an import instead of fully qualified name 'java.lang.Double'.
-		return null;
-	}
-
-	Object varargs(java.lang.Double... values) { // violation: Use an import instead of fully qualified name 'java.lang.Double'.
-		return values;
-	}
-
-	List<? extends java.lang.Double> wildcardBound() { // violation: Use an import instead of fully qualified name 'java.lang.Double'.
-		return null;
-	}
+// === case: static_import_member_type_on_demand_itself_beside_foreign_type_on_demand_warns ===
+// imports: com.other.*
+// imports: static java.util.Map.*
+class InputPreferImportStaticImportMemberTypeOnDemandItselfBesideForeignTypeOnDemandWarnsSliceViolation {
+	java.util.Map.Entry<String, String> entry; // violation (warning): Consider an import instead of fully qualified name 'java.util.Map.Entry'; a class this file cannot read may give the short name another meaning.
+	Object order = java.util.Map.Entry.comparingByKey(); // violation (warning): Consider an import instead of fully qualified name 'java.util.Map.Entry'; a class this file cannot read may give the short name another meaning.
 }
 // === end ===
 
-// === case: static_import_member_type_on_demand_skip_beside_strip ===
-// imports: static java.awt.geom.Point2D.*
-// skip-reason: cannot shorten the name: a static import brings in a member type of the same name
-class InputPreferImportStaticImportMemberTypeOnDemandSkipBesideStripSliceViolation {
-	java.lang.Double skipped; // violation: Use an import instead of fully qualified name 'java.lang.Double'.
-	java.lang.Long stripped; // violation: Use an import instead of fully qualified name 'java.lang.Long'.
+// === case: static_import_member_type_on_demand_itself_beside_jdk_class_bringing_same_type_strips ===
+// imports: java.util.HashMap.*
+// imports: static java.util.Map.*
+class InputPreferImportStaticImportMemberTypeOnDemandItselfBesideJdkClassBringingSameTypeStripsSliceViolation {
+	java.util.Map.Entry<String, String> entry; // violation: Use an import instead of fully qualified name 'java.util.Map.Entry'.
 }
 // === end ===
 
-// === case: static_import_member_type_on_demand_unknown_skip ===
+// === case: static_import_member_type_on_demand_itself_beside_jdk_class_holding_name_warns ===
+// imports: java.security.KeyStore.*
+// imports: static java.util.Map.*
+class InputPreferImportStaticImportMemberTypeOnDemandItselfBesideJdkClassHoldingNameWarnsSliceViolation {
+	java.util.Map.Entry<String, String> entry; // violation (warning): Consider an import instead of fully qualified name 'java.util.Map.Entry'; a class this file cannot read may give the short name another meaning.
+	Object order = java.util.Map.Entry.comparingByKey(); // violation (warning): Consider an import instead of fully qualified name 'java.util.Map.Entry'; a class this file cannot read may give the short name another meaning.
+}
+// === end ===
+
+// === case: static_import_member_type_on_demand_itself_beside_jdk_package_holding_name_warns ===
+// imports: java.lang.reflect.*
+// imports: static java.net.Proxy.*
+class InputPreferImportStaticImportMemberTypeOnDemandItselfBesideJdkPackageHoldingNameWarnsSliceViolation {
+	java.net.Proxy.Type type; // violation (warning): Consider an import instead of fully qualified name 'java.net.Proxy.Type'; a class this file cannot read may give the short name another meaning.
+}
+// === end ===
+
+// === case: static_import_member_type_on_demand_itself_beside_jdk_package_lacking_name_strips ===
+// imports: java.io.*
+// imports: static java.util.Map.*
+class InputPreferImportStaticImportMemberTypeOnDemandItselfBesideJdkPackageLackingNameStripsSliceViolation {
+	java.util.Map.Entry<String, String> entry; // violation: Use an import instead of fully qualified name 'java.util.Map.Entry'.
+}
+// === end ===
+
+// === case: static_import_member_type_on_demand_itself_beside_readable_static_on_demand_lacking_name_strips ===
+// imports: static java.lang.Math.*
+// imports: static java.util.Map.*
+class InputPreferImportStaticImportMemberTypeOnDemandItselfBesideReadableStaticOnDemandLackingNameStripsSliceViolation {
+	java.util.Map.Entry<String, String> entry; // violation: Use an import instead of fully qualified name 'java.util.Map.Entry'.
+	Object order = java.util.Map.Entry.comparingByKey(); // violation: Use an import instead of fully qualified name 'java.util.Map.Entry'.
+}
+// === end ===
+
+// === case: static_import_member_type_on_demand_itself_beside_static_on_demand_holding_same_type_strips ===
+// imports: static java.util.AbstractMap.*
+// imports: static java.util.Map.*
+class InputPreferImportStaticImportMemberTypeOnDemandItselfBesideStaticOnDemandHoldingSameTypeStripsSliceViolation {
+	java.util.Map.Entry<String, String> entry; // violation: Use an import instead of fully qualified name 'java.util.Map.Entry'.
+}
+// === end ===
+
+// === case: static_import_member_type_on_demand_itself_beside_unreadable_static_on_demand_warns ===
+// imports: static com.unreadable.Consts.*
+// imports: static java.util.Map.*
+class InputPreferImportStaticImportMemberTypeOnDemandItselfBesideUnreadableStaticOnDemandWarnsSliceViolation {
+	java.util.Map.Entry<String, String> entry; // violation (warning): Consider an import instead of fully qualified name 'java.util.Map.Entry'; a class this file cannot read may give the short name another meaning.
+	Object order = java.util.Map.Entry.comparingByKey(); // violation (warning): Consider an import instead of fully qualified name 'java.util.Map.Entry'; a class this file cannot read may give the short name another meaning.
+	Object type = java.util.Map.Entry.class; // violation (warning): Consider an import instead of fully qualified name 'java.util.Map.Entry'; a class this file cannot read may give the short name another meaning.
+}
+// === end ===
+
+// === case: static_import_member_type_on_demand_itself_call_strips ===
+// imports: static java.util.Map.*
+class InputPreferImportStaticImportMemberTypeOnDemandItselfCallStripsSliceViolation {
+	Object order = java.util.Map.Entry.comparingByKey(); // violation: Use an import instead of fully qualified name 'java.util.Map.Entry'.
+}
+// === end ===
+
+// === case: static_import_member_type_on_demand_itself_strips ===
+// imports: static java.util.Map.*
+class InputPreferImportStaticImportMemberTypeOnDemandItselfStripsSliceViolation {
+	java.util.Map.Entry<String, String> entry; // violation: Use an import instead of fully qualified name 'java.util.Map.Entry'.
+}
+// === end ===
+
+// === case: static_import_member_type_on_demand_unknown_warns ===
 // imports: static com.unknown.Missing.*
-// skip-reason: cannot shorten the name: a class this file statically imports from cannot be read and may bring in a member type of the same name
-class InputPreferImportStaticImportMemberTypeOnDemandUnknownSkipSliceViolation {
-	java.lang.Double field; // violation: Use an import instead of fully qualified name 'java.lang.Double'.
+class InputPreferImportStaticImportMemberTypeOnDemandUnknownWarnsSliceViolation {
+	java.lang.Double field; // violation (warning): Consider an import instead of fully qualified name 'java.lang.Double'; a class this file cannot read may give the short name another meaning.
 
 	Object classLiteral() {
-		return java.lang.Double.class; // violation: Use an import instead of fully qualified name 'java.lang.Double'.
+		return java.lang.Double.class; // violation (warning): Consider an import instead of fully qualified name 'java.lang.Double'; a class this file cannot read may give the short name another meaning.
 	}
 }
 // === end ===
 
-// === case: static_import_member_type_same_file_owner_chain_skip ===
+// === case: static_import_member_type_same_file_owner_single_unknown_warns ===
 // package: com.etk2000.checkstyle.inputs.preferimport
-// imports: java.awt.geom.Point2D
-// imports: static com.etk2000.checkstyle.inputs.preferimport.InputPreferImportStaticImportMemberTypeSameFileOwnerChainSkipSliceViolation.ChainHolder.*
-// skip-reason: cannot shorten the name: a static import brings in a member type of the same name
-class InputPreferImportStaticImportMemberTypeSameFileOwnerChainSkipSliceViolation {
-	abstract static class ChainHolder extends PointHolder {}
-
-	abstract static class PointHolder extends Point2D {}
-
-	java.lang.Double field; // violation: Use an import instead of fully qualified name 'java.lang.Double'.
-}
-// === end ===
-
-// === case: static_import_member_type_same_file_owner_single_skip ===
-// package: com.etk2000.checkstyle.inputs.preferimport
-// imports: java.awt.geom.Point2D
-// imports: static com.etk2000.checkstyle.inputs.preferimport.InputPreferImportStaticImportMemberTypeSameFileOwnerSingleSkipSliceViolation.PointHolder.Double
-// skip-reason: cannot shorten the name: a static import brings in a member type of the same name
-class InputPreferImportStaticImportMemberTypeSameFileOwnerSingleSkipSliceViolation {
-	abstract static class PointHolder extends Point2D {}
-
-	java.lang.Double field; // violation: Use an import instead of fully qualified name 'java.lang.Double'.
-
-	Object point() {
-		return new Double();
-	}
-}
-// === end ===
-
-// === case: static_import_member_type_same_file_owner_single_unknown_skip ===
-// package: com.etk2000.checkstyle.inputs.preferimport
-// imports: static com.etk2000.checkstyle.inputs.preferimport.InputPreferImportStaticImportMemberTypeSameFileOwnerSingleUnknownSkipSliceViolation.Holder.Double
-// skip-reason: cannot shorten the name: a class this file statically imports from cannot be read and may bring in a member type of the same name
-class InputPreferImportStaticImportMemberTypeSameFileOwnerSingleUnknownSkipSliceViolation {
+// imports: static com.etk2000.checkstyle.inputs.preferimport.InputPreferImportStaticImportMemberTypeSameFileOwnerSingleUnknownWarnsSliceViolation.Holder.Double
+class InputPreferImportStaticImportMemberTypeSameFileOwnerSingleUnknownWarnsSliceViolation {
 	static class Holder extends MissingSupertype {}
 
-	java.lang.Double field; // violation: Use an import instead of fully qualified name 'java.lang.Double'.
+	java.lang.Double field; // violation (warning): Consider an import instead of fully qualified name 'java.lang.Double'; a class this file cannot read may give the short name another meaning.
 
 	Object used() {
 		return Double;
@@ -251,28 +205,13 @@ class InputPreferImportStaticImportMemberTypeSameFileOwnerStripsSliceViolation {
 }
 // === end ===
 
-// === case: static_import_member_type_same_file_owner_unknown_skip ===
+// === case: static_import_member_type_same_file_owner_unknown_warns ===
 // package: com.etk2000.checkstyle.inputs.preferimport
-// imports: static com.etk2000.checkstyle.inputs.preferimport.InputPreferImportStaticImportMemberTypeSameFileOwnerUnknownSkipSliceViolation.Holder.*
-// skip-reason: cannot shorten the name: a class this file statically imports from cannot be read and may bring in a member type of the same name
-class InputPreferImportStaticImportMemberTypeSameFileOwnerUnknownSkipSliceViolation {
+// imports: static com.etk2000.checkstyle.inputs.preferimport.InputPreferImportStaticImportMemberTypeSameFileOwnerUnknownWarnsSliceViolation.Holder.*
+class InputPreferImportStaticImportMemberTypeSameFileOwnerUnknownWarnsSliceViolation {
 	static class Holder extends MissingSupertype {}
 
-	java.lang.Double field; // violation: Use an import instead of fully qualified name 'java.lang.Double'.
-}
-// === end ===
-
-// === case: static_import_member_type_same_package_on_demand_skip ===
-// package: com.etk2000.checkstyle.testhelpers
-// imports: static com.etk2000.checkstyle.testhelpers.ClasspathMemberTypes.*
-// skip-reason: cannot shorten the name: a static import brings in a member type of the same name
-class InputPreferImportStaticImportMemberTypeSamePackageOnDemandSkipSliceViolation {
-	java.lang.Byte packagePrivate; // violation: Use an import instead of fully qualified name 'java.lang.Byte'.
-	java.lang.Short protectedMember; // violation: Use an import instead of fully qualified name 'java.lang.Short'.
-
-	byte max() {
-		return java.lang.Byte.MAX_VALUE; // violation: Use an import instead of fully qualified name 'java.lang.Byte'.
-	}
+	java.lang.Double field; // violation (warning): Consider an import instead of fully qualified name 'java.lang.Double'; a class this file cannot read may give the short name another meaning.
 }
 // === end ===
 
@@ -296,53 +235,22 @@ class InputPreferImportStaticImportMemberTypeSamePackageOnDemandUnknownStripsSli
 }
 // === end ===
 
-// === case: static_import_member_type_same_package_same_file_owner_skip ===
-// package: com.etk2000.checkstyle.testhelpers
-// imports: static com.etk2000.checkstyle.testhelpers.InputPreferImportStaticImportMemberTypeSamePackageSameFileOwnerSkipSliceViolation.Holder.*
-// skip-reason: cannot shorten the name: a static import brings in a member type of the same name
-class InputPreferImportStaticImportMemberTypeSamePackageSameFileOwnerSkipSliceViolation {
-	static class Holder extends ClasspathMemberTypes {}
-
-	java.lang.Byte packagePrivate; // violation: Use an import instead of fully qualified name 'java.lang.Byte'.
-}
-// === end ===
-
-// === case: static_import_member_type_same_package_single_package_private_skip ===
-// package: com.etk2000.checkstyle.testhelpers
-// imports: static com.etk2000.checkstyle.testhelpers.ClasspathMemberTypes.Byte
-// skip-reason: cannot shorten the name: a static import brings in a member type of the same name
-class InputPreferImportStaticImportMemberTypeSamePackageSinglePackagePrivateSkipSliceViolation {
-	java.lang.Byte typed; // violation: Use an import instead of fully qualified name 'java.lang.Byte'.
-
-	Object used() {
-		return new Byte();
-	}
-}
-// === end ===
-
-// === case: static_import_member_type_same_package_single_skip ===
-// package: com.etk2000.checkstyle.testhelpers
-// imports: static com.etk2000.checkstyle.testhelpers.ClasspathMemberTypes.ClasspathScopeBase
-// skip-reason: cannot shorten the name: a static import brings in a member type of the same name
-class InputPreferImportStaticImportMemberTypeSamePackageSingleSkipSliceViolation {
-	com.etk2000.checkstyle.testhelpers.ClasspathScopeBase base; // violation: Use an import instead of fully qualified name 'com.etk2000.checkstyle.testhelpers.ClasspathScopeBase'.
-
-	Object used() {
-		return new ClasspathScopeBase();
-	}
-}
-// === end ===
-
-// === case: static_import_member_type_same_package_single_unknown_skip ===
+// === case: static_import_member_type_same_package_single_unknown_warns ===
 // package: com.etk2000.checkstyle.testhelpers
 // imports: static com.unknown.Missing.ClasspathScopeBase
-// skip-reason: cannot shorten the name: a class this file statically imports from cannot be read and may bring in a member type of the same name
-class InputPreferImportStaticImportMemberTypeSamePackageSingleUnknownSkipSliceViolation {
-	com.etk2000.checkstyle.testhelpers.ClasspathScopeBase base; // violation: Use an import instead of fully qualified name 'com.etk2000.checkstyle.testhelpers.ClasspathScopeBase'.
+class InputPreferImportStaticImportMemberTypeSamePackageSingleUnknownWarnsSliceViolation {
+	com.etk2000.checkstyle.testhelpers.ClasspathScopeBase base; // violation (warning): Consider an import instead of fully qualified name 'com.etk2000.checkstyle.testhelpers.ClasspathScopeBase'; a class this file cannot read may give the short name another meaning.
 
 	Object used() {
 		return ClasspathScopeBase;
 	}
+}
+// === end ===
+
+// === case: static_import_member_type_single_itself_strips ===
+// imports: static java.util.Map.Entry
+class InputPreferImportStaticImportMemberTypeSingleItselfStripsSliceViolation {
+	java.util.Map.Entry<String, String> entry; // violation: Use an import instead of fully qualified name 'java.util.Map.Entry'.
 }
 // === end ===
 
@@ -357,78 +265,13 @@ class InputPreferImportStaticImportMemberTypeSingleOtherNameStripsSliceViolation
 }
 // === end ===
 
-// === case: static_import_member_type_single_skip ===
-// imports: java.util.List
-// imports: static java.awt.geom.Point2D.Double
-// skip-reason: cannot shorten the name: a static import brings in a member type of the same name
-class InputPreferImportStaticImportMemberTypeSingleSkipSliceViolation {
-	java.lang.Double field; // violation: Use an import instead of fully qualified name 'java.lang.Double'.
-
-	Object array() {
-		return new java.lang.Double[0]; // violation: Use an import instead of fully qualified name 'java.lang.Double'.
-	}
-
-	Object cast(Object value) {
-		return (java.lang.Double) value; // violation: Use an import instead of fully qualified name 'java.lang.Double'.
-	}
-
-	Object classLiteral() {
-		return java.lang.Double.class; // violation: Use an import instead of fully qualified name 'java.lang.Double'.
-	}
-
-	double fieldAccess() {
-		return java.lang.Double.MAX_VALUE;
-	}
-
-	Object point() {
-		return new Double(1, 2);
-	}
-
-	List<java.lang.Double> typeArgument() { // violation: Use an import instead of fully qualified name 'java.lang.Double'.
-		return null;
-	}
-}
-// === end ===
-
-// === case: static_import_member_type_single_two_imports_skip ===
-// package: com.etk2000.checkstyle.testhelpers
-// imports: static com.etk2000.checkstyle.testhelpers.ClasspathMemberTypes.Integer
-// imports: static com.etk2000.checkstyle.testhelpers.InputPreferImportStaticImportMemberTypeSingleTwoImportsSkipSliceViolation.Holder.Integer
-// skip-reason: cannot shorten the name: a static import brings in a member type of the same name
-class InputPreferImportStaticImportMemberTypeSingleTwoImportsSkipSliceViolation {
-	static class Holder {
-		static int Integer;
-	}
-
-	java.lang.Integer typed; // violation: Use an import instead of fully qualified name 'java.lang.Integer'.
-
-	Object record() {
-		return new Integer();
-	}
-}
-// === end ===
-
-// === case: static_import_member_type_single_unknown_skip ===
+// === case: static_import_member_type_single_unknown_warns ===
 // imports: static com.unknown.Shapes.Double
-// skip-reason: cannot shorten the name: a class this file statically imports from cannot be read and may bring in a member type of the same name
-class InputPreferImportStaticImportMemberTypeSingleUnknownSkipSliceViolation {
-	java.lang.Double field; // violation: Use an import instead of fully qualified name 'java.lang.Double'.
+class InputPreferImportStaticImportMemberTypeSingleUnknownWarnsSliceViolation {
+	java.lang.Double field; // violation (warning): Consider an import instead of fully qualified name 'java.lang.Double'; a class this file cannot read may give the short name another meaning.
 
 	Object used() {
 		return Double;
-	}
-}
-// === end ===
-
-// === case: static_import_member_type_wildcard_reason_wins_skip ===
-// imports: java.util.*
-// imports: static java.awt.geom.Point2D.*
-// skip-reason: cannot shorten the name: the short name is a java.lang type but a wildcard import in scope could bind the same simple name
-class InputPreferImportStaticImportMemberTypeWildcardReasonWinsSkipSliceViolation {
-	java.lang.Double field; // violation: Use an import instead of fully qualified name 'java.lang.Double'.
-
-	List<String> list() {
-		return null;
 	}
 }
 // === end ===

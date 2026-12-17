@@ -1,293 +1,234 @@
 package com.etk2000.checkstyle.gradle.fix;
 
-import static com.etk2000.checkstyle.gradle.fix.FqnResolver.stripCommentsAndBom;
 import static java.util.Objects.requireNonNull;
 
+import com.etk2000.checkstyle.AstSpan;
+import com.etk2000.checkstyle.AstSpan.TextSpan;
+import com.etk2000.checkstyle.LineColumns;
+import com.etk2000.checkstyle.LineText;
 import com.etk2000.checkstyle.PreferImportCheck;
-import com.etk2000.checkstyle.ReflectionUtil;
-import com.etk2000.checkstyle.ScopeLookup;
+import com.etk2000.checkstyle.SourceComments;
+import com.etk2000.checkstyle.SourceComments.Comment;
+import com.etk2000.checkstyle.SpanComments;
 import com.etk2000.checkstyle.ast.AstQuery;
+import com.etk2000.checkstyle.ast.AstText;
+import com.etk2000.checkstyle.ast.DocComments;
+import com.etk2000.checkstyle.format.SpanEdges;
 import com.puppycrawl.tools.checkstyle.api.DetailAST;
 import com.puppycrawl.tools.checkstyle.api.TokenTypes;
 
-import java.util.HashSet;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
 
 /**
- * Narrow fixer for {@link com.etk2000.checkstyle.PreferImportCheck}: replaces a
- * fully-qualified type name with its simple name, but only when the simple name
- * provably re-binds to exactly that FQN from this single file. It never inserts
- * a new import (that is the general fixer's job); it only strips a qualifier
- * that is already resolvable via a single-type import, a same-package type, or
- * the implicit {@code java.lang} import.
+ * Fixer for {@link com.etk2000.checkstyle.PreferImportCheck}: replaces a fully-qualified type name
+ * with its simple name. Where the simple name already binds that type in this file (a single-type
+ * import, a same-package type, the implicit {@code java.lang} import, an on-demand import that brings
+ * it, a member type the scope inherits) only the qualifier goes. Anywhere else the fix also asks for
+ * {@code import <FQN>;} ({@link PreferImportCheck#importNeeded}).
  *
- * <p>It strips only to a single simple name. A nested-type access such as
- * {@code Map.Entry} (from {@code java.util.Map.Entry} when only {@code Map} is
- * imported) is itself a qualified name the check re-flags, so producing it
- * would not resolve the violation; those cases are skipped, leaving the import
- * decision to the developer.
+ * <p>It strips only to a single simple name. A nested type such as {@code java.util.Map.Entry} becomes
+ * {@code Entry} with an import of the nested type, even when {@code Map} is imported: {@code Map.Entry}
+ * is itself a qualified name the check re-flags.
  *
- * <p>Resolution delegates to {@link FqnResolver} (shared with
- * {@code PreferStaticImportConstantFixer}); this fixer layers on the extra
- * safety gates the strip needs: an in-file shadow guard (a nested type or type
- * parameter with the same simple name), a member type of that name a supertype
- * outside the file may pass down to the site
- * ({@link PreferImportCheck#inheritedMemberTypeAt}), a wildcard gate on {@code java.lang}
- * names, a static import bringing in a member type of that name
- * ({@link PreferImportCheck#staticImportedMemberType}), and a reflection check for a
- * same-package type contributed by a dependency. Every case it cannot prove safe returns a
- * {@link SkipResult}.
+ * <p>The name to strip is the node the check reports ({@link PreferImportCheck#reportedNameAt}),
+ * resolved by its dotted name whatever is written between its segments. Its whole span
+ * ({@link AstSpan#nameSpan}) is replaced: a line break inside it is folded away, its comments are
+ * kept, and a type annotation on its last segment stays in front of the simple name, whatever its
+ * {@code @Target}: in front of a declaration javac still applies it to the type (JLS 9.7.4). One on an
+ * earlier segment is skipped.
  */
 final class PreferImportFixer implements CheckstyleFixer {
-	@CheckReturnValue
-	@Nullable
-	private static Set<String> collectShadowingTypeNames(@Nonnull List<String> lines) {
-		return FixerAst.withAst(
-				lines,
-				root -> {
-					final var names = new HashSet<String>();
-					collectTypeNames(root, names);
-					return names;
-				}
-		);
-	}
-
-	private static void collectTypeNames(@Nonnull DetailAST node, @Nonnull Set<String> out) {
-		for (var child = node.getFirstChild(); child != null; child = child.getNextSibling()) {
-			switch (child.getType()) {
-				case TokenTypes.ANNOTATION_DEF, TokenTypes.CLASS_DEF, TokenTypes.ENUM_DEF,
-				     TokenTypes.INTERFACE_DEF, TokenTypes.RECORD_DEF, TokenTypes.TYPE_PARAMETER -> {
-					final var ident = child.findFirstToken(TokenTypes.IDENT);
-					if (ident != null)
-						out.add(ident.getText());
-				}
-				default -> {
-				}
-			}
-			collectTypeNames(child, out);
-		}
-	}
-
-	@CheckReturnValue
-	@Nullable
-	private static String findPackageName(@Nonnull List<String> lines, @Nonnull boolean[] maskedLines) {
-		for (var lineIdx = 0; lineIdx < lines.size(); ++lineIdx) {
-			if (maskedLines[lineIdx])
-				continue;
-			final var stripped = stripCommentsAndBom(lines.get(lineIdx), lineIdx);
-			if (stripped.startsWith("package ") && stripped.endsWith(";"))
-				return stripped.substring("package ".length(), stripped.length() - 1).replaceAll("\\s+", "");
-		}
-		return null;
-	}
-
-	@CheckReturnValue
-	@Nullable
-	private static int[] findQualifiedName(@Nonnull String line, int from) {
-		var i = Math.clamp(from, 0, line.length());
-		// the check reports the column at the dotted run's first token for a
-		// plain type, but at a preceding keyword/operator (`new`, `@`) for
-		// others; if it lands inside a dotted run, rewind to that run's start
-		if (i < line.length() && (Character.isJavaIdentifierPart(line.charAt(i)) || line.charAt(i) == '.')) {
-			while (i > 0 && (Character.isJavaIdentifierPart(line.charAt(i - 1)) || line.charAt(i - 1) == '.'))
-				--i;
-		}
-		// a `.` with no run before it continues a name from an earlier line or past a comment;
-		// scanning on would reach whatever dotted run follows, which is not the reported name
-		if (i < line.length() && line.charAt(i) == '.')
-			return null;
-		while (i < line.length()) {
-			if (!Character.isJavaIdentifierStart(line.charAt(i))) {
-				++i;
-				continue;
-			}
-			final var runStart = i;
-			while (i < line.length() && Character.isJavaIdentifierPart(line.charAt(i)))
-				++i;
-			var runEnd = i;
-			var hasDot = false;
-			var j = i;
-			while (j < line.length() && line.charAt(j) == '.'
-					&& j + 1 < line.length() && Character.isJavaIdentifierStart(line.charAt(j + 1))) {
-				hasDot = true;
-				j += 2;
-				while (j < line.length() && Character.isJavaIdentifierPart(line.charAt(j)))
-					++j;
-				runEnd = j;
-			}
-			if (hasDot)
-				return new int[]{runStart, runEnd};
-			// a dotless identifier (e.g. `new`, `extends`, `throws`); skip it and
-			// keep scanning for the qualified type name that follows
-			i = runEnd;
-		}
-		return null;
-	}
-
-	@CheckReturnValue
-	private static boolean hasWildcardImport(@Nonnull List<String> lines, @Nonnull boolean[] maskedLines) {
-		for (var lineIdx = 0; lineIdx < lines.size(); ++lineIdx) {
-			if (maskedLines[lineIdx])
-				continue;
-			final var stripped = stripCommentsAndBom(lines.get(lineIdx), lineIdx);
-			if (stripped.startsWith("import ") && !stripped.startsWith("import static ") && stripped.endsWith(".*;"))
-				return true;
-		}
-		return false;
-	}
-
 	/**
-	 * Whether the dotted name reported at {@code line}/{@code column} carries a type annotation on one
-	 * of its segments ({@code com.foo.@Ann Outer.Inner}), which splits the run the text scan reads.
-	 * Only the name's own segments count: an annotation in its type arguments or on a segment past it
-	 * leaves the run whole.
-	 */
-	@CheckReturnValue
-	private static boolean splitByTypeAnnotation(@Nonnull DetailAST root, int line, int column) {
-		final var site = AstQuery.findNodeAt(root, line, column, node -> node.getType() == TokenTypes.DOT || node.findFirstToken(TokenTypes.DOT) != null);
-		if (site == null)
-			return false;
-		for (var spine = site.getType() == TokenTypes.DOT ? site : site.findFirstToken(TokenTypes.DOT); spine.getType() == TokenTypes.DOT; spine = spine.getFirstChild()) {
-			final var annotations = spine.findFirstToken(TokenTypes.ANNOTATIONS);
-			if (annotations != null && annotations.hasChildren())
-				return true;
-		}
-		return false;
-	}
-
-	/**
-	 * Whether a single static import, or with {@code onDemandToo} also a static on-demand import, of
-	 * the file {@code root} heads brings in a member type of {@code fqn}'s simple name other than
-	 * {@code fqn}: FOUND when one does, UNKNOWN when none does but an imported class cannot be read.
+	 * The statement or member declaration {@code node} is written in: the child of the nearest
+	 * enclosing block or type body, or the top-level declaration when there is none, its annotations
+	 * included. A braceless body and a header count as part of the statement they belong to.
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static ScopeLookup staticImportLookup(@Nonnull DetailAST root, @Nonnull String fqn, boolean onDemandToo) {
-		final var single = PreferImportCheck.staticImportedMemberType(root, fqn, false);
-		if (single == ScopeLookup.FOUND || !onDemandToo)
-			return single;
-		final var onDemand = PreferImportCheck.staticImportedMemberType(root, fqn, true);
-		return onDemand == ScopeLookup.ABSENT ? single : onDemand;
+	private static DetailAST enclosingStatement(@Nonnull DetailAST node) {
+		var statement = node;
+		while (statement.getParent() != null
+				&& statement.getParent().getType() != TokenTypes.COMPILATION_UNIT
+				&& statement.getParent().getType() != TokenTypes.OBJBLOCK
+				&& statement.getParent().getType() != TokenTypes.SLIST)
+			statement = statement.getParent();
+		return statement;
 	}
 
 	/**
-	 * The skip for shortening {@code fqn} where a static import would take the simple name over
-	 * ({@link #staticImportLookup}), or null when none would.
+	 * Whether folding {@code span}, a name written across lines, would put code under a tool
+	 * directive acting on the line it is written on: a block comment in front of the name on its
+	 * first line, or a comment past it on its last ({@code List.of(); // NOSONAR}).
 	 */
 	@CheckReturnValue
-	@Nullable
-	private static SkipResult staticImportSkip(@Nonnull List<String> lines, @Nonnull String fqn, boolean onDemandToo) {
-		return switch (FixerAst.withAst(lines, root -> staticImportLookup(root, fqn, onDemandToo))) {
-			case ABSENT -> null;
-			case FOUND -> new SkipResult(SkipMessages.IMPORT_SKIP_STATIC_IMPORT_MEMBER_TYPE);
-			case UNKNOWN -> new SkipResult(SkipMessages.IMPORT_SKIP_STATIC_IMPORT_MEMBER_TYPE_UNKNOWN);
-		};
+	private static boolean foldMovesUnderDirective(@Nonnull List<String> lines, @Nonnull TextSpan span) {
+		final var startLine = span.start().line() + 1;
+		final var endLine = span.end().line() + 1;
+		final var nameStart = DocComments.position(startLine, LineText.columnOfCharIndex(lines.get(span.start().line()), span.start().index()));
+		final var nameEnd = DocComments.position(endLine, LineText.columnOfCharIndex(lines.get(span.end().line()), span.end().index()));
+		for (var comment : SourceComments.scan(lines)) {
+			final var beside = comment.start() < nameStart && comment.end() > DocComments.position(startLine, 0)
+					|| comment.start() >= nameEnd && DocComments.line(comment.start()) == endLine;
+			if (beside && SourceComments.isDirective(comment.text()))
+				return true;
+		}
+		return false;
+	}
+
+	/**
+	 * Whether {@code comment}, written on a line of its own, is a tool directive acting on the
+	 * statement below it ({@code //noinspection}, {@code // language=JSON}), rather than one switching
+	 * a tool off or on.
+	 */
+	@CheckReturnValue
+	private static boolean leadsStatement(@Nonnull Comment comment) {
+		return SourceComments.isDirective(comment.text()) && !SourceComments.isRangeDirective(comment.text());
+	}
+
+	/**
+	 * The line a comment moved out of {@code statement} goes above: the statement's first line, past
+	 * any comment or text block that line starts inside, and then above the directives leading it
+	 * ({@link #leadsStatement}), which would otherwise act on the moved comment instead. Those are
+	 * the comments on lines of their own right above it, blank lines and other comments between them
+	 * included.
+	 */
+	@CheckReturnValue
+	private static int lineAbove(@Nonnull List<String> lines, @Nonnull DetailAST statement) {
+		var line = AstQuery.firstLine(statement) - 1;
+		while (FixerAst.entryState(lines, line).inMultilineLiteral())
+			--line;
+		final var columns = new LineColumns(lines);
+		final var comments = SourceComments.scan(lines);
+		var to = DocComments.position(line + 1, 0);
+		for (var i = SourceComments.commentsFrom(comments, to) - 1; i >= 0; --i) {
+			final var comment = comments.get(i);
+			final var startLine = DocComments.line(comment.start());
+			if (!SourceComments.isBlank(columns, comment.end(), to) || !SourceComments.isBlank(columns, DocComments.position(startLine, 0), comment.start()))
+				break;
+			if (leadsStatement(comment))
+				line = startLine - 1;
+			to = comment.start();
+		}
+		return line;
+	}
+
+	/**
+	 * Whether the dotted name {@code name} starts the type-body member or top-level declaration it is
+	 * written in ({@link #enclosingStatement}), where a doc comment in front of it would document that
+	 * declaration. A statement in a block, a local declaration included, has no doc comment.
+	 */
+	@CheckReturnValue
+	private static boolean startsDocumentedDeclaration(@Nonnull DetailAST name) {
+		final var first = AstText.firstSegment(name);
+		final var statement = enclosingStatement(name);
+		return statement.getParent().getType() != TokenTypes.SLIST && DocComments.firstToken(statement) == DocComments.position(first.getLineNo(), first.getColumnNo());
+	}
+
+	/**
+	 * Replaces the reported name {@code name}, written over {@code span}, with {@code simpleName}, or
+	 * with nothing ahead of a type annotation on its last segment, which then stands in front of that
+	 * segment, the type it annotated. What the name spelled across lines is folded onto its first
+	 * line. Its block comments go in front of what replaces it, each joined onto one line, or after the
+	 * simple name when one of them is a doc comment and the name starts a member or top-level
+	 * declaration ({@link #startsDocumentedDeclaration}), where that comment would document it. Its line comments,
+	 * which nothing may follow, go into one comment trailing the folded line, or, when that line leaves
+	 * a block comment or text block open, on a line of their own above the statement the name is in
+	 * ({@link #enclosingStatement}, {@link #lineAbove}), at its indentation. When the fold would put
+	 * code under a directive ({@link #foldMovesUnderDirective}), the line break stays instead: the
+	 * first line keeps what came before the name, and its line comments, and the last line takes the
+	 * block comments and the simple name in place of the name.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static FixAttempt strip(
+			@Nonnull List<String> lines,
+			@Nonnull DetailAST name,
+			@Nonnull TextSpan span,
+			@Nonnull String simpleName,
+			@Nonnull Set<String> importsToAdd
+	) {
+		for (var segment = AstText.firstRealChild(name); segment.getType() == TokenTypes.DOT; segment = AstText.firstRealChild(segment)) {
+			if (segment.findFirstToken(TokenTypes.ANNOTATIONS) != null)
+				return new SkipResult(SkipMessages.IMPORT_SKIP_QUALIFIER_ANNOTATION);
+		}
+
+		final var annotations = name.findFirstToken(TokenTypes.ANNOTATIONS);
+		final var replaced = annotations == null ? span : new TextSpan(span.start(), requireNonNull(AstSpan.spanStart(lines, annotations)));
+		final var blockComments = new ArrayList<String>();
+		final var lineComments = new ArrayList<String>();
+		for (var comment : SpanComments.insideOnOneLine(lines, replaced)) {
+			// a directive acts on the line it is written on, which a fold joins to others, and a column
+			// directive on what follows it on that line too, which moving it in front of the name changes
+			if (SourceComments.isColumnDirective(comment)
+					|| replaced.start().line() != replaced.end().line() && (SourceComments.isDirective(comment) || SourceComments.isRangeDirective(comment)))
+				return new SkipResult(SkipMessages.IMPORT_SKIP_UNMOVABLE_COMMENT);
+			(comment.startsWith("//") ? lineComments : blockComments).add(comment);
+		}
+		if (!SpanComments.mergeable(lineComments))
+			return new SkipResult(SkipMessages.FIX_UNMERGEABLE_COMMENT);
+
+		final var edges = SpanEdges.of(lines, replaced.start().line(), replaced.start().index(), replaced.end().line(), replaced.end().index());
+		final var carried = blockComments.isEmpty() ? "" : String.join(" ", blockComments) + ' ';
+		final var kept = annotations == null ? simpleName : "";
+		var body = carried + kept;
+		var suffix = edges.suffix();
+		// the lines from the one after the folded line to the one the name ends on, past an annotation on its last segment
+		final var after = new ArrayList<String>();
+		if (blockComments.stream().anyMatch(DocComments::isDocComment) && startsDocumentedDeclaration(name)) {
+			final var docs = ' ' + carried.strip();
+			if (annotations == null)
+				body = kept + docs;
+			else if (span.end().line() == replaced.end().line()) {
+				final var nameEnd = span.end().index() - replaced.end().index();
+				body = "";
+				suffix = suffix.substring(0, nameEnd) + docs + suffix.substring(nameEnd);
+			}
+			else {
+				body = "";
+				after.addAll(lines.subList(replaced.end().line() + 1, span.end().line() + 1));
+				final var last = after.removeLast();
+				after.add(last.substring(0, span.end().index()) + docs + last.substring(span.end().index()));
+			}
+		}
+		final var trailing = SpanComments.merge(lineComments);
+		final var replacement = new ArrayList<String>();
+		var from = replaced.start().line();
+		if (replaced.start().line() != replaced.end().line() && !edges.prefix().isBlank() && foldMovesUnderDirective(lines, replaced)) {
+			replacement.add(edges.prefix().stripTrailing() + (trailing.isEmpty() ? "" : ' ' + trailing));
+			replacement.add(LineText.extractIndent(lines.get(replaced.end().line())) + body + suffix);
+		}
+		else {
+			final var rewritten = edges.prefix() + SpanCarry.separated(lines, replaced, body) + suffix;
+			if (trailing.isEmpty())
+				replacement.add(rewritten);
+			else if (!edges.appendableComment(trailing).isEmpty())
+				replacement.add(rewritten + ' ' + trailing);
+			else {
+				from = lineAbove(lines, enclosingStatement(name));
+				replacement.add(LineText.extractIndent(lines.get(from)) + trailing);
+				replacement.addAll(lines.subList(from, replaced.start().line()));
+				replacement.add(rewritten);
+			}
+		}
+		replacement.addAll(after);
+		return new FixResult(from, replaced.end().line() + after.size(), replacement, importsToAdd);
 	}
 
 	@Nonnull
 	@Override
 	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int column) {
-		final var line = lines.get(lineIndex);
-		// the check anchors a `new` or annotation at its keyword or `@`, so the scan runs on past
-		// whatever comes between that and the type; masked, a comment there cannot match. The mask
-		// keeps every column, so the bounds index the raw line too
-		final var bounds = findQualifiedName(FixerAst.maskAll(lines).get(lineIndex), column);
-		if (bounds == null)
-			return new SkipResult(SkipMessages.IMPORT_SKIP_NON_CONTIGUOUS);
-		final var start = bounds[0];
-		final var rawRun = line.substring(start, bounds[1]);
-		// bound the FQN to the longest dotted prefix that resolves to a class, so
-		// an expression qualifier like `java.util.List.of` strips only the type
-		// `java.util.List` and leaves `.of`; fall back to the whole run for an
-		// unresolvable / off-classpath type, preserving TYPE-position behavior
-		final var resolved = PreferImportCheck.resolvableTypePrefix(rawRun);
-		final var fqn = resolved != null ? resolved : rawRun;
-		final var end = start + fqn.length();
-		final var lastDot = fqn.lastIndexOf('.');
-		if (lastDot < 0)
-			return new SkipResult(SkipMessages.IMPORT_SKIP_NON_CONTIGUOUS);
-		final var simpleName = fqn.substring(lastDot + 1);
-
-		if (Boolean.TRUE.equals(FixerAst.locate(lines, lineIndex, column, PreferImportFixer::splitByTypeAnnotation)))
-			return new SkipResult(SkipMessages.IMPORT_SKIP_NON_CONTIGUOUS);
-		if (requireNonNull(collectShadowingTypeNames(lines)).contains(simpleName))
-			return new SkipResult(SkipMessages.IMPORT_SKIP_SHADOW);
-		final var inherited = FixerAst.locate(lines, lineIndex, start, (root, astLine, astColumn) -> PreferImportCheck.inheritedMemberTypeAt(root, astLine, astColumn, fqn));
-		if (inherited == ScopeLookup.FOUND)
-			return new SkipResult(SkipMessages.IMPORT_SKIP_INHERITED_MEMBER_TYPE);
-		if (inherited == ScopeLookup.UNKNOWN)
-			return new SkipResult(SkipMessages.IMPORT_SKIP_INHERITED_MEMBER_TYPE_UNKNOWN);
-
-		final var maskedLines = FqnResolver.computeLineMasks(lines).maskedLines();
-		final var packageName = findPackageName(lines, maskedLines);
-		final var resolution = FqnResolver.resolve(lines, maskedLines, simpleName, FixContext.getFilePath());
-		final var dependencyShadow = packageName != null
-				&& ReflectionUtil.isResolvableClass(packageName + "." + simpleName);
-		return switch (resolution.source()) {
-			case EXPLICIT_IMPORT -> fqn.equals(resolution.fqn())
-					? strip(line, lineIndex, start, end, simpleName, Set.of(resolution.fqn()))
-					: new SkipResult(SkipMessages.IMPORT_SKIP_NAME_COLLISION);
-			case JAVA_LANG -> {
-				if (!fqn.equals(resolution.fqn()) || dependencyShadow)
-					yield new SkipResult(SkipMessages.IMPORT_SKIP_NAME_COLLISION);
-				if (hasWildcardImport(lines, maskedLines))
-					yield new SkipResult(SkipMessages.IMPORT_SKIP_WILDCARD_AMBIGUITY);
-				yield stripUnlessStaticallyImported(lines, lineIndex, start, end, fqn, true);
-			}
-			case NONE -> {
-				// a `.` right after the run means the name goes on past what the scan reads, such as a
-				// type annotation on its next segment (`java.util.@Ann Map`)
-				if (bounds[1] < line.length() && line.charAt(bounds[1]) == '.')
-					yield new SkipResult(SkipMessages.IMPORT_SKIP_NON_CONTIGUOUS);
-				if (!dependencyShadow)
-					yield new SkipResult(SkipMessages.IMPORT_SKIP_UNRESOLVABLE);
-				yield fqn.equals(packageName + "." + simpleName)
-						? stripUnlessStaticallyImported(lines, lineIndex, start, end, fqn, false)
-						: new SkipResult(SkipMessages.IMPORT_SKIP_NAME_COLLISION);
-			}
-			case SAME_PACKAGE_SIBLING -> fqn.equals(resolution.fqn())
-					? stripUnlessStaticallyImported(lines, lineIndex, start, end, fqn, false)
-					: new SkipResult(SkipMessages.IMPORT_SKIP_NAME_COLLISION);
-			case WILDCARD -> new SkipResult(SkipMessages.IMPORT_SKIP_WILDCARD);
-		};
-	}
-
-	@CheckReturnValue
-	@Nonnull
-	private FixAttempt strip(
-			@Nonnull String line,
-			int lineIndex,
-			int start,
-			int end,
-			@Nonnull String keptName,
-			@Nonnull Set<String> importsToAdd
-	) {
-		final var newLine = line.substring(0, start) + keptName + line.substring(end);
-		return new FixResult(lineIndex, lineIndex, List.of(newLine), importsToAdd);
-	}
-
-	/**
-	 * Strips {@code fqn}, which needs no import, at {@code start..end} of line {@code lineIndex},
-	 * unless a static import would take the simple name over: a single static import outranks the
-	 * package and {@code java.lang}, and with {@code onDemandToo} (a {@code java.lang} name, which is
-	 * itself on demand) a static on-demand import makes it ambiguous.
-	 */
-	@CheckReturnValue
-	@Nonnull
-	private FixAttempt stripUnlessStaticallyImported(
-			@Nonnull List<String> lines,
-			int lineIndex,
-			int start,
-			int end,
-			@Nonnull String fqn,
-			boolean onDemandToo
-	) {
-		final var skip = staticImportSkip(lines, fqn, onDemandToo);
-		return skip != null ? skip : strip(lines.get(lineIndex), lineIndex, start, end, fqn.substring(fqn.lastIndexOf('.') + 1), Set.of());
+		final var name = FixerAst.locate(lines, lineIndex, column, PreferImportCheck::reportedNameAt);
+		if (name == null)
+			return FixerAst.noTarget(lines, lineIndex, column);
+		// the tree was parsed from these lines, so both ends of the name sit on one of them
+		final var span = requireNonNull(AstSpan.nameSpan(lines, name));
+		final var fqn = AstText.dottedName(name);
+		final var simpleName = fqn.substring(fqn.lastIndexOf('.') + 1);
+		return strip(lines, name, span, simpleName, PreferImportCheck.importNeeded(name, fqn, FixContext.getFilePath()) ? Set.of(fqn) : Set.of());
 	}
 }

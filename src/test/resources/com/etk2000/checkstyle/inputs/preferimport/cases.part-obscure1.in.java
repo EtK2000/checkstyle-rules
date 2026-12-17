@@ -383,15 +383,6 @@ class InputPreferImportObscureBoundaryStaticImportOtherMemberSliceViolation {
 }
 // === end ===
 
-// === case: obscure_boundary_type_parameter_is_not_variable ===
-// skip-reason: cannot shorten the name: the short name is shadowed by a type declaration or type parameter in this file
-class InputPreferImportObscureBoundaryTypeParameterIsNotVariableSliceViolation {
-	<Integer> int max() {
-		return java.lang.Integer.MAX_VALUE; // violation: Use an import instead of fully qualified name 'java.lang.Integer'.
-	}
-}
-// === end ===
-
 // === case: obscure_class_literal_annotation_arg_still_reported ===
 class InputPreferImportObscureClassLiteralAnnotationArgStillReportedSliceViolation {
 	@interface Type {

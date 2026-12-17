@@ -1,6 +1,7 @@
 package com.etk2000.checkstyle.gradle.fix;
 
 import com.etk2000.checkstyle.ImportLine;
+import com.etk2000.checkstyle.JavaLangClasses;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -29,8 +30,6 @@ import javax.annotation.Nonnull;
  * pass-through, when {@link LineDeletion#isDroppableBlank} allows it.
  */
 class UnusedImportsFixer implements CheckstyleFixer, LineDeleter {
-	private static final String JAVA_LANG_PREFIX = "java.lang.";
-
 	/**
 	 * Deletes the import at {@code lineIndex}, together with the blank line below it when the import
 	 * opens the file, which would otherwise be left opening it. A {@code java.lang} import does not
@@ -58,7 +57,7 @@ class UnusedImportsFixer implements CheckstyleFixer, LineDeleter {
 			return new SkipResult(SkipMessages.UNUSED_IMPORTS_MALFORMED);
 		final var fqn = parsed.fqn();
 		final var dotIdx = fqn.lastIndexOf('.');
-		if (fqn.startsWith(JAVA_LANG_PREFIX) && fqn.indexOf('.', JAVA_LANG_PREFIX.length()) < 0)
+		if (fqn.startsWith(JavaLangClasses.PACKAGE_PREFIX) && fqn.indexOf('.', JavaLangClasses.PACKAGE_PREFIX.length()) < 0)
 			return LineDeletion.deleteRange(lines, lineIndex, lineIndex);
 		final var simpleName = fqn.substring(dotIdx + 1);
 		// Scan ALL non-violation lines; the scanner's unqualified-only check

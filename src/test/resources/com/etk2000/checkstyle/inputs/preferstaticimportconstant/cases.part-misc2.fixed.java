@@ -137,6 +137,19 @@ class InputPreferStaticImportConstantShadowingGenericReferenceTypeLocalSkipsFixS
 }
 // === end ===
 
+// === case: shadowing_lambda_single_param_skips_fix ===
+// imports: foo.Foo
+// imports: java.util.stream.Stream
+// skip-reason: cannot replace the alias: its local name clashes with a lambda parameter elsewhere (rename it manually to avoid scope conflicts)
+class InputPreferStaticImportConstantShadowingLambdaSingleParamSkipsFixSliceViolation {
+	private static final int RENAMED = Foo.X;
+
+	void use() {
+		Stream.of(1).map(RENAMED -> RENAMED + 1);
+	}
+}
+// === end ===
+
 // === case: shadowing_local_declaration_skips_fix ===
 // imports: foo.Foo
 // skip-reason: cannot replace the alias: its local name clashes with a local variable elsewhere (rename it manually to avoid scope conflicts)
@@ -171,6 +184,19 @@ class InputPreferStaticImportConstantShadowingReferenceTypeLocalSkipsFixSliceVio
 	int use() {
 		final Foo RENAMED = null;
 		return 0;
+	}
+}
+// === end ===
+
+// === case: shadowing_try_with_resources_variable_skips_fix ===
+// imports: foo.Foo
+// imports: java.io.Closeable
+// skip-reason: cannot replace the alias: its local name clashes with a try-with-resources variable elsewhere (rename it manually to avoid scope conflicts)
+class InputPreferStaticImportConstantShadowingTryWithResourcesVariableSkipsFixSliceViolation {
+	private static final int RENAMED = Foo.X;
+
+	void use() throws Exception {
+		try (Closeable RENAMED = null) {}
 	}
 }
 // === end ===

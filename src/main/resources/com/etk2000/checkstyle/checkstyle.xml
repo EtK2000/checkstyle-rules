@@ -197,7 +197,9 @@
 		<module name="com.etk2000.checkstyle.PreferDoWhileCheck" />
 
 		<!-- Custom: Prefer imports over fully qualified names. Fully qualified names are errors; a nested type qualified through an in-scope type is a warning. Severity is assigned per violation in PreferImportCheck. -->
-		<module name="com.etk2000.checkstyle.PreferImportCheck" />
+		<module name="com.etk2000.checkstyle.PreferImportCheck">
+			<property name="ignoredAnnotations" value="com.etk2000.jia.Import,com.etk2000.jia.Imports" />
+		</module>
 
 		<!-- Custom: Prefer lambda expression over anonymous functional interface -->
 		<module name="com.etk2000.checkstyle.PreferLambdaCheck" />

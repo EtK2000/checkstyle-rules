@@ -220,3 +220,29 @@ class InputFieldSortingFieldTextBlockBetweenFieldsInClassBodySliceViolation {
 			""";
 }
 // === end ===
+
+// === case: field_type_arg_annotation_order_fqn_generic ===
+// imports: java.lang.annotation.ElementType
+// imports: java.lang.annotation.Target
+// imports: java.util.Set
+@Target(ElementType.TYPE_USE)
+@interface Ann {}
+
+@Target(ElementType.TYPE_USE)
+@interface Bnn {}
+
+class InputFieldSortingFieldTypeArgAnnotationOrderFqnGenericSliceViolation {
+	Set<@Ann String> aField;
+	Set<@Bnn String> bField;
+}
+// === end ===
+
+// === case: field_type_order_package_qualified_by_simple_name ===
+// imports: java.util.List
+// imports: java.util.Set
+class InputFieldSortingFieldTypeOrderPackageQualifiedBySimpleNameSliceViolation {
+	List<String> list;
+	Map<String, String> map;
+	Set<String> set;
+}
+// === end ===

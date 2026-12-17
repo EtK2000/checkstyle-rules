@@ -15,14 +15,6 @@ class InputFieldSortingNameOrderQualifiedGenericTypeSliceViolation {
 }
 // === end ===
 
-// === case: name_within_decl_annotated_line_count_window_reorders ===
-class InputFieldSortingNameWithinDeclAnnotatedLineCountWindowReordersSliceViolation {
-	// CHECKSTYLE IGNORE MagicNumber FOR NEXT 2 LINES
-	@Deprecated // violation: Field 'alpha' must appear before 'zeta' (alphabetical order, same type).
-	private int zeta = 42, alpha = 7;
-}
-// === end ===
-
 // === case: name_within_decl_comment_escaped_line_terminator_skips ===
 // skip-reason: cannot reorder fields: the reorder would change a field, a comment or the code around them
 class InputFieldSortingNameWithinDeclCommentEscapedLineTerminatorSkipsSliceViolation {
@@ -680,39 +672,6 @@ class InputFieldSortingNameWithinDeclInteriorCommentWithSemicolonSkipsSliceViola
 }
 // === end ===
 
-// === case: name_within_decl_line_count_window_from_below_wrapped_skips ===
-// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it or counts lines
-class InputFieldSortingNameWithinDeclLineCountWindowFromBelowWrappedSkipsSliceViolation {
-	private int zeta = 42, // violation: Field 'alpha' must appear before 'zeta' (alphabetical order, same type).
-			alpha = 7;
-	// CHECKSTYLE IGNORE MagicNumber FOR -2 LINES
-}
-// === end ===
-
-// === case: name_within_decl_line_count_window_one_line_reorders ===
-class InputFieldSortingNameWithinDeclLineCountWindowOneLineReordersSliceViolation {
-	// CHECKSTYLE IGNORE MagicNumber FOR NEXT 1 LINES
-	private int zeta = 42, alpha = 7; // violation: Field 'alpha' must appear before 'zeta' (alphabetical order, same type).
-}
-// === end ===
-
-// === case: name_within_decl_line_count_window_rewrap_skips ===
-// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it or counts lines
-class InputFieldSortingNameWithinDeclLineCountWindowRewrapSkipsSliceViolation {
-	// CHECKSTYLE IGNORE MagicNumber FOR NEXT 1 LINES
-	private int zetaWithALongNameToForceAWrap = 42, alphaWithALongNameToForceAWrap = 7, betaWithALongNameToForceAWrap = 9; // violation: Field 'alphaWithALongNameToForceAWrap' must appear before 'zetaWithALongNameToForceAWrap' (alphabetical order, same type).
-}
-// === end ===
-
-// === case: name_within_decl_line_count_window_wrapped_skips ===
-// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it or counts lines
-class InputFieldSortingNameWithinDeclLineCountWindowWrappedSkipsSliceViolation {
-	// CHECKSTYLE IGNORE MagicNumber FOR NEXT 1 LINES
-	private int zeta = 42, // violation: Field 'alpha' must appear before 'zeta' (alphabetical order, same type).
-			alpha = 7;
-}
-// === end ===
-
 // === case: name_within_decl_multiline_annotation ===
 class InputFieldSortingNameWithinDeclMultilineAnnotationSliceViolation {
 	@SuppressWarnings({ // violation: Field 'alpha' must appear before 'zebra' (alphabetical order, same type).
@@ -752,7 +711,7 @@ class InputFieldSortingNameWithinDeclSupplementaryCharValueReordersSliceViolatio
 // === end ===
 
 // === case: name_within_decl_switch_directive_on_annotation_line_skips ===
-// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it or counts lines
+// skip-reason: cannot reorder fields: a comment around them switches a tool off or on for the lines after it
 class InputFieldSortingNameWithinDeclSwitchDirectiveOnAnnotationLineSkipsSliceViolation {
 	@Deprecated // @formatter:off // violation: Field 'alpha' must appear before 'zeta' (alphabetical order, same type).
 	private int zeta = 42,

@@ -64,6 +64,7 @@ public class FixerInputRobustnessTest {
 				new PreferDirectBooleanReturnFixer(),
 				new PreferDoWhileFixer(),
 				new PreferExactAssertionFixer(),
+				new PreferImportFixer(),
 				new PreferLiteralSuffixFixer(),
 				new PreferPrefixIncrementFixer(),
 				new PreferStaticImportFixer(),
@@ -241,12 +242,7 @@ public class FixerInputRobustnessTest {
 		);
 	}
 
-	/**
-	 * The reported call is the bare one inside the local class, but a qualified call shares its
-	 * line. Before the AST migration the fixer searched the whole line for {@code super();} and
-	 * took the first match, deleting the qualified call's own {@code super()} and leaving
-	 * {@code o.} behind, which does not parse and costs the file every fix in the pass.
-	 */
+	/** The reported call is the bare one inside the local class, but a qualified call shares its line. */
 	@Test
 	public void superCallQualifiedSiblingOnTheSameLineKeepsTheQualifiedCall() throws IOException {
 		final var line = "\tSub(Outer o) { o.super(); class L extends B { L() { super(); } } }";

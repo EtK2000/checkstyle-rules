@@ -1,7 +1,9 @@
 package com.etk2000.checkstyle;
 
+import com.etk2000.checkstyle.ast.AstText;
 import com.etk2000.checkstyle.format.SpanReformat;
 import com.puppycrawl.tools.checkstyle.api.DetailAST;
+import com.puppycrawl.tools.checkstyle.api.TokenTypes;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -92,7 +94,6 @@ public final class AstSpan {
 	 *
 	 * <p>Asking the source rather than comparing the text to the node's token name: an identifier may
 	 * legitimately be spelled like one, and {@code TokenTypes.IDENT} appears throughout this project.
-	 * Reading that as structure truncated the span before it, and the slice went to disk.
 	 */
 	@CheckReturnValue
 	private static boolean isRealToken(@Nonnull List<String> lines, @Nonnull DetailAST node) {
@@ -102,6 +103,28 @@ public final class AstSpan {
 		final var text = lines.get(lineIndex);
 		final var start = LineText.charIndexOfColumn(text, node.getColumnNo());
 		return start >= 0 && text.startsWith(node.getText(), start);
+	}
+
+	/**
+	 * The span of the dotted name {@code name} (an {@code IDENT} or a {@code DOT} chain) from its first
+	 * segment's first char to its last segment's last char, across however many lines it is written
+	 * on, or null when either end does not sit on its line of {@code lines}. Whatever is written between
+	 * the segments (whitespace, a comment, a line break, a type annotation) is inside the span.
+	 *
+	 * <p>The last token is the name's own last identifier, so type arguments hanging off the top
+	 * {@code DOT} stay outside the span.
+	 */
+	@CheckReturnValue
+	@Nullable
+	public static TextSpan nameSpan(@Nonnull List<String> lines, @Nonnull DetailAST name) {
+		var last = name;
+		for (var child = name.getFirstChild(); child != null; child = child.getNextSibling()) {
+			if (child.getType() == TokenTypes.IDENT)
+				last = child;
+		}
+		final var start = tokenStart(lines, AstText.firstSegment(name));
+		final var end = tokenEnd(lines, last);
+		return outOfBounds(lines, start, end) ? null : new TextSpan(start, end);
 	}
 
 	/**
@@ -164,9 +187,9 @@ public final class AstSpan {
 			return null;
 		if (start.line() == end.line())
 			return lines.get(start.line()).substring(start.index(), end.index());
-		// The operand starts on a code token, so the lexer state at its start column is NONE. Scan
-		// only the operand region [from, to) of each line (not the whole line) so a comment BEFORE
-		// the operand cannot mask one inside it, and carry the state over that region alone.
+		// The span starts on a code token, so the lexer state at its start column is NONE. Scan
+		// only the span's region [from, to) of each line (not the whole line) so a comment BEFORE
+		// the span cannot mask one inside it, and carry the state over that region alone.
 		var state = JavaLineScanner.LexerState.NONE;
 		final var joined = new StringBuilder();
 		for (var i = start.line(); i <= end.line(); ++i) {

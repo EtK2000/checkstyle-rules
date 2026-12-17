@@ -212,7 +212,6 @@ class InputPreferImportObscureClasspathSupertypeThroughSingleStaticImportSliceVi
 
 // === case: obscure_classpath_supertype_through_wildcard_import ===
 // imports: com.etk2000.checkstyle.testhelpers.*
-// skip-reason: cannot shorten the name: the short name is a java.lang type but a wildcard import in scope could bind the same simple name
 class InputPreferImportObscureClasspathSupertypeThroughWildcardImportSliceViolation {
 	static class Sub extends ClasspathScopeBase {
 		int max() {
@@ -395,16 +394,15 @@ class InputPreferImportObscureMixedSingleTypeImportSliceViolation {
 }
 // === end ===
 
-// === case: obscure_mixed_wildcard_skip ===
+// === case: obscure_mixed_wildcard_strips ===
 // imports: java.util.*
-// skip-reason: cannot shorten the name: resolution depends on a wildcard import whose contents cannot be confirmed from this file
-class InputPreferImportObscureMixedWildcardSkipSliceViolation {
+class InputPreferImportObscureMixedWildcardStripsSliceViolation {
 	Object obscured(Object List) {
 		return java.util.List.of();
 	}
 
 	Object unobscured() {
-		return java.util.List.of();
+		return List.of();
 	}
 }
 // === end ===

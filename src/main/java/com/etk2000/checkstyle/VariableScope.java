@@ -25,19 +25,21 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 /**
- * Which simple names a variable may take over at a point of one file. A variable obscures a type
- * of the same name (JLS 6.4.2), so a check about to make the code read a simple name as a type asks
- * here first. Built once per file, since it reads the file's static imports and caches per-member
- * pattern names.
+ * What a simple name binds at a point of one file. A variable obscures a type of the same name
+ * (JLS 6.4.2), so a check about to make the code read a simple name as a type asks here first; the
+ * type lookups ({@link #lookupType}) answer which type, if any, the name already reads as, following
+ * the JLS 6.4.1 scope order. Built once per file, since it reads the file's imports and caches
+ * per-member pattern names.
  */
 public final class VariableScope {
 	/**
-	 * A type a name reads as: one declared in this file ({@code declaration}, a type declaration or an
-	 * anonymous class's {@code new}), a class outside it ({@code fqcn}), or neither, when it cannot be
-	 * read.
+	 * A type a name reads as: one declared in this file ({@code declaration}, a type declaration, an
+	 * anonymous class's {@code new} or a type parameter), a class outside it ({@code fqcn}), or
+	 * neither, when it cannot be read.
 	 */
 	private record TypeRef(@Nullable DetailAST declaration, @Nullable String fqcn) {}
 
+	private static final String ENUM = "java.lang.Enum";
 	/** What {@link #walkSupertypes} answers when a type declared in this file declares the field. */
 	private static final String SAME_FILE_FIND = "#same-file";
 	/** Two different types the name may read as, which javac rejects. */
@@ -196,18 +198,16 @@ public final class VariableScope {
 	}
 
 	/**
-	 * Whether the member type {@code member} a simple name reads as is a class outside this file other
-	 * than {@code qualifiedName}: FOUND for another or two of them, ABSENT for that class itself or a
-	 * type declared in this file, UNKNOWN when a class it depends on cannot be read.
+	 * Whether the member type {@code member} a simple name reads as, a class outside this file, is
+	 * {@code qualifiedName}: ITSELF for that class, OTHER for another or two of them, UNKNOWN when a
+	 * class it depends on cannot be read.
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static ScopeLookup otherThan(@Nonnull TypeRef member, @Nonnull String qualifiedName) {
+	private static TypeBinding otherThan(@Nonnull TypeRef member, @Nonnull String qualifiedName) {
 		if (member.equals(UNKNOWN_TYPE))
-			return ScopeLookup.UNKNOWN;
-		return member.declaration() != null || member.fqcn().equals(ReflectionUtil.binaryName(qualifiedName))
-				? ScopeLookup.ABSENT
-				: ScopeLookup.FOUND;
+			return TypeBinding.UNKNOWN;
+		return member.fqcn().equals(ReflectionUtil.binaryName(qualifiedName)) ? TypeBinding.ITSELF : TypeBinding.OTHER;
 	}
 
 	/**
@@ -233,7 +233,23 @@ public final class VariableScope {
 		return names;
 	}
 
+	/**
+	 * The type parameter named {@code name} that {@code owner}, a generic class, interface, record,
+	 * method or constructor, declares, or null when it declares none of that name.
+	 */
+	@CheckReturnValue
+	@Nullable
+	static DetailAST typeParameter(@Nonnull DetailAST owner, @Nonnull String name) {
+		final var parameters = owner.findFirstToken(TokenTypes.TYPE_PARAMETERS);
+		for (var parameter = parameters == null ? null : parameters.getFirstChild(); parameter != null; parameter = parameter.getNextSibling()) {
+			if (parameter.getType() == TokenTypes.TYPE_PARAMETER && name.equals(parameter.findFirstToken(TokenTypes.IDENT).getText()))
+				return parameter;
+		}
+		return null;
+	}
+
 	private final List<String> onDemandOwners = new ArrayList<>();
+	private final List<String> typeOnDemandOwners = new ArrayList<>();
 	private final Map<DetailAST, List<TypeRef>> supertypes = new HashMap<>();
 	private final Map<DetailAST, Map<String, Optional<TypeRef>>> memberTypes = new HashMap<>();
 	private final Map<DetailAST, Set<String>> memberPatterns = new HashMap<>();
@@ -258,7 +274,9 @@ public final class VariableScope {
 		for (var child = root == null ? null : root.getFirstChild(); child != null; child = child.getNextSibling()) {
 			if (child.getType() == TokenTypes.IMPORT) {
 				final var imported = FullIdent.createFullIdentBelow(child).getText();
-				if (!imported.endsWith(".*"))
+				if (imported.endsWith(".*"))
+					typeOnDemandOwners.add(imported.substring(0, imported.length() - 2));
+				else
 					singleTypeImports.add(imported.substring(imported.lastIndexOf('.') + 1));
 				continue;
 			}
@@ -270,6 +288,71 @@ public final class VariableScope {
 			else
 				staticImports.computeIfAbsent(imported.getLastChild().getText(), name -> new ArrayList<>()).add(FullIdent.createFullIdent(imported).getText());
 		}
+	}
+
+	/**
+	 * The canonical name of {@code declaration}, a type declared in this file, or null when it has
+	 * none: a type parameter, a local class, or a member of one or of an anonymous class.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private String canonicalName(@Nonnull DetailAST declaration) {
+		if (!isTypeDeclaration(declaration.getType()))
+			return null;
+		final var name = new StringBuilder(declaration.findFirstToken(TokenTypes.IDENT).getText());
+		var owner = declaration;
+		while (owner.getParent() != null && owner.getParent().getType() == TokenTypes.OBJBLOCK) {
+			owner = owner.getParent().getParent();
+			if (!isTypeDeclaration(owner.getType()))
+				return null;
+			name.insert(0, owner.findFirstToken(TokenTypes.IDENT).getText() + '.');
+		}
+		if (owner.getParent() != null && owner.getParent().getType() != TokenTypes.COMPILATION_UNIT)
+			return null;
+		return packageName == null ? name.toString() : packageName + '.' + name;
+	}
+
+	/**
+	 * The type the simple type name {@code simpleName} names where {@code node} is written, in the
+	 * scopes this file opens around it, innermost first: a local class declared earlier in an
+	 * enclosing block or the one {@code node} sits in, the member types an enclosing body declares or
+	 * inherits ({@link #memberType}), which javac also reads a record's components in, ahead of its type
+	 * parameters, and the type parameters of an enclosing generic declaration, which javac also reads
+	 * that declaration's own annotations in, unlike JLS 6.3. Null when none of them does.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private TypeRef enclosingScopeType(@Nonnull DetailAST node, @Nonnull String simpleName) {
+		var child = node;
+		for (var frame = node.getParent(); frame != null; frame = frame.getParent()) {
+			switch (frame.getType()) {
+				case TokenTypes.CLASS_DEF, TokenTypes.CTOR_DEF, TokenTypes.INTERFACE_DEF,
+				     TokenTypes.METHOD_DEF, TokenTypes.RECORD_DEF -> {
+					final var member = child.getType() == TokenTypes.RECORD_COMPONENTS ? memberType(frame, simpleName, false) : null;
+					if (member != null)
+						return member;
+					final var parameter = typeParameter(frame, simpleName);
+					if (parameter != null)
+						return new TypeRef(parameter, null);
+				}
+				case TokenTypes.OBJBLOCK -> {
+					final var member = memberType(frame.getParent(), simpleName, false);
+					if (member != null)
+						return member;
+				}
+				case TokenTypes.SLIST -> {
+					final var local = isTypeDeclaration(child.getType()) && simpleName.equals(child.findFirstToken(TokenTypes.IDENT).getText())
+							? child
+							: declaredType(frame, simpleName, child);
+					if (local != null)
+						return new TypeRef(local, null);
+				}
+				default -> {
+				}
+			}
+			child = frame;
+		}
+		return null;
 	}
 
 	/**
@@ -287,6 +370,17 @@ public final class VariableScope {
 			return seen ? fqcn : null;
 		};
 		return probe(fqcn + (staticImport ? "#static#" : "#field#") + name, read);
+	}
+
+	/**
+	 * Whether the simple type name {@code simpleName}, written at {@code site}, names a type parameter,
+	 * local class or member type in scope there ({@link #enclosingScopeType}). A member type a class that
+	 * cannot be read decides does not count.
+	 */
+	@CheckReturnValue
+	boolean fileBindsTypeName(@Nonnull DetailAST site, @Nonnull String simpleName) {
+		final var scoped = enclosingScopeType(site, simpleName);
+		return scoped != null && !UNKNOWN_TYPE.equals(scoped);
 	}
 
 	/**
@@ -330,9 +424,48 @@ public final class VariableScope {
 		}
 		if (unknown)
 			return UNKNOWN_TYPE;
-		if (found.size() > 1 || found.contains(AMBIGUOUS_TYPE))
+		if (found.size() > 1)
 			return AMBIGUOUS_TYPE;
 		return found.isEmpty() ? null : found.getFirst();
+	}
+
+	/**
+	 * Whether the leading segment of {@code qualifiedName} may name a type a type-import-on-demand of
+	 * the file brings in ({@link #onDemandTypeOf}), which would make the whole name a member type
+	 * reached through that type rather than a fully qualified name (JLS 6.4.2). A leading segment that
+	 * {@link JavaNaming#looksLikePackage looks like a package} is taken as one, and a prefix of the name
+	 * that loads as a class settles it as fully qualified.
+	 */
+	@CheckReturnValue
+	private boolean headMayBeOnDemandType(@Nonnull String qualifiedName) {
+		if (typeOnDemandOwners.isEmpty())
+			return false;
+		var head = qualifiedName;
+		while (head.indexOf('.') >= 0) {
+			if (ReflectionUtil.isResolvableClass(head))
+				return false;
+			head = head.substring(0, head.lastIndexOf('.'));
+		}
+		if (JavaNaming.looksLikePackage(head))
+			return false;
+		for (var owner : typeOnDemandOwners) {
+			if (onDemandTypeOf(owner, head) != null)
+				return true;
+		}
+		return false;
+	}
+
+	/**
+	 * Whether a type-import-on-demand of the file brings in {@code qualifiedName} under its simple
+	 * name (JLS 7.5.2): one of the package or class declaring it. javac brings in only the member
+	 * types a class declares, so one of a class {@code qualifiedName} reaches an inherited member
+	 * type through ({@link ReflectionUtil#inheritedMemberCanonicalName}), or may, does not count. The
+	 * implicit one of {@code java.lang} is the caller's to weigh.
+	 */
+	@CheckReturnValue
+	private boolean importsOnDemand(@Nonnull String qualifiedName) {
+		return typeOnDemandOwners.contains(qualifiedName.substring(0, Math.max(qualifiedName.lastIndexOf('.'), 0)))
+				&& ReflectionUtil.inheritedMemberCanonicalName(qualifiedName, packageName) == null;
 	}
 
 	/** Whether a single-type import of the file names a type {@code name} (JLS 7.5.1). */
@@ -342,52 +475,62 @@ public final class VariableScope {
 	}
 
 	/**
-	 * Whether {@code qualifiedName}'s simple name, written at {@code site}, would read as a member type
-	 * other than that type itself: the one the nearest enclosing body that has a member type of the
-	 * name declares or inherits ({@link #memberType}). A type declared in this file counts as absent,
-	 * being left to the caller. UNKNOWN when that body's answer depends on a class that cannot be read.
+	 * What {@code qualifiedName}'s simple name, written at {@code site}, names, read nearest scope first
+	 * (JLS 6.4.1, 6.5.5.1): a type parameter, local class or member type of this file in scope there,
+	 * or a member type a supertype of the nearest enclosing body that has one passes down
+	 * ({@link #enclosingScopeType}), a single-type import, a top-level type of this file, a member type
+	 * a single static import brings in, a type of this file's package (a class that loads, or one
+	 * {@code siblingSource} finds a source file beside this one for), and last a {@code java.lang} type
+	 * and the member types the static on-demand imports bring in, together. OTHER for another type, or
+	 * two the name may read as; ITSELF for {@code qualifiedName}; NONE for nothing; UNKNOWN when the
+	 * scope that decides depends on a class that cannot be read. A static on-demand import that cannot
+	 * be read only competes with an on-demand import that brings in {@code qualifiedName} itself
+	 * ({@link #importsOnDemand}, or another static one), since a single-type import of any other name
+	 * outranks it.
+	 *
+	 * <p>A type-import-on-demand never takes the name, since one whose contents cannot be read cannot
+	 * prove it, but it decides two answers. Where an on-demand import, static or not, brings in
+	 * {@code qualifiedName} itself, another one that may bring in a type of the name makes it ambiguous
+	 * ({@link #onDemandMayBringOther}): UNKNOWN. And where nothing brings it in, the name's leading
+	 * segment may be a type one brings in ({@link #headMayBeOnDemandType}): UNKNOWN too.
 	 */
 	@CheckReturnValue
 	@Nonnull
-	public ScopeLookup lookupInheritedMemberType(@Nonnull DetailAST site, @Nonnull String qualifiedName) {
+	public TypeBinding lookupType(@Nonnull DetailAST site, @Nonnull String qualifiedName, @Nonnull Predicate<String> siblingSource) {
 		final var simpleName = qualifiedName.substring(qualifiedName.lastIndexOf('.') + 1);
-		for (var frame = site.getParent(); frame != null; frame = frame.getParent()) {
-			if (frame.getType() != TokenTypes.OBJBLOCK)
-				continue;
-			final var member = memberType(frame.getParent(), simpleName, false);
-			if (member != null)
-				return otherThan(member, qualifiedName);
-		}
-		return ScopeLookup.ABSENT;
-	}
-
-	/**
-	 * Whether a static import of the file brings in a member type of {@code qualifiedName}'s simple
-	 * name other than that type itself: a static on-demand import with {@code onDemand}, a single
-	 * static import of the name without. A class declared in this file is read through
-	 * {@link #memberType}, a type declared in this file being left to the caller. UNKNOWN when none
-	 * does but a class the answer depends on cannot be read.
-	 */
-	@CheckReturnValue
-	@Nonnull
-	public ScopeLookup lookupStaticImportedMemberType(@Nonnull String qualifiedName, boolean onDemand) {
-		final var simpleName = qualifiedName.substring(qualifiedName.lastIndexOf('.') + 1);
-		final var owners = new ArrayList<String>();
-		if (onDemand)
-			owners.addAll(onDemandOwners);
-		else {
-			for (var imported : staticImports.getOrDefault(simpleName, List.of()))
-				owners.add(imported.substring(0, imported.lastIndexOf('.')));
-		}
+		final var nearest = nearestType(
+				site,
+				simpleName,
+				type -> otherTypeThan(type, qualifiedName),
+				resolved -> qualifiedName.equals(resolved) ? TypeBinding.ITSELF : TypeBinding.OTHER
+		);
+		if (nearest != null)
+			return nearest;
+		final var samePackage = packageName == null ? simpleName : packageName + '.' + simpleName;
+		if (siblingSource.test(simpleName) || packageName != null && ReflectionUtil.isResolvableClass(samePackage))
+			return qualifiedName.equals(samePackage) ? TypeBinding.ITSELF : TypeBinding.OTHER;
+		final var javaLang = JavaLangClasses.forJavaTarget(Integer.MAX_VALUE).contains(simpleName);
+		var itself = false;
 		var unknown = false;
-		for (var owner : owners) {
+		for (var owner : onDemandOwners) {
 			final var member = staticMemberTypeOf(owner, simpleName);
-			final var lookup = member == null ? ScopeLookup.ABSENT : otherThan(member, qualifiedName);
-			if (lookup == ScopeLookup.FOUND)
-				return lookup;
-			unknown |= lookup == ScopeLookup.UNKNOWN;
+			if (UNKNOWN_TYPE.equals(member))
+				unknown = true;
+			else if (member != null) {
+				if (otherTypeThan(member, qualifiedName) == TypeBinding.OTHER)
+					return TypeBinding.OTHER;
+				itself = true;
+			}
 		}
-		return unknown ? ScopeLookup.UNKNOWN : ScopeLookup.ABSENT;
+		if (javaLang && !qualifiedName.equals(JavaLangClasses.PACKAGE_PREFIX + simpleName))
+			return TypeBinding.OTHER;
+		if (javaLang || importsOnDemand(qualifiedName))
+			return unknown || onDemandMayBringOther(qualifiedName) ? TypeBinding.UNKNOWN : TypeBinding.ITSELF;
+		if (headMayBeOnDemandType(qualifiedName))
+			return TypeBinding.UNKNOWN;
+		if (itself)
+			return unknown || onDemandMayBringOther(qualifiedName) ? TypeBinding.UNKNOWN : TypeBinding.ITSELF;
+		return TypeBinding.NONE;
 	}
 
 	/**
@@ -396,30 +539,33 @@ public final class VariableScope {
 	 * {@link AstResolve#variableIsDeclaredInScope} finds, a local of an earlier case group, an enum
 	 * constant, the declaration {@code site} sits in, any pattern of the name in an enclosing member
 	 * ({@link ProvenTypes#mayBindPattern}), a single static import of the name whose class has a
-	 * field or a member type of the name ({@link #staticFieldOf}, {@link #staticMemberTypeOf}) or
-	 * cannot be read, a static field or enum constant a static on-demand import brings in, or a field
-	 * a supertype of an enclosing body passes down, its name read nearest scope first
-	 * ({@link #resolveSimpleTypeName}).
+	 * field or a member type of the name ({@link #singleStaticImportLookup}), a static field or enum
+	 * constant a static on-demand import brings in, or a field a supertype of an enclosing body passes
+	 * down, its name read nearest scope first ({@link #resolveSimpleTypeName}).
 	 * A member type is no variable, but it takes the name ahead of the type imports just the same. A
 	 * single static import of a method alone brings in neither. Classes outside the file are read by
 	 * reflection, so UNKNOWN when none of those binds but a class they depend on cannot be read: a
 	 * supertype whose name does not resolve, one that does not load or whose fields cannot be read,
-	 * or such a static on-demand import owner.
+	 * or such a static import owner.
 	 */
 	@CheckReturnValue
 	@Nonnull
 	public ScopeLookup lookupVariable(@Nonnull DetailAST site, @Nonnull String name) {
-		if (singleStaticImportMayBindName(name)
-				|| AstResolve.variableIsDeclaredInScope(site, name)
+		if (AstResolve.variableIsDeclaredInScope(site, name)
 				|| earlierCaseGroupDeclares(site, name)
 				|| insideDeclarationOf(site, name)
 				|| ProvenTypes.mayBindPattern(site, name, member -> memberPatterns.computeIfAbsent(member, ProvenTypes::patternNames)))
 			return ScopeLookup.FOUND;
+		final var single = singleStaticImportLookup(name);
+		if (single == ScopeLookup.FOUND)
+			return single;
 		final var onDemand = onDemandLookup(name);
 		if (onDemand == ScopeLookup.FOUND)
 			return onDemand;
 		final var inherited = lookupOf(walkSupertypes(enclosingOwners(site), owner -> declaresField(owner, name), fqcn -> fieldProbe(fqcn, name, false)));
-		return inherited == ScopeLookup.ABSENT ? onDemand : inherited;
+		if (inherited != ScopeLookup.ABSENT)
+			return inherited;
+		return single == ScopeLookup.UNKNOWN ? single : onDemand;
 	}
 
 	/**
@@ -453,6 +599,28 @@ public final class VariableScope {
 		return probe(fqcn + (staticOnly ? "#static-member#" : "#member#") + simpleName, () -> ReflectionUtil.inheritedMemberClass(fqcn, simpleName, staticOnly, packageName));
 	}
 
+	/**
+	 * What {@code simpleName}, written at {@code node}, reads as in the scopes ahead of its package
+	 * (JLS 6.4.1), nearest first: the scopes this file opens around it ({@link #enclosingScopeType}),
+	 * a single-type import, a top-level type of the file, then a static member type a single static
+	 * import of the name brings in. {@code imported} answers for a single-type import, given the class
+	 * the resolver reads the name as, and {@code bound} for the others. Null when none takes the name.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private <T> T nearestType(@Nonnull DetailAST node, @Nonnull String simpleName, @Nonnull Function<TypeRef, T> bound, @Nonnull Function<String, T> imported) {
+		final var scoped = enclosingScopeType(node, simpleName);
+		if (scoped != null)
+			return bound.apply(scoped);
+		if (singleTypeImports.contains(simpleName))
+			return imported.apply(resolver.apply(simpleName));
+		final var topLevel = root == null ? null : declaredType(root, simpleName, null);
+		if (topLevel != null)
+			return bound.apply(new TypeRef(topLevel, null));
+		final var staticallyImported = staticImportedType(simpleName);
+		return staticallyImported == null ? null : bound.apply(staticallyImported);
+	}
+
 	/** Whether a static on-demand import of the file brings in a field named {@code name} ({@link #staticFieldOf}). */
 	@CheckReturnValue
 	@Nonnull
@@ -467,6 +635,79 @@ public final class VariableScope {
 		return unknown ? ScopeLookup.UNKNOWN : ScopeLookup.ABSENT;
 	}
 
+	/**
+	 * Whether a type-import-on-demand of the file, other than one of the package or class declaring
+	 * {@code qualifiedName}, may bring in another type of its simple name ({@link #onDemandTypeOf}),
+	 * which makes the simple name ambiguous (JLS 7.5.2).
+	 */
+	@CheckReturnValue
+	private boolean onDemandMayBringOther(@Nonnull String qualifiedName) {
+		final var lastDot = qualifiedName.lastIndexOf('.');
+		final var container = qualifiedName.substring(0, lastDot);
+		for (var owner : typeOnDemandOwners) {
+			if (owner.equals(container))
+				continue;
+			final var type = onDemandTypeOf(owner, qualifiedName.substring(lastDot + 1));
+			if (type != null && otherThan(type, qualifiedName) != TypeBinding.ITSELF)
+				return true;
+		}
+		return false;
+	}
+
+	/**
+	 * Whether a type-import-on-demand of the file brings in a type named {@code simpleName}
+	 * ({@link #onDemandTypeOf}): FOUND when one provably does, UNKNOWN when one whose contents cannot be
+	 * read may, ABSENT when none does.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	ScopeLookup onDemandTypeLookup(@Nonnull String simpleName) {
+		var unknown = false;
+		for (var owner : typeOnDemandOwners) {
+			final var type = onDemandTypeOf(owner, simpleName);
+			if (UNKNOWN_TYPE.equals(type))
+				unknown = true;
+			else if (type != null)
+				return ScopeLookup.FOUND;
+		}
+		return unknown ? ScopeLookup.UNKNOWN : ScopeLookup.ABSENT;
+	}
+
+	/**
+	 * The type a type-import-on-demand of {@code owner}, a package or a class, brings in as
+	 * {@code simpleName}: null when it provably brings none, {@link #UNKNOWN_TYPE} when that cannot be
+	 * told. Only an owner in {@code java.*} can be read, since no class outside the JDK may be declared
+	 * there: a package by whether the class loads, a class by the member types it declares or inherits
+	 * ({@link #memberTypeProbe}).
+	 */
+	@CheckReturnValue
+	@Nullable
+	private TypeRef onDemandTypeOf(@Nonnull String owner, @Nonnull String simpleName) {
+		if (!owner.startsWith(JavaNaming.JDK_PACKAGE_PREFIX))
+			return UNKNOWN_TYPE;
+		if (ReflectionUtil.isResolvableClass(owner)) {
+			final var member = memberTypeProbe(owner, simpleName, false);
+			if (member == null)
+				return null;
+			return ReflectionUtil.UNKNOWN_TYPE_KEY.equals(member) ? UNKNOWN_TYPE : new TypeRef(null, member);
+		}
+		final var loaded = ReflectionUtil.binaryName(owner + '.' + simpleName);
+		return loaded == null ? null : new TypeRef(null, loaded);
+	}
+
+	/**
+	 * Whether {@code type}, the type a simple name reads as, is {@code qualifiedName}:
+	 * {@link #otherThan}, except that a type declared in this file is compared by its canonical name,
+	 * which a type parameter, a local class and a member of either lack.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private TypeBinding otherTypeThan(@Nonnull TypeRef type, @Nonnull String qualifiedName) {
+		if (type.declaration() != null)
+			return qualifiedName.equals(canonicalName(type.declaration())) ? TypeBinding.ITSELF : TypeBinding.OTHER;
+		return otherThan(type, qualifiedName);
+	}
+
 	/** What {@code compute} answers for {@code key}, worked out once per file. */
 	@CheckReturnValue
 	@Nullable
@@ -476,39 +717,19 @@ public final class VariableScope {
 
 	/**
 	 * The type the simple type name {@code simpleName} names where {@code node} is written, nearest
-	 * scope first (JLS 6.4.1, 6.5.5.1): a local class declared earlier in an enclosing block, then each
-	 * enclosing body from the innermost out with the member types it declares or inherits
-	 * ({@link #memberType}), then the compilation unit (a single-type import, a top-level type of the
-	 * file, a static member type a single static import of the name brings in), then the package, and
-	 * last the on-demand imports, {@code java.lang} and the static member types a static on-demand
-	 * import brings in, together. Null when none does, {@link #UNKNOWN_TYPE} when the scope that
-	 * decides depends on a class that cannot be read, and {@link #AMBIGUOUS_TYPE} for two answers.
+	 * scope first (JLS 6.4.1, 6.5.5.1): the scopes this file opens around it
+	 * ({@link #enclosingScopeType}), then the compilation unit (a single-type import, a top-level type
+	 * of the file, a static member type a single static import of the name brings in), then the
+	 * package, and last the on-demand imports, {@code java.lang} and the static member types a static
+	 * on-demand import brings in, together. Null when none does, {@link #UNKNOWN_TYPE} when the scope
+	 * that decides depends on a class that cannot be read, and {@link #AMBIGUOUS_TYPE} for two answers.
 	 */
 	@CheckReturnValue
 	@Nullable
 	private TypeRef resolveSimpleTypeName(@Nonnull DetailAST node, @Nonnull String simpleName) {
-		var child = node;
-		for (var frame = node.getParent(); frame != null; frame = frame.getParent()) {
-			if (frame.getType() == TokenTypes.SLIST) {
-				final var local = declaredType(frame, simpleName, child);
-				if (local != null)
-					return new TypeRef(local, null);
-			}
-			else if (frame.getType() == TokenTypes.OBJBLOCK) {
-				final var member = memberType(frame.getParent(), simpleName, false);
-				if (member != null)
-					return member;
-			}
-			child = frame;
-		}
-		if (singleTypeImports.contains(simpleName))
-			return new TypeRef(null, resolver.apply(simpleName));
-		final var topLevel = root == null ? null : declaredType(root, simpleName, null);
-		if (topLevel != null)
-			return new TypeRef(topLevel, null);
-		final var staticallyImported = staticImportedType(simpleName);
-		if (staticallyImported != null)
-			return staticallyImported;
+		final var nearest = nearestType(node, simpleName, type -> type, resolved -> new TypeRef(null, resolved));
+		if (nearest != null)
+			return nearest;
 		final var resolved = resolver.apply(simpleName);
 		if (resolved != null && resolved.equals(packageName == null ? simpleName : packageName + '.' + simpleName))
 			return new TypeRef(null, resolved);
@@ -560,17 +781,22 @@ public final class VariableScope {
 
 	/**
 	 * Whether a single static import of {@code name} brings in a field or a member type of the name,
-	 * or names a class that cannot be read, so the name reads as something other than the type the
-	 * type imports bring in.
+	 * so the name reads as something other than the type the type imports bring in: FOUND when one
+	 * does, UNKNOWN when none does but one names a class that cannot be read.
 	 */
 	@CheckReturnValue
-	private boolean singleStaticImportMayBindName(@Nonnull String name) {
+	@Nonnull
+	ScopeLookup singleStaticImportLookup(@Nonnull String name) {
+		var unknown = false;
 		for (var imported : staticImports.getOrDefault(name, List.of())) {
 			final var owner = imported.substring(0, imported.lastIndexOf('.'));
-			if (staticFieldOf(owner, name) != ScopeLookup.ABSENT || staticMemberTypeOf(owner, name) != null)
-				return true;
+			final var field = staticFieldOf(owner, name);
+			final var member = staticMemberTypeOf(owner, name);
+			if (field == ScopeLookup.FOUND || member != null && !UNKNOWN_TYPE.equals(member))
+				return ScopeLookup.FOUND;
+			unknown |= field == ScopeLookup.UNKNOWN || UNKNOWN_TYPE.equals(member);
 		}
-		return false;
+		return unknown ? ScopeLookup.UNKNOWN : ScopeLookup.ABSENT;
 	}
 
 	/**
@@ -692,8 +918,12 @@ public final class VariableScope {
 	}
 
 	/**
-	 * The supertypes {@code owner}'s header names, resolved once per file. An inheritance cycle, which
-	 * only invalid code has, meets the owner again while it is being read and sees no supertypes.
+	 * The supertypes {@code owner}'s header names, resolved once per file, and for an enum the
+	 * {@code java.lang.Enum} it extends without naming it (JLS 8.9), whose member type
+	 * {@code EnumDesc} it inherits. No other
+	 * implicit supertype ({@code Object}, {@code Record}, {@code Annotation}) declares a member type.
+	 * An inheritance cycle, which only invalid code has, meets the owner again while it is being read
+	 * and sees no supertypes.
 	 */
 	@CheckReturnValue
 	@Nonnull
@@ -703,6 +933,8 @@ public final class VariableScope {
 			return cached;
 		supertypes.put(owner, List.of());
 		final var resolved = new ArrayList<TypeRef>();
+		if (owner.getType() == TokenTypes.ENUM_DEF)
+			resolved.add(new TypeRef(null, ENUM));
 		for (var written : supertypeNames(owner))
 			resolved.add(written == null ? UNKNOWN_TYPE : resolveTypeName(owner, written));
 		supertypes.put(owner, resolved);

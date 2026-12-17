@@ -282,6 +282,17 @@ public class CheckstyleFixNoFixTest {
 		assertFalse(captured.toString().contains("Fixed"));
 	}
 
+	@ParameterizedTest
+	@ValueSource(strings = {"\n", "\r\n", "\r"})
+	public void doExecuteFoldsASplitNameInTheFilesLineEnding(@Nonnull String separator) throws Exception {
+		final var caseName = "line_break_after_dot_nested_import_strips";
+		final var file = tempDir.resolve("Ending.java");
+		Files.writeString(file, String.join(separator, FixerTestUtil.strippedSlice("preferimport", caseName)));
+
+		CheckstyleFixAction.doExecute(CheckstyleFixAction.createCheckerConfig(MIN_SDK), false, List.of(file.toFile()));
+		assertEquals(String.join(separator, TestResources.loadCaseSlice("preferimport", caseName).fixedLines()), Files.readString(file));
+	}
+
 	@Test
 	public void doExecuteForNameStaticImportStaysInItsOwnFile() throws Exception {
 		final var dir = tempDir.resolve("pair");
@@ -310,7 +321,6 @@ public class CheckstyleFixNoFixTest {
 		assertEquals(wildcardSource, Files.readString(wildcard.toPath()));
 	}
 
-	/** The rewrite is the one an LF copy of the file gets, every line ending as the file's do. */
 	@ParameterizedTest
 	@ValueSource(strings = {"\n", "\r\n", "\r"})
 	public void doExecuteKeepsTheFilesLineEnding(@Nonnull String separator) throws Exception {
@@ -875,6 +885,29 @@ public class CheckstyleFixNoFixTest {
 	}
 
 	@Test
+	public void testLineCountSuppressionCommentRefusesPreferImport() throws Exception {
+		assertSliceUnchangedWithSkips(
+				"preferimport",
+				"line_count_prefer_import_refused",
+				"LineCount.java",
+				Map.of("PreferImportCheck", List.of(SkipMessages.FIX_LINE_COUNT_SUPPRESSION))
+		);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {
+			"line_count_after_text_block_refused",
+			"line_count_block_comment_after_text_block_refused",
+			"line_count_block_comment_spanning_lines_refused",
+			"line_count_over_run_refused",
+			"line_count_signed_over_run_refused",
+			"line_count_zero_above_run_refused"
+	})
+	public void testLineCountSuppressionCommentRefusesTheFile(@Nonnull String caseName) throws Exception {
+		assertSourceUnchangedWithSkips(pipelineSource(caseName), "LineCount.java", Map.of("FieldConsolidationCheck", List.of(SkipMessages.FIX_LINE_COUNT_SUPPRESSION)));
+	}
+
+	@Test
 	public void testMultilineClosePullupCommentSkip() throws Exception {
 		assertSliceUnchangedWithSkips(
 				"multilinecallformatting",
@@ -916,53 +949,38 @@ public class CheckstyleFixNoFixTest {
 		assertFalse(result.needsAnotherPass());
 	}
 
+	/** No file of the Android module imports {@code android.R}, so the app's own {@code R} may take the short name and the report stays a warning. */
 	@Test
-	public void testPreferImportAmbiguousInheritedMemberTypeSkipped() throws Exception {
-		assertSliceUnchangedWithSkips(
-				"preferimport",
-				"inherited_member_type_ambiguous_skip",
-				"T.java",
-				Map.of("PreferImportCheck", Collections.nCopies(10, SkipMessages.IMPORT_SKIP_INHERITED_MEMBER_TYPE))
+	public void testPreferImportAndroidRWarningNotFixed() throws Exception {
+		Files.createDirectories(tempDir.resolve("src/main/java/com/example"));
+		Files.writeString(tempDir.resolve("src/main/AndroidManifest.xml"), "<manifest/>\n");
+		assertSourceUnchangedWithSkips(
+				"package com.example;\n\nclass Foo {\n\tandroid.R r;\n}",
+				"src/main/java/com/example/Foo.java",
+				Map.of("PreferImportCheck", List.of(SkipMessages.FIX_SEVERITY))
 		);
 	}
 
 	@Test
-	public void testPreferImportInheritedMemberTypeSkipped() throws Exception {
+	public void testPreferImportQualifierAnnotationSkipped() throws Exception {
 		assertSliceUnchangedWithSkips(
 				"preferimport",
-				"inherited_member_type_skip_type_positions",
+				"annotated_middle_segment_imported_fqn_skip",
 				"T.java",
-				Map.of("PreferImportCheck", Collections.nCopies(9, SkipMessages.IMPORT_SKIP_INHERITED_MEMBER_TYPE))
+				Map.of("PreferImportCheck", List.of(SkipMessages.IMPORT_SKIP_QUALIFIER_ANNOTATION))
 		);
 	}
 
 	@Test
-	public void testPreferImportParameterisedOwnerUnimportedSkipped() throws Exception {
+	public void testPreferImportSplitNameDirectiveSkipped() throws Exception {
 		assertSliceUnchangedWithSkips(
 				"preferimport",
-				"parameterised_owner_classpath_fqn_skip",
+				"split_name_directive_line_comment_skip",
 				"T.java",
-				Map.of("PreferImportCheck", List.of(SkipMessages.IMPORT_SKIP_UNRESOLVABLE))
-		);
-	}
-
-	@Test
-	public void testPreferImportStaticImportedMemberTypeSkipped() throws Exception {
-		assertSliceUnchangedWithSkips(
-				"preferimport",
-				"static_import_member_type_on_demand_skip",
-				"T.java",
-				Map.of("PreferImportCheck", Collections.nCopies(14, SkipMessages.IMPORT_SKIP_STATIC_IMPORT_MEMBER_TYPE))
-		);
-	}
-
-	@Test
-	public void testPreferImportStaticImportOwnerUnreadableSkipped() throws Exception {
-		assertSliceUnchangedWithSkips(
-				"preferimport",
-				"static_import_member_type_on_demand_unknown_skip",
-				"T.java",
-				Map.of("PreferImportCheck", Collections.nCopies(2, SkipMessages.IMPORT_SKIP_STATIC_IMPORT_MEMBER_TYPE_UNKNOWN))
+				Map.of(
+						"PreferImportCheck", List.of(SkipMessages.IMPORT_SKIP_UNMOVABLE_COMMENT),
+						"UnusedImportsCheck", List.of(SkipMessages.UNUSED_IMPORTS_NOW_USED)
+				)
 		);
 	}
 
@@ -972,16 +990,6 @@ public class CheckstyleFixNoFixTest {
 				pipelineSource("test_prefer_import_unreadable_scope_warning_not_fixed"),
 				"T.java",
 				Map.of("PreferImportCheck", List.of(SkipMessages.FIX_SEVERITY))
-		);
-	}
-
-	@Test
-	public void testPreferImportUnreadableSupertypeMemberTypeSkipped() throws Exception {
-		assertSliceUnchangedWithSkips(
-				"preferimport",
-				"inherited_member_type_unknown_skip",
-				"T.java",
-				Map.of("PreferImportCheck", Collections.nCopies(3, SkipMessages.IMPORT_SKIP_INHERITED_MEMBER_TYPE_UNKNOWN))
 		);
 	}
 
@@ -1012,17 +1020,13 @@ public class CheckstyleFixNoFixTest {
 		assertSliceUnchangedWithSkips("preferspecificapi", "super_field_hidden_by_a_nearer_field_not_reported", "T.java", Map.of());
 	}
 
-	/** The slice's fully qualified receiver, a comment inside its package name, is a PreferImport skip as well. */
 	@Test
 	public void testPreferStandardCharsetsForNameCommentSkipped() throws Exception {
 		assertSliceUnchangedWithSkips(
 				"preferstandardcharsets",
 				"for_name_comment_inside_call",
 				"ForNameComment.java",
-				Map.of(
-						"PreferImportCheck", List.of(SkipMessages.IMPORT_SKIP_UNRESOLVABLE),
-						"PreferStandardCharsetsCheck", Collections.nCopies(6, SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_FOR_NAME_COMMENT)
-				)
+				Map.of("PreferStandardCharsetsCheck", Collections.nCopies(5, SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_FOR_NAME_COMMENT))
 		);
 	}
 

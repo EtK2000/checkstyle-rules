@@ -1,12 +1,28 @@
 package com.etk2000.checkstyle.inputs.preferimport;
 
-// === case: inherited_member_type_access_skip ===
-// imports: com.etk2000.checkstyle.testhelpers.ClasspathMemberTypes
-// skip-reason: cannot shorten the name: a supertype declared outside this file passes down a member type of the same name
-class InputPreferImportInheritedMemberTypeAccessSkipSliceViolation {
-	static class Sub extends ClasspathMemberTypes {
-		java.lang.Short protectedMember; // violation: Use an import instead of fully qualified name 'java.lang.Short'.
+// === case: enum_desc_bare_use_in_enum_adds_import ===
+class InputPreferImportEnumDescBareUseInEnumAddsImportSliceViolation {
+	enum Color {
+		RED;
+
+		EnumDesc<Color> bare;
 	}
+
+	com.example.EnumDesc site; // violation: Use an import instead of fully qualified name 'com.example.EnumDesc'.
+}
+// === end ===
+
+// === case: enum_desc_own_fqn_in_enum_strips ===
+enum InputPreferImportEnumDescOwnFqnInEnumStripsSliceViolation {
+	RED;
+
+	java.lang.Enum.EnumDesc<InputPreferImportEnumDescOwnFqnInEnumStripsSliceViolation> desc; // violation: Use an import instead of fully qualified name 'java.lang.Enum.EnumDesc'.
+}
+// === end ===
+
+// === case: enum_desc_plain_class_adds_import ===
+class InputPreferImportEnumDescPlainClassAddsImportSliceViolation {
+	com.example.EnumDesc desc; // violation: Use an import instead of fully qualified name 'com.example.EnumDesc'.
 }
 // === end ===
 
@@ -20,62 +36,6 @@ class InputPreferImportInheritedMemberTypeAccessStripsSliceViolation {
 		byte max() {
 			return java.lang.Byte.MAX_VALUE; // violation: Use an import instead of fully qualified name 'java.lang.Byte'.
 		}
-	}
-}
-// === end ===
-
-// === case: inherited_member_type_ambiguous_skip ===
-// imports: com.etk2000.checkstyle.testhelpers.ClasspathThreadFuture
-// imports: com.etk2000.checkstyle.testhelpers.ClasspathThreadRunnableFuture
-// imports: java.lang.Thread.State
-// imports: java.util.List
-// imports: java.util.function.Function
-// skip-reason: cannot shorten the name: a supertype declared outside this file passes down a member type of the same name
-class InputPreferImportInheritedMemberTypeAmbiguousSkipSliceViolation {
-	abstract static class DifferentDepth extends ClasspathThreadRunnableFuture {
-		java.lang.Thread.State state; // violation: Use an import instead of fully qualified name 'java.lang.Thread.State'.
-	}
-
-	abstract static class SameDepth extends ClasspathThreadFuture {
-		abstract static class NestedHeader implements Comparable<java.lang.Thread.State> {} // violation: Use an import instead of fully qualified name 'java.lang.Thread.State'.
-
-		java.lang.Thread.State state; // violation: Use an import instead of fully qualified name 'java.lang.Thread.State'.
-
-		Object array() {
-			return new java.lang.Thread.State[0]; // violation: Use an import instead of fully qualified name 'java.lang.Thread.State'.
-		}
-
-		Object cast(Object value) {
-			return (java.lang.Thread.State) value; // violation: Use an import instead of fully qualified name 'java.lang.Thread.State'.
-		}
-
-		Object classLiteral() {
-			return java.lang.Thread.State.class; // violation: Use an import instead of fully qualified name 'java.lang.Thread.State'.
-		}
-
-		Object constant() {
-			return java.lang.Thread.State.NEW; // violation: Use an import instead of fully qualified name 'java.lang.Thread.State'.
-		}
-
-		Object local() {
-			class Local {
-				java.lang.Thread.State state; // violation: Use an import instead of fully qualified name 'java.lang.Thread.State'.
-			}
-
-			return new Local();
-		}
-
-		Function<String, Object> methodReference() {
-			return java.lang.Thread.State::valueOf; // violation: Use an import instead of fully qualified name 'java.lang.Thread.State'.
-		}
-
-		List<java.lang.Thread.State> typeArgument() { // violation: Use an import instead of fully qualified name 'java.lang.Thread.State'.
-			return null;
-		}
-	}
-
-	State used() {
-		return null;
 	}
 }
 // === end ===
@@ -118,56 +78,6 @@ class InputPreferImportInheritedMemberTypeHidingItselfStripsSliceViolation {
 }
 // === end ===
 
-// === case: inherited_member_type_hiding_other_skip ===
-// imports: com.etk2000.checkstyle.testhelpers.ClasspathHidingFuture
-// imports: java.util.concurrent.Future.State
-// skip-reason: cannot shorten the name: a supertype declared outside this file passes down a member type of the same name
-class InputPreferImportInheritedMemberTypeHidingOtherSkipSliceViolation {
-	abstract static class Hiding extends ClasspathHidingFuture {
-		java.util.concurrent.Future.State state; // violation: Use an import instead of fully qualified name 'java.util.concurrent.Future.State'.
-	}
-
-	State used() {
-		return null;
-	}
-}
-// === end ===
-
-// === case: inherited_member_type_in_file_shadow_wins ===
-// imports: java.lang.Thread.State
-// imports: java.util.concurrent.Future
-// skip-reason: cannot shorten the name: the short name is shadowed by a type declaration or type parameter in this file
-class InputPreferImportInheritedMemberTypeInFileShadowWinsSliceViolation {
-	enum State {
-		A
-	}
-
-	abstract static class Task implements Future<String> {
-		java.lang.Thread.State state; // violation: Use an import instead of fully qualified name 'java.lang.Thread.State'.
-	}
-}
-// === end ===
-
-// === case: inherited_member_type_inaccessible_hider_other_path_skip ===
-// imports: com.etk2000.checkstyle.testhelpers.ClasspathLinkedEntryMap
-// imports: java.security.KeyStore.Entry
-// imports: java.util.HashMap
-// skip-reason: cannot shorten the name: a supertype declared outside this file passes down a member type of the same name
-class InputPreferImportInheritedMemberTypeInaccessibleHiderOtherPathSkipSliceViolation {
-	static class Linked extends ClasspathLinkedEntryMap<String, String> {
-		java.security.KeyStore.Entry entry; // violation: Use an import instead of fully qualified name 'java.security.KeyStore.Entry'.
-	}
-
-	static class Plain extends HashMap<String, String> {
-		java.security.KeyStore.Entry entry; // violation: Use an import instead of fully qualified name 'java.security.KeyStore.Entry'.
-	}
-
-	Entry used() {
-		return null;
-	}
-}
-// === end ===
-
 // === case: inherited_member_type_inaccessible_hider_strips ===
 // imports: java.security.KeyStore.Entry
 // imports: java.util.LinkedHashMap
@@ -199,6 +109,19 @@ class InputPreferImportInheritedMemberTypeInaccessibleHiderStripsSliceViolation 
 	}
 
 	Entry used() {
+		return null;
+	}
+}
+// === end ===
+
+// === case: inherited_member_type_itself_beside_other_import_strips ===
+// imports: com.foo.State
+class InputPreferImportInheritedMemberTypeItselfBesideOtherImportStripsSliceViolation {
+	static class Worker extends Thread {
+		java.lang.Thread.State state; // violation: Use an import instead of fully qualified name 'java.lang.Thread.State'.
+	}
+
+	State other() {
 		return null;
 	}
 }
@@ -250,20 +173,6 @@ class InputPreferImportInheritedMemberTypeSameFileDiamondItselfStripsSliceViolat
 }
 // === end ===
 
-// === case: inherited_member_type_same_package_skip ===
-// package: com.etk2000.checkstyle.testhelpers
-// skip-reason: cannot shorten the name: a supertype declared outside this file passes down a member type of the same name
-class InputPreferImportInheritedMemberTypeSamePackageSkipSliceViolation {
-	static class Sub extends ClasspathMemberTypes {
-		java.lang.Byte typed; // violation: Use an import instead of fully qualified name 'java.lang.Byte'.
-
-		byte max() {
-			return java.lang.Byte.MAX_VALUE; // violation: Use an import instead of fully qualified name 'java.lang.Byte'.
-		}
-	}
-}
-// === end ===
-
 // === case: inherited_member_type_same_package_strips ===
 // package: com.etk2000.checkstyle.testhelpers
 class InputPreferImportInheritedMemberTypeSamePackageStripsSliceViolation {
@@ -273,122 +182,20 @@ class InputPreferImportInheritedMemberTypeSamePackageStripsSliceViolation {
 }
 // === end ===
 
-// === case: inherited_member_type_skip_expression_positions ===
-// imports: java.lang.Thread.State
-// imports: java.util.concurrent.Future
-// imports: java.util.function.Function
-// skip-reason: cannot shorten the name: a supertype declared outside this file passes down a member type of the same name
-class InputPreferImportInheritedMemberTypeSkipExpressionPositionsSliceViolation {
-	abstract static class Task implements Future<String> {
-		Object classLiteral() {
-			return java.lang.Thread.State.class; // violation: Use an import instead of fully qualified name 'java.lang.Thread.State'.
-		}
-
-		Object field() {
-			return java.lang.Thread.State.NEW; // violation: Use an import instead of fully qualified name 'java.lang.Thread.State'.
-		}
-
-		Object methodCall() {
-			return java.lang.Thread.State.valueOf("NEW"); // violation: Use an import instead of fully qualified name 'java.lang.Thread.State'.
-		}
-
-		Function<String, ?> methodRef() {
-			return java.lang.Thread.State::valueOf; // violation: Use an import instead of fully qualified name 'java.lang.Thread.State'.
-		}
-	}
-
-	State used() {
-		return null;
-	}
-}
-// === end ===
-
-// === case: inherited_member_type_skip_type_positions ===
-// imports: java.lang.Thread.State
-// imports: java.util.List
-// imports: java.util.concurrent.Future
-// imports: java.util.concurrent.FutureTask
-// skip-reason: cannot shorten the name: a supertype declared outside this file passes down a member type of the same name
-class InputPreferImportInheritedMemberTypeSkipTypePositionsSliceViolation {
-	abstract static class Implements implements Future<String> {
-		java.lang.Thread.State state; // violation: Use an import instead of fully qualified name 'java.lang.Thread.State'.
-
-		Object array() {
-			return new java.lang.Thread.State[0]; // violation: Use an import instead of fully qualified name 'java.lang.Thread.State'.
-		}
-
-		Object cast(Object value) {
-			return (java.lang.Thread.State) value; // violation: Use an import instead of fully qualified name 'java.lang.Thread.State'.
-		}
-
-		List<java.lang.Thread.State> typeArgument() { // violation: Use an import instead of fully qualified name 'java.lang.Thread.State'.
-			return null;
-		}
-	}
-
-	static class Leaf extends Middle {
-		java.lang.Thread.State state; // violation: Use an import instead of fully qualified name 'java.lang.Thread.State'.
-	}
-
-	static class Middle extends FutureTask<String> {
-		Middle() {
-			super(() -> "");
-		}
-	}
-
-	abstract static class Task implements Future<String> {
-		abstract static class Header implements Comparable<java.lang.Thread.State> {} // violation: Use an import instead of fully qualified name 'java.lang.Thread.State'.
-
-		static class Nested {
-			java.lang.Thread.State state; // violation: Use an import instead of fully qualified name 'java.lang.Thread.State'.
-		}
-	}
-
-	abstract static class Worker extends Thread implements Future<String> {
-		java.lang.Thread.State state; // violation: Use an import instead of fully qualified name 'java.lang.Thread.State'.
-	}
-
-	Object anonymous() {
-		return new FutureTask<String>(() -> "") {
-			java.lang.Thread.State state; // violation: Use an import instead of fully qualified name 'java.lang.Thread.State'.
-		};
-	}
-
-	State used() {
-		return null;
-	}
-}
-// === end ===
-
-// === case: inherited_member_type_static_imported_supertype_skip ===
-// imports: static java.awt.geom.Point2D.Double
-// skip-reason: cannot shorten the name: a supertype declared outside this file passes down a member type of the same name
-class InputPreferImportInheritedMemberTypeStaticImportedSupertypeSkipSliceViolation {
-	static class Shape extends Double {
-		java.lang.Float value; // violation: Use an import instead of fully qualified name 'java.lang.Float'.
-
-		float max() {
-			return java.lang.Float.MAX_VALUE; // violation: Use an import instead of fully qualified name 'java.lang.Float'.
-		}
-	}
-}
-// === end ===
-
-// === case: inherited_member_type_unknown_skip ===
+// === case: inherited_member_type_unknown_warns ===
 // imports: com.unknown.Missing
 // imports: java.lang.Thread.State
-// skip-reason: cannot shorten the name: a supertype that cannot be read may pass down a member type of the same name
-class InputPreferImportInheritedMemberTypeUnknownSkipSliceViolation {
+class InputPreferImportInheritedMemberTypeUnknownWarnsSliceViolation {
 	static class Sub extends MissingSupertype {
-		java.lang.Thread.State state; // violation: Use an import instead of fully qualified name 'java.lang.Thread.State'.
+		java.lang.Thread.State state; // violation (warning): Consider an import instead of fully qualified name 'java.lang.Thread.State'; a class this file cannot read may give the short name another meaning.
 
 		Object classLiteral() {
-			return java.lang.Thread.State.class; // violation: Use an import instead of fully qualified name 'java.lang.Thread.State'.
+			return java.lang.Thread.State.class; // violation (warning): Consider an import instead of fully qualified name 'java.lang.Thread.State'; a class this file cannot read may give the short name another meaning.
 		}
 	}
 
 	static class Unloadable extends Missing {
-		java.lang.Thread.State state; // violation: Use an import instead of fully qualified name 'java.lang.Thread.State'.
+		java.lang.Thread.State state; // violation (warning): Consider an import instead of fully qualified name 'java.lang.Thread.State'; a class this file cannot read may give the short name another meaning.
 	}
 
 	State used() {

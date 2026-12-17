@@ -289,6 +289,72 @@ class T {
 }
 // === end ===
 
+// === case: line_count_after_text_block_refused ===
+class T {
+	int alpha = 1;
+	int beta = 2;
+	String text = """
+			a
+			"""; // CHECKSTYLE IGNORE MagicNumber FOR NEXT 1 LINES
+}
+// === end ===
+
+// === case: line_count_block_comment_after_text_block_refused ===
+class T {
+	int alpha = 1;
+	int beta = 2;
+	String text = """
+			a
+			"""; /* CHECKSTYLE IGNORE MagicNumber FOR NEXT 1 LINES */ // note
+}
+// === end ===
+
+// === case: line_count_block_comment_spanning_lines_refused ===
+class T {
+	/* CHECKSTYLE IGNORE MagicNumber FOR NEXT 1 LINES
+	 */
+	boolean flag;
+	int alpha = 1;
+	int beta = 2;
+}
+// === end ===
+
+// === case: line_count_over_run_refused ===
+class T {
+	// CHECKSTYLE IGNORE MagicNumber FOR NEXT 3 LINES
+	int alpha = 1;
+	int beta = 2;
+	int gamma = 3;
+}
+// === end ===
+
+// === case: line_count_signed_over_run_refused ===
+class T {
+	int alpha = 1;
+	int beta = 2;
+	long other; // CHECKSTYLE IGNORE MagicNumber FOR -1 LINES
+}
+// === end ===
+
+// === case: line_count_text_in_literals_fixed ===
+class T {
+	int alpha = 1, beta = 2;
+	String label = "// CHECKSTYLE IGNORE MagicNumber FOR NEXT 1 LINES";
+	String text = """
+			/* CHECKSTYLE IGNORE MagicNumber FOR NEXT 1 LINES */
+			""";
+}
+// === end ===
+
+// === case: line_count_zero_above_run_refused ===
+class T {
+	// CHECKSTYLE IGNORE MagicNumber FOR NEXT 0 LINES
+	boolean flag;
+	int alpha = 1;
+	int beta = 2;
+}
+// === end ===
+
 // === case: mixed_fix_and_skip_from_same_check ===
 class T {
 	enum E {
@@ -355,11 +421,124 @@ class T {
 }
 // === end ===
 
+// === case: prefer_import_comment_inside_charset_qualifier ===
+// imports: java.nio.charset.StandardCharsets
+
+class T {
+	Object m() {
+		return /* c */ StandardCharsets.UTF_8;
+	}
+}
+// === end ===
+
 // === case: prefer_import_inside_field_consolidation_span_keeps_import ===
 // imports: java.util.Map
 
 class T {
 	Map<String, Integer> alpha, zeta;
+}
+// === end ===
+
+// === case: prefer_import_last_segment_annotation_after_modifier_cascade ===
+// imports: com.foo.Outer
+// imports: java.lang.annotation.ElementType
+// imports: java.lang.annotation.Target
+
+class T {
+	@Target(ElementType.TYPE_USE)
+	@interface Ann {}
+
+	@Ann
+	private Outer field;
+}
+// === end ===
+
+// === case: prefer_import_last_segment_annotation_field_cascade ===
+// imports: com.foo.Outer
+// imports: java.lang.annotation.ElementType
+// imports: java.lang.annotation.Target
+
+class T {
+	@Target(ElementType.TYPE_USE)
+	@interface Ann {}
+
+	@Ann
+	@Deprecated
+	Outer field;
+}
+// === end ===
+
+// === case: prefer_import_last_segment_annotation_local_variable_target_cascade ===
+// imports: com.foo.Outer
+// imports: java.lang.annotation.ElementType
+// imports: java.lang.annotation.Target
+
+class T {
+	@Target({ElementType.LOCAL_VARIABLE, ElementType.TYPE_USE})
+	@interface Ann {}
+
+	void m() {
+		@Ann
+		final Outer outer = make();
+		use(outer);
+	}
+}
+// === end ===
+
+// === case: prefer_import_last_segment_annotation_unreadable_then_field_target_cascade ===
+// imports: com.foo.Outer
+// imports: java.lang.annotation.ElementType
+// imports: java.lang.annotation.Target
+
+class T {
+	@Target({ElementType.FIELD, ElementType.TYPE_USE})
+	@interface Ann {}
+
+	@Ann
+	@Missing
+	Outer field;
+}
+// === end ===
+
+// === case: prefer_import_nested_outer_import_becomes_unused ===
+// imports: java.util.Map.Entry
+
+class T {
+	Entry<String, String> entry;
+}
+// === end ===
+
+// === case: prefer_import_split_name_explicit_init_on_last_line ===
+// imports: java.util.List
+
+class T {
+	List<String> names;
+}
+// === end ===
+
+// === case: prefer_import_split_name_explicit_init_same_continuation_line ===
+// imports: java.util.List
+
+class T {
+	List<String> names;
+}
+// === end ===
+
+// === case: prefer_import_split_name_fold_holds_same_line_event ===
+// imports: java.util.List
+// imports: java.util.Map
+// imports: java.util.Set
+
+class T {
+	Map<Set, List> field;
+}
+// === end ===
+
+// === case: prefer_import_split_name_keeps_binding_import ===
+// imports: java.util.List
+
+class T {
+	List field;
 }
 // === end ===
 
