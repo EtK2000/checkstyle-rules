@@ -1,5 +1,166 @@
 package com.etk2000.checkstyle.inputs.constructorassignmentorder;
 
+// === case: fixed_local_still_shadows_field ===
+class InputConstructorAssignFixedLocalStillShadowsFieldSliceViolation {
+	int alpha, beta;
+
+	InputConstructorAssignFixedLocalStillShadowsFieldSliceViolation(int a) {
+		final var alpha = a + 1;
+		System.out.println(a);
+		this.alpha = alpha;
+		this.beta = alpha;
+	}
+}
+// === end ===
+
+// === case: fixed_locals_before_try_sort_alphabetically ===
+class InputConstructorAssignFixedLocalsBeforeTrySliceViolation {
+	int hp, speed;
+	String name;
+
+	InputConstructorAssignFixedLocalsBeforeTrySliceViolation(String raw) {
+		final var speed = raw.length() * 2;
+		final var name = raw.trim();
+		final var hp = raw.length();
+		try {
+			Integer.parseInt(raw);
+		}
+		catch (NumberFormatException e) {
+			throw new IllegalArgumentException(raw, e);
+		}
+		if (hp < 0)
+			throw new IllegalArgumentException(raw);
+		this.hp = hp;
+		this.name = name;
+		this.speed = speed;
+	}
+}
+// === end ===
+
+// === case: inner_creation_reads_local_stays_var ===
+class InputConstructorAssignInnerCreationReadsLocalSliceViolation {
+	class Inner {
+		Inner(int value) {}
+	}
+
+	int beta;
+	Inner alpha;
+
+	InputConstructorAssignInnerCreationReadsLocalSliceViolation(int x) {
+		this.beta = x;
+
+		final var seed = x + 1;
+		this.alpha = this.new Inner(seed);
+	}
+}
+// === end ===
+
+// === case: instance_init_fixed_local_sorts_alphabetically ===
+class InputConstructorAssignInstanceInitFixedLocalSliceViolation {
+	int alpha, beta, seed = 3;
+
+	{
+		final var second = seed + 2;
+		final var first = seed + 1;
+		System.out.println(seed);
+		this.alpha = first;
+		this.beta = second;
+	}
+}
+// === end ===
+
+// === case: local_after_statement_movable_beside_fixed ===
+class InputConstructorAssignLocalAfterStatementMovableSliceViolation {
+	int alpha, beta, zeta;
+
+	InputConstructorAssignLocalAfterStatementMovableSliceViolation(int x) {
+		final var base = x + 1;
+		System.out.println(x);
+		this.alpha = base;
+		this.zeta = base;
+
+		final var derived = base * 2;
+		this.beta = derived;
+	}
+}
+// === end ===
+
+// === case: locals_blank_line_stay_movable ===
+class InputConstructorAssignLocalsBlankLineStayMovableSliceViolation {
+	int hp, speed;
+	String name;
+
+	InputConstructorAssignLocalsBlankLineStayMovableSliceViolation(String raw) {
+		final var speed = raw.length() * 2;
+		this.speed = speed;
+
+		final var name = raw.trim();
+		this.name = name;
+
+		final var hp = raw.length();
+		this.hp = hp;
+	}
+}
+// === end ===
+
+// === case: multi_declarator_locals_stay_movable ===
+// skip-reason: cannot reorder assignments: multiple statements share a line
+class InputConstructorAssignMultiDeclaratorLocalsStayMovableSliceViolation {
+	int alpha, beta;
+
+	InputConstructorAssignMultiDeclaratorLocalsStayMovableSliceViolation(int x) {
+		final int first = x + 1, second = x + 2;
+		this.beta = second;
+		this.alpha = first;
+	}
+}
+// === end ===
+
+// === case: paren_receiver_local_reads_field_returns_skip ===
+// skip-reason: cannot reorder assignments: moving a local past a write of the field it reads would change its value
+class InputConstructorAssignParenReceiverLocalReadsFieldSliceViolation {
+	String beta, zeta;
+
+	InputConstructorAssignParenReceiverLocalReadsFieldSliceViolation(boolean flag, String x) {
+		final var snapshot = (flag ? beta : "y").trim();
+		this.zeta = snapshot;
+		this.beta = x;
+	}
+}
+// === end ===
+
+// === case: pinned_var_dep_fixer ===
+class InputConstructorAssignPinnedVarDepFixerSliceViolation {
+	StringBuilder alpha, beta, delta, gamma;
+
+	InputConstructorAssignPinnedVarDepFixerSliceViolation(String x) {
+		this.beta = new StringBuilder();
+		this.delta = new StringBuilder();
+
+		final var second = x.strip();
+		this.gamma = new StringBuilder(second);
+
+		final var first = x.trim();
+		this.alpha = new StringBuilder(first);
+		alpha.append(1);
+	}
+}
+// === end ===
+
+// === case: plain_assignment_fixes_earlier_locals ===
+class InputConstructorAssignPlainAssignmentFixesEarlierLocalsSliceViolation {
+	int alpha, beta, counter;
+
+	InputConstructorAssignPlainAssignmentFixesEarlierLocalsSliceViolation(int x) {
+		final var second = x + 2;
+		final var first = x + 1;
+		counter = 5;
+		this.alpha = first;
+		this.beta = second;
+	}
+}
+// === end ===
+
 // === case: var_alphabetical ===
 class InputConstructorAssignVarAlphabetical {
 	int alpha, beta;

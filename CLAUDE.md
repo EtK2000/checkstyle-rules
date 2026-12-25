@@ -227,6 +227,11 @@
   assignments
 - Exception: if assignments have dependencies between them or their calculations, group dependent
   assignments together in their own chunk, still alphabetical within each chunk
+- Exception: when the statement right after the assignments reads a field one of them assigns
+  (`this.env = new Env();` then `env.define(...);`), that assignment is pinned last, beside the
+  statement that sets it up. Local declarations right after the assignments count too (their
+  initializers, and the statement after them), and a statement reading two such fields pins both,
+  in their input order
 
 ## Ordering (when order doesn't matter)
 

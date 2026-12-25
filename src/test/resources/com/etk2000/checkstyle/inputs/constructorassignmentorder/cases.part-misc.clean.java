@@ -476,3 +476,439 @@ class InputConstructorAssignVarBeforeMultiForcedClean {
 		};
 	}
 }
+
+class InputConstructorAssignFixedLocalsSortedClean {
+	int hp, speed;
+	String name;
+
+	InputConstructorAssignFixedLocalsSortedClean(String raw) {
+		final var speed = raw.length() * 2;
+		final var name = raw.trim();
+		final var hp = raw.length();
+		try {
+			Integer.parseInt(raw);
+		}
+		catch (NumberFormatException e) {
+			throw new IllegalArgumentException(raw, e);
+		}
+		if (hp < 0)
+			throw new IllegalArgumentException(raw);
+		this.hp = hp;
+		this.name = name;
+		this.speed = speed;
+	}
+}
+
+class InputConstructorAssignSetupReceiverPinsClean {
+	StringBuilder alpha, beta;
+
+	InputConstructorAssignSetupReceiverPinsClean() {
+		this.beta = new StringBuilder();
+		this.alpha = new StringBuilder("x");
+		alpha.append(1);
+	}
+}
+
+class InputConstructorAssignSetupQualifiedReceiverPinsClean {
+	StringBuilder alpha, beta;
+
+	InputConstructorAssignSetupQualifiedReceiverPinsClean() {
+		this.beta = new StringBuilder();
+		this.alpha = new StringBuilder("x");
+		this.alpha.append(1);
+	}
+}
+
+class InputConstructorAssignSetupArgumentPinsClean {
+	StringBuilder alpha, beta;
+
+	InputConstructorAssignSetupArgumentPinsClean() {
+		this.beta = new StringBuilder();
+		this.alpha = new StringBuilder("x");
+		register(alpha);
+	}
+}
+
+class InputConstructorAssignSetupLambdaPinsClean {
+	StringBuilder alpha, beta;
+
+	InputConstructorAssignSetupLambdaPinsClean() {
+		this.beta = new StringBuilder();
+		this.alpha = new StringBuilder("x");
+		"a".chars().forEach(n -> alpha.append(n));
+	}
+}
+
+class InputConstructorAssignSetupMethodRefPinsClean {
+	StringBuilder alpha, beta;
+
+	InputConstructorAssignSetupMethodRefPinsClean() {
+		this.beta = new StringBuilder();
+		this.alpha = new StringBuilder("x");
+		"a".chars().forEach(alpha::append);
+	}
+}
+
+class InputConstructorAssignSetupIfPinsClean {
+	StringBuilder alpha, beta;
+
+	InputConstructorAssignSetupIfPinsClean() {
+		this.beta = new StringBuilder();
+		this.alpha = new StringBuilder("x");
+		if (alpha.indexOf("x") >= 0)
+			register(null);
+	}
+}
+
+class InputConstructorAssignSetupMultiLinePinsClean {
+	StringBuilder alpha, beta;
+
+	InputConstructorAssignSetupMultiLinePinsClean() {
+		this.beta = new StringBuilder();
+		this.alpha = new StringBuilder("x");
+		"a".chars().forEach(n -> {
+			register(n);
+			alpha.append(n);
+		});
+	}
+}
+
+class InputConstructorAssignSetupQualifiedOverParamPinsClean {
+	StringBuilder alpha, beta;
+
+	InputConstructorAssignSetupQualifiedOverParamPinsClean(StringBuilder alpha) {
+		this.beta = new StringBuilder();
+		this.alpha = alpha;
+		this.alpha.append(1);
+	}
+}
+
+class InputConstructorAssignPinnedAfterBlankLineClean {
+	StringBuilder alpha, beta;
+
+	InputConstructorAssignPinnedAfterBlankLineClean() {
+		this.beta = new StringBuilder();
+
+		this.alpha = new StringBuilder("x");
+		alpha.append(1);
+	}
+}
+
+class InputConstructorAssignPinnedSimpleAfterMultiClean {
+	Object beta;
+	StringBuilder alpha;
+
+	InputConstructorAssignPinnedSimpleAfterMultiClean() {
+		this.beta = new Object() {
+			@Override
+			public String toString() {
+				return "b";
+			}
+		};
+		this.alpha = new StringBuilder();
+		alpha.append(1);
+	}
+}
+
+class InputConstructorAssignPinnedMultiAfterMultiClean {
+	Runnable alpha, beta;
+
+	InputConstructorAssignPinnedMultiAfterMultiClean() {
+		this.beta = () -> {
+			System.out.println(2);
+		};
+		this.alpha = () -> {
+			System.out.println(1);
+		};
+		alpha.run();
+	}
+}
+
+class InputConstructorAssignPinnedSimpleAfterVarClean {
+	String beta;
+	StringBuilder alpha;
+
+	InputConstructorAssignPinnedSimpleAfterVarClean(int seed) {
+		final var v = seed + 1;
+		this.beta = String.valueOf(v);
+		this.alpha = new StringBuilder();
+		alpha.append(1);
+	}
+}
+
+class InputConstructorAssignPinnedVarAfterLaterSubgroupClean {
+	StringBuilder alpha, beta;
+
+	InputConstructorAssignPinnedVarAfterLaterSubgroupClean() {
+		final var first = "a";
+		final var second = "b";
+		this.beta = new StringBuilder(second);
+		this.alpha = new StringBuilder(first);
+		alpha.append(1);
+	}
+}
+
+class InputConstructorAssignSetupReadsTwoRunFieldsClean {
+	StringBuilder alpha, beta, gamma;
+
+	InputConstructorAssignSetupReadsTwoRunFieldsClean() {
+		this.gamma = new StringBuilder();
+		this.beta = new StringBuilder();
+		this.alpha = new StringBuilder();
+		register(alpha, beta);
+	}
+}
+
+class InputConstructorAssignSetupTernaryReadsTwoRunFieldsClean {
+	StringBuilder alpha, beta, gamma;
+
+	InputConstructorAssignSetupTernaryReadsTwoRunFieldsClean(boolean flag) {
+		this.gamma = new StringBuilder();
+		this.beta = new StringBuilder();
+		this.alpha = new StringBuilder();
+		(flag ? alpha : beta).append(1);
+	}
+}
+
+class InputConstructorAssignTwoRunsEachPinnedClean {
+	StringBuilder alpha, beta, delta, gamma;
+
+	InputConstructorAssignTwoRunsEachPinnedClean() {
+		this.delta = new StringBuilder();
+		this.alpha = new StringBuilder();
+		alpha.append(0);
+		this.gamma = new StringBuilder();
+		this.beta = new StringBuilder();
+		beta.append(1);
+	}
+}
+
+class InputConstructorAssignSetupBetweenAssignmentsPinsClean {
+	StringBuilder alpha, beta;
+
+	InputConstructorAssignSetupBetweenAssignmentsPinsClean() {
+		this.beta = new StringBuilder();
+		System.out.println(beta);
+		this.alpha = new StringBuilder();
+	}
+}
+
+class InputConstructorAssignInstanceInitPinnedClean {
+	StringBuilder alpha, beta;
+
+	{
+		this.beta = new StringBuilder();
+		this.alpha = new StringBuilder("x");
+		alpha.append(1);
+	}
+}
+
+class InputConstructorAssignPinnedNotLastClean {
+	StringBuilder alpha, beta, gamma;
+
+	InputConstructorAssignPinnedNotLastClean() {
+		this.gamma = new StringBuilder();
+		this.alpha = new StringBuilder();
+		this.beta = new StringBuilder();
+		alpha.append(1);
+	}
+}
+
+class InputConstructorAssignTrailingLocalPinsClean {
+	StringBuilder alpha, beta;
+
+	InputConstructorAssignTrailingLocalPinsClean() {
+		this.beta = new StringBuilder();
+		this.alpha = new StringBuilder();
+		final var length = alpha.length();
+		register(length);
+	}
+}
+
+class InputConstructorAssignTrailingLocalEndsBodyPinsClean {
+	StringBuilder alpha, beta;
+
+	InputConstructorAssignTrailingLocalEndsBodyPinsClean() {
+		this.beta = new StringBuilder();
+		this.alpha = new StringBuilder();
+		final var length = alpha.length();
+	}
+}
+
+class InputConstructorAssignInnerCreationReadsFieldClean {
+	class Inner {
+		Inner(int value) {}
+	}
+
+	int beta;
+	Inner alpha;
+
+	InputConstructorAssignInnerCreationReadsFieldClean() {
+		this.beta = 1;
+		this.alpha = this.new Inner(this.beta);
+	}
+}
+
+class InputConstructorAssignOuterThisReadsFieldClean {
+	int alpha, beta;
+
+	InputConstructorAssignOuterThisReadsFieldClean() {
+		this.beta = 1;
+		this.alpha = InputConstructorAssignOuterThisReadsFieldClean.this.beta + 1;
+	}
+}
+
+class InputConstructorAssignLaterLocalDoesNotShadowEarlierReadClean {
+	int alpha, beta, zeta;
+
+	InputConstructorAssignLaterLocalDoesNotShadowEarlierReadClean() {
+		this.zeta = 1;
+		this.beta = zeta;
+		final var zeta = 2;
+		this.alpha = zeta;
+	}
+}
+
+class InputConstructorAssignSetupForEachIterablePinsClean {
+	StringBuilder alpha, beta;
+
+	InputConstructorAssignSetupForEachIterablePinsClean() {
+		this.beta = new StringBuilder();
+		this.alpha = new StringBuilder();
+		for (var alpha : alpha.toString().toCharArray())
+			register(alpha);
+	}
+}
+
+class InputConstructorAssignSetupFinallyAfterResourcePinsClean {
+	StringBuilder alpha, beta;
+
+	InputConstructorAssignSetupFinallyAfterResourcePinsClean() {
+		this.beta = new StringBuilder();
+		this.alpha = new StringBuilder();
+		try (var alpha = open()) {
+			register(alpha);
+		}
+		finally {
+			register(alpha);
+		}
+	}
+}
+
+class InputConstructorAssignSetupCatchAfterResourcePinsClean {
+	StringBuilder alpha, beta;
+
+	InputConstructorAssignSetupCatchAfterResourcePinsClean() {
+		this.beta = new StringBuilder();
+		this.alpha = new StringBuilder();
+		try (var alpha = open()) {
+			register(alpha);
+		}
+		catch (IllegalStateException e) {
+			register(alpha);
+		}
+	}
+}
+
+class InputConstructorAssignSetupExistingResourcePinsClean {
+	StringBuilder alpha, beta;
+
+	InputConstructorAssignSetupExistingResourcePinsClean() {
+		this.beta = new StringBuilder();
+		this.alpha = new StringBuilder();
+		try (alpha) {
+			register(0);
+		}
+	}
+}
+
+class InputConstructorAssignSetupReadBeforeBlockLocalPinsClean {
+	StringBuilder alpha, beta;
+
+	InputConstructorAssignSetupReadBeforeBlockLocalPinsClean(boolean flag) {
+		this.beta = new StringBuilder();
+		this.alpha = new StringBuilder();
+		if (flag) {
+			register(alpha);
+			final var alpha = "x";
+			register(alpha);
+		}
+	}
+}
+
+class InputConstructorAssignSecondTrailingLocalReadsRunFieldClean {
+	StringBuilder alpha, beta;
+
+	InputConstructorAssignSecondTrailingLocalReadsRunFieldClean(String text) {
+		this.beta = new StringBuilder();
+		this.alpha = new StringBuilder();
+		final var length = text.length();
+		final var total = alpha.length() + length;
+		register(total);
+	}
+}
+
+class InputConstructorAssignSetupAfterTrailingLocalPinsClean {
+	StringBuilder alpha, beta;
+
+	InputConstructorAssignSetupAfterTrailingLocalPinsClean(String text) {
+		this.beta = new StringBuilder();
+		this.alpha = new StringBuilder();
+		final var length = text.length();
+		register(alpha, length);
+	}
+}
+
+class InputConstructorAssignSecondDeclaratorReadsRunFieldClean {
+	StringBuilder alpha, beta;
+
+	InputConstructorAssignSecondDeclaratorReadsRunFieldClean() {
+		this.beta = new StringBuilder();
+		this.alpha = new StringBuilder();
+		final int first = 1, length = alpha.length();
+		register(first + length);
+	}
+}
+
+class InputConstructorAssignFirstDeclaratorReadsRunFieldClean {
+	StringBuilder alpha, beta;
+
+	InputConstructorAssignFirstDeclaratorReadsRunFieldClean() {
+		this.beta = new StringBuilder();
+		this.alpha = new StringBuilder();
+		final int length = alpha.length(), second = 2;
+		register(length + second);
+	}
+}
+
+class InputConstructorAssignSetupAfterUninitializedLocalPinsClean {
+	StringBuilder alpha, beta;
+
+	InputConstructorAssignSetupAfterUninitializedLocalPinsClean() {
+		this.beta = new StringBuilder();
+		this.alpha = new StringBuilder();
+		final StringBuilder spare;
+		register(alpha);
+	}
+}
+
+class InputConstructorAssignSetupBeforeSameNameLocalPinsClean {
+	StringBuilder alpha, beta;
+
+	InputConstructorAssignSetupBeforeSameNameLocalPinsClean() {
+		this.beta = new StringBuilder();
+		this.alpha = new StringBuilder();
+		register(alpha);
+		final var alpha = "x";
+		register(alpha);
+	}
+}
+
+class InputConstructorAssignParenthesizedReceiverDependencyClean {
+	String alpha, zeta;
+
+	InputConstructorAssignParenthesizedReceiverDependencyClean(boolean flag) {
+		this.zeta = "x";
+		this.alpha = (flag ? zeta : "y").trim();
+	}
+}

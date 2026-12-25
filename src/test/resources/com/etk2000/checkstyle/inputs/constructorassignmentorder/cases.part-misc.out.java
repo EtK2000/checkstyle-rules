@@ -23,6 +23,28 @@ class InputConstructorAssignAlphabeticalThreeFieldsSliceViolation {
 }
 // === end ===
 
+// === case: assignment_shares_line_with_close_brace ===
+// skip-reason: cannot reorder assignments: multiple statements share a line
+class InputConstructorAssignSharesLineWithCloseBraceSliceViolation {
+	int alpha, beta;
+
+	InputConstructorAssignSharesLineWithCloseBraceSliceViolation(int beta, int alpha) {
+		this.beta = beta;
+		this.alpha = alpha; }
+}
+// === end ===
+
+// === case: assignment_shares_line_with_open_brace ===
+// skip-reason: cannot reorder assignments: multiple statements share a line
+class InputConstructorAssignSharesLineWithOpenBraceSliceViolation {
+	int alpha, beta;
+
+	InputConstructorAssignSharesLineWithOpenBraceSliceViolation() { this.beta = 1;
+		this.alpha = 2;
+	}
+}
+// === end ===
+
 // === case: assignment_shares_line_with_statement ===
 // skip-reason: cannot reorder assignments: multiple statements share a line
 class InputConstructorAssignSharesLineWithStatementSliceViolation {
@@ -316,13 +338,14 @@ class InputConstructorAssignDuplicateFieldAssignmentSliceViolation {
 // === end ===
 
 // === case: generic_param_shadow ===
+// skip-reason: cannot reorder assignments: swapping two assignments that call methods on the same object, or that increment, decrement or assign, could change their results
 // imports: java.util.Map
 class InputConstructorAssignGenericParamShadow {
 	int tracks, value;
 
 	InputConstructorAssignGenericParamShadow(Map<String, Integer> value) {
-		this.tracks = value.size() + 1;
 		this.value = value.size();
+		this.tracks = value.size() + 1;
 	}
 }
 // === end ===
@@ -490,6 +513,7 @@ class InputConstructorAssignMaskedVarInString {
 // === end ===
 
 // === case: method_name_not_dependency ===
+// skip-reason: cannot reorder assignments: swapping two assignments that call methods on the same object, or that increment, decrement or assign, could change their results
 class InputConstructorAssignMethodNameNotDependency {
 	static int value() {
 		return 7;
@@ -498,8 +522,25 @@ class InputConstructorAssignMethodNameNotDependency {
 	int beta, value;
 
 	InputConstructorAssignMethodNameNotDependency() {
-		this.beta = value();
 		this.value = value();
+		this.beta = value();
+	}
+}
+// === end ===
+
+// === case: method_ref_name_not_dependency ===
+// imports: java.util.function.IntSupplier
+class InputConstructorAssignMethodRefNameNotDependencySliceViolation {
+	int alpha;
+	IntSupplier beta;
+
+	InputConstructorAssignMethodRefNameNotDependencySliceViolation() {
+		this.alpha = 1;
+		this.beta = this::alpha;
+	}
+
+	int alpha() {
+		return 0;
 	}
 }
 // === end ===
