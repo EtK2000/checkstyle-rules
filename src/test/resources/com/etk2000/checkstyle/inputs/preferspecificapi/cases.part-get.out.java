@@ -10,6 +10,24 @@ class InputSpecificApiGetFirstAssertThrowsRuntimeExceptionSliceViolation {
 }
 // === end ===
 
+// === case: get_first_expected_runtime_exception_annotation ===
+// imports: java.util.List
+// imports: org.junit.Test
+class InputSpecificApiGetFirstExpectedRuntimeExceptionAnnotationSliceViolation {
+	private List<String> items;
+
+	@Test(expected = RuntimeException.class)
+	public void m() {
+		System.out.println(items.getFirst());
+	}
+
+	@Test(timeout = 100)
+	public void timed() {
+		System.out.println(items.getFirst());
+	}
+}
+// === end ===
+
 // === case: get_first_finally_without_catch ===
 // imports: java.util.List
 class InputSpecificApiGetFirstFinallyWithoutCatchSliceViolation {
@@ -154,6 +172,17 @@ class InputSpecificApiGetFirstNotReportedArrayIndexOutOfBoundsInAnAssertThrowsAn
 }
 // === end ===
 
+// === case: get_first_not_reported_assert_throws_exactly_index_out_of_bounds ===
+// imports: java.util.List
+// imports: static org.junit.jupiter.api.Assertions.assertThrowsExactly
+class InputSpecificApiGetFirstNotReportedAssertThrowsExactlyIndexOutOfBoundsSliceViolation {
+	void m(List<String> list) {
+		assertThrowsExactly(IndexOutOfBoundsException.class, () -> list.get(0));
+		assertThrowsExactly(RuntimeException.class, () -> list.get(0));
+	}
+}
+// === end ===
+
 // === case: get_first_not_reported_assert_throws_index_out_of_bounds ===
 // imports: java.util.List
 // imports: static org.junit.jupiter.api.Assertions.assertThrows
@@ -186,6 +215,43 @@ class InputSpecificApiGetFirstNotReportedAssertThrowsQualifiedIndexOutOfBoundsSl
 
 	void m(List<String> list) {
 		assertThrows(Errors.IndexOutOfBoundsException.class, () -> list.get(0));
+	}
+}
+// === end ===
+
+// === case: get_first_not_reported_expected_exceptions_annotation ===
+// imports: java.util.List
+// imports: org.testng.annotations.Test
+class InputSpecificApiGetFirstNotReportedExpectedExceptionsAnnotationSliceViolation {
+	private List<String> items;
+
+	@Test(expectedExceptions = {IllegalStateException.class, IndexOutOfBoundsException.class})
+	public void several() {
+		System.out.println(items.get(0));
+	}
+
+	@Test(expectedExceptions = IndexOutOfBoundsException.class)
+	public void sole() {
+		System.out.println(items.get(0));
+	}
+}
+// === end ===
+
+// === case: get_first_not_reported_expected_index_out_of_bounds_annotation ===
+// imports: java.util.List
+// imports: java.util.NoSuchElementException
+// imports: org.junit.Test
+class InputSpecificApiGetFirstNotReportedExpectedIndexOutOfBoundsAnnotationSliceViolation {
+	private List<String> items;
+
+	@Test(expected = IndexOutOfBoundsException.class)
+	public void index() {
+		System.out.println(items.get(0));
+	}
+
+	@Test(expected = NoSuchElementException.class)
+	public void noSuchElement() {
+		System.out.println(items.get(0));
 	}
 }
 // === end ===

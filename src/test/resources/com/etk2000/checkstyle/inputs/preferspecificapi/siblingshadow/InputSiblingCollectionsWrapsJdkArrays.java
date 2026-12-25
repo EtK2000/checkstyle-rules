@@ -5,11 +5,12 @@ import java.util.Arrays;
 
 /**
  * The sibling {@code Collections.java} takes the name ahead of {@code java.util.*}, while the
- * single-type import keeps {@code Arrays} the JDK's: the wrapper is not the JDK one, so the
- * {@code Arrays.asList} inside it is reported on its own.
+ * single-type import keeps {@code Arrays} the JDK's: the wrapper is not the JDK one, so it is not
+ * collapsed, and the {@code Arrays.asList} inside it is handed to a method that may mutate it, so it
+ * is not reported either.
  */
 class InputSiblingCollectionsWrapsJdkArrays {
-	List<String> wrappedNames() {
-		return Collections.unmodifiableList(Arrays.asList("a", "b"));
+	int wrappedNames() {
+		return Collections.unmodifiableList(Arrays.asList("a", "b")).size();
 	}
 }

@@ -10,20 +10,20 @@ import java.util.Collections;
  * {@code List} replacement is reported, while the {@code Map} one still is.
  */
 class InputSingleTypeImportOfAwtList {
-	Object empty() {
-		return Collections.emptyList();
+	int empty() {
+		return Collections.emptyList().size();
 	}
 
-	Object emptyMap() {
-		return Collections.emptyMap();
+	int emptyMap() {
+		return Collections.emptyMap().size();
 	}
 
-	Object names() {
-		return Arrays.asList("a", "b");
+	int names() {
+		return Arrays.asList("a", "b").size();
 	}
 
-	Object single(String name) {
-		return Collections.singletonList(name);
+	int single() {
+		return Collections.singletonList("name").size();
 	}
 
 	Object widget() {
@@ -34,7 +34,7 @@ class InputSingleTypeImportOfAwtList {
 		return Collections.unmodifiableList(names);
 	}
 
-	Object wrappedNames() {
-		return Collections.unmodifiableList(Arrays.asList("a", "b"));
+	int wrappedNames() {
+		return Collections.unmodifiableList(Arrays.asList("a", "b")).size();
 	}
 }

@@ -38,8 +38,8 @@ class InputSpecificApiAssertNotReportedBareReceiverSingleStaticImportOfAMemberTy
 // imports: static com.etk2000.checkstyle.testhelpers.ClasspathJdkNamedMembers.ArraysHolder.Arrays
 // imports: java.util.List
 class InputSpecificApiTypeShadowingArraysAsListNotReportedSingleStaticImportOfAClasspathMemberTypeNamedArraysSliceViolation {
-	List<CharSequence> names() {
-		return Arrays.asList("a", "b");
+	int names() {
+		return Arrays.asList("a", "b").size();
 	}
 }
 // === end ===
@@ -49,8 +49,8 @@ class InputSpecificApiTypeShadowingArraysAsListNotReportedSingleStaticImportOfAC
 // imports: java.util.Arrays
 // imports: java.util.List
 class InputSpecificApiTypeShadowingArraysAsListNotReportedSingleStaticImportOfAFieldNamedArraysSliceViolation {
-	List<String> names() {
-		return Arrays.asList("a", "b");
+	int names() {
+		return Arrays.asList("a", "b").size();
 	}
 }
 // === end ===
@@ -60,8 +60,8 @@ class InputSpecificApiTypeShadowingArraysAsListNotReportedSingleStaticImportOfAF
 // imports: java.util.Arrays
 // imports: java.util.List
 class InputSpecificApiTypeShadowingArraysAsListNotReportedSingleStaticImportOfAnUnreadableClassSliceViolation {
-	List<String> names() {
-		return Arrays.asList("a", "b");
+	int names() {
+		return Arrays.asList("a", "b").size();
 	}
 }
 // === end ===
@@ -70,8 +70,8 @@ class InputSpecificApiTypeShadowingArraysAsListNotReportedSingleStaticImportOfAn
 // imports: com.etk2000.checkstyle.testhelpers.ClasspathJdkNamedMembers.ArraysHolder.Arrays
 // imports: java.util.List
 class InputSpecificApiTypeShadowingArraysAsListNotReportedSingleTypeImportOfAClasspathArraysSliceViolation {
-	List<CharSequence> names() {
-		return Arrays.asList("a", "b");
+	int names() {
+		return Arrays.asList("a", "b").size();
 	}
 }
 // === end ===
@@ -79,8 +79,8 @@ class InputSpecificApiTypeShadowingArraysAsListNotReportedSingleTypeImportOfACla
 // === case: type_shadowing_arrays_as_list_not_reported_single_type_import_of_an_unloadable_arrays ===
 // imports: com.nonexistent.Arrays
 class InputSpecificApiTypeShadowingArraysAsListNotReportedSingleTypeImportOfAnUnloadableArraysSliceViolation {
-	Object names() {
-		return Arrays.asList("a", "b");
+	int names() {
+		return Arrays.asList("a", "b").size();
 	}
 }
 // === end ===
@@ -90,8 +90,8 @@ class InputSpecificApiTypeShadowingArraysAsListNotReportedSingleTypeImportOfAnUn
 // imports: java.util.Arrays
 // imports: java.util.List
 class InputSpecificApiTypeShadowingArraysAsListNotReportedStaticOnDemandImportOfAClasspathClassWithAFieldNamedArraysSliceViolation {
-	List<String> names() {
-		return Arrays.asList("a", "b");
+	int names() {
+		return Arrays.asList("a", "b").size();
 	}
 }
 // === end ===
@@ -100,8 +100,8 @@ class InputSpecificApiTypeShadowingArraysAsListNotReportedStaticOnDemandImportOf
 // imports: static com.etk2000.checkstyle.testhelpers.ClasspathJdkNamedMembers.ArraysHolder.*
 // imports: java.util.List
 class InputSpecificApiTypeShadowingArraysAsListNotReportedStaticOnDemandImportOfAClasspathMemberTypeNamedArraysSliceViolation {
-	List<CharSequence> names() {
-		return Arrays.asList("a", "b");
+	int names() {
+		return Arrays.asList("a", "b").size();
 	}
 }
 // === end ===
@@ -122,8 +122,8 @@ class InputSpecificApiTypeShadowingArraysAsListNotReportedStaticOnDemandImportOf
 		}
 	}
 
-	List<String> names() {
-		return Arrays.asList("a", "b");
+	int names() {
+		return Arrays.asList("a", "b").size();
 	}
 }
 // === end ===
@@ -132,8 +132,8 @@ class InputSpecificApiTypeShadowingArraysAsListNotReportedStaticOnDemandImportOf
 // imports: com.etk2000.checkstyle.testhelpers.ClasspathJdkNamedMembers.ArraysHolder.*
 // imports: java.util.List
 class InputSpecificApiTypeShadowingArraysAsListNotReportedTypeOnDemandImportOfAClasspathClassDeclaringArraysSliceViolation {
-	List<CharSequence> names() {
-		return Arrays.asList("a", "b");
+	int names() {
+		return Arrays.asList("a", "b").size();
 	}
 }
 // === end ===
@@ -142,8 +142,8 @@ class InputSpecificApiTypeShadowingArraysAsListNotReportedTypeOnDemandImportOfAC
 // imports: com.nonexistent.*
 // imports: java.util.List
 class InputSpecificApiTypeShadowingArraysAsListNotReportedTypeOnDemandImportOfAnUnreadablePackageSliceViolation {
-	Object names() {
-		return Arrays.asList("a", "b");
+	int names() {
+		return Arrays.asList("a", "b").size();
 	}
 }
 // === end ===
@@ -153,8 +153,8 @@ class InputSpecificApiTypeShadowingArraysAsListNotReportedTypeOnDemandImportOfAn
 // imports: java.util.Arrays
 // imports: java.util.List
 class InputSpecificApiTypeShadowingArraysAsListStaticOnDemandImportOfAClasspathMemberTypeBesideASingleTypeImportSliceViolation {
-	List<String> names() {
-		return List.of("a", "b");
+	int names() {
+		return List.of("a", "b").size();
 	}
 }
 // === end ===
@@ -164,8 +164,8 @@ class InputSpecificApiTypeShadowingArraysAsListStaticOnDemandImportOfAClasspathM
 // imports: java.util.Arrays
 // imports: java.util.List
 class InputSpecificApiTypeShadowingArraysAsListTypeOnDemandImportOfAClasspathClassDeclaringArraysBesideASingleTypeImportSliceViolation {
-	List<String> names() {
-		return List.of("a", "b");
+	int names() {
+		return List.of("a", "b").size();
 	}
 }
 // === end ===
@@ -175,8 +175,8 @@ class InputSpecificApiTypeShadowingArraysAsListTypeOnDemandImportOfAClasspathCla
 // imports: java.util.*
 // imports: java.util.List
 class InputSpecificApiTypeShadowingArraysAsListTypeOnDemandImportOfAnUnreadablePackageBesideJavaUtilOnDemandSliceViolation {
-	List<String> names() {
-		return List.of("a", "b");
+	int names() {
+		return List.of("a", "b").size();
 	}
 }
 // === end ===
@@ -184,9 +184,10 @@ class InputSpecificApiTypeShadowingArraysAsListTypeOnDemandImportOfAnUnreadableP
 // === case: type_shadowing_collect_to_list_not_reported_single_type_import_of_an_unloadable_collectors ===
 // imports: com.nonexistent.Collectors
 // imports: java.util.List
+// imports: java.util.Objects
 class InputSpecificApiTypeShadowingCollectToListNotReportedSingleTypeImportOfAnUnloadableCollectorsSliceViolation {
-	Object copy(List<String> names) {
-		return names.stream().collect(Collectors.toUnmodifiableList());
+	int copy(List<String> names) {
+		return names.stream().filter(Objects::nonNull).collect(Collectors.toUnmodifiableList()).size();
 	}
 }
 // === end ===
@@ -194,9 +195,10 @@ class InputSpecificApiTypeShadowingCollectToListNotReportedSingleTypeImportOfAnU
 // === case: type_shadowing_collect_to_list_not_reported_type_on_demand_import_of_an_unreadable_package ===
 // imports: com.nonexistent.*
 // imports: java.util.List
+// imports: java.util.Objects
 class InputSpecificApiTypeShadowingCollectToListNotReportedTypeOnDemandImportOfAnUnreadablePackageSliceViolation {
-	Object copy(List<String> names) {
-		return names.stream().collect(Collectors.toUnmodifiableList());
+	int copy(List<String> names) {
+		return names.stream().filter(Objects::nonNull).collect(Collectors.toUnmodifiableList()).size();
 	}
 }
 // === end ===
@@ -204,10 +206,11 @@ class InputSpecificApiTypeShadowingCollectToListNotReportedTypeOnDemandImportOfA
 // === case: type_shadowing_collect_to_list_static_on_demand_import_of_an_owner_whose_field_named_collectors_is_private ===
 // imports: static com.etk2000.checkstyle.testhelpers.ClasspathPrivateCollectorsField.*
 // imports: java.util.List
+// imports: java.util.Objects
 // imports: java.util.stream.Collectors
 class InputSpecificApiTypeShadowingCollectToListStaticOnDemandImportOfAnOwnerWhoseFieldNamedCollectorsIsPrivateSliceViolation {
-	List<String> copy(List<String> names) {
-		return names.stream().toList();
+	int copy(List<String> names) {
+		return names.stream().filter(Objects::nonNull).toList().size();
 	}
 }
 // === end ===
@@ -216,8 +219,8 @@ class InputSpecificApiTypeShadowingCollectToListStaticOnDemandImportOfAnOwnerWho
 // imports: static com.etk2000.checkstyle.testhelpers.ClasspathJdkNamedMembers.CollectionsHolder.Collections
 // imports: java.util.List
 class InputSpecificApiTypeShadowingCollectionsEmptyListNotReportedSingleStaticImportOfAClasspathMemberTypeNamedCollectionsSliceViolation {
-	List<String> names() {
-		return Collections.emptyList();
+	int names() {
+		return Collections.emptyList().size();
 	}
 }
 // === end ===
@@ -227,8 +230,8 @@ class InputSpecificApiTypeShadowingCollectionsEmptyListNotReportedSingleStaticIm
 // imports: java.util.Collections
 // imports: java.util.List
 class InputSpecificApiTypeShadowingCollectionsEmptyListNotReportedSingleStaticImportOfAFieldNamedCollectionsSliceViolation {
-	List<String> names() {
-		return Collections.emptyList();
+	int names() {
+		return Collections.emptyList().size();
 	}
 }
 // === end ===
@@ -237,8 +240,8 @@ class InputSpecificApiTypeShadowingCollectionsEmptyListNotReportedSingleStaticIm
 // imports: com.etk2000.checkstyle.testhelpers.ClasspathJdkNamedMembers.CollectionsHolder.Collections
 // imports: java.util.List
 class InputSpecificApiTypeShadowingCollectionsEmptyListNotReportedSingleTypeImportOfAClasspathCollectionsSliceViolation {
-	List<String> names() {
-		return Collections.emptyList();
+	int names() {
+		return Collections.emptyList().size();
 	}
 }
 // === end ===
@@ -247,8 +250,8 @@ class InputSpecificApiTypeShadowingCollectionsEmptyListNotReportedSingleTypeImpo
 // imports: com.etk2000.checkstyle.testhelpers.ClasspathJdkNamedMembers.CollectionsHolder.*
 // imports: java.util.List
 class InputSpecificApiTypeShadowingCollectionsEmptyListNotReportedTypeOnDemandImportOfAClasspathClassDeclaringCollectionsSliceViolation {
-	List<String> names() {
-		return Collections.emptyList();
+	int names() {
+		return Collections.emptyList().size();
 	}
 }
 // === end ===

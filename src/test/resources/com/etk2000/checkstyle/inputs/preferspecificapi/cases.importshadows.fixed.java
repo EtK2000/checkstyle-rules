@@ -2,8 +2,8 @@
 // imports: com.nonexistent.*
 // imports: java.util.*
 class InputSpecificApiTypeShadowingArraysAsListTypeOnDemandImportOfAnUnreadablePackageBesideJavaUtilOnDemandSliceViolation {
-	List<String> names() {
-		return List.of("a", "b");
+	int names() {
+		return List.of("a", "b").size();
 	}
 }
 // === end ===

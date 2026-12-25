@@ -10,15 +10,15 @@ import java.util.Collections;
  * neither replacement is reported, while the {@code List} one still is.
  */
 class InputOnDemandImportOfAnotherMapAndSet {
-	Object emptyList() {
-		return Collections.emptyList();
+	int emptyList() {
+		return Collections.emptyList().size();
 	}
 
-	Object emptyMap() {
-		return Collections.emptyMap();
+	int emptyMap() {
+		return Collections.emptyMap().size();
 	}
 
-	Object emptySet() {
-		return Collections.emptySet();
+	int emptySet() {
+		return Collections.emptySet().size();
 	}
 }

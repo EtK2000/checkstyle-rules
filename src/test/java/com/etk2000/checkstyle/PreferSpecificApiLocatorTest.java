@@ -37,10 +37,9 @@ import javax.annotation.Nullable;
 /**
  * Direct tests for {@link PreferSpecificApiCheck#locateAt}, the seam the fixer dispatches on.
  *
- * <p>Two things are only testable here. The locator deliberately drops the check's refusal gates
- * (minSdk, reflective receiver, and the scope-wide other-indices suppression), so the inputs where
- * it answers while the check stays silent have no violation to drive them through any other
- * layer. And the imaginary {@code EXPR}/{@code ELIST} nodes that borrow a reported position are
+ * <p>Two things are only testable here. The locator deliberately drops the check's refusal gates,
+ * so the inputs where it answers while the check stays silent have no violation to drive them
+ * through any other layer. And the imaginary {@code EXPR}/{@code ELIST} nodes that borrow a reported position are
  * invisible to a fixture-driven test, because the check never logs on them.
  */
 public class PreferSpecificApiLocatorTest {
@@ -285,7 +284,7 @@ public class PreferSpecificApiLocatorTest {
 				seen,
 				"rules the corpus never drives, which would leave a dispatch arm unreachable"
 		);
-		assertEquals(2771, located, "reported positions of every rule but the assertion one resolved; update when the corpus grows");
+		assertEquals(3828, located, "reported positions of every rule but the assertion one resolved; update when the corpus grows");
 	}
 
 	@Test
@@ -463,9 +462,9 @@ public class PreferSpecificApiLocatorTest {
 	}
 
 	@Test
-	public void unmodifiableListCollapsesAnAsListAndCopiesAnythingElse() throws Exception {
+	public void unmodifiableListCollapsesAnAsListAndCopiesAFactory() throws Exception {
 		final var collapse = locateCall("unmodifiableOfAsList", "unmodifiableList");
-		final var copy = locateCall("unmodifiableOfVariable", "unmodifiableList");
+		final var copy = locateCall("unmodifiableOfFactory", "unmodifiableList");
 		assertNotNull(collapse);
 		assertNotNull(copy);
 		assertEquals(ApiRule.UNMODIFIABLE_AS_LIST, collapse.rule());

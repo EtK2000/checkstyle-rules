@@ -553,7 +553,7 @@ class InputSpecificApiCopyOfUnmodifiableAsListPlainCharsSliceViolation {
 // imports: java.util.List
 class InputSpecificApiCopyOfUnmodifiableListSliceViolation {
 	void unmodifiableList(List<String> list) {
-		final var result = List.copyOf(list);
+		final var result = List.copyOf(List.copyOf(list));
 	}
 }
 // === end ===
@@ -563,7 +563,7 @@ class InputSpecificApiCopyOfUnmodifiableListSliceViolation {
 // imports: java.util.Map
 class InputSpecificApiCopyOfUnmodifiableMapSliceViolation {
 	void unmodifiableMap(Map<String, String> map) {
-		final var result = Map.copyOf(map);
+		final var result = Map.copyOf(Map.copyOf(map));
 	}
 }
 // === end ===
@@ -573,7 +573,7 @@ class InputSpecificApiCopyOfUnmodifiableMapSliceViolation {
 // imports: java.util.Set
 class InputSpecificApiCopyOfUnmodifiableSetSliceViolation {
 	void unmodifiableSet(Set<String> set) {
-		final var result = Set.copyOf(set);
+		final var result = Set.copyOf(Set.copyOf(set));
 	}
 }
 // === end ===

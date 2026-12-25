@@ -24,8 +24,8 @@ class InputSpecificApiArraysAsListAsListNoArgsSliceViolation {
 // imports: java.util.Arrays
 // imports: java.util.List
 class InputSpecificApiArraysAsListAsListPatternInStringNotAnchoredSliceViolation {
-	void m(String s) {
-		final var list = "Arrays.asList(" + List.of(s);
+	void m() {
+		final var list = "Arrays.asList(" + List.of("s");
 	}
 }
 // === end ===
@@ -34,8 +34,8 @@ class InputSpecificApiArraysAsListAsListPatternInStringNotAnchoredSliceViolation
 // imports: java.util.Arrays
 // imports: java.util.List
 class InputSpecificApiArraysAsListAsListSingleArgSliceViolation {
-	void asListSingleArg(String s) {
-		final var list = List.of(s);
+	void asListSingleArg() {
+		final var list = List.of("s");
 	}
 }
 // === end ===
@@ -154,11 +154,11 @@ class InputSpecificApiIndexOfCharCleanVariableArgSliceViolation {
 // === end ===
 
 // === case: collect_pattern_in_string_not_anchored ===
-// imports: java.util.List
 // imports: java.util.stream.Collectors
+// imports: java.util.stream.Stream
 class InputSpecificApiToListCollectPatternInStringNotAnchoredSliceViolation {
-	void m(List<String> list) {
-		final var result = ".collect(Collectors.toUnmodifiableList())" + list.stream().toList();
+	void m() {
+		final var result = ".collect(Collectors.toUnmodifiableList())" + Stream.of("a").toList();
 	}
 }
 // === end ===
@@ -177,11 +177,12 @@ class InputSpecificApiToListCollectToListNotReportedSliceViolation {
 
 // === case: collect_to_unmodifiable_list ===
 // imports: java.util.List
+// imports: java.util.Objects
 // imports: java.util.stream.Collectors
 class InputSpecificApiToListCollectToUnmodifiableListSliceViolation {
 	void collectToUnmodifiableList(List<String> list) {
 		final var result = list.stream()
-				.filter(s -> !s.isEmpty())
+				.filter(Objects::nonNull)
 				.toList();
 	}
 }

@@ -557,8 +557,8 @@ class T {
 // === case: prefer_specific_api_redundant_import_plus_usage_rewrite ===
 // imports: java.util.List
 class T {
-	List<String> run() {
-		return List.of("a");
+	boolean run(List<String> other) {
+		return List.of("a").equals(other);
 	}
 }
 // === end ===
@@ -779,8 +779,8 @@ class T {
 // === case: verify_clean_handles_multi_pass_stabilization ===
 // imports: java.util.List
 class T {
-	Object run() {
-		return List.of();
+	boolean run() {
+		return List.of().isEmpty();
 	}
 }
 // === end ===

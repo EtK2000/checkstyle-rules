@@ -9,20 +9,20 @@ import java.util.Collections;
  * replacement is reported, while the {@code List} one still is.
  */
 class InputSingleTypeImportOfAnotherMap {
-	Object empty() {
-		return Collections.emptyMap();
+	int empty() {
+		return Collections.emptyMap().size();
 	}
 
-	Object emptyList() {
-		return Collections.emptyList();
+	int emptyList() {
+		return Collections.emptyList().size();
 	}
 
 	Object other() {
 		return Map.of();
 	}
 
-	Object single(String key, String value) {
-		return Collections.singletonMap(key, value);
+	int single() {
+		return Collections.singletonMap("key", "value").size();
 	}
 
 	Object wrapped(java.util.Map<String, String> names) {

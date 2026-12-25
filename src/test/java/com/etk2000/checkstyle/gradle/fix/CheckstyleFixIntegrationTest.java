@@ -1515,8 +1515,8 @@ public class CheckstyleFixIntegrationTest {
 						"import java.util.Arrays; ",
 						"import java.util.List;",
 						"class T {",
-						"\tList<String> run() {",
-						"\t\treturn Arrays.asList(\"a\", \"b\");",
+						"\tboolean run(List<String> other) {",
+						"\t\treturn Arrays.asList(\"a\", \"b\").equals(other);",
 						"\t}",
 						"}"
 				),
@@ -1524,8 +1524,8 @@ public class CheckstyleFixIntegrationTest {
 						"import java.util.Arrays;",
 						"import java.util.List;",
 						"class T {",
-						"\tList<String> run() {",
-						"\t\treturn List.of(\"a\", \"b\");",
+						"\tboolean run(List<String> other) {",
+						"\t\treturn List.of(\"a\", \"b\").equals(other);",
 						"\t}",
 						"}"
 				),

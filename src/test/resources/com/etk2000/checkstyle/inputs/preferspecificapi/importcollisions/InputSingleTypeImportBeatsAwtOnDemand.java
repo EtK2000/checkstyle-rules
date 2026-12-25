@@ -9,8 +9,8 @@ import java.util.List;
  * the {@code List} replacement is reported.
  */
 class InputSingleTypeImportBeatsAwtOnDemand {
-	List<String> empty() {
-		return Collections.emptyList();
+	boolean empty(List<String> other) {
+		return Collections.emptyList().equals(other);
 	}
 
 	Object frame() {

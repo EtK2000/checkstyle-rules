@@ -546,7 +546,7 @@ class InputSpecificApiCopyOfUnmodifiableAsListPlainCharsSliceViolation {
 // imports: java.util.List
 class InputSpecificApiCopyOfUnmodifiableListSliceViolation {
 	void unmodifiableList(List<String> list) {
-		final var result = Collections.unmodifiableList(list); // violation [minSdk>=31]: Use 'List.copyOf(...)' instead of 'Collections.unmodifiableList(...)'.
+		final var result = Collections.unmodifiableList(List.copyOf(list)); // violation [minSdk>=31]: Use 'List.copyOf(...)' instead of 'Collections.unmodifiableList(...)'.
 	}
 }
 // === end ===
@@ -556,7 +556,7 @@ class InputSpecificApiCopyOfUnmodifiableListSliceViolation {
 // imports: java.util.Map
 class InputSpecificApiCopyOfUnmodifiableMapSliceViolation {
 	void unmodifiableMap(Map<String, String> map) {
-		final var result = Collections.unmodifiableMap(map); // violation [minSdk>=31]: Use 'Map.copyOf(...)' instead of 'Collections.unmodifiableMap(...)'.
+		final var result = Collections.unmodifiableMap(Map.copyOf(map)); // violation [minSdk>=31]: Use 'Map.copyOf(...)' instead of 'Collections.unmodifiableMap(...)'.
 	}
 }
 // === end ===
@@ -566,7 +566,7 @@ class InputSpecificApiCopyOfUnmodifiableMapSliceViolation {
 // imports: java.util.Set
 class InputSpecificApiCopyOfUnmodifiableSetSliceViolation {
 	void unmodifiableSet(Set<String> set) {
-		final var result = Collections.unmodifiableSet(set); // violation [minSdk>=31]: Use 'Set.copyOf(...)' instead of 'Collections.unmodifiableSet(...)'.
+		final var result = Collections.unmodifiableSet(Set.copyOf(set)); // violation [minSdk>=31]: Use 'Set.copyOf(...)' instead of 'Collections.unmodifiableSet(...)'.
 	}
 }
 // === end ===

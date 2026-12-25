@@ -67,6 +67,7 @@ public class FixerInputRobustnessTest {
 				new PreferImportFixer(),
 				new PreferLiteralSuffixFixer(),
 				new PreferPrefixIncrementFixer(),
+				new PreferSpecificApiFixer(),
 				new PreferStaticImportFixer(),
 				new RedundantAnnotationSyntaxFixer(),
 				new RedundantArrayCreationFixer(),

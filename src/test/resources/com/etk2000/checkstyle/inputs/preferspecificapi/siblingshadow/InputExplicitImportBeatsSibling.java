@@ -5,6 +5,7 @@ import org.junit.Assert;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -18,27 +19,27 @@ class InputExplicitImportBeatsSibling {
 		Assert.assertEquals(null, value);
 	}
 
-	List<String> copy(List<String> names) {
-		return names.stream().collect(Collectors.toUnmodifiableList());
+	int copy(List<String> names) {
+		return names.stream().filter(Objects::nonNull).collect(Collectors.toUnmodifiableList()).size();
 	}
 
-	List<String> empty() {
-		return Collections.emptyList();
+	int empty() {
+		return Collections.emptyList().size();
 	}
 
-	List<String> names() {
-		return Arrays.asList("a", "b");
+	int names() {
+		return Arrays.asList("a", "b").size();
 	}
 
 	void order(List<String> names) {
 		Collections.sort(names);
 	}
 
-	List<String> wrapped(List<String> names) {
-		return Collections.unmodifiableList(names);
+	int wrapped() {
+		return Collections.unmodifiableList(List.of("a", "b")).size();
 	}
 
-	List<String> wrappedNames() {
-		return Collections.unmodifiableList(Arrays.asList("a", "b"));
+	int wrappedNames() {
+		return Collections.unmodifiableList(Arrays.asList("a", "b")).size();
 	}
 }

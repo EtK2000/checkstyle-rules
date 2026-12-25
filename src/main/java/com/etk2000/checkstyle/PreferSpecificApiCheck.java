@@ -7,6 +7,7 @@ import com.puppycrawl.tools.checkstyle.api.DetailAST;
 import com.puppycrawl.tools.checkstyle.api.FullIdent;
 import com.puppycrawl.tools.checkstyle.api.TokenTypes;
 
+import java.io.File;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -64,6 +65,10 @@ import javax.annotation.Nullable;
  *     <li>{@code String.format("...", args)} -> use {@code "...".formatted(args)} (API 34+)</li>
  *     <li>{@code String.format("...")} -> use the literal directly, when it spells no {@code %} (API 34+)</li>
  * </ul>
+ * The collection factory rules ({@code Arrays.asList}, {@code Collections.empty*},
+ * {@code singleton*} and {@code unmodifiable*}, {@code toUnmodifiableList}) report only a rewrite
+ * that keeps the code's runtime behavior ({@link CollectionRewriteSafety}).
+ * <p>
  * Suppresses {@code .get(0)} when the same receiver also calls
  * {@code .get(N)} with other indices in the same method scope
  * (sequential access pattern).
@@ -158,7 +163,9 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	private static final List<String> INT_INT_PARAMETERS = List.of("int", "int");
 	private static final List<String> INT_PARAMETER = List.of("int");
 	/** The JDK classes whose simple name a rule reads as its receiver ({@link #isClassReceiver}). */
-	private static final Set<String> CLASS_RECEIVER_NAMES = Set.of("Arrays", "Collections", "Collectors", "String");
+	private static final Set<String> CLASS_RECEIVER_NAMES = Set.of("Arrays", "Collections", "Collectors", "Integer", "Objects", "Stream", "String");
+	/** The annotation members that name the exceptions a test method has to throw ({@link #expectsApart}). */
+	private static final Set<String> EXPECTING_MEMBERS = Set.of("expected", "expectedExceptions");
 	/**
 	 * The catch types that may take what a positional {@code get}/{@code remove} on an empty list throws:
 	 * {@link IndexOutOfBoundsException}, its {@link ArrayIndexOutOfBoundsException} from an array-backed
@@ -173,6 +180,11 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	);
 	/** The catch types that take what {@code getFirst()} and its kin throw on an empty list ({@link #catchesIndexErrorApart}). */
 	private static final Set<String> NO_SUCH_ELEMENT_CATCHERS = Set.of("Exception", "NoSuchElementException", "RuntimeException", "Throwable");
+	/**
+	 * The catch types that take an {@link IndexOutOfBoundsException} that is no
+	 * {@link ArrayIndexOutOfBoundsException} ({@link #catchesArrayIndexErrorApart}).
+	 */
+	private static final Set<String> PLAIN_INDEX_ERROR_CATCHERS = Set.of("Exception", "IndexOutOfBoundsException", "RuntimeException", "Throwable");
 	/** The {@code java.util} interfaces a rewrite calls through ({@link #replacementWhereNameFree}). */
 	private static final Set<String> REPLACEMENT_TYPE_NAMES = Set.of("List", "Map", "Set");
 	private static final String ARRAYS_FQCN = "java.util.Arrays";
@@ -349,24 +361,24 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	}
 
 	/**
-	 * Whether {@code argument} is a method call argument beside a class literal whose simple name may
-	 * take only one of what a positional {@code get}/{@code remove} and its {@code getFirst()}-style
-	 * rewrite throw on an empty list ({@link #catchesIndexErrorApart}).
+	 * Whether {@code argument} is a method call argument beside a class literal whose simple name is
+	 * in only one of {@code oneCatchers} and {@code otherCatchers} ({@link #catchesApart}), or, for
+	 * {@code assertThrowsExactly}, which takes no subclass, in either.
 	 */
 	@CheckReturnValue
-	private static boolean besideIndexErrorClassLiteral(@Nonnull DetailAST argument) {
+	private static boolean besideClassLiteralTakingOne(
+			@Nonnull DetailAST argument,
+			@Nonnull Set<String> oneCatchers,
+			@Nonnull Set<String> otherCatchers
+	) {
 		final var elist = argument.getParent();
 		if (elist.getType() != TokenTypes.ELIST || elist.getParent().getType() != TokenTypes.METHOD_CALL)
 			return false;
 
+		final var exactly = "assertThrowsExactly".equals(AstQuery.getMethodName(elist.getParent()));
 		for (var sibling = elist.getFirstChild(); sibling != null; sibling = sibling.getNextSibling()) {
-			final var dot = sibling.getType() == TokenTypes.EXPR ? sibling.getFirstChild() : null;
-			if (dot == null || dot.getType() != TokenTypes.DOT || dot.getLastChild().getType() != TokenTypes.LITERAL_CLASS)
-				continue;
-
-			final var named = dot.getFirstChild();
-			final var name = named.getType() == TokenTypes.DOT ? named.getLastChild().getText() : named.getText();
-			if (INDEX_ERROR_CATCHERS.contains(name) != NO_SUCH_ELEMENT_CATCHERS.contains(name))
+			final var name = sibling.getType() == TokenTypes.EXPR ? classLiteralName(sibling.getFirstChild()) : null;
+			if (name != null && (oneCatchers.contains(name) != otherCatchers.contains(name) || exactly && oneCatchers.contains(name)))
 				return true;
 		}
 		return false;
@@ -380,7 +392,7 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	 * import to be shadowed.
 	 */
 	@CheckReturnValue
-	private static boolean bindsToImports(@Nonnull DetailAST methodCall, @Nonnull String methodName, @Nonnull ProvenTypes types) {
+	static boolean bindsToImports(@Nonnull DetailAST methodCall, @Nonnull String methodName, @Nonnull ProvenTypes types) {
 		final var first = methodCall.getFirstChild();
 		if (first.getType() == TokenTypes.IDENT)
 			return !types.enclosingClassMayDeclare(methodCall, methodName);
@@ -405,7 +417,7 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 		if (assertion != null)
 			return new ApiTarget(ApiRule.ASSERT, call, assertion.replacement(), assertion.argument());
 		if (isCollectToUnmodifiableListCall(call, siblingTypes))
-			return new ApiTarget(ApiRule.COLLECT_TO_LIST, call, null, null);
+			return whereBehaviorKept(new ApiTarget(ApiRule.COLLECT_TO_LIST, call, null, null), siblingTypes);
 		if (isEqualsEmptyString(call))
 			return new ApiTarget(ApiRule.EQUALS_EMPTY, call, null, null);
 		if (isIndexOfSingleCharStringCall(call)) {
@@ -433,18 +445,15 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 		if (isStreamForEachCall(call))
 			return new ApiTarget(ApiRule.STREAM_FOR_EACH, call, null, null);
 		if (isStandaloneArraysAsListCall(call, siblingTypes))
-			return new ApiTarget(ApiRule.ARRAYS_AS_LIST, call, "List.of", null);
+			return whereBehaviorKept(new ApiTarget(ApiRule.ARRAYS_AS_LIST, call, "List.of", null), siblingTypes);
 
 		final var factory = collectionsFactoryReplacement(call, siblingTypes);
 		if (factory != null)
-			return new ApiTarget(ApiRule.COLLECTIONS_FACTORY, call, factory, null);
+			return whereBehaviorKept(new ApiTarget(ApiRule.COLLECTIONS_FACTORY, call, factory, null), siblingTypes);
 
 		final var copyOf = collectionsCopyOfReplacement(call, siblingTypes);
-		if (copyOf != null) {
-			return "List.of".equals(copyOf)
-					? new ApiTarget(ApiRule.UNMODIFIABLE_AS_LIST, call, copyOf, null)
-					: new ApiTarget(ApiRule.COLLECTIONS_COPY_OF, call, copyOf, null);
-		}
+		if (copyOf != null)
+			return whereBehaviorKept(new ApiTarget(copyOfRule(copyOf), call, copyOf, null), siblingTypes);
 
 		if (isStripIsEmptyCall(call))
 			return new ApiTarget(ApiRule.STRIP_IS_BLANK, call, null, stripCall(call));
@@ -463,32 +472,33 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	}
 
 	/**
-	 * Whether a {@code try} around {@code call} would hand the {@link IndexOutOfBoundsException} a
-	 * positional {@code get}/{@code remove} throws on an empty list to another handler than the
-	 * {@code NoSuchElementException} its {@code getFirst()}-style rewrite throws: the first
-	 * catch clause that may take the one ({@link #INDEX_ERROR_CATCHERS}) is not the first that takes the
-	 * other ({@link #NO_SUCH_ELEMENT_CATCHERS}). Only a {@code try} whose block or resources hold the
-	 * call counts, up to the nearest member type or top-level type body. A lambda, anonymous class or
-	 * local type does not stop the search, since it may run inside the {@code try} it is written in. A
-	 * lambda or anonymous class that is a method call argument also counts as caught apart when another
-	 * argument is a class literal naming a type that takes the one exception but not the other, as in
-	 * {@code assertThrows}. A catch type is read by its simple name.
+	 * Whether a {@code try} around {@code call} would hand an exception that the catch types
+	 * {@code oneCatchers} may take to another handler than one that {@code otherCatchers} may take:
+	 * the first catch clause that may take the one is not the first that takes the other. Only a
+	 * {@code try} whose block or resources hold the call counts, up to the nearest member type or
+	 * top-level type body. A lambda, anonymous class or local type does not stop the search, since it
+	 * may run inside the {@code try} it is written in. A lambda or anonymous class that is a method
+	 * call argument also counts as caught apart beside a class literal that tells the two exceptions
+	 * apart, as in {@code assertThrows} ({@link #besideClassLiteralTakingOne}), and so does a method
+	 * annotated to expect only one of them ({@link #expectsApart}). A catch type is read by its
+	 * simple name.
 	 */
 	@CheckReturnValue
-	private static boolean catchesIndexErrorApart(@Nonnull DetailAST call) {
+	private static boolean catchesApart(@Nonnull DetailAST call, @Nonnull Set<String> oneCatchers, @Nonnull Set<String> otherCatchers) {
 		var previous = call;
 		for (var scope = call.getParent(); scope != null && (scope.getType() != TokenTypes.OBJBLOCK || runsInEnclosingCode(scope));
 				previous = scope, scope = scope.getParent()) {
-			if (scope.getType() == TokenTypes.LAMBDA && besideIndexErrorClassLiteral(scope)
+			if (scope.getType() == TokenTypes.METHOD_DEF && expectsApart(scope, oneCatchers, otherCatchers)
+					|| scope.getType() == TokenTypes.LAMBDA && besideClassLiteralTakingOne(scope, oneCatchers, otherCatchers)
 					|| scope.getType() == TokenTypes.OBJBLOCK && scope.getParent().getType() == TokenTypes.LITERAL_NEW
-					&& besideIndexErrorClassLiteral(scope.getParent().getParent()))
+					&& besideClassLiteralTakingOne(scope.getParent().getParent(), oneCatchers, otherCatchers))
 				return true;
 			if (scope.getType() != TokenTypes.LITERAL_TRY
 					|| previous.getType() != TokenTypes.SLIST && previous.getType() != TokenTypes.RESOURCE_SPECIFICATION)
 				continue;
 
-			DetailAST indexHandler = null;
-			DetailAST noSuchElementHandler = null;
+			DetailAST oneHandler = null;
+			DetailAST otherHandler = null;
 			for (var clause = scope.findFirstToken(TokenTypes.LITERAL_CATCH); clause != null; clause = clause.getNextSibling()) {
 				if (clause.getType() != TokenTypes.LITERAL_CATCH)
 					continue;
@@ -503,17 +513,49 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 					for (var child = node.getFirstChild(); child != null; child = child.getNextSibling())
 						stack.push(child);
 				}
-				if (indexHandler == null && !Collections.disjoint(caught, INDEX_ERROR_CATCHERS))
-					indexHandler = clause;
-				if (noSuchElementHandler == null && !Collections.disjoint(caught, NO_SUCH_ELEMENT_CATCHERS))
-					noSuchElementHandler = clause;
+				if (oneHandler == null && !Collections.disjoint(caught, oneCatchers))
+					oneHandler = clause;
+				if (otherHandler == null && !Collections.disjoint(caught, otherCatchers))
+					otherHandler = clause;
 			}
-			if (indexHandler != noSuchElementHandler)
+			if (oneHandler != otherHandler)
 				return true;
-			if (indexHandler != null)
+			if (oneHandler != null)
 				return false;
 		}
 		return false;
+	}
+
+	/**
+	 * Whether a {@code try} around {@code call}, a positional {@code get}, tells the
+	 * {@link ArrayIndexOutOfBoundsException} an array-backed list throws apart from the plain
+	 * {@link IndexOutOfBoundsException} another throws ({@link #catchesApart}): which of the two a
+	 * list throws changes with a collection rewrite.
+	 */
+	@CheckReturnValue
+	static boolean catchesArrayIndexErrorApart(@Nonnull DetailAST call) {
+		return catchesApart(call, INDEX_ERROR_CATCHERS, PLAIN_INDEX_ERROR_CATCHERS);
+	}
+
+	/**
+	 * Whether a {@code try} around {@code call} would hand the {@link IndexOutOfBoundsException} a
+	 * positional {@code get}/{@code remove} throws on an empty list to another handler than the
+	 * {@code NoSuchElementException} its {@code getFirst()}-style rewrite throws ({@link #catchesApart}).
+	 */
+	@CheckReturnValue
+	private static boolean catchesIndexErrorApart(@Nonnull DetailAST call) {
+		return catchesApart(call, INDEX_ERROR_CATCHERS, NO_SUCH_ELEMENT_CATCHERS);
+	}
+
+	/** The simple name of the class {@code expression} is the literal of ({@code a.b.Foo.class}), or null for anything else. */
+	@CheckReturnValue
+	@Nullable
+	private static String classLiteralName(@Nonnull DetailAST expression) {
+		if (expression.getType() != TokenTypes.DOT || expression.getLastChild().getType() != TokenTypes.LITERAL_CLASS)
+			return null;
+
+		final var named = expression.getFirstChild();
+		return named.getType() == TokenTypes.DOT ? named.getLastChild().getText() : named.getText();
 	}
 
 	/**
@@ -617,6 +659,39 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 
 		final var contains = indexOfContainsReplacement(comparison);
 		return contains == null ? null : new ApiTarget(ApiRule.INDEX_OF_CONTAINS, comparison, contains, null);
+	}
+
+	/**
+	 * The rule a {@link #collectionsCopyOfReplacement} answer rewrites by: an {@code Arrays.asList}
+	 * the wrapper holds collapses into {@code List.of}, anything else is copied.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static ApiRule copyOfRule(@Nonnull String replacement) {
+		return "List.of".equals(replacement) ? ApiRule.UNMODIFIABLE_AS_LIST : ApiRule.COLLECTIONS_COPY_OF;
+	}
+
+	/**
+	 * Whether the types an annotation of {@code methodDef} says the method has to throw take the
+	 * exception of {@code oneCatchers} but not that of {@code otherCatchers}, or the other way
+	 * around ({@link #catchesApart}): JUnit 4's {@code expected} or TestNG's {@code expectedExceptions}.
+	 */
+	@CheckReturnValue
+	private static boolean expectsApart(@Nonnull DetailAST methodDef, @Nonnull Set<String> oneCatchers, @Nonnull Set<String> otherCatchers) {
+		final var expected = new HashSet<String>();
+		for (var member : AstQuery.collectMatching(
+				methodDef.findFirstToken(TokenTypes.MODIFIERS),
+				node -> node.getType() == TokenTypes.ANNOTATION_MEMBER_VALUE_PAIR
+		)) {
+			if (!EXPECTING_MEMBERS.contains(member.findFirstToken(TokenTypes.IDENT).getText()))
+				continue;
+			for (var dot : AstQuery.collectMatching(member, node -> node.getType() == TokenTypes.DOT)) {
+				final var name = classLiteralName(dot);
+				if (name != null)
+					expected.add(name);
+			}
+		}
+		return Collections.disjoint(expected, oneCatchers) != Collections.disjoint(expected, otherCatchers);
 	}
 
 	@CheckReturnValue
@@ -766,7 +841,7 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	 * single-type import names it (JLS 7.5.1).
 	 */
 	@CheckReturnValue
-	private static boolean isClassReceiver(@Nonnull DetailAST receiver, @Nonnull String fqcn, @Nonnull DetailAST call, @Nonnull Set<String> siblingTypes) {
+	static boolean isClassReceiver(@Nonnull DetailAST receiver, @Nonnull String fqcn, @Nonnull DetailAST call, @Nonnull Set<String> siblingTypes) {
 		final var className = fqcn.substring(fqcn.lastIndexOf('.') + 1);
 		if (receiver.getType() != TokenTypes.IDENT || !className.equals(receiver.getText()))
 			return false;
@@ -1364,7 +1439,7 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	 * for-each or a resource. A lambda parameter written {@code var} is not one.
 	 */
 	@CheckReturnValue
-	private static boolean isVarLocal(@Nullable DetailAST declarator) {
+	static boolean isVarLocal(@Nullable DetailAST declarator) {
 		if (declarator == null || declarator.getType() != TokenTypes.VARIABLE_DEF && declarator.getType() != TokenTypes.RESOURCE)
 			return false;
 
@@ -1428,7 +1503,8 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	 * there carries one.
 	 *
 	 * <p>Deliberately re-applies none of the check's refusal gates: the minSdk floors, the
-	 * reflective receiver checks and {@code visitMethodScope}'s scope-wide suppression of a
+	 * reflective receiver checks, the refusal of a positional call whose exceptions are caught apart
+	 * ({@link #catchesIndexErrorApart}) and {@code visitMethodScope}'s scope-wide suppression of a
 	 * {@code get(0)} whose receiver indexes elsewhere. The fixer runs only where the check already
 	 * logged, so all of them are already satisfied at every position it is given. The consequence is
 	 * that {@code locateAt} answers for strictly more positions than the check reports; that is sound
@@ -1440,6 +1516,10 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	 * here against {@code root}. So are the same-package source files next to the file
 	 * ({@code siblingTypes}, from {@link #siblingTypesBeside}): a sibling wrapper does not only
 	 * refuse its own rewrite, it hands the rule to the call it wraps.
+	 *
+	 * <p>The collection rewrites are the other exception: whether one keeps what the code does at
+	 * runtime ({@link CollectionRewriteSafety#preservesBehavior}) is part of the rule, so it is read
+	 * here against {@code root} too, and a buffer that no longer proves it has no rule there.
 	 *
 	 * @see com.etk2000.checkstyle.gradle.fix.CheckstyleFixAction#tabColumnToCodePointColumn
 	 */
@@ -1649,26 +1729,35 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	@CheckReturnValue
 	private static boolean runsInEnclosingCode(@Nonnull DetailAST objBlock) {
 		final var owner = objBlock.getParent();
-		// a top-level type has no parent node at all
 		final var holder = owner.getParent();
 		return owner.getType() == TokenTypes.LITERAL_NEW || holder != null && holder.getType() == TokenTypes.SLIST;
 	}
 
 	/**
-	 * Which of {@link #CLASS_RECEIVER_NAMES} and {@link #REPLACEMENT_TYPE_NAMES} a source file next
-	 * to {@code filePath} declares: a class of the file's package, which the checkstyle classpath
-	 * cannot load and which takes the name ahead of every on-demand import and {@code java.lang}
-	 * (JLS 6.4.1, 7.5.2).
+	 * Which names a source file next to {@code filePath}, other than its own, declares: a class of
+	 * the file's package, which the checkstyle classpath cannot load and which takes the name ahead
+	 * of every on-demand import and {@code java.lang} (JLS 6.4.1, 7.5.2). The names looked for are
+	 * {@link #CLASS_RECEIVER_NAMES}, {@link #REPLACEMENT_TYPE_NAMES} and every name in {@code root}
+	 * that looks like a type's, a qualifier ({@code TimeUnit.SECONDS}) or the type of a variable or
+	 * method alike, since the runtime gate reads constants and return types through them
+	 * ({@link CollectionRewriteSafety}). Empty without a path to look beside.
 	 */
 	@CheckReturnValue
 	@Nonnull
-	public static Set<String> siblingTypesBeside(@Nullable String filePath) {
+	public static Set<String> siblingTypesBeside(@Nullable String filePath, @Nonnull DetailAST root) {
+		if (filePath == null)
+			return Set.of();
+
+		final var candidates = new HashSet<>(CLASS_RECEIVER_NAMES);
+		candidates.addAll(REPLACEMENT_TYPE_NAMES);
+		for (var ident : AstQuery.collectMatching(root, node -> node.getType() == TokenTypes.IDENT && JavaNaming.looksLikeType(node.getText())))
+			candidates.add(ident.getText());
+
+		final var own = new File(filePath).getName();
 		final var siblings = new HashSet<String>();
-		for (var names : List.of(CLASS_RECEIVER_NAMES, REPLACEMENT_TYPE_NAMES)) {
-			for (var name : names) {
-				if (siblingSourceFileExists(filePath, name))
-					siblings.add(name);
-			}
+		for (var name : candidates) {
+			if (!own.equals(name + JavaFiles.JAVA_SUFFIX) && siblingSourceFileExists(filePath, name))
+				siblings.add(name);
 		}
 		return Set.copyOf(siblings);
 	}
@@ -1879,7 +1968,16 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 		return argument.getType() == TokenTypes.EXPR ? argument.getFirstChild() : argument;
 	}
 
-	/** {@link #siblingTypesBeside} the checked file. */
+	/**
+	 * {@code target}, or null where its collection rewrite would change what the code does at
+	 * runtime ({@link CollectionRewriteSafety#preservesBehavior}).
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static ApiTarget whereBehaviorKept(@Nonnull ApiTarget target, @Nonnull Set<String> siblingTypes) {
+		return CollectionRewriteSafety.preservesBehavior(target.rule(), target.node(), siblingTypes) ? target : null;
+	}
+
 	@Nonnull
 	private Set<String> siblingTypes = Set.of();
 	@Nonnull
@@ -1890,7 +1988,7 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 		types = new ProvenTypes(this::resolve, packageName());
 		// a file with no compilation unit has no receiver to read, so its siblings are not probed
 		if (rootAST != null)
-			siblingTypes = siblingTypesBeside(getFilePath());
+			siblingTypes = siblingTypesBeside(getFilePath(), rootAST);
 	}
 
 	/**
@@ -2097,6 +2195,9 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	private void visitArraysAsList(@Nonnull DetailAST ast) {
 		final var calls = AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && isStandaloneArraysAsListCall(n, siblingTypes));
 		for (var call : calls) {
+			if (!CollectionRewriteSafety.preservesBehavior(ApiRule.ARRAYS_AS_LIST, call, siblingTypes))
+				continue;
+
 			final var elist = call.findFirstToken(TokenTypes.ELIST);
 			final var hasArgs = elist != null && elist.getChildCount() > 0;
 			final var argText = hasArgs ? "(...)" : "()";
@@ -2116,6 +2217,9 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 		final var calls = AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && collectionsCopyOfReplacement(n, siblingTypes) != null);
 		for (var call : calls) {
 			final var prefix = collectionsCopyOfReplacement(call, siblingTypes);
+			if (!CollectionRewriteSafety.preservesBehavior(copyOfRule(prefix), call, siblingTypes))
+				continue;
+
 			final var dot = call.findFirstToken(TokenTypes.DOT);
 			final var method = dot.getFirstChild().getNextSibling();
 			log(call, MSG_METHOD, prefix + "(...)", "Collections." + method.getText() + "(...)");
@@ -2125,6 +2229,9 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	private void visitCollectionsFactory(@Nonnull DetailAST ast) {
 		final var calls = AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && collectionsFactoryReplacement(n, siblingTypes) != null);
 		for (var call : calls) {
+			if (!CollectionRewriteSafety.preservesBehavior(ApiRule.COLLECTIONS_FACTORY, call, siblingTypes))
+				continue;
+
 			final var prefix = collectionsFactoryReplacement(call, siblingTypes);
 			final var dot = call.findFirstToken(TokenTypes.DOT);
 			final var method = dot.getFirstChild().getNextSibling();
@@ -2144,6 +2251,9 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	private void visitCollectToList(@Nonnull DetailAST ast) {
 		final var calls = AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && isCollectToUnmodifiableListCall(n, siblingTypes));
 		for (var call : calls) {
+			if (!CollectionRewriteSafety.preservesBehavior(ApiRule.COLLECT_TO_LIST, call, siblingTypes))
+				continue;
+
 			final var elist = call.findFirstToken(TokenTypes.ELIST);
 			final var argExpr = elist.getFirstChild();
 			final var innerCall = argExpr.getType() == TokenTypes.EXPR ? argExpr.getFirstChild() : argExpr;

@@ -11,8 +11,8 @@ import java.util.Map;
  * name the method instead of hard-coding a line.
  */
 public class InputLocatorPositions {
+	int fieldInitializer = Collections.emptyList().size();
 	ArrayList<String> al;
-	List<String> fieldInitializer = Collections.emptyList();
 	List<String> list, other;
 	Map<String, String> map;
 	Object[] used;
@@ -86,12 +86,12 @@ public class InputLocatorPositions {
 		return s.trim().length() == 0;
 	}
 
-	public List<String> unmodifiableOfAsList() {
-		return Collections.unmodifiableList(Arrays.asList(s));
+	public int unmodifiableOfAsList() {
+		return Collections.unmodifiableList(Arrays.asList("s")).size();
 	}
 
-	public List<String> unmodifiableOfVariable() {
-		return Collections.unmodifiableList(list);
+	public int unmodifiableOfFactory() {
+		return Collections.unmodifiableList(List.copyOf(list)).size();
 	}
 
 	public void use(Object... values) {

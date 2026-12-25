@@ -9,12 +9,12 @@ import java.util.Collections;
  * is reported, while the {@code Map} one still is.
  */
 class InputOnDemandImportOfAwt {
-	Object empty() {
-		return Collections.emptyList();
+	int empty() {
+		return Collections.emptyList().size();
 	}
 
-	Object emptyMap() {
-		return Collections.emptyMap();
+	int emptyMap() {
+		return Collections.emptyMap().size();
 	}
 
 	Object frame() {

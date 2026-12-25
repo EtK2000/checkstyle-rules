@@ -43,10 +43,10 @@ class InputPreferVarNonGenericCallWithASwitchArgumentOfAnUnprovenArmWarnsSliceVi
 // === end ===
 
 // === case: qualified_static_call_generic_var_warns ===
-// imports: java.util.List
+// imports: java.util.Collections
 class InputPreferVarQualifiedStaticCallGenericVarSliceViolation {
 	void m() {
-		final var values = List.of();
+		final var values = Collections.emptyList();
 		System.out.println(values);
 	}
 }

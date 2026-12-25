@@ -4,7 +4,9 @@ import static com.etk2000.checkstyle.ReflectionUtil.UNKNOWN_TYPE_KEY;
 import static java.util.Objects.requireNonNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.puppycrawl.tools.checkstyle.JavaParser;
@@ -1749,6 +1751,23 @@ public class ProvenTypesTest {
 		assertEquals(expected, returnedKey(source));
 	}
 
+	@Test
+	public void testForRootBesideKeepsOneResolverPerSiblingTypes() throws Exception {
+		final var root = parseSource("import java.util.concurrent.*; class P { Object m() { return TimeUnit.SECONDS; } }");
+		final var returned = requireNonNull(lastReturnExpression(root), "no return expression");
+		final var shadowed = ProvenTypes.forRootBeside(root, Set.of("TimeUnit"));
+		assertSame(shadowed, ProvenTypes.forRootBeside(root, Set.of("TimeUnit")));
+		assertNull(shadowed.keyOf(returned));
+
+		final var other = ProvenTypes.forRootBeside(root, Set.of("Integer"));
+		assertNotSame(shadowed, other);
+		assertEquals("java.util.concurrent.TimeUnit", other.keyOf(returned));
+		assertSame(ProvenTypes.forRoot(root), ProvenTypes.forRootBeside(root, Set.of()));
+
+		ProvenTypes.clearForRoot();
+		assertNotSame(other, ProvenTypes.forRootBeside(root, Set.of("Integer")));
+	}
+
 	@CsvSource(delimiter = '|', value = {
 			"true | import java.util.Arrays; class P {}",
 			"false | import java.util.*; class P {}",
@@ -1955,6 +1974,17 @@ public class ProvenTypesTest {
 		assertEquals(expectedForJdk, ProvenTypes.freshForRoot(root).namesImportedJdkType(qualifier, call, jdkFqcn(qualifier.getText())));
 	}
 
+	@Test
+	public void testNamesUnderListsOneScopeInDocumentOrder() throws Exception {
+		final var root = parseSource("class P {\n\tvoid m(int a) {\n\t\tint b = a;\n\t\ta = b + a;\n\t}\n\n\tvoid n(int a) {\n\t}\n}");
+		final var body = nodes(root, TokenTypes.SLIST).getFirst();
+		final var types = ProvenTypes.freshForRoot(root);
+		final var names = types.namesUnder(body, "a");
+		assertEquals(List.of("3:10", "4:2", "4:10"), names.stream().map(name -> name.getLineNo() + ":" + name.getColumnNo()).toList());
+		assertSame(names, types.namesUnder(body, "a"));
+		assertEquals(List.of(), types.namesUnder(body, "c"));
+	}
+
 	@MethodSource("obscuringStaticImportKeyProvider")
 	@ParameterizedTest
 	public void testObscuringStaticImportKey(@Nullable String expected, @Nonnull String source) throws Exception {
@@ -1965,6 +1995,19 @@ public class ProvenTypesTest {
 	@ParameterizedTest
 	public void testRawMemberKey(@Nonnull String expected, @Nonnull String source) throws Exception {
 		assertEquals(expected, returnedKey(source));
+	}
+
+	@Test
+	public void testReassignedAsksOncePerDeclarator() throws Exception {
+		final var root = parseSource("class P {\n\tvoid m() {\n\t\tfinal var a = 1;\n\t\tfinal var b = 2;\n\t}\n}");
+		final var declarators = nodes(root, TokenTypes.VARIABLE_DEF);
+		final var types = ProvenTypes.freshForRoot(root);
+		final var asked = new ArrayList<DetailAST>();
+		for (var round = 0; round < 2; ++round) {
+			for (var declarator : declarators)
+				assertTrue(types.reassigned(declarator, asked::add));
+		}
+		assertEquals(declarators, asked);
 	}
 
 	@MethodSource("recordComponentReadKeyProvider")

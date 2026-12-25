@@ -1,6 +1,7 @@
 package com.etk2000.checkstyle.inputs.preferspecificapi.siblinghomonym;
 
 import java.util.*;
+import java.util.stream.*;
 
 class InputPreferSpecificApiSiblingHomonymClean {
 	boolean blank(Properties properties) {
@@ -20,19 +21,23 @@ class InputPreferSpecificApiSiblingHomonymClean {
 	}
 
 	Object emptyList() {
-		return Collections.emptyList();
+		return Collections.emptyList().size();
 	}
 
 	Object emptyMap() {
-		return Collections.emptyMap();
+		return Collections.emptyMap().size();
 	}
 
 	Object emptySet() {
-		return Collections.emptySet();
+		return Collections.emptySet().size();
 	}
 
 	Object first(LinkedList list) {
 		return list.get(0);
+	}
+
+	int kept(List names) {
+		return names.stream().filter(Objects::nonNull).collect(Collectors.toUnmodifiableList()).size();
 	}
 
 	Object last(LinkedList list) {

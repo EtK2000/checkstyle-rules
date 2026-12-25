@@ -10,12 +10,12 @@ import java.util.Collections;
  * replacement is reported, while the {@code Map} one still is.
  */
 class InputStaticImportOfAFieldNamedList {
-	Object empty() {
-		return Collections.emptyList();
+	int empty() {
+		return Collections.emptyList().size();
 	}
 
-	Object emptyMap() {
-		return Collections.emptyMap();
+	int emptyMap() {
+		return Collections.emptyMap().size();
 	}
 
 	Object indexed() {

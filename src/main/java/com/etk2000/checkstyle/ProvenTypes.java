@@ -23,6 +23,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.StringJoiner;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
@@ -113,6 +114,8 @@ public final class ProvenTypes {
 
 	private record Qualifier(@Nonnull String key, boolean isType) {}
 
+	private record RootBeside(@Nonnull DetailAST root, @Nonnull Set<String> siblingTypes, @Nonnull ProvenTypes types) {}
+
 	/**
 	 * What a read of a name or declarator gives: its key, or, where that is whatever the expression
 	 * {@code forward} reads as (a {@code var} local's initializer), that expression instead, so
@@ -186,6 +189,8 @@ public final class ProvenTypes {
 	 * Gradle worker thread would otherwise pin that tree and, through it, this class's loader.
 	 */
 	private static final ThreadLocal<Entry<DetailAST, ProvenTypes>> LAST_ROOT = new ThreadLocal<>();
+	/** The resolver {@link #forRootBeside} last built on this thread, held as {@link #LAST_ROOT} is. */
+	private static final ThreadLocal<RootBeside> LAST_ROOT_BESIDE = new ThreadLocal<>();
 
 	/** The single key every one of {@code keys} is, or null when there are none or they differ. */
 	@CheckReturnValue
@@ -305,6 +310,7 @@ public final class ProvenTypes {
 
 	public static void clearForRoot() {
 		LAST_ROOT.remove();
+		LAST_ROOT_BESIDE.remove();
 	}
 
 	/**
@@ -441,7 +447,7 @@ public final class ProvenTypes {
 	}
 
 	@CheckReturnValue
-	private static boolean encloses(@Nonnull DetailAST outer, @Nonnull DetailAST node) {
+	static boolean encloses(@Nonnull DetailAST outer, @Nonnull DetailAST node) {
 		for (var parent = node.getParent(); parent != null; parent = parent.getParent()) {
 			if (parent == outer)
 				return true;
@@ -515,10 +521,17 @@ public final class ProvenTypes {
 	@CheckReturnValue
 	@Nonnull
 	static ProvenTypes forFileOf(@Nonnull DetailAST node) {
+		return forFileOf(node, Set.of());
+	}
+
+	/** {@link #forRootBeside} the root of the file {@code node} is in. */
+	@CheckReturnValue
+	@Nonnull
+	static ProvenTypes forFileOf(@Nonnull DetailAST node, @Nonnull Set<String> siblingTypes) {
 		var root = node;
 		while (root.getParent() != null)
 			root = root.getParent();
-		return forRoot(root);
+		return forRootBeside(root, siblingTypes);
 	}
 
 	/**
@@ -539,6 +552,28 @@ public final class ProvenTypes {
 
 		final var types = freshForRoot(root);
 		LAST_ROOT.set(Map.entry(root, types));
+		return types;
+	}
+
+	/**
+	 * {@link #forRoot}, for a file beside which source files declare {@code siblingTypes}, resolving
+	 * names through {@link AbstractResolvingCheck#resolveBeside}. The one last built on this thread is
+	 * handed back for the same root and types ({@link #LAST_ROOT_BESIDE}).
+	 */
+	@CheckReturnValue
+	@Nonnull
+	static ProvenTypes forRootBeside(@Nonnull DetailAST root, @Nonnull Set<String> siblingTypes) {
+		if (siblingTypes.isEmpty())
+			return forRoot(root);
+
+		final var last = LAST_ROOT_BESIDE.get();
+		if (last != null && last.root() == root && last.siblingTypes().equals(siblingTypes))
+			return last.types();
+
+		final var imports = new HashSet<String>();
+		final var scope = readScope(root, imports);
+		final var types = new ProvenTypes(name -> AbstractResolvingCheck.resolveBeside(name, scope, imports, siblingTypes::contains), scope);
+		LAST_ROOT_BESIDE.set(new RootBeside(root, siblingTypes, types));
 		return types;
 	}
 
@@ -621,7 +656,6 @@ public final class ProvenTypes {
 		return false;
 	}
 
-	/** Whether {@code key} names a primitive type. */
 	@CheckReturnValue
 	static boolean isPrimitive(@Nullable String key) {
 		return key != null && PRIMITIVES.contains(key);
@@ -955,6 +989,9 @@ public final class ProvenTypes {
 	 */
 	private final Map<DetailAST, Proof> proofs = new HashMap<>();
 	private final Map<DetailAST, Map<String, List<DetailAST>>> methodsByName = new HashMap<>();
+	/** {@link #namesUnder} each scope node asked about, every name's in document order. */
+	private final Map<DetailAST, Map<String, List<DetailAST>>> namesByScope = new HashMap<>();
+	private final Map<DetailAST, Boolean> reassignedDeclarators = new HashMap<>();
 	/**
 	 * {@link #supertypes} of each body read without a cut. Reading a supertype's name walks every
 	 * enclosing body's supertypes in turn, so without it a query from a body nested k deep reads the
@@ -1429,6 +1466,33 @@ public final class ProvenTypes {
 
 		final var owner = staticImportsOf(ident).staticImportedFieldOwner(name);
 		return owner == null ? null : new FieldRead(ReflectionUtil.exactInheritedFieldType(owner, name, null, packageName), owner);
+	}
+
+	/**
+	 * The declaration of this file the bare name {@code ident} reads, as {@link #identStep} finds it:
+	 * a pattern in scope, a declarator, or an enum constant a static import brings in. Null where
+	 * {@link #identStep} proves no declaration: a pattern of the enclosing member may bind the name
+	 * where its scope is not modelled, a classpath field may bind it ahead of the declaration found,
+	 * a lambda's bare parameter declares it, or nothing of this file declares it.
+	 */
+	@CheckReturnValue
+	@Nullable
+	DetailAST declaratorOf(@Nonnull DetailAST ident) {
+		final var name = ident.getText();
+		final var pattern = AstResolve.patternVariableInScope(ident, name);
+		if (pattern != null)
+			return pattern;
+		if (mayBindPattern(ident, name))
+			return null;
+
+		final var declarator = AstResolve.variableDeclarator(ident, name);
+		if (declarator != null)
+			return classpathFieldMayBind(ident, name, declarator) ? null : declarator;
+		if (nakedParameterLambda(ident, name) != null)
+			return null;
+
+		final var imported = AstResolve.staticImportedEnumConstant(ident, name);
+		return imported == null || classpathFieldMayBind(ident, name, null) ? null : imported;
 	}
 
 	/**
@@ -2225,6 +2289,21 @@ public final class ProvenTypes {
 	}
 
 	/**
+	 * Every bare name {@code name} under {@code scope}, in document order. The names under a scope
+	 * are gathered once, so asking after each local of a long block reads the block once.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	List<DetailAST> namesUnder(@Nonnull DetailAST scope, @Nonnull String name) {
+		return namesByScope.computeIfAbsent(scope, node -> {
+			final var byName = new HashMap<String, List<DetailAST>>();
+			for (var ident : AstQuery.collectMatching(node, candidate -> candidate.getType() == TokenTypes.IDENT))
+				byName.computeIfAbsent(ident.getText(), text -> new ArrayList<>()).add(ident);
+			return byName;
+		}).getOrDefault(name, List.of());
+	}
+
+	/**
 	 * The key of the object or array {@code literalNew} creates, resolved or, with {@code spelled},
 	 * as written. An anonymous class's type has no name, so it has no key.
 	 */
@@ -2537,6 +2616,15 @@ public final class ProvenTypes {
 				return UNKNOWN_TYPE_KEY;
 		}
 		return substitute(key, bindings);
+	}
+
+	/**
+	 * Whether {@code assigns} finds the variable {@code declarator} declares assigned again, asked
+	 * once per declarator, since every read of the variable asks it.
+	 */
+	@CheckReturnValue
+	boolean reassigned(@Nonnull DetailAST declarator, @Nonnull Predicate<DetailAST> assigns) {
+		return reassignedDeclarators.computeIfAbsent(declarator, assigns::test);
 	}
 
 	@CheckReturnValue

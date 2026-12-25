@@ -25,16 +25,16 @@ class InputExplicitImportBeatsSiblingHomonym {
 		return list.size() == 0;
 	}
 
-	List<String> emptyList() {
-		return Collections.emptyList();
+	boolean emptyList(List<String> other) {
+		return Collections.emptyList().equals(other);
 	}
 
-	Map<String, String> emptyMap() {
-		return Collections.emptyMap();
+	boolean emptyMap(Map<String, String> other) {
+		return Collections.emptyMap().equals(other);
 	}
 
-	Set<String> emptySet() {
-		return Collections.emptySet();
+	boolean emptySet(Set<String> other) {
+		return Collections.emptySet().equals(other);
 	}
 
 	Object first(LinkedList<String> list) {

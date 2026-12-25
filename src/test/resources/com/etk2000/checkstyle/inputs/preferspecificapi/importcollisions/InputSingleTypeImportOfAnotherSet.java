@@ -9,20 +9,20 @@ import java.util.Collections;
  * replacement is reported, while the {@code List} one still is.
  */
 class InputSingleTypeImportOfAnotherSet {
-	Object empty() {
-		return Collections.emptySet();
+	int empty() {
+		return Collections.emptySet().size();
 	}
 
-	Object emptyList() {
-		return Collections.emptyList();
+	int emptyList() {
+		return Collections.emptyList().size();
 	}
 
 	Object other() {
 		return Set.of();
 	}
 
-	Object single(String name) {
-		return Collections.singleton(name);
+	int single() {
+		return Collections.singleton("name").size();
 	}
 
 	Object wrapped(java.util.Set<String> names) {

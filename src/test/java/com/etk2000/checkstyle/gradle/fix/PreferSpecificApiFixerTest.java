@@ -5,21 +5,54 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.etk2000.checkstyle.BaseCheckTest;
 import com.etk2000.checkstyle.PreferSpecificApiCheck;
+import com.puppycrawl.tools.checkstyle.api.AuditEvent;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 
+import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 public class PreferSpecificApiFixerTest {
 	private static final String TOPIC = "preferspecificapi";
+
+	@CheckReturnValue
+	@Nonnull
+	private static List<String> described(@Nonnull List<AuditEvent> events) {
+		return events.stream()
+				.map(event -> event.getLine() + ":" + event.getSeverityLevel() + ":" + event.getMessage())
+				.toList();
+	}
+
+	@Nonnull
+	private static Stream<Arguments> runtimeUnsafeCollectionRewrites() {
+		return Stream.of(
+				Arguments.of("import java.util.Arrays;\nimport java.util.List;\n\nclass P {\n\tList<String> m() {\n\t\treturn Arrays.asList(\"a\", \"b\");\n\t}\n}", "asList"),
+				Arguments.of(
+						"import java.util.List;\nimport java.util.stream.Collectors;\n\nclass P {\n\tList<String> m(List<String> names) {\n\t\treturn names.stream().collect(Collectors.toUnmodifiableList());\n\t}\n}",
+						"collect"
+				),
+				Arguments.of("import java.util.Collections;\n\nclass P {\n\tvoid m() {\n\t\tSystem.out.println(Collections.emptyMap().get(null));\n\t}\n}", "emptyMap"),
+				Arguments.of(
+						"import java.util.Collections;\nimport java.util.List;\n\nclass P {\n\tList<String> m(List<String> names) {\n\t\treturn Collections.unmodifiableList(names);\n\t}\n}",
+						"unmodifiableList"
+				),
+				Arguments.of(
+						"import java.util.Arrays;\nimport java.util.Collections;\nimport java.util.List;\n\nclass P {\n\tList<String> m() {\n\t\treturn Collections.unmodifiableList(Arrays.asList(\"a\", \"b\"));\n\t}\n}",
+						"unmodifiableList"
+				)
+		);
+	}
 
 	private final CheckstyleFixer fixer = new PreferSpecificApiFixer();
 
@@ -34,54 +67,97 @@ public class PreferSpecificApiFixerTest {
 		final var source = "import static org.junit.Assert.assertEquals;\n\nclass P {\n\tvoid m(Object value) {\n\t\tassertEquals(" + arguments + ");\n\t}\n}";
 		final var lines = List.of(source.split("\n"));
 		final var events = BaseCheckTest.runCheckInline(PreferSpecificApiCheck.class, source);
-		assertEquals(1, events.size());
+		assertEquals(List.of("5:error:Use 'assertNull' instead of 'assertEquals' with a 'null' literal."), described(events));
 		final var lineIndex = events.getFirst().getLine() - 1;
 		final var column = CheckstyleFixAction.eventCharIndex(lines.get(lineIndex), events.getFirst());
 		assertEquals(new SkipResult(SkipMessages.PREFER_API_SKIP), fixer.fix(lines, lineIndex, column));
 	}
 
+	@Test
+	public void testRuntimeGateReadsTheBufferNotTheCheckedText() throws Exception {
+		final var checked = "import java.util.Arrays;\n\nclass P {\n\tvoid m() {\n\t\tfinal var names = Arrays.asList(\"a\", \"b\");\n\t\tSystem.out.println(names.size());\n\t}\n}";
+		final var events = BaseCheckTest.runCheckInline(PreferSpecificApiCheck.class, checked, "minSdk", "35");
+		assertEquals(List.of("5:error:Use 'List.of(...)' instead of 'Arrays.asList(...)'."), described(events));
+		final var buffer = List.of(checked.replace("System.out.println(names.size());", "names.set(0, \"c\");").split("\n"));
+		final var lineIndex = events.getFirst().getLine() - 1;
+		final var column = CheckstyleFixAction.eventCharIndex(buffer.get(lineIndex), events.getFirst());
+		assertEquals(new SkipResult(SkipMessages.FIX_NO_TARGET), fixer.fix(buffer, lineIndex, column));
+	}
+
+	@MethodSource("runtimeUnsafeCollectionRewrites")
+	@ParameterizedTest
+	public void testRuntimeUnsafeCollectionRewriteHasNoTarget(@Nonnull String source, @Nonnull String called) throws Exception {
+		final var lines = List.of(source.split("\n"));
+		assertEquals(List.of(), BaseCheckTest.runCheckInline(PreferSpecificApiCheck.class, source, "minSdk", "35"));
+		var lineIndex = 0;
+		while (!lines.get(lineIndex).contains(called + "("))
+			++lineIndex;
+		final var column = lines.get(lineIndex).indexOf(called + "(") + called.length();
+		assertEquals(new SkipResult(SkipMessages.FIX_NO_TARGET), fixer.fix(lines, lineIndex, column));
+	}
+
 	/**
-	 * The check reads the sibling {@code Collections.java} as the wrapper's type and so reports the
-	 * JDK {@code Arrays.asList} inside it on its own; the fixer has to read the same sibling to find
-	 * that rule at the reported position.
+	 * The sibling {@code Collections.java} takes the wrapper's name, so the wrapper is no JDK one and
+	 * the {@code Arrays.asList} it is handed may be mutated by it. Without the file's path the sibling
+	 * is not seen, and the wrapper reads as the JDK's and collapses.
 	 */
 	@Test
-	public void testSiblingCollectionsWrapperRewritesTheJdkArraysInside() throws Exception {
+	public void testSiblingCollectionsWrapperLeavesItsCallsUnrewritten() throws Exception {
 		final var resource = "preferspecificapi/siblingshadow/InputSiblingCollectionsWrapsJdkArrays.java";
 		final var file = Path.of(requireNonNull(PreferSpecificApiFixerTest.class.getResource("/com/etk2000/checkstyle/inputs/" + resource)).toURI());
 		final var lines = Files.readAllLines(file, StandardCharsets.UTF_8);
-		final var events = BaseCheckTest.runCheck(PreferSpecificApiCheck.class, resource, "minSdk", "35");
-		assertEquals(1, events.size());
-		final var lineIndex = events.getFirst().getLine() - 1;
-		final var column = CheckstyleFixAction.eventCharIndex(lines.get(lineIndex), events.getFirst());
+		assertEquals(List.of(), BaseCheckTest.runCheck(PreferSpecificApiCheck.class, resource, "minSdk", "35"));
+		final var lineIndex = lines.indexOf("\t\treturn Collections.unmodifiableList(Arrays.asList(\"a\", \"b\")).size();");
+		final var wrapper = lines.get(lineIndex).indexOf("unmodifiableList(") + "unmodifiableList".length();
+		final var asList = lines.get(lineIndex).indexOf("asList(") + "asList".length();
+		assertEquals(
+				new FixResult(lineIndex, lineIndex, List.of("\t\treturn List.of(\"a\", \"b\").size();"), Set.of("java.util.List")),
+				fixer.fix(lines, lineIndex, wrapper)
+		);
 		FixContext.setFilePath(file.toString());
 		try {
-			assertEquals(
-					new FixResult(lineIndex, lineIndex, List.of("\t\treturn Collections.unmodifiableList(List.of(\"a\", \"b\"));"), Set.of("java.util.List")),
-					fixer.fix(lines, lineIndex, column)
-			);
+			assertEquals(new SkipResult(SkipMessages.FIX_NO_TARGET), fixer.fix(lines, lineIndex, wrapper));
+			assertEquals(new SkipResult(SkipMessages.FIX_NO_TARGET), fixer.fix(lines, lineIndex, asList));
 		}
 		finally {
 			FixContext.clearFilePath();
 		}
 	}
 
-	/**
-	 * A single-type import of {@code java.util.Map} beats the sibling {@code Map.java}, so the fixer
-	 * handed the path still rewrites.
-	 */
+	/** Without the file's path the sibling {@code TimeUnit.java} is not seen, and its constants read as the JDK enum's. */
+	@Test
+	public void testSiblingConstantsHaveNoTarget() throws Exception {
+		final var file = Path.of(requireNonNull(
+				PreferSpecificApiFixerTest.class.getResource("/com/etk2000/checkstyle/inputs/" + TOPIC + "/siblingconstants/InputSiblingConstantsNotProven.java")
+		).toURI());
+		final var lines = Files.readAllLines(file, StandardCharsets.UTF_8);
+		final var lineIndex = lines.indexOf("\t\treturn Arrays.asList(TimeUnit.SECONDS, TimeUnit.MINUTES).size();");
+		final var column = lines.get(lineIndex).indexOf("asList(") + "asList".length();
+		assertEquals(
+				new FixResult(lineIndex, lineIndex, List.of("\t\treturn List.of(TimeUnit.SECONDS, TimeUnit.MINUTES).size();"), Set.of("java.util.List")),
+				fixer.fix(lines, lineIndex, column)
+		);
+		FixContext.setFilePath(file.toString());
+		try {
+			assertEquals(new SkipResult(SkipMessages.FIX_NO_TARGET), fixer.fix(lines, lineIndex, column));
+		}
+		finally {
+			FixContext.clearFilePath();
+		}
+	}
+
 	@Test
 	public void testSiblingHomonymMapYieldsToTheSingleTypeImport() throws Exception {
 		final var file = Path.of(requireNonNull(
 				PreferSpecificApiFixerTest.class.getResource("/com/etk2000/checkstyle/inputs/" + TOPIC + "/siblinghomonym/InputExplicitImportBeatsSiblingHomonym.java")
 		).toURI());
 		final var lines = Files.readAllLines(file, StandardCharsets.UTF_8);
-		final var lineIndex = lines.indexOf("\t\treturn Collections.emptyMap();");
+		final var lineIndex = lines.indexOf("\t\treturn Collections.emptyMap().equals(other);");
 		final var column = lines.get(lineIndex).indexOf("emptyMap()") + "emptyMap".length();
 		FixContext.setFilePath(file.toString());
 		try {
 			assertEquals(
-					new FixResult(lineIndex, lineIndex, List.of("\t\treturn Map.of();"), Set.of("java.util.Map")),
+					new FixResult(lineIndex, lineIndex, List.of("\t\treturn Map.of().equals(other);"), Set.of("java.util.Map")),
 					fixer.fix(lines, lineIndex, column)
 			);
 		}

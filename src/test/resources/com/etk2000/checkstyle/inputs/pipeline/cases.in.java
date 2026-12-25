@@ -595,8 +595,8 @@ class T {
 // imports: java.util.Arrays
 // imports: java.util.List
 class T {
-	List<String> run() {
-		return Arrays.asList("a");
+	boolean run(List<String> other) {
+		return Arrays.asList("a").equals(other);
 	}
 }
 // === end ===
@@ -827,8 +827,8 @@ class T {
 // === case: verify_clean_handles_multi_pass_stabilization ===
 // imports: java.util.Collections
 class T {
-	Object run() {
-		return Collections.emptyList();
+	boolean run() {
+		return Collections.emptyList().isEmpty();
 	}
 }
 // === end ===

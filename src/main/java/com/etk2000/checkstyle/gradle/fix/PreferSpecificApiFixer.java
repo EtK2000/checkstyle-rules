@@ -342,13 +342,15 @@ class PreferSpecificApiFixer implements CheckstyleFixer {
 	@Nonnull
 	@Override
 	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int charColumn) {
-		final var siblingTypes = PreferSpecificApiCheck.siblingTypesBeside(FixContext.getFilePath());
-		final var target = requireNonNull(FixerAst.locate(
+		final var filePath = FixContext.getFilePath();
+		final var target = FixerAst.locate(
 				lines,
 				lineIndex,
 				charColumn,
-				(root, line, column) -> PreferSpecificApiCheck.locateAt(root, line, column, siblingTypes)
-		));
+				(root, line, column) -> PreferSpecificApiCheck.locateAt(root, line, column, PreferSpecificApiCheck.siblingTypesBeside(filePath, root))
+		);
+		if (target == null)
+			return FixerAst.noTarget(lines, lineIndex, charColumn);
 
 		if (target.rule() == ApiRule.REPLACE_ALL && target.replacement() != null) {
 			final var respelled = rewriteRespelledReplaceAll(lines, target);

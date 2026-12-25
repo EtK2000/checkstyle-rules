@@ -5,8 +5,8 @@ package com.etk2000.checkstyle.inputs.preferspecificapi;
 // imports: java.util.List
 class InputSpecificApiTypeShadowingArraysAsListArraysDeclaredInASiblingClassSliceViolation {
 	static class Holder {
-		List<String> names() {
-			return List.of("a", "b");
+		int names() {
+			return List.of("a", "b").size();
 		}
 	}
 
@@ -27,8 +27,8 @@ class InputSpecificApiTypeShadowingArraysAsListBesideATypeNotNamedArraysSliceVio
 		}
 	}
 
-	List<String> names() {
-		return List.of("a", "b");
+	int names() {
+		return List.of("a", "b").size();
 	}
 }
 // === end ===
@@ -42,8 +42,8 @@ class InputSpecificApiTypeShadowingArraysAsListClasspathParameterizedInnerSupert
 		outer.super();
 	}
 
-	List<String> names() {
-		return List.of("a", "b");
+	int names() {
+		return List.of("a", "b").size();
 	}
 }
 // === end ===
@@ -53,8 +53,8 @@ class InputSpecificApiTypeShadowingArraysAsListClasspathParameterizedInnerSupert
 // imports: java.util.Arrays
 // imports: java.util.List
 class InputSpecificApiTypeShadowingArraysAsListInAClassWithAReadableSupertypeWithoutTheMemberSliceViolation extends ClasspathPlainField {
-	List<String> names() {
-		return List.of("a", "b");
+	int names() {
+		return List.of("a", "b").size();
 	}
 }
 // === end ===
@@ -64,8 +64,8 @@ class InputSpecificApiTypeShadowingArraysAsListInAClassWithAReadableSupertypeWit
 // imports: java.util.Arrays
 // imports: java.util.List
 class InputSpecificApiTypeShadowingArraysAsListInAClassWithAnUnreadableSupertypeSliceViolation extends Base {
-	List<String> names() {
-		return List.of("a", "b");
+	int names() {
+		return List.of("a", "b").size();
 	}
 }
 // === end ===
@@ -73,14 +73,13 @@ class InputSpecificApiTypeShadowingArraysAsListInAClassWithAnUnreadableSupertype
 // === case: type_shadowing_arrays_as_list_not_reported_classpath_parameterized_inner_supertype_declares_a_field_named_arrays ===
 // imports: com.etk2000.checkstyle.testhelpers.ClasspathGenericInnerMembers
 // imports: java.util.Arrays
-// imports: java.util.List
 class InputSpecificApiTypeShadowingArraysAsListNotReportedClasspathParameterizedInnerSupertypeDeclaresAFieldNamedArraysSliceViolation extends ClasspathGenericInnerMembers<Object>.ArraysInner {
 	InputSpecificApiTypeShadowingArraysAsListNotReportedClasspathParameterizedInnerSupertypeDeclaresAFieldNamedArraysSliceViolation(ClasspathGenericInnerMembers<Object> outer) {
 		outer.super();
 	}
 
-	List<String> names() {
-		return Arrays.asList("a", "b");
+	int names() {
+		return Arrays.asList("a", "b").size();
 	}
 }
 // === end ===
@@ -88,10 +87,9 @@ class InputSpecificApiTypeShadowingArraysAsListNotReportedClasspathParameterized
 // === case: type_shadowing_arrays_as_list_not_reported_classpath_supertype_declares_the_member ===
 // imports: com.etk2000.checkstyle.testhelpers.ClasspathJdkNamedMembers
 // imports: java.util.Arrays
-// imports: java.util.List
 class InputSpecificApiTypeShadowingArraysAsListNotReportedClasspathSupertypeDeclaresTheMemberSliceViolation extends ClasspathJdkNamedMembers.ArraysHolder {
-	List<CharSequence> names() {
-		return Arrays.asList("a", "b");
+	int names() {
+		return Arrays.asList("a", "b").size();
 	}
 }
 // === end ===
@@ -106,8 +104,8 @@ class InputSpecificApiTypeShadowingArraysAsListNotReportedNestedArraysClassSlice
 		}
 	}
 
-	List<String> names() {
-		return Arrays.asList("a", "b");
+	int names() {
+		return Arrays.asList("a", "b").size();
 	}
 }
 // === end ===
@@ -115,10 +113,9 @@ class InputSpecificApiTypeShadowingArraysAsListNotReportedNestedArraysClassSlice
 // === case: type_shadowing_arrays_as_list_not_reported_static_on_demand_import_of_an_unreadable_class ===
 // imports: static com.nonexistent.Holder.*
 // imports: java.util.Arrays
-// imports: java.util.List
 class InputSpecificApiTypeShadowingArraysAsListNotReportedStaticOnDemandImportOfAnUnreadableClassSliceViolation {
-	List<String> names() {
-		return Arrays.asList("a", "b");
+	int names() {
+		return Arrays.asList("a", "b").size();
 	}
 }
 // === end ===
@@ -127,8 +124,8 @@ class InputSpecificApiTypeShadowingArraysAsListNotReportedStaticOnDemandImportOf
 // imports: static com.nonexistent.Holder.*
 // imports: java.util.*
 class InputSpecificApiTypeShadowingArraysAsListNotReportedStaticOnDemandImportOfAnUnreadableClassBesideAnOnDemandJdkImportSliceViolation {
-	List<String> names() {
-		return Arrays.asList("a", "b");
+	int names() {
+		return Arrays.asList("a", "b").size();
 	}
 }
 // === end ===
@@ -143,8 +140,8 @@ class InputSpecificApiTypeShadowingArraysAsListNotReportedVariableNamedArraysSli
 		}
 	}
 
-	List<String> names(Helper Arrays) {
-		return Arrays.asList("a", "b");
+	int names(Helper Arrays) {
+		return Arrays.asList("a", "b").size();
 	}
 }
 // === end ===
@@ -158,8 +155,8 @@ class InputSpecificApiTypeShadowingArraysAsListSingleStaticImportOfAnotherFieldO
 		return Assert;
 	}
 
-	List<String> names() {
-		return List.of("a", "b");
+	int names() {
+		return List.of("a", "b").size();
 	}
 }
 // === end ===
@@ -169,8 +166,8 @@ class InputSpecificApiTypeShadowingArraysAsListSingleStaticImportOfAnotherFieldO
 // imports: java.util.Arrays
 // imports: java.util.List
 class InputSpecificApiTypeShadowingArraysAsListStaticOnDemandImportOfAClassWithoutAFieldNamedArraysSliceViolation {
-	List<String> names() {
-		return List.of("a", "b");
+	int names() {
+		return List.of("a", "b").size();
 	}
 }
 // === end ===
@@ -191,14 +188,15 @@ class InputSpecificApiTypeShadowingArraysAsListStaticOnDemandImportOfASameFileCl
 		}
 	}
 
-	List<String> names() {
-		return List.of("a", "b");
+	int names() {
+		return List.of("a", "b").size();
 	}
 }
 // === end ===
 
 // === case: type_shadowing_collect_to_list_beside_a_type_not_named_collectors ===
 // imports: java.util.List
+// imports: java.util.Objects
 // imports: java.util.stream.Collector
 // imports: java.util.stream.Collectors
 class InputSpecificApiTypeShadowingCollectToListBesideATypeNotNamedCollectorsSliceViolation {
@@ -208,19 +206,20 @@ class InputSpecificApiTypeShadowingCollectToListBesideATypeNotNamedCollectorsSli
 		}
 	}
 
-	List<String> copy(List<String> names) {
-		return names.stream().toList();
+	int copy(List<String> names) {
+		return names.stream().filter(Objects::nonNull).toList().size();
 	}
 }
 // === end ===
 
 // === case: type_shadowing_collect_to_list_collectors_declared_in_a_sibling_class ===
 // imports: java.util.List
+// imports: java.util.Objects
 // imports: java.util.stream.Collectors
 class InputSpecificApiTypeShadowingCollectToListCollectorsDeclaredInASiblingClassSliceViolation {
 	static class Holder {
-		List<String> copy(List<String> names) {
-			return names.stream().toList();
+		int copy(List<String> names) {
+			return names.stream().filter(Objects::nonNull).toList().size();
 		}
 	}
 
@@ -234,16 +233,18 @@ class InputSpecificApiTypeShadowingCollectToListCollectorsDeclaredInASiblingClas
 // === case: type_shadowing_collect_to_list_in_a_class_with_an_unreadable_supertype ===
 // imports: com.nonexistent.Base
 // imports: java.util.List
+// imports: java.util.Objects
 // imports: java.util.stream.Collectors
 class InputSpecificApiTypeShadowingCollectToListInAClassWithAnUnreadableSupertypeSliceViolation extends Base {
-	List<String> copy(List<String> names) {
-		return names.stream().toList();
+	int copy(List<String> names) {
+		return names.stream().filter(Objects::nonNull).toList().size();
 	}
 }
 // === end ===
 
 // === case: type_shadowing_collect_to_list_not_reported_nested_collectors_class ===
 // imports: java.util.List
+// imports: java.util.Objects
 // imports: java.util.stream.Collector
 // imports: java.util.stream.Collectors
 class InputSpecificApiTypeShadowingCollectToListNotReportedNestedCollectorsClassSliceViolation {
@@ -253,14 +254,15 @@ class InputSpecificApiTypeShadowingCollectToListNotReportedNestedCollectorsClass
 		}
 	}
 
-	List<String> copy(List<String> names) {
-		return names.stream().collect(Collectors.toUnmodifiableList());
+	int copy(List<String> names) {
+		return names.stream().filter(Objects::nonNull).collect(Collectors.toUnmodifiableList()).size();
 	}
 }
 // === end ===
 
 // === case: type_shadowing_collect_to_list_not_reported_variable_named_collectors ===
 // imports: java.util.List
+// imports: java.util.Objects
 // imports: java.util.stream.Collector
 // imports: java.util.stream.Collectors
 class InputSpecificApiTypeShadowingCollectToListNotReportedVariableNamedCollectorsSliceViolation {
@@ -270,8 +272,8 @@ class InputSpecificApiTypeShadowingCollectToListNotReportedVariableNamedCollecto
 		}
 	}
 
-	List<String> copy(List<String> names, Helper Collectors) {
-		return names.stream().collect(Collectors.toUnmodifiableList());
+	int copy(List<String> names, Helper Collectors) {
+		return names.stream().filter(Objects::nonNull).collect(Collectors.toUnmodifiableList()).size();
 	}
 }
 // === end ===
@@ -279,11 +281,12 @@ class InputSpecificApiTypeShadowingCollectToListNotReportedVariableNamedCollecto
 // === case: type_shadowing_collect_to_list_single_static_import_of_a_method_named_collectors ===
 // imports: static com.etk2000.checkstyle.testhelpers.ClasspathTypeNamedFields.Collectors
 // imports: java.util.List
+// imports: java.util.Objects
 // imports: java.util.stream.Collectors
 class InputSpecificApiTypeShadowingCollectToListSingleStaticImportOfAMethodNamedCollectorsSliceViolation {
-	List<String> copy(List<String> names) {
+	int copy(List<String> names) {
 		System.out.println(Collectors());
-		return names.stream().toList();
+		return names.stream().filter(Objects::nonNull).toList().size();
 	}
 }
 // === end ===
@@ -298,8 +301,8 @@ class InputSpecificApiTypeShadowingCollectionsEmptyListBesideATypeNotNamedCollec
 		}
 	}
 
-	List<String> names() {
-		return List.of();
+	int names() {
+		return List.of().size();
 	}
 }
 // === end ===
@@ -309,8 +312,8 @@ class InputSpecificApiTypeShadowingCollectionsEmptyListBesideATypeNotNamedCollec
 // imports: java.util.List
 class InputSpecificApiTypeShadowingCollectionsEmptyListCollectionsDeclaredInASiblingClassSliceViolation {
 	static class Holder {
-		List<String> names() {
-			return List.of();
+		int names() {
+			return List.of().size();
 		}
 	}
 
@@ -326,8 +329,8 @@ class InputSpecificApiTypeShadowingCollectionsEmptyListCollectionsDeclaredInASib
 // imports: java.util.Collections
 // imports: java.util.List
 class InputSpecificApiTypeShadowingCollectionsEmptyListInAClassWithAnUnreadableSupertypeSliceViolation extends Base {
-	List<String> names() {
-		return List.of();
+	int names() {
+		return List.of().size();
 	}
 }
 // === end ===
@@ -342,8 +345,8 @@ class InputSpecificApiTypeShadowingCollectionsEmptyListNotReportedNestedCollecti
 		}
 	}
 
-	List<String> names() {
-		return Collections.emptyList();
+	int names() {
+		return Collections.emptyList().size();
 	}
 }
 // === end ===
@@ -354,8 +357,8 @@ class InputSpecificApiTypeShadowingCollectionsEmptyListNotReportedNestedListClas
 	static class List {
 	}
 
-	Object empty() {
-		return Collections.emptyList();
+	int empty() {
+		return Collections.emptyList().size();
 	}
 }
 // === end ===
@@ -363,8 +366,8 @@ class InputSpecificApiTypeShadowingCollectionsEmptyListNotReportedNestedListClas
 // === case: type_shadowing_collections_empty_list_not_reported_parameter_named_list ===
 // imports: java.util.Collections
 class InputSpecificApiTypeShadowingCollectionsEmptyListNotReportedParameterNamedListSliceViolation {
-	Object empty(Object List) {
-		return Collections.emptyList();
+	int empty(Object List) {
+		return Collections.emptyList().size();
 	}
 }
 // === end ===
@@ -372,8 +375,8 @@ class InputSpecificApiTypeShadowingCollectionsEmptyListNotReportedParameterNamed
 // === case: type_shadowing_collections_empty_list_not_reported_type_parameter_named_list ===
 // imports: java.util.Collections
 class InputSpecificApiTypeShadowingCollectionsEmptyListNotReportedTypeParameterNamedListSliceViolation {
-	<List> Object empty() {
-		return Collections.emptyList();
+	<List> int empty() {
+		return Collections.emptyList().size();
 	}
 }
 // === end ===
@@ -388,8 +391,8 @@ class InputSpecificApiTypeShadowingCollectionsEmptyListNotReportedVariableNamedC
 		}
 	}
 
-	List<String> names(Helper Collections) {
-		return Collections.emptyList();
+	int names(Helper Collections) {
+		return Collections.emptyList().size();
 	}
 }
 // === end ===
@@ -400,8 +403,8 @@ class InputSpecificApiTypeShadowingCollectionsEmptyMapNotReportedNestedMapClassS
 	static class Map {
 	}
 
-	Object empty() {
-		return Collections.emptyMap();
+	int empty() {
+		return Collections.emptyMap().size();
 	}
 }
 // === end ===
@@ -409,8 +412,8 @@ class InputSpecificApiTypeShadowingCollectionsEmptyMapNotReportedNestedMapClassS
 // === case: type_shadowing_collections_empty_map_not_reported_parameter_named_map ===
 // imports: java.util.Collections
 class InputSpecificApiTypeShadowingCollectionsEmptyMapNotReportedParameterNamedMapSliceViolation {
-	Object empty(Object Map) {
-		return Collections.emptyMap();
+	int empty(Object Map) {
+		return Collections.emptyMap().size();
 	}
 }
 // === end ===
@@ -418,8 +421,8 @@ class InputSpecificApiTypeShadowingCollectionsEmptyMapNotReportedParameterNamedM
 // === case: type_shadowing_collections_empty_map_not_reported_type_parameter_named_map ===
 // imports: java.util.Collections
 class InputSpecificApiTypeShadowingCollectionsEmptyMapNotReportedTypeParameterNamedMapSliceViolation {
-	<Map> Object empty() {
-		return Collections.emptyMap();
+	<Map> int empty() {
+		return Collections.emptyMap().size();
 	}
 }
 // === end ===
@@ -430,8 +433,8 @@ class InputSpecificApiTypeShadowingCollectionsEmptySetNotReportedNestedSetClassS
 	static class Set {
 	}
 
-	Object empty() {
-		return Collections.emptySet();
+	int empty() {
+		return Collections.emptySet().size();
 	}
 }
 // === end ===
@@ -439,8 +442,8 @@ class InputSpecificApiTypeShadowingCollectionsEmptySetNotReportedNestedSetClassS
 // === case: type_shadowing_collections_empty_set_not_reported_parameter_named_set ===
 // imports: java.util.Collections
 class InputSpecificApiTypeShadowingCollectionsEmptySetNotReportedParameterNamedSetSliceViolation {
-	Object empty(Object Set) {
-		return Collections.emptySet();
+	int empty(Object Set) {
+		return Collections.emptySet().size();
 	}
 }
 // === end ===
@@ -448,8 +451,8 @@ class InputSpecificApiTypeShadowingCollectionsEmptySetNotReportedParameterNamedS
 // === case: type_shadowing_collections_empty_set_not_reported_type_parameter_named_set ===
 // imports: java.util.Collections
 class InputSpecificApiTypeShadowingCollectionsEmptySetNotReportedTypeParameterNamedSetSliceViolation {
-	<Set> Object empty() {
-		return Collections.emptySet();
+	<Set> int empty() {
+		return Collections.emptySet().size();
 	}
 }
 // === end ===
@@ -523,8 +526,8 @@ class InputSpecificApiTypeShadowingCollectionsUnmodifiableListBesideATypeNotName
 		}
 	}
 
-	List<String> names() {
-		return List.of("a", "b");
+	int names() {
+		return List.of("a", "b").size();
 	}
 }
 // === end ===
@@ -535,8 +538,8 @@ class InputSpecificApiTypeShadowingCollectionsUnmodifiableListBesideATypeNotName
 // imports: java.util.List
 class InputSpecificApiTypeShadowingCollectionsUnmodifiableListCollectionsDeclaredInASiblingClassSliceViolation {
 	static class Holder {
-		List<String> names() {
-			return List.of("a", "b");
+		int names() {
+			return List.of("a", "b").size();
 		}
 	}
 
@@ -553,8 +556,8 @@ class InputSpecificApiTypeShadowingCollectionsUnmodifiableListCollectionsDeclare
 // imports: java.util.Collections
 // imports: java.util.List
 class InputSpecificApiTypeShadowingCollectionsUnmodifiableListInAClassWithAnUnreadableSupertypeSliceViolation extends Base {
-	List<String> names() {
-		return List.of("a", "b");
+	int names() {
+		return List.of("a", "b").size();
 	}
 }
 // === end ===
@@ -569,25 +572,25 @@ class InputSpecificApiTypeShadowingCollectionsUnmodifiableListNestedArraysClassS
 		}
 	}
 
-	List<String> names() {
-		return List.copyOf(Arrays.asList("a", "b"));
+	int names() {
+		return Collections.unmodifiableList(Arrays.asList("a", "b")).size();
 	}
 }
 // === end ===
 
-// === case: type_shadowing_collections_unmodifiable_list_nested_collections_class ===
+// === case: type_shadowing_collections_unmodifiable_list_not_reported_nested_collections_class ===
 // imports: java.util.Arrays
 // imports: java.util.Collections
 // imports: java.util.List
-class InputSpecificApiTypeShadowingCollectionsUnmodifiableListNestedCollectionsClassSliceViolation {
+class InputSpecificApiTypeShadowingCollectionsUnmodifiableListNotReportedNestedCollectionsClassSliceViolation {
 	static class Collections {
 		static <T> List<T> unmodifiableList(List<T> list) {
 			return list;
 		}
 	}
 
-	List<String> names() {
-		return Collections.unmodifiableList(List.of("a", "b"));
+	int names() {
+		return Collections.unmodifiableList(Arrays.asList("a", "b")).size();
 	}
 }
 // === end ===

@@ -111,6 +111,7 @@ PreferLambdaCheckTest                # a single-type import of java.lang.Runnabl
 PreferPrefixIncrementCheckTest       # direct AST inspection on inline snippets
 PreferStandardCharsetsCheckTest      # unbraced case-group locals NoCaseBraces bars from fixtures, and default-package files whose binder is out of reach, which no slice can spell
 PreferSpecificApiCheckTest           # an unbraced case-group local hiding a field in a later group, which NoCaseBraces bars from fixtures
+PreferSpecificApiCheckScalingTest    # generates an N-statement method per size, so the input cannot be a fixed resource
 PreferSpecificApiFixerScalingTest    # generates an N-assertion file per size, so the input cannot be a fixed resource
 PreferSpecificApiFixerTest           # an assertion whose other argument sits on the next line, which MultilineCallFormatting bars from slices
 PreferStaticImportConstantCheckTest  # fuzz inputs (2000-element dot chain)

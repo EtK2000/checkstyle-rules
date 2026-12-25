@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
@@ -22,13 +23,37 @@ import javax.annotation.Nullable;
  */
 abstract class AbstractResolvingCheck extends AbstractMinSdkCheck {
 	/**
-	 * The fully qualified name the simple or qualified type name {@code name} refers to in a file at
-	 * {@code filePath} with {@code packageName} and {@code imports} ({@link
-	 * ReflectionUtil#resolveClassName}), or null when it resolves to nothing. Also null where a
-	 * source file for the simple name, or a qualified name's first segment, sits beside the file and
-	 * no single-type import names it: a class of the file's own package, which the checkstyle
-	 * classpath cannot load, takes the name ahead of every on-demand import and {@code java.lang}
-	 * (JLS 6.4.1, 7.5.2).
+	 * The fully qualified name the simple or qualified type name {@code name} refers to in a file
+	 * with {@code packageName} and {@code imports} ({@link ReflectionUtil#resolveClassName}), or null
+	 * when it resolves to nothing. Also null where a source file beside the file declares the simple
+	 * name, or a qualified name's first segment ({@code declaredBeside}), and no single-type import
+	 * names it: a class of the file's own package, which the checkstyle classpath cannot load, takes
+	 * the name ahead of every on-demand import and {@code java.lang} (JLS 6.4.1, 7.5.2).
+	 */
+	@CheckReturnValue
+	@Nullable
+	static String resolveBeside(
+			@Nonnull String name,
+			@Nullable String packageName,
+			@Nonnull Set<String> imports,
+			@Nonnull Predicate<String> declaredBeside
+	) {
+		final var fqcn = ReflectionUtil.resolveClassName(name, packageName, imports);
+		final var dot = name.indexOf('.');
+		final var head = dot < 0 ? name : name.substring(0, dot);
+		if (fqcn == null || !declaredBeside.test(head))
+			return fqcn;
+
+		for (var imported : imports) {
+			if (imported.endsWith('.' + head))
+				return fqcn;
+		}
+		return null;
+	}
+
+	/**
+	 * {@link #resolveBeside(String, String, Set, Predicate)} for a file at {@code filePath}, beside
+	 * which a source file declares the name it is named after ({@link #siblingSourceFileExists}).
 	 */
 	@CheckReturnValue
 	@Nullable
@@ -38,17 +63,7 @@ abstract class AbstractResolvingCheck extends AbstractMinSdkCheck {
 			@Nonnull Set<String> imports,
 			@Nullable String filePath
 	) {
-		final var fqcn = ReflectionUtil.resolveClassName(name, packageName, imports);
-		final var dot = name.indexOf('.');
-		final var head = dot < 0 ? name : name.substring(0, dot);
-		if (fqcn == null || !siblingSourceFileExists(filePath, head))
-			return fqcn;
-
-		for (var imported : imports) {
-			if (imported.endsWith('.' + head))
-				return fqcn;
-		}
-		return null;
+		return resolveBeside(name, packageName, imports, head -> siblingSourceFileExists(filePath, head));
 	}
 
 	private final Map<String, String> resolved = new HashMap<>();

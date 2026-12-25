@@ -21,7 +21,22 @@ import java.util.stream.Stream;
 import javax.annotation.Nonnull;
 
 public class PreferSpecificApiCheckTest {
-	/** Each event of the check over {@code file}, as {@code line:severity:message}. */
+	@Nonnull
+	private static List<String> constantOperandEvents(@Nonnull String operand) throws Exception {
+		return inlineEventsOf("""
+				import java.util.Arrays;
+
+				class P {
+					static final int N = 1;
+					static int notFinal = 1;
+					static final String C = "a" + %s;
+
+					int m() {
+						return Arrays.asList(C, "c").size();
+					}
+				}""".formatted(operand));
+	}
+
 	@Nonnull
 	private static List<String> eventsOf(@Nonnull String file) throws Exception {
 		return BaseCheckTest.runCheck(PreferSpecificApiCheck.class, file, "minSdk", "35").stream()
@@ -58,6 +73,539 @@ public class PreferSpecificApiCheckTest {
 		);
 	}
 
+	@Nonnull
+	private static List<String> inlineEventsOf(@Nonnull String source) throws Exception {
+		return BaseCheckTest.runCheckInline(PreferSpecificApiCheck.class, source, "minSdk", "35").stream()
+				.map(event -> event.getLine() + ":" + event.getSeverityLevel() + ":" + event.getMessage())
+				.toList();
+	}
+
+	/** A list of the last of {@code length} locals, the first holding a literal and each other the one before it. */
+	@Nonnull
+	private static String localChain(int length) {
+		final var source = new StringBuilder("import java.util.Arrays;\n\nclass P {\n\tint m() {\n\t\tfinal var v1 = \"x\";\n");
+		for (var i = 2; i <= length; ++i)
+			source.append("\t\tfinal var v").append(i).append(" = v").append(i - 1).append(";\n");
+		return source.append("\t\treturn Arrays.asList(v").append(length).append(", \"b\").size();\n\t}\n}").toString();
+	}
+
+	@Nonnull
+	private static Stream<Arguments> runtimeGateShapes() {
+		final var asList = "Use 'List.of(...)' instead of 'Arrays.asList(...)'.";
+		final var toList = "Use '.toList()' instead of '.collect(Collectors.toUnmodifiableList())'.";
+		final var steps = """
+				import java.util.stream.Collectors;
+				import java.util.stream.Stream;
+
+				class P {
+					void m() {
+						final var kept = Stream.of("a")%s.collect(Collectors.toUnmodifiableList());
+					}
+				}""";
+		final var casts = """
+				import java.util.Arrays;
+
+				class P {
+					int m() {
+						return Arrays.asList(%s"a", "b").size();
+					}
+				}""";
+		final var constantSum = """
+				import java.util.Arrays;
+
+				class P {
+					static final String C = "a"%s;
+
+					int m() {
+						return Arrays.asList(C, "c").size();
+					}
+				}""";
+		final var maps = """
+				import java.util.List;
+				import java.util.Objects;
+				import java.util.stream.Collectors;
+
+				class P {
+					int m(List<String> names) {
+						// a lambda leaves each step's own type unproven
+						return names.stream()%s.filter(Objects::nonNull).collect(Collectors.toUnmodifiableList()).size();
+					}
+				}""";
+		final var postfix = """
+				import java.util.Arrays;
+
+				class P {
+					int m() {
+						Integer count = 1;
+						count%s;
+						return Arrays.asList(count, "b").size();
+					}
+				}""";
+		final var conditionals = """
+				import java.util.Arrays;
+
+				class P {
+					int m(boolean flag) {
+						return Arrays.asList(%s"a", "c").size();
+					}
+				}""";
+		final var constantChoice = """
+				import java.util.Arrays;
+
+				class P {
+					static final String C = %s"a";
+
+					int m() {
+						return Arrays.asList(C, "c").size();
+					}
+				}""";
+		return Stream.of(
+				Arguments.of("post-increment element", List.of("6:error:" + asList), """
+						import java.util.Arrays;
+
+						class P {
+							void m() {
+								var i = 1;
+								final var one = Arrays.asList(i++, "b");
+							}
+						}"""),
+				Arguments.of("pattern variable assigned again", List.of(), """
+						import java.util.Arrays;
+
+						class P {
+							void m(Object o) {
+								if (o instanceof String text) {
+									text = null;
+									final var one = Arrays.asList(text, "b");
+								}
+							}
+						}"""),
+				Arguments.of("cast of the result", List.of(), """
+						import java.util.Arrays;
+
+						class P {
+							void m() {
+								final Object boxed = (Object) Arrays.asList("a");
+							}
+						}"""),
+				Arguments.of("fully qualified Arrays", List.of(), """
+						class P {
+							void m() {
+								System.out.println(java.util.Arrays.asList("a").size());
+							}
+						}"""),
+				Arguments.of("fully qualified copy constructor", List.of(), """
+						import java.util.Arrays;
+
+						class P {
+							void m() {
+								final var copy = new java.util.ArrayList<>(Arrays.asList("a"));
+							}
+						}"""),
+				Arguments.of("fresh object array of proven elements", List.of("5:error:" + asList), """
+						import java.util.Arrays;
+
+						class P {
+							void m() {
+								System.out.println(Arrays.asList(new Object[]{"a", "b"}).size());
+							}
+						}"""),
+				Arguments.of("fresh object array holding a null", List.of(), """
+						import java.util.Arrays;
+
+						class P {
+							void m() {
+								System.out.println(Arrays.asList(new Object[]{"a", null}).size());
+							}
+						}"""),
+				Arguments.of("case group local read in its own group", List.of("7:error:" + asList), """
+						import java.util.Arrays;
+
+						class P {
+							void m(int code) {
+								switch (code) {
+									case 1:
+										var names = Arrays.asList("a");
+										System.out.println(names.size());
+										break;
+
+									default:
+										break;
+								}
+							}
+						}"""),
+				Arguments.of("case group local assigned in a later group", List.of(), """
+						import java.util.Arrays;
+						import java.util.List;
+
+						class P {
+							void m(int code) {
+								switch (code) {
+									case 1:
+										var names = Arrays.asList("a");
+										System.out.println(names.size());
+										break;
+
+									default:
+										names = List.of("b");
+										break;
+								}
+							}
+						}"""),
+				Arguments.of("for loop local", List.of(), """
+						import java.util.Arrays;
+
+						class P {
+							void m() {
+								for (var names = Arrays.asList("a"); names.isEmpty();)
+									System.out.println(names.size());
+							}
+						}"""),
+				Arguments.of("constant initialized to itself", List.of(), """
+						import java.util.Arrays;
+
+						class P {
+							static final String A = B;
+							static final String B = A;
+
+							void m() {
+								final var one = Arrays.asList(A, "b");
+							}
+						}"""),
+				Arguments.of("constant cast to String", List.of("7:error:" + asList), """
+						import java.util.Arrays;
+
+						class P {
+							static final String CAST = (String) "c";
+
+							void m() {
+								final var one = Arrays.asList(CAST, "b");
+							}
+						}"""),
+				Arguments.of("constant cast through Object", List.of(), """
+						import java.util.Arrays;
+
+						class P {
+							static final String CAST = (String) (Object) "c";
+
+							void m() {
+								final var one = Arrays.asList(CAST, "b");
+							}
+						}"""),
+				Arguments.of("for loop local element", List.of(), """
+						import java.util.Arrays;
+
+						class P {
+							void m() {
+								for (var s = "a"; !s.isEmpty(); s = "")
+									System.out.println(Arrays.asList(s, "b").size());
+							}
+						}"""),
+				Arguments.of("local initialized to itself", List.of(), """
+						import java.util.Arrays;
+
+						class P {
+							void m() {
+								final var local = local;
+								final var one = Arrays.asList(local, "b");
+							}
+						}"""),
+				Arguments.of("local without an initializer", List.of(), """
+						import java.util.Arrays;
+
+						class P {
+							void m() {
+								final String local;
+								final var one = Arrays.asList(local, "b");
+							}
+						}"""),
+				Arguments.of("field access on the local", List.of(), """
+						import java.util.Arrays;
+
+						class P {
+							void m() {
+								final var names = Arrays.asList("a");
+								System.out.println(names.size);
+							}
+						}"""),
+				Arguments.of("filter without an argument", List.of(), """
+						import java.util.List;
+						import java.util.stream.Collectors;
+
+						class P {
+							void m(List<String> names) {
+								final var kept = names.stream().filter().collect(Collectors.toUnmodifiableList());
+							}
+						}"""),
+				Arguments.of("limit and skip over Stream.of", List.of("6:error:" + toList), steps.formatted(".limit(1).skip(0)")),
+				Arguments.of("sixteen steps over Stream.of", List.of("6:error:" + toList), steps.formatted(".sorted()".repeat(16))),
+				Arguments.of("seventeen steps over Stream.of", List.of(), steps.formatted(".sorted()".repeat(17))),
+				Arguments.of("sixteen nested conditionals as an element", List.of("5:error:" + asList), conditionals.formatted("flag ? \"a\" : ".repeat(16))),
+				Arguments.of("seventeen nested conditionals as an element", List.of(), conditionals.formatted("flag ? \"a\" : ".repeat(17))),
+				Arguments.of("fourteen nested conditionals in a constant", List.of("7:error:" + asList), constantChoice.formatted("1 > 0 ? \"a\" : ".repeat(14))),
+				Arguments.of("fifteen nested conditionals in a constant", List.of(), constantChoice.formatted("1 > 0 ? \"a\" : ".repeat(15))),
+				Arguments.of("seventeen maps before a non-null filter", List.of("8:error:" + toList), maps.formatted(".map(x -> x)".repeat(17))),
+				Arguments.of("eighteen maps before a non-null filter", List.of(), maps.formatted(".map(x -> x)".repeat(18))),
+				Arguments.of("switch expression of case groups as an element", List.of(), """
+						import java.util.Arrays;
+
+						class P {
+							int m(int code) {
+								return Arrays.asList(switch (code) {
+									case 1:
+										yield "a";
+									default:
+										yield "b";
+								}, "c").size();
+							}
+						}"""),
+				Arguments.of("chain of sixteen locals", List.of("21:error:" + asList), localChain(16)),
+				Arguments.of("chain of seventeen locals", List.of(), localChain(17)),
+				Arguments.of("sixteen casts over an element", List.of("5:error:" + asList), casts.formatted("(Object) ".repeat(16))),
+				Arguments.of("seventeen casts over an element", List.of(), casts.formatted("(Object) ".repeat(17))),
+				Arguments.of("constant of sixteen concatenated parts", List.of("7:error:" + asList), constantSum.formatted(" + \"a\"".repeat(15))),
+				Arguments.of("constant of seventeen concatenated parts", List.of(), constantSum.formatted(" + \"a\"".repeat(16))),
+				Arguments.of("post-decremented local element", List.of("7:error:" + asList), postfix.formatted("--")),
+				Arguments.of("post-incremented local element", List.of("7:error:" + asList), postfix.formatted("++")),
+				Arguments.of("parenthesized local assigned null", List.of(), """
+						import java.util.Arrays;
+
+						class P {
+							void m() {
+								var local = "x";
+								(local) = null;
+								final var one = Arrays.asList(local, "b");
+							}
+						}"""),
+				Arguments.of("doubly parenthesized local assigned null", List.of(), """
+						import java.util.Arrays;
+
+						class P {
+							void m() {
+								var local = "x";
+								((local)) = null;
+								final var one = Arrays.asList(local, "b");
+							}
+						}"""),
+				Arguments.of("parenthesized pattern variable assigned null", List.of(), """
+						import java.util.Arrays;
+
+						class P {
+							void m(Object o) {
+								if (o instanceof String text) {
+									(text) = null;
+									final var one = Arrays.asList(text, "b");
+								}
+							}
+						}"""),
+				Arguments.of("effectively final local element", List.of("6:error:" + asList), """
+						import java.util.Arrays;
+
+						class P {
+							void m() {
+								var local = "x";
+								final var one = Arrays.asList(local, "b");
+							}
+						}"""),
+				Arguments.of("unmodifiable wrapper of a static method that is no factory", List.of(), """
+						import java.util.Collections;
+						import java.util.Map;
+
+						class P {
+							void m() {
+								System.out.println(Collections.unmodifiableMap(Map.entry("k", "v")).size());
+							}
+						}"""),
+				Arguments.of("static imported enum constant read from another class", List.of("15:error:" + asList), """
+						package p;
+
+						import static p.P.Mode.*;
+
+						import java.util.Arrays;
+
+						class P {
+							enum Mode {
+								A, B
+							}
+						}
+
+						class Q {
+							int m() {
+								return Arrays.asList(A, "b").size();
+							}
+						}"""),
+				Arguments.of("static imported enum constant an inherited classpath field hides", List.of(), """
+						package p;
+
+						import static p.P.Source.in;
+
+						import java.io.FilterInputStream;
+						import java.io.InputStream;
+						import java.util.Arrays;
+
+						class P {
+							enum Source {
+								in
+							}
+
+							void m(InputStream stream) {
+								final var wrapped = new FilterInputStream(stream) {
+									@Override
+									public int read() {
+										System.out.println(Arrays.asList(in, "b").size());
+										return 0;
+									}
+								};
+							}
+						}"""),
+				Arguments.of("conditional boxing a null", List.of(), """
+						import java.util.Arrays;
+
+						class P {
+							int m(boolean flag) {
+								return Arrays.asList(flag ? 1 : null, 2).size();
+							}
+						}"""),
+				Arguments.of("false literal element", List.of("5:error:" + asList), """
+						import java.util.Arrays;
+
+						class P {
+							int m() {
+								return Arrays.asList(false, "b").size();
+							}
+						}"""),
+				Arguments.of("fresh two-dimensional primitive array", List.of("5:error:" + asList), """
+						import java.util.Arrays;
+
+						class P {
+							int m() {
+								return Arrays.asList(new int[][]{{1}, {2}}).size();
+							}
+						}"""),
+				Arguments.of("fresh empty object array", List.of("5:error:" + asList), """
+						import java.util.Arrays;
+
+						class P {
+							int m() {
+								return Arrays.asList(new String[]{}).size();
+							}
+						}"""),
+				Arguments.of("case group local assigned null in a later group", List.of(), """
+						import java.util.Arrays;
+
+						class P {
+							void m(int code) {
+								switch (code) {
+									case 1:
+										var s = "x";
+										System.out.println(Arrays.asList(s, "b").size());
+										break;
+
+									default:
+										s = null;
+										break;
+								}
+							}
+						}"""),
+				Arguments.of("cast of a parenthesized literal", List.of("5:error:" + asList), """
+						import java.util.Arrays;
+
+						class P {
+							int m() {
+								return Arrays.asList((Object) ("a"), "b").size();
+							}
+						}"""),
+				Arguments.of("conditional with a parenthesized condition", List.of("5:error:" + asList), """
+						import java.util.Arrays;
+
+						class P {
+							int m(boolean flag) {
+								return Arrays.asList((flag) ? "a" : "b", "c").size();
+							}
+						}"""),
+				Arguments.of("parenthesized local receiver read", List.of("5:error:" + asList), """
+						import java.util.Arrays;
+
+						class P {
+							void m() {
+								final var names = Arrays.asList("a", "b");
+								System.out.println((names).size());
+							}
+						}"""),
+				Arguments.of("parenthesized local receiver mutated", List.of(), """
+						import java.util.Arrays;
+
+						class P {
+							void m() {
+								final var names = Arrays.asList("a", "b");
+								(names).set(0, "c");
+							}
+						}"""),
+				Arguments.of("parenthesized stream receiver", List.of("6:error:" + toList), """
+						import java.util.stream.Collectors;
+						import java.util.stream.Stream;
+
+						class P {
+							void m() {
+								System.out.println((Stream.of("a", "b")).collect(Collectors.toUnmodifiableList()).size());
+							}
+						}"""),
+				Arguments.of("factories as constructor and enum constant arguments", List.of(), """
+						import java.util.Arrays;
+						import java.util.List;
+
+						class P {
+							enum Mode {
+								A(Arrays.asList("a"));
+
+								Mode(List<String> names) {
+								}
+							}
+
+							static class Q extends P {
+								Q() {
+									super(Arrays.asList("a"));
+								}
+							}
+
+							P(List<String> names) {
+							}
+
+							P() {
+								this(Arrays.asList("a"));
+							}
+						}"""),
+				Arguments.of("interface constant without an explicit final", List.of("9:error:" + asList), """
+						import java.util.Arrays;
+
+						class P {
+							interface Names {
+								String FIRST = "f";
+							}
+
+							int m() {
+								return Arrays.asList(Names.FIRST, "b").size();
+							}
+						}"""),
+				Arguments.of("sole qualified this", List.of(), """
+						import java.util.Arrays;
+
+						class P {
+							int m() {
+								return Arrays.asList(P.this).size();
+							}
+						}"""),
+				Arguments.of("sole conditional of a String and an int", List.of(), """
+						import java.util.Arrays;
+
+						class P {
+							int m(boolean flag) {
+								return Arrays.asList(flag ? "a" : 1).size();
+							}
+						}""")
+		);
+	}
+
 	/**
 	 * The unicode escapes whose char literal javac destroys before it reads it, in the
 	 * one-or-more-{@code u} spelling JLS 3.3 allows and in both hex cases.
@@ -71,6 +619,23 @@ public class PreferSpecificApiCheckTest {
 	@ValueSource(strings = {"\\u0027", "\\u005C", "\\u005c", "\\uu0027", "\\uuuu005C"})
 	public void breakingUnicodeEscapesAreRefused(@Nonnull String content) {
 		assertTrue(PreferSpecificApiCheck.unicodeEscapeBreaksCharLiteral(content));
+	}
+
+	/**
+	 * Each operand keeps {@code C} a constant expression (JLS 15.29), which javac inlines, so even a
+	 * read before {@code C}'s initializer runs sees its value.
+	 */
+	@ParameterizedTest
+	@ValueSource(strings = {
+			"'c'", "true", "false", "1L", "1.5F", "1.5", "1.5d", "(1 - 2)", "(1 << 2)", "N", "\"\"\"\n\tb\"\"\"",
+			"(1 & 2)", "~1", "(1 | 2)", "(8 >>> 1)", "(1 ^ 2)", "(4 / 2)", "(1 == 2)", "(1 >= 2)", "(1 > 2)",
+			"(true && false)", "(1 <= 2)", "!true", "(true || false)", "(1 < 2)", "(5 % 2)", "(1 != 2)", "(8 >> 1)",
+			"(2 * 3)", "-1", "+1", "(boolean) true", "(byte) 1", "(char) 98", "(double) 1", "(float) 1", "(int) 1.5",
+			"(long) 1", "(short) 1"
+	})
+	public void constantOperandsProveAConstantElement(@Nonnull String operand) throws Exception {
+		final var line = 9 + (int) operand.chars().filter(character -> character == '\n').count();
+		assertEquals(List.of(line + ":error:Use 'List.of(...)' instead of 'Arrays.asList(...)'."), constantOperandEvents(operand));
 	}
 
 	/**
@@ -115,6 +680,14 @@ public class PreferSpecificApiCheckTest {
 		assertEquals("Use '.isBlank()' instead of '.strip().isEmpty()'.", event.getMessage());
 	}
 
+	@Test
+	public void explicitImportBeatsSiblingConstants() throws Exception {
+		assertEquals(
+				List.of("12:error:Use 'List.of(...)' instead of 'Arrays.asList(...)'."),
+				eventsOf("preferspecificapi/siblingconstants/InputExplicitImportBeatsSiblingConstants.java")
+		);
+	}
+
 	/**
 	 * The sibling-file tests live outside the topic's slices: a sibling source file takes its name in
 	 * every file of its directory, and a slice with an {@code // imports:} directive is checked from a
@@ -143,15 +716,40 @@ public class PreferSpecificApiCheckTest {
 	public void explicitImportBeatsSiblingShadow() throws Exception {
 		assertEquals(
 				List.of(
-						"18:error:Use 'assertNull' instead of 'assertEquals' with a 'null' literal.",
-						"22:error:Use '.toList()' instead of '.collect(Collectors.toUnmodifiableList())'.",
-						"26:error:Use 'List.of()' instead of 'Collections.emptyList()'.",
-						"30:error:Use 'List.of(...)' instead of 'Arrays.asList(...)'.",
-						"34:error:Use '.sort(...)' instead of 'Collections.sort(...)'.",
-						"38:error:Use 'List.copyOf(...)' instead of 'Collections.unmodifiableList(...)'.",
-						"42:error:Use 'List.of(...)' instead of 'Collections.unmodifiableList(...)'."
+						"19:error:Use 'assertNull' instead of 'assertEquals' with a 'null' literal.",
+						"23:error:Use '.toList()' instead of '.collect(Collectors.toUnmodifiableList())'.",
+						"27:error:Use 'List.of()' instead of 'Collections.emptyList()'.",
+						"31:error:Use 'List.of(...)' instead of 'Arrays.asList(...)'.",
+						"35:error:Use '.sort(...)' instead of 'Collections.sort(...)'.",
+						"39:error:Use 'List.copyOf(...)' instead of 'Collections.unmodifiableList(...)'.",
+						"43:error:Use 'List.of(...)' instead of 'Collections.unmodifiableList(...)'."
 				),
 				eventsOf("preferspecificapi/siblingshadow/InputExplicitImportBeatsSibling.java")
+		);
+	}
+
+	@Test
+	public void explicitImportBeatsSiblingTypes() throws Exception {
+		assertEquals(
+				List.of("12:error:Use 'List.of(...)' instead of 'Arrays.asList(...)'."),
+				eventsOf("preferspecificapi/siblingtypes/InputExplicitImportBeatsSiblingTypes.java")
+		);
+	}
+
+	/** A sized array of any primitive type is one element of either list, so its zeros are no nulls. */
+	@ParameterizedTest
+	@ValueSource(strings = {"boolean", "byte", "char", "double", "float", "int", "long", "short"})
+	public void freshSizedPrimitiveArrayIsOneElement(@Nonnull String type) throws Exception {
+		assertEquals(
+				List.of("5:error:Use 'List.of(...)' instead of 'Arrays.asList(...)'."),
+				inlineEventsOf("""
+						import java.util.Arrays;
+
+						class P {
+							int m() {
+								return Arrays.asList(new %s[2]).size();
+							}
+						}""".formatted(type))
 		);
 	}
 
@@ -259,6 +857,43 @@ public class PreferSpecificApiCheckTest {
 	}
 
 	/**
+	 * A method call, a variable that is not {@code final} or a cast to a boxed type leaves {@code C}
+	 * a variable read in the order the classes initialize, which may still be null.
+	 */
+	@ParameterizedTest
+	@ValueSource(strings = {"String.valueOf(1)", "notFinal", "(Integer) 1"})
+	public void nonConstantOperandsLeaveAConstantUnproven(@Nonnull String operand) throws Exception {
+		assertEquals(List.of(), constantOperandEvents(operand));
+	}
+
+	/**
+	 * Each operator answers a primitive or a concatenated String, whatever its operands are, so an
+	 * element it gives is proven even where the operand's type is not.
+	 */
+	@ParameterizedTest
+	@ValueSource(strings = {
+			"unknown() & 1", "field &= 1", "~unknown()", "unknown() | 1", "field |= 1", "unknown() >>> 1", "field >>>= 1",
+			"unknown() ^ 1", "field ^= 1", "--field", "unknown() / 1", "field /= 1", "unknown() == 1", "unknown() >= 1",
+			"unknown() > 1", "++field", "unknown() && other()", "unknown() <= 1", "unknown() instanceof String", "!unknown()",
+			"unknown() || other()", "unknown() < 1", "unknown() - 1", "field -= 1", "unknown() % 1", "field %= 1",
+			"unknown() != 1", "unknown() + 1", "field += 1", "field--", "field++", "unknown() << 1", "field <<= 1",
+			"unknown() >> 1", "field >>= 1", "unknown() * 1", "field *= 1", "-unknown()", "+unknown()"
+	})
+	public void nonNullOperatorsProveAnElementOfUnknownType(@Nonnull String element) throws Exception {
+		assertEquals(
+				List.of("5:error:Use 'List.of(...)' instead of 'Arrays.asList(...)'."),
+				inlineEventsOf("""
+						import java.util.Arrays;
+
+						class P {
+							int m() {
+								return Arrays.asList(%s, "c").size();
+							}
+						}""".formatted(element))
+		);
+	}
+
+	/**
 	 * The positive partner of {@link #unreadableChainLinksAreNotReported}: every link's return type
 	 * is read, by reflection or as {@link ProvenTypes} proves it, so each call is reported.
 	 */
@@ -277,12 +912,39 @@ public class PreferSpecificApiCheckTest {
 		);
 	}
 
+	/**
+	 * Shapes the runtime gate decides that no slice can hold: the fixture lint rejects a post
+	 * increment, a reassigned pattern variable, a parenthesized name or operand, a local that could
+	 * be {@code final}, a cast the lint calls redundant, a fully qualified name, an array creation a
+	 * varargs call takes, an unbraced case group local, a static import of a type the file declares,
+	 * and code that does not compile, which must still neither crash the check nor be reported. The
+	 * pairs of generated nesting are the proof depth's boundaries, and that nesting is why they live
+	 * here.
+	 */
+	@MethodSource("runtimeGateShapes")
+	@ParameterizedTest(name = "{0}")
+	public void runtimeGateOnShapesNoSliceCanHold(@Nonnull String shape, @Nonnull List<String> expected, @Nonnull String source) throws Exception {
+		assertEquals(expected, inlineEventsOf(source), shape);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"siblingshadow/InputSiblingArraysStream.java", "siblingtypes/InputSiblingStreamFilteredByJdkObjects.java"})
+	public void siblingClassesProveNoStream(@Nonnull String file) throws Exception {
+		assertEquals(List.of(), eventsOf("preferspecificapi/" + file));
+	}
+
+	/**
+	 * The sibling wrapper is no JDK one, so it does not collapse, and the JDK {@code Arrays.asList}
+	 * it is handed may be mutated by it. Read as the JDK's, the wrapper would collapse.
+	 */
 	@Test
-	public void siblingCollectionsWrapperReportsJdkArraysInside() throws Exception {
-		assertEquals(
-				List.of("13:error:Use 'List.of(...)' instead of 'Arrays.asList(...)'."),
-				eventsOf("preferspecificapi/siblingshadow/InputSiblingCollectionsWrapsJdkArrays.java")
-		);
+	public void siblingCollectionsWrapperAndTheJdkArraysInsideAreNotReported() throws Exception {
+		assertEquals(List.of(), eventsOf("preferspecificapi/siblingshadow/InputSiblingCollectionsWrapsJdkArrays.java"));
+	}
+
+	@Test
+	public void siblingConstantsAreNotProven() throws Exception {
+		assertEquals(List.of(), eventsOf("preferspecificapi/siblingconstants/InputSiblingConstantsNotProven.java"));
 	}
 
 	/**
@@ -324,6 +986,11 @@ public class PreferSpecificApiCheckTest {
 	@Test
 	public void siblingStringShadowsJavaLang() throws Exception {
 		assertEquals(List.of(), eventsOf("preferspecificapi/siblingstring/cases.clean.java"));
+	}
+
+	@Test
+	public void siblingTypesAreNotProven() throws Exception {
+		assertEquals(List.of(), eventsOf("preferspecificapi/siblingtypes/InputSiblingTypesNotProven.java"));
 	}
 
 	/**
