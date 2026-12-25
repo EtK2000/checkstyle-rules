@@ -38,7 +38,8 @@ public class RedundantNumericSuffixLocatorTest {
 		final var lines = fixtureLines();
 		final var line = lineOf(lines, field);
 		final var text = lines.get(line);
-		final var literal = RedundantNumericSuffixCheck.suffixedLiteralAt(parseFixture(), line, columnOf(text, spelling));
+		final var literal =
+				RedundantNumericSuffixCheck.suffixedLiteralAt(parseFixture(), line, columnOf(text, spelling));
 		assertNotNull(literal);
 		assertEquals(spelling, literal.getText());
 		final var end = AstSpan.tokenEnd(lines, literal);
@@ -101,7 +102,9 @@ public class RedundantNumericSuffixLocatorTest {
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static DetailAST locateOffset(@Nonnull String field, @Nonnull String spelling, int offset) throws Exception {
+	private static DetailAST locateOffset(
+			@Nonnull String field, @Nonnull String spelling, int offset
+	) throws Exception {
 		final var lines = fixtureLines();
 		final var line = lineOf(lines, field);
 		return RedundantNumericSuffixCheck.suffixedLiteralAt(
@@ -158,7 +161,9 @@ public class RedundantNumericSuffixLocatorTest {
 	public void columnInsideATextBlockFindsNothing() throws Exception {
 		final var lines = fixtureLines();
 		final var line = lineOf(lines, "textBlockHoldingSuffix") + 1;
-		assertNull(RedundantNumericSuffixCheck.suffixedLiteralAt(parseFixture(), line, columnOf(lines.get(line), "100L")));
+		assertNull(
+				RedundantNumericSuffixCheck.suffixedLiteralAt(parseFixture(), line, columnOf(lines.get(line), "100L"))
+		);
 	}
 
 	@Test
@@ -290,14 +295,18 @@ public class RedundantNumericSuffixLocatorTest {
 	public void lineAboveFindsNothing() throws Exception {
 		final var lines = fixtureLines();
 		final var line = lineOf(lines, "literalEndingTheLine") + 1;
-		assertNull(RedundantNumericSuffixCheck.suffixedLiteralAt(parseFixture(), line - 1, columnOf(lines.get(line), "6L")));
+		assertNull(
+				RedundantNumericSuffixCheck.suffixedLiteralAt(parseFixture(), line - 1, columnOf(lines.get(line), "6L"))
+		);
 	}
 
 	@Test
 	public void lineBelowFindsNothing() throws Exception {
 		final var lines = fixtureLines();
 		final var line = lineOf(lines, "literalEndingTheLine") + 1;
-		assertNull(RedundantNumericSuffixCheck.suffixedLiteralAt(parseFixture(), line + 1, columnOf(lines.get(line), "6L")));
+		assertNull(
+				RedundantNumericSuffixCheck.suffixedLiteralAt(parseFixture(), line + 1, columnOf(lines.get(line), "6L"))
+		);
 	}
 
 	@Test
@@ -318,7 +327,8 @@ public class RedundantNumericSuffixLocatorTest {
 	public void literalEndingTheLineSpansToLineEnd() throws Exception {
 		final var lines = fixtureLines();
 		final var line = lineOf(lines, "literalEndingTheLine") + 1;
-		final var literal = RedundantNumericSuffixCheck.suffixedLiteralAt(parseFixture(), line, columnOf(lines.get(line), "6L"));
+		final var literal =
+				RedundantNumericSuffixCheck.suffixedLiteralAt(parseFixture(), line, columnOf(lines.get(line), "6L"));
 		assertNotNull(literal);
 		final var end = AstSpan.tokenEnd(lines, literal);
 		assertNotNull(end);

@@ -76,8 +76,12 @@ public class AbstractResolvingCheckTest {
 	@Nonnull
 	private static List<String> descriptors(@Nonnull List<AuditEvent> events) {
 		final var out = new ArrayList<String>(events.size());
-		for (var event : events)
-			out.add(event.getLine() + ":" + event.getColumn() + ":" + event.getSeverityLevel() + ":" + event.getMessage());
+		for (var event : events) {
+			out.add(
+					event.getLine() + ":" + event.getColumn() + ":" + event.getSeverityLevel() + ":"
+							+ event.getMessage()
+			);
+		}
 		return out;
 	}
 
@@ -141,7 +145,8 @@ public class AbstractResolvingCheckTest {
 	@CheckReturnValue
 	@Nonnull
 	private static Stream<Class<? extends AbstractCheck>> registeredResolvingChecks() throws Exception {
-		final var found = RegisteredChecks.all().stream().filter(AbstractResolvingCheck.class::isAssignableFrom).toList();
+		final var found =
+				RegisteredChecks.all().stream().filter(AbstractResolvingCheck.class::isAssignableFrom).toList();
 		assertTrue(
 				found.containsAll(List.of(
 						PreferCollectionInterfaceCheck.class,

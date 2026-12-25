@@ -22,7 +22,8 @@ public class PreferStaticImportConstantCheckTest {
 
 	@Test
 	public void testCinitConflictSuppresses() throws Exception {
-		final var source = "import foo.Foo;\nimport static other.Bar.X;\nclass T {\n\tprivate static final int X;\n\n\tstatic {\n\t\tX = Foo.X;\n\t}\n}";
+		final var source =
+				"import foo.Foo;\nimport static other.Bar.X;\nclass T {\n\tprivate static final int X;\n\n\tstatic {\n\t\tX = Foo.X;\n\t}\n}";
 		assertEquals(0, run(source).size());
 	}
 
@@ -49,7 +50,8 @@ public class PreferStaticImportConstantCheckTest {
 
 	@Test
 	public void testConflictViaExplicitImportSuppresses() throws Exception {
-		final var source = "import foo.Foo;\nimport static other.Bar.X;\nclass T {\n\tprivate static final int X = Foo.X;\n}";
+		final var source =
+				"import foo.Foo;\nimport static other.Bar.X;\nclass T {\n\tprivate static final int X = Foo.X;\n}";
 		assertEquals(0, run(source).size());
 	}
 
@@ -61,21 +63,27 @@ public class PreferStaticImportConstantCheckTest {
 
 	@Test
 	public void testConflictViaJavaLangImplicitSuppresses() throws Exception {
-		final var source = "import static other.Sizes.SIZE;\nclass T {\n\tprivate static final int X = Integer.SIZE;\n}";
+		final var source =
+				"import static other.Sizes.SIZE;\nclass T {\n\tprivate static final int X = Integer.SIZE;\n}";
 		assertEquals(0, run(source).size());
 	}
 
 	@Test
 	public void testConflictViaSamePackageSiblingSuppresses(@Nonnull @TempDir Path dir) throws Exception {
-		Files.writeString(dir.resolve("Foo.java"), "package x;\npublic class Foo {\n\tpublic static final int X = 0;\n}");
+		Files.writeString(
+				dir.resolve("Foo.java"), "package x;\npublic class Foo {\n\tpublic static final int X = 0;\n}"
+		);
 		final var input = dir.resolve("Input.java");
-		Files.writeString(input, "package x;\nimport static other.Bar.X;\nclass Input {\n\tprivate static final int X = Foo.X;\n}");
+		Files.writeString(
+				input, "package x;\nimport static other.Bar.X;\nclass Input {\n\tprivate static final int X = Foo.X;\n}"
+		);
 		assertEquals(0, BaseCheckTest.runCheckOnDiskFile(PreferStaticImportConstantCheck.class, input.toFile()).size());
 	}
 
 	@Test
 	public void testConflictViaSingleWildcardSuppresses() throws Exception {
-		final var source = "import foo.*;\nimport static other.Bar.X;\nclass T {\n\tprivate static final int X = Foo.X;\n}";
+		final var source =
+				"import foo.*;\nimport static other.Bar.X;\nclass T {\n\tprivate static final int X = Foo.X;\n}";
 		assertEquals(0, run(source).size());
 	}
 
@@ -98,7 +106,10 @@ public class PreferStaticImportConstantCheckTest {
 		assertEquals(1, violations.size());
 		assertEquals(SeverityLevel.ERROR, violations.getFirst().getSeverityLevel());
 		assertEquals(6, violations.getFirst().getLine());
-		assertEquals("Replace 'FQ_LHS_CINIT' alias of 'AnchorClass.X27' with a static import.", violations.getFirst().getMessage());
+		assertEquals(
+				"Replace 'FQ_LHS_CINIT' alias of 'AnchorClass.X27' with a static import.",
+				violations.getFirst().getMessage()
+		);
 	}
 
 	@Test
@@ -116,15 +127,20 @@ public class PreferStaticImportConstantCheckTest {
 		assertEquals(2, violations.size());
 		assertEquals(SeverityLevel.ERROR, violations.getFirst().getSeverityLevel());
 		assertEquals(6, violations.getFirst().getLine());
-		assertEquals("Replace 'SINGLE_A' alias of 'AnchorClass.X1' with a static import.", violations.getFirst().getMessage());
+		assertEquals(
+				"Replace 'SINGLE_A' alias of 'AnchorClass.X1' with a static import.", violations.getFirst().getMessage()
+		);
 		assertEquals(SeverityLevel.ERROR, violations.get(1).getSeverityLevel());
 		assertEquals(6, violations.get(1).getLine());
-		assertEquals("Replace 'SINGLE_B' alias of 'AnchorClass.X2' with a static import.", violations.get(1).getMessage());
+		assertEquals(
+				"Replace 'SINGLE_B' alias of 'AnchorClass.X2' with a static import.", violations.get(1).getMessage()
+		);
 	}
 
 	@Test
 	public void testNestedClassAliasConflictSuppresses() throws Exception {
-		final var source = "import foo.Outer;\nimport static other.Baz.X;\nclass T {\n\tprivate static final int X = Outer.Inner.X;\n}";
+		final var source =
+				"import foo.Outer;\nimport static other.Baz.X;\nclass T {\n\tprivate static final int X = Outer.Inner.X;\n}";
 		assertEquals(0, run(source).size());
 	}
 
@@ -140,7 +156,8 @@ public class PreferStaticImportConstantCheckTest {
 
 	@Test
 	public void testStaticWildcardImportDoesNotConflict() throws Exception {
-		final var source = "import foo.Foo;\nimport static other.Bar.*;\nclass T {\n\tprivate static final int X = Foo.X;\n}";
+		final var source =
+				"import foo.Foo;\nimport static other.Bar.*;\nclass T {\n\tprivate static final int X = Foo.X;\n}";
 		final var violations = run(source);
 		assertEquals(1, violations.size());
 		assertEquals(SeverityLevel.ERROR, violations.getFirst().getSeverityLevel());
@@ -150,7 +167,8 @@ public class PreferStaticImportConstantCheckTest {
 
 	@Test
 	public void testTwoWildcardsIndeterminateFiresDespiteConflict() throws Exception {
-		final var source = "import foo.*;\nimport baz.*;\nimport static other.Bar.X;\nclass T {\n\tprivate static final int X = Foo.X;\n}";
+		final var source =
+				"import foo.*;\nimport baz.*;\nimport static other.Bar.X;\nclass T {\n\tprivate static final int X = Foo.X;\n}";
 		final var violations = run(source);
 		assertEquals(1, violations.size());
 		assertEquals(SeverityLevel.ERROR, violations.getFirst().getSeverityLevel());

@@ -26,7 +26,9 @@ public class RegexRuleTest {
 	@CheckReturnValue
 	@Nonnull
 	private static List<String> summaries(@Nonnull List<AuditEvent> events) {
-		return events.stream().map(event -> event.getLine() + ":" + event.getColumn() + " " + event.getSeverityLevel() + " " + event.getMessage()).toList();
+		return events.stream().map(event ->
+				event.getLine() + ":" + event.getColumn() + " " + event.getSeverityLevel() + " " + event.getMessage()
+		).toList();
 	}
 
 	@Test
@@ -37,14 +39,19 @@ public class RegexRuleTest {
 
 	@Test
 	public void testPropertiesAreRejected() {
-		final var ex = assertThrows(IllegalArgumentException.class, () -> TRAILING_WHITESPACE.runInline("first", "minSdk", "1"));
+		final var ex = assertThrows(
+				IllegalArgumentException.class, () -> TRAILING_WHITESPACE.runInline("first", "minSdk", "1")
+		);
 		assertTrue(ex.getMessage().contains("NoTrailingWhitespace"), ex.getMessage());
 	}
 
 	@Test
 	public void testRuleReportsWhatThePipelineReports() throws Exception {
 		final var events = TRAILING_WHITESPACE.runInline("\tsecond ");
-		assertEquals(List.of("1:0 " + SeverityLevel.ERROR + " " + FixableCheckNames.TRAILING_WHITESPACE_MESSAGE), summaries(events));
+		assertEquals(
+				List.of("1:0 " + SeverityLevel.ERROR + " " + FixableCheckNames.TRAILING_WHITESPACE_MESSAGE),
+				summaries(events)
+		);
 	}
 
 	@Test
@@ -64,7 +71,9 @@ public class RegexRuleTest {
 
 	@Test
 	public void testUnknownIdIsRejected() {
-		final var ex = assertThrows(IllegalStateException.class, () -> new RegexRule("NoSuchRule", "topic").runInline("first"));
+		final var ex = assertThrows(
+				IllegalStateException.class, () -> new RegexRule("NoSuchRule", "topic").runInline("first")
+		);
 		assertTrue(ex.getMessage().contains("'NoSuchRule'"), ex.getMessage());
 	}
 }

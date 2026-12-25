@@ -45,7 +45,22 @@ public class ReflectionUtilMissingDependencyTest {
 			"lib.UsesMissing.Inner",
 			"lib.UsesMissing.Sam"
 	);
-	private static final List<String> MEMBERS = List.of("apply", "field", "generic", "get", "Inner", "lib", "list", "missing.Dep", "run", "sget", "size", "take", "thrower", "varargs");
+	private static final List<String> MEMBERS = List.of(
+			"apply",
+			"field",
+			"generic",
+			"get",
+			"Inner",
+			"lib",
+			"list",
+			"missing.Dep",
+			"run",
+			"sget",
+			"size",
+			"take",
+			"thrower",
+			"varargs"
+	);
 
 	@Nonnull
 	@TempDir
@@ -55,7 +70,9 @@ public class ReflectionUtilMissingDependencyTest {
 
 	@CheckReturnValue
 	@Nullable
-	private static Object[] argumentsFor(@Nonnull Method method, @Nonnull String clazz, @Nonnull String member, boolean flag) throws Exception {
+	private static Object[] argumentsFor(
+			@Nonnull Method method, @Nonnull String clazz, @Nonnull String member, boolean flag
+	) throws Exception {
 		final var types = method.getParameterTypes();
 		final var arguments = new Object[types.length];
 		var firstString = true;
@@ -75,7 +92,9 @@ public class ReflectionUtilMissingDependencyTest {
 				arguments[i] = Set.copyOf(List.of(clazz, member));
 			else if (type == Class.class) {
 				try {
-					arguments[i] = Class.forName(clazz.replace(".UsesMissing.", ".UsesMissing$"), false, ProjectTypes.current().loader);
+					arguments[i] = Class.forName(
+							clazz.replace(".UsesMissing.", ".UsesMissing$"), false, ProjectTypes.current().loader
+					);
 				}
 				catch (LinkageError e) {
 					return null;
@@ -89,13 +108,16 @@ public class ReflectionUtilMissingDependencyTest {
 
 	@BeforeAll
 	static void installClassesWithMissingDependencies() throws Exception {
-		scope = ProjectTypes.enter(new ProjectClasspathFile(List.of(), List.of(TestJars.jar(dir, "missingdeps", List.of("lib/")))));
+		scope = ProjectTypes.enter(new ProjectClasspathFile(
+				List.of(), List.of(TestJars.jar(dir, "missingdeps", List.of("lib/")))
+		));
 	}
 
 	@CheckReturnValue
 	private static boolean isMissingTypeError(@Nonnull Throwable thrown) {
 		for (var cause = thrown; cause != null; cause = cause.getCause()) {
-			if (cause instanceof LinkageError || cause instanceof SecurityException || cause instanceof TypeNotPresentException
+			if (cause instanceof LinkageError || cause instanceof SecurityException
+					|| cause instanceof TypeNotPresentException
 					|| cause instanceof MalformedParameterizedTypeException)
 				return true;
 		}
@@ -123,8 +145,12 @@ public class ReflectionUtilMissingDependencyTest {
 						method.invoke(null, arguments);
 					}
 					catch (InvocationTargetException e) {
-						if (isMissingTypeError(e.getCause()))
-							fail(method.getName() + Arrays.toString(arguments) + " threw " + e.getCause(), e.getCause());
+						if (isMissingTypeError(e.getCause())) {
+							fail(
+									method.getName() + Arrays.toString(arguments) + " threw " + e.getCause(),
+									e.getCause()
+							);
+						}
 					}
 				}
 			}
@@ -135,7 +161,10 @@ public class ReflectionUtilMissingDependencyTest {
 	@TestFactory
 	public Stream<DynamicTest> testEntryPointSurvivesMissingDependency() {
 		return Arrays.stream(ReflectionUtil.class.getDeclaredMethods())
-				.filter(method -> Modifier.isStatic(method.getModifiers()) && !Modifier.isPrivate(method.getModifiers()) && !method.isSynthetic())
+				.filter(method ->
+						Modifier.isStatic(method.getModifiers()) && !Modifier.isPrivate(method.getModifiers())
+								&& !method.isSynthetic()
+				)
 				.sorted(Comparator.comparing(Method::toGenericString))
 				.map(method -> DynamicTest.dynamicTest(method.toGenericString(), () -> sweep(method)));
 	}

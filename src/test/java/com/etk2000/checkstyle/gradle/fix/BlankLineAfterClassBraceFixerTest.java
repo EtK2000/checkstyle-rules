@@ -35,7 +35,8 @@ public class BlankLineAfterClassBraceFixerTest {
 
 	@Test
 	public void testSkipBraceInsideTextBlock() {
-		final var lines = List.of("class T {", "\tString json = \"\"\"", "\t\tclass X {", "", "\t\t}", "\t\t\"\"\";", "}");
+		final var lines =
+				List.of("class T {", "\tString json = \"\"\"", "\t\tclass X {", "", "\t\t}", "\t\t\"\"\";", "}");
 		assertEquals(new SkipResult(SkipMessages.BLANK_LINE_SKIP_TEXT_BLOCK), fixer.fix(lines, 2, 0));
 	}
 }

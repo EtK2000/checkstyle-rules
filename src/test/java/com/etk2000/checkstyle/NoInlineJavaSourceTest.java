@@ -29,8 +29,10 @@ import javax.annotation.Nonnull;
 public class NoInlineJavaSourceTest {
 	private static final Path TEST_ROOT = Path.of("src", "test", "java", "com", "etk2000", "checkstyle");
 	private static final Path WHITELIST_FILE = Path.of("config", "test-inline-source-whitelist.txt");
-	private static final Pattern CLASS_LIKE_DECL = Pattern.compile("\\b(class|interface|enum|record)\\s+[A-Z]\\w*\\s*[<({]");
-	private static final Pattern METHOD_LIKE_DECL = Pattern.compile("\\b(void|int|long|String|boolean)\\s+\\w+\\s*\\([^)]*\\)\\s*[{;]");
+	private static final Pattern CLASS_LIKE_DECL =
+			Pattern.compile("\\b(class|interface|enum|record)\\s+[A-Z]\\w*\\s*[<({]");
+	private static final Pattern METHOD_LIKE_DECL =
+			Pattern.compile("\\b(void|int|long|String|boolean)\\s+\\w+\\s*\\([^)]*\\)\\s*[{;]");
 	private static final Pattern STRING_LITERAL = Pattern.compile("\"(?:[^\"\\\\\\n]|\\\\.)*\"");
 	private static final Pattern TEXT_BLOCK = Pattern.compile("\"\"\"[\\s\\S]*?\"\"\"");
 

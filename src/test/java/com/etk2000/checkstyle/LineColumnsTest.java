@@ -16,7 +16,8 @@ import javax.annotation.Nonnull;
 
 public class LineColumnsTest {
 	private static final String SUPPLEMENTARY = Character.toString(0x1D400);
-	private static final List<String> LINES = List.of("abc", "x" + SUPPLEMENTARY + "c", "", SUPPLEMENTARY + SUPPLEMENTARY + "b");
+	private static final List<String> LINES =
+			List.of("abc", "x" + SUPPLEMENTARY + "c", "", SUPPLEMENTARY + SUPPLEMENTARY + "b");
 
 	@CheckReturnValue
 	@Nonnull
@@ -58,8 +59,13 @@ public class LineColumnsTest {
 		for (var lineNo = 1; lineNo <= LINES.size(); ++lineNo) {
 			final var line = LINES.get(lineNo - 1);
 			for (var pass = 0; pass < 2; ++pass) {
-				for (var column = 0; column <= line.codePointCount(0, line.length()) + 1; ++column)
-					assertEquals(LineText.charIndexOfColumn(line, column), columns.charIndex(at(lineNo, column)), "line " + lineNo + " column " + column);
+				for (var column = 0; column <= line.codePointCount(0, line.length()) + 1; ++column) {
+					assertEquals(
+							LineText.charIndexOfColumn(line, column),
+							columns.charIndex(at(lineNo, column)),
+							"line " + lineNo + " column " + column
+					);
+				}
 			}
 		}
 	}

@@ -25,7 +25,8 @@ public class PreferBulkOperationFixerTest {
 	 */
 	@Test
 	public void testExplicitImportBeatsSiblingHomonym() throws Exception {
-		final var resource = "/com/etk2000/checkstyle/inputs/" + TOPIC + "/siblinghomonym/InputExplicitImportBeatsSiblingHomonym.java";
+		final var resource = "/com/etk2000/checkstyle/inputs/" + TOPIC
+				+ "/siblinghomonym/InputExplicitImportBeatsSiblingHomonym.java";
 		final var file = Path.of(requireNonNull(PreferBulkOperationFixerTest.class.getResource(resource)).toURI());
 		final var lines = Files.readAllLines(file, StandardCharsets.UTF_8);
 		final var imports = new ArrayList<Set<String>>();
@@ -35,7 +36,11 @@ public class PreferBulkOperationFixerTest {
 				final var column = lines.get(line).indexOf("for (");
 				if (column < 0)
 					continue;
-				imports.add(assertInstanceOf(FixResult.class, fixer.fix(lines, line, column), lines.get(line)).importsToAdd());
+				imports.add(
+						assertInstanceOf(
+								FixResult.class, fixer.fix(lines, line, column), lines.get(line)
+						).importsToAdd()
+				);
 			}
 		}
 		finally {
@@ -66,7 +71,9 @@ public class PreferBulkOperationFixerTest {
 			assertInstanceOf(FixResult.class, fixer.fix(lines, line, column), lines.get(line));
 			FixContext.setFilePath(file.toString());
 			try {
-				assertEquals(new SkipResult(SkipMessages.FIX_NO_TARGET), fixer.fix(lines, line, column), lines.get(line));
+				assertEquals(
+						new SkipResult(SkipMessages.FIX_NO_TARGET), fixer.fix(lines, line, column), lines.get(line)
+				);
 			}
 			finally {
 				FixContext.clearFilePath();

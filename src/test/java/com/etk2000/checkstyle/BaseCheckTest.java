@@ -38,8 +38,10 @@ public class BaseCheckTest {
 			@Nonnull String message
 	) {}
 
-	private static final Pattern PREDICATE_PATTERN = Pattern.compile("^\\s*(\\w+)\\s*(>=|<=|==|!=|>|<)\\s*([^=\\s]\\S*?)\\s*$");
-	static final Pattern VIOLATION_MARKER = Pattern.compile("// violation(?:\\s*\\((warning)\\))?(?:\\s*\\[([^\\]]+)\\])?(?:\\s*@(opener))?\\s*:");
+	private static final Pattern PREDICATE_PATTERN =
+			Pattern.compile("^\\s*(\\w+)\\s*(>=|<=|==|!=|>|<)\\s*([^=\\s]\\S*?)\\s*$");
+	static final Pattern VIOLATION_MARKER =
+			Pattern.compile("// violation(?:\\s*\\((warning)\\))?(?:\\s*\\[([^\\]]+)\\])?(?:\\s*@(opener))?\\s*:");
 	private static final String CHECK_SUFFIX = "Check";
 
 	public static void assertCheckMatchesMarkers(
@@ -162,8 +164,11 @@ public class BaseCheckTest {
 		if (predicate == null)
 			return true;
 		final var m = PREDICATE_PATTERN.matcher(predicate);
-		if (!m.matches())
-			throw new IllegalStateException("Malformed marker predicate '" + predicate + "': expected <key><op><value>");
+		if (!m.matches()) {
+			throw new IllegalStateException(
+					"Malformed marker predicate '" + predicate + "': expected <key><op><value>"
+			);
+		}
 		final var key = m.group(1);
 		final var op = m.group(2);
 		final var rhsRaw = m.group(3);
@@ -197,7 +202,9 @@ public class BaseCheckTest {
 	@CheckReturnValue
 	@Nonnull
 	static List<String> eventSummaries(@Nonnull List<AuditEvent> events) {
-		return events.stream().map(event -> event.getLine() + " " + event.getSeverityLevel() + ": " + event.getMessage()).toList();
+		return events.stream().map(event ->
+				event.getLine() + " " + event.getSeverityLevel() + ": " + event.getMessage()
+		).toList();
 	}
 
 	/**
@@ -297,7 +304,9 @@ public class BaseCheckTest {
 
 	@CheckReturnValue
 	@Nonnull
-	public static List<ExpectedViolation> parseViolationMarkers(@Nonnull List<String> lines, @Nonnull Map<String, String> properties) {
+	public static List<ExpectedViolation> parseViolationMarkers(
+			@Nonnull List<String> lines, @Nonnull Map<String, String> properties
+	) {
 		final var result = new ArrayList<ExpectedViolation>();
 		final var openerLine = textBlockOpenerLine(lines);
 		for (var i = 0; i < lines.size(); ++i) {
@@ -319,12 +328,16 @@ public class BaseCheckTest {
 
 	@CheckReturnValue
 	@Nonnull
-	private static String resolveInputPath(@Nonnull Class<? extends AbstractCheck> checkClass, @Nonnull String inputPath) {
+	private static String resolveInputPath(
+			@Nonnull Class<? extends AbstractCheck> checkClass, @Nonnull String inputPath
+	) {
 		return inputPath.indexOf('/') < 0 ? deriveTopic(checkClass) + "/" + inputPath : inputPath;
 	}
 
 	@Nonnull
-	public static List<AuditEvent> runCheck(@Nonnull Class<? extends AbstractCheck> checkClass, @Nonnull String inputPath) throws Exception {
+	public static List<AuditEvent> runCheck(
+			@Nonnull Class<? extends AbstractCheck> checkClass, @Nonnull String inputPath
+	) throws Exception {
 		return runCheck(checkClass, inputPath, new String[0]);
 	}
 

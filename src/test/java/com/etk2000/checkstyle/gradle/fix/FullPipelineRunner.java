@@ -39,7 +39,8 @@ public final class FullPipelineRunner {
 		}
 	}
 
-	private static final Pattern VIOLATION_MARKER_PREFIX = Pattern.compile("// violation(?:\\s*\\(warning\\))?(?:\\s*\\[[^\\]]+\\])?(?:\\s*@opener)?\\s*:");
+	private static final Pattern VIOLATION_MARKER_PREFIX =
+			Pattern.compile("// violation(?:\\s*\\(warning\\))?(?:\\s*\\[[^\\]]+\\])?(?:\\s*@opener)?\\s*:");
 	static final String MIN_SDK = String.valueOf(Integer.MAX_VALUE);
 	static final String PIPELINE_TOPIC = "pipeline";
 	static final String TRAILING_WHITESPACE_CASE = "trailing_whitespace_after_a_text_block_opener";
@@ -131,7 +132,9 @@ public final class FullPipelineRunner {
 						e
 				);
 			}
-			if (CheckstyleFixAction.applyFixes(lines, violations, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS).fixCount() == 0) {
+			if (CheckstyleFixAction.applyFixes(
+					lines, violations, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS
+			).fixCount() == 0) {
 				if (LongLineWrap.rewrapAll(lines, originals, line -> false, file.getPath()) == 0)
 					return new PipelineRun(String.join("\n", lines), pass + 1, limit - maxPasses, 0);
 				++limit;

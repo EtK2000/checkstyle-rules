@@ -115,14 +115,20 @@ public class SpanRewriteTest {
 	public void keepingCommentsAppendsAfterATrailingLineComment() {
 		final var lines = List.of("\tf((String x, // a", "\tString y) -> x); // tail");
 		final var span = new TextSpan(new TextPos(0, 3), new TextPos(1, 10));
-		assertEquals(new FixResult(0, 1, List.of("\tf((x, y) -> x); // tail // a")), SpanRewrite.replacingKeepingComments(lines, span, "(x, y)"));
+		assertEquals(
+				new FixResult(0, 1, List.of("\tf((x, y) -> x); // tail // a")),
+				SpanRewrite.replacingKeepingComments(lines, span, "(x, y)")
+		);
 	}
 
 	@Test
 	public void keepingCommentsDropsCommentsWithoutContent() {
 		final var lines = List.of("\tf((String x, /**/", "\tString y) -> x);");
 		final var span = new TextSpan(new TextPos(0, 3), new TextPos(1, 10));
-		assertEquals(new FixResult(0, 1, List.of("\tf((x, y) -> x);")), SpanRewrite.replacingKeepingComments(lines, span, "(x, y)"));
+		assertEquals(
+				new FixResult(0, 1, List.of("\tf((x, y) -> x);")),
+				SpanRewrite.replacingKeepingComments(lines, span, "(x, y)")
+		);
 	}
 
 	/** A one-line span's block comments follow the emitted text on their own line, so a directive stays put. */
@@ -130,7 +136,10 @@ public class SpanRewriteTest {
 	public void keepingCommentsFollowsAOneLineSpanWithADirectiveBlockComment() {
 		final var line = "\tf((/* NOSONAR */ String x) -> x);";
 		final var span = spanOf(line, "(/* NOSONAR */ String x)");
-		assertEquals(new FixResult(0, 0, List.of("\tf(x /* NOSONAR */ -> x);")), SpanRewrite.replacingKeepingComments(List.of(line), span, "x"));
+		assertEquals(
+				new FixResult(0, 0, List.of("\tf(x /* NOSONAR */ -> x);")),
+				SpanRewrite.replacingKeepingComments(List.of(line), span, "x")
+		);
 		assertFalse(SpanRewrite.mergesAnUnmergeableComment(List.of(line), span, "x"));
 	}
 
@@ -138,7 +147,10 @@ public class SpanRewriteTest {
 	public void keepingCommentsMergesPlainLineComments() {
 		final var lines = List.of("\tf((String x, // a", "\tString y, // b", "\tString z) -> x);");
 		final var span = new TextSpan(new TextPos(0, 3), new TextPos(2, 10));
-		assertEquals(new FixResult(0, 2, List.of("\tf((x, y, z) -> x); // a b")), SpanRewrite.replacingKeepingComments(lines, span, "(x, y, z)"));
+		assertEquals(
+				new FixResult(0, 2, List.of("\tf((x, y, z) -> x); // a b")),
+				SpanRewrite.replacingKeepingComments(lines, span, "(x, y, z)")
+		);
 		assertFalse(SpanRewrite.mergesAnUnmergeableComment(lines, span, "(x, y, z)"));
 	}
 
@@ -174,7 +186,8 @@ public class SpanRewriteTest {
 	/** Merged into one comment, the pair would switch Checkstyle off and on again on the same line. */
 	@Test
 	public void keepingCommentsRefusesARangeDirectivePair() {
-		final var lines = List.of("\tf((String x, // CHECKSTYLE:OFF", "\tString y, // CHECKSTYLE:ON", "\tString z) -> x);");
+		final var lines =
+				List.of("\tf((String x, // CHECKSTYLE:OFF", "\tString y, // CHECKSTYLE:ON", "\tString z) -> x);");
 		final var span = new TextSpan(new TextPos(0, 3), new TextPos(2, 10));
 		assertNull(SpanRewrite.replacingKeepingComments(lines, span, "(x, y, z)"));
 		assertTrue(SpanRewrite.mergesAnUnmergeableComment(lines, span, "(x, y, z)"));
@@ -216,8 +229,14 @@ public class SpanRewriteTest {
 	public void keepingCommentsWithNothingDroppedReplacesLikeReplacing() {
 		final var line = "\tf((String x) -> x);";
 		final var span = spanOf(line, "(String x)");
-		assertEquals(SpanRewrite.replacing(List.of(line), span, "x"), SpanRewrite.replacingKeepingComments(List.of(line), span, "x"));
-		assertEquals(new FixResult(0, 0, List.of("\tf(x -> x);")), SpanRewrite.replacingKeepingComments(List.of(line), span, "x"));
+		assertEquals(
+				SpanRewrite.replacing(List.of(line), span, "x"),
+				SpanRewrite.replacingKeepingComments(List.of(line), span, "x")
+		);
+		assertEquals(
+				new FixResult(0, 0, List.of("\tf(x -> x);")),
+				SpanRewrite.replacingKeepingComments(List.of(line), span, "x")
+		);
 	}
 
 	@Test
@@ -430,7 +449,9 @@ public class SpanRewriteTest {
 			"12, 13, true"
 	})
 	@ParameterizedTest
-	public void widensPastBudgetOnlyPastTheLimitAndTheWidestReplacedLine(int firstWidth, int replacementWidth, boolean widens) {
+	public void widensPastBudgetOnlyPastTheLimitAndTheWidestReplacedLine(
+			int firstWidth, int replacementWidth, boolean widens
+	) {
 		final var lines = List.of("x".repeat(firstWidth), "yyy");
 		final var fix = new FixResult(0, 1, List.of("\t" + "z".repeat(replacementWidth - LineLength.TAB_WIDTH)));
 		FixContext.setMaxLineLength(10);

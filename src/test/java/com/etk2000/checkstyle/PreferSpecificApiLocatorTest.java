@@ -43,7 +43,8 @@ import javax.annotation.Nullable;
  * invisible to a fixture-driven test, because the check never logs on them.
  */
 public class PreferSpecificApiLocatorTest {
-	private static final List<String> ASSERTION_METHODS = List.of("assertEquals", "assertNotEquals", "assertNotSame", "assertSame");
+	private static final List<String> ASSERTION_METHODS =
+			List.of("assertEquals", "assertNotEquals", "assertNotSame", "assertSame");
 	private static final String FIXTURE = "preferspecificapi/InputLocatorPositions.java";
 	private static final String JUNIT5_CORPUS = "preferspecificapi/cases.junit5.in.java";
 	private static final String TOPIC = "preferspecificapi";
@@ -74,8 +75,13 @@ public class PreferSpecificApiLocatorTest {
 	@Nonnull
 	private static List<String> caseNamesIn(@Nonnull List<String> files) throws Exception {
 		final var caseNames = new ArrayList<String>();
-		for (var file : files)
-			caseNames.addAll(TestResources.caseNamesIn(Files.readAllLines(Path.of(resource(file).toURI()), StandardCharsets.UTF_8)));
+		for (var file : files) {
+			caseNames.addAll(
+					TestResources.caseNamesIn(
+							Files.readAllLines(Path.of(resource(file).toURI()), StandardCharsets.UTF_8)
+					)
+			);
+		}
 		return caseNames;
 	}
 
@@ -127,7 +133,9 @@ public class PreferSpecificApiLocatorTest {
 	private static ApiTarget locateOperator(@Nonnull String method, @Nonnull String operator) throws Exception {
 		final var line = bodyLineOf(method);
 		final var text = fixtureLines().get(line);
-		return PreferSpecificApiCheck.locateAt(parseFixture(), line, codePointColumnOf(text, columnOf(text, operator)), Set.of());
+		return PreferSpecificApiCheck.locateAt(
+				parseFixture(), line, codePointColumnOf(text, columnOf(text, operator)), Set.of()
+		);
 	}
 
 	/**
@@ -158,7 +166,9 @@ public class PreferSpecificApiLocatorTest {
 	}
 
 	/** Counts the assertion calls under {@code root}, adding each one the locator still answers for to {@code answered}. */
-	private static int sweepUnreportedAssertions(@Nonnull String label, @Nonnull DetailAST root, @Nonnull List<String> answered) {
+	private static int sweepUnreportedAssertions(
+			@Nonnull String label, @Nonnull DetailAST root, @Nonnull List<String> answered
+	) {
 		var calls = 0;
 		final var stack = new ArrayDeque<DetailAST>();
 		stack.push(root);
@@ -258,9 +268,12 @@ public class PreferSpecificApiLocatorTest {
 		final var misses = new ArrayList<String>();
 		var located = 0;
 		for (var caseName : caseNamesIn(corpusFiles("in"))) {
-			final var lines = TestResources.translateDirectives(TestResources.loadCaseSlice(TOPIC, caseName).inputLines());
+			final var lines =
+					TestResources.translateDirectives(TestResources.loadCaseSlice(TOPIC, caseName).inputLines());
 			final var source = String.join("\n", lines);
-			final var root = JavaParser.parseFileText(new FileText(new File(caseName + ".java"), lines), JavaParser.Options.WITHOUT_COMMENTS);
+			final var root = JavaParser.parseFileText(
+					new FileText(new File(caseName + ".java"), lines), JavaParser.Options.WITHOUT_COMMENTS
+			);
 			for (var minSdk : MIN_SDKS) {
 				for (var event : BaseCheckTest.runCheckInline(PreferSpecificApiCheck.class, source, "minSdk", minSdk)) {
 					final var text = lines.get(event.getLine() - 1);
@@ -284,7 +297,11 @@ public class PreferSpecificApiLocatorTest {
 				seen,
 				"rules the corpus never drives, which would leave a dispatch arm unreachable"
 		);
-		assertEquals(3828, located, "reported positions of every rule but the assertion one resolved; update when the corpus grows");
+		assertEquals(
+				3828,
+				located,
+				"reported positions of every rule but the assertion one resolved; update when the corpus grows"
+		);
 	}
 
 	@Test
@@ -358,7 +375,8 @@ public class PreferSpecificApiLocatorTest {
 		for (var caseName : corpusCaseNames()) {
 			if (!caseName.startsWith("assert_not_reported_"))
 				continue;
-			final var lines = TestResources.translateDirectives(TestResources.loadCaseSlice(TOPIC, caseName).inputLines());
+			final var lines =
+					TestResources.translateDirectives(TestResources.loadCaseSlice(TOPIC, caseName).inputLines());
 			final var root = JavaParser.parseFileText(
 					new FileText(new File(caseName + ".java"), lines),
 					JavaParser.Options.WITHOUT_COMMENTS
@@ -367,14 +385,21 @@ public class PreferSpecificApiLocatorTest {
 		}
 		for (var cleanFile : corpusFiles("clean")) {
 			final var clean = JavaParser.parseFileText(
-					new FileText(new File(cleanFile), Files.readAllLines(Path.of(resource(cleanFile).toURI()), StandardCharsets.UTF_8)),
+					new FileText(
+							new File(cleanFile),
+							Files.readAllLines(Path.of(resource(cleanFile).toURI()), StandardCharsets.UTF_8)
+					),
 					JavaParser.Options.WITHOUT_COMMENTS
 			);
 			calls += sweepUnreportedAssertions(cleanFile, clean, answered);
 		}
 
 		assertEquals(List.of(), answered, "unreported assertions the locator still answers for");
-		assertEquals(105, calls, "assertion calls across the not-reported slices and the clean corpus; update when they change");
+		assertEquals(
+				105,
+				calls,
+				"assertion calls across the not-reported slices and the clean corpus; update when they change"
+		);
 	}
 
 	/**
@@ -389,14 +414,17 @@ public class PreferSpecificApiLocatorTest {
 		for (var caseName : corpusCaseNames()) {
 			if (!caseName.startsWith("assert_") || caseName.startsWith("assert_not_reported_"))
 				continue;
-			final var lines = TestResources.translateDirectives(TestResources.loadCaseSlice(TOPIC, caseName).inputLines());
+			final var lines =
+					TestResources.translateDirectives(TestResources.loadCaseSlice(TOPIC, caseName).inputLines());
 			final var root = JavaParser.parseFileText(
 					new FileText(new File(caseName + ".java"), lines),
 					JavaParser.Options.WITHOUT_COMMENTS
 			);
 			for (var event : BaseCheckTest.runCheckInline(PreferSpecificApiCheck.class, String.join("\n", lines))) {
 				final var text = lines.get(event.getLine() - 1);
-				final var target = PreferSpecificApiCheck.locateAt(root, event.getLine() - 1, tabColumnToCodePointColumn(text, event.getColumn() - 1), Set.of());
+				final var target = PreferSpecificApiCheck.locateAt(
+						root, event.getLine() - 1, tabColumnToCodePointColumn(text, event.getColumn() - 1), Set.of()
+				);
 				if (target == null || target.rule() != ApiRule.ASSERT)
 					misses.add(caseName + " line " + event.getLine() + ": " + (target == null ? null : target.rule()));
 				else

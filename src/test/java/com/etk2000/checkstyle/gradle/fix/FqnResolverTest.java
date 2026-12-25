@@ -31,12 +31,18 @@ public class FqnResolverTest {
 	@Test
 	public void testConflictScanIgnoresMalformedStaticImport() {
 		final var lines = List.of("package x;", "import foo.Foo;", "import static .X;", "import static foo.X.;");
-		assertFalse(PreferStaticImportConstantFixer.conflictsWithExistingStaticImport(lines, new boolean[lines.size()], "foo.Foo", "X"));
+		assertFalse(
+				PreferStaticImportConstantFixer.conflictsWithExistingStaticImport(
+						lines, new boolean[lines.size()], "foo.Foo", "X"
+				)
+		);
 	}
 
 	@MethodSource("malformedImportProvider")
 	@ParameterizedTest
-	public void testMalformedImportsAreIgnoredDuringResolution(@Nonnull List<String> imports, @Nonnull String expected) {
+	public void testMalformedImportsAreIgnoredDuringResolution(
+			@Nonnull List<String> imports, @Nonnull String expected
+	) {
 		final var lines = new ArrayList<String>();
 		lines.add("package x;");
 		lines.addAll(imports);

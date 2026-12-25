@@ -123,7 +123,9 @@ public class ProjectClasspathsTest {
 		return project;
 	}
 
-	private static void assertFixTasksGet(@Nonnull Project project, @Nonnull String maxLineLength, @Nonnull String minSdk) {
+	private static void assertFixTasksGet(
+			@Nonnull Project project, @Nonnull String maxLineLength, @Nonnull String minSdk
+	) {
 		for (var task : project.getTasks().withType(CheckstyleFixTask.class)) {
 			assertEquals(maxLineLength, task.getMaxLineLength().get(), task.getName());
 			assertEquals(minSdk, task.getMinSdk().get(), task.getName());
@@ -142,7 +144,9 @@ public class ProjectClasspathsTest {
 	@CheckReturnValue
 	@Nonnull
 	private static ProjectClasspathFile classpathFileOf(@Nonnull Checkstyle task) throws Exception {
-		return ProjectClasspathFile.read(Path.of((String) runtimeProperties(task).get(CheckstylePlugin.PROJECT_CLASSPATH_FILE_PROPERTY)));
+		return ProjectClasspathFile.read(
+				Path.of((String) runtimeProperties(task).get(CheckstylePlugin.PROJECT_CLASSPATH_FILE_PROPERTY))
+		);
 	}
 
 	/** Maps a Kotlin DSL {@code configProperties = mapOf(...)} can hand the extension, with the limit each leaves. */
@@ -284,9 +288,13 @@ public class ProjectClasspathsTest {
 	/** {@link #manifestProject} whose script replaces the extension's map in its own {@code afterEvaluate}, after this plugin's has run. */
 	@CheckReturnValue
 	@Nonnull
-	private Project manifestProjectReplacingTheMapLate(@Nullable Map<String, Object> late, @Nonnull Action<Project> configure) throws Exception {
+	private Project manifestProjectReplacingTheMapLate(
+			@Nullable Map<String, Object> late, @Nonnull Action<Project> configure
+	) throws Exception {
 		return manifestProject(project -> {
-			project.afterEvaluate(evaluated -> evaluated.getExtensions().getByType(CheckstyleExtension.class).setConfigProperties(late));
+			project.afterEvaluate(evaluated ->
+					evaluated.getExtensions().getByType(CheckstyleExtension.class).setConfigProperties(late)
+			);
 			configure.execute(project);
 		});
 	}
@@ -311,7 +319,9 @@ public class ProjectClasspathsTest {
 	public void testAndroidBootClasspathTakesPlainFiles() throws Exception {
 		final var project = project("app");
 		final var androidJar = jar("android");
-		androidProject(project, new FakeAndroidComponents(new FakeSdkComponents(project.provider(() -> List.of(androidJar)))));
+		androidProject(
+				project, new FakeAndroidComponents(new FakeSdkComponents(project.provider(() -> List.of(androidJar))))
+		);
 		assertEquals(new BootClasspath(List.of(androidJar), false), ProjectClasspaths.bootClasspath(project));
 	}
 
@@ -357,17 +367,27 @@ public class ProjectClasspathsTest {
 	@Test
 	public void testAndroidFiltersOwnProjectArtifactAndKeepsOtherProjects() throws Exception {
 		final var root = project("root");
-		final var app = ProjectBuilder.builder().withName("app").withParent(root).withProjectDir(Files.createDirectories(dir.resolve("root/app")).toFile()).build();
-		final var lib = ProjectBuilder.builder().withName("lib").withParent(root).withProjectDir(Files.createDirectories(dir.resolve("root/lib")).toFile()).build();
+		final var app = ProjectBuilder.builder().withName("app").withParent(root).withProjectDir(
+				Files.createDirectories(dir.resolve("root/app")).toFile()
+		).build();
+		final var lib = ProjectBuilder.builder().withName("lib").withParent(root).withProjectDir(
+				Files.createDirectories(dir.resolve("root/lib")).toFile()
+		).build();
 		final var appClasses = jar("app-classes");
 		final var libClasses = jar("lib-classes");
 		for (var entry : Map.of(app, appClasses, lib, libClasses).entrySet()) {
-			final var exported = entry.getKey().getConfigurations().create("default", configuration -> configuration.setCanBeResolved(false));
+			final var exported = entry.getKey().getConfigurations().create(
+					"default", configuration -> configuration.setCanBeResolved(false)
+			);
 			entry.getKey().getArtifacts().add(exported.getName(), entry.getValue());
 		}
 		androidProject(app, new FakeAndroidComponents(null));
-		app.getDependencies().add("debugUnitTestCompileClasspath", app.getDependencies().project(Map.of("path", ":app")));
-		app.getDependencies().add("debugUnitTestCompileClasspath", app.getDependencies().project(Map.of("path", ":lib")));
+		app.getDependencies().add(
+				"debugUnitTestCompileClasspath", app.getDependencies().project(Map.of("path", ":app"))
+		);
+		app.getDependencies().add(
+				"debugUnitTestCompileClasspath", app.getDependencies().project(Map.of("path", ":lib"))
+		);
 		assertEquals(Set.of(libClasses), ProjectClasspaths.of(app, SourceSet.TEST_SOURCE_SET_NAME).getFiles());
 	}
 
@@ -384,7 +404,9 @@ public class ProjectClasspathsTest {
 	public void testAndroidReleaseVariantClasses() throws Exception {
 		final var project = androidProject(project("app"), new FakeAndroidComponents(null));
 		project.getExtensions().getExtraProperties().set(ProjectClasspaths.VARIANT_PROPERTY, "release");
-		project.getConfigurations().create("releaseUnitTestCompileClasspath", configuration -> configuration.setCanBeConsumed(false));
+		project.getConfigurations().create(
+				"releaseUnitTestCompileClasspath", configuration -> configuration.setCanBeConsumed(false)
+		);
 		compileTask(project, "compileDebugJavaWithJavac", JavaCompile.class);
 		final var releaseClasses = compileTask(project, "compileReleaseJavaWithJavac", JavaCompile.class);
 		assertEquals(Set.of(releaseClasses), ProjectClasspaths.of(project, SourceSet.TEST_SOURCE_SET_NAME).getFiles());
@@ -401,7 +423,9 @@ public class ProjectClasspathsTest {
 		assertEquals(Set.of(unitTest, javaClasses, kotlinClasses), test.getFiles());
 		assertEquals(
 				Set.of("compileDebugJavaWithJavac", "compileDebugKotlin"),
-				test.getBuildDependencies().getDependencies(null).stream().map(Task::getName).collect(Collectors.toSet())
+				test.getBuildDependencies().getDependencies(null).stream().map(Task::getName).collect(
+						Collectors.toSet()
+				)
 		);
 		assertEquals(Set.of(), ProjectClasspaths.of(project, SourceSet.MAIN_SOURCE_SET_NAME).getFiles());
 	}
@@ -429,10 +453,17 @@ public class ProjectClasspathsTest {
 		final var project = javaProject();
 		final var task = project.getTasks().named("checkstyleMain", Checkstyle.class).get();
 		final var properties = runtimeProperties(task);
-		assertEquals(HandProjectClasspath.fileOf(task).getAbsolutePath(), properties.get(CheckstylePlugin.PROJECT_CLASSPATH_FILE_PROPERTY));
+		assertEquals(
+				HandProjectClasspath.fileOf(task).getAbsolutePath(),
+				properties.get(CheckstylePlugin.PROJECT_CLASSPATH_FILE_PROPERTY)
+		);
 		assertEquals(String.valueOf(Integer.MAX_VALUE), properties.get("minSdk"));
 		assertEquals(
-				new ProjectClasspathFile(List.of(), List.of(dir.resolve("lib.jar").toFile(), dir.resolve("other.jar").toFile()), List.of(project.file("src/main/java"))),
+				new ProjectClasspathFile(
+						List.of(),
+						List.of(dir.resolve("lib.jar").toFile(), dir.resolve("other.jar").toFile()),
+						List.of(project.file("src/main/java"))
+				),
 				ProjectClasspathFile.read(HandProjectClasspath.fileOf(task).toPath())
 		);
 	}
@@ -441,8 +472,14 @@ public class ProjectClasspathsTest {
 	public void testCheckstyleTestGetsTestClasspathFile() throws Exception {
 		final var project = javaProject();
 		final var task = project.getTasks().named("checkstyleTest", Checkstyle.class).get();
-		assertEquals(HandProjectClasspath.fileOf(task).getAbsolutePath(), runtimeProperties(task).get(CheckstylePlugin.PROJECT_CLASSPATH_FILE_PROPERTY));
-		assertEquals(List.of(project.file("src/test/java")), ProjectClasspathFile.read(HandProjectClasspath.fileOf(task).toPath()).sourceRoots());
+		assertEquals(
+				HandProjectClasspath.fileOf(task).getAbsolutePath(),
+				runtimeProperties(task).get(CheckstylePlugin.PROJECT_CLASSPATH_FILE_PROPERTY)
+		);
+		assertEquals(
+				List.of(project.file("src/test/java")),
+				ProjectClasspathFile.read(HandProjectClasspath.fileOf(task).toPath()).sourceRoots()
+		);
 	}
 
 	/** The classpath file's absolute path stays out of the inputs the build cache keys on, so a moved checkout still hits it. */
@@ -466,7 +503,11 @@ public class ProjectClasspathsTest {
 
 	@Test
 	public void testConsumerTaskPropertyKept() throws Exception {
-		final var project = javaProject(p -> p.getTasks().named("checkstyleMain", Checkstyle.class, task -> task.setConfigProperties(Map.of("custom", "x"))));
+		final var project = javaProject(p ->
+				p.getTasks().named(
+						"checkstyleMain", Checkstyle.class, task -> task.setConfigProperties(Map.of("custom", "x"))
+				)
+		);
 		final var task = project.getTasks().named("checkstyleMain", Checkstyle.class).get();
 		assertEquals(
 				Map.of(
@@ -482,7 +523,9 @@ public class ProjectClasspathsTest {
 	@Test
 	public void testFixTasksFallBackToTheDefaultMaxLineLengthWhenTheMapLosesIt() throws Exception {
 		final var project = javaProject();
-		project.getExtensions().getByType(CheckstyleExtension.class).setConfigProperties(new HashMap<>(Map.of("custom", "x")));
+		project.getExtensions().getByType(CheckstyleExtension.class).setConfigProperties(new HashMap<>(Map.of(
+				"custom", "x"
+		)));
 		final var fix = project.getTasks().named("checkstyleFix", CheckstyleFixTask.class).get();
 		assertEquals("120", fix.getMaxLineLength().get());
 		assertEquals(String.valueOf(Integer.MAX_VALUE), fix.getMinSdk().get());
@@ -492,10 +535,20 @@ public class ProjectClasspathsTest {
 	public void testFixTasksGetMatchingProjectClasspath() throws Exception {
 		final var project = javaProject();
 		final var tasks = project.getTasks().withType(CheckstyleFixTask.class);
-		assertEquals(Set.of(dir.resolve("lib.jar").toFile(), dir.resolve("other.jar").toFile()), tasks.getByName("checkstyleFix").getProjectClasspath().getFiles());
-		assertEquals(Set.of(dir.resolve("testlib.jar").toFile()), tasks.getByName("checkstyleFixTest").getProjectClasspath().getFiles());
 		assertEquals(
-				Set.of(dir.resolve("lib.jar").toFile(), dir.resolve("other.jar").toFile(), dir.resolve("testlib.jar").toFile()),
+				Set.of(dir.resolve("lib.jar").toFile(), dir.resolve("other.jar").toFile()),
+				tasks.getByName("checkstyleFix").getProjectClasspath().getFiles()
+		);
+		assertEquals(
+				Set.of(dir.resolve("testlib.jar").toFile()),
+				tasks.getByName("checkstyleFixTest").getProjectClasspath().getFiles()
+		);
+		assertEquals(
+				Set.of(
+						dir.resolve("lib.jar").toFile(),
+						dir.resolve("other.jar").toFile(),
+						dir.resolve("testlib.jar").toFile()
+				),
 				tasks.getByName("checkstyleFixHint").getProjectClasspath().getFiles()
 		);
 		assertEquals(Set.of(), tasks.getByName("checkstyleFix").getBootClasspath().getFiles());
@@ -510,10 +563,19 @@ public class ProjectClasspathsTest {
 
 	@Test
 	public void testFixTasksGetTheUsersMaxLineLength() throws Exception {
-		final var project = javaProject(p -> p.getExtensions().getByType(CheckstyleExtension.class).setConfigProperties(new HashMap<>(Map.of("maxLineLength", 100))));
+		final var project = javaProject(p ->
+				p.getExtensions().getByType(CheckstyleExtension.class).setConfigProperties(new HashMap<>(Map.of(
+						"maxLineLength", 100
+				)))
+		);
 		for (var task : project.getTasks().withType(CheckstyleFixTask.class))
 			assertEquals("100", task.getMaxLineLength().get(), task.getName());
-		assertEquals(100, project.getTasks().named("checkstyleMain", Checkstyle.class).get().getConfigProperties().get("maxLineLength"));
+		assertEquals(
+				100,
+				project.getTasks().named(
+						"checkstyleMain", Checkstyle.class
+				).get().getConfigProperties().get("maxLineLength")
+		);
 	}
 
 	@Test
@@ -522,17 +584,31 @@ public class ProjectClasspathsTest {
 		final var task = project.getTasks().register("checkstyleBare", Checkstyle.class).get();
 		task.setConfigProperties(null);
 		assertNull(task.getConfigProperties());
-		new HandProjectClasspath(project.provider(() -> Map.of("maxLineLength", "120")), project.files(), project.files(), project.files()).execute(task);
+		new HandProjectClasspath(
+				project.provider(() -> Map.of("maxLineLength", "120")),
+				project.files(),
+				project.files(),
+				project.files()
+		).execute(task);
 		assertEquals(
-				Map.of("maxLineLength", "120", CheckstylePlugin.PROJECT_CLASSPATH_FILE_PROPERTY, HandProjectClasspath.fileOf(task).getAbsolutePath()),
+				Map.of(
+						"maxLineLength",
+						"120",
+						CheckstylePlugin.PROJECT_CLASSPATH_FILE_PROPERTY,
+						HandProjectClasspath.fileOf(task).getAbsolutePath()
+				),
 				task.getConfigProperties()
 		);
 	}
 
 	@MethodSource("immutableConfigProperties")
 	@ParameterizedTest
-	public void testImmutableExtensionMapGetsTheDefaultsFilledIn(@Nonnull Map<String, Object> configProperties, @Nonnull Object maxLineLength) throws Exception {
-		final var project = javaProject(p -> p.getExtensions().getByType(CheckstyleExtension.class).setConfigProperties(configProperties));
+	public void testImmutableExtensionMapGetsTheDefaultsFilledIn(
+			@Nonnull Map<String, Object> configProperties, @Nonnull Object maxLineLength
+	) throws Exception {
+		final var project = javaProject(p ->
+				p.getExtensions().getByType(CheckstyleExtension.class).setConfigProperties(configProperties)
+		);
 		for (var task : project.getTasks().withType(CheckstyleFixTask.class)) {
 			assertEquals(String.valueOf(maxLineLength), task.getMaxLineLength().get(), task.getName());
 			assertEquals(String.valueOf(Integer.MAX_VALUE), task.getMinSdk().get(), task.getName());
@@ -547,7 +623,11 @@ public class ProjectClasspathsTest {
 	public void testInvalidMaxLineLengthFailsEvaluation() {
 		Throwable thrown = assertThrows(
 				RuntimeException.class,
-				() -> javaProject(p -> p.getExtensions().getByType(CheckstyleExtension.class).getConfigProperties().put("maxLineLength", "0"))
+				() -> javaProject(p ->
+						p.getExtensions().getByType(
+								CheckstyleExtension.class
+						).getConfigProperties().put("maxLineLength", "0")
+				)
 		);
 		while (thrown.getCause() != null)
 			thrown = thrown.getCause();
@@ -557,7 +637,10 @@ public class ProjectClasspathsTest {
 	@Test
 	public void testJavaCustomTaskFallsBackToMain() throws Exception {
 		final var project = javaPluginProject(p -> p.getTasks().register("checkstyleExtra", Checkstyle.class));
-		assertEquals(List.of(project.file("src/main/java")), classpathFileOf(project.getTasks().named("checkstyleExtra", Checkstyle.class).get()).sourceRoots());
+		assertEquals(
+				List.of(project.file("src/main/java")),
+				classpathFileOf(project.getTasks().named("checkstyleExtra", Checkstyle.class).get()).sourceRoots()
+		);
 	}
 
 	/**
@@ -577,15 +660,25 @@ public class ProjectClasspathsTest {
 		final var sourceSets = project.getExtensions().getByType(SourceSetContainer.class);
 		final var checkstyleMain = project.getTasks().named("checkstyleMain", Checkstyle.class).get();
 		final var checkstyleTest = project.getTasks().named("checkstyleTest", Checkstyle.class).get();
-		assertEquals(sourceSets.getByName(SourceSet.MAIN_SOURCE_SET_NAME).getJava().getSourceDirectories().getFiles(), Set.copyOf(classpathFileOf(checkstyleMain).sourceRoots()));
-		assertEquals(sourceSets.getByName(SourceSet.TEST_SOURCE_SET_NAME).getJava().getSourceDirectories().getFiles(), Set.copyOf(classpathFileOf(checkstyleTest).sourceRoots()));
+		assertEquals(
+				sourceSets.getByName(SourceSet.MAIN_SOURCE_SET_NAME).getJava().getSourceDirectories().getFiles(),
+				Set.copyOf(classpathFileOf(checkstyleMain).sourceRoots())
+		);
+		assertEquals(
+				sourceSets.getByName(SourceSet.TEST_SOURCE_SET_NAME).getJava().getSourceDirectories().getFiles(),
+				Set.copyOf(classpathFileOf(checkstyleTest).sourceRoots())
+		);
 		assertEquals(Set.of(checkstyleMain, checkstyleTest), checkstyleDependenciesOfCheck(project));
 	}
 
 	/** A source set's own source directories, a custom one included, are the roots its checkstyle task lists. */
 	@Test
 	public void testJavaSourceSetCustomSrcDirIsListed() throws Exception {
-		final var project = javaPluginProject(p -> p.getExtensions().getByType(SourceSetContainer.class).getByName(SourceSet.TEST_SOURCE_SET_NAME).getJava().srcDir("src/custom"));
+		final var project = javaPluginProject(p ->
+				p.getExtensions().getByType(SourceSetContainer.class).getByName(
+						SourceSet.TEST_SOURCE_SET_NAME
+				).getJava().srcDir("src/custom")
+		);
 		assertEquals(
 				List.of(project.file("src/test/java"), project.file("src/custom")),
 				classpathFileOf(project.getTasks().named("checkstyleTest", Checkstyle.class).get()).sourceRoots()
@@ -599,19 +692,27 @@ public class ProjectClasspathsTest {
 			p.getExtensions().getByType(SourceSetContainer.class).create("integration");
 			p.getDependencies().add("integrationImplementation", p.files(integrationJar));
 		});
-		assertEquals(List.of(integrationJar), classpathFileOf(project.getTasks().named("checkstyleIntegration", Checkstyle.class).get()).projectClasspath());
+		assertEquals(
+				List.of(integrationJar),
+				classpathFileOf(
+						project.getTasks().named("checkstyleIntegration", Checkstyle.class).get()
+				).projectClasspath()
+		);
 	}
 
 	@Test
 	public void testJavaTestClasspathHoldsMainOutput() throws Exception {
 		final var project = javaPluginProject(p -> {
 		});
-		final var main = project.getExtensions().getByType(SourceSetContainer.class).getByName(SourceSet.MAIN_SOURCE_SET_NAME);
+		final var main =
+				project.getExtensions().getByType(SourceSetContainer.class).getByName(SourceSet.MAIN_SOURCE_SET_NAME);
 		final var task = project.getTasks().named("checkstyleTest", Checkstyle.class).get();
 		final var classpath = classpathFileOf(task).projectClasspath();
 		assertTrue(classpath.containsAll(main.getOutput().getClassesDirs().getFiles()), classpath.toString());
 		assertTrue(
-				task.getTaskDependencies().getDependencies(task).stream().anyMatch(dependency -> "compileJava".equals(dependency.getName())),
+				task.getTaskDependencies().getDependencies(task).stream().anyMatch(dependency ->
+						"compileJava".equals(dependency.getName())
+				),
 				task.getTaskDependencies().getDependencies(task).toString()
 		);
 		final var fixTest = project.getTasks().named("checkstyleFixTest", CheckstyleFixTask.class).get();
@@ -620,9 +721,14 @@ public class ProjectClasspathsTest {
 
 	@Test
 	public void testLateFallbackReachesEveryCheckstyleTask() throws Exception {
-		final var project = manifestProjectReplacingTheMapLate(Map.of("custom", "x"), p -> p.getTasks().register("checkstyleExtra", Checkstyle.class));
-		for (var name : List.of("checkstyleExtra", "checkstyleMain", "checkstyleTest"))
-			assertEquals("21", runtimeProperties(project.getTasks().named(name, Checkstyle.class).get()).get("minSdk"), name);
+		final var project = manifestProjectReplacingTheMapLate(
+				Map.of("custom", "x"), p -> p.getTasks().register("checkstyleExtra", Checkstyle.class)
+		);
+		for (var name : List.of("checkstyleExtra", "checkstyleMain", "checkstyleTest")) {
+			assertEquals(
+					"21", runtimeProperties(project.getTasks().named(name, Checkstyle.class).get()).get("minSdk"), name
+			);
+		}
 	}
 
 	@MethodSource("lateMapsHoldingAMinSdk")
@@ -637,14 +743,18 @@ public class ProjectClasspathsTest {
 
 	@MethodSource("lateMapsWithoutAMinSdk")
 	@ParameterizedTest
-	public void testLateMapWithoutMinSdkFallsBack(@Nullable Map<String, Object> late, @Nonnull String maxLineLength) throws Exception {
+	public void testLateMapWithoutMinSdkFallsBack(
+			@Nullable Map<String, Object> late, @Nonnull String maxLineLength
+	) throws Exception {
 		final var before = late == null ? null : new HashMap<>(late);
 		final var project = manifestProjectReplacingTheMapLate(late);
 		assertFixTasksGet(project, maxLineLength, "21");
 		final var task = project.getTasks().named("checkstyleMain", Checkstyle.class).get();
 		final var expected = late == null ? new HashMap<String, Object>() : new HashMap<>(late);
 		expected.put("minSdk", "21");
-		expected.put(CheckstylePlugin.PROJECT_CLASSPATH_FILE_PROPERTY, HandProjectClasspath.fileOf(task).getAbsolutePath());
+		expected.put(
+				CheckstylePlugin.PROJECT_CLASSPATH_FILE_PROPERTY, HandProjectClasspath.fileOf(task).getAbsolutePath()
+		);
 		assertEquals(expected, runtimeProperties(task));
 		assertEquals(before, late);
 	}
@@ -653,7 +763,12 @@ public class ProjectClasspathsTest {
 	@Test
 	public void testLateMapWithoutMinSdkKeepsItAnInput() throws Exception {
 		final var project = manifestProjectReplacingTheMapLate(Map.of("custom", "x"));
-		assertEquals("21", project.getTasks().named("checkstyleMain", Checkstyle.class).get().getInputs().getProperties().get("minSdk"));
+		assertEquals(
+				"21",
+				project.getTasks().named(
+						"checkstyleMain", Checkstyle.class
+				).get().getInputs().getProperties().get("minSdk")
+		);
 	}
 
 	@Test
@@ -672,14 +787,28 @@ public class ProjectClasspathsTest {
 
 	@Test
 	public void testLaterExtensionChangeKept() throws Exception {
-		final var project = javaProject(p -> p.afterEvaluate(evaluated -> evaluated.getExtensions().getByType(CheckstyleExtension.class).getConfigProperties().put("late", "y")));
-		assertEquals("y", runtimeProperties(project.getTasks().named("checkstyleMain", Checkstyle.class).get()).get("late"));
+		final var project = javaProject(p ->
+				p.afterEvaluate(evaluated ->
+						evaluated.getExtensions().getByType(
+								CheckstyleExtension.class
+						).getConfigProperties().put("late", "y")
+				)
+		);
+		assertEquals(
+				"y", runtimeProperties(project.getTasks().named("checkstyleMain", Checkstyle.class).get()).get("late")
+		);
 	}
 
 	@Test
 	public void testLaterExtensionMapReplacementReachesATaskWithItsOwnMap() throws Exception {
-		final var project = javaProject(p -> p.getTasks().named("checkstyleMain", Checkstyle.class, task -> task.setConfigProperties(Map.of("custom", "x"))));
-		project.getExtensions().getByType(CheckstyleExtension.class).setConfigProperties(new HashMap<>(Map.of("late", "y")));
+		final var project = javaProject(p ->
+				p.getTasks().named(
+						"checkstyleMain", Checkstyle.class, task -> task.setConfigProperties(Map.of("custom", "x"))
+				)
+		);
+		project.getExtensions().getByType(CheckstyleExtension.class).setConfigProperties(new HashMap<>(Map.of(
+				"late", "y"
+		)));
 		final var task = project.getTasks().named("checkstyleMain", Checkstyle.class).get();
 		assertEquals(
 				Map.of(
@@ -725,7 +854,10 @@ public class ProjectClasspathsTest {
 		final var project = manifestProject(p -> {
 		});
 		assertFixTasksGet(project, "120", "21");
-		assertEquals("21", runtimeProperties(project.getTasks().named("checkstyleMain", Checkstyle.class).get()).get("minSdk"));
+		assertEquals(
+				"21",
+				runtimeProperties(project.getTasks().named("checkstyleMain", Checkstyle.class).get()).get("minSdk")
+		);
 	}
 
 	/**
@@ -757,7 +889,8 @@ public class ProjectClasspathsTest {
 
 	@Test
 	public void testNullExtensionMapGetsTheDefaultsFilledIn() throws Exception {
-		final var project = javaProject(p -> p.getExtensions().getByType(CheckstyleExtension.class).setConfigProperties(null));
+		final var project =
+				javaProject(p -> p.getExtensions().getByType(CheckstyleExtension.class).setConfigProperties(null));
 		for (var task : project.getTasks().withType(CheckstyleFixTask.class))
 			assertEquals("120", task.getMaxLineLength().get(), task.getName());
 		assertEquals(
@@ -770,16 +903,25 @@ public class ProjectClasspathsTest {
 	public void testProjectJarsStayOutOfCheckstyleConfiguration() throws Exception {
 		final var project = javaProject();
 		for (var dependency : project.getConfigurations().getByName("checkstyle").getDependencies()) {
-			if (dependency instanceof FileCollectionDependency files)
-				assertTrue(files.getFiles().getFiles().stream().noneMatch(file -> file.getName().endsWith("lib.jar")), files.getFiles().getFiles().toString());
+			if (dependency instanceof FileCollectionDependency files) {
+				assertTrue(
+						files.getFiles().getFiles().stream().noneMatch(file -> file.getName().endsWith("lib.jar")),
+						files.getFiles().getFiles().toString()
+				);
+			}
 		}
 	}
 
 	@Test
 	public void testScriptBodyMinSdkIsStillOverwritten() throws Exception {
-		final var project = manifestProject(p -> p.getExtensions().getByType(CheckstyleExtension.class).getConfigProperties().put("minSdk", "19"));
+		final var project = manifestProject(p ->
+				p.getExtensions().getByType(CheckstyleExtension.class).getConfigProperties().put("minSdk", "19")
+		);
 		assertFixTasksGet(project, "120", "21");
-		assertEquals("21", runtimeProperties(project.getTasks().named("checkstyleMain", Checkstyle.class).get()).get("minSdk"));
+		assertEquals(
+				"21",
+				runtimeProperties(project.getTasks().named("checkstyleMain", Checkstyle.class).get()).get("minSdk")
+		);
 	}
 
 	@MethodSource("sameMaxLineLengths")
@@ -809,7 +951,9 @@ public class ProjectClasspathsTest {
 	public void testTaskMapWithoutMinSdkGetsTheLateFallback() throws Exception {
 		final var project = manifestProjectReplacingTheMapLate(
 				Map.of("custom", "x"),
-				p -> p.getTasks().named("checkstyleMain", Checkstyle.class, task -> task.setConfigProperties(Map.of("own", "y")))
+				p -> p.getTasks().named(
+						"checkstyleMain", Checkstyle.class, task -> task.setConfigProperties(Map.of("own", "y"))
+				)
 		);
 		final var task = project.getTasks().named("checkstyleMain", Checkstyle.class).get();
 		assertEquals(
@@ -825,26 +969,43 @@ public class ProjectClasspathsTest {
 
 	@CsvSource({"120, true", "100, false"})
 	@ParameterizedTest
-	public void testTaskMaxLineLengthIsHeldToTheDefaultWhenTheExtensionMapLosesIt(@Nonnull String maxLineLength, boolean passes) throws Exception {
+	public void testTaskMaxLineLengthIsHeldToTheDefaultWhenTheExtensionMapLosesIt(
+			@Nonnull String maxLineLength, boolean passes
+	) throws Exception {
 		final var project = javaProject();
-		project.getExtensions().getByType(CheckstyleExtension.class).setConfigProperties(new HashMap<>(Map.of("custom", "x")));
+		project.getExtensions().getByType(CheckstyleExtension.class).setConfigProperties(new HashMap<>(Map.of(
+				"custom", "x"
+		)));
 		final var task = project.getTasks().named("checkstyleMain", Checkstyle.class).get();
 		task.setConfigProperties(Map.of("maxLineLength", maxLineLength));
 		if (passes)
 			assertEquals(maxLineLength, runtimeProperties(task).get("maxLineLength"));
-		else
-			assertEquals(overrideMessage(maxLineLength, "120"), assertThrows(GradleException.class, () -> runtimeProperties(task)).getMessage());
+		else {
+			assertEquals(
+					overrideMessage(maxLineLength, "120"),
+					assertThrows(GradleException.class, () -> runtimeProperties(task)).getMessage()
+			);
+		}
 	}
 
 	@CsvSource({"100, 120, ", "101, 100, 100"})
 	@ParameterizedTest
-	public void testTaskMaxLineLengthOverrideFails(@Nonnull String taskMax, @Nonnull String extensionMax, @Nullable Integer configured) {
+	public void testTaskMaxLineLengthOverrideFails(
+			@Nonnull String taskMax, @Nonnull String extensionMax, @Nullable Integer configured
+	) {
 		Throwable thrown = assertThrows(
 				RuntimeException.class,
 				() -> javaProject(p -> {
-					if (configured != null)
-						p.getExtensions().getByType(CheckstyleExtension.class).setConfigProperties(new HashMap<>(Map.of("maxLineLength", configured)));
-					p.getTasks().named("checkstyleMain", Checkstyle.class, task -> task.setConfigProperties(Map.of("maxLineLength", taskMax)));
+					if (configured != null) {
+						p.getExtensions().getByType(CheckstyleExtension.class).setConfigProperties(new HashMap<>(Map.of(
+								"maxLineLength", configured
+						)));
+					}
+					p.getTasks().named(
+							"checkstyleMain",
+							Checkstyle.class,
+							task -> task.setConfigProperties(Map.of("maxLineLength", taskMax))
+					);
 				})
 		);
 		while (thrown.getCause() != null)
@@ -854,9 +1015,18 @@ public class ProjectClasspathsTest {
 
 	@Test
 	public void testTaskMaxLineLengthOverrideInAfterEvaluateFailsAtExecution() throws Exception {
-		final var project = javaProject(p -> p.afterEvaluate(evaluated -> evaluated.getTasks().named("checkstyleMain", Checkstyle.class).get().setConfigProperties(Map.of("maxLineLength", "100"))));
+		final var project = javaProject(p ->
+				p.afterEvaluate(evaluated ->
+						evaluated.getTasks().named("checkstyleMain", Checkstyle.class).get().setConfigProperties(Map.of(
+								"maxLineLength", "100"
+						))
+				)
+		);
 		final var task = project.getTasks().named("checkstyleMain", Checkstyle.class).get();
-		assertEquals(overrideMessage("100", "120"), assertThrows(GradleException.class, () -> runtimeProperties(task)).getMessage());
+		assertEquals(
+				overrideMessage("100", "120"),
+				assertThrows(GradleException.class, () -> runtimeProperties(task)).getMessage()
+		);
 		assertFalse(HandProjectClasspath.fileOf(task).exists());
 	}
 
@@ -864,22 +1034,37 @@ public class ProjectClasspathsTest {
 	public void testTaskMinSdkBeatsTheLateFallback() throws Exception {
 		final var project = manifestProjectReplacingTheMapLate(
 				Map.of("custom", "x"),
-				p -> p.getTasks().named("checkstyleMain", Checkstyle.class, task -> task.setConfigProperties(Map.of("minSdk", "34")))
+				p -> p.getTasks().named(
+						"checkstyleMain", Checkstyle.class, task -> task.setConfigProperties(Map.of("minSdk", "34"))
+				)
 		);
 		assertFixTasksGet(project, "120", "21");
-		assertEquals("34", runtimeProperties(project.getTasks().named("checkstyleMain", Checkstyle.class).get()).get("minSdk"));
+		assertEquals(
+				"34",
+				runtimeProperties(project.getTasks().named("checkstyleMain", Checkstyle.class).get()).get("minSdk")
+		);
 	}
 
 	@Test
 	public void testTaskMinSdkOverridesExtension() throws Exception {
-		final var project = javaProject(p -> p.getTasks().named("checkstyleMain", Checkstyle.class, task -> task.setConfigProperties(Map.of("minSdk", "21"))));
-		assertEquals("21", runtimeProperties(project.getTasks().named("checkstyleMain", Checkstyle.class).get()).get("minSdk"));
+		final var project = javaProject(p ->
+				p.getTasks().named(
+						"checkstyleMain", Checkstyle.class, task -> task.setConfigProperties(Map.of("minSdk", "21"))
+				)
+		);
+		assertEquals(
+				"21",
+				runtimeProperties(project.getTasks().named("checkstyleMain", Checkstyle.class).get()).get("minSdk")
+		);
 	}
 
 	@Test
 	public void testTestClasspathListsTestJars() throws Exception {
 		final var project = javaProject();
-		assertEquals(List.of(dir.resolve("testlib.jar").toFile()), classpathFileOf(project.getTasks().named("checkstyleTest", Checkstyle.class).get()).projectClasspath());
+		assertEquals(
+				List.of(dir.resolve("testlib.jar").toFile()),
+				classpathFileOf(project.getTasks().named("checkstyleTest", Checkstyle.class).get()).projectClasspath()
+		);
 	}
 
 	@Test
@@ -888,7 +1073,9 @@ public class ProjectClasspathsTest {
 		final var task = project.getTasks().named("checkstyleMain", Checkstyle.class).get();
 		runtimeProperties(task);
 		assertEquals(
-				"project\t" + dir.resolve("lib.jar").toFile().getAbsolutePath() + "\nproject\t" + dir.resolve("other.jar").toFile().getAbsolutePath()
+				"project\t" + dir.resolve("lib.jar").toFile().getAbsolutePath() + "\nproject\t" + dir.resolve(
+						"other.jar"
+				).toFile().getAbsolutePath()
 						+ "\nsource\t" + project.file("src/main/java").getAbsolutePath() + "\n",
 				Files.readString(HandProjectClasspath.fileOf(task).toPath())
 		);

@@ -76,7 +76,8 @@ public class BaseCheckTestTest {
 
 	@Test
 	public void assertCheckMatchesMarkersInlineExtraMarkerFails() {
-		final var src = "class T {\n\tint x;\n\tvoid m() {\n\t\tSystem.out.println(this.x); // violation: Remove the unnecessary 'this.' from 'this.x' (only needed when shadowing or assigning a field).\n\t\t// violation: extra unrelated marker\n\t}\n}";
+		final var src =
+				"class T {\n\tint x;\n\tvoid m() {\n\t\tSystem.out.println(this.x); // violation: Remove the unnecessary 'this.' from 'this.x' (only needed when shadowing or assigning a field).\n\t\t// violation: extra unrelated marker\n\t}\n}";
 		final var ex = assertThrows(
 				AssertionError.class,
 				() -> BaseCheckTest.assertCheckMatchesMarkersInline(NoUnnecessaryThisCheck.class, src)
@@ -86,7 +87,8 @@ public class BaseCheckTestTest {
 
 	@Test
 	public void assertCheckMatchesMarkersInlineMatches() throws Exception {
-		final var src = "class T {\n\tint x;\n\tvoid m() {\n\t\tSystem.out.println(this.x); // violation: Remove the unnecessary 'this.' from 'this.x' (only needed when shadowing or assigning a field).\n\t}\n}";
+		final var src =
+				"class T {\n\tint x;\n\tvoid m() {\n\t\tSystem.out.println(this.x); // violation: Remove the unnecessary 'this.' from 'this.x' (only needed when shadowing or assigning a field).\n\t}\n}";
 		BaseCheckTest.assertCheckMatchesMarkersInline(NoUnnecessaryThisCheck.class, src);
 	}
 
@@ -107,7 +109,8 @@ public class BaseCheckTestTest {
 
 	@Test
 	public void assertCheckMatchesMarkersInlineWrongLineFails() {
-		final var src = "class T {\n\tint x; // violation: Remove the unnecessary 'this.' from 'this.x' (only needed when shadowing or assigning a field).\n\tvoid m() {\n\t\tSystem.out.println(this.x);\n\t}\n}";
+		final var src =
+				"class T {\n\tint x; // violation: Remove the unnecessary 'this.' from 'this.x' (only needed when shadowing or assigning a field).\n\tvoid m() {\n\t\tSystem.out.println(this.x);\n\t}\n}";
 		final var ex = assertThrows(
 				AssertionError.class,
 				() -> BaseCheckTest.assertCheckMatchesMarkersInline(NoUnnecessaryThisCheck.class, src)
@@ -117,7 +120,8 @@ public class BaseCheckTestTest {
 
 	@Test
 	public void assertCheckMatchesMarkersInlineWrongMessageFails() {
-		final var src = "class T {\n\tint x;\n\tvoid m() {\n\t\tSystem.out.println(this.x); // violation: completely wrong message\n\t}\n}";
+		final var src =
+				"class T {\n\tint x;\n\tvoid m() {\n\t\tSystem.out.println(this.x); // violation: completely wrong message\n\t}\n}";
 		final var ex = assertThrows(
 				AssertionError.class,
 				() -> BaseCheckTest.assertCheckMatchesMarkersInline(NoUnnecessaryThisCheck.class, src)
@@ -127,10 +131,13 @@ public class BaseCheckTestTest {
 
 	@Test
 	public void assertCheckMatchesMarkersInlineWrongSeverityFails() {
-		final var src = "class T {\n\tint x;\n\tvoid m() {\n\t\tSystem.out.println(this.x); // violation: Remove the unnecessary 'this.' from 'this.x' (only needed when shadowing or assigning a field).\n\t}\n}";
+		final var src =
+				"class T {\n\tint x;\n\tvoid m() {\n\t\tSystem.out.println(this.x); // violation: Remove the unnecessary 'this.' from 'this.x' (only needed when shadowing or assigning a field).\n\t}\n}";
 		final var ex = assertThrows(
 				AssertionError.class,
-				() -> BaseCheckTest.assertCheckMatchesMarkersInline(NoUnnecessaryThisCheck.class, src, "severity", "warning")
+				() -> BaseCheckTest.assertCheckMatchesMarkersInline(
+						NoUnnecessaryThisCheck.class, src, "severity", "warning"
+				)
 		);
 		assertTrue(ex.getMessage().contains("severity mismatch"), "unexpected message: " + ex.getMessage());
 	}
@@ -202,7 +209,8 @@ public class BaseCheckTestTest {
 
 	@Test
 	public void assertCheckMatchesMarkersLinesMatchesInlineForSameContent() throws Exception {
-		final var src = "class T {\n\tint x;\n\tvoid m() {\n\t\tSystem.out.println(this.x); // violation: Remove the unnecessary 'this.' from 'this.x' (only needed when shadowing or assigning a field).\n\t}\n}";
+		final var src =
+				"class T {\n\tint x;\n\tvoid m() {\n\t\tSystem.out.println(this.x); // violation: Remove the unnecessary 'this.' from 'this.x' (only needed when shadowing or assigning a field).\n\t}\n}";
 		BaseCheckTest.assertCheckMatchesMarkersInline(NoUnnecessaryThisCheck.class, src);
 		BaseCheckTest.assertCheckMatchesMarkers(NoUnnecessaryThisCheck.class, List.of(src.split("\n", -1)), "<test>");
 	}
@@ -239,7 +247,9 @@ public class BaseCheckTestTest {
 
 		final var ex = assertThrows(
 				AssertionError.class,
-				() -> BaseCheckTest.assertCheckMatchesMarkersInline(AnnotationOwnLineCheck.class, String.join("\n", lines))
+				() -> BaseCheckTest.assertCheckMatchesMarkersInline(
+						AnnotationOwnLineCheck.class, String.join("\n", lines)
+				)
 		);
 		assertTrue(ex.getMessage().contains("Expected 1 violation(s)"), "unexpected message: " + ex.getMessage());
 	}
@@ -349,7 +359,9 @@ public class BaseCheckTestTest {
 	public void assertCheckMatchesMarkersWrongMessageFails() {
 		final var ex = assertThrows(
 				AssertionError.class,
-				() -> BaseCheckTest.assertCheckMatchesMarkers(NoUnnecessaryThisCheck.class, "markermatcher/cases.in.java")
+				() -> BaseCheckTest.assertCheckMatchesMarkers(
+						NoUnnecessaryThisCheck.class, "markermatcher/cases.in.java"
+				)
 		);
 		assertTrue(ex.getMessage().contains("message mismatch"), "unexpected message: " + ex.getMessage());
 	}
@@ -405,7 +417,11 @@ public class BaseCheckTestTest {
 	public void inlineImportsDirectivesBlockCommentContainingSlashesOnPackageLinePacksBeforeIt() {
 		final var input = List.of("package x; /* see http://e.com */", "// imports: java.util.List", "class T {}");
 		assertEquals(
-				List.of("package x; import java.util.List; /* see http://e.com */", "// imports: java.util.List", "class T {}"),
+				List.of(
+						"package x; import java.util.List; /* see http://e.com */",
+						"// imports: java.util.List",
+						"class T {}"
+				),
 				BaseCheckTest.inlineImportsDirectives(input)
 		);
 	}
@@ -421,7 +437,8 @@ public class BaseCheckTestTest {
 
 	@Test
 	public void inlineImportsDirectivesCommentedOutImportOnPackageLineDoesNotSuppressInlining() {
-		final var input = List.of("package x; /* import java.util.List; */", "// imports: java.util.List", "class T {}");
+		final var input =
+				List.of("package x; /* import java.util.List; */", "// imports: java.util.List", "class T {}");
 		assertEquals(
 				List.of(
 						"package x; import java.util.List; /* import java.util.List; */",
@@ -487,7 +504,9 @@ public class BaseCheckTestTest {
 	public void inlineImportsDirectivesIgnoresFalsePackageLines() {
 		final var input = List.of("// package x;", "packagex;", "package x;", "// imports: java.util.List");
 		assertEquals(
-				List.of("// package x;", "packagex;", "package x; import java.util.List;", "// imports: java.util.List"),
+				List.of(
+						"// package x;", "packagex;", "package x; import java.util.List;", "// imports: java.util.List"
+				),
 				BaseCheckTest.inlineImportsDirectives(input)
 		);
 	}
@@ -519,7 +538,13 @@ public class BaseCheckTestTest {
 	public void inlineImportsDirectivesIgnoresPackageLineInsideBlockCommentWithNoRealPackage() {
 		final var input = List.of("/*", "package legacy.x;", "*/", "// imports: java.util.List", "class T {}");
 		assertEquals(
-				List.of("import java.util.List; /*", "package legacy.x;", "*/", "// imports: java.util.List", "class T {}"),
+				List.of(
+						"import java.util.List; /*",
+						"package legacy.x;",
+						"*/",
+						"// imports: java.util.List",
+						"class T {}"
+				),
 				BaseCheckTest.inlineImportsDirectives(input)
 		);
 	}
@@ -616,7 +641,9 @@ public class BaseCheckTestTest {
 			"// imports: java.util.List /* note|not a bare FQCN"
 	})
 	@ParameterizedTest
-	public void inlineImportsDirectivesMalformedDirectiveThrows(@Nonnull String directive, @Nonnull String expectedFragment) {
+	public void inlineImportsDirectivesMalformedDirectiveThrows(
+			@Nonnull String directive, @Nonnull String expectedFragment
+	) {
 		final var input = List.of("package x;", directive, "class T {}");
 		final var ex = assertThrows(
 				IllegalStateException.class,
@@ -748,7 +775,11 @@ public class BaseCheckTestTest {
 					if (!raw.get(i).equals(out.get(i)))
 						changed.add(i);
 				}
-				assertEquals(1, changed.size(), "expected exactly one rewritten line in " + relative + ", got indices " + changed);
+				assertEquals(
+						1,
+						changed.size(),
+						"expected exactly one rewritten line in " + relative + ", got indices " + changed
+				);
 				final var startStates = new ArrayList<JavaLineScanner.LexerState>(raw.size());
 				var folded = JavaLineScanner.LexerState.NONE;
 				for (var line : raw) {
@@ -770,7 +801,8 @@ public class BaseCheckTestTest {
 						"rewritten line " + (changed.getFirst() + 1) + " of " + relative + " is not the anchor"
 				);
 				final var anchorRaw = raw.get(expectedAnchor);
-				final var anchorCommentIdx = JavaLineScanner.firstCommentMarker(anchorRaw, JavaLineScanner.LexerState.NONE);
+				final var anchorCommentIdx =
+						JavaLineScanner.firstCommentMarker(anchorRaw, JavaLineScanner.LexerState.NONE);
 				// only the package branch splits at the comment; on the no-package branch the whole
 				// line survives, and truncating there could leave an empty needle asserting nothing
 				final var anchorCode = anchorCommentIdx < 0 || !anchorRaw.strip().startsWith("package ")
@@ -1120,7 +1152,10 @@ public class BaseCheckTestTest {
 				IllegalStateException.class,
 				() -> BaseCheckTest.parseViolationMarkers(lines, Map.of("minSdk", "35"))
 		);
-		assertTrue(ex.getMessage().contains("Malformed marker predicate 'minSdk=35'"), "unexpected message: " + ex.getMessage());
+		assertTrue(
+				ex.getMessage().contains("Malformed marker predicate 'minSdk=35'"),
+				"unexpected message: " + ex.getMessage()
+		);
 		assertTrue(ex.getMessage().contains("expected <key><op><value>"), "unexpected message: " + ex.getMessage());
 	}
 
@@ -1183,7 +1218,10 @@ public class BaseCheckTestTest {
 				IllegalStateException.class,
 				() -> BaseCheckTest.parseViolationMarkers(lines, Map.of("minSdk", "35"))
 		);
-		assertTrue(ex.getMessage().contains("Malformed marker predicate 'garbage'"), "unexpected message: " + ex.getMessage());
+		assertTrue(
+				ex.getMessage().contains("Malformed marker predicate 'garbage'"),
+				"unexpected message: " + ex.getMessage()
+		);
 		assertTrue(ex.getMessage().contains("expected <key><op><value>"), "unexpected message: " + ex.getMessage());
 	}
 
@@ -1194,7 +1232,10 @@ public class BaseCheckTestTest {
 				IllegalStateException.class,
 				() -> BaseCheckTest.parseViolationMarkers(lines, Map.of("minSdk", "35"))
 		);
-		assertTrue(ex.getMessage().contains("Malformed marker predicate 'minSdk>='"), "unexpected message: " + ex.getMessage());
+		assertTrue(
+				ex.getMessage().contains("Malformed marker predicate 'minSdk>='"),
+				"unexpected message: " + ex.getMessage()
+		);
 		assertTrue(ex.getMessage().contains("expected <key><op><value>"), "unexpected message: " + ex.getMessage());
 	}
 
@@ -1292,7 +1333,9 @@ public class BaseCheckTestTest {
 		assertTrue(ex.getMessage().contains("Ordering op '" + op + "'"), "unexpected message: " + ex.getMessage());
 		assertTrue(ex.getMessage().contains("requires integer operands"), "unexpected message: " + ex.getMessage());
 		assertTrue(ex.getMessage().contains("rhs='34.5'"), "unexpected message: " + ex.getMessage());
-		assertTrue(ex.getMessage().contains("predicate 'minSdk" + op + "34.5'"), "unexpected message: " + ex.getMessage());
+		assertTrue(
+				ex.getMessage().contains("predicate 'minSdk" + op + "34.5'"), "unexpected message: " + ex.getMessage()
+		);
 	}
 
 	@ParameterizedTest
@@ -1306,7 +1349,9 @@ public class BaseCheckTestTest {
 		assertTrue(ex.getMessage().contains("Ordering op '" + op + "'"), "unexpected message: " + ex.getMessage());
 		assertTrue(ex.getMessage().contains("requires integer operands"), "unexpected message: " + ex.getMessage());
 		assertTrue(ex.getMessage().contains("lhs=''"), "unexpected message: " + ex.getMessage());
-		assertTrue(ex.getMessage().contains("predicate 'minSdk" + op + "35'"), "unexpected message: " + ex.getMessage());
+		assertTrue(
+				ex.getMessage().contains("predicate 'minSdk" + op + "35'"), "unexpected message: " + ex.getMessage()
+		);
 	}
 
 	@ParameterizedTest
@@ -1320,7 +1365,9 @@ public class BaseCheckTestTest {
 		assertTrue(ex.getMessage().contains("Ordering op '" + op + "'"), "unexpected message: " + ex.getMessage());
 		assertTrue(ex.getMessage().contains("requires integer operands"), "unexpected message: " + ex.getMessage());
 		assertTrue(ex.getMessage().contains("lhs='abc'"), "unexpected message: " + ex.getMessage());
-		assertTrue(ex.getMessage().contains("predicate 'minSdk" + op + "35'"), "unexpected message: " + ex.getMessage());
+		assertTrue(
+				ex.getMessage().contains("predicate 'minSdk" + op + "35'"), "unexpected message: " + ex.getMessage()
+		);
 	}
 
 	@ParameterizedTest
@@ -1334,7 +1381,9 @@ public class BaseCheckTestTest {
 		assertTrue(ex.getMessage().contains("Ordering op '" + op + "'"), "unexpected message: " + ex.getMessage());
 		assertTrue(ex.getMessage().contains("requires integer operands"), "unexpected message: " + ex.getMessage());
 		assertTrue(ex.getMessage().contains("lhs='9999999999'"), "unexpected message: " + ex.getMessage());
-		assertTrue(ex.getMessage().contains("predicate 'minSdk" + op + "35'"), "unexpected message: " + ex.getMessage());
+		assertTrue(
+				ex.getMessage().contains("predicate 'minSdk" + op + "35'"), "unexpected message: " + ex.getMessage()
+		);
 	}
 
 	@ParameterizedTest
@@ -1348,7 +1397,9 @@ public class BaseCheckTestTest {
 		assertTrue(ex.getMessage().contains("Ordering op '" + op + "'"), "unexpected message: " + ex.getMessage());
 		assertTrue(ex.getMessage().contains("requires integer operands"), "unexpected message: " + ex.getMessage());
 		assertTrue(ex.getMessage().contains("lhs=' 35 '"), "unexpected message: " + ex.getMessage());
-		assertTrue(ex.getMessage().contains("predicate 'minSdk" + op + "35'"), "unexpected message: " + ex.getMessage());
+		assertTrue(
+				ex.getMessage().contains("predicate 'minSdk" + op + "35'"), "unexpected message: " + ex.getMessage()
+		);
 	}
 
 	@Test
@@ -1378,7 +1429,10 @@ public class BaseCheckTestTest {
 				IllegalStateException.class,
 				() -> BaseCheckTest.parseViolationMarkers(lines, Map.of("minSdk", "5"))
 		);
-		assertTrue(ex.getMessage().contains("Malformed marker predicate 'minSdk>= =5'"), "unexpected message: " + ex.getMessage());
+		assertTrue(
+				ex.getMessage().contains("Malformed marker predicate 'minSdk>= =5'"),
+				"unexpected message: " + ex.getMessage()
+		);
 		assertTrue(ex.getMessage().contains("expected <key><op><value>"), "unexpected message: " + ex.getMessage());
 	}
 
@@ -1393,7 +1447,10 @@ public class BaseCheckTestTest {
 		assertTrue(ex.getMessage().contains("Ordering op '" + op + "'"), "unexpected message: " + ex.getMessage());
 		assertTrue(ex.getMessage().contains("requires integer operands"), "unexpected message: " + ex.getMessage());
 		assertTrue(ex.getMessage().contains("rhs='-9999999999'"), "unexpected message: " + ex.getMessage());
-		assertTrue(ex.getMessage().contains("predicate 'delta" + op + "-9999999999'"), "unexpected message: " + ex.getMessage());
+		assertTrue(
+				ex.getMessage().contains("predicate 'delta" + op + "-9999999999'"),
+				"unexpected message: " + ex.getMessage()
+		);
 	}
 
 	@ParameterizedTest
@@ -1422,7 +1479,10 @@ public class BaseCheckTestTest {
 		assertTrue(ex.getMessage().contains("Ordering op '" + op + "'"), "unexpected message: " + ex.getMessage());
 		assertTrue(ex.getMessage().contains("requires integer operands"), "unexpected message: " + ex.getMessage());
 		assertTrue(ex.getMessage().contains("rhs='9999999999'"), "unexpected message: " + ex.getMessage());
-		assertTrue(ex.getMessage().contains("predicate 'minSdk" + op + "9999999999'"), "unexpected message: " + ex.getMessage());
+		assertTrue(
+				ex.getMessage().contains("predicate 'minSdk" + op + "9999999999'"),
+				"unexpected message: " + ex.getMessage()
+		);
 	}
 
 	@Test
@@ -1637,12 +1697,15 @@ public class BaseCheckTestTest {
 				() -> BaseCheckTest.runCheck(PreferStaticImportConstantCheck.class, "unusedimports/cases.in.java")
 		);
 		assertTrue(ex.getMessage().contains("carries a comment"), "unexpected message: " + ex.getMessage());
-		assertTrue(ex.getMessage().contains("loadCaseSlice"), "message must point at the slice API: " + ex.getMessage());
+		assertTrue(
+				ex.getMessage().contains("loadCaseSlice"), "message must point at the slice API: " + ex.getMessage()
+		);
 	}
 
 	@Test
 	public void runCheckInlineForwardsProperties() throws Exception {
-		final var source = "class T {\n\tvoid f(String s) {\n\t\tif (s.strip().isEmpty()) {\n\t\t\treturn;\n\t\t}\n\t}\n}";
+		final var source =
+				"class T {\n\tvoid f(String s) {\n\t\tif (s.strip().isEmpty()) {\n\t\t\treturn;\n\t\t}\n\t}\n}";
 		final var below = BaseCheckTest.runCheckInline(PreferSpecificApiCheck.class, source, "minSdk", "32");
 		assertTrue(below.isEmpty(), "minSdk=32 should gate off strip-isBlank, got: " + below);
 		final var above = BaseCheckTest.runCheckInline(PreferSpecificApiCheck.class, source, "minSdk", "33");
@@ -1691,8 +1754,10 @@ public class BaseCheckTestTest {
 
 	@Test
 	public void runCheckNoSlashForwardsProperties() throws Exception {
-		final var below = BaseCheckTest.runCheck(PreferStaticImportCheck.class, "cases.objects.in.java", "minSdk", "29");
-		final var above = BaseCheckTest.runCheck(PreferStaticImportCheck.class, "cases.objects.in.java", "minSdk", "30");
+		final var below =
+				BaseCheckTest.runCheck(PreferStaticImportCheck.class, "cases.objects.in.java", "minSdk", "29");
+		final var above =
+				BaseCheckTest.runCheck(PreferStaticImportCheck.class, "cases.objects.in.java", "minSdk", "30");
 		assertEquals(24, below.size());
 		assertEquals(28, above.size());
 	}
@@ -1734,7 +1799,8 @@ public class BaseCheckTestTest {
 		assertFalse(violations.isEmpty(), "fixture must fire for the file-name assertion to mean anything");
 		assertTrue(
 				violations.getFirst().getFileName().contains("checkstyle-translated"),
-				"directive-bearing fixture must be checked from a translated copy: " + violations.getFirst().getFileName()
+				"directive-bearing fixture must be checked from a translated copy: "
+						+ violations.getFirst().getFileName()
 		);
 	}
 
@@ -1789,7 +1855,10 @@ public class BaseCheckTestTest {
 		final var first = BaseCheckTest.runCheckOnFiles(PreferExactAssertionCheck.class, path1);
 		final var second = BaseCheckTest.runCheckOnFiles(PreferExactAssertionCheck.class, path2);
 		final var combined = BaseCheckTest.runCheckOnFiles(PreferExactAssertionCheck.class, path1, path2);
-		assertTrue(!first.isEmpty() && !second.isEmpty(), "fixtures must produce violations to make the aggregation assertion meaningful");
+		assertTrue(
+				!first.isEmpty() && !second.isEmpty(),
+				"fixtures must produce violations to make the aggregation assertion meaningful"
+		);
 		final var expected = new ArrayList<String>();
 		expected.addAll(toEventKeys(first));
 		expected.addAll(toEventKeys(second));

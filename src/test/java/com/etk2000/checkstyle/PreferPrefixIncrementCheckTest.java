@@ -49,7 +49,9 @@ public class PreferPrefixIncrementCheckTest {
 	private static DetailAST parse(@Nonnull String statement) throws Exception {
 		final var tempFile = File.createTempFile("prefix", ".java");
 		tempFile.deleteOnExit();
-		Files.writeString(tempFile.toPath(), "class T {\n\tvoid m(int[] arr, int i, T t) {\n\t\t" + statement + "\n\t}\n}\n");
+		Files.writeString(
+				tempFile.toPath(), "class T {\n\tvoid m(int[] arr, int i, T t) {\n\t\t" + statement + "\n\t}\n}\n"
+		);
 		return JavaParser.parse(new FileContents(new FileText(tempFile, StandardCharsets.UTF_8.name())));
 	}
 
@@ -116,12 +118,17 @@ public class PreferPrefixIncrementCheckTest {
 		final var operator = postfixNode(root);
 		final var expected = PreferPrefixIncrementCheck.postfixSpanAt(root, STATEMENT_LINE, operator.getColumnNo());
 		assertNotNull(expected);
-		assertEquals(expected, PreferPrefixIncrementCheck.postfixSpanAt(operator, STATEMENT_LINE, operator.getColumnNo()));
+		assertEquals(
+				expected, PreferPrefixIncrementCheck.postfixSpanAt(operator, STATEMENT_LINE, operator.getColumnNo())
+		);
 		// a node past the statement: neither its subtree nor its following siblings
 		// hold the postfix, so only the climb to the root can reach it
 		final var afterStatement = operator.getParent().getNextSibling();
 		assertNotNull(afterStatement);
-		assertEquals(expected, PreferPrefixIncrementCheck.postfixSpanAt(afterStatement, STATEMENT_LINE, operator.getColumnNo()));
+		assertEquals(
+				expected,
+				PreferPrefixIncrementCheck.postfixSpanAt(afterStatement, STATEMENT_LINE, operator.getColumnNo())
+		);
 	}
 
 	/**
@@ -134,7 +141,9 @@ public class PreferPrefixIncrementCheckTest {
 	public void testSpanFoundInSecondTopLevelClass() throws Exception {
 		final var tempFile = File.createTempFile("prefix", ".java");
 		tempFile.deleteOnExit();
-		Files.writeString(tempFile.toPath(), "package p;\n\nclass A {\n}\n\nclass B {\n\tvoid m(int i) {\n\t\ti++;\n\t}\n}\n");
+		Files.writeString(
+				tempFile.toPath(), "package p;\n\nclass A {\n}\n\nclass B {\n\tvoid m(int i) {\n\t\ti++;\n\t}\n}\n"
+		);
 		final var root = JavaParser.parse(new FileContents(new FileText(tempFile, StandardCharsets.UTF_8.name())));
 		assertNull(root.getNextSibling(), "parse root carries siblings; every locator must iterate them");
 		final var operator = postfixNode(root);

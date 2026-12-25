@@ -23,7 +23,8 @@ public class ExplicitInitializationFixerTest {
 	private static final String TOPIC = "explicitinitialization";
 
 	private static void reportOn(@Nonnull String declaration) throws Exception {
-		final var events = BaseCheckTest.runCheckInline(ExplicitInitializationCheck.class, "class T {\n" + declaration + "\n}");
+		final var events =
+				BaseCheckTest.runCheckInline(ExplicitInitializationCheck.class, "class T {\n" + declaration + "\n}");
 		assertEquals(1, events.size(), "guard: the check reports the declaration once");
 		FixContext.setViolation(events.getFirst().getViolation());
 	}
@@ -38,7 +39,9 @@ public class ExplicitInitializationFixerTest {
 	private static List<List<String>> variablesNamedLikeType() {
 		final var holder = List.of("\tstatic class Holder {", "\t\tstatic int count;", "\t}", "");
 		final var field = List.of("\tT Holder = this;", "\tint base = Holder.count = 5;", "\tint count = 0;", "}");
-		final var lambda = List.of("\tjava.util.function.Consumer<T> reset = Holder -> Holder.count = 5;", "\tint count = 0;", "}");
+		final var lambda = List.of(
+				"\tjava.util.function.Consumer<T> reset = Holder -> Holder.count = 5;", "\tint count = 0;", "}"
+		);
 		final var parameter = List.of(
 				"\tint base = bump(this);",
 				"\tint count = 0;",
@@ -100,7 +103,9 @@ public class ExplicitInitializationFixerTest {
 				Stream.of(List.of("class T {"), holder, lambda).flatMap(List::stream).toList(),
 				Stream.of(List.of("class T {"), holder, parameter).flatMap(List::stream).toList(),
 				Stream.of(List.of("class T {"), holder, pattern).flatMap(List::stream).toList(),
-				Stream.of(List.of("class T implements AutoCloseable {"), holder, resource).flatMap(List::stream).toList(),
+				Stream.of(
+						List.of("class T implements AutoCloseable {"), holder, resource
+				).flatMap(List::stream).toList(),
 				Stream.of(List.of("record T(T Holder) {"), holder, component).flatMap(List::stream).toList()
 		);
 	}
@@ -129,17 +134,26 @@ public class ExplicitInitializationFixerTest {
 	@Test
 	public void testAlreadyRemovedInitializerSkipsAsStale() throws Exception {
 		reportOn("\tint x = 0;");
-		assertEquals(new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP_CONSTRUCT_CHANGED), fixer.fix(List.of("class T {", "\tint x;", "}"), 1, 5));
+		assertEquals(
+				new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP_CONSTRUCT_CHANGED),
+				fixer.fix(List.of("class T {", "\tint x;", "}"), 1, 5)
+		);
 	}
 
 	@Test
 	public void testAnnotationMemberNameAtColumnSkipsAsStale() {
-		assertEquals(new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP_CONSTRUCT_CHANGED), fixer.fix(List.of("class T {", "\t@A(x = 0) int y;", "}"), 1, 4));
+		assertEquals(
+				new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP_CONSTRUCT_CHANGED),
+				fixer.fix(List.of("class T {", "\t@A(x = 0) int y;", "}"), 1, 4)
+		);
 	}
 
 	@Test
 	public void testAnnotationTypeFieldSkipped() {
-		assertEquals(new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP), fixer.fix(List.of("@interface T {", "\tint x = 0;", "}"), 1, 5));
+		assertEquals(
+				new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP),
+				fixer.fix(List.of("@interface T {", "\tint x = 0;", "}"), 1, 5)
+		);
 	}
 
 	@Test
@@ -159,24 +173,36 @@ public class ExplicitInitializationFixerTest {
 
 	@Test
 	public void testArrayInitializerSkipped() {
-		assertEquals(new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP), fixer.fix(List.of("class T {", "\tint[] a = {};", "}"), 1, 7));
+		assertEquals(
+				new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP),
+				fixer.fix(List.of("class T {", "\tint[] a = {};", "}"), 1, 7)
+		);
 	}
 
 	@Test
 	public void testCharColumnPastSupplementaryCharacters() {
 		final var wide = new String(Character.toChars(0x1D465)).repeat(3);
 		final var line = "\t/* " + wide + " */ Integer a=1,b = null;";
-		assertEquals(new FixResult(1, 1, List.of("\t/* " + wide + " */ Integer a=1,b;")), fixer.fix(List.of("class T {", line, "}"), 1, line.indexOf("b =")));
+		assertEquals(
+				new FixResult(1, 1, List.of("\t/* " + wide + " */ Integer a=1,b;")),
+				fixer.fix(List.of("class T {", line, "}"), 1, line.indexOf("b ="))
+		);
 	}
 
 	@Test
 	public void testColumnPastTheNameSkipsAsStale() {
-		assertEquals(new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP_CONSTRUCT_CHANGED), fixer.fix(List.of("class T {", "\tint x = 0;", "}"), 1, 8));
+		assertEquals(
+				new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP_CONSTRUCT_CHANGED),
+				fixer.fix(List.of("class T {", "\tint x = 0;", "}"), 1, 8)
+		);
 	}
 
 	@Test
 	public void testCommaAfterSemicolonEndsAtSemicolon() {
-		assertEquals(new FixResult(1, 1, List.of("\tint x; int y, z;")), fixer.fix(List.of("class T {", "\tint x = 0; int y, z;", "}"), 1, 5));
+		assertEquals(
+				new FixResult(1, 1, List.of("\tint x; int y, z;")),
+				fixer.fix(List.of("class T {", "\tint x = 0; int y, z;", "}"), 1, 5)
+		);
 	}
 
 	@Test
@@ -297,7 +323,9 @@ public class ExplicitInitializationFixerTest {
 
 	@Test
 	public void testEarlierInitBlockAssignSkipped() throws Exception {
-		assertEquals(EARLIER_WRITE, fixReported("class T {", "\t{", "\t\tcount = 5;", "\t}", "", "\tint count = 0;", "}"));
+		assertEquals(
+				EARLIER_WRITE, fixReported("class T {", "\t{", "\t\tcount = 5;", "\t}", "", "\tint count = 0;", "}")
+		);
 	}
 
 	@Test
@@ -321,7 +349,16 @@ public class ExplicitInitializationFixerTest {
 	public void testEarlierInitBlockCommentedWriteFixes() throws Exception {
 		assertEquals(
 				new FixResult(5, 5, List.of("\tint count;")),
-				fixReported("class T {", "\t{", "\t\ttotal = 1; // count = 5;", "\t}", "", "\tint count = 0;", "\tint total;", "}")
+				fixReported(
+						"class T {",
+						"\t{",
+						"\t\ttotal = 1; // count = 5;",
+						"\t}",
+						"",
+						"\tint count = 0;",
+						"\tint total;",
+						"}"
+				)
 		);
 	}
 
@@ -344,7 +381,17 @@ public class ExplicitInitializationFixerTest {
 	public void testEarlierInitBlockLocalDeclarationOnlyFixes() throws Exception {
 		assertEquals(
 				new FixResult(6, 6, List.of("\tint count;")),
-				fixReported("class T {", "\t{", "\t\tfinal var count = 1;", "\t\ttotal = count;", "\t}", "", "\tint count = 0;", "\tint total;", "}")
+				fixReported(
+						"class T {",
+						"\t{",
+						"\t\tfinal var count = 1;",
+						"\t\ttotal = count;",
+						"\t}",
+						"",
+						"\tint count = 0;",
+						"\tint total;",
+						"}"
+				)
 		);
 	}
 
@@ -352,7 +399,18 @@ public class ExplicitInitializationFixerTest {
 	public void testEarlierInitBlockLocalShadowWriteFixes() throws Exception {
 		assertEquals(
 				new FixResult(7, 7, List.of("\tint count;")),
-				fixReported("class T {", "\t{", "\t\tvar count = 1;", "\t\t++count;", "\t\ttotal = count;", "\t}", "", "\tint count = 0;", "\tint total;", "}")
+				fixReported(
+						"class T {",
+						"\t{",
+						"\t\tvar count = 1;",
+						"\t\t++count;",
+						"\t\ttotal = count;",
+						"\t}",
+						"",
+						"\tint count = 0;",
+						"\tint total;",
+						"}"
+				)
 		);
 	}
 
@@ -420,12 +478,18 @@ public class ExplicitInitializationFixerTest {
 	@ParameterizedTest
 	@ValueSource(strings = {"count = 5", "T.count = 5", "T.count += 5", "++T.count"})
 	public void testEarlierStaticFieldInitializerWriteSkipped(@Nonnull String write) throws Exception {
-		assertEquals(EARLIER_WRITE, fixReported("class T {", "\tstatic int base = " + write + ";", "\tstatic int count = 0;", "}"));
+		assertEquals(
+				EARLIER_WRITE,
+				fixReported("class T {", "\tstatic int base = " + write + ";", "\tstatic int count = 0;", "}")
+		);
 	}
 
 	@Test
 	public void testEarlierStaticInitBlockAssignSkipped() throws Exception {
-		assertEquals(EARLIER_WRITE, fixReported("class T {", "\tstatic {", "\t\tcount = 5;", "\t}", "", "\tstatic int count = 0;", "}"));
+		assertEquals(
+				EARLIER_WRITE,
+				fixReported("class T {", "\tstatic {", "\t\tcount = 5;", "\t}", "", "\tstatic int count = 0;", "}")
+		);
 	}
 
 	@Test
@@ -489,15 +553,29 @@ public class ExplicitInitializationFixerTest {
 	public void testEarlierWriteMultiDeclaratorFirstWritten() throws Exception {
 		assertEquals(
 				List.of(EARLIER_WRITE, new FixResult(4, 4, List.of("\t\t\ttotal;"))),
-				eachEventResults(new TreeWalkerCheck(ExplicitInitializationCheck.class),fixer, TOPIC, "earlier_write_multi_declarator_first_written")
+				eachEventResults(
+						new TreeWalkerCheck(ExplicitInitializationCheck.class),
+						fixer,
+						TOPIC,
+						"earlier_write_multi_declarator_first_written"
+				)
 		);
 	}
 
 	@Test
 	public void testEarlierWriteMultiDeclaratorMiddleWritten() throws Exception {
 		assertEquals(
-				List.of(new FixResult(3, 3, List.of("\tint count,")), EARLIER_WRITE, new FixResult(5, 5, List.of("\t\t\ttotal;"))),
-				eachEventResults(new TreeWalkerCheck(ExplicitInitializationCheck.class),fixer, TOPIC, "earlier_write_multi_declarator_middle_written")
+				List.of(
+						new FixResult(3, 3, List.of("\tint count,")),
+						EARLIER_WRITE,
+						new FixResult(5, 5, List.of("\t\t\ttotal;"))
+				),
+				eachEventResults(
+						new TreeWalkerCheck(ExplicitInitializationCheck.class),
+						fixer,
+						TOPIC,
+						"earlier_write_multi_declarator_middle_written"
+				)
 		);
 	}
 
@@ -505,13 +583,21 @@ public class ExplicitInitializationFixerTest {
 	public void testEarlierWriteMultiDeclaratorSecondWritten() throws Exception {
 		assertEquals(
 				List.of(new FixResult(3, 3, List.of("\tint count,")), EARLIER_WRITE),
-				eachEventResults(new TreeWalkerCheck(ExplicitInitializationCheck.class),fixer, TOPIC, "earlier_write_multi_declarator_second_written")
+				eachEventResults(
+						new TreeWalkerCheck(ExplicitInitializationCheck.class),
+						fixer,
+						TOPIC,
+						"earlier_write_multi_declarator_second_written"
+				)
 		);
 	}
 
 	@Test
 	public void testEarlierWriteSkipsWithoutViolationContext() {
-		assertEquals(EARLIER_WRITE, fixer.fix(List.of("class T {", "\tint base = this.count = 5;", "\tint count = 0;", "}"), 2, 5));
+		assertEquals(
+				EARLIER_WRITE,
+				fixer.fix(List.of("class T {", "\tint base = this.count = 5;", "\tint count = 0;", "}"), 2, 5)
+		);
 	}
 
 	@Test
@@ -557,12 +643,18 @@ public class ExplicitInitializationFixerTest {
 
 	@Test
 	public void testEarlierWriteToFalseFieldSkipped() throws Exception {
-		assertEquals(EARLIER_WRITE, fixReported("class T {", "\tboolean armed = ready = true;", "\tboolean ready = false;", "}"));
+		assertEquals(
+				EARLIER_WRITE,
+				fixReported("class T {", "\tboolean armed = ready = true;", "\tboolean ready = false;", "}")
+		);
 	}
 
 	@Test
 	public void testEarlierWriteToNullFieldSkipped() throws Exception {
-		assertEquals(EARLIER_WRITE, fixReported("class T {", "\tString alias = label = \"set\";", "\tString label = null;", "}"));
+		assertEquals(
+				EARLIER_WRITE,
+				fixReported("class T {", "\tString alias = label = \"set\";", "\tString label = null;", "}")
+		);
 	}
 
 	@Test
@@ -586,13 +678,25 @@ public class ExplicitInitializationFixerTest {
 	public void testEarlierWriteToQualifiedSuperFieldFixes() throws Exception {
 		assertEquals(
 				new FixResult(6, 6, List.of("\tint count;")),
-				fixReported("class Base {", "\tint count;", "}", "", "class T extends Base {", "\tint base = T.super.count = 5;", "\tint count = 0;", "}")
+				fixReported(
+						"class Base {",
+						"\tint count;",
+						"}",
+						"",
+						"class T extends Base {",
+						"\tint base = T.super.count = 5;",
+						"\tint count = 0;",
+						"}"
+				)
 		);
 	}
 
 	@Test
 	public void testEarlierWriteToUnicodeEscapedNameSkipped() throws Exception {
-		assertEquals(EARLIER_WRITE, fixReported("class T {", "\tint base = this.count = 5;", "\tint \\" + "u0063ount = 0;", "}"));
+		assertEquals(
+				EARLIER_WRITE,
+				fixReported("class T {", "\tint base = this.count = 5;", "\tint \\" + "u0063ount = 0;", "}")
+		);
 	}
 
 	@Test
@@ -620,18 +724,25 @@ public class ExplicitInitializationFixerTest {
 
 	@Test
 	public void testEscapedEarlierWriteBesideLocalNamedLikeEscapeSkipped() throws Exception {
-		assertSkipsAsEarlierWrite("class T {", "\t{", "\t\tint u0078 = 0;", "\t\t\\" + "u0078 = 5;", "\t}", "", "\tint x = 0;", "}");
+		assertSkipsAsEarlierWrite(
+				"class T {", "\t{", "\t\tint u0078 = 0;", "\t\t\\" + "u0078 = 5;", "\t}", "", "\tint x = 0;", "}"
+		);
 	}
 
 	@Test
 	public void testEscapedEarlierWriteTargetSkipped() throws Exception {
-		assertEquals(EARLIER_WRITE, fixReported("class T {", "\tint base = this.\\" + "u0063ount = 5;", "\tint count = 0;", "}"));
+		assertEquals(
+				EARLIER_WRITE,
+				fixReported("class T {", "\tint base = this.\\" + "u0063ount = 5;", "\tint count = 0;", "}")
+		);
 	}
 
 	@ParameterizedTest
 	@ValueSource(strings = {"co\\" + "u0075nt", "\\" + "u0063\\" + "u006Funt"})
 	public void testEscapeInsideEarlierWriteNameSkipped(@Nonnull String write) throws Exception {
-		assertSkipsAsEarlierWrite("class T {", "\tstatic {", "\t\t" + write + " = 5;", "\t}", "", "\tstatic int count = 0;", "}");
+		assertSkipsAsEarlierWrite(
+				"class T {", "\tstatic {", "\t\t" + write + " = 5;", "\t}", "", "\tstatic int count = 0;", "}"
+		);
 	}
 
 	@Test
@@ -642,7 +753,14 @@ public class ExplicitInitializationFixerTest {
 
 	@Test
 	public void testForInitSkipped() {
-		final var lines = List.of("class T {", "\tvoid f() {", "\t\tfor (int i = 0, j = 0; i < j; ++i)", "\t\t\tSystem.out.println(i);", "\t}", "}");
+		final var lines = List.of(
+				"class T {",
+				"\tvoid f() {",
+				"\t\tfor (int i = 0, j = 0; i < j; ++i)",
+				"\t\t\tSystem.out.println(i);",
+				"\t}",
+				"}"
+		);
 		assertEquals(new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP), fixer.fix(lines, 2, 18));
 	}
 
@@ -674,7 +792,10 @@ public class ExplicitInitializationFixerTest {
 
 	@Test
 	public void testInterfaceFieldSkipped() {
-		assertEquals(new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP), fixer.fix(List.of("interface T {", "\tint x = 0;", "}"), 1, 5));
+		assertEquals(
+				new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP),
+				fixer.fix(List.of("interface T {", "\tint x = 0;", "}"), 1, 5)
+		);
 	}
 
 	@Test
@@ -700,21 +821,30 @@ public class ExplicitInitializationFixerTest {
 	public void testNameExtendingReportedNameSkipsAsStale() throws Exception {
 		reportOn("\tInteger a = 1, b = null;");
 		final var line = "\tInteger a = 1, bb = null;";
-		assertEquals(new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP_CONSTRUCT_CHANGED), fixer.fix(List.of(line), 0, line.indexOf("bb")));
+		assertEquals(
+				new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP_CONSTRUCT_CHANGED),
+				fixer.fix(List.of(line), 0, line.indexOf("bb"))
+		);
 	}
 
 	@Test
 	public void testNamePrefixOfReportedNameSkipsAsStale() throws Exception {
 		reportOn("\tInteger a = 1, bb = null;");
 		final var line = "\tInteger a = 1, b = null;";
-		assertEquals(new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP_CONSTRUCT_CHANGED), fixer.fix(List.of(line), 0, line.indexOf("b =")));
+		assertEquals(
+				new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP_CONSTRUCT_CHANGED),
+				fixer.fix(List.of(line), 0, line.indexOf("b ="))
+		);
 	}
 
 	@Test
 	public void testNoNameAtColumnSkipsAsStale() throws Exception {
 		reportOn("\tInteger a = 1, b = null;");
 		final var line = "\tInteger a = 1, b = null;";
-		assertEquals(new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP_CONSTRUCT_CHANGED), fixer.fix(List.of(line), 0, line.indexOf(" b")));
+		assertEquals(
+				new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP_CONSTRUCT_CHANGED),
+				fixer.fix(List.of(line), 0, line.indexOf(" b"))
+		);
 	}
 
 	@ParameterizedTest
@@ -743,19 +873,27 @@ public class ExplicitInitializationFixerTest {
 	})
 	public void testNonReportedInitializerSkipped(@Nonnull String declaration) {
 		final var lines = List.of("class T {", declaration, "}");
-		assertEquals(new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP), fixer.fix(lines, 1, declaration.indexOf(" x ") + 1));
+		assertEquals(
+				new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP), fixer.fix(lines, 1, declaration.indexOf(" x ") + 1)
+		);
 	}
 
 	@Test
 	public void testOtherNameAtColumnSkipsAsStale() throws Exception {
 		reportOn("\tInteger timeout = null;");
 		final var line = "\tInteger retries = 0, timeout = null;";
-		assertEquals(new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP_CONSTRUCT_CHANGED), fixer.fix(List.of(line), 0, line.indexOf("retries")));
+		assertEquals(
+				new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP_CONSTRUCT_CHANGED),
+				fixer.fix(List.of(line), 0, line.indexOf("retries"))
+		);
 	}
 
 	@Test
 	public void testParenthesizedNullSkipped() {
-		assertEquals(new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP), fixer.fix(List.of("class T {", "\tObject o = (null);", "}"), 1, 8));
+		assertEquals(
+				new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP),
+				fixer.fix(List.of("class T {", "\tObject o = (null);", "}"), 1, 8)
+		);
 	}
 
 	@Test
@@ -842,7 +980,10 @@ public class ExplicitInitializationFixerTest {
 	public void testReportedNameAtColumnFixes() throws Exception {
 		reportOn("\tInteger a = 1, b = null;");
 		final var line = "\tInteger a = 1, b = null;";
-		assertEquals(new FixResult(1, 1, List.of("\tInteger a = 1, b;")), fixer.fix(List.of("class T {", line, "}"), 1, line.indexOf("b =")));
+		assertEquals(
+				new FixResult(1, 1, List.of("\tInteger a = 1, b;")),
+				fixer.fix(List.of("class T {", line, "}"), 1, line.indexOf("b ="))
+		);
 	}
 
 	@Test
@@ -850,12 +991,23 @@ public class ExplicitInitializationFixerTest {
 		final var name = new String(Character.toChars(0x1D465)).repeat(2);
 		reportOn("\tInteger " + name + " = null;");
 		final var line = "\t/* " + name + " */ Integer a = 1, " + name + " = null;";
-		assertEquals(new FixResult(1, 1, List.of("\t/* " + name + " */ Integer a = 1, " + name + ";")), fixer.fix(List.of("class T {", line, "}"), 1, line.lastIndexOf(name)));
+		assertEquals(
+				new FixResult(1, 1, List.of("\t/* " + name + " */ Integer a = 1, " + name + ";")),
+				fixer.fix(List.of("class T {", line, "}"), 1, line.lastIndexOf(name))
+		);
 	}
 
 	@Test
 	public void testSuperQualifiedInheritedCallSkipped() throws Exception {
-		assertEquals(EARLIER_WRITE, fixReported("class T extends Thread {", "\tprivate final String label = T.super.getName();", "\tprivate boolean loaded = false;", "}"));
+		assertEquals(
+				EARLIER_WRITE,
+				fixReported(
+						"class T extends Thread {",
+						"\tprivate final String label = T.super.getName();",
+						"\tprivate boolean loaded = false;",
+						"}"
+				)
+		);
 	}
 
 	@Test
@@ -870,14 +1022,28 @@ public class ExplicitInitializationFixerTest {
 	public void testThisMemberSelectWithExternalCallFixes(@Nonnull String member) throws Exception {
 		assertEquals(
 				new FixResult(3, 3, List.of("\tprivate boolean loaded;")),
-				fixReported("class T {", "\tprivate final int seed = 1;", "\tprivate final String text = String.valueOf(" + member + ");", "\tprivate boolean loaded = false;", "}")
+				fixReported(
+						"class T {",
+						"\tprivate final int seed = 1;",
+						"\tprivate final String text = String.valueOf(" + member + ");",
+						"\tprivate boolean loaded = false;",
+						"}"
+				)
 		);
 	}
 
 	@ParameterizedTest
 	@ValueSource(strings = {"this.getName()", "T.this.getName()"})
 	public void testThisQualifiedInheritedCallSkipped(@Nonnull String call) throws Exception {
-		assertEquals(EARLIER_WRITE, fixReported("class T extends Thread {", "\tprivate final String label = " + call + ";", "\tprivate boolean loaded = false;", "}"));
+		assertEquals(
+				EARLIER_WRITE,
+				fixReported(
+						"class T extends Thread {",
+						"\tprivate final String label = " + call + ";",
+						"\tprivate boolean loaded = false;",
+						"}"
+				)
+		);
 	}
 
 	@Test
@@ -906,7 +1072,9 @@ public class ExplicitInitializationFixerTest {
 
 	@Test
 	public void testWrappedLineCommentWithTextBlockOpenedAfterSemicolonSkipped() {
-		final var lines = List.of("class T {", "\tint x = // c", "\t\t\t0; String s = \"\"\"", "\t\t\ttext", "\t\t\t\"\"\";", "}");
+		final var lines = List.of(
+				"class T {", "\tint x = // c", "\t\t\t0; String s = \"\"\"", "\t\t\ttext", "\t\t\t\"\"\";", "}"
+		);
 		assertEquals(new SkipResult(SkipMessages.EXPLICIT_INIT_SKIP_LINE_COMMENT_NO_HOME), fixer.fix(lines, 1, 5));
 	}
 

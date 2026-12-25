@@ -34,7 +34,8 @@ public class PreferSpecificApiFixerScalingTest {
 	/** ScalingAssertions stops after a minute, but only between runs. */
 	private static final long SCALING_TIMEOUT_SECONDS = 120;
 	private static final String ASSERT_TRUE_IMPORT = "static org.junit.jupiter.api.Assertions.assertTrue";
-	private static final String HEADER = "import static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.Assertions;\n\nclass P {";
+	private static final String HEADER =
+			"import static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.Assertions;\n\nclass P {";
 
 	/** The file {@code body} makes, its lines with the check's events on them, worked out untimed. */
 	@CheckReturnValue
@@ -91,7 +92,9 @@ public class PreferSpecificApiFixerScalingTest {
 	 * Answers every event of {@code input}, timing the answers alone. The buffer version is set as
 	 * {@code applyFixes} sets it, without which every answer compares the whole buffer to the parsed one.
 	 */
-	private long timeEveryEvent(int size, @Nonnull Entry<List<String>, List<AuditEvent>> input, @Nonnull String receiver) {
+	private long timeEveryEvent(
+			int size, @Nonnull Entry<List<String>, List<AuditEvent>> input, @Nonnull String receiver
+	) {
 		final var lines = input.getKey();
 		final var events = input.getValue();
 		assertEquals(size, events.size());
@@ -104,7 +107,10 @@ public class PreferSpecificApiFixerScalingTest {
 				final var expected = receiver.isEmpty()
 						? new FixResult(lineIndex, lineIndex, List.of("assertTrue(flag);"), Set.of(ASSERT_TRUE_IMPORT))
 						: new FixResult(lineIndex, lineIndex, List.of(receiver + "assertTrue(flag);"));
-				assertEquals(expected, fixer.fix(lines, lineIndex, CheckstyleFixAction.eventCharIndex(lines.get(lineIndex), event)));
+				assertEquals(
+						expected,
+						fixer.fix(lines, lineIndex, CheckstyleFixAction.eventCharIndex(lines.get(lineIndex), event))
+				);
 			}
 			return System.nanoTime() - start;
 		}

@@ -59,7 +59,10 @@ public class ControlFlowBracesFixerTest {
 		return Stream.of(
 				Arguments.of("throw", "\t\t\tthrow new IllegalStateException(\n\t\t\t\t\t\"a\"\n\t\t\t);"),
 				Arguments.of("assert", "\t\t\tassert x\n\t\t\t\t\t> 0;"),
-				Arguments.of("try and finally", "\t\t\ttry {\n\t\t\t\tfirst();\n\t\t\t}\n\t\t\tfinally {\n\t\t\t\tsecond();\n\t\t\t}"),
+				Arguments.of(
+						"try and finally",
+						"\t\t\ttry {\n\t\t\t\tfirst();\n\t\t\t}\n\t\t\tfinally {\n\t\t\t\tsecond();\n\t\t\t}"
+				),
 				Arguments.of("braced for", "\t\t\tfor (var v : a) {\n\t\t\t\tfirst();\n\t\t\t\tsecond();\n\t\t\t}"),
 				Arguments.of("labeled for", "\t\t\tlabel: for (var v : a)\n\t\t\t\tfirst();")
 		);
@@ -80,18 +83,86 @@ public class ControlFlowBracesFixerTest {
 		final var switchEnd = "\n\t\t\t\tfirst();\n\t\t}";
 		final var chain = "\t\tif (x > 0)\n\t\t\tfirst();\n\t\telse if (c)";
 		final var loop = "\n\t\t\tfor (var v : a)\n\t\t\t\tuse(v);";
-		final var spaced = "    if (x > 0) {\n        if (c)\n            for (var v : a)\n                use(v); } else {";
-		final var spacedBraced = "        if (c) {\n            for (var v : a)\n                use(v);\n        }\n    } else {";
+		final var spaced =
+				"    if (x > 0) {\n        if (c)\n            for (var v : a)\n                use(v); } else {";
+		final var spacedBraced =
+				"        if (c) {\n            for (var v : a)\n                use(v);\n        }\n    } else {";
 		return Stream.of(
-				Arguments.of("else of the enclosing block", "\t\tif (x > 0) {\n" + body + " } else {" + twoCalls, 3, 3, braced + "\n\t\t} else {", "\t\tif (x > 0) {\n" + braced + "\n\t\t} else {" + twoCalls),
-				Arguments.of("catch", "\t\ttry {\n" + body + " } catch (RuntimeException e) {" + twoCalls, 3, 3, braced + "\n\t\t} catch (RuntimeException e) {", "\t\ttry {\n" + braced + "\n\t\t} catch (RuntimeException e) {" + twoCalls),
-				Arguments.of("finally", "\t\ttry {\n" + body + " } finally {" + twoCalls, 3, 3, braced + "\n\t\t} finally {", "\t\ttry {\n" + braced + "\n\t\t} finally {" + twoCalls),
-				Arguments.of("while of the enclosing do", doBody + body + " } while (more());", 4, 3, braced + "\n\t\t} while (more());", doBody + braced + "\n\t\t} while (more());"),
-				Arguments.of("statement after the enclosing block", "\t\tif (x > 0) {\n" + body + " } done();", 3, 3, braced + "\n\t\t} done();", "\t\tif (x > 0) {\n" + braced + "\n\t\t} done();"),
-				Arguments.of("next case", switchStart + "\t\t\t\tif (c)\n\t\t\t\t\tfor (var v : a)\n\t\t\t\t\t\tuse(v); default:" + switchEnd, 4, 4, "\t\t\t\tif (c) {\n\t\t\t\t\tfor (var v : a)\n\t\t\t\t\t\tuse(v);\n\t\t\t\t}\n\t\t\tdefault:", switchStart + "\t\t\t\tif (c) {\n\t\t\t\t\tfor (var v : a)\n\t\t\t\t\t\tuse(v);\n\t\t\t\t}\n\t\t\tdefault:" + switchEnd),
-				Arguments.of("two statements", chain + loop + " first(); second();", 4, 7, "\t\telse if (c) {" + loop + "\n\t\t}\n\t\tfirst(); second();", chain + " {" + loop + "\n\t\t}\n\t\tfirst();\n\t\tsecond();"),
-				Arguments.of("else of an if further out", "\t\tif (x > 0)\n\t\t\twhile (c)\n\t\t\t\twhile (more())\n\t\t\t\t\tfor (var v : a)\n\t\t\t\t\t\tuse(v); else {" + twoCalls, 4, 4, "\t\t\t\twhile (more()) {\n\t\t\t\t\tfor (var v : a)\n\t\t\t\t\t\tuse(v);\n\t\t\t\t}\n\t\telse {", "\t\tif (x > 0) {\n\t\t\twhile (c) {\n\t\t\t\twhile (more()) {\n\t\t\t\t\tfor (var v : a)\n\t\t\t\t\t\tuse(v);\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\telse {" + twoCalls),
-				Arguments.of("else of the enclosing block, space-indented", spaced + twoCalls, 3, 8, spacedBraced, "    if (x > 0) {\n" + spacedBraced + twoCalls)
+				Arguments.of(
+						"else of the enclosing block",
+						"\t\tif (x > 0) {\n" + body + " } else {" + twoCalls,
+						3,
+						3,
+						braced + "\n\t\t} else {",
+						"\t\tif (x > 0) {\n" + braced + "\n\t\t} else {" + twoCalls
+				),
+				Arguments.of(
+						"catch",
+						"\t\ttry {\n" + body + " } catch (RuntimeException e) {" + twoCalls,
+						3,
+						3,
+						braced + "\n\t\t} catch (RuntimeException e) {",
+						"\t\ttry {\n" + braced + "\n\t\t} catch (RuntimeException e) {" + twoCalls
+				),
+				Arguments.of(
+						"finally",
+						"\t\ttry {\n" + body + " } finally {" + twoCalls,
+						3,
+						3,
+						braced + "\n\t\t} finally {",
+						"\t\ttry {\n" + braced + "\n\t\t} finally {" + twoCalls
+				),
+				Arguments.of(
+						"while of the enclosing do",
+						doBody + body + " } while (more());",
+						4,
+						3,
+						braced + "\n\t\t} while (more());",
+						doBody + braced + "\n\t\t} while (more());"
+				),
+				Arguments.of(
+						"statement after the enclosing block",
+						"\t\tif (x > 0) {\n" + body + " } done();",
+						3,
+						3,
+						braced + "\n\t\t} done();",
+						"\t\tif (x > 0) {\n" + braced + "\n\t\t} done();"
+				),
+				Arguments.of(
+						"next case",
+						switchStart + "\t\t\t\tif (c)\n\t\t\t\t\tfor (var v : a)\n\t\t\t\t\t\tuse(v); default:"
+								+ switchEnd,
+						4,
+						4,
+						"\t\t\t\tif (c) {\n\t\t\t\t\tfor (var v : a)\n\t\t\t\t\t\tuse(v);\n\t\t\t\t}\n\t\t\tdefault:",
+						switchStart
+								+ "\t\t\t\tif (c) {\n\t\t\t\t\tfor (var v : a)\n\t\t\t\t\t\tuse(v);\n\t\t\t\t}\n\t\t\tdefault:"
+								+ switchEnd
+				),
+				Arguments.of(
+						"two statements",
+						chain + loop + " first(); second();",
+						4,
+						7,
+						"\t\telse if (c) {" + loop + "\n\t\t}\n\t\tfirst(); second();",
+						chain + " {" + loop + "\n\t\t}\n\t\tfirst();\n\t\tsecond();"
+				),
+				Arguments.of(
+						"else of an if further out",
+						"\t\tif (x > 0)\n\t\t\twhile (c)\n\t\t\t\twhile (more())\n\t\t\t\t\tfor (var v : a)\n\t\t\t\t\t\tuse(v); else {" + twoCalls,
+						4,
+						4,
+						"\t\t\t\twhile (more()) {\n\t\t\t\t\tfor (var v : a)\n\t\t\t\t\t\tuse(v);\n\t\t\t\t}\n\t\telse {",
+						"\t\tif (x > 0) {\n\t\t\twhile (c) {\n\t\t\t\twhile (more()) {\n\t\t\t\t\tfor (var v : a)\n\t\t\t\t\t\tuse(v);\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\telse {" + twoCalls
+				),
+				Arguments.of(
+						"else of the enclosing block, space-indented",
+						spaced + twoCalls,
+						3,
+						8,
+						spacedBraced,
+						"    if (x > 0) {\n" + spacedBraced + twoCalls
+				)
 		);
 	}
 
@@ -139,7 +210,11 @@ public class ControlFlowBracesFixerTest {
 				Arguments.of(inMethod("\t\tdo ;", "\t\twhile (--x > 0);"), 2, TokenTypes.LITERAL_DO),
 				Arguments.of(inMethod("\t\tfor (; x > 0; --x);"), 2, TokenTypes.LITERAL_FOR),
 				Arguments.of(inMethod("\t\tif (x > 0);"), 2, TokenTypes.LITERAL_IF),
-				Arguments.of(inMethod("\t\tif (x > 0)", "\t\t\t--x;", "\t\telse if (x < 0)", "\t\t\t++x;"), 4, TokenTypes.LITERAL_ELSE),
+				Arguments.of(
+						inMethod("\t\tif (x > 0)", "\t\t\t--x;", "\t\telse if (x < 0)", "\t\t\t++x;"),
+						4,
+						TokenTypes.LITERAL_ELSE
+				),
 				Arguments.of(inMethod("\t\twhile (--x > 0);"), 2, TokenTypes.LITERAL_WHILE)
 		);
 	}
@@ -160,8 +235,21 @@ public class ControlFlowBracesFixerTest {
 	private static Stream<List<String>> staleMultilineHeaders() {
 		return Stream.of(
 				inMethod("\t\tif (x > 0", "\t\t\t\t&& c)", "\t\t\t--x;"),
-				List.of("class T {", "\tvoid m(int x, boolean c) {", "\t\tif (x > 0", "\t\t\t\t&& c) {", "\t\t\t--x; } } }"),
-				List.of("class T {", "\tvoid m(int x, boolean c) {", "\t\tif (x > 0", "\t\t\t\t&& c)", "\t\t{", "\t\t\t--x; } } }")
+				List.of(
+						"class T {",
+						"\tvoid m(int x, boolean c) {",
+						"\t\tif (x > 0",
+						"\t\t\t\t&& c) {",
+						"\t\t\t--x; } } }"
+				),
+				List.of(
+						"class T {",
+						"\tvoid m(int x, boolean c) {",
+						"\t\tif (x > 0",
+						"\t\t\t\t&& c)",
+						"\t\t{",
+						"\t\t\t--x; } } }"
+				)
 		);
 	}
 
@@ -190,7 +278,8 @@ public class ControlFlowBracesFixerTest {
 	@MethodSource("bodiesEndingOnTheNextStatementsLine")
 	@ParameterizedTest(name = "{0}")
 	public void testBodyEndingOnTheNextStatementsLineEndsAtItsLastToken(@Nonnull String name, @Nonnull String body) {
-		final var lines = inMethod(("\t\tif (x > 0)\n\t\t\tfirst();\n\t\telse if (c)\n" + body + " done();").split("\n"));
+		final var lines =
+				inMethod(("\t\tif (x > 0)\n\t\t\tfirst();\n\t\telse if (c)\n" + body + " done();").split("\n"));
 		final var expected = "\t\telse if (c) {\n" + body + "\n\t\t}\n\t\tdone();";
 		assertEquals(new FixResult(4, lines.size() - 3, List.of(expected.split("\n"))), fixer.fix(lines, 4, 7));
 	}
@@ -228,7 +317,8 @@ public class ControlFlowBracesFixerTest {
 
 		final var file = tempDir.resolve("T.java");
 		Files.writeString(file, String.join("\n", lines));
-		final var fixed = inMethod("\t\tif (c) {", "\t\t\tdo --x;", "\t\t\twhile (x > 0);", "\t\t} else", "\t\t\tx = 1;");
+		final var fixed =
+				inMethod("\t\tif (c) {", "\t\t\tdo --x;", "\t\t\twhile (x > 0);", "\t\t} else", "\t\t\tx = 1;");
 		assertEquals(String.join("\n", fixed), FullPipelineRunner.runFixToFixedPoint(file.toFile(), MIN_SDK));
 	}
 
@@ -240,7 +330,8 @@ public class ControlFlowBracesFixerTest {
 
 		final var file = tempDir.resolve("T.java");
 		Files.writeString(file, String.join("\n", lines));
-		final var fixed = inMethod("\t\tif (c)", "\t\t\t++x;", "\t\telse {", "\t\t\tdo --x;", "\t\t\twhile (x > 0);", "\t\t}");
+		final var fixed =
+				inMethod("\t\tif (c)", "\t\t\t++x;", "\t\telse {", "\t\t\tdo --x;", "\t\t\twhile (x > 0);", "\t\t}");
 		assertEquals(String.join("\n", fixed), FullPipelineRunner.runFixToFixedPoint(file.toFile(), MIN_SDK));
 	}
 
@@ -261,7 +352,10 @@ public class ControlFlowBracesFixerTest {
 		final var lines = inMethod(body.split("\n"));
 		final var replacement = List.of(emitted.split("\n"));
 		// the replacement is two lines longer: the added `}` and the code below it
-		assertEquals(new FixResult(lineIndex, lineIndex + replacement.size() - 3, replacement), fixer.fix(lines, lineIndex, column));
+		assertEquals(
+				new FixResult(lineIndex, lineIndex + replacement.size() - 3, replacement),
+				fixer.fix(lines, lineIndex, column)
+		);
 
 		final var file = tempDir.resolve("T.java");
 		Files.writeString(file, String.join("\n", lines));
@@ -388,7 +482,9 @@ public class ControlFlowBracesFixerTest {
 
 	@Test
 	public void testSingleLineBracelessBodyIsStale() {
-		final var lines = List.of("class T {", "\tint m(int x) {", "\t\tif (x > 0)", "\t\t\treturn x;", "\t\treturn 0;", "\t}", "}");
+		final var lines = List.of(
+				"class T {", "\tint m(int x) {", "\t\tif (x > 0)", "\t\t\treturn x;", "\t\treturn 0;", "\t}", "}"
+		);
 		assertEquals(new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_CONSTRUCT_CHANGED), fixer.fix(lines, 2, 2));
 	}
 
@@ -462,7 +558,8 @@ public class ControlFlowBracesFixerTest {
 	@ParameterizedTest
 	public void testUnwrapsBracesKeywordWithoutBodyIsFalse(@Nonnull List<String> lines, int lineIndex, int tokenType) {
 		final var root = requireNonNull(FixerAst.parseOrNull(lines));
-		final var keyword = requireNonNull(AstQuery.findNodeAt(root, lineIndex, 2, node -> node.getType() == tokenType));
+		final var keyword =
+				requireNonNull(AstQuery.findNodeAt(root, lineIndex, 2, node -> node.getType() == tokenType));
 		assertFalse(ControlFlowBracesFixer.unwrapsBraces(lines, keyword));
 	}
 

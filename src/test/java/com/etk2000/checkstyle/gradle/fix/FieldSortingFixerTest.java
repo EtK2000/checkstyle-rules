@@ -28,13 +28,18 @@ public class FieldSortingFixerTest {
 	/** Only constants sharing a line are an error; each on its own line is an order warning, which is never auto-fixed. */
 	@Test
 	public void testEnumConstantsOnTheirOwnLinesIsNoTarget() {
-		assertEquals(new SkipResult(SkipMessages.FIX_NO_TARGET), fixer.fix(List.of("enum E {", "\tBETA,", "\tALPHA", "}"), 2, 1));
+		assertEquals(
+				new SkipResult(SkipMessages.FIX_NO_TARGET),
+				fixer.fix(List.of("enum E {", "\tBETA,", "\tALPHA", "}"), 2, 1)
+		);
 	}
 
 	@Test
 	public void testInterfaceExplicitStaticFieldSortsWithImplicitOnes() {
 		final var lines = List.of("interface I {", "\tstatic int ZETA = 2;", "\tint ALPHA = 1;", "}");
-		assertEquals(new FixResult(1, 2, List.of("\tint ALPHA = 1;", "\tstatic int ZETA = 2;")), fixer.fix(lines, 2, 1));
+		assertEquals(
+				new FixResult(1, 2, List.of("\tint ALPHA = 1;", "\tstatic int ZETA = 2;")), fixer.fix(lines, 2, 1)
+		);
 	}
 
 	/** No blank line sets the static block apart, which EmptyLineSeparator rejects in a slice. */
@@ -88,18 +93,26 @@ public class FieldSortingFixerTest {
 	/** A stale position, as when an earlier fix in the pass sorted the names: the rebuild reproduces the source. */
 	@Test
 	public void testNamesAlreadyInOrderIsNoTarget() {
-		assertEquals(new SkipResult(SkipMessages.FIX_NO_TARGET), fixer.fix(List.of("class T {", "\tint alpha, beta;", "}"), 1, 1));
+		assertEquals(
+				new SkipResult(SkipMessages.FIX_NO_TARGET),
+				fixer.fix(List.of("class T {", "\tint alpha, beta;", "}"), 1, 1)
+		);
 	}
 
 	@Test
 	public void testSingleNameFieldIsNoTarget() {
-		assertEquals(new SkipResult(SkipMessages.FIX_NO_TARGET), fixer.fix(List.of("class T {", "\tint alpha;", "}"), 1, 1));
+		assertEquals(
+				new SkipResult(SkipMessages.FIX_NO_TARGET), fixer.fix(List.of("class T {", "\tint alpha;", "}"), 1, 1)
+		);
 	}
 
 	/** A stale position, as when an earlier fix in the pass sorted the group: the rebuild reproduces the source. */
 	@Test
 	public void testSortedGroupIsNoTarget() {
-		assertEquals(new SkipResult(SkipMessages.FIX_NO_TARGET), fixer.fix(List.of("class T {", "\tint alpha;", "\tString beta;", "}"), 2, 1));
+		assertEquals(
+				new SkipResult(SkipMessages.FIX_NO_TARGET),
+				fixer.fix(List.of("class T {", "\tint alpha;", "\tString beta;", "}"), 2, 1)
+		);
 	}
 
 	@Test

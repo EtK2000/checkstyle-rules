@@ -34,7 +34,9 @@ public class CheckstyleFixNullFixerDiagnosticTest {
 		System.setErr(new PrintStream(captured, true, StandardCharsets.UTF_8));
 		final ApplyFixesResult result;
 		try {
-			result = CheckstyleFixAction.applyFixes(new ArrayList<>(List.of("a", "b")), events, Map.of("java.lang.Object", nullFixer), Map.of());
+			result = CheckstyleFixAction.applyFixes(
+					new ArrayList<>(List.of("a", "b")), events, Map.of("java.lang.Object", nullFixer), Map.of()
+			);
 		}
 		finally {
 			System.setErr(origErr);

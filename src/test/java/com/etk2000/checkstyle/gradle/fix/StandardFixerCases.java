@@ -60,8 +60,12 @@ public final class StandardFixerCases {
 			@Nonnull List<AuditEvent> violations
 	) {
 		return switch (module) {
-			case RegexRule rule -> CheckstyleFixAction.applyFixes(lines, violations, Map.of(), Map.of(rule.id(), fixer));
-			case TreeWalkerCheck check -> CheckstyleFixAction.applyFixes(lines, violations, Map.of(check.checkClass().getName(), fixer));
+			case RegexRule rule -> CheckstyleFixAction.applyFixes(
+					lines, violations, Map.of(), Map.of(rule.id(), fixer)
+			);
+			case TreeWalkerCheck check -> CheckstyleFixAction.applyFixes(
+					lines, violations, Map.of(check.checkClass().getName(), fixer)
+			);
 		};
 	}
 
@@ -104,14 +108,16 @@ public final class StandardFixerCases {
 		final var propertyArgs = PropertiesUtil.propertiesAsArray(properties);
 		final var lines = new ArrayList<>(List.of(original.split("\n", -1)));
 		for (var pass = 0; pass < MAX_CLEAN_FIXER_PASSES; ++pass) {
-			final var result = applyOwnFixer(module, fixer, lines, module.runInline(String.join("\n", lines), propertyArgs));
+			final var result =
+					applyOwnFixer(module, fixer, lines, module.runInline(String.join("\n", lines), propertyArgs));
 			if (result.fixCount() == 0 && !result.needsAnotherPass())
 				break;
 		}
 		assertEquals(
 				original,
 				String.join("\n", lines),
-				module.name() + "'s fixer modified its clean fixture " + topic + "/" + cleanFileName + " (not a fixed point)"
+				module.name() + "'s fixer modified its clean fixture " + topic + "/" + cleanFileName
+						+ " (not a fixed point)"
 		);
 	}
 
@@ -126,7 +132,11 @@ public final class StandardFixerCases {
 		final var input = FullPipelineRunner.stripViolationComments(String.join("\n", sliceLines));
 		final var lines = new ArrayList<>(List.of(input.split("\n", -1)));
 		applyOwnFixer(module, fixer, lines, module.runInline(input, propertyArgs));
-		assertEquals(input, String.join("\n", lines), "Case '" + context + "': every violation is a warning, so the fix task must leave it unchanged");
+		assertEquals(
+				input,
+				String.join("\n", lines),
+				"Case '" + context + "': every violation is a warning, so the fix task must leave it unchanged"
+		);
 	}
 
 	/**
@@ -267,7 +277,9 @@ public final class StandardFixerCases {
 			// code-point and char columns differ, so the supplementary sub-tests need one past it.
 			// Finding that runs the check, so the filter stays lazy and runs on the container's own
 			// worker: evaluated here, every slice's run would land on the one thread walking the factory
-			final var supplementaryCase = Stream.ofNullable(supplementary).filter(test -> supplementaryApplies(module, topic, name, properties));
+			final var supplementaryCase = Stream.ofNullable(supplementary).filter(test ->
+					supplementaryApplies(module, topic, name, properties)
+			);
 			final var subTests = Stream.concat(perCase.stream(), supplementaryCase)
 					.map(test -> dynamicTest(test.getDisplayName(), atLineLimitOf(properties, test.getExecutable())));
 			nodes.add(dynamicContainer(name, subTests));
@@ -316,7 +328,9 @@ public final class StandardFixerCases {
 	@Nonnull
 	public static List<String> deadDirectives(@Nonnull Stream<Map<String, Boolean>> runs) {
 		final var readByAnyRun = new TreeMap<String, Boolean>();
-		runs.forEach(uses -> uses.forEach((directive, read) -> readByAnyRun.merge(directive, read, Boolean::logicalOr)));
+		runs.forEach(uses ->
+				uses.forEach((directive, read) -> readByAnyRun.merge(directive, read, Boolean::logicalOr))
+		);
 		return readByAnyRun.entrySet().stream().filter(entry -> !entry.getValue()).map(Map.Entry::getKey).toList();
 	}
 
@@ -347,7 +361,8 @@ public final class StandardFixerCases {
 					final var trimmed = sliceLines.get(i).trim();
 					final boolean read;
 					if (trimmed.startsWith(MULTI_FIX_DIRECTIVE_STEM)) {
-						read = !multiFixRead && trimmed.startsWith(FixerTestUtil.MULTI_FIX_DIRECTIVE) && route.readsMultiFixDirective();
+						read = !multiFixRead && trimmed.startsWith(FixerTestUtil.MULTI_FIX_DIRECTIVE)
+								&& route.readsMultiFixDirective();
 						multiFixRead |= read;
 					}
 					else if (trimmed.startsWith(SKIP_REASON_STEM)) {
@@ -356,7 +371,10 @@ public final class StandardFixerCases {
 					}
 					else
 						continue;
-					uses.put(topic + "/" + inputFileName + " > " + name + ", slice line " + (i + 1) + ": " + trimmed, read);
+					uses.put(
+							topic + "/" + inputFileName + " > " + name + ", slice line " + (i + 1) + ": " + trimmed,
+							read
+					);
 				}
 			}
 		}
@@ -396,14 +414,19 @@ public final class StandardFixerCases {
 				fixedFileName = TestResources.fixedFileName(topic, inputFileName, variantSuffix);
 			}
 			catch (URISyntaxException e) {
-				throw new IllegalStateException("Failed to resolve the Fixed file of " + topic + "/" + inputFileName, e);
+				throw new IllegalStateException(
+						"Failed to resolve the Fixed file of " + topic + "/" + inputFileName, e
+				);
 			}
 			for (var name : readCaseNames(topic, inputFileName)) {
 				final var slice = loadSlice(topic, name, variantSuffix);
 				final var sliceLines = slice.inputLines();
 				final var route = routeOf(hasFixer, sliceLines, properties, findSkipReason(sliceLines) != null);
 				final var strippedInput = FullPipelineRunner.stripViolationComments(String.join("\n", sliceLines));
-				uses.put(topic + "/" + fixedFileName + " > " + name, route.readsFixedSlice() || String.join("\n", slice.fixedLines()).equals(strippedInput));
+				uses.put(
+						topic + "/" + fixedFileName + " > " + name,
+						route.readsFixedSlice() || String.join("\n", slice.fixedLines()).equals(strippedInput)
+				);
 			}
 		}
 		return uses;
@@ -426,7 +449,9 @@ public final class StandardFixerCases {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	static List<String> fixtureFiles(@Nonnull String topic, @Nonnull String propSuffix, @Nonnull String fixtureKey, @Nonnull String kind) {
+	static List<String> fixtureFiles(
+			@Nonnull String topic, @Nonnull String propSuffix, @Nonnull String fixtureKey, @Nonnull String kind
+	) {
 		try {
 			final var variantSuffix = combineSuffix(propSuffix, fixtureKey);
 			if (!variantSuffix.isEmpty()) {
@@ -434,8 +459,11 @@ public final class StandardFixerCases {
 				if (!variantFiles.isEmpty())
 					return variantFiles;
 			}
-			if (!fixtureKey.isEmpty())
-				return propSuffix.isEmpty() ? List.of() : TestResources.fixtureGroup(topic, "cases." + fixtureKey, kind);
+			if (!fixtureKey.isEmpty()) {
+				return propSuffix.isEmpty()
+						? List.of()
+						: TestResources.fixtureGroup(topic, "cases." + fixtureKey, kind);
+			}
 			final var baseFiles = TestResources.fixtureGroup(topic, "cases", kind);
 			return baseFiles.isEmpty() ? List.of("cases." + kind + ".java") : baseFiles;
 		}

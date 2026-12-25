@@ -103,7 +103,9 @@ public class PreferExactAssertionCheckTest {
 
 	@CheckReturnValue
 	@Nonnull
-	private static List<AssertionTarget> classifyAssertCall(@Nonnull DetailAST root, @Nonnull String source, int maxLineLength) {
+	private static List<AssertionTarget> classifyAssertCall(
+			@Nonnull DetailAST root, @Nonnull String source, int maxLineLength
+	) {
 		final var call = requireNonNull(findFirst(root, TokenTypes.METHOD_CALL), "no METHOD_CALL in the source");
 		return PreferExactAssertionCheck.classify(
 				call,
@@ -206,8 +208,12 @@ public class PreferExactAssertionCheckTest {
 				Arguments.of("class T { Object Assert; }", Set.of("Assert")),
 				Arguments.of("class T { void m(Object Assertions) {} }", Set.of("Assertions")),
 				Arguments.of("record T(Object Assert) {}", Set.of("Assert")),
-				Arguments.of("class T { void m(Object o) { if (o instanceof String Assertions) {} } }", Set.of("Assertions")),
-				Arguments.of("class T { static class Assert {} static class Assertions {} }", Set.of("Assert", "Assertions")),
+				Arguments.of(
+						"class T { void m(Object o) { if (o instanceof String Assertions) {} } }", Set.of("Assertions")
+				),
+				Arguments.of(
+						"class T { static class Assert {} static class Assertions {} }", Set.of("Assert", "Assertions")
+				),
 				Arguments.of("class T { static class Assertion {} Object Asserts; }", Set.of()),
 				Arguments.of("class T { void m() { Assertions.assertTrue(true); } }", Set.of())
 		);
@@ -368,8 +374,12 @@ public class PreferExactAssertionCheckTest {
 				Arguments.of("import org.junit.Assert;", List.of()),
 				Arguments.of("import java.util.*;", List.of()),
 				Arguments.of("import static\n\t\torg.junit.Assert.assertTrue;", List.of("org.junit.Assert.assertTrue")),
-				Arguments.of("import static org.junit.\n\t\tAssert.assertTrue;", List.of("org.junit.Assert.assertTrue")),
-				Arguments.of("import static org.junit.Assert.assertTrue\n\t\t;", List.of("org.junit.Assert.assertTrue")),
+				Arguments.of(
+						"import static org.junit.\n\t\tAssert.assertTrue;", List.of("org.junit.Assert.assertTrue")
+				),
+				Arguments.of(
+						"import static org.junit.Assert.assertTrue\n\t\t;", List.of("org.junit.Assert.assertTrue")
+				),
 				Arguments.of(
 						"import java.util.List;\nimport static org.junit.Assert.assertTrue;\nimport static a.B.c;",
 						List.of("org.junit.Assert.assertTrue", "a.B.c")
@@ -433,7 +443,8 @@ public class PreferExactAssertionCheckTest {
 	@Test
 	public void testClassifyInstanceofReportsAtTheLimitAndDropsOneUnder() throws Exception {
 		final var root = parseSource(INSTANCEOF, Options.WITHOUT_COMMENTS);
-		final var width = INSTANCEOF.replace("assertTrue(o instanceof String)", "assertInstanceOf(String.class, o)").length();
+		final var width =
+				INSTANCEOF.replace("assertTrue(o instanceof String)", "assertInstanceOf(String.class, o)").length();
 		final var targets = classifyAssertCall(root, INSTANCEOF, width);
 		assertEquals(1, targets.size());
 		assertEquals(AssertionRule.INSTANCEOF, targets.getFirst().rule());
@@ -483,8 +494,12 @@ public class PreferExactAssertionCheckTest {
 
 	@MethodSource("specificApiFixtures")
 	@ParameterizedTest
-	public void testCrossCheckSpecificApiFixtures(@Nonnull String fixture, @Nonnull List<String> expected) throws Exception {
-		assertEquals(expected, BaseCheckTest.eventSummaries(BaseCheckTest.runCheck(PreferExactAssertionCheck.class, fixture)));
+	public void testCrossCheckSpecificApiFixtures(
+			@Nonnull String fixture, @Nonnull List<String> expected
+	) throws Exception {
+		assertEquals(
+				expected, BaseCheckTest.eventSummaries(BaseCheckTest.runCheck(PreferExactAssertionCheck.class, fixture))
+		);
 	}
 
 	@MethodSource("isJunitAssertClassProvider")

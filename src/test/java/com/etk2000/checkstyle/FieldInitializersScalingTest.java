@@ -27,7 +27,9 @@ public class FieldInitializersScalingTest {
 				500,
 				4000,
 				size -> {
-					final var lines = new ArrayList<>(List.of("class T {", "Object anon = new Object() {};", "int f0 = anon.hashCode();"));
+					final var lines = new ArrayList<>(List.of(
+							"class T {", "Object anon = new Object() {};", "int f0 = anon.hashCode();"
+					));
 					for (var i = 1; i < size; ++i)
 						lines.add("int f" + i + " = f" + (i - 1) + " + 1;");
 					lines.add("}");
@@ -50,7 +52,9 @@ public class FieldInitializersScalingTest {
 					final var table = new StringBuilder("static final Object[] TABLE = {");
 					for (var i = 0; i < size; ++i)
 						table.append(i == 0 ? "" : ", ").append("K.A").append(i).append(", a").append(i);
-					return FieldInitializersTest.fieldsOf("class T {", table.append("};").toString(), "static Object a0;", "}");
+					return FieldInitializersTest.fieldsOf(
+							"class T {", table.append("};").toString(), "static Object a0;", "}"
+					);
 				},
 				(size, fields) -> {
 					final var start = System.nanoTime();
@@ -73,7 +77,9 @@ public class FieldInitializersScalingTest {
 					return FieldInitializersTest.parse(lines);
 				},
 				(size, root) -> {
-					final var constants = FieldInitializersTest.membersOf(root).stream().filter(member -> member.getType() == TokenTypes.ENUM_CONSTANT_DEF).toList();
+					final var constants = FieldInitializersTest.membersOf(root).stream().filter(member ->
+							member.getType() == TokenTypes.ENUM_CONSTANT_DEF
+					).toList();
 					final var start = System.nanoTime();
 					assertEquals(Collections.nCopies(size, Kind.RUNS_CODE), FieldInitializers.kindsOf(constants));
 					assertEquals(Map.of(), FieldInitializers.constantReads(constants));
@@ -98,9 +104,16 @@ public class FieldInitializersScalingTest {
 							reads.put("m" + i, Set.of("m" + (i - 1)));
 					}
 					final var statics = Collections.nCopies(size, false);
-					final var literals = new BodyOrder("T", names, statics, Collections.nCopies(size, Kind.LITERAL), Map.of(), Map.of());
-					final var reversed = new BodyOrder("T", names.reversed(), statics, literals.kinds(), Map.of(), Map.of());
-					return List.of(literals, reversed, new BodyOrder("T", names, statics, Collections.nCopies(size, Kind.RUNS_CODE), reads, reads));
+					final var literals = new BodyOrder(
+							"T", names, statics, Collections.nCopies(size, Kind.LITERAL), Map.of(), Map.of()
+					);
+					final var reversed =
+							new BodyOrder("T", names.reversed(), statics, literals.kinds(), Map.of(), Map.of());
+					return List.of(
+							literals,
+							reversed,
+							new BodyOrder("T", names, statics, Collections.nCopies(size, Kind.RUNS_CODE), reads, reads)
+					);
 				},
 				(size, orders) -> {
 					final var start = System.nanoTime();

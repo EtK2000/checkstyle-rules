@@ -93,7 +93,11 @@ public class StandardCheckTests {
 			this(checkClass, hasFixer, Map.of(), fixtureKeys);
 		}
 
-		Entry(@Nonnull Class<? extends AbstractCheck> checkClass, boolean hasFixer, @Nonnull Map<String, String> properties) {
+		Entry(
+				@Nonnull Class<? extends AbstractCheck> checkClass,
+				boolean hasFixer,
+				@Nonnull Map<String, String> properties
+		) {
 			this(checkClass, hasFixer, properties, List.of());
 		}
 
@@ -158,7 +162,32 @@ public class StandardCheckTests {
 			new Entry(PreferDirectBooleanReturnCheck.class, true, Map.of("maxLineLength", "120")),
 			new Entry(PreferDoWhileCheck.class, true),
 			new Entry(PreferExactAssertionCheck.class, true, Map.of("maxLineLength", "119")),
-			new Entry(PreferExactAssertionCheck.class, true, Map.of("maxLineLength", "120"), List.of("bothframeworks", "commentimports", "junit4", "junit4wildcard", "junit5", "junit5wildcard", "lookalikeexact", "lookalikefqn", "lookalikej4", "lookalikej5", "lookalikewildcard", "mixedimports", "nonstaticj4withj5static", "nostaticimport", "typewildcard", "unknownreceiver", "wrapfqn", "wrapsemi", "wrapstatic")),
+			new Entry(
+					PreferExactAssertionCheck.class,
+					true,
+					Map.of("maxLineLength", "120"),
+					List.of(
+							"bothframeworks",
+							"commentimports",
+							"junit4",
+							"junit4wildcard",
+							"junit5",
+							"junit5wildcard",
+							"lookalikeexact",
+							"lookalikefqn",
+							"lookalikej4",
+							"lookalikej5",
+							"lookalikewildcard",
+							"mixedimports",
+							"nonstaticj4withj5static",
+							"nostaticimport",
+							"typewildcard",
+							"unknownreceiver",
+							"wrapfqn",
+							"wrapsemi",
+							"wrapstatic"
+					)
+			),
 			new Entry(PreferImportCheck.class, true),
 			new Entry(PreferImportCheck.class, true, Map.of("ignoredAnnotations", "")),
 			new Entry(PreferImportCheck.class, true, Map.of("ignoredAnnotations", "com.example.Alias")),
@@ -177,7 +206,12 @@ public class StandardCheckTests {
 			new Entry(PreferSpecificApiCheck.class, false, Map.of("minSdk", "32")),
 			new Entry(PreferSpecificApiCheck.class, false, Map.of("minSdk", "33")),
 			new Entry(PreferSpecificApiCheck.class, false, Map.of("minSdk", "34")),
-			new Entry(PreferSpecificApiCheck.class, true, Map.of("minSdk", "35"), List.of("importshadows", "junit5", "staticimportbindings")),
+			new Entry(
+					PreferSpecificApiCheck.class,
+					true,
+					Map.of("minSdk", "35"),
+					List.of("importshadows", "junit5", "staticimportbindings")
+			),
 			new Entry(PreferStandardCharsetsCheck.class, true, Map.of("minSdk", "18"), List.of("staticimportbindings")),
 			new Entry(PreferStandardCharsetsCheck.class, true, Map.of("minSdk", "19"), List.of("staticimportbindings")),
 			new Entry(PreferStandardCharsetsCheck.class, true, Map.of("minSdk", "32")),
@@ -189,7 +223,24 @@ public class StandardCheckTests {
 			// exactly at MIN_SDK_OBJECTS: the fixed output matches the minSdk-29 row byte for byte,
 			// so this row pins the constant through the gated markers without a duplicate fixture
 			new Entry(PreferStaticImportCheck.class, false, Map.of("minSdk", "19"), List.of("objects")),
-			new Entry(PreferStaticImportCheck.class, true, Map.of("minSdk", "2147483647"), List.of("chained", "collectors", "conflicts", "explicitshadow", "importconflict", "nestedtypeshadows", "objects", "predicate", "samefileshadow", "spans", "wildcard")),
+			new Entry(
+					PreferStaticImportCheck.class,
+					true,
+					Map.of("minSdk", "2147483647"),
+					List.of(
+							"chained",
+							"collectors",
+							"conflicts",
+							"explicitshadow",
+							"importconflict",
+							"nestedtypeshadows",
+							"objects",
+							"predicate",
+							"samefileshadow",
+							"spans",
+							"wildcard"
+					)
+			),
 			new Entry(PreferStaticImportCheck.class, true, Map.of("minSdk", "23"), List.of("collectors")),
 			// exactly at MIN_SDK_COLLECTORS
 			new Entry(PreferStaticImportCheck.class, false, Map.of("minSdk", "24"), List.of("collectors")),
@@ -263,7 +314,8 @@ public class StandardCheckTests {
 			case RegexRule rule -> RegexRule.class.getName() + "_" + rule.id();
 			case TreeWalkerCheck check -> check.checkClass().getName();
 		};
-		final var fqcn = fileVariant.isEmpty() ? source : source + "_" + fileVariant.replace('-', '_').replace('.', '_');
+		final var fqcn =
+				fileVariant.isEmpty() ? source : source + "_" + fileVariant.replace('-', '_').replace('.', '_');
 		return URI.create("class:" + fqcn);
 	}
 
@@ -302,14 +354,26 @@ public class StandardCheckTests {
 		}
 		final var issues = new ArrayList<String>();
 		for (var topic : onDisk) {
-			if (!registered.contains(topic) && !NON_CHECK_CASES_TOPICS.contains(topic))
-				issues.add("topic '" + topic + "' has cases.*.java but no ENTRIES row; register it or add to NON_CHECK_CASES_TOPICS");
+			if (!registered.contains(topic) && !NON_CHECK_CASES_TOPICS.contains(topic)) {
+				issues.add(
+						"topic '" + topic
+								+ "' has cases.*.java but no ENTRIES row; register it or add to NON_CHECK_CASES_TOPICS"
+				);
+			}
 		}
 		for (var allowed : NON_CHECK_CASES_TOPICS) {
-			if (!onDisk.contains(allowed))
-				issues.add("NON_CHECK_CASES_TOPICS lists '" + allowed + "' but no such topic has cases.*.java; remove the stale entry");
-			if (registered.contains(allowed))
-				issues.add("topic '" + allowed + "' is both an ENTRIES row and in NON_CHECK_CASES_TOPICS; drop the allowlist entry");
+			if (!onDisk.contains(allowed)) {
+				issues.add(
+						"NON_CHECK_CASES_TOPICS lists '" + allowed
+								+ "' but no such topic has cases.*.java; remove the stale entry"
+				);
+			}
+			if (registered.contains(allowed)) {
+				issues.add(
+						"topic '" + allowed
+								+ "' is both an ENTRIES row and in NON_CHECK_CASES_TOPICS; drop the allowlist entry"
+				);
+			}
 		}
 		if (!issues.isEmpty())
 			fail("cases topic registry drift:\n  " + String.join("\n  ", issues));
@@ -410,8 +474,12 @@ public class StandardCheckTests {
 		for (var e : ENTRIES) {
 			final var keys = e.fixtureKeys();
 			for (var i = 1; i < keys.size(); ++i) {
-				if (keys.get(i - 1).compareTo(keys.get(i)) >= 0)
-					issues.add("Entry '" + containerLabel(e, "") + "' fixtureKeys not sorted: '" + keys.get(i) + "' after '" + keys.get(i - 1) + "'");
+				if (keys.get(i - 1).compareTo(keys.get(i)) >= 0) {
+					issues.add(
+							"Entry '" + containerLabel(e, "") + "' fixtureKeys not sorted: '" + keys.get(i)
+									+ "' after '" + keys.get(i - 1) + "'"
+					);
+				}
 			}
 		}
 		if (!issues.isEmpty())

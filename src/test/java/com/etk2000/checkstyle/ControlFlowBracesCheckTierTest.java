@@ -214,7 +214,9 @@ public class ControlFlowBracesCheckTierTest {
 
 	@Test
 	public void testBodyAtElseIfReturnsNull() throws Exception {
-		final var elseAst = findKeyword("if (x > 0)\n\t\t--x;\n\telse if (y > 0\n\t\t\t\t&& x < 0)\n\t\t++x;", TokenTypes.LITERAL_ELSE);
+		final var elseAst = findKeyword(
+				"if (x > 0)\n\t\t--x;\n\telse if (y > 0\n\t\t\t\t&& x < 0)\n\t\t++x;", TokenTypes.LITERAL_ELSE
+		);
 		assertNull(ControlFlowBracesCheck.bodyAt(elseAst, elseAst.getLineNo() - 1, elseAst.getColumnNo()));
 	}
 
@@ -264,14 +266,18 @@ public class ControlFlowBracesCheckTierTest {
 
 	@Test
 	public void testElseIfSplitAtLabeledBodyReturnsNull() throws Exception {
-		final var elseAst = findKeyword("if (x > 0)\n\t\t--x;\n\telse\n\t\tlabel: if (y > 0)\n\t\t\t++x;", TokenTypes.LITERAL_ELSE);
+		final var elseAst =
+				findKeyword("if (x > 0)\n\t\t--x;\n\telse\n\t\tlabel: if (y > 0)\n\t\t\t++x;", TokenTypes.LITERAL_ELSE);
 		assertNull(ControlFlowBracesCheck.elseIfSplitAt(elseAst, elseAst.getLineNo() - 1, elseAst.getColumnNo()));
 	}
 
 	@Test
 	public void testElseIfSplitAtLocatesElse() throws Exception {
-		final var elseAst = findKeyword("if (x > 0)\n\t\t--x;\n\telse\n\t\tif (y > 0)\n\t\t\t++x;", TokenTypes.LITERAL_ELSE);
-		assertEquals(elseAst, ControlFlowBracesCheck.elseIfSplitAt(elseAst, elseAst.getLineNo() - 1, elseAst.getColumnNo()));
+		final var elseAst =
+				findKeyword("if (x > 0)\n\t\t--x;\n\telse\n\t\tif (y > 0)\n\t\t\t++x;", TokenTypes.LITERAL_ELSE);
+		assertEquals(
+				elseAst, ControlFlowBracesCheck.elseIfSplitAt(elseAst, elseAst.getLineNo() - 1, elseAst.getColumnNo())
+		);
 	}
 
 	@Test
@@ -360,7 +366,8 @@ public class ControlFlowBracesCheckTierTest {
 		final var body = "if (x > 0) --x; else ++x;";
 		final var elseAst = findKeyword(body, TokenTypes.LITERAL_ELSE);
 		final var source = wrap(body);
-		final var found = ControlFlowBracesCheck.oneLinerBodyAt(elseAst, elseAst.getLineNo() - 1, elseAst.getColumnNo());
+		final var found =
+				ControlFlowBracesCheck.oneLinerBodyAt(elseAst, elseAst.getLineNo() - 1, elseAst.getColumnNo());
 		assertNotNull(found);
 		assertEquals(source.indexOf("++x"), found.column());
 		assertEquals(source.lastIndexOf(';') + 1, found.endColumn());

@@ -47,8 +47,11 @@ public record RegexRule(@Nonnull String id, @Nonnull String topic) implements Ch
 	@Nonnull
 	@Override
 	public List<AuditEvent> run(@Nonnull File file, @Nonnull String... properties) throws Exception {
-		if (properties.length > 0)
-			throw new IllegalArgumentException("Regex rule '" + id + "' takes no properties, got " + Arrays.toString(properties));
+		if (properties.length > 0) {
+			throw new IllegalArgumentException(
+					"Regex rule '" + id + "' takes no properties, got " + Arrays.toString(properties)
+			);
+		}
 		return CheckerCache.process(checkerConfig(), Checker.class.getClassLoader(), file);
 	}
 }

@@ -96,7 +96,11 @@ public class NoUnnecessaryThisCheckTest {
 		assertEquals(source.indexOf("this.") + "this.".length(), events.getFirst().getColumn());
 		assertEquals(SeverityLevel.ERROR, events.getFirst().getSeverityLevel());
 		final var member = source.substring(source.indexOf("this.") + "this.".length()).split("\\W", 2)[0];
-		assertEquals("Remove the unnecessary 'this.' from 'this." + member + "' (only needed when shadowing or assigning a field).", events.getFirst().getMessage());
+		assertEquals(
+				"Remove the unnecessary 'this.' from 'this." + member
+						+ "' (only needed when shadowing or assigning a field).",
+				events.getFirst().getMessage()
+		);
 	}
 
 	/**

@@ -59,33 +59,43 @@ public class ArrayTypeStyleCheckTest {
 	}
 
 	@CheckReturnValue
-	private static boolean multiVariableAt(@Nonnull String path, @Nonnull String linePrefix, @Nonnull String needle) throws Exception {
+	private static boolean multiVariableAt(
+			@Nonnull String path, @Nonnull String linePrefix, @Nonnull String needle
+	) throws Exception {
 		final var site = siteOf(path, linePrefix, needle);
 		return ArrayTypeStyleCheck.inMultiVariableDeclarationAt(site.root(), site.line(), site.column());
 	}
 
 	@CheckReturnValue
 	@Nullable
-	private static ReportedDeclarator reportedAt(@Nonnull String path, @Nonnull String linePrefix, @Nonnull String needle) throws Exception {
+	private static ReportedDeclarator reportedAt(
+			@Nonnull String path, @Nonnull String linePrefix, @Nonnull String needle
+	) throws Exception {
 		final var site = siteOf(path, linePrefix, needle);
 		return ArrayTypeStyleCheck.reportedDeclaratorAt(site.root(), site.line(), site.column());
 	}
 
 	@CheckReturnValue
 	@Nonnull
-	private static Site siteOf(@Nonnull String path, @Nonnull String linePrefix, @Nonnull String needle) throws Exception {
+	private static Site siteOf(
+			@Nonnull String path, @Nonnull String linePrefix, @Nonnull String needle
+	) throws Exception {
 		final var file = fixture(path);
 		final var lines = Files.readAllLines(file.toPath());
 		final var line = lineStartingWith(lines, linePrefix);
 		final var needleStart = lines.get(line).indexOf(needle);
 		if (needleStart < 0)
 			throw new AssertionError("fixture line " + line + " has no " + needle);
-		return new Site(JavaParser.parseFile(file, JavaParser.Options.WITHOUT_COMMENTS), line, needleStart + needle.length() - 1);
+		return new Site(
+				JavaParser.parseFile(file, JavaParser.Options.WITHOUT_COMMENTS), line, needleStart + needle.length() - 1
+		);
 	}
 
 	@CheckReturnValue
 	@Nullable
-	private static List<CStyleDeclarator> uniformGroupAt(@Nonnull String linePrefix, @Nonnull String needle) throws Exception {
+	private static List<CStyleDeclarator> uniformGroupAt(
+			@Nonnull String linePrefix, @Nonnull String needle
+	) throws Exception {
 		final var site = siteOf(POSITIONS, linePrefix, needle);
 		return ArrayTypeStyleCheck.uniformCStyleGroupAt(site.root(), site.line(), site.column());
 	}

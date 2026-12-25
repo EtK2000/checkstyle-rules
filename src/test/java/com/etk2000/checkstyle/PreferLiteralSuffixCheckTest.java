@@ -21,7 +21,10 @@ public class PreferLiteralSuffixCheckTest {
 	public void explicitImportBeatsSiblingHomonym() throws Exception {
 		assertEquals(
 				List.of("11:error:Use 'L' suffix on '100' instead of a cast."),
-				BaseCheckTest.runCheck(PreferLiteralSuffixCheck.class, "preferliteralsuffix/siblinghomonym/InputExplicitImportBeatsSiblingHomonym.java").stream()
+				BaseCheckTest.runCheck(
+						PreferLiteralSuffixCheck.class,
+						"preferliteralsuffix/siblinghomonym/InputExplicitImportBeatsSiblingHomonym.java"
+				).stream()
 						.map(event -> event.getLine() + ":" + event.getSeverityLevel() + ":" + event.getMessage())
 						.toList()
 		);
@@ -106,6 +109,11 @@ public class PreferLiteralSuffixCheckTest {
 	 */
 	@Test
 	public void siblingHomonymTakesTheReceiverType() throws Exception {
-		assertEquals(List.of(), BaseCheckTest.runCheck(PreferLiteralSuffixCheck.class, "preferliteralsuffix/siblinghomonym/cases.clean.java"));
+		assertEquals(
+				List.of(),
+				BaseCheckTest.runCheck(
+						PreferLiteralSuffixCheck.class, "preferliteralsuffix/siblinghomonym/cases.clean.java"
+				)
+		);
 	}
 }

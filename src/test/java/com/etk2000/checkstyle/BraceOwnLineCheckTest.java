@@ -131,7 +131,8 @@ public class BraceOwnLineCheckTest {
 	@CheckReturnValue
 	@Nonnull
 	private static List<String> resourceLines(@Nonnull String path) throws Exception {
-		final var url = requireNonNull(BraceOwnLineCheckTest.class.getResource("/com/etk2000/checkstyle/inputs/" + path));
+		final var url =
+				requireNonNull(BraceOwnLineCheckTest.class.getResource("/com/etk2000/checkstyle/inputs/" + path));
 		return Files.readAllLines(Path.of(url.toURI()));
 	}
 
@@ -271,7 +272,9 @@ public class BraceOwnLineCheckTest {
 	 */
 	@Test
 	public void testLinesDoNotLeakBetweenFiles() throws Exception {
-		final var expected = BaseCheckTest.runCheck(BraceOwnLineCheck.class, "braceownline/cases.part-misc1.clean.java").size()
+		final var expected = BaseCheckTest.runCheck(
+				BraceOwnLineCheck.class, "braceownline/cases.part-misc1.clean.java"
+		).size()
 				+ BaseCheckTest.runCheck(BraceOwnLineCheck.class, "braceownline/cases.part-misc1.in.java").size();
 		final var events = BaseCheckTest.runCheckOnFiles(
 				BraceOwnLineCheck.class,

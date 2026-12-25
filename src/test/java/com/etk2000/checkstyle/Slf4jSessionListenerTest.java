@@ -16,12 +16,18 @@ public class Slf4jSessionListenerTest {
 	public void testGradlesProviderIsTheOnlySlf4jProvider() {
 		assertEquals(
 				List.of("org.gradle.internal.logging.slf4j.StaticLoggerProvider"),
-				ServiceLoader.load(SLF4JServiceProvider.class).stream().map(provider -> provider.type().getName()).toList()
+				ServiceLoader.load(SLF4JServiceProvider.class).stream().map(provider ->
+						provider.type().getName()
+				).toList()
 		);
 	}
 
 	@Test
 	public void testListenerIsRegisteredWithTheLauncher() {
-		assertTrue(ServiceLoader.load(LauncherSessionListener.class).stream().map(Provider::type).anyMatch(Slf4jSessionListener.class::equals));
+		assertTrue(
+				ServiceLoader.load(LauncherSessionListener.class).stream().map(Provider::type).anyMatch(
+						Slf4jSessionListener.class::equals
+				)
+		);
 	}
 }

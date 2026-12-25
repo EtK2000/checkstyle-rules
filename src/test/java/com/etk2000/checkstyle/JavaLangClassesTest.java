@@ -43,26 +43,36 @@ public class JavaLangClassesTest {
 	@ParameterizedTest
 	@ValueSource(strings = {"StringTemplate", "StableValue", "LazyConstant"})
 	public void forJavaTargetExcludesPreviewAndWithdrawnTypes(@Nonnull String type) {
-		for (var v = 8; v <= 26; ++v)
-			assertFalse(JavaLangClasses.forJavaTarget(v).contains(type), type + " is preview/withdrawn, never standard");
+		for (var v = 8; v <= 26; ++v) {
+			assertFalse(
+					JavaLangClasses.forJavaTarget(v).contains(type), type + " is preview/withdrawn, never standard"
+			);
+		}
 	}
 
 	@ParameterizedTest
 	@ValueSource(strings = {"Method", "MethodHandle", "MemorySegment", "AccessibleObject"})
 	public void forJavaTargetExcludesSubpackageTypes(@Nonnull String type) {
-		assertFalse(JavaLangClasses.forJavaTarget(Integer.MAX_VALUE).contains(type), type + " lives in a java.lang subpackage, not java.lang");
+		assertFalse(
+				JavaLangClasses.forJavaTarget(Integer.MAX_VALUE).contains(type),
+				type + " lives in a java.lang subpackage, not java.lang"
+		);
 	}
 
 	@Test
 	public void forJavaTargetGatesCompilerToRemovalRange() {
 		assertTrue(JavaLangClasses.forJavaTarget(8).contains("Compiler"));
 		assertTrue(JavaLangClasses.forJavaTarget(20).contains("Compiler"));
-		assertFalse(JavaLangClasses.forJavaTarget(21).contains("Compiler"), "java.lang.Compiler was removed in Java 21");
+		assertFalse(
+				JavaLangClasses.forJavaTarget(21).contains("Compiler"), "java.lang.Compiler was removed in Java 21"
+		);
 		assertFalse(JavaLangClasses.forJavaTarget(Integer.MAX_VALUE).contains("Compiler"));
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {"IllegalCallerException", "LayerInstantiationException", "Module", "ModuleLayer", "ProcessHandle", "StackWalker"})
+	@ValueSource(
+			strings = {"IllegalCallerException", "LayerInstantiationException", "Module", "ModuleLayer", "ProcessHandle", "StackWalker"}
+	)
 	public void forJavaTargetGatesJava9Additions(@Nonnull String type) {
 		assertFalse(JavaLangClasses.forJavaTarget(8).contains(type));
 		assertTrue(JavaLangClasses.forJavaTarget(9).contains(type));
@@ -70,14 +80,20 @@ public class JavaLangClassesTest {
 
 	@Test
 	public void forJavaTargetGatesMatchExceptionAtFinalization() {
-		assertFalse(JavaLangClasses.forJavaTarget(19).contains("MatchException"), "ct.sym lists MatchException at 19 but pattern switch was preview through 20");
+		assertFalse(
+				JavaLangClasses.forJavaTarget(19).contains("MatchException"),
+				"ct.sym lists MatchException at 19 but pattern switch was preview through 20"
+		);
 		assertFalse(JavaLangClasses.forJavaTarget(20).contains("MatchException"));
 		assertTrue(JavaLangClasses.forJavaTarget(21).contains("MatchException"));
 	}
 
 	@Test
 	public void forJavaTargetGatesRecordAtFinalization() {
-		assertFalse(JavaLangClasses.forJavaTarget(14).contains("Record"), "ct.sym lists Record at 14 but records were preview in 14-15");
+		assertFalse(
+				JavaLangClasses.forJavaTarget(14).contains("Record"),
+				"ct.sym lists Record at 14 but records were preview in 14-15"
+		);
 		assertFalse(JavaLangClasses.forJavaTarget(15).contains("Record"));
 		assertTrue(JavaLangClasses.forJavaTarget(16).contains("Record"));
 	}

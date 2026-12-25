@@ -58,7 +58,9 @@ public class PreferImportFixerTest {
 	private final PreferImportFixer fixer = new PreferImportFixer();
 
 	/** The one site of {@code scenario}, on line 7 beside its own import written across lines 3-4, strips to {@code replacement}, the import already there. */
-	private void assertWrappedImportStrips(@Nonnull Path dir, @Nonnull String scenario, @Nonnull String replacement) throws Exception {
+	private void assertWrappedImportStrips(
+			@Nonnull Path dir, @Nonnull String scenario, @Nonnull String replacement
+	) throws Exception {
 		TestResources.writeScenario(TOPIC, scenario, dir);
 		assertFixResult(fixFile(dir.resolve("Main.java")), replacement, 6, 6, Set.of());
 	}
@@ -73,7 +75,9 @@ public class PreferImportFixerTest {
 		final var lineIndex = event.getLine() - 1;
 		FixContext.setFilePath(file.toString());
 		try {
-			return fixer.fix(new ArrayList<>(lines), lineIndex, CheckstyleFixAction.eventCharIndex(lines.get(lineIndex), event));
+			return fixer.fix(
+					new ArrayList<>(lines), lineIndex, CheckstyleFixAction.eventCharIndex(lines.get(lineIndex), event)
+			);
 		}
 		finally {
 			FixContext.clearFilePath();
@@ -90,7 +94,9 @@ public class PreferImportFixerTest {
 		TestResources.writeScenario(TOPIC, scenario, dir);
 		final var mainFile = dir.resolve("Main.java");
 		final var lines = FixerTestUtil.readSourceLines(mainFile);
-		final var resolution = FqnResolver.resolve(lines, FqnResolver.computeLineMasks(lines).maskedLines(), simpleName, mainFile.toString());
+		final var resolution = FqnResolver.resolve(
+				lines, FqnResolver.computeLineMasks(lines).maskedLines(), simpleName, mainFile.toString()
+		);
 		assertEquals(expectedFqn, resolution.fqn());
 		assertEquals(FqnResolver.ResolutionSource.SAME_PACKAGE_SIBLING, resolution.source());
 		return fixFile(mainFile);
@@ -99,7 +105,8 @@ public class PreferImportFixerTest {
 	/** Fixes the {@code eventIndex}-th event, in line then column order, the check reports on {@code lines}. */
 	@Nonnull
 	private FixAttempt fixSliceEvent(@Nonnull List<String> lines, int eventIndex) throws Exception {
-		final var events = new ArrayList<>(BaseCheckTest.runCheckInline(PreferImportCheck.class, String.join("\n", lines)));
+		final var events =
+				new ArrayList<>(BaseCheckTest.runCheckInline(PreferImportCheck.class, String.join("\n", lines)));
 		events.sort(Comparator.comparingInt(AuditEvent::getLine).thenComparingInt(AuditEvent::getColumn));
 		final var event = events.get(eventIndex);
 		final var lineIndex = event.getLine() - 1;
@@ -109,7 +116,9 @@ public class PreferImportFixerTest {
 	@Test
 	public void testAndroidRErrorAddsImport(@TempDir Path dir) throws Exception {
 		TestResources.writeScenario(TOPIC, "android_r_imported_elsewhere", dir);
-		assertFixResult(fixFile(dir.resolve("src/main/java/com/example/Foo.java")), "\tR r;", 3, 3, Set.of("android.R"));
+		assertFixResult(
+				fixFile(dir.resolve("src/main/java/com/example/Foo.java")), "\tR r;", 3, 3, Set.of("android.R")
+		);
 	}
 
 	@Test
@@ -153,15 +162,26 @@ public class PreferImportFixerTest {
 	/** The type-use annotation leading the declaration fails AnnotationOwnLine in a slice's output, so the name ends on the annotation's line only here. */
 	@Test
 	public void testDocCommentBeforeSameLineAnnotationGoesAfterName() throws Exception {
-		final var lines = new ArrayList<>(FixerTestUtil.strippedSlice(TOPIC, "comment_inside_javadoc_annotated_last_segment_moves_after_name_strips"));
+		final var lines = new ArrayList<>(
+				FixerTestUtil.strippedSlice(
+						TOPIC, "comment_inside_javadoc_annotated_last_segment_moves_after_name_strips"
+				)
+		);
 		final var nameLine = lines.indexOf("\tcom.foo./** doc */@Ann");
-		assertNotEquals(-1, nameLine, "comment_inside_javadoc_annotated_last_segment_moves_after_name_strips lost its split name");
+		assertNotEquals(
+				-1,
+				nameLine,
+				"comment_inside_javadoc_annotated_last_segment_moves_after_name_strips lost its split name"
+		);
 		lines.set(nameLine, lines.get(nameLine) + " Outer field;");
 		lines.remove(nameLine + 1);
 		final var events = BaseCheckTest.runCheckInline(PreferImportCheck.class, String.join("\n", lines));
 		assertEquals(1, events.size());
 		assertEquals(nameLine + 1, events.getFirst().getLine());
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, nameLine, CheckstyleFixAction.eventCharIndex(lines.get(nameLine), events.getFirst())));
+		final var result = assertInstanceOf(
+				FixResult.class,
+				fixer.fix(lines, nameLine, CheckstyleFixAction.eventCharIndex(lines.get(nameLine), events.getFirst()))
+		);
 		assertEquals(List.of("\t@Ann Outer /** doc */ field;"), result.replacement());
 		assertEquals(nameLine, result.startLine());
 		assertEquals(nameLine, result.endLine());
@@ -176,13 +196,15 @@ public class PreferImportFixerTest {
 
 	@Test
 	public void testFoldedNameAddsImport() throws Exception {
-		final var lines = new ArrayList<>(FixerTestUtil.strippedSlice(TOPIC, "trailing_dot_wrap_outer_only_import_adds_import"));
+		final var lines =
+				new ArrayList<>(FixerTestUtil.strippedSlice(TOPIC, "trailing_dot_wrap_outer_only_import_adds_import"));
 		assertFixResult(fixSliceEvent(lines, 0), "\tEntry<String, String> entry;", 2, 3, Set.of("java.util.Map.Entry"));
 	}
 
 	@Test
 	public void testFoldJoinedLineOverBudgetStillJoins() throws Exception {
-		final var lines = new ArrayList<>(FixerTestUtil.strippedSlice(TOPIC, "fold_joined_line_exactly_at_budget_strips"));
+		final var lines =
+				new ArrayList<>(FixerTestUtil.strippedSlice(TOPIC, "fold_joined_line_exactly_at_budget_strips"));
 		final var declarator = "a".repeat(47);
 		final var nameLine = lines.indexOf("\tObject " + declarator + " = java.util.");
 		assertNotEquals(-1, nameLine, "fold_joined_line_exactly_at_budget_strips lost its split name");
@@ -190,7 +212,10 @@ public class PreferImportFixerTest {
 		final var events = BaseCheckTest.runCheckInline(PreferImportCheck.class, String.join("\n", lines));
 		assertEquals(1, events.size());
 		assertEquals(nameLine + 1, events.getFirst().getLine());
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, nameLine, CheckstyleFixAction.eventCharIndex(lines.get(nameLine), events.getFirst())));
+		final var result = assertInstanceOf(
+				FixResult.class,
+				fixer.fix(lines, nameLine, CheckstyleFixAction.eventCharIndex(lines.get(nameLine), events.getFirst()))
+		);
 		final var joined = "\tObject " + declarator + "a = List.of(\"" + "b".repeat(47) + "\");";
 		assertEquals(LineLength.DEFAULT_MAX_LINE_LENGTH + 1, LineLength.tabExpandedLength(joined));
 		assertEquals(List.of(joined), result.replacement());
@@ -201,30 +226,40 @@ public class PreferImportFixerTest {
 
 	@Test
 	public void testIgnoredLiteralDoesNotBlockPlainSite() throws Exception {
-		final var lines = new ArrayList<>(FixerTestUtil.strippedSlice(TOPIC, "add_import_ignored_literal_beside_plain_site"));
+		final var lines =
+				new ArrayList<>(FixerTestUtil.strippedSlice(TOPIC, "add_import_ignored_literal_beside_plain_site"));
 		assertFixResult(fixSliceEvent(lines, 0), "\tList<String> names;", 3, 3, Set.of("java.util.List"));
 	}
 
 	/** A bare {@code State} a supertype's member type binds where it is written keeps that binding beside the import. */
 	@Test
 	public void testInheritedBareUseDoesNotBlock() throws Exception {
-		final var lines = new ArrayList<>(FixerTestUtil.strippedSlice(TOPIC, "add_import_inherited_bare_use_elsewhere"));
+		final var lines =
+				new ArrayList<>(FixerTestUtil.strippedSlice(TOPIC, "add_import_inherited_bare_use_elsewhere"));
 		assertFixResult(fixSliceEvent(lines, 0), "\tState state;", 6, 6, Set.of("com.foo.State"));
 	}
 
 	/** The site binds itself through a member type its class inherits, which outranks the import of another {@code State}, so no import goes in beside that one. */
 	@Test
 	public void testInheritedItselfBesideOtherImportAddsNoImport() throws Exception {
-		final var lines = new ArrayList<>(FixerTestUtil.strippedSlice(TOPIC, "inherited_member_type_itself_beside_other_import_strips"));
+		final var lines = new ArrayList<>(
+				FixerTestUtil.strippedSlice(TOPIC, "inherited_member_type_itself_beside_other_import_strips")
+		);
 		assertFixResult(fixSliceEvent(lines, 0), "\t\tState state;", 3, 3, Set.of());
 	}
 
 	/** A body spanning lines needs braces in a slice (ControlFlowBraces), so the braceless body is built here. */
 	@Test
 	public void testLineCommentAboveBracelessBodyGoesAboveItsHeader() throws Exception {
-		final var lines = new ArrayList<>(FixerTestUtil.strippedSlice(TOPIC, "split_name_line_comment_text_block_suffix_wrapped_statement_strips"));
+		final var lines = new ArrayList<>(
+				FixerTestUtil.strippedSlice(TOPIC, "split_name_line_comment_text_block_suffix_wrapped_statement_strips")
+		);
 		final var headerLine = lines.stream().map(String::strip).toList().indexOf("final Object text =");
-		assertNotEquals(-1, headerLine, "split_name_line_comment_text_block_suffix_wrapped_statement_strips lost its declaration");
+		assertNotEquals(
+				-1,
+				headerLine,
+				"split_name_line_comment_text_block_suffix_wrapped_statement_strips lost its declaration"
+		);
 		final var nameLine = headerLine + 1;
 		final var indent = LineText.extractIndent(lines.get(headerLine));
 		lines.set(headerLine, indent + "if (flag)");
@@ -232,8 +267,14 @@ public class PreferImportFixerTest {
 		final var events = BaseCheckTest.runCheckInline(PreferImportCheck.class, String.join("\n", lines));
 		assertEquals(1, events.size());
 		assertEquals(nameLine + 1, events.getFirst().getLine());
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, nameLine, CheckstyleFixAction.eventCharIndex(lines.get(nameLine), events.getFirst())));
-		assertEquals(List.of(indent + "// owner", indent + "if (flag)", indent + '\t' + "text = List.of(\"\"\""), result.replacement());
+		final var result = assertInstanceOf(
+				FixResult.class,
+				fixer.fix(lines, nameLine, CheckstyleFixAction.eventCharIndex(lines.get(nameLine), events.getFirst()))
+		);
+		assertEquals(
+				List.of(indent + "// owner", indent + "if (flag)", indent + '\t' + "text = List.of(\"\"\""),
+				result.replacement()
+		);
 		assertEquals(headerLine, result.startLine());
 		assertEquals(nameLine + 1, result.endLine());
 		assertTrue(result.importsToAdd().isEmpty());
@@ -242,7 +283,8 @@ public class PreferImportFixerTest {
 	/** A statement starting on a text block's closing line fails OneStatementPerLine in a slice, so it is built here. */
 	@Test
 	public void testLineCommentAboveStatementOnTextBlockCloseGoesAboveTheTextBlock() throws Exception {
-		final var lines = new ArrayList<>(FixerTestUtil.strippedSlice(TOPIC, "split_name_line_comment_text_block_suffix_strips"));
+		final var lines =
+				new ArrayList<>(FixerTestUtil.strippedSlice(TOPIC, "split_name_line_comment_text_block_suffix_strips"));
 		final var leadLine = lines.indexOf("\tObject text = java.util. // owner");
 		assertNotEquals(-1, leadLine, "split_name_line_comment_text_block_suffix_strips lost its split name");
 		final var nameLine = leadLine + 2;
@@ -253,8 +295,19 @@ public class PreferImportFixerTest {
 		final var events = BaseCheckTest.runCheckInline(PreferImportCheck.class, String.join("\n", lines));
 		assertEquals(1, events.size());
 		assertEquals(nameLine + 1, events.getFirst().getLine());
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, nameLine, CheckstyleFixAction.eventCharIndex(lines.get(nameLine), events.getFirst())));
-		assertEquals(List.of(indent + "// owner", indent + "String lead = \"\"\"", continuation + 'a', continuation + "\"\"\"; Object text = List.of(\"\"\""), result.replacement());
+		final var result = assertInstanceOf(
+				FixResult.class,
+				fixer.fix(lines, nameLine, CheckstyleFixAction.eventCharIndex(lines.get(nameLine), events.getFirst()))
+		);
+		assertEquals(
+				List.of(
+						indent + "// owner",
+						indent + "String lead = \"\"\"",
+						continuation + 'a',
+						continuation + "\"\"\"; Object text = List.of(\"\"\""
+				),
+				result.replacement()
+		);
 		assertEquals(leadLine, result.startLine());
 		assertEquals(nameLine + 1, result.endLine());
 		assertTrue(result.importsToAdd().isEmpty());
@@ -277,7 +330,8 @@ public class PreferImportFixerTest {
 			}
 		}
 		assertNotEquals(-1, fieldLine, "wildcard_only lost its field");
-		final var result = assertInstanceOf(SkipResult.class, fixer.fix(lines, fieldLine, lines.get(fieldLine).indexOf("field")));
+		final var result =
+				assertInstanceOf(SkipResult.class, fixer.fix(lines, fieldLine, lines.get(fieldLine).indexOf("field")));
 		assertEquals(SkipMessages.FIX_NO_TARGET, result.reason());
 	}
 
@@ -294,7 +348,13 @@ public class PreferImportFixerTest {
 		lines.set(1, result.replacement().getFirst());
 		assertEquals(1, CheckstyleFixAction.insertMissingImports(lines, result.importsToAdd()));
 		assertEquals(
-				List.of("/** Docs. */", "@ParametersAreNonnullByDefault", "package com.example;", "", "import javax.annotation.ParametersAreNonnullByDefault;"),
+				List.of(
+						"/** Docs. */",
+						"@ParametersAreNonnullByDefault",
+						"package com.example;",
+						"",
+						"import javax.annotation.ParametersAreNonnullByDefault;"
+				),
 				lines
 		);
 	}
@@ -302,13 +362,16 @@ public class PreferImportFixerTest {
 	/** The owner's import resolves the name before the annotation on the owner's segment refuses it. */
 	@Test
 	public void testQualifierAnnotationReachedAfterResolution() throws Exception {
-		final var lines = new ArrayList<>(FixerTestUtil.strippedSlice(TOPIC, "annotated_middle_segment_owner_imported_fqn_skip"));
+		final var lines =
+				new ArrayList<>(FixerTestUtil.strippedSlice(TOPIC, "annotated_middle_segment_owner_imported_fqn_skip"));
 		assertEquals(new SkipResult(SkipMessages.IMPORT_SKIP_QUALIFIER_ANNOTATION), fixSliceEvent(lines, 0));
 	}
 
 	@Test
 	public void testSamePackageSiblingOutranksOnDemandStaticImport(@TempDir Path dir) throws Exception {
-		final var result = assertInstanceOf(FixResult.class, fixScenario(dir, "static_import_entry_on_demand", "Entry", "com.example.Entry"));
+		final var result = assertInstanceOf(
+				FixResult.class, fixScenario(dir, "static_import_entry_on_demand", "Entry", "com.example.Entry")
+		);
 		assertEquals(List.of("\tEntry field;"), result.replacement());
 		assertEquals(5, result.startLine());
 		assertEquals(5, result.endLine());
@@ -317,7 +380,9 @@ public class PreferImportFixerTest {
 
 	@Test
 	public void testSamePackageSiblingOutranksUnreadableOnDemandStaticImport(@TempDir Path dir) throws Exception {
-		final var result = assertInstanceOf(FixResult.class, fixScenario(dir, "static_import_entry_on_demand_unknown", "Entry", "com.example.Entry"));
+		final var result = assertInstanceOf(
+				FixResult.class, fixScenario(dir, "static_import_entry_on_demand_unknown", "Entry", "com.example.Entry")
+		);
 		assertEquals(List.of("\tEntry field;"), result.replacement());
 		assertEquals(5, result.startLine());
 		assertEquals(5, result.endLine());
@@ -326,7 +391,9 @@ public class PreferImportFixerTest {
 
 	@Test
 	public void testSamePackageSiblingStrips(@TempDir Path dir) throws Exception {
-		final var result = assertInstanceOf(FixResult.class, fixScenario(dir, "same_package_sibling", "Sibling", "com.example.Sibling"));
+		final var result = assertInstanceOf(
+				FixResult.class, fixScenario(dir, "same_package_sibling", "Sibling", "com.example.Sibling")
+		);
 		assertEquals(List.of("\tSibling field;"), result.replacement());
 		assertEquals(3, result.startLine());
 		assertEquals(3, result.endLine());
@@ -343,7 +410,8 @@ public class PreferImportFixerTest {
 	@Test
 	public void testSecondSiteOfSameFqnInSamePassAddsSameImport() throws Exception {
 		final var lines = new ArrayList<>(FixerTestUtil.strippedSlice(TOPIC, "add_import_same_fqn_two_declarations"));
-		final var events = new ArrayList<>(BaseCheckTest.runCheckInline(PreferImportCheck.class, String.join("\n", lines)));
+		final var events =
+				new ArrayList<>(BaseCheckTest.runCheckInline(PreferImportCheck.class, String.join("\n", lines)));
 		assertEquals(2, events.size());
 		events.sort(Comparator.comparingInt(AuditEvent::getLine));
 		final var second = fixer.fix(lines, 3, CheckstyleFixAction.eventCharIndex(lines.get(3), events.getLast()));
@@ -368,14 +436,24 @@ public class PreferImportFixerTest {
 			"lowercase_sibling, widget"
 	})
 	@ParameterizedTest
-	public void testSiblingNamedLikeNoTypeAddsImport(@Nonnull String scenario, @Nonnull String simpleName, @Nonnull @TempDir Path dir) throws Exception {
+	public void testSiblingNamedLikeNoTypeAddsImport(
+			@Nonnull String scenario, @Nonnull String simpleName, @Nonnull @TempDir Path dir
+	) throws Exception {
 		TestResources.writeScenario(TOPIC, scenario, dir);
-		assertFixResult(fixFile(dir.resolve("Main.java")), "\t" + simpleName + " widget;", 3, 3, Set.of("com.other." + simpleName));
+		assertFixResult(
+				fixFile(dir.resolve("Main.java")),
+				"\t" + simpleName + " widget;",
+				3,
+				3,
+				Set.of("com.other." + simpleName)
+		);
 	}
 
 	@Test
 	public void testTextBlockMaskResetsAfterClose() throws Exception {
-		final var lines = TestResources.readResourceLines("/com/etk2000/checkstyle/inputs/" + TOPIC + "/cases.part-misc.clean.java");
+		final var lines = TestResources.readResourceLines(
+				"/com/etk2000/checkstyle/inputs/" + TOPIC + "/cases.part-misc.clean.java"
+		);
 		final var mask = FqnResolver.computeLineMasks(lines).inTextBlock();
 		var opener = -1;
 		for (var i = 0; i < lines.size(); ++i) {
@@ -394,7 +472,8 @@ public class PreferImportFixerTest {
 	/** Trailing whitespace inside a name written across lines, which NoTrailingWhitespace keeps out of every slice, goes with the fold. */
 	@Test
 	public void testTrailingWhitespaceInsideSplitNameIsDropped() throws Exception {
-		final var lines = new ArrayList<>(FixerTestUtil.strippedSlice(TOPIC, "line_break_after_dot_nested_import_strips"));
+		final var lines =
+				new ArrayList<>(FixerTestUtil.strippedSlice(TOPIC, "line_break_after_dot_nested_import_strips"));
 		var nameLine = -1;
 		for (var i = 0; i < lines.size(); ++i) {
 			if (lines.get(i).endsWith("java.util.Map.")) {
@@ -415,7 +494,8 @@ public class PreferImportFixerTest {
 	@Test
 	public void testTwoFqnsEachAddTheirImport() throws Exception {
 		final var lines = new ArrayList<>(FixerTestUtil.strippedSlice(TOPIC, "add_import_two_fqns"));
-		final var events = new ArrayList<>(BaseCheckTest.runCheckInline(PreferImportCheck.class, String.join("\n", lines)));
+		final var events =
+				new ArrayList<>(BaseCheckTest.runCheckInline(PreferImportCheck.class, String.join("\n", lines)));
 		assertEquals(2, events.size());
 		events.sort(Comparator.comparingInt(AuditEvent::getLine));
 		final var tags = fixer.fix(lines, 2, CheckstyleFixAction.eventCharIndex(lines.get(2), events.getLast()));
@@ -446,9 +526,15 @@ public class PreferImportFixerTest {
 		));
 		final var events = BaseCheckTest.runCheckInline(PreferImportCheck.class, String.join("\n", lines));
 		assertEquals(2, events.size());
-		final var lambdaSite = events.getFirst().getColumn() > events.getLast().getColumn() ? events.getFirst() : events.getLast();
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, 3, CheckstyleFixAction.eventCharIndex(lines.get(3), lambdaSite)));
-		assertEquals(List.of("\tFunction<java.util.List<String>, Integer> size = (List<String> list) -> list.size();"), result.replacement());
+		final var lambdaSite =
+				events.getFirst().getColumn() > events.getLast().getColumn() ? events.getFirst() : events.getLast();
+		final var result = assertInstanceOf(
+				FixResult.class, fixer.fix(lines, 3, CheckstyleFixAction.eventCharIndex(lines.get(3), lambdaSite))
+		);
+		assertEquals(
+				List.of("\tFunction<java.util.List<String>, Integer> size = (List<String> list) -> list.size();"),
+				result.replacement()
+		);
 		assertEquals(3, result.startLine());
 		assertEquals(3, result.endLine());
 		assertEquals(Set.of("java.util.List"), result.importsToAdd());

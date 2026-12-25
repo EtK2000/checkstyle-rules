@@ -72,9 +72,13 @@ public class FixerTestUtilTest {
 		FixerTestUtil.assertCaseFixSupplementary(new TreeWalkerCheck(checkClass), fixer, topic, caseName, Map.of());
 		final var error = assertThrows(
 				AssertionFailedError.class,
-				() -> FixerTestUtil.assertCaseFixSupplementary(new TreeWalkerCheck(checkClass), convertingTwice(fixer), topic, caseName, Map.of())
+				() -> FixerTestUtil.assertCaseFixSupplementary(
+						new TreeWalkerCheck(checkClass), convertingTwice(fixer), topic, caseName, Map.of()
+				)
 		);
-		assertTrue(error.getMessage().startsWith("Case '" + topic + "/" + caseName + "': " + failure), error.getMessage());
+		assertTrue(
+				error.getMessage().startsWith("Case '" + topic + "/" + caseName + "': " + failure), error.getMessage()
+		);
 	}
 
 	/**
@@ -84,7 +88,9 @@ public class FixerTestUtilTest {
 	 */
 	@Nonnull
 	private static CheckstyleFixer convertingTwice(@Nonnull CheckstyleFixer delegate) {
-		return (lines, lineIndex, column) -> delegate.fix(lines, lineIndex, LineText.columnOfCharIndex(lines.get(lineIndex), column));
+		return (lines, lineIndex, column) -> delegate.fix(
+				lines, lineIndex, LineText.columnOfCharIndex(lines.get(lineIndex), column)
+		);
 	}
 
 	@Test
@@ -162,7 +168,12 @@ public class FixerTestUtilTest {
 	public void testAssertCaseFixMultiViolationFailsOnANullFix() {
 		final var error = assertThrows(
 				AssertionFailedError.class,
-				() -> FixerTestUtil.assertCaseFixMultiViolation(new TreeWalkerCheck(EmptyBodyCheck.class),(lines, lineIndex, column) -> null, "emptybody", "body")
+				() -> FixerTestUtil.assertCaseFixMultiViolation(
+						new TreeWalkerCheck(EmptyBodyCheck.class),
+						(lines, lineIndex, column) -> null,
+						"emptybody",
+						"body"
+				)
 		);
 		assertTrue(error.getMessage().startsWith("fix returned null at line index "), error.getMessage());
 	}
@@ -178,12 +189,19 @@ public class FixerTestUtilTest {
 		final var firstImportIndex = inputLines.indexOf("import java.io.ByteArrayInputStream;");
 		assertTrue(
 				directiveIndex >= 0 && directiveIndex < firstImportIndex,
-				"the slice must carry the directive above its first import, at " + directiveIndex + " vs " + firstImportIndex
+				"the slice must carry the directive above its first import, at " + directiveIndex + " vs "
+						+ firstImportIndex
 		);
 		final var addedImports = new TreeSet<>(FixerTestUtil.collectImportFqcns(slice.fixedLines()));
 		addedImports.removeAll(FixerTestUtil.collectImportFqcns(inputLines));
 		assertFalse(addedImports.isEmpty(), "the slice must add an import, or the splice this pins never runs");
-		FixerTestUtil.assertCaseFixMultiViolation(new TreeWalkerCheck(PreferStandardCharsetsCheck.class),new PreferStandardCharsetsFixer(), topic, caseName, Map.of("minSdk", "34"));
+		FixerTestUtil.assertCaseFixMultiViolation(
+				new TreeWalkerCheck(PreferStandardCharsetsCheck.class),
+				new PreferStandardCharsetsFixer(),
+				topic,
+				caseName,
+				Map.of("minSdk", "34")
+		);
 	}
 
 	@Test
@@ -272,10 +290,14 @@ public class FixerTestUtilTest {
 		final var lines = FixerTestUtil.strippedSlice("upperell", "replace_lowercase_l");
 		final var error = assertThrows(
 				AssertionFailedError.class,
-				() -> FixerTestUtil.assertFixedPoint(new TreeWalkerCheck(UpperEllCheck.class),lines, "upperell", "replace_lowercase_l")
+				() -> FixerTestUtil.assertFixedPoint(
+						new TreeWalkerCheck(UpperEllCheck.class), lines, "upperell", "replace_lowercase_l"
+				)
 		);
 		assertTrue(
-				error.getMessage().startsWith("Case 'upperell/replace_lowercase_l': fixed content is not a fixed point (1 residual errors from UpperEllCheck: ["),
+				error.getMessage().startsWith(
+						"Case 'upperell/replace_lowercase_l': fixed content is not a fixed point (1 residual errors from UpperEllCheck: ["
+				),
 				error.getMessage()
 		);
 	}
@@ -285,9 +307,13 @@ public class FixerTestUtilTest {
 		final var lines = FixerTestUtil.strippedSlice("fieldsorting", "reorder_two_constants_warns");
 		assertEquals(
 				List.of(SeverityLevel.WARNING),
-				BaseCheckTest.runCheckInline(FieldSortingCheck.class, String.join("\n", lines)).stream().map(AuditEvent::getSeverityLevel).toList()
+				BaseCheckTest.runCheckInline(FieldSortingCheck.class, String.join("\n", lines)).stream().map(
+						AuditEvent::getSeverityLevel
+				).toList()
 		);
-		FixerTestUtil.assertFixedPoint(new TreeWalkerCheck(FieldSortingCheck.class),lines, "fieldsorting", "reorder_two_constants_warns");
+		FixerTestUtil.assertFixedPoint(
+				new TreeWalkerCheck(FieldSortingCheck.class), lines, "fieldsorting", "reorder_two_constants_warns"
+		);
 	}
 
 	@Test

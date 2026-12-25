@@ -60,18 +60,24 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 public class CheckstyleFixUtilTest {
-	private static final List<String> FIVE_FIELDS = List.of("class T {", "\tint a;", "\tint b;", "\tint c;", "\tint d;", "\tint e;", "}");
+	private static final List<String> FIVE_FIELDS =
+			List.of("class T {", "\tint a;", "\tint b;", "\tint c;", "\tint d;", "\tint e;", "}");
 	// one check per fix, so a blame message names which fix it means
-	private static final List<Class<?>> SOURCE_CLASSES = List.of(Object.class, Number.class, Integer.class, Long.class, Short.class);
+	private static final List<Class<?>> SOURCE_CLASSES =
+			List.of(Object.class, Number.class, Integer.class, Long.class, Short.class);
 	private static final SkipResult REFUSES = new SkipResult("the stub fixer refuses");
-	private static final CheckstyleFixer BREAKS = (lines, lineIndex, column) -> new FixResult(lineIndex, lineIndex, List.of("\tint x = (;"));
+	private static final CheckstyleFixer BREAKS =
+			(lines, lineIndex, column) -> new FixResult(lineIndex, lineIndex, List.of("\tint x = (;"));
 	// breaks the buffer without returning its change, so no landed fix accounts for the break
 	private static final CheckstyleFixer BREAKS_IN_PLACE = (lines, lineIndex, column) -> {
 		lines.set(lineIndex, "\tint x = (;");
 		return REFUSES;
 	};
-	private static final CheckstyleFixer EDITS = (lines, lineIndex, column) -> new FixResult(lineIndex, lineIndex, List.of(lines.get(lineIndex).replace(";", "x;")));
-	private static final CheckstyleFixer LOOKS = (lines, lineIndex, column) -> requireNonNullElse(FixerAst.withAst(lines, root -> REFUSES), REFUSES);
+	private static final CheckstyleFixer EDITS = (lines, lineIndex, column) -> new FixResult(
+			lineIndex, lineIndex, List.of(lines.get(lineIndex).replace(";", "x;"))
+	);
+	private static final CheckstyleFixer LOOKS =
+			(lines, lineIndex, column) -> requireNonNullElse(FixerAst.withAst(lines, root -> REFUSES), REFUSES);
 
 	/**
 	 * Runs {@code fixesBottomUp} over {@code lines}, the first on the line above the closing one and
@@ -102,13 +108,27 @@ public class CheckstyleFixUtilTest {
 		return Stream.of(
 				Arguments.of("single", List.of(BREAKS), "Object fix at Test.java:6"),
 				Arguments.of("first of five", List.of(BREAKS, EDITS, EDITS, EDITS, EDITS), "Object fix at Test.java:6"),
-				Arguments.of("middle of five", List.of(EDITS, EDITS, BREAKS, EDITS, EDITS), "Integer fix at Test.java:4"),
+				Arguments.of(
+						"middle of five", List.of(EDITS, EDITS, BREAKS, EDITS, EDITS), "Integer fix at Test.java:4"
+				),
 				Arguments.of("last of five", List.of(EDITS, EDITS, EDITS, EDITS, BREAKS), "Short fix at Test.java:2"),
 				Arguments.of("second of four", List.of(EDITS, BREAKS, EDITS, EDITS), "Number fix at Test.java:5"),
 				Arguments.of("third of four", List.of(EDITS, EDITS, BREAKS, EDITS), "Integer fix at Test.java:4"),
-				Arguments.of("repaired, broken again two later", List.of(BREAKS, EDITS, restores(5), EDITS, BREAKS), "Object fix at Test.java:6"),
-				Arguments.of("alternating breaks and repairs", List.of(BREAKS, restores(5), BREAKS, restores(3), BREAKS), "Integer fix at Test.java:4"),
-				Arguments.of("repaired early, broken late", List.of(BREAKS, restores(5), EDITS, EDITS, BREAKS), "Short fix at Test.java:2")
+				Arguments.of(
+						"repaired, broken again two later",
+						List.of(BREAKS, EDITS, restores(5), EDITS, BREAKS),
+						"Object fix at Test.java:6"
+				),
+				Arguments.of(
+						"alternating breaks and repairs",
+						List.of(BREAKS, restores(5), BREAKS, restores(3), BREAKS),
+						"Integer fix at Test.java:4"
+				),
+				Arguments.of(
+						"repaired early, broken late",
+						List.of(BREAKS, restores(5), EDITS, EDITS, BREAKS),
+						"Short fix at Test.java:2"
+				)
 		);
 	}
 
@@ -170,7 +190,9 @@ public class CheckstyleFixUtilTest {
 
 	@CheckReturnValue
 	@Nonnull
-	private static Map<String, String> maxLineLengthsByModule(@Nonnull Configuration config) throws CheckstyleException {
+	private static Map<String, String> maxLineLengthsByModule(
+			@Nonnull Configuration config
+	) throws CheckstyleException {
 		final var found = new HashMap<String, String>();
 		for (var child : config.getChildren()) {
 			if (List.of(child.getPropertyNames()).contains(LineLength.MAX_LINE_LENGTH_PROPERTY))
@@ -545,7 +567,9 @@ public class CheckstyleFixUtilTest {
 			assertEquals(0, applyBottomUp(lines, List.of(captures)).fixCount());
 		final var root = parsed.get();
 		assertNotNull(root);
-		final var field = AstQuery.collectMatching(root, node -> node.getType() == TokenTypes.IDENT && "e".equals(node.getText())).getFirst();
+		final var field = AstQuery.collectMatching(
+				root, node -> node.getType() == TokenTypes.IDENT && "e".equals(node.getText())
+		).getFirst();
 		assertFalse(answeredFromIndex(root, field));
 	}
 
@@ -747,7 +771,9 @@ public class CheckstyleFixUtilTest {
 				Map.of()
 		);
 		assertEquals(0, result.fixCount());
-		assertTrue(result.skippedReasons().getOrDefault("Object", List.of()).contains(SkipMessages.FIX_POSITION_BOUNDS));
+		assertTrue(
+				result.skippedReasons().getOrDefault("Object", List.of()).contains(SkipMessages.FIX_POSITION_BOUNDS)
+		);
 	}
 
 	@Test
@@ -756,8 +782,20 @@ public class CheckstyleFixUtilTest {
 		CheckstyleFixAction.applyFixes(
 				new ArrayList<>(List.of("a", "b")),
 				new ArrayList<>(List.of(
-						new AuditEvent(new Object(), "Test.java", new Violation(1, 0, "", "", new Object[0], SeverityLevel.ERROR, null, Object.class, "first")),
-						new AuditEvent(new Object(), "Test.java", new Violation(2, 0, "", "", new Object[0], SeverityLevel.ERROR, null, Object.class, "second"))
+						new AuditEvent(
+								new Object(),
+								"Test.java",
+								new Violation(
+										1, 0, "", "", new Object[0], SeverityLevel.ERROR, null, Object.class, "first"
+								)
+						),
+						new AuditEvent(
+								new Object(),
+								"Test.java",
+								new Violation(
+										2, 0, "", "", new Object[0], SeverityLevel.ERROR, null, Object.class, "second"
+								)
+						)
 				)),
 				Map.of(
 						"java.lang.Object",
@@ -794,7 +832,10 @@ public class CheckstyleFixUtilTest {
 		final var versions = new ArrayList<Integer>();
 		CheckstyleFixAction.applyFixes(
 				new ArrayList<>(List.of("a", "b")),
-				new ArrayList<>(List.of(createEvent(1, SeverityLevel.ERROR, null, Object.class), createEvent(2, SeverityLevel.ERROR, null, Object.class))),
+				new ArrayList<>(List.of(
+						createEvent(1, SeverityLevel.ERROR, null, Object.class),
+						createEvent(2, SeverityLevel.ERROR, null, Object.class)
+				)),
 				Map.of(
 						"java.lang.Object",
 						(l, i, c) -> {
@@ -824,8 +865,13 @@ public class CheckstyleFixUtilTest {
 	@Test
 	public void testBrokenParseBlameNamesTheCulpritsOwnParseError() {
 		final var lines = new ArrayList<>(FIVE_FIELDS);
-		final var error = assertThrows(FixBrokeParseError.class, () -> applyBottomUp(lines, List.of(BREAKS, EDITS, restores(5), EDITS, BREAKS)));
-		assertEquals("Object fix at Test.java:6 left the file unparseable: 6:10: no viable alternative at input '(;'", error.getMessage());
+		final var error = assertThrows(
+				FixBrokeParseError.class, () -> applyBottomUp(lines, List.of(BREAKS, EDITS, restores(5), EDITS, BREAKS))
+		);
+		assertEquals(
+				"Object fix at Test.java:6 left the file unparseable: 6:10: no viable alternative at input '(;'",
+				error.getMessage()
+		);
 	}
 
 	@MethodSource("blameSequences")
@@ -844,37 +890,60 @@ public class CheckstyleFixUtilTest {
 	public void testBrokenParseBlamesAModuleIdFixByItsId() {
 		final var lines = new ArrayList<>(FIVE_FIELDS);
 		final var events = new ArrayList<>(List.of(createEvent(6, SeverityLevel.ERROR, "SomeModule", Object.class)));
-		final var error = assertThrows(FixBrokeParseError.class, () -> CheckstyleFixAction.applyFixes(lines, events, Map.of(), Map.of("SomeModule", BREAKS)));
-		assertEquals("SomeModule fix at Test.java:6 left the file unparseable: 6:10: no viable alternative at input '(;'", error.getMessage());
+		final var error = assertThrows(
+				FixBrokeParseError.class,
+				() -> CheckstyleFixAction.applyFixes(lines, events, Map.of(), Map.of("SomeModule", BREAKS))
+		);
+		assertEquals(
+				"SomeModule fix at Test.java:6 left the file unparseable: 6:10: no viable alternative at input '(;'",
+				error.getMessage()
+		);
 	}
 
 	@MethodSource("lineCountChanges")
 	@ParameterizedTest
 	public void testBrokenParseBlamesTheFixAfterLineCountChanges(@Nonnull String name, @Nonnull FixResult first) {
 		final var lines = new ArrayList<>(FIVE_FIELDS);
-		final var events = new ArrayList<>(List.of(createEventWithColumn(6, 1, Object.class), createEventWithColumn(3, 1, Number.class)));
+		final var events = new ArrayList<>(List.of(
+				createEventWithColumn(6, 1, Object.class), createEventWithColumn(3, 1, Number.class)
+		));
 		final CheckstyleFixer firstFix = (buffer, lineIndex, column) -> first;
 		final var error = assertThrows(
 				FixBrokeParseError.class,
-				() -> CheckstyleFixAction.applyFixes(lines, events, Map.of(Object.class.getName(), firstFix, Number.class.getName(), BREAKS))
+				() -> CheckstyleFixAction.applyFixes(
+						lines, events, Map.of(Object.class.getName(), firstFix, Number.class.getName(), BREAKS)
+				)
 		);
-		assertTrue(error.getMessage().startsWith("Number fix at Test.java:3 left the file unparseable: "), error.getMessage());
+		assertTrue(
+				error.getMessage().startsWith("Number fix at Test.java:3 left the file unparseable: "),
+				error.getMessage()
+		);
 	}
 
 	@Test
 	public void testBrokenParseBlamesTheFixOverItsImports() {
 		final var lines = new ArrayList<>(List.of("package p;", "", "class C {", "\tint a;", "}"));
-		final CheckstyleFixer breaksWithImport = (buffer, lineIndex, column) -> new FixResult(lineIndex, lineIndex, List.of("\tint x = (;"), Set.of("java.util.List"));
+		final CheckstyleFixer breaksWithImport = (buffer, lineIndex, column) -> new FixResult(
+				lineIndex, lineIndex, List.of("\tint x = (;"), Set.of("java.util.List")
+		);
 		final var error = assertThrows(FixBrokeParseError.class, () -> applyBottomUp(lines, List.of(breaksWithImport)));
-		assertTrue(error.getMessage().startsWith("Object fix at Test.java:4 left the file unparseable: "), error.getMessage());
+		assertTrue(
+				error.getMessage().startsWith("Object fix at Test.java:4 left the file unparseable: "),
+				error.getMessage()
+		);
 	}
 
 	@Test
 	public void testBrokenParseBlamesTheImportInsertion() {
 		final var lines = new ArrayList<>(List.of("package p;", "", "class C {", "\tint a;", "}"));
-		final CheckstyleFixer editsWithImport = (buffer, lineIndex, column) -> new FixResult(lineIndex, lineIndex, List.of("\tint ax;"), Set.of("a.B c"));
+		final CheckstyleFixer editsWithImport = (buffer, lineIndex, column) -> new FixResult(
+				lineIndex, lineIndex, List.of("\tint ax;"), Set.of("a.B c")
+		);
 		final var error = assertThrows(FixBrokeParseError.class, () -> applyBottomUp(lines, List.of(editsWithImport)));
-		assertEquals("Inserting imports [a.B c] into Test.java left it unparseable: 3:11: mismatched input 'c' expecting ';'", error.getMessage());
+		assertEquals(
+				"Inserting imports [a.B c] into Test.java left it unparseable: 3:11: mismatched input 'c' expecting ';'",
+				error.getMessage()
+		);
 	}
 
 	@Test
@@ -900,17 +969,24 @@ public class CheckstyleFixUtilTest {
 	@Test
 	public void testBrokenParseImportInsertionAfterAPackageLineCommentPasses() {
 		final var lines = new ArrayList<>(List.of("package p; /* note", "*/ class C {", "\tint a;", "}"));
-		final CheckstyleFixer editsWithImport = (buffer, lineIndex, column) -> new FixResult(lineIndex, lineIndex, List.of("\tint ax;"), Set.of("java.util.List"));
+		final CheckstyleFixer editsWithImport = (buffer, lineIndex, column) -> new FixResult(
+				lineIndex, lineIndex, List.of("\tint ax;"), Set.of("java.util.List")
+		);
 		final var result = applyBottomUp(lines, List.of(editsWithImport));
 		assertEquals(1, result.fixCount());
 		assertTrue(result.needsAnotherPass());
-		assertEquals(List.of("package p;", "", "import java.util.List;", "", "/* note", "*/ class C {", "\tint ax;", "}"), lines);
+		assertEquals(
+				List.of("package p;", "", "import java.util.List;", "", "/* note", "*/ class C {", "\tint ax;", "}"),
+				lines
+		);
 	}
 
 	@Test
 	public void testBrokenParseImportInsertionThatParsesPasses() {
 		final var lines = new ArrayList<>(List.of("package p;", "", "class C {", "\tint a;", "}"));
-		final CheckstyleFixer editsWithImport = (buffer, lineIndex, column) -> new FixResult(lineIndex, lineIndex, List.of("\tint ax;"), Set.of("java.util.List"));
+		final CheckstyleFixer editsWithImport = (buffer, lineIndex, column) -> new FixResult(
+				lineIndex, lineIndex, List.of("\tint ax;"), Set.of("java.util.List")
+		);
 		assertEquals(1, applyBottomUp(lines, List.of(editsWithImport)).fixCount());
 		assertEquals(List.of("package p;", "", "import java.util.List;", "", "class C {", "\tint ax;", "}"), lines);
 	}
@@ -918,8 +994,12 @@ public class CheckstyleFixUtilTest {
 	@Test
 	public void testBrokenParseInPlaceBreakIsNotBlamedOnImports() {
 		final var lines = new ArrayList<>(FIVE_FIELDS);
-		final var error = assertThrows(FixBrokeParseError.class, () -> applyBottomUp(lines, List.of(EDITS, BREAKS_IN_PLACE)));
-		assertEquals("The fixes in Test.java left it unparseable, though every prefix of them replays parseable: 5:10: no viable alternative at input '(;'", error.getMessage());
+		final var error =
+				assertThrows(FixBrokeParseError.class, () -> applyBottomUp(lines, List.of(EDITS, BREAKS_IN_PLACE)));
+		assertEquals(
+				"The fixes in Test.java left it unparseable, though every prefix of them replays parseable: 5:10: no viable alternative at input '(;'",
+				error.getMessage()
+		);
 	}
 
 	@Test
@@ -928,11 +1008,23 @@ public class CheckstyleFixUtilTest {
 		final var events = BaseCheckTest.runCheckInline(RedundantNumericSuffixCheck.class, source);
 		assertEquals(1, events.size(), "guard: the check reports the suffix");
 		events.add(createEventWithColumn(3, 16, NoArrayTrailingCommaCheck.class));
-		final CheckstyleFixer breaker = (lines, lineIndex, column) -> new FixResult(lineIndex, lineIndex, List.of("\tint[] a = {1, 2,"));
+		final CheckstyleFixer breaker =
+				(lines, lineIndex, column) -> new FixResult(lineIndex, lineIndex, List.of("\tint[] a = {1, 2,"));
 		final var lines = new ArrayList<>(List.of(source.split("\n")));
-		final var fixers = Map.of(NoArrayTrailingCommaCheck.class.getName(), breaker, RedundantNumericSuffixCheck.class.getName(), new RedundantNumericSuffixFixer());
-		final var error = assertThrows(FixBrokeParseError.class, () -> CheckstyleFixAction.applyFixes(lines, events, fixers));
-		assertTrue(error.getMessage().startsWith("NoArrayTrailingCommaCheck fix at Test.java:3 left the file unparseable: "), error.getMessage());
+		final var fixers = Map.of(
+				NoArrayTrailingCommaCheck.class.getName(),
+				breaker,
+				RedundantNumericSuffixCheck.class.getName(),
+				new RedundantNumericSuffixFixer()
+		);
+		final var error =
+				assertThrows(FixBrokeParseError.class, () -> CheckstyleFixAction.applyFixes(lines, events, fixers));
+		assertTrue(
+				error.getMessage().startsWith(
+						"NoArrayTrailingCommaCheck fix at Test.java:3 left the file unparseable: "
+				),
+				error.getMessage()
+		);
 	}
 
 	@Test
@@ -942,7 +1034,12 @@ public class CheckstyleFixUtilTest {
 		events.add(createEventWithColumn(3, 16, NoArrayTrailingCommaCheck.class));
 		final CheckstyleFixer refuses = (lines, lineIndex, column) -> REFUSES;
 		final var lines = new ArrayList<>(List.of(source.split("\n")));
-		final var fixers = Map.of(NoArrayTrailingCommaCheck.class.getName(), refuses, RedundantNumericSuffixCheck.class.getName(), new RedundantNumericSuffixFixer());
+		final var fixers = Map.of(
+				NoArrayTrailingCommaCheck.class.getName(),
+				refuses,
+				RedundantNumericSuffixCheck.class.getName(),
+				new RedundantNumericSuffixFixer()
+		);
 		assertEquals(1, CheckstyleFixAction.applyFixes(lines, events, fixers).fixCount());
 		assertEquals("\tlong x = 100;", lines.get(1));
 	}
@@ -951,28 +1048,41 @@ public class CheckstyleFixUtilTest {
 	public void testBrokenParseLookAfterABreakFailsTheRun() {
 		final var lines = new ArrayList<>(FIVE_FIELDS);
 		final var error = assertThrows(FixBrokeParseError.class, () -> applyBottomUp(lines, List.of(BREAKS, LOOKS)));
-		assertEquals("Object fix at Test.java:6 left the file unparseable: 6:10: no viable alternative at input '(;'", error.getMessage());
+		assertEquals(
+				"Object fix at Test.java:6 left the file unparseable: 6:10: no viable alternative at input '(;'",
+				error.getMessage()
+		);
 	}
 
 	@Test
 	public void testBrokenParseLookAfterAnInPlaceBreakPropagatesTheParseFailure() {
 		final var lines = new ArrayList<>(FIVE_FIELDS);
-		final var error = assertThrows(FixBrokeParseError.class, () -> applyBottomUp(lines, List.of(EDITS, BREAKS_IN_PLACE, LOOKS)));
+		final var error = assertThrows(
+				FixBrokeParseError.class, () -> applyBottomUp(lines, List.of(EDITS, BREAKS_IN_PLACE, LOOKS))
+		);
 		assertEquals("The buffer stopped parsing after 1 fixes in Test.java", error.getMessage());
 	}
 
 	@Test
 	public void testBrokenParseLookBetweenBreakAndRepairFailsTheRun() {
 		final var lines = new ArrayList<>(FIVE_FIELDS);
-		final var error = assertThrows(FixBrokeParseError.class, () -> applyBottomUp(lines, List.of(BREAKS, LOOKS, restores(5))));
-		assertTrue(error.getMessage().startsWith("Object fix at Test.java:6 left the file unparseable: "), error.getMessage());
+		final var error =
+				assertThrows(FixBrokeParseError.class, () -> applyBottomUp(lines, List.of(BREAKS, LOOKS, restores(5))));
+		assertTrue(
+				error.getMessage().startsWith("Object fix at Test.java:6 left the file unparseable: "),
+				error.getMessage()
+		);
 	}
 
 	@Test
 	public void testBrokenParseLookBlamesTheBreakNotTheLastFix() {
 		final var lines = new ArrayList<>(FIVE_FIELDS);
-		final var error = assertThrows(FixBrokeParseError.class, () -> applyBottomUp(lines, List.of(BREAKS, EDITS, LOOKS)));
-		assertTrue(error.getMessage().startsWith("Object fix at Test.java:6 left the file unparseable: "), error.getMessage());
+		final var error =
+				assertThrows(FixBrokeParseError.class, () -> applyBottomUp(lines, List.of(BREAKS, EDITS, LOOKS)));
+		assertTrue(
+				error.getMessage().startsWith("Object fix at Test.java:6 left the file unparseable: "),
+				error.getMessage()
+		);
 	}
 
 	@Test
@@ -1027,12 +1137,17 @@ public class CheckstyleFixUtilTest {
 				limited
 		);
 		assertEquals(limited, maxLineLengthsByModule(shippedConfig("100")));
-		assertEquals(maxLineLengthsByModule(CheckstyleFixAction.createCheckerConfig("21")), maxLineLengthsByModule(shippedConfig(null)));
+		assertEquals(
+				maxLineLengthsByModule(CheckstyleFixAction.createCheckerConfig("21")),
+				maxLineLengthsByModule(shippedConfig(null))
+		);
 	}
 
 	@Test
 	public void testCreateCheckerConfigReadsFilesAsUtf8() throws Exception {
-		assertEquals(StandardCharsets.UTF_8.name(), CheckstyleFixAction.createCheckerConfig("21").getProperty("charset"));
+		assertEquals(
+				StandardCharsets.UTF_8.name(), CheckstyleFixAction.createCheckerConfig("21").getProperty("charset")
+		);
 	}
 
 	@Test
@@ -1076,7 +1191,10 @@ public class CheckstyleFixUtilTest {
 
 	@Test
 	public void testCreateCheckerConfigSetsTheCheckersTabWidth() throws Exception {
-		assertEquals(String.valueOf(LineLength.TAB_WIDTH), CheckstyleFixAction.createCheckerConfig("21").getProperty("tabWidth"));
+		assertEquals(
+				String.valueOf(LineLength.TAB_WIDTH),
+				CheckstyleFixAction.createCheckerConfig("21").getProperty("tabWidth")
+		);
 	}
 
 	@Test
@@ -1084,7 +1202,9 @@ public class CheckstyleFixUtilTest {
 		final var calls = new ArrayList<Integer>();
 		final var result = CheckstyleFixAction.applyFixes(
 				new ArrayList<>(List.of("a", "bbbbbbbbbb", "c")),
-				new ArrayList<>(List.of(createEventWithColumn(2, 10, Object.class), createEventWithColumn(2, 5, Object.class))),
+				new ArrayList<>(List.of(
+						createEventWithColumn(2, 10, Object.class), createEventWithColumn(2, 5, Object.class)
+				)),
 				Map.of(
 						"java.lang.Object",
 						(l, i, c) -> {
@@ -1176,19 +1296,28 @@ public class CheckstyleFixUtilTest {
 	/** Events apply bottom-up, so the line-3 import lands and the line-2 one, of the same simple name, waits. */
 	@Test
 	public void testImportOfAQueuedSimpleNameWaitsForTheNextPass() {
-		final var lines = new ArrayList<>(List.of("class T {", "\tjava.awt.List awt;", "\tjava.util.List<String> names;", "}"));
+		final var lines =
+				new ArrayList<>(List.of("class T {", "\tjava.awt.List awt;", "\tjava.util.List<String> names;", "}"));
 		final CheckstyleFixer awt = (l, i, c) -> new FixResult(1, 1, List.of("\tList awt;"), Set.of("java.awt.List"));
-		final CheckstyleFixer util = (l, i, c) -> new FixResult(2, 2, List.of("\tList<String> names;"), Set.of("java.util.List"));
+		final CheckstyleFixer util =
+				(l, i, c) -> new FixResult(2, 2, List.of("\tList<String> names;"), Set.of("java.util.List"));
 		final var result = CheckstyleFixAction.applyFixes(
 				lines,
-				new ArrayList<>(List.of(createEventWithColumn(2, 1, Object.class), createEventWithColumn(3, 1, Number.class))),
+				new ArrayList<>(List.of(
+						createEventWithColumn(2, 1, Object.class), createEventWithColumn(3, 1, Number.class)
+				)),
 				Map.of("java.lang.Object", awt, "java.lang.Number", util),
 				Map.of()
 		);
 		assertEquals(1, result.fixCount());
 		assertEquals(List.of(SkipMessages.FIX_SUPPRESSED), result.skippedReasons().get("Object"));
 		assertTrue(result.needsAnotherPass());
-		assertEquals(List.of("import java.util.List;", "", "class T {", "\tjava.awt.List awt;", "\tList<String> names;", "}"), lines);
+		assertEquals(
+				List.of(
+						"import java.util.List;", "", "class T {", "\tjava.awt.List awt;", "\tList<String> names;", "}"
+				),
+				lines
+		);
 	}
 
 	@Test
@@ -1235,7 +1364,9 @@ public class CheckstyleFixUtilTest {
 		final var calls = new ArrayList<Integer>();
 		final var result = CheckstyleFixAction.applyFixes(
 				new ArrayList<>(List.of("a", "bbbbbbbbbb", "c")),
-				new ArrayList<>(List.of(createEventWithColumn(2, 10, Object.class), createEventWithColumn(2, 5, Object.class))),
+				new ArrayList<>(List.of(
+						createEventWithColumn(2, 10, Object.class), createEventWithColumn(2, 5, Object.class)
+				)),
 				Map.of(
 						"java.lang.Object",
 						(l, i, c) -> {
@@ -1258,7 +1389,9 @@ public class CheckstyleFixUtilTest {
 		final var checker = new DefaultConfiguration("Checker");
 		checker.addChild(treeWalker);
 		assertEquals(LineLength.DEFAULT_MAX_LINE_LENGTH, CheckstyleFixAction.maxLineLengthOf(checker));
-		assertEquals(100, CheckstyleFixAction.maxLineLengthOf(CheckstyleFixAction.createCheckerConfig("21", 100, null)));
+		assertEquals(
+				100, CheckstyleFixAction.maxLineLengthOf(CheckstyleFixAction.createCheckerConfig("21", 100, null))
+		);
 	}
 
 	@Test
@@ -1295,7 +1428,9 @@ public class CheckstyleFixUtilTest {
 		final CheckstyleFixer replacingFixer = (l, i, c) -> new FixResult(0, 0, List.of("fixed"));
 		final var result = CheckstyleFixAction.applyFixes(
 				lines,
-				new ArrayList<>(List.of(createEventWithColumn(2, 0, Object.class), createEventWithColumn(1, 0, String.class))),
+				new ArrayList<>(List.of(
+						createEventWithColumn(2, 0, Object.class), createEventWithColumn(1, 0, String.class)
+				)),
 				Map.of("java.lang.Object", nullFixer, "java.lang.String", replacingFixer),
 				Map.of()
 		);
@@ -1311,12 +1446,17 @@ public class CheckstyleFixUtilTest {
 
 	@Test
 	public void testParseBreakFixedFileStillParses() {
-		assertNull(CheckstyleFixAction.parseBreak(List.of("class T {", "int a;", "int b;", "}"), List.of("class T {", "int a, b;", "}")));
+		assertNull(
+				CheckstyleFixAction.parseBreak(
+						List.of("class T {", "int a;", "int b;", "}"), List.of("class T {", "int a, b;", "}")
+				)
+		);
 	}
 
 	@Test
 	public void testParseBreakNamesTheFirstError() {
-		final var error = CheckstyleFixAction.parseBreak(List.of("class T {", "int a;", "}"), List.of("class T {", "int a", "}"));
+		final var error =
+				CheckstyleFixAction.parseBreak(List.of("class T {", "int a;", "}"), List.of("class T {", "int a", "}"));
 		assertNotNull(error);
 		assertTrue(error.startsWith("3:"), error);
 	}
@@ -1328,23 +1468,56 @@ public class CheckstyleFixUtilTest {
 
 	@Test
 	public void testPreferVarMustOnPinnedPrimitiveFixes() throws Exception {
-		final var events = BaseCheckTest.runCheckInline(PreferVarCheck.class, "class T {\n\tvoid f(int x) {\n\t\tfinal long y = (long) x;\n\t}\n}");
-		assertEquals(SeverityLevel.ERROR, events.getFirst().getSeverityLevel(), "guard: the cast pins the type, so 'var' is a must");
-		final var lines = new ArrayList<>(List.of("class T {", "\tvoid f(int x) {", "\t\tfinal long y = (long) x;", "\t}", "}"));
-		final var result = CheckstyleFixAction.applyFixes(lines, new ArrayList<>(events), CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS);
+		final var events = BaseCheckTest.runCheckInline(
+				PreferVarCheck.class, "class T {\n\tvoid f(int x) {\n\t\tfinal long y = (long) x;\n\t}\n}"
+		);
+		assertEquals(
+				SeverityLevel.ERROR,
+				events.getFirst().getSeverityLevel(),
+				"guard: the cast pins the type, so 'var' is a must"
+		);
+		final var lines =
+				new ArrayList<>(List.of("class T {", "\tvoid f(int x) {", "\t\tfinal long y = (long) x;", "\t}", "}"));
+		final var result = CheckstyleFixAction.applyFixes(
+				lines, new ArrayList<>(events), CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS
+		);
 		assertEquals(1, result.fixCount());
 		assertEquals(List.of("class T {", "\tvoid f(int x) {", "\t\tfinal var y = (long) x;", "\t}", "}"), lines);
 	}
 
 	@Test
 	public void testPreferVarMustOnProvenReferenceFixes() throws Exception {
-		final var source = "import java.util.List;\nclass T {\n\tvoid f(List<String> typed) {\n\t\tfinal List raw = (List) typed;\n\t}\n}";
+		final var source =
+				"import java.util.List;\nclass T {\n\tvoid f(List<String> typed) {\n\t\tfinal List raw = (List) typed;\n\t}\n}";
 		final var events = BaseCheckTest.runCheckInline(PreferVarCheck.class, source);
-		assertEquals(SeverityLevel.ERROR, events.getFirst().getSeverityLevel(), "guard: the cast proves the type, so 'var' is a must");
-		final var lines = new ArrayList<>(List.of("import java.util.List;", "class T {", "\tvoid f(List<String> typed) {", "\t\tfinal List raw = (List) typed;", "\t}", "}"));
-		final var result = CheckstyleFixAction.applyFixes(lines, new ArrayList<>(events), CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS);
+		assertEquals(
+				SeverityLevel.ERROR,
+				events.getFirst().getSeverityLevel(),
+				"guard: the cast proves the type, so 'var' is a must"
+		);
+		final var lines = new ArrayList<>(List.of(
+				"import java.util.List;",
+				"class T {",
+				"\tvoid f(List<String> typed) {",
+				"\t\tfinal List raw = (List) typed;",
+				"\t}",
+				"}"
+		));
+		final var result = CheckstyleFixAction.applyFixes(
+				lines, new ArrayList<>(events), CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS
+		);
 		assertEquals(1, result.fixCount());
-		assertEquals(List.of("import java.util.List;", "class T {", "\tvoid f(List<String> typed) {", "\t\tfinal var raw = (List) typed;", "\t}", "}"), lines);
+		assertEquals(
+				List.of(
+						"import java.util.List;",
+						"class T {",
+						"\tvoid f(List<String> typed) {",
+						"\t\tfinal var raw = (List) typed;",
+						"\t}",
+						"}"
+				),
+				lines
+		);
 	}
 
 	@Test
@@ -1359,9 +1532,15 @@ public class CheckstyleFixUtilTest {
 				"}"
 		);
 		final var events = BaseCheckTest.runCheckInline(PreferVarCheck.class, String.join("\n", source));
-		assertEquals(SeverityLevel.ERROR, events.getFirst().getSeverityLevel(), "guard: the creation names the declared type, so the shorthand is a must");
+		assertEquals(
+				SeverityLevel.ERROR,
+				events.getFirst().getSeverityLevel(),
+				"guard: the creation names the declared type, so the shorthand is a must"
+		);
 		final var lines = new ArrayList<>(source);
-		final var result = CheckstyleFixAction.applyFixes(lines, new ArrayList<>(events), CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS);
+		final var result = CheckstyleFixAction.applyFixes(
+				lines, new ArrayList<>(events), CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS
+		);
 		assertEquals(3, result.fixCount());
 		assertEquals(
 				List.of(
@@ -1379,55 +1558,106 @@ public class CheckstyleFixUtilTest {
 
 	@Test
 	public void testPreferVarStaleColumnInsideAnInitializerSkips() throws Exception {
-		final var events = BaseCheckTest.runCheckInline(PreferVarCheck.class, "class T {\n\tvoid f() {\n\t\tint xxxxxxxx; int[] q = new int[]{2};\n\t}\n}");
-		assertEquals(SeverityLevel.ERROR, events.getFirst().getSeverityLevel(), "guard: the creation names the declared type, so the shorthand is a must");
-		final var stale = List.of("class T {", "\tvoid f() {", "\t\tint[] b = new int[]{2}; Object[] c = new String[]{\"x\"};", "\t}", "}");
+		final var events = BaseCheckTest.runCheckInline(
+				PreferVarCheck.class, "class T {\n\tvoid f() {\n\t\tint xxxxxxxx; int[] q = new int[]{2};\n\t}\n}"
+		);
+		assertEquals(
+				SeverityLevel.ERROR,
+				events.getFirst().getSeverityLevel(),
+				"guard: the creation names the declared type, so the shorthand is a must"
+		);
+		final var stale = List.of(
+				"class T {", "\tvoid f() {", "\t\tint[] b = new int[]{2}; Object[] c = new String[]{\"x\"};", "\t}", "}"
+		);
 		assertEquals(16, stale.get(2).indexOf("int[]{2}"), "guard: the stale column lands on b's creation type");
 		final var lines = new ArrayList<>(stale);
-		final var result = CheckstyleFixAction.applyFixes(lines, new ArrayList<>(events), CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS);
+		final var result = CheckstyleFixAction.applyFixes(
+				lines, new ArrayList<>(events), CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS
+		);
 		assertEquals(0, result.fixCount());
-		assertEquals(Map.of("PreferVarCheck", List.of(SkipMessages.PREFER_VAR_SKIP_UNRECOGNIZED)), result.skippedReasons());
+		assertEquals(
+				Map.of("PreferVarCheck", List.of(SkipMessages.PREFER_VAR_SKIP_UNRECOGNIZED)), result.skippedReasons()
+		);
 		assertEquals(stale, lines);
 	}
 
 	@Test
 	public void testPreferVarStaleMustOnLiteralNoLongerPinningSkips() throws Exception {
-		final var events = BaseCheckTest.runCheckInline(PreferVarCheck.class, "class T {\n\tvoid f() {\n\t\tfinal long y = 5L;\n\t}\n}");
-		assertEquals(SeverityLevel.ERROR, events.getFirst().getSeverityLevel(), "guard: the suffix pins the type, so 'var' is a must");
+		final var events = BaseCheckTest.runCheckInline(
+				PreferVarCheck.class, "class T {\n\tvoid f() {\n\t\tfinal long y = 5L;\n\t}\n}"
+		);
+		assertEquals(
+				SeverityLevel.ERROR,
+				events.getFirst().getSeverityLevel(),
+				"guard: the suffix pins the type, so 'var' is a must"
+		);
 		final var lines = new ArrayList<>(List.of("class T {", "\tvoid f() {", "\t\tfinal long y = 5;", "\t}", "}"));
-		final var result = CheckstyleFixAction.applyFixes(lines, new ArrayList<>(events), CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS);
+		final var result = CheckstyleFixAction.applyFixes(
+				lines, new ArrayList<>(events), CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS
+		);
 		assertEquals(0, result.fixCount());
-		assertEquals(Map.of("PreferVarCheck", List.of(SkipMessages.PREFER_VAR_SKIP_TYPE_UNPINNED)), result.skippedReasons());
+		assertEquals(
+				Map.of("PreferVarCheck", List.of(SkipMessages.PREFER_VAR_SKIP_TYPE_UNPINNED)), result.skippedReasons()
+		);
 		assertEquals(List.of("class T {", "\tvoid f() {", "\t\tfinal long y = 5;", "\t}", "}"), lines);
 	}
 
 	@Test
 	public void testPreferVarStaleMustOnUnparseableBufferSkips() throws Exception {
-		final var events = BaseCheckTest.runCheckInline(PreferVarCheck.class, "class T {\n\tvoid f() {\n\t\tfinal String s = \"x\";\n\t}\n}");
-		assertEquals(SeverityLevel.ERROR, events.getFirst().getSeverityLevel(), "guard: a string literal proves 'String', so 'var' is a must");
+		final var events = BaseCheckTest.runCheckInline(
+				PreferVarCheck.class, "class T {\n\tvoid f() {\n\t\tfinal String s = \"x\";\n\t}\n}"
+		);
+		assertEquals(
+				SeverityLevel.ERROR,
+				events.getFirst().getSeverityLevel(),
+				"guard: a string literal proves 'String', so 'var' is a must"
+		);
 		final var lines = new ArrayList<>(List.of("class T {", "\tvoid f() {", "\t\tfinal String s = \"x\";", "\t}"));
-		final var result = CheckstyleFixAction.applyFixes(lines, new ArrayList<>(events), CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS);
+		final var result = CheckstyleFixAction.applyFixes(
+				lines, new ArrayList<>(events), CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS
+		);
 		assertEquals(0, result.fixCount());
-		assertEquals(Map.of("PreferVarCheck", List.of(SkipMessages.PREFER_VAR_SKIP_TYPE_UNPINNED)), result.skippedReasons());
+		assertEquals(
+				Map.of("PreferVarCheck", List.of(SkipMessages.PREFER_VAR_SKIP_TYPE_UNPINNED)), result.skippedReasons()
+		);
 		assertEquals(List.of("class T {", "\tvoid f() {", "\t\tfinal String s = \"x\";", "\t}"), lines);
 	}
 
 	@Test
 	public void testPreferVarStaleMustOnUnpinnedPrimitiveSkips() throws Exception {
-		final var events = BaseCheckTest.runCheckInline(PreferVarCheck.class, "class T {\n\tvoid f(int x) {\n\t\tfinal long y = (long) x;\n\t}\n}");
-		assertEquals(SeverityLevel.ERROR, events.getFirst().getSeverityLevel(), "guard: the cast pins 'long', so 'var' is a must");
-		final var lines = new ArrayList<>(List.of("class T {", "\tvoid f(int x) {", "\t\tfinal long y = x;", "\t}", "}"));
-		final var result = CheckstyleFixAction.applyFixes(lines, new ArrayList<>(events), CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS);
+		final var events = BaseCheckTest.runCheckInline(
+				PreferVarCheck.class, "class T {\n\tvoid f(int x) {\n\t\tfinal long y = (long) x;\n\t}\n}"
+		);
+		assertEquals(
+				SeverityLevel.ERROR,
+				events.getFirst().getSeverityLevel(),
+				"guard: the cast pins 'long', so 'var' is a must"
+		);
+		final var lines =
+				new ArrayList<>(List.of("class T {", "\tvoid f(int x) {", "\t\tfinal long y = x;", "\t}", "}"));
+		final var result = CheckstyleFixAction.applyFixes(
+				lines, new ArrayList<>(events), CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS
+		);
 		assertEquals(0, result.fixCount());
-		assertEquals(Map.of("PreferVarCheck", List.of(SkipMessages.PREFER_VAR_SKIP_TYPE_UNPINNED)), result.skippedReasons());
+		assertEquals(
+				Map.of("PreferVarCheck", List.of(SkipMessages.PREFER_VAR_SKIP_TYPE_UNPINNED)), result.skippedReasons()
+		);
 		assertEquals(List.of("class T {", "\tvoid f(int x) {", "\t\tfinal long y = x;", "\t}", "}"), lines);
 	}
 
 	@Test
 	public void testPreferVarStaleMustOnUnprovenPrimitiveArraySkips() throws Exception {
-		final var cache = "\tstatic class Cache {\n\t\t<V> V get(String key) {\n\t\t\treturn null;\n\t\t}\n\t}\n\n\tvoid f(Cache cache) {\n";
-		final var events = BaseCheckTest.runCheckInline(PreferVarCheck.class, "class T {\n" + cache + "\t\tfinal int[] ids = (int[]) cache.get(\"ids\");\n\t}\n}");
-		assertEquals(SeverityLevel.ERROR, events.getFirst().getSeverityLevel(), "guard: the cast proves 'int[]', so 'var' is a must");
+		final var cache =
+				"\tstatic class Cache {\n\t\t<V> V get(String key) {\n\t\t\treturn null;\n\t\t}\n\t}\n\n\tvoid f(Cache cache) {\n";
+		final var events = BaseCheckTest.runCheckInline(
+				PreferVarCheck.class,
+				"class T {\n" + cache + "\t\tfinal int[] ids = (int[]) cache.get(\"ids\");\n\t}\n}"
+		);
+		assertEquals(
+				SeverityLevel.ERROR,
+				events.getFirst().getSeverityLevel(),
+				"guard: the cast proves 'int[]', so 'var' is a must"
+		);
 		final var stale = List.of(
 				"class T {",
 				"\tstatic class Cache {",
@@ -1442,20 +1672,30 @@ public class CheckstyleFixUtilTest {
 				"}"
 		);
 		final var lines = new ArrayList<>(stale);
-		final var result = CheckstyleFixAction.applyFixes(lines, new ArrayList<>(events), CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS);
+		final var result = CheckstyleFixAction.applyFixes(
+				lines, new ArrayList<>(events), CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS
+		);
 		assertEquals(0, result.fixCount());
-		assertEquals(Map.of("PreferVarCheck", List.of(SkipMessages.PREFER_VAR_SKIP_TYPE_UNPROVEN)), result.skippedReasons());
+		assertEquals(
+				Map.of("PreferVarCheck", List.of(SkipMessages.PREFER_VAR_SKIP_TYPE_UNPROVEN)), result.skippedReasons()
+		);
 		assertEquals(stale, lines);
 	}
 
 	@Test
 	public void testPreferVarStaleMustOnUnprovenQualifiedResourceSkips() throws Exception {
-		final var open = "\tstatic java.io.BufferedReader open() {\n\t\treturn null;\n\t}\n\n\tvoid f() throws Exception {\n";
+		final var open =
+				"\tstatic java.io.BufferedReader open() {\n\t\treturn null;\n\t}\n\n\tvoid f() throws Exception {\n";
 		final var events = BaseCheckTest.runCheckInline(
 				PreferVarCheck.class,
-				"class T {\n" + open + "\t\ttry (final java.io.Closeable c = (java.io.Closeable) open()) {\n\t\t\tc.close();\n\t\t}\n\t}\n}"
+				"class T {\n" + open
+						+ "\t\ttry (final java.io.Closeable c = (java.io.Closeable) open()) {\n\t\t\tc.close();\n\t\t}\n\t}\n}"
 		);
-		assertEquals(SeverityLevel.ERROR, events.getFirst().getSeverityLevel(), "guard: the cast proves 'Closeable', so 'var' is a must");
+		assertEquals(
+				SeverityLevel.ERROR,
+				events.getFirst().getSeverityLevel(),
+				"guard: the cast proves 'Closeable', so 'var' is a must"
+		);
 		final var stale = List.of(
 				"class T {",
 				"\tstatic java.io.BufferedReader open() {",
@@ -1470,43 +1710,94 @@ public class CheckstyleFixUtilTest {
 				"}"
 		);
 		final var lines = new ArrayList<>(stale);
-		final var result = CheckstyleFixAction.applyFixes(lines, new ArrayList<>(events), CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS);
+		final var result = CheckstyleFixAction.applyFixes(
+				lines, new ArrayList<>(events), CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS
+		);
 		assertEquals(0, result.fixCount());
-		assertEquals(Map.of("PreferVarCheck", List.of(SkipMessages.PREFER_VAR_SKIP_TYPE_UNPROVEN)), result.skippedReasons());
+		assertEquals(
+				Map.of("PreferVarCheck", List.of(SkipMessages.PREFER_VAR_SKIP_TYPE_UNPROVEN)), result.skippedReasons()
+		);
 		assertEquals(stale, lines);
 	}
 
 	@Test
 	public void testPreferVarStaleMustOnUnprovenReferenceSkips() throws Exception {
-		final var source = "import java.util.List;\nclass T {\n\tvoid f(List<String> typed) {\n\t\tfinal List raw = (List) typed;\n\t}\n}";
+		final var source =
+				"import java.util.List;\nclass T {\n\tvoid f(List<String> typed) {\n\t\tfinal List raw = (List) typed;\n\t}\n}";
 		final var events = BaseCheckTest.runCheckInline(PreferVarCheck.class, source);
-		assertEquals(SeverityLevel.ERROR, events.getFirst().getSeverityLevel(), "guard: the cast proves the raw 'List', so 'var' is a must");
-		final var lines = new ArrayList<>(List.of("import java.util.List;", "class T {", "\tvoid f(List<String> typed) {", "\t\tfinal List raw = typed;", "\t}", "}"));
-		final var result = CheckstyleFixAction.applyFixes(lines, new ArrayList<>(events), CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS);
+		assertEquals(
+				SeverityLevel.ERROR,
+				events.getFirst().getSeverityLevel(),
+				"guard: the cast proves the raw 'List', so 'var' is a must"
+		);
+		final var lines = new ArrayList<>(List.of(
+				"import java.util.List;",
+				"class T {",
+				"\tvoid f(List<String> typed) {",
+				"\t\tfinal List raw = typed;",
+				"\t}",
+				"}"
+		));
+		final var result = CheckstyleFixAction.applyFixes(
+				lines, new ArrayList<>(events), CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS
+		);
 		assertEquals(0, result.fixCount());
-		assertEquals(Map.of("PreferVarCheck", List.of(SkipMessages.PREFER_VAR_SKIP_TYPE_UNPROVEN)), result.skippedReasons());
-		assertEquals(List.of("import java.util.List;", "class T {", "\tvoid f(List<String> typed) {", "\t\tfinal List raw = typed;", "\t}", "}"), lines);
+		assertEquals(
+				Map.of("PreferVarCheck", List.of(SkipMessages.PREFER_VAR_SKIP_TYPE_UNPROVEN)), result.skippedReasons()
+		);
+		assertEquals(
+				List.of(
+						"import java.util.List;",
+						"class T {",
+						"\tvoid f(List<String> typed) {",
+						"\t\tfinal List raw = typed;",
+						"\t}",
+						"}"
+				),
+				lines
+		);
 	}
 
 	@Test
 	public void testPreferVarStaleShorthandOnACreationUsedAsAReceiverSkips() throws Exception {
-		final var events = BaseCheckTest.runCheckInline(PreferVarCheck.class, "class T {\n\tvoid f() {\n\t\tint[] a = new int[]{1};\n\t}\n}");
-		assertEquals(SeverityLevel.ERROR, events.getFirst().getSeverityLevel(), "guard: the creation names the declared type, so the shorthand is a must");
+		final var events = BaseCheckTest.runCheckInline(
+				PreferVarCheck.class, "class T {\n\tvoid f() {\n\t\tint[] a = new int[]{1};\n\t}\n}"
+		);
+		assertEquals(
+				SeverityLevel.ERROR,
+				events.getFirst().getSeverityLevel(),
+				"guard: the creation names the declared type, so the shorthand is a must"
+		);
 		final var stale = List.of("class T {", "\tvoid f() {", "\t\tint[] a = new int[]{1}.clone();", "\t}", "}");
 		final var lines = new ArrayList<>(stale);
-		final var result = CheckstyleFixAction.applyFixes(lines, new ArrayList<>(events), CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS);
+		final var result = CheckstyleFixAction.applyFixes(
+				lines, new ArrayList<>(events), CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS
+		);
 		assertEquals(0, result.fixCount());
-		assertEquals(Map.of("PreferVarCheck", List.of(SkipMessages.PREFER_VAR_SKIP_ARRAY_INITIALIZER_UNPROVEN)), result.skippedReasons());
+		assertEquals(
+				Map.of("PreferVarCheck", List.of(SkipMessages.PREFER_VAR_SKIP_ARRAY_INITIALIZER_UNPROVEN)),
+				result.skippedReasons()
+		);
 		assertEquals(stale, lines);
 	}
 
 	@Test
 	public void testPreferVarStaleShorthandOnAMultiVariableDeclarationSkips() throws Exception {
-		final var events = BaseCheckTest.runCheckInline(PreferVarCheck.class, "class T {\n\tvoid f() {\n\t\tfinal int[] same = new int[]{1};\n\t}\n}");
-		assertEquals(SeverityLevel.ERROR, events.getFirst().getSeverityLevel(), "guard: the creation names the declared type, so the shorthand is a must");
-		final var stale = List.of("class T {", "\tvoid f() {", "\t\tfinal int[] same = new int[]{1}, other = new int[]{2};", "\t}", "}");
+		final var events = BaseCheckTest.runCheckInline(
+				PreferVarCheck.class, "class T {\n\tvoid f() {\n\t\tfinal int[] same = new int[]{1};\n\t}\n}"
+		);
+		assertEquals(
+				SeverityLevel.ERROR,
+				events.getFirst().getSeverityLevel(),
+				"guard: the creation names the declared type, so the shorthand is a must"
+		);
+		final var stale = List.of(
+				"class T {", "\tvoid f() {", "\t\tfinal int[] same = new int[]{1}, other = new int[]{2};", "\t}", "}"
+		);
 		final var lines = new ArrayList<>(stale);
-		final var result = CheckstyleFixAction.applyFixes(lines, new ArrayList<>(events), CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS);
+		final var result = CheckstyleFixAction.applyFixes(
+				lines, new ArrayList<>(events), CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS
+		);
 		assertEquals(0, result.fixCount());
 		assertEquals(Map.of("PreferVarCheck", List.of(SkipMessages.PREFER_VAR_SKIP)), result.skippedReasons());
 		assertEquals(stale, lines);
@@ -1514,37 +1805,74 @@ public class CheckstyleFixUtilTest {
 
 	@Test
 	public void testPreferVarStaleShorthandOnAnotherArrayTypeSkips() throws Exception {
-		final var events = BaseCheckTest.runCheckInline(PreferVarCheck.class, "class T {\n\tvoid f() {\n\t\tfinal String[] values = new String[]{\"a\"};\n\t}\n}");
-		assertEquals(SeverityLevel.ERROR, events.getFirst().getSeverityLevel(), "guard: the creation names the declared type, so the shorthand is a must");
-		final var stale = List.of("class T {", "\tvoid f() {", "\t\tfinal Object[] values = new String[]{\"a\"};", "\t}", "}");
+		final var events = BaseCheckTest.runCheckInline(
+				PreferVarCheck.class,
+				"class T {\n\tvoid f() {\n\t\tfinal String[] values = new String[]{\"a\"};\n\t}\n}"
+		);
+		assertEquals(
+				SeverityLevel.ERROR,
+				events.getFirst().getSeverityLevel(),
+				"guard: the creation names the declared type, so the shorthand is a must"
+		);
+		final var stale =
+				List.of("class T {", "\tvoid f() {", "\t\tfinal Object[] values = new String[]{\"a\"};", "\t}", "}");
 		final var lines = new ArrayList<>(stale);
-		final var result = CheckstyleFixAction.applyFixes(lines, new ArrayList<>(events), CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS);
+		final var result = CheckstyleFixAction.applyFixes(
+				lines, new ArrayList<>(events), CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS
+		);
 		assertEquals(0, result.fixCount());
-		assertEquals(Map.of("PreferVarCheck", List.of(SkipMessages.PREFER_VAR_SKIP_ARRAY_INITIALIZER_UNPROVEN)), result.skippedReasons());
+		assertEquals(
+				Map.of("PreferVarCheck", List.of(SkipMessages.PREFER_VAR_SKIP_ARRAY_INITIALIZER_UNPROVEN)),
+				result.skippedReasons()
+		);
 		assertEquals(stale, lines);
 	}
 
 	@Test
 	public void testPreferVarStaleShorthandOnAShiftedColumnSkips() throws Exception {
-		final var events = BaseCheckTest.runCheckInline(PreferVarCheck.class, "class T {\n\tvoid f() {\n\t\tint[] a = new int[]{1};\n\t}\n}");
-		assertEquals(SeverityLevel.ERROR, events.getFirst().getSeverityLevel(), "guard: the creation names the declared type, so the shorthand is a must");
+		final var events = BaseCheckTest.runCheckInline(
+				PreferVarCheck.class, "class T {\n\tvoid f() {\n\t\tint[] a = new int[]{1};\n\t}\n}"
+		);
+		assertEquals(
+				SeverityLevel.ERROR,
+				events.getFirst().getSeverityLevel(),
+				"guard: the creation names the declared type, so the shorthand is a must"
+		);
 		final var stale = List.of("class T {", "\tvoid f() {", "\t\t\tint[] a = new int[]{1};", "\t}", "}");
 		final var lines = new ArrayList<>(stale);
-		final var result = CheckstyleFixAction.applyFixes(lines, new ArrayList<>(events), CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS);
+		final var result = CheckstyleFixAction.applyFixes(
+				lines, new ArrayList<>(events), CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS
+		);
 		assertEquals(0, result.fixCount());
-		assertEquals(Map.of("PreferVarCheck", List.of(SkipMessages.PREFER_VAR_SKIP_ARRAY_INITIALIZER_UNPROVEN)), result.skippedReasons());
+		assertEquals(
+				Map.of("PreferVarCheck", List.of(SkipMessages.PREFER_VAR_SKIP_ARRAY_INITIALIZER_UNPROVEN)),
+				result.skippedReasons()
+		);
 		assertEquals(stale, lines);
 	}
 
 	@Test
 	public void testPreferVarStaleShorthandOnUnparseableBufferSkips() throws Exception {
-		final var events = BaseCheckTest.runCheckInline(PreferVarCheck.class, "class T {\n\tvoid f() {\n\t\tfinal String[] values = new String[]{\"a\"};\n\t}\n}");
-		assertEquals(SeverityLevel.ERROR, events.getFirst().getSeverityLevel(), "guard: the creation names the declared type, so the shorthand is a must");
-		final var stale = List.of("class T {", "\tvoid f() {", "\t\tfinal String[] values = new String[]{\"a\"};", "\t}");
+		final var events = BaseCheckTest.runCheckInline(
+				PreferVarCheck.class,
+				"class T {\n\tvoid f() {\n\t\tfinal String[] values = new String[]{\"a\"};\n\t}\n}"
+		);
+		assertEquals(
+				SeverityLevel.ERROR,
+				events.getFirst().getSeverityLevel(),
+				"guard: the creation names the declared type, so the shorthand is a must"
+		);
+		final var stale =
+				List.of("class T {", "\tvoid f() {", "\t\tfinal String[] values = new String[]{\"a\"};", "\t}");
 		final var lines = new ArrayList<>(stale);
-		final var result = CheckstyleFixAction.applyFixes(lines, new ArrayList<>(events), CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS);
+		final var result = CheckstyleFixAction.applyFixes(
+				lines, new ArrayList<>(events), CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS
+		);
 		assertEquals(0, result.fixCount());
-		assertEquals(Map.of("PreferVarCheck", List.of(SkipMessages.PREFER_VAR_SKIP_ARRAY_INITIALIZER_UNPROVEN)), result.skippedReasons());
+		assertEquals(
+				Map.of("PreferVarCheck", List.of(SkipMessages.PREFER_VAR_SKIP_ARRAY_INITIALIZER_UNPROVEN)),
+				result.skippedReasons()
+		);
 		assertEquals(stale, lines);
 	}
 
@@ -1579,11 +1907,15 @@ public class CheckstyleFixUtilTest {
 
 	@MethodSource("shiftingFixes")
 	@ParameterizedTest
-	public void testRewrittenSpanCoversTheLinesALineCountChangeShifts(@Nonnull String name, @Nonnull FixResult fix, int eventLine) {
+	public void testRewrittenSpanCoversTheLinesALineCountChangeShifts(
+			@Nonnull String name, @Nonnull FixResult fix, int eventLine
+	) {
 		final var calls = new ArrayList<Integer>();
 		final var result = CheckstyleFixAction.applyFixes(
 				new ArrayList<>(List.of("a", "b", "c", "d", "e")),
-				new ArrayList<>(List.of(createEventWithColumn(5, 1, Object.class), createEventWithColumn(eventLine, 1, Number.class))),
+				new ArrayList<>(List.of(
+						createEventWithColumn(5, 1, Object.class), createEventWithColumn(eventLine, 1, Number.class)
+				)),
 				Map.of(
 						"java.lang.Object",
 						(l, i, c) -> fix,
@@ -1629,7 +1961,9 @@ public class CheckstyleFixUtilTest {
 		final var lines = new ArrayList<>(List.of("import java.util.List;", "a", "b", "c"));
 		final var result = CheckstyleFixAction.applyFixes(
 				lines,
-				new ArrayList<>(List.of(createEventWithColumn(4, 1, Object.class), createEventWithColumn(3, 1, Number.class))),
+				new ArrayList<>(List.of(
+						createEventWithColumn(4, 1, Object.class), createEventWithColumn(3, 1, Number.class)
+				)),
 				Map.of(
 						"java.lang.Object", (l, i, c) -> new FixResult(1, 3, List.of("x", "y", "List"), Set.of("java.util.List")),
 						"java.lang.Number", (l, i, c) -> REFUSES
@@ -1669,7 +2003,9 @@ public class CheckstyleFixUtilTest {
 		final var calls = new ArrayList<Integer>();
 		final var result = CheckstyleFixAction.applyFixes(
 				new ArrayList<>(List.of("a", "b", "c", "d")),
-				new ArrayList<>(List.of(createEventWithColumn(4, 1, Object.class), createEventWithColumn(3, 1, Number.class))),
+				new ArrayList<>(List.of(
+						createEventWithColumn(4, 1, Object.class), createEventWithColumn(3, 1, Number.class)
+				)),
 				Map.of(
 						"java.lang.Object",
 						(l, i, c) -> new FixResult(0, 0, List.of("top")),
@@ -1721,7 +2057,9 @@ public class CheckstyleFixUtilTest {
 		final var lines = new ArrayList<>(List.of("a", "b", "c", "d"));
 		final var result = CheckstyleFixAction.applyFixes(
 				lines,
-				new ArrayList<>(List.of(createEventWithColumn(4, 1, Object.class), createEventWithColumn(1, 1, Number.class))),
+				new ArrayList<>(List.of(
+						createEventWithColumn(4, 1, Object.class), createEventWithColumn(1, 1, Number.class)
+				)),
 				Map.of(
 						"java.lang.Object", (l, i, c) -> new FixResult(1, 3, List.of("x", "y", "z")),
 						"java.lang.Number", (l, i, c) -> new FixResult(0, 0, List.of("top"))
@@ -1738,7 +2076,9 @@ public class CheckstyleFixUtilTest {
 		final var lines = new ArrayList<>(List.of("a", "b", "c", "d"));
 		final var result = CheckstyleFixAction.applyFixes(
 				lines,
-				new ArrayList<>(List.of(createEventWithColumn(2, 1, Object.class), createEventWithColumn(1, 1, Number.class))),
+				new ArrayList<>(List.of(
+						createEventWithColumn(2, 1, Object.class), createEventWithColumn(1, 1, Number.class)
+				)),
 				Map.of(
 						"java.lang.Object", (l, i, c) -> new FixResult(3, 3, List.of("d", "d2")),
 						"java.lang.Number", (l, i, c) -> new FixResult(0, 0, List.of("top"))
@@ -1755,7 +2095,9 @@ public class CheckstyleFixUtilTest {
 		final var calls = new ArrayList<Integer>();
 		final var result = CheckstyleFixAction.applyFixes(
 				new ArrayList<>(List.of("a", "b", "c", "d", "e")),
-				new ArrayList<>(List.of(createEventWithColumn(5, 1, Object.class), createEventWithColumn(3, 1, Number.class))),
+				new ArrayList<>(List.of(
+						createEventWithColumn(5, 1, Object.class), createEventWithColumn(3, 1, Number.class)
+				)),
 				Map.of(
 						"java.lang.Object",
 						(l, i, c) -> new FixResult(0, 3, List.of("w", "x")),
@@ -1778,7 +2120,9 @@ public class CheckstyleFixUtilTest {
 		final var lines = new ArrayList<>(List.of("a", "b", "c", "d", "e"));
 		final var result = CheckstyleFixAction.applyFixes(
 				lines,
-				new ArrayList<>(List.of(createEventWithColumn(5, 1, Object.class), createEventWithColumn(1, 1, Number.class))),
+				new ArrayList<>(List.of(
+						createEventWithColumn(5, 1, Object.class), createEventWithColumn(1, 1, Number.class)
+				)),
 				Map.of(
 						"java.lang.Object", (l, i, c) -> new FixResult(1, 1, List.of("x", "y")),
 						"java.lang.Number", (l, i, c) -> new FixResult(0, 0, List.of("top"))
@@ -1795,7 +2139,9 @@ public class CheckstyleFixUtilTest {
 		final var calls = new ArrayList<Integer>();
 		final var result = CheckstyleFixAction.applyFixes(
 				new ArrayList<>(List.of("a", "b", "c", "dddddddddd")),
-				new ArrayList<>(List.of(createEventWithColumn(4, 10, Object.class), createEventWithColumn(4, 5, Object.class))),
+				new ArrayList<>(List.of(
+						createEventWithColumn(4, 10, Object.class), createEventWithColumn(4, 5, Object.class)
+				)),
 				Map.of(
 						"java.lang.Object",
 						(l, i, c) -> {
@@ -1816,7 +2162,9 @@ public class CheckstyleFixUtilTest {
 		final var calls = new ArrayList<Integer>();
 		final var result = CheckstyleFixAction.applyFixes(
 				new ArrayList<>(List.of("a", "b", "c", "d")),
-				new ArrayList<>(List.of(createEventWithColumn(4, 1, Object.class), createEventWithColumn(3, 1, Number.class))),
+				new ArrayList<>(List.of(
+						createEventWithColumn(4, 1, Object.class), createEventWithColumn(3, 1, Number.class)
+				)),
 				Map.of(
 						"java.lang.Object",
 						(l, i, c) -> new FixResult(1, 3, List.of("x", "y", "z")),
@@ -1839,7 +2187,9 @@ public class CheckstyleFixUtilTest {
 		final var calls = new ArrayList<Integer>();
 		final var result = CheckstyleFixAction.applyFixes(
 				new ArrayList<>(List.of("a", "b", "c", "d")),
-				new ArrayList<>(List.of(createEventWithColumn(4, 1, Object.class), createEventWithColumn(2, 1, Number.class))),
+				new ArrayList<>(List.of(
+						createEventWithColumn(4, 1, Object.class), createEventWithColumn(2, 1, Number.class)
+				)),
 				Map.of(
 						"java.lang.Object",
 						(l, i, c) -> new FixResult(1, 3, List.of("x", "y", "z")),
@@ -1862,7 +2212,9 @@ public class CheckstyleFixUtilTest {
 		final var calls = new ArrayList<Integer>();
 		final var result = CheckstyleFixAction.applyFixes(
 				new ArrayList<>(List.of("a", "b", "c", "dddddddddd")),
-				new ArrayList<>(List.of(createEventWithColumn(4, 10, Object.class), createEventWithColumn(4, 5, Number.class))),
+				new ArrayList<>(List.of(
+						createEventWithColumn(4, 10, Object.class), createEventWithColumn(4, 5, Number.class)
+				)),
 				Map.of(
 						"java.lang.Object",
 						(l, i, c) -> new FixResult(1, 3, List.of("x", "y", "ddddx")),
@@ -1900,12 +2252,16 @@ public class CheckstyleFixUtilTest {
 		final var calls = new ArrayList<Integer>();
 		final var result = CheckstyleFixAction.applyFixes(
 				new ArrayList<>(List.of(line)),
-				new ArrayList<>(List.of(createEventWithColumn(1, 21, Object.class), createEventWithColumn(1, 19, Object.class))),
+				new ArrayList<>(List.of(
+						createEventWithColumn(1, 21, Object.class), createEventWithColumn(1, 19, Object.class)
+				)),
 				Map.of(
 						"java.lang.Object",
 						(l, i, c) -> {
 							calls.add(c);
-							return c == 21 ? new FixResult(0, 0, List.of("String s = \"" + wide + "\"; intb = 0;")) : REFUSES;
+							return c == 21
+									? new FixResult(0, 0, List.of("String s = \"" + wide + "\"; intb = 0;"))
+									: REFUSES;
 						}
 				),
 				Map.of()
@@ -1921,7 +2277,9 @@ public class CheckstyleFixUtilTest {
 		final var calls = new ArrayList<Integer>();
 		final var result = CheckstyleFixAction.applyFixes(
 				new ArrayList<>(List.of("this.a, this.b")),
-				new ArrayList<>(List.of(createEventWithColumn(1, 13, Object.class), createEventWithColumn(1, 8, Object.class))),
+				new ArrayList<>(List.of(
+						createEventWithColumn(1, 13, Object.class), createEventWithColumn(1, 8, Object.class)
+				)),
 				Map.of(
 						"java.lang.Object",
 						(l, i, c) -> {
@@ -1941,7 +2299,9 @@ public class CheckstyleFixUtilTest {
 		final var calls = new ArrayList<Integer>();
 		final var result = CheckstyleFixAction.applyFixes(
 				new ArrayList<>(List.of("this.a, this.b")),
-				new ArrayList<>(List.of(createEventWithColumn(1, 13, Object.class), createEventWithColumn(1, 9, Object.class))),
+				new ArrayList<>(List.of(
+						createEventWithColumn(1, 13, Object.class), createEventWithColumn(1, 9, Object.class)
+				)),
 				Map.of(
 						"java.lang.Object",
 						(l, i, c) -> {
@@ -1962,7 +2322,9 @@ public class CheckstyleFixUtilTest {
 		final var calls = new ArrayList<Integer>();
 		final var result = CheckstyleFixAction.applyFixes(
 				new ArrayList<>(List.of("int a;")),
-				new ArrayList<>(List.of(createEventWithColumn(1, 50, Object.class), createEventWithColumn(1, 5, Object.class))),
+				new ArrayList<>(List.of(
+						createEventWithColumn(1, 50, Object.class), createEventWithColumn(1, 5, Object.class)
+				)),
 				Map.of(
 						"java.lang.Object",
 						(l, i, c) -> {
@@ -1983,7 +2345,9 @@ public class CheckstyleFixUtilTest {
 		final var calls = new ArrayList<Integer>();
 		final var result = CheckstyleFixAction.applyFixes(
 				new ArrayList<>(List.of(line)),
-				new ArrayList<>(List.of(createEventWithColumn(1, 50, Object.class), createEventWithColumn(1, 5, Object.class))),
+				new ArrayList<>(List.of(
+						createEventWithColumn(1, 50, Object.class), createEventWithColumn(1, 5, Object.class)
+				)),
 				Map.of(
 						"java.lang.Object",
 						(l, i, c) -> {
@@ -2002,8 +2366,15 @@ public class CheckstyleFixUtilTest {
 	public void testSameLineEventColumnPastEndStaleOnAnyEdit() {
 		final var result = CheckstyleFixAction.applyFixes(
 				new ArrayList<>(List.of("int a;")),
-				new ArrayList<>(List.of(createEventWithColumn(1, 50, Object.class), createEventWithColumn(1, 5, Number.class))),
-				Map.of("java.lang.Object", (l, i, c) -> new FixResult(0, 0, List.of("int b;")), "java.lang.Number", (l, i, c) -> REFUSES),
+				new ArrayList<>(List.of(
+						createEventWithColumn(1, 50, Object.class), createEventWithColumn(1, 5, Number.class)
+				)),
+				Map.of(
+						"java.lang.Object",
+						(l, i, c) -> new FixResult(0, 0, List.of("int b;")),
+						"java.lang.Number",
+						(l, i, c) -> REFUSES
+				),
 				Map.of()
 		);
 		assertEquals(List.of(SkipMessages.FIX_SUPPRESSED), result.skippedReasons().get("Number"));
@@ -2016,7 +2387,9 @@ public class CheckstyleFixUtilTest {
 		final var calls = new ArrayList<Integer>();
 		final var result = CheckstyleFixAction.applyFixes(
 				new ArrayList<>(List.of("a", "bbbbbbbbbb", "c")),
-				new ArrayList<>(List.of(createEventWithColumn(2, 10, Object.class), createEventWithColumn(2, 5, Number.class))),
+				new ArrayList<>(List.of(
+						createEventWithColumn(2, 10, Object.class), createEventWithColumn(2, 5, Number.class)
+				)),
 				Map.of(
 						"java.lang.Object",
 						(l, i, c) -> new FixResult(2, 1, List.of("inserted")),
@@ -2040,12 +2413,16 @@ public class CheckstyleFixUtilTest {
 		final var calls = new ArrayList<Integer>();
 		final var result = CheckstyleFixAction.applyFixes(
 				new ArrayList<>(List.of(line)),
-				new ArrayList<>(List.of(createEventWithColumn(1, 21, Object.class), createEventWithColumn(1, 20, Object.class))),
+				new ArrayList<>(List.of(
+						createEventWithColumn(1, 21, Object.class), createEventWithColumn(1, 20, Object.class)
+				)),
 				Map.of(
 						"java.lang.Object",
 						(l, i, c) -> {
 							calls.add(c);
-							return c == 21 ? new FixResult(0, 0, List.of("String s = \"" + wide + "\"; intb = 0;")) : REFUSES;
+							return c == 21
+									? new FixResult(0, 0, List.of("String s = \"" + wide + "\"; intb = 0;"))
+									: REFUSES;
 						}
 				),
 				Map.of()
@@ -2061,8 +2438,15 @@ public class CheckstyleFixUtilTest {
 	public void testSameLineEventStaleWhenIndentChanges() {
 		final var result = CheckstyleFixAction.applyFixes(
 				new ArrayList<>(List.of("\t\tint a = 0, b = 0;")),
-				new ArrayList<>(List.of(createEventWithColumn(1, 20, Object.class), createEventWithColumn(1, 13, Number.class))),
-				Map.of("java.lang.Object", (l, i, c) -> new FixResult(0, 0, List.of("\tint a = 0, b;")), "java.lang.Number", (l, i, c) -> REFUSES),
+				new ArrayList<>(List.of(
+						createEventWithColumn(1, 20, Object.class), createEventWithColumn(1, 13, Number.class)
+				)),
+				Map.of(
+						"java.lang.Object",
+						(l, i, c) -> new FixResult(0, 0, List.of("\tint a = 0, b;")),
+						"java.lang.Number",
+						(l, i, c) -> REFUSES
+				),
 				Map.of()
 		);
 		assertEquals(List.of(SkipMessages.FIX_SUPPRESSED), result.skippedReasons().get("Number"));
@@ -2074,8 +2458,13 @@ public class CheckstyleFixUtilTest {
 	public void testSameLineEventTabIndentedTextKept() {
 		final var result = CheckstyleFixAction.applyFixes(
 				new ArrayList<>(List.of("\t\tint a = 0, b = 0;")),
-				new ArrayList<>(List.of(createEventWithColumn(1, 20, Object.class), createEventWithColumn(1, 13, Object.class))),
-				Map.of("java.lang.Object", (l, i, c) -> c == 13 ? new FixResult(0, 0, List.of("\t\tint a = 0, b;")) : REFUSES),
+				new ArrayList<>(List.of(
+						createEventWithColumn(1, 20, Object.class), createEventWithColumn(1, 13, Object.class)
+				)),
+				Map.of(
+						"java.lang.Object",
+						(l, i, c) -> c == 13 ? new FixResult(0, 0, List.of("\t\tint a = 0, b;")) : REFUSES
+				),
 				Map.of()
 		);
 		assertEquals(List.of(REFUSES.reason()), result.skippedReasons().get("Object"));
@@ -2114,8 +2503,15 @@ public class CheckstyleFixUtilTest {
 	public void testSameLineOtherCheckEventAheadOfChangeIsStale() {
 		final var result = CheckstyleFixAction.applyFixes(
 				new ArrayList<>(List.of("this.a, this.b")),
-				new ArrayList<>(List.of(createEventWithColumn(1, 13, Object.class), createEventWithColumn(1, 8, Number.class))),
-				Map.of("java.lang.Object", (l, i, c) -> new FixResult(0, 0, List.of("this.a, b")), "java.lang.Number", (l, i, c) -> REFUSES),
+				new ArrayList<>(List.of(
+						createEventWithColumn(1, 13, Object.class), createEventWithColumn(1, 8, Number.class)
+				)),
+				Map.of(
+						"java.lang.Object",
+						(l, i, c) -> new FixResult(0, 0, List.of("this.a, b")),
+						"java.lang.Number",
+						(l, i, c) -> REFUSES
+				),
 				Map.of()
 		);
 		assertEquals(List.of(SkipMessages.FIX_SUPPRESSED), result.skippedReasons().get("Number"));
@@ -2332,7 +2728,10 @@ public class CheckstyleFixUtilTest {
 				Map.of()
 		);
 		assertEquals(splitRuns ? List.of("other", "split") : List.of("other"), calls);
-		assertEquals(List.of(splitRuns ? REFUSES.reason() : SkipMessages.FIX_SUPPRESSED), result.skippedReasons().get("OneStatementPerLineCheck"));
+		assertEquals(
+				List.of(splitRuns ? REFUSES.reason() : SkipMessages.FIX_SUPPRESSED),
+				result.skippedReasons().get("OneStatementPerLineCheck")
+		);
 		assertEquals(!splitRuns, result.needsAnotherPass());
 	}
 
@@ -2365,8 +2764,16 @@ public class CheckstyleFixUtilTest {
 		final var lines = new ArrayList<>(List.of("import a.B;", "class T {}"));
 		final var result = CheckstyleFixAction.applyFixes(
 				lines,
-				new ArrayList<>(List.of(createEventWithColumn(1, 2, RedundantImportCheck.class), createEventWithColumn(1, 1, UnusedImportsCheck.class))),
-				Map.of(RedundantImportCheck.class.getName(), new DeleteLineFixer(), UnusedImportsCheck.class.getName(), new UnusedImportsFixer()),
+				new ArrayList<>(List.of(
+						createEventWithColumn(1, 2, RedundantImportCheck.class),
+						createEventWithColumn(1, 1, UnusedImportsCheck.class)
+				)),
+				Map.of(
+						RedundantImportCheck.class.getName(),
+						new DeleteLineFixer(),
+						UnusedImportsCheck.class.getName(),
+						new UnusedImportsFixer()
+				),
 				Map.of()
 		);
 		assertEquals(List.of("class T {}"), lines);
@@ -2380,8 +2787,16 @@ public class CheckstyleFixUtilTest {
 		final var lines = new ArrayList<>(List.of("import a.B;", "\t", "class T {}"));
 		final var result = CheckstyleFixAction.applyFixes(
 				lines,
-				new ArrayList<>(List.of(createEventWithColumn(1, 2, RedundantImportCheck.class), createEventWithColumn(1, 1, UnusedImportsCheck.class))),
-				Map.of(RedundantImportCheck.class.getName(), new DeleteLineFixer(), UnusedImportsCheck.class.getName(), new UnusedImportsFixer()),
+				new ArrayList<>(List.of(
+						createEventWithColumn(1, 2, RedundantImportCheck.class),
+						createEventWithColumn(1, 1, UnusedImportsCheck.class)
+				)),
+				Map.of(
+						RedundantImportCheck.class.getName(),
+						new DeleteLineFixer(),
+						UnusedImportsCheck.class.getName(),
+						new UnusedImportsFixer()
+				),
 				Map.of()
 		);
 		assertEquals(List.of("\t", "class T {}"), lines);
@@ -2395,7 +2810,8 @@ public class CheckstyleFixUtilTest {
 		final var event1 = createEventWithColumn(2, 10, Object.class);
 		final var event2 = createEventWithColumn(2, 5, Object.class);
 		final var lines = new ArrayList<>(List.of("a", "bbbbbbbbbb", "c"));
-		final CheckstyleFixer rewriteFixer = (l, i, c) -> c == 9 ? new FixResult(1, 1, List.of("bbbbbbbbbreplaced")) : REFUSES;
+		final CheckstyleFixer rewriteFixer =
+				(l, i, c) -> c == 9 ? new FixResult(1, 1, List.of("bbbbbbbbbreplaced")) : REFUSES;
 		final var result = CheckstyleFixAction.applyFixes(
 				lines,
 				new ArrayList<>(List.of(event1, event2)),
@@ -2448,8 +2864,16 @@ public class CheckstyleFixUtilTest {
 		final var lines = new ArrayList<>(List.of("import a.B;", "", "class T {}"));
 		final var result = CheckstyleFixAction.applyFixes(
 				lines,
-				new ArrayList<>(List.of(createEventWithColumn(1, 2, RedundantImportCheck.class), createEventWithColumn(1, 1, Number.class))),
-				Map.of(RedundantImportCheck.class.getName(), new DeleteLineFixer(), "java.lang.Number", (l, i, c) -> REFUSES),
+				new ArrayList<>(List.of(
+						createEventWithColumn(1, 2, RedundantImportCheck.class),
+						createEventWithColumn(1, 1, Number.class)
+				)),
+				Map.of(
+						RedundantImportCheck.class.getName(),
+						new DeleteLineFixer(),
+						"java.lang.Number",
+						(l, i, c) -> REFUSES
+				),
 				Map.of()
 		);
 		assertEquals(List.of(SkipMessages.FIX_SUPPRESSED), result.skippedReasons().get("Number"));
@@ -2462,8 +2886,16 @@ public class CheckstyleFixUtilTest {
 		final var lines = new ArrayList<>(List.of("package p;", "import java.lang.String;", "", "", "class T {}"));
 		final var result = CheckstyleFixAction.applyFixes(
 				lines,
-				new ArrayList<>(List.of(createEventWithColumn(2, 2, UnusedImportsCheck.class), createEventWithColumn(2, 1, RedundantImportCheck.class))),
-				Map.of(RedundantImportCheck.class.getName(), new DeleteLineFixer(), UnusedImportsCheck.class.getName(), new UnusedImportsFixer()),
+				new ArrayList<>(List.of(
+						createEventWithColumn(2, 2, UnusedImportsCheck.class),
+						createEventWithColumn(2, 1, RedundantImportCheck.class)
+				)),
+				Map.of(
+						RedundantImportCheck.class.getName(),
+						new DeleteLineFixer(),
+						UnusedImportsCheck.class.getName(),
+						new UnusedImportsFixer()
+				),
 				Map.of()
 		);
 		assertEquals(List.of("package p;", "", "class T {}"), lines);
@@ -2476,8 +2908,16 @@ public class CheckstyleFixUtilTest {
 		final var lines = new ArrayList<>(List.of("import java.lang.String;", "", "class T {}"));
 		final var result = CheckstyleFixAction.applyFixes(
 				lines,
-				new ArrayList<>(List.of(createEventWithColumn(1, 2, UnusedImportsCheck.class), createEventWithColumn(1, 1, RedundantImportCheck.class))),
-				Map.of(RedundantImportCheck.class.getName(), new DeleteLineFixer(), UnusedImportsCheck.class.getName(), new UnusedImportsFixer()),
+				new ArrayList<>(List.of(
+						createEventWithColumn(1, 2, UnusedImportsCheck.class),
+						createEventWithColumn(1, 1, RedundantImportCheck.class)
+				)),
+				Map.of(
+						RedundantImportCheck.class.getName(),
+						new DeleteLineFixer(),
+						UnusedImportsCheck.class.getName(),
+						new UnusedImportsFixer()
+				),
 				Map.of()
 		);
 		assertEquals(List.of("class T {}"), lines);
@@ -2514,8 +2954,16 @@ public class CheckstyleFixUtilTest {
 		final var lines = new ArrayList<>(List.of("package p;", "import a.B;", "", "class T {}"));
 		final var result = CheckstyleFixAction.applyFixes(
 				lines,
-				new ArrayList<>(List.of(createEventWithColumn(2, 2, RedundantImportCheck.class), createEventWithColumn(2, 1, UnusedImportsCheck.class))),
-				Map.of(RedundantImportCheck.class.getName(), new DeleteLineFixer(), UnusedImportsCheck.class.getName(), new UnusedImportsFixer()),
+				new ArrayList<>(List.of(
+						createEventWithColumn(2, 2, RedundantImportCheck.class),
+						createEventWithColumn(2, 1, UnusedImportsCheck.class)
+				)),
+				Map.of(
+						RedundantImportCheck.class.getName(),
+						new DeleteLineFixer(),
+						UnusedImportsCheck.class.getName(),
+						new UnusedImportsFixer()
+				),
 				Map.of()
 		);
 		assertEquals(List.of("package p;", "", "class T {}"), lines);
@@ -2568,7 +3016,9 @@ public class CheckstyleFixUtilTest {
 		final var lines = new ArrayList<>(List.of("import java.util.List;", "a", "b", "c"));
 		final var result = CheckstyleFixAction.applyFixes(
 				lines,
-				new ArrayList<>(List.of(createEventWithColumn(4, 1, Object.class), createEventWithColumn(1, 1, UnusedImportsCheck.class))),
+				new ArrayList<>(List.of(
+						createEventWithColumn(4, 1, Object.class), createEventWithColumn(1, 1, UnusedImportsCheck.class)
+				)),
 				Map.of(
 						"java.lang.Object", (l, i, c) -> new FixResult(1, 3, List.of("x", "y", "z")),
 						UnusedImportsCheck.class.getName(), new UnusedImportsFixer()

@@ -14,7 +14,9 @@ import javax.annotation.Nonnull;
 
 @Isolated
 public class JavaSpanReindenterScalingTest {
-	private static void assertClosingBraceReindentScalesLinearly(@Nonnull SizedInput<List<String>> inputs) throws Exception {
+	private static void assertClosingBraceReindentScalesLinearly(
+			@Nonnull SizedInput<List<String>> inputs
+	) throws Exception {
 		assertScalesLinearly(
 				2000,
 				32000,
@@ -29,11 +31,15 @@ public class JavaSpanReindenterScalingTest {
 
 	@Test
 	public void testBraceAfterLongCommentBeforeConstructorArgsScalesLinearly() throws Exception {
-		assertClosingBraceReindentScalesLinearly(size -> List.of("x(new Outer /*" + "a".repeat(size) + "*/ () {", "}", ")"));
+		assertClosingBraceReindentScalesLinearly(size ->
+				List.of("x(new Outer /*" + "a".repeat(size) + "*/ () {", "}", ")")
+		);
 	}
 
 	@Test
 	public void testBraceAfterManyGenericNewsScalesLinearly() throws Exception {
-		assertClosingBraceReindentScalesLinearly(size -> List.of("x(" + "new A<".repeat(size) + "B" + ">".repeat(size) + "() {", "}", ")"));
+		assertClosingBraceReindentScalesLinearly(size ->
+				List.of("x(" + "new A<".repeat(size) + "B" + ">".repeat(size) + "() {", "}", ")")
+		);
 	}
 }

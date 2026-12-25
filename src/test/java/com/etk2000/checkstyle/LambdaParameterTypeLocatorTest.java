@@ -93,7 +93,9 @@ public class LambdaParameterTypeLocatorTest {
 				List.of(new LambdaParam("alpha", null, false), new LambdaParam("beta", null, false)),
 				false
 		);
-		return LambdaParameterTypeCheck.collapsible(lines, JavaLineScanner.maskAll(lines), params, DEFAULT_MAX_LINE_LENGTH);
+		return LambdaParameterTypeCheck.collapsible(
+				lines, JavaLineScanner.maskAll(lines), params, DEFAULT_MAX_LINE_LENGTH
+		);
 	}
 
 	/** The column the {@code LAMBDA} token itself carries on the 0-based {@code line}. */
@@ -212,7 +214,11 @@ public class LambdaParameterTypeLocatorTest {
 	@Test
 	public void collapsibleAcceptsAForwardSpan() {
 		final var line = "f((A alpha, B beta) -> alpha);";
-		assertTrue(LambdaParameterTypeCheck.collapsible(List.of(line), List.of(line), varListOn(line), DEFAULT_MAX_LINE_LENGTH));
+		assertTrue(
+				LambdaParameterTypeCheck.collapsible(
+						List.of(line), List.of(line), varListOn(line), DEFAULT_MAX_LINE_LENGTH
+				)
+		);
 	}
 
 	/**
@@ -248,7 +254,11 @@ public class LambdaParameterTypeLocatorTest {
 	@Test
 	public void collapsibleAcceptsATabIndentedFoldWithinTheExpandedLimit() {
 		final var line = "\t".repeat(21) + "f((A alpha, B beta) -> alpha);";
-		assertTrue(LambdaParameterTypeCheck.collapsible(List.of(line), List.of(line), varListOn(line), DEFAULT_MAX_LINE_LENGTH));
+		assertTrue(
+				LambdaParameterTypeCheck.collapsible(
+						List.of(line), List.of(line), varListOn(line), DEFAULT_MAX_LINE_LENGTH
+				)
+		);
 	}
 
 	/** The boundary partner of the two mask refusals below: the real mask is accepted. */
@@ -257,7 +267,11 @@ public class LambdaParameterTypeLocatorTest {
 		final var lines = fixtureLines();
 		final var params = locate("(String alpha,", "String alpha");
 		assertNotNull(params);
-		assertTrue(LambdaParameterTypeCheck.collapsible(lines, JavaLineScanner.maskAll(lines), params, DEFAULT_MAX_LINE_LENGTH));
+		assertTrue(
+				LambdaParameterTypeCheck.collapsible(
+						lines, JavaLineScanner.maskAll(lines), params, DEFAULT_MAX_LINE_LENGTH
+				)
+		);
 	}
 
 	/**
@@ -274,7 +288,9 @@ public class LambdaParameterTypeLocatorTest {
 				List.of(new LambdaParam("alpha", null, false), new LambdaParam("beta", null, false)),
 				true
 		);
-		assertFalse(LambdaParameterTypeCheck.collapsible(List.of(line), List.of(line), params, DEFAULT_MAX_LINE_LENGTH));
+		assertFalse(
+				LambdaParameterTypeCheck.collapsible(List.of(line), List.of(line), params, DEFAULT_MAX_LINE_LENGTH)
+		);
 	}
 
 	/** On the first line of a multi-line span the mask is compared to the line's end, not the span's. */
@@ -296,7 +312,9 @@ public class LambdaParameterTypeLocatorTest {
 	public void collapsibleRefusesAFoldThatWidensAnAlreadyLongLine() {
 		final var line = "x".repeat(DEFAULT_MAX_LINE_LENGTH) + "(alpha);";
 		final var params = listOn(line, "(alpha)", true);
-		assertFalse(LambdaParameterTypeCheck.collapsible(List.of(line), List.of(line), params, DEFAULT_MAX_LINE_LENGTH));
+		assertFalse(
+				LambdaParameterTypeCheck.collapsible(List.of(line), List.of(line), params, DEFAULT_MAX_LINE_LENGTH)
+		);
 	}
 
 	@Test
@@ -339,7 +357,8 @@ public class LambdaParameterTypeLocatorTest {
 		final var lines = fixtureLines();
 		final var params = requireNonNull(locate("(String gamma,", "String gamma"));
 		final var interior = params.listSpan().start().line() + 1;
-		final var masked = maskWith(lines, interior, lines.get(interior).substring(0, lines.get(interior).length() - 1));
+		final var masked =
+				maskWith(lines, interior, lines.get(interior).substring(0, lines.get(interior).length() - 1));
 		assertFalse(LambdaParameterTypeCheck.collapsible(lines, masked, params, DEFAULT_MAX_LINE_LENGTH));
 	}
 
@@ -354,7 +373,11 @@ public class LambdaParameterTypeLocatorTest {
 		final var lines = fixtureLines();
 		final var params = locate("(String alpha,", "String alpha");
 		assertNotNull(params);
-		assertFalse(LambdaParameterTypeCheck.collapsible(lines, Collections.nCopies(lines.size(), ""), params, DEFAULT_MAX_LINE_LENGTH));
+		assertFalse(
+				LambdaParameterTypeCheck.collapsible(
+						lines, Collections.nCopies(lines.size(), ""), params, DEFAULT_MAX_LINE_LENGTH
+				)
+		);
 	}
 
 	@Test
@@ -373,7 +396,11 @@ public class LambdaParameterTypeLocatorTest {
 	@Test
 	public void collapsibleRefusesATabIndentedFoldPastTheExpandedLimit() {
 		final var line = "\t".repeat(22) + "f((A alpha, B beta) -> alpha);";
-		assertFalse(LambdaParameterTypeCheck.collapsible(List.of(line), List.of(line), varListOn(line), DEFAULT_MAX_LINE_LENGTH));
+		assertFalse(
+				LambdaParameterTypeCheck.collapsible(
+						List.of(line), List.of(line), varListOn(line), DEFAULT_MAX_LINE_LENGTH
+				)
+		);
 	}
 
 	/**

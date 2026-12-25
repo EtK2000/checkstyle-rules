@@ -163,12 +163,17 @@ public class AstTextTest {
 				Arguments.of("class T { java.util.List<@a.Ann String> x; }", "java . util . List < @a.Ann String >"),
 				Arguments.of("class T { String @a.Ann [] x; }", "String @a.Ann [ ]"),
 				Arguments.of("class T { Outer.@a.Ann Inner x; }", "Outer . @a.Ann Inner"),
-				Arguments.of("class T { java.util.List<? extends @a.Ann Number> x; }", "java . util . List < ? extends @a.Ann Number >"),
+				Arguments.of(
+						"class T { java.util.List<? extends @a.Ann Number> x; }",
+						"java . util . List < ? extends @a.Ann Number >"
+				),
 				Arguments.of("class T { String @A @B [] x; }", "String @A @B [ ]"),
 				Arguments.of("class T { String @B @A [] x; }", "String @B @A [ ]"),
 				Arguments.of("class T { String @Multi(b = 2, a = 1) [] x; }", "String @Multi(a=1,b=2) [ ]"),
 				Arguments.of("class T { L<String>.Inner<Integer> x; }", "L < String > . Inner < Integer >"),
-				Arguments.of("class T { java.util.Map<String,\nInteger> x; }", "java . util . Map < String , Integer >"),
+				Arguments.of(
+						"class T { java.util.Map<String,\nInteger> x; }", "java . util . Map < String , Integer >"
+				),
 				Arguments.of("class T { java.util.List</* c */ String> x; }", "java . util . List < String >")
 		);
 	}
@@ -247,25 +252,34 @@ public class AstTextTest {
 		assertSameWithAndWithoutComments(
 				"class T { " + annotation + " int x; }",
 				expected,
-				ast -> AstText.annotationIdentity(findFirst(findFirst(ast, TokenTypes.OBJBLOCK), TokenTypes.ANNOTATION), 50)
+				ast -> AstText.annotationIdentity(
+						findFirst(findFirst(ast, TokenTypes.OBJBLOCK), TokenTypes.ANNOTATION), 50
+				)
 		);
 	}
 
 	@Test
 	public void testAnnotationIdentityMaxDepthBoundary() throws Exception {
-		final var marker = findFirst(findFirst(parseSource("class T { @C int x; }"), TokenTypes.OBJBLOCK), TokenTypes.ANNOTATION);
+		final var marker =
+				findFirst(findFirst(parseSource("class T { @C int x; }"), TokenTypes.OBJBLOCK), TokenTypes.ANNOTATION);
 		assertEquals("C", AstText.annotationIdentity(marker, 1));
 		assertNull(AstText.annotationIdentity(marker, 0));
-		final var nested = findFirst(findFirst(parseSource("class T { @W(@C) int x; }"), TokenTypes.OBJBLOCK), TokenTypes.ANNOTATION);
+		final var nested = findFirst(
+				findFirst(parseSource("class T { @W(@C) int x; }"), TokenTypes.OBJBLOCK), TokenTypes.ANNOTATION
+		);
 		assertEquals("W(value=@C)", AstText.annotationIdentity(nested, 2));
 		assertNull(AstText.annotationIdentity(nested, 1));
 	}
 
 	@Test
 	public void testAnnotationIdentityOverflowThroughArrayAndMemberPair() throws Exception {
-		final var array = findFirst(findFirst(parseSource("class T { @W({@C}) int x; }"), TokenTypes.OBJBLOCK), TokenTypes.ANNOTATION);
+		final var array = findFirst(
+				findFirst(parseSource("class T { @W({@C}) int x; }"), TokenTypes.OBJBLOCK), TokenTypes.ANNOTATION
+		);
 		assertNull(AstText.annotationIdentity(array, 1));
-		final var pair = findFirst(findFirst(parseSource("class T { @W(x = @C) int x; }"), TokenTypes.OBJBLOCK), TokenTypes.ANNOTATION);
+		final var pair = findFirst(
+				findFirst(parseSource("class T { @W(x = @C) int x; }"), TokenTypes.OBJBLOCK), TokenTypes.ANNOTATION
+		);
 		assertNull(AstText.annotationIdentity(pair, 1));
 	}
 
@@ -321,7 +335,9 @@ public class AstTextTest {
 
 	@Test
 	public void testCanonicalAnnotationMultiParam() throws Exception {
-		final var ast = parseSource("@interface M { int b() default 0; int a() default 0; }\nclass T { @M(b = 2, a = 1) int x; }");
+		final var ast = parseSource(
+				"@interface M { int b() default 0; int a() default 0; }\nclass T { @M(b = 2, a = 1) int x; }"
+		);
 		final var varDef = findFirst(ast, TokenTypes.VARIABLE_DEF);
 		final var annotation = findFirst(varDef, TokenTypes.ANNOTATION);
 		assertEquals("M(a=1,b=2)", AstText.canonicalAnnotation(annotation, 50));
@@ -347,7 +363,9 @@ public class AstTextTest {
 		assertSameWithAndWithoutComments(
 				"class T { " + annotation + " int x; }",
 				expected,
-				ast -> AstText.canonicalAnnotation(findFirst(findFirst(ast, TokenTypes.OBJBLOCK), TokenTypes.ANNOTATION), 50)
+				ast -> AstText.canonicalAnnotation(
+						findFirst(findFirst(ast, TokenTypes.OBJBLOCK), TokenTypes.ANNOTATION), 50
+				)
 		);
 	}
 
@@ -470,7 +488,9 @@ public class AstTextTest {
 		assertSameWithAndWithoutComments(
 				source,
 				expected,
-				root -> AstText.exprText(requireNonNull(findFirst(findFirst(root, TokenTypes.LITERAL_RETURN), TokenTypes.EXPR)))
+				root -> AstText.exprText(
+						requireNonNull(findFirst(findFirst(root, TokenTypes.LITERAL_RETURN), TokenTypes.EXPR))
+				)
 		);
 	}
 
@@ -483,7 +503,8 @@ public class AstTextTest {
 
 	@Test
 	public void testFindNewClassNameAnonymousClass() throws Exception {
-		final var ast = parseSource("class T { void f() { var x = new Thread() { @Override public void run() {} }; } }");
+		final var ast =
+				parseSource("class T { void f() { var x = new Thread() { @Override public void run() {} }; } }");
 		final var literalNew = requireNonNull(findFirst(ast, TokenTypes.LITERAL_NEW));
 		assertEquals("Thread", AstText.findNewClassName(literalNew));
 	}
@@ -499,7 +520,8 @@ public class AstTextTest {
 
 	@Test
 	public void testFindNewClassNameConstructorTypeArgsQualified() throws Exception {
-		final var ast = parseSource("class T { <U> T(U arg) {} void f() { var x = new <String>java.util.ArrayList<>(); } }");
+		final var ast =
+				parseSource("class T { <U> T(U arg) {} void f() { var x = new <String>java.util.ArrayList<>(); } }");
 		final var literalNew = requireNonNull(findFirst(ast, TokenTypes.LITERAL_NEW));
 		assertEquals("java.util.ArrayList", AstText.findNewClassName(literalNew));
 	}
@@ -513,14 +535,16 @@ public class AstTextTest {
 
 	@Test
 	public void testFindNewClassNameDeeplyQualified() throws Exception {
-		final var ast = parseSource("class T { void f() { var x = new java.util.concurrent.atomic.AtomicInteger(); } }");
+		final var ast =
+				parseSource("class T { void f() { var x = new java.util.concurrent.atomic.AtomicInteger(); } }");
 		final var literalNew = requireNonNull(findFirst(ast, TokenTypes.LITERAL_NEW));
 		assertEquals("java.util.concurrent.atomic.AtomicInteger", AstText.findNewClassName(literalNew));
 	}
 
 	@Test
 	public void testFindNewClassNameInnerClass() throws Exception {
-		final var ast = parseSource("class T { void f() { var x = new java.util.AbstractMap.SimpleEntry<>(\"a\", \"b\"); } }");
+		final var ast =
+				parseSource("class T { void f() { var x = new java.util.AbstractMap.SimpleEntry<>(\"a\", \"b\"); } }");
 		final var literalNew = requireNonNull(findFirst(ast, TokenTypes.LITERAL_NEW));
 		assertEquals("java.util.AbstractMap.SimpleEntry", AstText.findNewClassName(literalNew));
 	}
@@ -562,7 +586,8 @@ public class AstTextTest {
 
 	@Test
 	public void testFindNewClassNameSimpleWithTypeArgs() throws Exception {
-		final var ast = parseSource("import java.util.ArrayList;\nclass T { void f() { var x = new ArrayList<String>(); } }");
+		final var ast =
+				parseSource("import java.util.ArrayList;\nclass T { void f() { var x = new ArrayList<String>(); } }");
 		final var literalNew = requireNonNull(findFirst(ast, TokenTypes.LITERAL_NEW));
 		assertEquals("ArrayList", AstText.findNewClassName(literalNew));
 	}
@@ -579,7 +604,9 @@ public class AstTextTest {
 	public void testFirstRealChildSkipsALeadingComment() throws Exception {
 		final var ast = parseSourceWithComments("class T { Object f(Object o) { return /*c*/ o.b; } }");
 		final var dot = requireNonNull(findFirst(ast, TokenTypes.DOT));
-		assertEquals(TokenTypes.BLOCK_COMMENT_BEGIN, dot.getFirstChild().getType(), "the comment must really be in the way");
+		assertEquals(
+				TokenTypes.BLOCK_COMMENT_BEGIN, dot.getFirstChild().getType(), "the comment must really be in the way"
+		);
 		final var first = requireNonNull(AstText.firstRealChild(dot));
 		assertEquals(TokenTypes.IDENT, first.getType());
 		assertEquals("o", first.getText());
@@ -708,7 +735,10 @@ public class AstTextTest {
 		assertSameWithAndWithoutComments(
 				source,
 				expected,
-				root -> String.join(" ", requireNonNull(AstText.identityTokens(requireNonNull(findFirst(root, TokenTypes.TYPE)), 50)))
+				root -> String.join(
+						" ",
+						requireNonNull(AstText.identityTokens(requireNonNull(findFirst(root, TokenTypes.TYPE)), 50))
+				)
 		);
 	}
 
@@ -779,7 +809,11 @@ public class AstTextTest {
 		var last = elist.getFirstChild();
 		while (last.getNextSibling() != null)
 			last = last.getNextSibling();
-		assertEquals(TokenTypes.EXPR, last.getType(), "a comment is never a parent's last child; it is inserted before a real token");
+		assertEquals(
+				TokenTypes.EXPR,
+				last.getType(),
+				"a comment is never a parent's last child; it is inserted before a real token"
+		);
 		assertNull(AstText.nextRealSibling(last));
 	}
 
@@ -798,7 +832,9 @@ public class AstTextTest {
 		final var ast = parseSourceWithComments("class T { Object f(Object a) { return a./*c*/b; } }");
 		final var dot = requireNonNull(findFirst(ast, TokenTypes.DOT));
 		final var left = dot.getFirstChild();
-		assertEquals(TokenTypes.BLOCK_COMMENT_BEGIN, left.getNextSibling().getType(), "the comment must really be in the way");
+		assertEquals(
+				TokenTypes.BLOCK_COMMENT_BEGIN, left.getNextSibling().getType(), "the comment must really be in the way"
+		);
 		final var right = requireNonNull(AstText.nextRealSibling(left));
 		assertEquals(TokenTypes.IDENT, right.getType());
 		assertEquals("b", right.getText());

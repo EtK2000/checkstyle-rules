@@ -121,9 +121,15 @@ public class LineLengthTest {
 		final var second = "b".repeat(45);
 		final var names = List.of(first, second, "c");
 		FixContext.setMaxLineLength(100);
-		assertEquals(List.of("\tint " + first + ", " + second + ",", "\t\t\tc;"), LineLength.wrapFieldList("\tint ", names, ";", "\t\t\t"));
+		assertEquals(
+				List.of("\tint " + first + ", " + second + ",", "\t\t\tc;"),
+				LineLength.wrapFieldList("\tint ", names, ";", "\t\t\t")
+		);
 		FixContext.setMaxLineLength(99);
-		assertEquals(List.of("\tint " + first + ",", "\t\t\t" + second + ", c;"), LineLength.wrapFieldList("\tint ", names, ";", "\t\t\t"));
+		assertEquals(
+				List.of("\tint " + first + ",", "\t\t\t" + second + ", c;"),
+				LineLength.wrapFieldList("\tint ", names, ";", "\t\t\t")
+		);
 	}
 
 	@Test
@@ -131,7 +137,10 @@ public class LineLengthTest {
 		FixContext.setMaxLineLength(100);
 		final var first = "a".repeat(44);
 		final var second = "b".repeat(45);
-		assertEquals(List.of("\tint " + first + ", " + second + ";"), LineLength.wrapFieldList("\tint ", List.of(first, second), ";", "\t\t\t"));
+		assertEquals(
+				List.of("\tint " + first + ", " + second + ";"),
+				LineLength.wrapFieldList("\tint ", List.of(first, second), ";", "\t\t\t")
+		);
 	}
 
 	@Test
@@ -139,6 +148,9 @@ public class LineLengthTest {
 		FixContext.setMaxLineLength(99);
 		final var first = "a".repeat(44);
 		final var second = "b".repeat(45);
-		assertEquals(List.of("\tint " + first + ",", "\t\t\t" + second + ";"), LineLength.wrapFieldList("\tint ", List.of(first, second), ";", "\t\t\t"));
+		assertEquals(
+				List.of("\tint " + first + ",", "\t\t\t" + second + ";"),
+				LineLength.wrapFieldList("\tint ", List.of(first, second), ";", "\t\t\t")
+		);
 	}
 }

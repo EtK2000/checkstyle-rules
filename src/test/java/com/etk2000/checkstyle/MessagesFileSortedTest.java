@@ -57,9 +57,12 @@ public class MessagesFileSortedTest {
 				continue;
 			}
 			if (c == 'M' && (i == 0 || !Character.isJavaIdentifierPart(source.charAt(i - 1)))
-					&& i + 4 < len && source.charAt(i + 1) == 'S' && source.charAt(i + 2) == 'G' && source.charAt(i + 3) == '_') {
+					&& i + 4 < len && source.charAt(i + 1) == 'S' && source.charAt(i + 2) == 'G'
+					&& source.charAt(i + 3) == '_') {
 				var end = i + 4;
-				while (end < len && (Character.isUpperCase(source.charAt(end)) || Character.isDigit(source.charAt(end)) || source.charAt(end) == '_'))
+				while (end < len
+						&& (Character.isUpperCase(source.charAt(end)) || Character.isDigit(source.charAt(end))
+								|| source.charAt(end) == '_'))
 					++end;
 				if (end > i + 4) {
 					final var parsed = tryParseMsgValue(source, end);
@@ -156,19 +159,28 @@ public class MessagesFileSortedTest {
 			++lineNum;
 			if (line.isBlank() || line.startsWith("#"))
 				continue;
-			if (line.endsWith("\\"))
-				throw new IllegalStateException("messages.properties continuation line not supported (line " + lineNum + ")");
+			if (line.endsWith("\\")) {
+				throw new IllegalStateException(
+						"messages.properties continuation line not supported (line " + lineNum + ")"
+				);
+			}
 
 			final var eqIndex = line.indexOf('=');
 			final var colonIndex = line.indexOf(':');
-			if (colonIndex >= 0 && (eqIndex < 0 || colonIndex < eqIndex))
-				throw new IllegalStateException("messages.properties uses '=' separator only, found ':' first (line " + lineNum + ")");
+			if (colonIndex >= 0 && (eqIndex < 0 || colonIndex < eqIndex)) {
+				throw new IllegalStateException(
+						"messages.properties uses '=' separator only, found ':' first (line " + lineNum + ")"
+				);
+			}
 			if (eqIndex <= 0)
 				continue;
 
 			final var key = line.substring(0, eqIndex);
-			if (key.indexOf('\\') >= 0)
-				throw new IllegalStateException("messages.properties keys must not contain backslash escapes (line " + lineNum + ")");
+			if (key.indexOf('\\') >= 0) {
+				throw new IllegalStateException(
+						"messages.properties keys must not contain backslash escapes (line " + lineNum + ")"
+				);
+			}
 
 			keys.add(key);
 		}

@@ -29,10 +29,15 @@ public class AstTestSupportTest {
 				() -> assertSameWithAndWithoutComments(
 						"class T { void m(int x) { if (x > 0) { /*only*/ } } }",
 						true,
-						root -> AstQuery.isEmptyBody(findFirst(findFirst(root, TokenTypes.LITERAL_IF), TokenTypes.SLIST))
+						root -> AstQuery.isEmptyBody(
+								findFirst(findFirst(root, TokenTypes.LITERAL_IF), TokenTypes.SLIST)
+						)
 				)
 		);
-		assertTrue(thrown.getMessage().contains("WITH_COMMENTS"), "the failure must name the half that disagreed: " + thrown.getMessage());
+		assertTrue(
+				thrown.getMessage().contains("WITH_COMMENTS"),
+				"the failure must name the half that disagreed: " + thrown.getMessage()
+		);
 	}
 
 	@Test
@@ -70,7 +75,8 @@ public class AstTestSupportTest {
 
 	@Test
 	public void testParseExprFirstChildRejectsSourceWithoutAnAssignment() {
-		final var thrown = assertThrows(NullPointerException.class, () -> parseExprFirstChild("class T { void f() {} }"));
+		final var thrown =
+				assertThrows(NullPointerException.class, () -> parseExprFirstChild("class T { void f() {} }"));
 		assertEquals("No ASSIGN found", thrown.getMessage());
 	}
 

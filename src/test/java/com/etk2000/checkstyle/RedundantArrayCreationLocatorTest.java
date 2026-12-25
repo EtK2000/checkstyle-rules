@@ -121,7 +121,11 @@ public class RedundantArrayCreationLocatorTest {
 	@Nonnull
 	private static List<String> sourceLines(@Nonnull String source) throws Exception {
 		if (source.equals(CLEAN)) {
-			final var url = requireNonNull(RedundantArrayCreationLocatorTest.class.getResource("/com/etk2000/checkstyle/inputs/" + TOPIC + "/" + CLEAN));
+			final var url = requireNonNull(
+					RedundantArrayCreationLocatorTest.class.getResource(
+							"/com/etk2000/checkstyle/inputs/" + TOPIC + "/" + CLEAN
+					)
+			);
 			return Files.readAllLines(Path.of(url.toURI()), StandardCharsets.UTF_8);
 		}
 		return TestResources.translateDirectives(TestResources.loadCaseSlice(TOPIC, source).inputLines());
@@ -196,7 +200,9 @@ public class RedundantArrayCreationLocatorTest {
 		);
 		assertEquals(
 				List.of("14:error:Remove the redundant array creation for the varargs parameter of 'get'."),
-				events.stream().map(event -> event.getLine() + ":" + event.getSeverityLevel() + ":" + event.getMessage()).toList()
+				events.stream().map(event ->
+						event.getLine() + ":" + event.getSeverityLevel() + ":" + event.getMessage()
+				).toList()
 		);
 	}
 
@@ -229,7 +235,9 @@ public class RedundantArrayCreationLocatorTest {
 					}
 				}
 				""";
-		final var unimported = BaseCheckTest.writeBesideSibling(dir, "ProcessBuilder.java", sibling, source.replace("import java.lang.ProcessBuilder;\n\n", ""));
+		final var unimported = BaseCheckTest.writeBesideSibling(
+				dir, "ProcessBuilder.java", sibling, source.replace("import java.lang.ProcessBuilder;\n\n", "")
+		);
 		assertEquals(List.of(), BaseCheckTest.runCheckOnDiskFile(RedundantArrayCreationCheck.class, unimported));
 
 		final var file = BaseCheckTest.writeBesideSibling(dir, "ProcessBuilder.java", sibling, source);
@@ -240,10 +248,14 @@ public class RedundantArrayCreationLocatorTest {
 						.toList()
 		);
 
-		final var root = JavaParser.parseFileText(new FileText(file, StandardCharsets.UTF_8.name()), JavaParser.Options.WITHOUT_COMMENTS);
+		final var root = JavaParser.parseFileText(
+				new FileText(file, StandardCharsets.UTF_8.name()), JavaParser.Options.WITHOUT_COMMENTS
+		);
 		final var lines = Files.readAllLines(file.toPath(), StandardCharsets.UTF_8);
 		final var line = lineWith(lines, "new ProcessBuilder(");
-		final var target = RedundantArrayCreationCheck.redundantArrayAt(root, line, columnOf(lines.get(line), "new String[]"), file.getPath());
+		final var target = RedundantArrayCreationCheck.redundantArrayAt(
+				root, line, columnOf(lines.get(line), "new String[]"), file.getPath()
+		);
 		assertNotNull(target);
 		assertEquals("ProcessBuilder", target.targetName());
 	}
@@ -266,13 +278,21 @@ public class RedundantArrayCreationLocatorTest {
 	@Test
 	public void lineAboveFindsNothing() throws Exception {
 		final var line = lineIn("single_element", "new Object[]");
-		assertNull(locateLine("single_element", line - 1, columnOf(sourceLines("single_element").get(line), "new Object[]")));
+		assertNull(
+				locateLine(
+						"single_element", line - 1, columnOf(sourceLines("single_element").get(line), "new Object[]")
+				)
+		);
 	}
 
 	@Test
 	public void lineBelowFindsNothing() throws Exception {
 		final var line = lineIn("single_element", "new Object[]");
-		assertNull(locateLine("single_element", line + 1, columnOf(sourceLines("single_element").get(line), "new Object[]")));
+		assertNull(
+				locateLine(
+						"single_element", line + 1, columnOf(sourceLines("single_element").get(line), "new Object[]")
+				)
+		);
 	}
 
 	@Test
@@ -343,7 +363,9 @@ public class RedundantArrayCreationLocatorTest {
 		final var file = siblingFixture("cases.clean.java");
 		assertEquals(List.of(), BaseCheckTest.runCheckOnDiskFile(RedundantArrayCreationCheck.class, file));
 
-		final var root = JavaParser.parseFileText(new FileText(file, StandardCharsets.UTF_8.name()), JavaParser.Options.WITHOUT_COMMENTS);
+		final var root = JavaParser.parseFileText(
+				new FileText(file, StandardCharsets.UTF_8.name()), JavaParser.Options.WITHOUT_COMMENTS
+		);
 		final var lines = Files.readAllLines(file.toPath(), StandardCharsets.UTF_8);
 		for (var needle : List.of(".getFileSystem().getPath(", "Paths.get(\"a\", ", "new ProcessBuilder(")) {
 			final var line = lineWith(lines, needle);
@@ -362,7 +384,13 @@ public class RedundantArrayCreationLocatorTest {
 	public void supplementaryCharAheadShiftsTheColumn() throws Exception {
 		final var line = lineIn("supplementary_ahead_of_creation", "new CharSequence[]");
 		final var text = sourceLines("supplementary_ahead_of_creation").get(line);
-		assertNotNull(locateLine("supplementary_ahead_of_creation", line, text.codePointCount(0, text.indexOf("new CharSequence[]"))));
+		assertNotNull(
+				locateLine(
+						"supplementary_ahead_of_creation",
+						line,
+						text.codePointCount(0, text.indexOf("new CharSequence[]"))
+				)
+		);
 		assertNull(locateLine("supplementary_ahead_of_creation", line, text.indexOf("new CharSequence[]")));
 	}
 
@@ -371,7 +399,8 @@ public class RedundantArrayCreationLocatorTest {
 		final var line = lineIn("two_violations_one_line", "new CharSequence[]");
 		final var text = sourceLines("two_violations_one_line").get(line);
 		final var second = text.indexOf("new CharSequence[]", text.indexOf("new CharSequence[]") + 1);
-		final var first = locateLine("two_violations_one_line", line, text.codePointCount(0, text.indexOf("new CharSequence[]")));
+		final var first =
+				locateLine("two_violations_one_line", line, text.codePointCount(0, text.indexOf("new CharSequence[]")));
 		final var other = locateLine("two_violations_one_line", line, text.codePointCount(0, second));
 		assertNotNull(first);
 		assertNotNull(other);

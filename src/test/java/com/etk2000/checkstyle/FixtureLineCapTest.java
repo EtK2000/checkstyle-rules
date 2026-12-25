@@ -79,7 +79,13 @@ public class FixtureLineCapTest {
 	@Test
 	public void overCap_flagsAFileOneLinePastTheCap(@TempDir Path root) throws IOException {
 		writeLines(root.resolve("topic/cases.part-alpha.in.fieldconsolidation.events"), MAX_LINES + 1);
-		assertEquals(List.of(Path.of("topic/cases.part-alpha.in.fieldconsolidation.events") + ": " + (MAX_LINES + 1) + " lines"), overCap(root));
+		assertEquals(
+				List.of(
+						Path.of("topic/cases.part-alpha.in.fieldconsolidation.events") + ": " + (MAX_LINES + 1)
+								+ " lines"
+				),
+				overCap(root)
+		);
 	}
 
 	@Test

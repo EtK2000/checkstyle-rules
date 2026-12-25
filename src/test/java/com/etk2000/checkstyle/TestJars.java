@@ -20,7 +20,8 @@ import javax.tools.ToolProvider;
  * classpath this JVM does not have. Each directory there is one jar's sources, laid out by package.
  */
 public final class TestJars {
-	private static final Path SOURCES = Path.of("src", "test", "resources", "com", "etk2000", "checkstyle", "inputs", "projecttypes");
+	private static final Path SOURCES =
+			Path.of("src", "test", "resources", "com", "etk2000", "checkstyle", "inputs", "projecttypes");
 
 	/** {@link #jar(Path, String, List)} keeping every class. */
 	@CheckReturnValue
@@ -40,7 +41,9 @@ public final class TestJars {
 		final var classDir = Files.createDirectories(dir.resolve(name + "-classes"));
 		final var arguments = new ArrayList<>(List.of("-d", classDir.toString(), "-proc:none"));
 		try (var sources = Files.walk(SOURCES.resolve(name))) {
-			sources.filter(file -> file.toString().endsWith(".java")).sorted().forEach(file -> arguments.add(file.toString()));
+			sources.filter(file -> file.toString().endsWith(".java")).sorted().forEach(file ->
+					arguments.add(file.toString())
+			);
 		}
 		assertEquals(0, ToolProvider.getSystemJavaCompiler().run(null, null, null, arguments.toArray(String[]::new)));
 

@@ -52,7 +52,8 @@ public class FieldConsolidationCheckTest {
 			"fieldconsolidation", FieldSortingCheck.class,
 			"fieldsorting", FieldConsolidationCheck.class
 	);
-	private static final Map<Kind, String> INITIALIZERS = Map.of(Kind.INERT, "", Kind.LITERAL, " = 1", Kind.RUNS_CODE, " = g()");
+	private static final Map<Kind, String> INITIALIZERS =
+			Map.of(Kind.INERT, "", Kind.LITERAL, " = 1", Kind.RUNS_CODE, " = g()");
 	private static final Path INPUTS_ROOT = Path.of("src/test/resources/com/etk2000/checkstyle/inputs");
 	private static final String SNAPSHOT_EXTENSION = ".events";
 
@@ -86,7 +87,8 @@ public class FieldConsolidationCheckTest {
 	private static boolean crossesPin(@Nonnull List<Field> fields, @Nonnull List<Integer> run, int end) {
 		for (var between = run.getFirst() + 1; between < end; ++between) {
 			final var other = fields.get(between);
-			if (!run.contains(between) && other.isStatic() == fields.get(end).isStatic() && FieldInitializers.pinned(fields.get(end).kind(), other.kind()))
+			if (!run.contains(between) && other.isStatic() == fields.get(end).isStatic()
+					&& FieldInitializers.pinned(fields.get(end).kind(), other.kind()))
 				return true;
 		}
 		return false;
@@ -122,8 +124,15 @@ public class FieldConsolidationCheckTest {
 	@CheckReturnValue
 	@Nonnull
 	private static DetailAST firstField(@Nonnull List<String> source) throws Exception {
-		final var root = JavaParser.parseFileText(new FileText(new File("InputFieldConsolidationDeclarator.java"), source), JavaParser.Options.WITHOUT_COMMENTS);
-		return requireNonNull(root.findFirstToken(TokenTypes.CLASS_DEF).findFirstToken(TokenTypes.OBJBLOCK).findFirstToken(TokenTypes.VARIABLE_DEF));
+		final var root = JavaParser.parseFileText(
+				new FileText(new File("InputFieldConsolidationDeclarator.java"), source),
+				JavaParser.Options.WITHOUT_COMMENTS
+		);
+		return requireNonNull(
+				root.findFirstToken(TokenTypes.CLASS_DEF).findFirstToken(TokenTypes.OBJBLOCK).findFirstToken(
+						TokenTypes.VARIABLE_DEF
+				)
+		);
 	}
 
 	/**
@@ -184,7 +193,9 @@ public class FieldConsolidationCheckTest {
 	 */
 	@MethodSource("crossCheckFixtures")
 	@ParameterizedTest(name = "{0}")
-	public void testCrossCheckMatchesTheSnapshot(@Nonnull String fixture, @Nonnull Class<? extends AbstractCheck> check) throws Exception {
+	public void testCrossCheckMatchesTheSnapshot(
+			@Nonnull String fixture, @Nonnull Class<? extends AbstractCheck> check
+	) throws Exception {
 		final var actual = BaseCheckTest.eventSummaries(BaseCheckTest.runCheck(check, fixture));
 		final var snapshot = snapshotOf(fixture, check);
 		if (Boolean.getBoolean("updateSnapshots")) {
@@ -201,7 +212,18 @@ public class FieldConsolidationCheckTest {
 			try (var files = Files.list(INPUTS_ROOT.resolve(topic))) {
 				final var orphans = files.map(Path::toString)
 						.filter(name -> name.endsWith(SNAPSHOT_EXTENSION))
-						.filter(name -> !Files.exists(Path.of(name.substring(0, name.lastIndexOf('.', name.length() - SNAPSHOT_EXTENSION.length() - 1)) + ".java")))
+						.filter(name ->
+								!Files.exists(
+										Path.of(
+												name.substring(
+														0,
+														name.lastIndexOf(
+																'.', name.length() - SNAPSHOT_EXTENSION.length() - 1
+														)
+												) + ".java"
+										)
+								)
+						)
 						.toList();
 				assertEquals(List.of(), orphans);
 			}
@@ -263,9 +285,24 @@ public class FieldConsolidationCheckTest {
 	@ParameterizedTest
 	public void testModifierAnnotationChainAtTheDepthCap(int pastCap, boolean reported) throws Exception {
 		final var chain = annotationChain(AstText.MAX_ANNOTATION_DEPTH + pastCap);
-		final var source = String.join("\n", "class InputFieldConsolidationDepthCap {", "\t" + chain, "\tint alpha;", "\t" + chain, "\tint beta;", "}");
-		final var expected = reported ? List.of("5: Fields 'beta' and 'alpha' (type 'int') must be declared on one line.") : List.<String>of();
-		assertEquals(expected, BaseCheckTest.runCheckInline(FieldConsolidationCheck.class, source).stream().map(event -> event.getLine() + ": " + event.getMessage()).toList());
+		final var source = String.join(
+				"\n",
+				"class InputFieldConsolidationDepthCap {",
+				"\t" + chain,
+				"\tint alpha;",
+				"\t" + chain,
+				"\tint beta;",
+				"}"
+		);
+		final var expected = reported
+				? List.of("5: Fields 'beta' and 'alpha' (type 'int') must be declared on one line.")
+				: List.<String>of();
+		assertEquals(
+				expected,
+				BaseCheckTest.runCheckInline(FieldConsolidationCheck.class, source).stream().map(event ->
+						event.getLine() + ": " + event.getMessage()
+				).toList()
+		);
 	}
 
 	@Test
@@ -273,7 +310,11 @@ public class FieldConsolidationCheckTest {
 		final var source = List.of("class InputFieldConsolidationDeclarator {", "\tint beta = 5;", "}");
 		final var declarator = firstField(source);
 		assertEquals("5", FieldConsolidationCheck.oneLineInitializer(new LineColumns(source), declarator));
-		assertNull(FieldConsolidationCheck.oneLineInitializer(new LineColumns(List.of(source.getFirst(), "\tint beta = ", source.getLast())), declarator));
+		assertNull(
+				FieldConsolidationCheck.oneLineInitializer(
+						new LineColumns(List.of(source.getFirst(), "\tint beta = ", source.getLast())), declarator
+				)
+		);
 	}
 
 	/**
@@ -288,7 +329,9 @@ public class FieldConsolidationCheckTest {
 			"3, x, NULL"
 	}, nullValues = "NULL")
 	@ParameterizedTest
-	public void testOneLineInitializerWithLinesOutOfStep(int replaced, @Nonnull String replacement, @Nonnull String expected) throws Exception {
+	public void testOneLineInitializerWithLinesOutOfStep(
+			int replaced, @Nonnull String replacement, @Nonnull String expected
+	) throws Exception {
 		final var declarator = firstField(SPLIT_DECLARATOR);
 		final var lines = new ArrayList<>(SPLIT_DECLARATOR);
 		if (replaced >= 0)
@@ -307,14 +350,24 @@ public class FieldConsolidationCheckTest {
 					for (var i = 2; i < size; ++i)
 						lines.add("\tint f" + i + " = " + i + ";");
 					lines.add("}");
-					return Map.entry(lines, JavaParser.parseFileText(new FileText(new File("T.java"), lines), JavaParser.Options.WITHOUT_COMMENTS));
+					return Map.entry(
+							lines,
+							JavaParser.parseFileText(
+									new FileText(new File("T.java"), lines), JavaParser.Options.WITHOUT_COMMENTS
+							)
+					);
 				},
 				(size, parsed) -> {
 					final var root = parsed.getValue();
 					final var docs = new DocComments(DocComments.tokenPositions(root), new TreeSet<>());
 					final var objBlock = root.findFirstToken(TokenTypes.CLASS_DEF).findFirstToken(TokenTypes.OBJBLOCK);
 					final var start = System.nanoTime();
-					assertEquals(size, FieldConsolidationCheck.runs(objBlock, new LineColumns(parsed.getKey()), () -> docs, List::of).getFirst().size());
+					assertEquals(
+							size,
+							FieldConsolidationCheck.runs(
+									objBlock, new LineColumns(parsed.getKey()), () -> docs, List::of
+							).getFirst().size()
+					);
 					return System.nanoTime() - start;
 				}
 		);
@@ -324,17 +377,25 @@ public class FieldConsolidationCheckTest {
 	@ParameterizedTest
 	public void testRunsMatchThePairwisePins(@Nonnull List<Field> fields) throws Exception {
 		final var lines = new ArrayList<>(List.of("class T {"));
-		for (var i = 0; i < fields.size(); ++i)
-			lines.add("\t" + (fields.get(i).isStatic() ? "static " : "") + "int x" + i + INITIALIZERS.get(fields.get(i).kind()) + ";");
+		for (var i = 0; i < fields.size(); ++i) {
+			lines.add(
+					"\t" + (fields.get(i).isStatic() ? "static " : "") + "int x" + i
+							+ INITIALIZERS.get(fields.get(i).kind()) + ";"
+			);
+		}
 		lines.add("}");
-		final var root = JavaParser.parseFileText(new FileText(new File("T.java"), lines), JavaParser.Options.WITHOUT_COMMENTS);
+		final var root =
+				JavaParser.parseFileText(new FileText(new File("T.java"), lines), JavaParser.Options.WITHOUT_COMMENTS);
 		final var docs = new DocComments(DocComments.tokenPositions(root), new TreeSet<>());
 		final var objBlock = root.findFirstToken(TokenTypes.CLASS_DEF).findFirstToken(TokenTypes.OBJBLOCK);
 		final var runs = new ArrayList<List<Integer>>();
 		for (var run : FieldConsolidationCheck.runs(objBlock, new LineColumns(lines), () -> docs, List::of)) {
 			final var indexes = new ArrayList<Integer>();
-			for (var declaration : run)
-				indexes.add(Integer.parseInt(declaration.getFirst().findFirstToken(TokenTypes.IDENT).getText().substring(1)));
+			for (var declaration : run) {
+				indexes.add(
+						Integer.parseInt(declaration.getFirst().findFirstToken(TokenTypes.IDENT).getText().substring(1))
+				);
+			}
 			runs.add(indexes);
 		}
 		assertEquals(pairwiseRuns(fields), runs);
@@ -346,9 +407,22 @@ public class FieldConsolidationCheckTest {
 	public void testTypeUseAnnotationChainAtTheDepthCap(int pastCap, boolean reported) throws Exception {
 		final var depth = AstText.MAX_ANNOTATION_DEPTH + pastCap;
 		final var chain = annotationChain(depth);
-		final var source = String.join("\n", "class InputFieldConsolidationDepthCap {", "\tList<" + chain + " String> alpha;", "\tList<" + chain + " String> beta;", "}");
+		final var source = String.join(
+				"\n",
+				"class InputFieldConsolidationDepthCap {",
+				"\tList<" + chain + " String> alpha;",
+				"\tList<" + chain + " String> beta;",
+				"}"
+		);
 		final var type = "List<" + "@W(value=".repeat(depth - 1) + "@W" + ")".repeat(depth - 1) + " String>";
-		final var expected = reported ? List.of("3: Fields 'beta' and 'alpha' (type '" + type + "') must be declared on one line.") : List.<String>of();
-		assertEquals(expected, BaseCheckTest.runCheckInline(FieldConsolidationCheck.class, source).stream().map(event -> event.getLine() + ": " + event.getMessage()).toList());
+		final var expected = reported
+				? List.of("3: Fields 'beta' and 'alpha' (type '" + type + "') must be declared on one line.")
+				: List.<String>of();
+		assertEquals(
+				expected,
+				BaseCheckTest.runCheckInline(FieldConsolidationCheck.class, source).stream().map(event ->
+						event.getLine() + ": " + event.getMessage()
+				).toList()
+		);
 	}
 }

@@ -24,8 +24,11 @@ public final class PropertiesUtil {
 	public static Map<String, String> arrayToMap(@Nonnull String[] properties) {
 		if (properties.length == 0)
 			return Map.of();
-		if (properties.length % 2 != 0)
-			throw new IllegalArgumentException("properties must be an even-length key/value sequence, got length " + properties.length);
+		if (properties.length % 2 != 0) {
+			throw new IllegalArgumentException(
+					"properties must be an even-length key/value sequence, got length " + properties.length
+			);
+		}
 		final var map = new HashMap<String, String>();
 		for (var i = 0; i + 1 < properties.length; i += 2)
 			map.put(properties[i], properties[i + 1]);

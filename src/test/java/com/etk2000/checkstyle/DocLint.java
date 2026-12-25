@@ -38,7 +38,8 @@ final class DocLint {
 	private static final Path README = Path.of("README.md");
 	private static final Path TODO_DIR = Path.of("docs", "todo");
 	private static final Pattern LINK = Pattern.compile("!?\\[[^\\]]*\\]\\(([^)\\s]*)(?:\\s+\"[^\"]*\")?\\)");
-	private static final Pattern NOT_A_FIX = Pattern.compile("n/a|(?:No|Skipped|Deferred|Not reported|Not flagged)(?:(?:[,:;]| \\().*)?");
+	private static final Pattern NOT_A_FIX =
+			Pattern.compile("n/a|(?:No|Skipped|Deferred|Not reported|Not flagged)(?:(?:[,:;]| \\().*)?");
 	private static final Pattern NOT_FLAGGED = Pattern.compile("## Not flagged by check \\(.*\\S.*\\)");
 	private static final Pattern NOT_SUPPORTED = Pattern.compile("## Not supported(?: \\(.*\\S.*\\))?");
 	private static final Pattern REFERENCE_DEFINITION = Pattern.compile("^ {0,3}\\[[^\\]]+\\]:\\s*(\\S+)");
@@ -107,13 +108,19 @@ final class DocLint {
 					continue;
 				if (!listed.add(name))
 					problems.add(new DocProblem(i + 1, "coverage-index", "listed twice: " + name));
-				else if (!topics.contains(name))
-					problems.add(new DocProblem(i + 1, "coverage-index", "no docs/coverage/" + name + ".md for listed topic: " + name));
+				else if (!topics.contains(name)) {
+					problems.add(new DocProblem(
+							i + 1, "coverage-index", "no docs/coverage/" + name + ".md for listed topic: " + name
+					));
+				}
 			}
 		}
 		for (var topic : new TreeSet<>(topics)) {
-			if (!listed.contains(topic))
-				problems.add(new DocProblem(heading + 1, "coverage-index", "docs/coverage/" + topic + ".md is not listed"));
+			if (!listed.contains(topic)) {
+				problems.add(new DocProblem(
+						heading + 1, "coverage-index", "docs/coverage/" + topic + ".md is not listed"
+				));
+			}
 		}
 		return problems;
 	}
@@ -140,8 +147,11 @@ final class DocLint {
 		final var cr = text.indexOf('\r');
 		if (cr >= 0)
 			problems.add(new DocProblem(lineOf(text, cr), "line-ending", "CR line ending; use LF"));
-		if (text.endsWith("\n"))
-			problems.add(new DocProblem(lineOf(text, text.length() - 1), "trailing-newline", "file ends with a newline"));
+		if (text.endsWith("\n")) {
+			problems.add(new DocProblem(
+					lineOf(text, text.length() - 1), "trailing-newline", "file ends with a newline"
+			));
+		}
 		return problems;
 	}
 
@@ -186,7 +196,8 @@ final class DocLint {
 	@CheckReturnValue
 	static boolean isPlanningDoc(@Nonnull Path path) {
 		final var fileName = path.getFileName();
-		return path.startsWith(TODO_DIR) || path.startsWith(GAPS_DIR) || fileName != null && fileName.toString().startsWith("TODO-");
+		return path.startsWith(TODO_DIR) || path.startsWith(GAPS_DIR)
+				|| fileName != null && fileName.toString().startsWith("TODO-");
 	}
 
 	/** Whether {@code path} is tracked, a directory counting when any tracked file sits under it. */
@@ -213,8 +224,11 @@ final class DocLint {
 				continue;
 			final var body = line.endsWith("\r") ? line.substring(0, line.length() - 1) : line;
 			final var length = body.codePointCount(0, body.length());
-			if (length > MAX_LINE_LENGTH)
-				problems.add(new DocProblem(i + 1, "line-length", "line is " + length + " code points, over " + MAX_LINE_LENGTH));
+			if (length > MAX_LINE_LENGTH) {
+				problems.add(new DocProblem(
+						i + 1, "line-length", "line is " + length + " code points, over " + MAX_LINE_LENGTH
+				));
+			}
 		}
 		return problems;
 	}
@@ -285,7 +299,13 @@ final class DocLint {
 	/** Every rule that applies to {@code doc}, by where it sits. */
 	@CheckReturnValue
 	@Nonnull
-	static List<DocProblem> lint(@Nonnull Path doc, @Nonnull String text, @Nonnull Set<Path> tracked, @Nonnull Pattern tokenNames, @Nonnull Pattern fixtureNames) {
+	static List<DocProblem> lint(
+			@Nonnull Path doc,
+			@Nonnull String text,
+			@Nonnull Set<Path> tracked,
+			@Nonnull Pattern tokenNames,
+			@Nonnull Pattern fixtureNames
+	) {
 		final var problems = new ArrayList<>(endOfFile(text));
 		final var lines = splitLines(text);
 		final var coverage = doc.startsWith(COVERAGE_DIR);
@@ -308,7 +328,9 @@ final class DocLint {
 
 	@CheckReturnValue
 	@Nonnull
-	private static List<DocProblem> matches(@Nonnull List<String> lines, @Nonnull Pattern pattern, @Nonnull String rule, @Nonnull String prefix) {
+	private static List<DocProblem> matches(
+			@Nonnull List<String> lines, @Nonnull Pattern pattern, @Nonnull String rule, @Nonnull String prefix
+	) {
 		final var problems = new ArrayList<DocProblem>();
 		for (var i = 0; i < lines.size(); ++i) {
 			final var matcher = pattern.matcher(lines.get(i));
@@ -435,7 +457,8 @@ final class DocLint {
 				continue;
 			}
 			++tableRow;
-			if (supported && tableRow > 2 && splitCells(line).stream().anyMatch(cell -> NOT_A_FIX.matcher(cell.strip()).matches()))
+			if (supported && tableRow > 2
+					&& splitCells(line).stream().anyMatch(cell -> NOT_A_FIX.matcher(cell.strip()).matches()))
 				problems.add(new DocProblem(i + 1, "supported-outcome", SUPPORTED_OUTCOME_MESSAGE));
 		}
 		return problems;

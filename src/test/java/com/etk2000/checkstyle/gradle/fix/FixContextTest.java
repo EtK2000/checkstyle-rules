@@ -84,7 +84,9 @@ public class FixContextTest {
 
 	@Test
 	public void testSetViolationExposesSeverity() {
-		FixContext.setViolation(new Violation(1, 0, "bundle", "k", new Object[0], SeverityLevel.WARNING, null, FixContextTest.class, "m"));
+		FixContext.setViolation(new Violation(
+				1, 0, "bundle", "k", new Object[0], SeverityLevel.WARNING, null, FixContextTest.class, "m"
+		));
 		assertEquals(SeverityLevel.WARNING, FixContext.getViolationSeverity());
 	}
 

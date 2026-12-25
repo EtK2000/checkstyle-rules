@@ -558,7 +558,9 @@ public class JavaLineScannerTest {
 	@Test
 	public void testMultilineLiteralCloseIndex() {
 		assertEquals(7, JavaLineScanner.multilineLiteralCloseIndex("text\"\"\"; });", new LexerState(false, true)));
-		assertEquals(-1, JavaLineScanner.multilineLiteralCloseIndex("still in text block", new LexerState(false, true)));
+		assertEquals(
+				-1, JavaLineScanner.multilineLiteralCloseIndex("still in text block", new LexerState(false, true))
+		);
 		assertEquals(8, JavaLineScanner.multilineLiteralCloseIndex("line2 */ });", new LexerState(true, false)));
 		assertEquals(-1, JavaLineScanner.multilineLiteralCloseIndex("int x;", LexerState.NONE));
 		// a `"""` occupying the final three characters IS detected (i + 2 == length - 1, not off-by-one)
@@ -733,7 +735,9 @@ public class JavaLineScannerTest {
 
 	@Test
 	public void testStripContinuedBlockComment() {
-		assertEquals(" ".repeat(10), JavaLineScanner.stripCommentsAndStrings("still here", new LexerState(true, false)));
+		assertEquals(
+				" ".repeat(10), JavaLineScanner.stripCommentsAndStrings("still here", new LexerState(true, false))
+		);
 	}
 
 	@Test
@@ -813,7 +817,9 @@ public class JavaLineScannerTest {
 
 	@Test
 	public void testStripTextBlockEscapedQuoteDoesNotClose() {
-		assertEquals(" ".repeat(7), JavaLineScanner.stripCommentsAndStrings("\\\"\"\"abc", new LexerState(false, true)));
+		assertEquals(
+				" ".repeat(7), JavaLineScanner.stripCommentsAndStrings("\\\"\"\"abc", new LexerState(false, true))
+		);
 	}
 
 	@Test

@@ -78,8 +78,13 @@ public class JitInefficiencyFixerTest {
 			"*/ a.b = c;|a.b|true|true"
 	})
 	@ParameterizedTest
-	public void testContainsChainAssignment(@Nonnull String line, @Nonnull String chain, boolean inBlockComment, boolean expected) {
-		assertEquals(expected, JitInefficiencyFixer.containsChainAssignment(line, chain, new LexerState(inBlockComment, false)));
+	public void testContainsChainAssignment(
+			@Nonnull String line, @Nonnull String chain, boolean inBlockComment, boolean expected
+	) {
+		assertEquals(
+				expected,
+				JitInefficiencyFixer.containsChainAssignment(line, chain, new LexerState(inBlockComment, false))
+		);
 	}
 
 	@CsvSource(delimiter = '|', value = {
@@ -112,8 +117,12 @@ public class JitInefficiencyFixerTest {
 			"*/ k = c;|k|true|true"
 	})
 	@ParameterizedTest
-	public void testMutatesIdentifier(@Nonnull String line, @Nonnull String name, boolean inBlockComment, boolean expected) {
-		assertEquals(expected, JitInefficiencyFixer.mutatesIdentifier(line, name, new LexerState(inBlockComment, false)));
+	public void testMutatesIdentifier(
+			@Nonnull String line, @Nonnull String name, boolean inBlockComment, boolean expected
+	) {
+		assertEquals(
+				expected, JitInefficiencyFixer.mutatesIdentifier(line, name, new LexerState(inBlockComment, false))
+		);
 	}
 
 	@ParameterizedTest
@@ -122,7 +131,8 @@ public class JitInefficiencyFixerTest {
 		final var input = FixerTestUtil.strippedSlice(TOPIC, caseName);
 		final var root = FixerAst.parseOrNull(input);
 		assertNotNull(root);
-		final var results = FixerTestUtil.eachEventResults(new TreeWalkerCheck(JitInefficiencyCheck.class),fixer, TOPIC, caseName);
+		final var results =
+				FixerTestUtil.eachEventResults(new TreeWalkerCheck(JitInefficiencyCheck.class),fixer, TOPIC, caseName);
 		assertEquals(1, results.size());
 		assertInstanceOf(FixResult.class, results.getFirst());
 		assertSame(root, FixerAst.parseOrNull(input));

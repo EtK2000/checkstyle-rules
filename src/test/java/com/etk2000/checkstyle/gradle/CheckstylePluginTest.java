@@ -94,7 +94,9 @@ public class CheckstylePluginTest {
 			<checkstyle version="10.21.4">
 			""";
 
-	private static void assertNoCustomCheckDeclaresProperty(@Nonnull String propertyName, @Nonnull String rationale) throws IOException {
+	private static void assertNoCustomCheckDeclaresProperty(
+			@Nonnull String propertyName, @Nonnull String rationale
+	) throws IOException {
 		final var xml = shippedConfigXml();
 
 		final var propertyPattern = propertyDeclarationPattern(propertyName);
@@ -710,7 +712,8 @@ public class CheckstylePluginTest {
 		project.getConfigurations().create("compileOnly");
 		new CheckstylePlugin().apply(project);
 
-		final var expected = project.getExtensions().getByType(CheckstyleExtension.class).getConfigDirectory().get().getAsFile();
+		final var expected =
+				project.getExtensions().getByType(CheckstyleExtension.class).getConfigDirectory().get().getAsFile();
 		for (var name : List.of("checkstyleFix", "checkstyleFixHint", "checkstyleFixTest")) {
 			final var task = (CheckstyleFixTask) project.getTasks().findByName(name);
 			assertNotNull(task, name);
@@ -917,14 +920,18 @@ public class CheckstylePluginTest {
 
 	/** The LineLength events the shipped config reports on {@code lines}, with {@code maxLineLength} set to the given value or left unset. */
 	@Nonnull
-	private List<AuditEvent> shippedLineLengthEvents(@Nullable String maxLineLength, @Nonnull List<String> lines) throws Exception {
+	private List<AuditEvent> shippedLineLengthEvents(
+			@Nullable String maxLineLength, @Nonnull List<String> lines
+	) throws Exception {
 		final var properties = new Properties();
 		properties.setProperty("config_loc", Files.createDirectory(tempDir.resolve("config-loc")).toString());
 		if (maxLineLength != null)
 			properties.setProperty("maxLineLength", maxLineLength);
 		properties.setProperty("minSdk", "35");
 		final var config = ConfigurationLoader.loadConfiguration(
-				new InputSource(CheckstylePlugin.class.getResource("/com/etk2000/checkstyle/checkstyle.xml").toExternalForm()),
+				new InputSource(
+						CheckstylePlugin.class.getResource("/com/etk2000/checkstyle/checkstyle.xml").toExternalForm()
+				),
 				new PropertiesExpander(properties),
 				ConfigurationLoader.IgnoredModulesOptions.EXECUTE
 		);
@@ -960,7 +967,10 @@ public class CheckstylePluginTest {
 		assertEquals(1, lineLength.size());
 		assertEquals(3, lineLength.getFirst().getLine());
 		assertEquals(SeverityLevel.WARNING, lineLength.getFirst().getSeverityLevel());
-		assertEquals("Line is longer than " + max + " characters (found " + (max + 1) + ").", lineLength.getFirst().getMessage());
+		assertEquals(
+				"Line is longer than " + max + " characters (found " + (max + 1) + ").",
+				lineLength.getFirst().getMessage()
+		);
 	}
 
 	@Test

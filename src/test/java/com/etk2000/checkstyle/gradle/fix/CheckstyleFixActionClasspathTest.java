@@ -107,7 +107,8 @@ public class CheckstyleFixActionClasspathTest {
 	public void testActionRejectsAnInvalidMaxLineLength(@Nonnull String maxLineLength) throws Exception {
 		final var source = Files.createDirectories(dir.resolve("invalid-" + maxLineLength + "/src"));
 		final var file = Files.writeString(source.resolve("T.java"), pipelineSource(AT_BUDGET));
-		final var project = ProjectBuilder.builder().withProjectDir(dir.resolve("invalid-" + maxLineLength).toFile()).build();
+		final var project =
+				ProjectBuilder.builder().withProjectDir(dir.resolve("invalid-" + maxLineLength).toFile()).build();
 		final var action = action(project, source.toFile());
 		action.getParameters().getMaxLineLength().set(maxLineLength);
 		final var thrown = assertThrows(IllegalArgumentException.class, action::execute);
@@ -133,7 +134,9 @@ public class CheckstyleFixActionClasspathTest {
 
 	@Test
 	public void testActionWrapsAtTheConfiguredMaxLineLength() throws Exception {
-		final var reference = Files.writeString(Files.createDirectories(dir.resolve("reference")).resolve("T.java"), pipelineSource(AT_BUDGET)).toFile();
+		final var reference = Files.writeString(
+				Files.createDirectories(dir.resolve("reference")).resolve("T.java"), pipelineSource(AT_BUDGET)
+		).toFile();
 		CheckstyleFixAction.fixUntilSettled(
 				CheckstyleFixAction.createCheckerConfig(String.valueOf(Integer.MAX_VALUE), 100, null),
 				List.of(reference),

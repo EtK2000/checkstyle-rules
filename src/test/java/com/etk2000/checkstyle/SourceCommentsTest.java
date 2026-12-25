@@ -39,30 +39,80 @@ public class SourceCommentsTest {
 
 	private static Stream<Arguments> holdsLineCountProvider() {
 		return Stream.of(
-				Arguments.of("line comment counting the lines after it", List.of("// CHECKSTYLE IGNORE X FOR NEXT 2 LINES"), true),
-				Arguments.of("block comment counting from its last line", List.of("/* CHECKSTYLE IGNORE X FOR NEXT 1 LINES", "*/"), true),
+				Arguments.of(
+						"line comment counting the lines after it",
+						List.of("// CHECKSTYLE IGNORE X FOR NEXT 2 LINES"),
+						true
+				),
+				Arguments.of(
+						"block comment counting from its last line",
+						List.of("/* CHECKSTYLE IGNORE X FOR NEXT 1 LINES", "*/"),
+						true
+				),
 				Arguments.of("count trailing code", List.of("int a; // CHECKSTYLE IGNORE X FOR NEXT 1 LINES"), true),
 				Arguments.of("count signed plus", List.of("// CHECKSTYLE SUPPRESS X FOR +1 LINES"), true),
-				Arguments.of("count signed minus", List.of("int a;", "int b;", "/* CHECKSTYLE SUPPRESS X FOR -2 LINES", "*/"), true),
+				Arguments.of(
+						"count signed minus",
+						List.of("int a;", "int b;", "/* CHECKSTYLE SUPPRESS X FOR -2 LINES", "*/"),
+						true
+				),
 				Arguments.of("count of ten digits", List.of("// CHECKSTYLE IGNORE X FOR NEXT 1000000000 LINES"), true),
 				Arguments.of("count of zero lines", List.of("// CHECKSTYLE IGNORE X FOR NEXT 0 LINES"), true),
-				Arguments.of("count after a text block", List.of("String s = \"\"\"", "\ta", "\t\"\"\"; // CHECKSTYLE IGNORE X FOR NEXT 1 LINES"), true),
-				Arguments.of("two directives", List.of("// CHECKSTYLE IGNORE X FOR NEXT 1 LINES", "int a;", "// CHECKSTYLE IGNORE Y FOR NEXT 1 LINES"), true),
+				Arguments.of(
+						"count after a text block",
+						List.of("String s = \"\"\"", "\ta", "\t\"\"\"; // CHECKSTYLE IGNORE X FOR NEXT 1 LINES"),
+						true
+				),
+				Arguments.of(
+						"two directives",
+						List.of(
+								"// CHECKSTYLE IGNORE X FOR NEXT 1 LINES",
+								"int a;",
+								"// CHECKSTYLE IGNORE Y FOR NEXT 1 LINES"
+						),
+						true
+				),
 				Arguments.of("range directive without a count", List.of("// CHECKSTYLE:OFF"), false),
 				Arguments.of("count without the marker", List.of("// IGNORE X FOR NEXT 2 LINES"), false),
 				Arguments.of("no comment", List.of("int a;"), false),
-				Arguments.of("count in a string", List.of("String s = \"// CHECKSTYLE IGNORE X FOR NEXT 2 LINES\";"), false),
-				Arguments.of("count in a text block", List.of("String s = \"\"\"", "\t// CHECKSTYLE IGNORE X FOR NEXT 2 LINES", "\t\"\"\";"), false),
-				Arguments.of("count after a string holding an escaped quote", List.of("String s = \"a\\\"b\"; // CHECKSTYLE IGNORE X FOR NEXT 1 LINES"), true),
-				Arguments.of("count after a char literal of a quote", List.of("char c = '\"'; // CHECKSTYLE IGNORE X FOR NEXT 1 LINES"), true),
+				Arguments.of(
+						"count in a string", List.of("String s = \"// CHECKSTYLE IGNORE X FOR NEXT 2 LINES\";"), false
+				),
+				Arguments.of(
+						"count in a text block",
+						List.of("String s = \"\"\"", "\t// CHECKSTYLE IGNORE X FOR NEXT 2 LINES", "\t\"\"\";"),
+						false
+				),
+				Arguments.of(
+						"count after a string holding an escaped quote",
+						List.of("String s = \"a\\\"b\"; // CHECKSTYLE IGNORE X FOR NEXT 1 LINES"),
+						true
+				),
+				Arguments.of(
+						"count after a char literal of a quote",
+						List.of("char c = '\"'; // CHECKSTYLE IGNORE X FOR NEXT 1 LINES"),
+						true
+				),
 				Arguments.of("count ahead of the marker", List.of("// FOR NEXT 2 LINES, see CHECKSTYLE"), false),
 				Arguments.of("count of one line", List.of("// CHECKSTYLE IGNORE MagicNumber FOR NEXT 1 LINE"), true),
 				Arguments.of("count in lower case", List.of("// CHECKSTYLE IGNORE MagicNumber for next 3 lines"), true),
-				Arguments.of("count in a one-line block comment", List.of("/* CHECKSTYLE IGNORE MagicNumber FOR NEXT 2 LINES */"), true),
+				Arguments.of(
+						"count in a one-line block comment",
+						List.of("/* CHECKSTYLE IGNORE MagicNumber FOR NEXT 2 LINES */"),
+						true
+				),
 				Arguments.of("marker without a count", List.of("// CHECKSTYLE IGNORE MagicNumber"), false),
-				Arguments.of("count without a number", List.of("// CHECKSTYLE IGNORE MagicNumber FOR NEXT LINES"), false),
-				Arguments.of("count glued to a word", List.of("// CHECKSTYLE IGNORE MagicNumber FOR NEXT 2 LINESX"), false),
-				Arguments.of("count under a lower-case marker", List.of("// checkstyle IGNORE MagicNumber FOR NEXT 2 LINES"), false)
+				Arguments.of(
+						"count without a number", List.of("// CHECKSTYLE IGNORE MagicNumber FOR NEXT LINES"), false
+				),
+				Arguments.of(
+						"count glued to a word", List.of("// CHECKSTYLE IGNORE MagicNumber FOR NEXT 2 LINESX"), false
+				),
+				Arguments.of(
+						"count under a lower-case marker",
+						List.of("// checkstyle IGNORE MagicNumber FOR NEXT 2 LINES"),
+						false
+				)
 		);
 	}
 
@@ -152,37 +202,123 @@ public class SourceCommentsTest {
 
 	private static Stream<Arguments> leadingDirectivesProvider() {
 		return Stream.of(
-				Arguments.of("statement directive on its own line above", List.of("//noinspection unused", "int alpha;"), List.of("//noinspection unused")),
-				Arguments.of("statement directive trailing the line above", List.of("int label; //noinspection unused", "int alpha;"), List.of("//noinspection unused")),
-				Arguments.of("tool directive trailing the line above", List.of("int label; // NOSONAR", "int alpha;"), List.of()),
-				Arguments.of("tool directive on its own line above", List.of("// language=SQL", "String alpha;"), List.of("// language=SQL")),
-				Arguments.of("directive above a blank line", List.of("//noinspection unused", "", "int alpha;"), List.of("//noinspection unused")),
-				Arguments.of("directive above code", List.of("//noinspection unused", "int label;", "int alpha;"), List.of()),
-				Arguments.of("directive above another comment", List.of("//noinspection unused", "// plain", "int alpha;"), List.of("//noinspection unused")),
-				Arguments.of("two directives above", List.of("// NOSONAR", "//noinspection unused", "int alpha;"), List.of("// NOSONAR", "//noinspection unused")),
-				Arguments.of("statement directive on an annotation line", List.of("@Deprecated //noinspection unused", "int alpha;"), List.of("//noinspection unused")),
-				Arguments.of("tool directive on an annotation line", List.of("@Deprecated // NOSONAR", "int alpha;"), List.of()),
-				Arguments.of("tool directive between the annotation and the type", List.of("@Deprecated", "// NOSONAR", "int alpha;"), List.of("// NOSONAR")),
+				Arguments.of(
+						"statement directive on its own line above",
+						List.of("//noinspection unused", "int alpha;"),
+						List.of("//noinspection unused")
+				),
+				Arguments.of(
+						"statement directive trailing the line above",
+						List.of("int label; //noinspection unused", "int alpha;"),
+						List.of("//noinspection unused")
+				),
+				Arguments.of(
+						"tool directive trailing the line above",
+						List.of("int label; // NOSONAR", "int alpha;"),
+						List.of()
+				),
+				Arguments.of(
+						"tool directive on its own line above",
+						List.of("// language=SQL", "String alpha;"),
+						List.of("// language=SQL")
+				),
+				Arguments.of(
+						"directive above a blank line",
+						List.of("//noinspection unused", "", "int alpha;"),
+						List.of("//noinspection unused")
+				),
+				Arguments.of(
+						"directive above code", List.of("//noinspection unused", "int label;", "int alpha;"), List.of()
+				),
+				Arguments.of(
+						"directive above another comment",
+						List.of("//noinspection unused", "// plain", "int alpha;"),
+						List.of("//noinspection unused")
+				),
+				Arguments.of(
+						"two directives above",
+						List.of("// NOSONAR", "//noinspection unused", "int alpha;"),
+						List.of("// NOSONAR", "//noinspection unused")
+				),
+				Arguments.of(
+						"statement directive on an annotation line",
+						List.of("@Deprecated //noinspection unused", "int alpha;"),
+						List.of("//noinspection unused")
+				),
+				Arguments.of(
+						"tool directive on an annotation line",
+						List.of("@Deprecated // NOSONAR", "int alpha;"),
+						List.of()
+				),
+				Arguments.of(
+						"tool directive between the annotation and the type",
+						List.of("@Deprecated", "// NOSONAR", "int alpha;"),
+						List.of("// NOSONAR")
+				),
 				Arguments.of(
 						"statement directive between two annotations",
 						List.of("@Deprecated", "//noinspection unused", "@SuppressWarnings(\"x\")", "int alpha;"),
 						List.of("//noinspection unused")
 				),
 				Arguments.of("block directive ahead of the type", List.of("/* NOSONAR */ int alpha;"), List.of()),
-				Arguments.of("block directive ahead of an annotation on its line", List.of("/* NOSONAR */ @Deprecated", "int alpha;"), List.of()),
-				Arguments.of("block directive closing on the name's line", List.of("/* NOSONAR", "*/ int alpha;"), List.of("/* NOSONAR\n*/")),
-				Arguments.of("block directive spanning lines above", List.of("/* NOSONAR", "*/", "int alpha;"), List.of("/* NOSONAR\n*/")),
-				Arguments.of("block directive spanning lines, closing ahead of an annotation", List.of("/* NOSONAR", "*/ @Deprecated", "int alpha;"), List.of("/* NOSONAR\n*/")),
-				Arguments.of("block directive opening after code above, closing on the name's line", List.of("int label; /* NOSONAR", "*/ int alpha;"), List.of()),
-				Arguments.of("block directive on its own line above", List.of("/* NOSONAR */", "int alpha;"), List.of("/* NOSONAR */")),
-				Arguments.of("block directive followed by whitespace above", List.of("/* NOSONAR */\t ", "int alpha;"), List.of("/* NOSONAR */")),
-				Arguments.of("block statement directive trailing the line above", List.of("int label; /* noinspection unused */", "int alpha;"), List.of()),
-				Arguments.of("tool directive between the type and the name", List.of("int", "// NOSONAR", "alpha;"), List.of("// NOSONAR")),
-				Arguments.of("doc comment holding a directive above", List.of("/** NOSONAR */", "int alpha;"), List.of("/** NOSONAR */")),
+				Arguments.of(
+						"block directive ahead of an annotation on its line",
+						List.of("/* NOSONAR */ @Deprecated", "int alpha;"),
+						List.of()
+				),
+				Arguments.of(
+						"block directive closing on the name's line",
+						List.of("/* NOSONAR", "*/ int alpha;"),
+						List.of("/* NOSONAR\n*/")
+				),
+				Arguments.of(
+						"block directive spanning lines above",
+						List.of("/* NOSONAR", "*/", "int alpha;"),
+						List.of("/* NOSONAR\n*/")
+				),
+				Arguments.of(
+						"block directive spanning lines, closing ahead of an annotation",
+						List.of("/* NOSONAR", "*/ @Deprecated", "int alpha;"),
+						List.of("/* NOSONAR\n*/")
+				),
+				Arguments.of(
+						"block directive opening after code above, closing on the name's line",
+						List.of("int label; /* NOSONAR", "*/ int alpha;"),
+						List.of()
+				),
+				Arguments.of(
+						"block directive on its own line above",
+						List.of("/* NOSONAR */", "int alpha;"),
+						List.of("/* NOSONAR */")
+				),
+				Arguments.of(
+						"block directive followed by whitespace above",
+						List.of("/* NOSONAR */\t ", "int alpha;"),
+						List.of("/* NOSONAR */")
+				),
+				Arguments.of(
+						"block statement directive trailing the line above",
+						List.of("int label; /* noinspection unused */", "int alpha;"),
+						List.of()
+				),
+				Arguments.of(
+						"tool directive between the type and the name",
+						List.of("int", "// NOSONAR", "alpha;"),
+						List.of("// NOSONAR")
+				),
+				Arguments.of(
+						"doc comment holding a directive above",
+						List.of("/** NOSONAR */", "int alpha;"),
+						List.of("/** NOSONAR */")
+				),
 				Arguments.of("plain comment above", List.of("// plain", "int alpha;"), List.of()),
 				Arguments.of("capitalised near miss above", List.of("// NoInspection unused", "int alpha;"), List.of()),
 				Arguments.of("directive past the name", List.of("int alpha; //noinspection unused"), List.of()),
-				Arguments.of("directive text in a string above", List.of("String label = \"//noinspection unused\";", "int alpha;"), List.of())
+				Arguments.of(
+						"directive text in a string above",
+						List.of("String label = \"//noinspection unused\";", "int alpha;"),
+						List.of()
+				)
 		);
 	}
 
@@ -192,12 +328,38 @@ public class SourceCommentsTest {
 				Arguments.of("on the last line", List.of("int a;", "// CHECKSTYLE:OFF", "int b;"), 1, 2, true),
 				Arguments.of("above the range", List.of("int a;", "// CHECKSTYLE:OFF", "int b;"), 3, 3, false),
 				Arguments.of("below the range", List.of("int a;", "// CHECKSTYLE:OFF", "int b;"), 1, 1, false),
-				Arguments.of("block comment reaching into the range", List.of("/* @formatter:off", "*/ int a;", "int b;"), 2, 3, true),
-				Arguments.of("block comment closing above the range", List.of("/* @formatter:off", "*/", "int a;"), 3, 3, false),
-				Arguments.of("block comment spanning the range", List.of("/* @formatter:off", "int a;", "*/"), 2, 2, true),
+				Arguments.of(
+						"block comment reaching into the range",
+						List.of("/* @formatter:off", "*/ int a;", "int b;"),
+						2,
+						3,
+						true
+				),
+				Arguments.of(
+						"block comment closing above the range",
+						List.of("/* @formatter:off", "*/", "int a;"),
+						3,
+						3,
+						false
+				),
+				Arguments.of(
+						"block comment spanning the range", List.of("/* @formatter:off", "int a;", "*/"), 2, 2, true
+				),
 				Arguments.of("plain directive", List.of("// NOSONAR", "int a;"), 1, 2, false),
-				Arguments.of("range directive after a plain comment on the line", List.of("int a; /* x */ // CHECKSTYLE:OFF"), 1, 1, true),
-				Arguments.of("directive counting lines", List.of("// CHECKSTYLE IGNORE X FOR NEXT 1 LINES", "int a;"), 1, 1, false)
+				Arguments.of(
+						"range directive after a plain comment on the line",
+						List.of("int a; /* x */ // CHECKSTYLE:OFF"),
+						1,
+						1,
+						true
+				),
+				Arguments.of(
+						"directive counting lines",
+						List.of("// CHECKSTYLE IGNORE X FOR NEXT 1 LINES", "int a;"),
+						1,
+						1,
+						false
+				)
 		);
 	}
 
@@ -233,7 +395,9 @@ public class SourceCommentsTest {
 
 	@MethodSource("leadingDirectivesProvider")
 	@ParameterizedTest(name = "{0}")
-	public void leadingDirectives(@Nonnull String name, @Nonnull List<String> body, @Nonnull List<String> expected) throws Exception {
+	public void leadingDirectives(
+			@Nonnull String name, @Nonnull List<String> body, @Nonnull List<String> expected
+	) throws Exception {
 		final var lines = new ArrayList<String>();
 		lines.add("class T {");
 		lines.addAll(body);
@@ -243,13 +407,16 @@ public class SourceCommentsTest {
 		var alpha = objBlock.getFirstChild();
 		while (alpha.getType() != TokenTypes.VARIABLE_DEF || !"alpha".equals(FieldSortingCheck.fieldName(alpha)))
 			alpha = alpha.getNextSibling();
-		final var directives = SourceComments.leadingDirectives(new LineColumns(lines), SourceComments.scan(lines), alpha);
+		final var directives =
+				SourceComments.leadingDirectives(new LineColumns(lines), SourceComments.scan(lines), alpha);
 		assertEquals(expected, directives.stream().map(Comment::text).toList());
 	}
 
 	@MethodSource("rangeDirectiveOnProvider")
 	@ParameterizedTest(name = "{0}")
-	public void rangeDirectiveOn(@Nonnull String name, @Nonnull List<String> lines, int fromLine, int toLine, boolean expected) {
+	public void rangeDirectiveOn(
+			@Nonnull String name, @Nonnull List<String> lines, int fromLine, int toLine, boolean expected
+	) {
 		assertEquals(expected, SourceComments.rangeDirectiveOn(SourceComments.scan(lines), fromLine, toLine));
 	}
 

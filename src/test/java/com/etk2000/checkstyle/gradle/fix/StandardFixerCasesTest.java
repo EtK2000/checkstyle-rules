@@ -38,21 +38,25 @@ public class StandardFixerCasesTest {
 	private static final Map<String, String> JIT_ERRORS = Map.of("minSdk", "35");
 	private static final Map<String, String> JIT_WARNINGS = Map.of("minSdk", "34");
 	private static final Map<String, String> PARTS_PROPERTIES = Map.of("minOccurrences", "1");
-	private static final String DEAD_MULTI_FIX = "markermatcher/cases.in.java > multi_fix_dead_directive, slice line 1: // multi-fix-expected";
+	private static final String DEAD_MULTI_FIX =
+			"markermatcher/cases.in.java > multi_fix_dead_directive, slice line 1: // multi-fix-expected";
 	private static final String JIT_SKIP_CASE = "string_concat_mid_loop_read_is_empty_on_field_bails";
 	private static final String JIT_SKIP_FIXED = "jitinefficiency/cases.part-string2.out.java > " + JIT_SKIP_CASE;
 	private static final String JIT_SKIP_REASON = SkipMessages.get("jit.string.concat.in.loop.skip");
-	private static final String JIT_SKIP_REASON_DIRECTIVE = "jitinefficiency/cases.part-string2.in.java > " + JIT_SKIP_CASE + ", slice line 1: // skip-reason: " + JIT_SKIP_REASON;
+	private static final String JIT_SKIP_REASON_DIRECTIVE = "jitinefficiency/cases.part-string2.in.java > "
+			+ JIT_SKIP_CASE + ", slice line 1: // skip-reason: " + JIT_SKIP_REASON;
 	private static final String JIT_TOPIC = "jitinefficiency";
 	private static final String JIT_WARNING_CASE = "string_concat_mid_loop_read_is_empty";
 	private static final String JIT_WARNING_FIXED = "jitinefficiency/cases.part-string2.out.java > " + JIT_WARNING_CASE;
-	private static final String ONE_LINE_MULTI_FIX = "markermatcher/cases.in.java > multi_fix_one_line, slice line 1: // multi-fix-expected";
+	private static final String ONE_LINE_MULTI_FIX =
+			"markermatcher/cases.in.java > multi_fix_one_line, slice line 1: // multi-fix-expected";
 	private static final String PARTS_TOPIC = "markermatcher/parts";
 	private static final String SEVERITY_TOPIC = "markermatcher/severity";
 	private static final String SKIP_REASON = "markermatcher/cases.in.java > multi_fix_skip, slice line 1: // skip-reason: "
 			+ SkipMessages.NO_UNNECESSARY_THIS_SKIP_UNSLICEABLE;
 	private static final String TOPIC = "markermatcher";
-	private static final String WARNING_ONLY_MULTI_FIX = SEVERITY_TOPIC + "/cases.in.java > warning_only_multi_fix, slice line 1: // multi-fix-expected";
+	private static final String WARNING_ONLY_MULTI_FIX = SEVERITY_TOPIC
+			+ "/cases.in.java > warning_only_multi_fix, slice line 1: // multi-fix-expected";
 
 	@CheckReturnValue
 	@Nonnull
@@ -102,7 +106,9 @@ public class StandardFixerCasesTest {
 				.findFirst()
 				.orElseThrow();
 		final var subTests = new LinkedHashMap<String, Executable>();
-		container.getChildren().map(DynamicTest.class::cast).forEach(test -> subTests.put(test.getDisplayName(), test.getExecutable()));
+		container.getChildren().map(DynamicTest.class::cast).forEach(test ->
+				subTests.put(test.getDisplayName(), test.getExecutable())
+		);
 		return subTests;
 	}
 
@@ -112,13 +118,21 @@ public class StandardFixerCasesTest {
 		final Executable body = () -> {
 			throw thrown;
 		};
-		assertSame(thrown, assertThrows(IllegalStateException.class, StandardFixerCases.atLineLimitOf(Map.of("maxLineLength", "119"), body)));
+		assertSame(
+				thrown,
+				assertThrows(
+						IllegalStateException.class,
+						StandardFixerCases.atLineLimitOf(Map.of("maxLineLength", "119"), body)
+				)
+		);
 		assertEquals(LineLength.DEFAULT_MAX_LINE_LENGTH, FixContext.getMaxLineLength());
 	}
 
 	@MethodSource("propertiesWithoutALimit")
 	@ParameterizedTest
-	public void testAtLineLimitOfRunsTheBodyAtTheDefaultWithoutALimit(@Nonnull Map<String, String> properties) throws Throwable {
+	public void testAtLineLimitOfRunsTheBodyAtTheDefaultWithoutALimit(
+			@Nonnull Map<String, String> properties
+	) throws Throwable {
 		final var seen = new AtomicInteger();
 		StandardFixerCases.atLineLimitOf(properties, () -> seen.set(FixContext.getMaxLineLength())).execute();
 		assertEquals(LineLength.DEFAULT_MAX_LINE_LENGTH, seen.get());
@@ -148,7 +162,9 @@ public class StandardFixerCasesTest {
 	public void testCasesForASplitTopicRunsEverySliceOfEveryPart() throws Throwable {
 		assertEquals(
 				List.of("alpha_objects_require_non_null", "beta_predicate_not"),
-				List.copyOf(runAll(StandardFixerCases.casesFor(PARTS_MODULE, true, PARTS_PROPERTIES, PARTS_TOPIC)).keySet())
+				List.copyOf(
+						runAll(StandardFixerCases.casesFor(PARTS_MODULE, true, PARTS_PROPERTIES, PARTS_TOPIC)).keySet()
+				)
 		);
 	}
 
@@ -156,10 +172,17 @@ public class StandardFixerCasesTest {
 	public void testCleanFixerFixedPointFailsWhenARegexRuleFixerModifiesTheCleanFile() {
 		final var error = assertThrows(
 				AssertionFailedError.class,
-				() -> StandardFixerCases.assertCleanFixerFixedPoint(new RegexRule("NoDoubleBlankLines", "doubleblankline"), Map.of(), "doubleblankline", "cases.in.java")
+				() -> StandardFixerCases.assertCleanFixerFixedPoint(
+						new RegexRule("NoDoubleBlankLines", "doubleblankline"),
+						Map.of(),
+						"doubleblankline",
+						"cases.in.java"
+				)
 		);
 		assertTrue(
-				error.getMessage().startsWith("NoDoubleBlankLines's fixer modified its clean fixture doubleblankline/cases.in.java (not a fixed point)"),
+				error.getMessage().startsWith(
+						"NoDoubleBlankLines's fixer modified its clean fixture doubleblankline/cases.in.java (not a fixed point)"
+				),
 				error.getMessage()
 		);
 	}
@@ -168,24 +191,33 @@ public class StandardFixerCasesTest {
 	public void testCleanFixerFixedPointFailsWhenTheFixerModifiesTheCleanFile() {
 		final var error = assertThrows(
 				AssertionFailedError.class,
-				() -> StandardFixerCases.assertCleanFixerFixedPoint(new TreeWalkerCheck(NoUnnecessaryThisCheck.class), Map.of(), TOPIC, "cases.in.java")
+				() -> StandardFixerCases.assertCleanFixerFixedPoint(
+						new TreeWalkerCheck(NoUnnecessaryThisCheck.class), Map.of(), TOPIC, "cases.in.java"
+				)
 		);
 		assertTrue(
-				error.getMessage().startsWith("NoUnnecessaryThisCheck's fixer modified its clean fixture markermatcher/cases.in.java (not a fixed point)"),
+				error.getMessage().startsWith(
+						"NoUnnecessaryThisCheck's fixer modified its clean fixture markermatcher/cases.in.java (not a fixed point)"
+				),
 				error.getMessage()
 		);
 	}
 
 	@Test
 	public void testCleanForAKeyWithoutCleanFilesIsEmpty() throws Throwable {
-		assertEquals(Map.of(), runAll(StandardFixerCases.cleanFor(PARTS_MODULE, true, PARTS_PROPERTIES, PARTS_TOPIC, "keyed")));
+		assertEquals(
+				Map.of(),
+				runAll(StandardFixerCases.cleanFor(PARTS_MODULE, true, PARTS_PROPERTIES, PARTS_TOPIC, "keyed"))
+		);
 	}
 
 	@Test
 	public void testCleanForARegexRuleRunsItsFixerOverTheCleanFile() throws Throwable {
 		assertEquals(
 				Map.of("clean", List.of("clean")),
-				runAll(StandardFixerCases.cleanFor(new RegexRule("NoDoubleBlankLines", "doubleblankline"), true, Map.of(), "doubleblankline", ""))
+				runAll(StandardFixerCases.cleanFor(
+						new RegexRule("NoDoubleBlankLines", "doubleblankline"), true, Map.of(), "doubleblankline", ""
+				))
 		);
 	}
 
@@ -208,7 +240,9 @@ public class StandardFixerCasesTest {
 	public void testDeadDirectivesListEveryDirectiveOfAFixerlessTopic() {
 		assertEquals(
 				List.of(DEAD_MULTI_FIX, ONE_LINE_MULTI_FIX, SKIP_REASON),
-				StandardFixerCases.deadDirectives(Stream.of(StandardFixerCases.directiveUses(false, Map.of(), TOPIC, "")))
+				StandardFixerCases.deadDirectives(
+						Stream.of(StandardFixerCases.directiveUses(false, Map.of(), TOPIC, ""))
+				)
 		);
 	}
 
@@ -216,7 +250,9 @@ public class StandardFixerCasesTest {
 	public void testDeadDirectivesListOnlyTheDirectiveNoSubTestReads() {
 		assertEquals(
 				List.of(DEAD_MULTI_FIX),
-				StandardFixerCases.deadDirectives(Stream.of(StandardFixerCases.directiveUses(true, Map.of(), TOPIC, "")))
+				StandardFixerCases.deadDirectives(
+						Stream.of(StandardFixerCases.directiveUses(true, Map.of(), TOPIC, ""))
+				)
 		);
 	}
 
@@ -237,7 +273,9 @@ public class StandardFixerCasesTest {
 		final var errorRun = StandardFixerCases.directiveUses(true, JIT_ERRORS, JIT_TOPIC, "");
 		assertEquals(Boolean.FALSE, warningRun.get(JIT_SKIP_REASON_DIRECTIVE));
 		assertEquals(Boolean.TRUE, errorRun.get(JIT_SKIP_REASON_DIRECTIVE));
-		assertFalse(StandardFixerCases.deadDirectives(Stream.of(warningRun, errorRun)).contains(JIT_SKIP_REASON_DIRECTIVE));
+		assertFalse(
+				StandardFixerCases.deadDirectives(Stream.of(warningRun, errorRun)).contains(JIT_SKIP_REASON_DIRECTIVE)
+		);
 	}
 
 	@Test
@@ -349,7 +387,14 @@ public class StandardFixerCasesTest {
 	public void testMixedSeveritySliceKeepsTheFixMultiRoute() {
 		assertEquals(
 				List.of("violations", "fix-multi"),
-				List.copyOf(subTestsOf(new TreeWalkerCheck(NoUnnecessaryThisCheck.class), Map.of(), SEVERITY_TOPIC, "mixed_severity").keySet())
+				List.copyOf(
+						subTestsOf(
+								new TreeWalkerCheck(NoUnnecessaryThisCheck.class),
+								Map.of(),
+								SEVERITY_TOPIC,
+								"mixed_severity"
+						).keySet()
+				)
 		);
 	}
 
@@ -364,7 +409,11 @@ public class StandardFixerCasesTest {
 	public void testMultiViolationSkipSliceWithoutTheDirectiveAssertsEverySiteSkips() throws Throwable {
 		final var subTests = subTestsOf(TOPIC, "multi_fix_skip");
 		assertEquals(
-				List.of("violations (skipped: " + SkipMessages.NO_UNNECESSARY_THIS_SKIP_UNSLICEABLE + ")", "fix-multi-skip", "fix-multi-skip-supplementary"),
+				List.of(
+						"violations (skipped: " + SkipMessages.NO_UNNECESSARY_THIS_SKIP_UNSLICEABLE + ")",
+						"fix-multi-skip",
+						"fix-multi-skip-supplementary"
+				),
 				List.copyOf(subTests.keySet())
 		);
 		subTests.get("fix-multi-skip").execute();
@@ -379,12 +428,17 @@ public class StandardFixerCasesTest {
 	public void testMultiViolationSliceWithAStaleOutFailsItsFixSubTest() {
 		final var fix = subTestsOf(TOPIC, "multi_fix_stale_out").get("fix-multi");
 		final var error = assertThrows(AssertionFailedError.class, fix::execute);
-		assertTrue(error.getMessage().startsWith("Case 'markermatcher/multi_fix_stale_out' output mismatch"), error.getMessage());
+		assertTrue(
+				error.getMessage().startsWith("Case 'markermatcher/multi_fix_stale_out' output mismatch"),
+				error.getMessage()
+		);
 	}
 
 	@Test
 	public void testRegexRuleSliceGetsItsViolationsAndFixSubTests() throws Throwable {
-		final var container = StandardFixerCases.casesFor(new RegexRule("NoTrailingNewline", "trailingnewline"), true, Map.of(), "trailingnewline")
+		final var container = StandardFixerCases.casesFor(
+				new RegexRule("NoTrailingNewline", "trailingnewline"), true, Map.of(), "trailingnewline"
+		)
 				.map(DynamicContainer.class::cast)
 				.filter(node -> node.getDisplayName().equals("delete_single_trailing_empty_line"))
 				.findFirst()
@@ -435,7 +489,9 @@ public class StandardFixerCasesTest {
 	public void testWarningsOnlyNeedsEveryMarkerToBeAWarning(@Nonnull String severities, boolean expected) {
 		final var markers = severities.isEmpty()
 				? List.<ExpectedViolation>of()
-				: Stream.of(severities.split(" ")).map(severity -> new ExpectedViolation(1, SeverityLevel.valueOf(severity), "m")).toList();
+				: Stream.of(severities.split(" ")).map(severity ->
+						new ExpectedViolation(1, SeverityLevel.valueOf(severity), "m")
+				).toList();
 		assertEquals(expected, StandardFixerCases.warningsOnly(markers));
 	}
 
@@ -446,10 +502,14 @@ public class StandardFixerCasesTest {
 		final var fixer = CheckstyleFixAction.FIXERS.get(NoUnnecessaryThisCheck.class.getName());
 		final var error = assertThrows(
 				AssertionFailedError.class,
-				() -> StandardFixerCases.assertWarningsOnlyUnchanged(module, fixer, new String[0], sliceLines, "markermatcher/multi_fix_one_line")
+				() -> StandardFixerCases.assertWarningsOnlyUnchanged(
+						module, fixer, new String[0], sliceLines, "markermatcher/multi_fix_one_line"
+				)
 		);
 		assertTrue(
-				error.getMessage().startsWith("Case 'markermatcher/multi_fix_one_line': every violation is a warning, so the fix task must leave it unchanged"),
+				error.getMessage().startsWith(
+						"Case 'markermatcher/multi_fix_one_line': every violation is a warning, so the fix task must leave it unchanged"
+				),
 				error.getMessage()
 		);
 	}

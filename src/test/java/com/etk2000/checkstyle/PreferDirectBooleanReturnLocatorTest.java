@@ -224,7 +224,11 @@ public class PreferDirectBooleanReturnLocatorTest {
 		final var rewritten = JavaParser.parseFileText(
 				new FileText(new File(resource(FIXTURE).toURI()), lines), JavaParser.Options.WITHOUT_COMMENTS
 		);
-		assertNull(PreferDirectBooleanReturnCheck.locateAt(rewritten, lines, line, column, LineLength.DEFAULT_MAX_LINE_LENGTH));
+		assertNull(
+				PreferDirectBooleanReturnCheck.locateAt(
+						rewritten, lines, line, column, LineLength.DEFAULT_MAX_LINE_LENGTH
+				)
+		);
 	}
 
 	@Test
@@ -236,7 +240,9 @@ public class PreferDirectBooleanReturnLocatorTest {
 		final var charIndex = columnOf(text, "if (flag)");
 		assertEquals(3, charIndex, "the inner if must sit at three tabs");
 
-		final var target = PreferDirectBooleanReturnCheck.locateAt(root, lines, line, charIndex, LineLength.DEFAULT_MAX_LINE_LENGTH);
+		final var target = PreferDirectBooleanReturnCheck.locateAt(
+				root, lines, line, charIndex, LineLength.DEFAULT_MAX_LINE_LENGTH
+		);
 		assertNotNull(target, "the code-point column is the char index here, tabs being one code point each");
 		assertEquals(DirectBooleanRule.OPPOSITE, target.rule());
 		// what the pipeline would pass if it handed the fixer the tab-expanded column unconverted
@@ -303,11 +309,15 @@ public class PreferDirectBooleanReturnLocatorTest {
 		final var codePointColumn = codePointColumnOf(text, charIndex);
 
 		assertNotEquals(charIndex, codePointColumn, "the fixture line must carry a supplementary character");
-		final var hit = PreferDirectBooleanReturnCheck.locateAt(root, lines, line, codePointColumn, LineLength.DEFAULT_MAX_LINE_LENGTH);
+		final var hit = PreferDirectBooleanReturnCheck.locateAt(
+				root, lines, line, codePointColumn, LineLength.DEFAULT_MAX_LINE_LENGTH
+		);
 		assertNotNull(hit, "the code-point column must locate the if");
 		assertEquals(DirectBooleanRule.OPPOSITE, hit.rule());
 		assertNull(
-				PreferDirectBooleanReturnCheck.locateAt(root, lines, line, charIndex, LineLength.DEFAULT_MAX_LINE_LENGTH),
+				PreferDirectBooleanReturnCheck.locateAt(
+						root, lines, line, charIndex, LineLength.DEFAULT_MAX_LINE_LENGTH
+				),
 				"the char index must not"
 		);
 	}
@@ -323,8 +333,12 @@ public class PreferDirectBooleanReturnLocatorTest {
 		final var root = parseFixture();
 
 		final var reported = new TreeSet<String>();
-		for (var event : BaseCheckTest.runCheck(PreferDirectBooleanReturnCheck.class, FIXTURE))
-			reported.add((event.getLine() - 1) + ":" + tabColumnToCodePointColumn(lines.get(event.getLine() - 1), event.getColumn() - 1));
+		for (var event : BaseCheckTest.runCheck(PreferDirectBooleanReturnCheck.class, FIXTURE)) {
+			reported.add(
+					(event.getLine() - 1) + ":"
+							+ tabColumnToCodePointColumn(lines.get(event.getLine() - 1), event.getColumn() - 1)
+			);
+		}
 
 		final var located = new TreeSet<String>();
 		final var stack = new ArrayDeque<DetailAST>();
@@ -333,7 +347,9 @@ public class PreferDirectBooleanReturnLocatorTest {
 			final var node = stack.pop();
 			if (node.getType() == TokenTypes.LITERAL_IF) {
 				final var line = node.getLineNo() - 1;
-				if (PreferDirectBooleanReturnCheck.locateAt(root, lines, line, node.getColumnNo(), LineLength.DEFAULT_MAX_LINE_LENGTH) != null)
+				if (PreferDirectBooleanReturnCheck.locateAt(
+						root, lines, line, node.getColumnNo(), LineLength.DEFAULT_MAX_LINE_LENGTH
+				) != null)
 					located.add(line + ":" + node.getColumnNo());
 			}
 			for (var child = node.getFirstChild(); child != null; child = child.getNextSibling())

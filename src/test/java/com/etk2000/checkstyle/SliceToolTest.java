@@ -34,7 +34,9 @@ public class SliceToolTest {
 	@CheckReturnValue
 	@Nonnull
 	private String list() throws Exception {
-		final var process = new ProcessBuilder("bash", "tools/slice", "list", topicDir.toString()).redirectErrorStream(true).start();
+		final var process = new ProcessBuilder(
+				"bash", "tools/slice", "list", topicDir.toString()
+		).redirectErrorStream(true).start();
 		if (!process.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
 			process.destroyForcibly();
 			fail("tools/slice list did not finish in " + TIMEOUT_SECONDS + "s");
@@ -55,7 +57,11 @@ public class SliceToolTest {
 	public void listOfASplitTopicReadsEveryPart() throws Exception {
 		writeSlices(topicDir, "cases.part-alpha.in.java", "a");
 		writeSlices(topicDir, "cases.part-beta.in.java", "b", "c");
-		assertEquals(listing(topicDir.resolve("cases.part-alpha.in.java"), "a") + listing(topicDir.resolve("cases.part-beta.in.java"), "b", "c"), list());
+		assertEquals(
+				listing(topicDir.resolve("cases.part-alpha.in.java"), "a")
+						+ listing(topicDir.resolve("cases.part-beta.in.java"), "b", "c"),
+				list()
+		);
 	}
 
 	@Test
@@ -65,6 +71,10 @@ public class SliceToolTest {
 		writeSlices(topicDir, "cases.part-Upper.in.java", "u");
 		writeSlices(topicDir, "cases.part-beta.in.java", "b");
 		writeSlices(topicDir, "cases.part-beta.out.java", "b");
-		assertEquals(listing(topicDir.resolve("cases.in.java"), "a") + listing(topicDir.resolve("cases.part-beta.in.java"), "b"), list());
+		assertEquals(
+				listing(topicDir.resolve("cases.in.java"), "a")
+						+ listing(topicDir.resolve("cases.part-beta.in.java"), "b"),
+				list()
+		);
 	}
 }

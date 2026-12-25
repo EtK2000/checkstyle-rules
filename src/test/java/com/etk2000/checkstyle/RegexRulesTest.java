@@ -22,7 +22,8 @@ import java.util.TreeSet;
 public class RegexRulesTest {
 	private static final String DIR = "regex/";
 	private static final String FMT_BLANK_LINE_AFTER_BREAK = "break\\s*;\\n[^\\S\\n]*(case |default[\\s:])";
-	private static final String FMT_NO_BLANK_LINE_AFTER_CLASS_BRACE = "(class|interface|enum|record)\\s+\\w[^{]*\\{\\s*\\n\\s*\\n";
+	private static final String FMT_NO_BLANK_LINE_AFTER_CLASS_BRACE =
+			"(class|interface|enum|record)\\s+\\w[^{]*\\{\\s*\\n\\s*\\n";
 	private static final String FMT_NO_BLANK_LINE_BEFORE_CLOSING_BRACE = "\\n[^\\S\\n]*\\n[^\\S\\n]*\\}";
 	private static final String FMT_NO_DOUBLE_BLANK_LINES = "\\n\\s*\\n\\s*\\n";
 	private static final String FMT_NO_SPACE_INDENT = "^ (?!\\*)(?!@)";
@@ -33,56 +34,86 @@ public class RegexRulesTest {
 
 	@Test
 	public void testBlankLineAfterBreakClean() throws Exception {
-		assertTrue(BaseCheckTest.runRegexCheck(MULTI, FMT_BLANK_LINE_AFTER_BREAK, DIR + "cases.blanklineafterbreak.clean.java").isEmpty());
+		assertTrue(
+				BaseCheckTest.runRegexCheck(
+						MULTI, FMT_BLANK_LINE_AFTER_BREAK, DIR + "cases.blanklineafterbreak.clean.java"
+				).isEmpty()
+		);
 	}
 
 	@Test
 	public void testBlankLineAfterBreakViolation() throws Exception {
-		final var violations = BaseCheckTest.runRegexCheck(MULTI, FMT_BLANK_LINE_AFTER_BREAK, DIR + "cases.blanklineafterbreak.in.java");
+		final var violations = BaseCheckTest.runRegexCheck(
+				MULTI, FMT_BLANK_LINE_AFTER_BREAK, DIR + "cases.blanklineafterbreak.in.java"
+		);
 		assertEquals(2, violations.size());
 	}
 
 	@Test
 	public void testNoBlankLineAfterClassBraceClean() throws Exception {
-		assertTrue(BaseCheckTest.runRegexCheck(MULTI, FMT_NO_BLANK_LINE_AFTER_CLASS_BRACE, DIR + "cases.noblanklineafterclassbrace.clean.java").isEmpty());
+		assertTrue(
+				BaseCheckTest.runRegexCheck(
+						MULTI, FMT_NO_BLANK_LINE_AFTER_CLASS_BRACE, DIR + "cases.noblanklineafterclassbrace.clean.java"
+				).isEmpty()
+		);
 	}
 
 	@Test
 	public void testNoBlankLineAfterClassBraceViolation() throws Exception {
-		final var violations = BaseCheckTest.runRegexCheck(MULTI, FMT_NO_BLANK_LINE_AFTER_CLASS_BRACE, DIR + "cases.noblanklineafterclassbrace.in.java");
+		final var violations = BaseCheckTest.runRegexCheck(
+				MULTI, FMT_NO_BLANK_LINE_AFTER_CLASS_BRACE, DIR + "cases.noblanklineafterclassbrace.in.java"
+		);
 		assertEquals(4, violations.size());
 	}
 
 	@Test
 	public void testNoBlankLineBeforeClosingBraceClean() throws Exception {
-		assertTrue(BaseCheckTest.runRegexCheck(MULTI, FMT_NO_BLANK_LINE_BEFORE_CLOSING_BRACE, DIR + "cases.noblanklinebeforeclosingbrace.clean.java").isEmpty());
+		assertTrue(
+				BaseCheckTest.runRegexCheck(
+						MULTI,
+						FMT_NO_BLANK_LINE_BEFORE_CLOSING_BRACE,
+						DIR + "cases.noblanklinebeforeclosingbrace.clean.java"
+				).isEmpty()
+		);
 	}
 
 	@Test
 	public void testNoBlankLineBeforeClosingBraceViolation() throws Exception {
-		final var violations = BaseCheckTest.runRegexCheck(MULTI, FMT_NO_BLANK_LINE_BEFORE_CLOSING_BRACE, DIR + "cases.noblanklinebeforeclosingbrace.in.java");
+		final var violations = BaseCheckTest.runRegexCheck(
+				MULTI, FMT_NO_BLANK_LINE_BEFORE_CLOSING_BRACE, DIR + "cases.noblanklinebeforeclosingbrace.in.java"
+		);
 		assertEquals(1, violations.size());
 	}
 
 	@Test
 	public void testNoDoubleBlankLinesClean() throws Exception {
-		assertTrue(BaseCheckTest.runRegexCheck(MULTI, FMT_NO_DOUBLE_BLANK_LINES, DIR + "cases.nodoubleblanklines.clean.java").isEmpty());
+		assertTrue(
+				BaseCheckTest.runRegexCheck(
+						MULTI, FMT_NO_DOUBLE_BLANK_LINES, DIR + "cases.nodoubleblanklines.clean.java"
+				).isEmpty()
+		);
 	}
 
 	@Test
 	public void testNoDoubleBlankLinesViolation() throws Exception {
-		final var violations = BaseCheckTest.runRegexCheck(MULTI, FMT_NO_DOUBLE_BLANK_LINES, DIR + "cases.nodoubleblanklines.in.java");
+		final var violations =
+				BaseCheckTest.runRegexCheck(MULTI, FMT_NO_DOUBLE_BLANK_LINES, DIR + "cases.nodoubleblanklines.in.java");
 		assertEquals(1, violations.size());
 	}
 
 	@Test
 	public void testNoSpaceIndentClean() throws Exception {
-		assertTrue(BaseCheckTest.runRegexCheck(SINGLE, FMT_NO_SPACE_INDENT, DIR + "cases.nospaceindent.clean.java").isEmpty());
+		assertTrue(
+				BaseCheckTest.runRegexCheck(
+						SINGLE, FMT_NO_SPACE_INDENT, DIR + "cases.nospaceindent.clean.java"
+				).isEmpty()
+		);
 	}
 
 	@Test
 	public void testNoSpaceIndentViolation() throws Exception {
-		final var violations = BaseCheckTest.runRegexCheck(SINGLE, FMT_NO_SPACE_INDENT, DIR + "cases.nospaceindent.in.java");
+		final var violations =
+				BaseCheckTest.runRegexCheck(SINGLE, FMT_NO_SPACE_INDENT, DIR + "cases.nospaceindent.in.java");
 		assertEquals(2, violations.size());
 	}
 

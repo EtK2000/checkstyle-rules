@@ -103,47 +103,164 @@ public class FieldInitializersTest {
 		return Stream.of(
 				Arguments.of("later constant read bare", List.of("B(A), A(null);"), Map.of("B", "A")),
 				Arguments.of("two later constants read bare", List.of("C(B, A), A(null), B(null);"), Map.of("C", "A")),
-				Arguments.of("later constant read bare and qualified", List.of("B(E.A, A), A(null, null);"), Map.of("B", "A")),
+				Arguments.of(
+						"later constant read bare and qualified", List.of("B(E.A, A), A(null, null);"), Map.of("B", "A")
+				),
 				Arguments.of("later constant read qualified", List.of("B(E.A), A(null);"), Map.of()),
-				Arguments.of("later constant read in a body", List.of("B(null) {", "Object o = A;", "},", "A(null);"), Map.of()),
-				Arguments.of("later constant read by a constructor", List.of("B(null), A(null);", "E(E p, int v) {", "use(A);", "}"), Map.of()),
+				Arguments.of(
+						"later constant read in a body",
+						List.of("B(null) {", "Object o = A;", "},", "A(null);"),
+						Map.of()
+				),
+				Arguments.of(
+						"later constant read by a constructor",
+						List.of("B(null), A(null);", "E(E p, int v) {", "use(A);", "}"),
+						Map.of()
+				),
 				Arguments.of("earlier constant read bare", List.of("A(null), B(A);"), Map.of()),
-				Arguments.of("later constant named by a case label", List.of("B(null) {", "int m(E e) {", "return switch (e) { case A -> 1; default -> 0; };", "}", "},", "A(null);"), Map.of())
+				Arguments.of(
+						"later constant named by a case label",
+						List.of(
+								"B(null) {",
+								"int m(E e) {",
+								"return switch (e) { case A -> 1; default -> 0; };",
+								"}",
+								"},",
+								"A(null);"
+						),
+						Map.of()
+				)
 		);
 	}
 
 	private static Stream<Arguments> constantReadsProvider() {
 		return Stream.of(
 				Arguments.of("no read", List.of("A(null), B(null);"), Map.of()),
-				Arguments.of("earlier constants read", List.of("ROOT(null), ELECTRONICS(ROOT), BOOKS(ROOT);"), Map.of("ELECTRONICS", Set.of("ROOT"), "BOOKS", Set.of("ROOT"))),
-				Arguments.of("earlier constant read qualified", List.of("ROOT(null), BOOKS(E.ROOT);"), Map.of("BOOKS", Set.of("ROOT"))),
+				Arguments.of(
+						"earlier constants read",
+						List.of("ROOT(null), ELECTRONICS(ROOT), BOOKS(ROOT);"),
+						Map.of("ELECTRONICS", Set.of("ROOT"), "BOOKS", Set.of("ROOT"))
+				),
+				Arguments.of(
+						"earlier constant read qualified",
+						List.of("ROOT(null), BOOKS(E.ROOT);"),
+						Map.of("BOOKS", Set.of("ROOT"))
+				),
 				Arguments.of("later constant read bare", List.of("B(A), A(null);"), Map.of("B", Set.of("A"))),
 				Arguments.of("later constant read qualified", List.of("B(E.A), A(null);"), Map.of("B", Set.of("A"))),
-				Arguments.of("later constant read bare and qualified", List.of("B(A, E.A), A(null, null);"), Map.of("B", Set.of("A"))),
-				Arguments.of("later constant read qualified and bare", List.of("B(E.A, A), A(null, null);"), Map.of("B", Set.of("A"))),
-				Arguments.of("later constant read inside a call", List.of("B(m(A)), A(null);"), Map.of("B", Set.of("A"))),
+				Arguments.of(
+						"later constant read bare and qualified",
+						List.of("B(A, E.A), A(null, null);"),
+						Map.of("B", Set.of("A"))
+				),
+				Arguments.of(
+						"later constant read qualified and bare",
+						List.of("B(E.A, A), A(null, null);"),
+						Map.of("B", Set.of("A"))
+				),
+				Arguments.of(
+						"later constant read inside a call", List.of("B(m(A)), A(null);"), Map.of("B", Set.of("A"))
+				),
 				Arguments.of("another type's constant read", List.of("B(Other.A), A(null);"), Map.of()),
 				Arguments.of("constant read through an object", List.of("B(other.A), A(null);"), Map.of()),
 				Arguments.of("constant read through a call's result", List.of("B(m().A), A(null);"), Map.of()),
 				Arguments.of("constant qualified by a prefix of no package", List.of("B(x.E.A), A(null);"), Map.of()),
 				Arguments.of("own constant read", List.of("A(A);"), Map.of()),
-				Arguments.of("later constant read in a body", List.of("B(null) {", "Object o = A;", "},", "A(null);"), Map.of("B", Set.of("A"))),
-				Arguments.of("earlier constant read in a body", List.of("A(null),", "B(null) {", "Object o = E.A;", "};"), Map.of("B", Set.of("A"))),
-				Arguments.of("later constant read in a body's method", List.of("B(null) {", "void m() {", "use(A);", "}", "},", "A(null);"), Map.of("B", Set.of("A"))),
-				Arguments.of("body field named like a constant", List.of("A(null),", "B(null) {", "int A;", "int x = A;", "};"), Map.of("B", Set.of("A"))),
-				Arguments.of("body method parameter named like a constant", List.of("B(null) {", "void m(Object A) {", "use(A);", "}", "},", "A(null);"), Map.of()),
+				Arguments.of(
+						"later constant read in a body",
+						List.of("B(null) {", "Object o = A;", "},", "A(null);"),
+						Map.of("B", Set.of("A"))
+				),
+				Arguments.of(
+						"earlier constant read in a body",
+						List.of("A(null),", "B(null) {", "Object o = E.A;", "};"),
+						Map.of("B", Set.of("A"))
+				),
+				Arguments.of(
+						"later constant read in a body's method",
+						List.of("B(null) {", "void m() {", "use(A);", "}", "},", "A(null);"),
+						Map.of("B", Set.of("A"))
+				),
+				Arguments.of(
+						"body field named like a constant",
+						List.of("A(null),", "B(null) {", "int A;", "int x = A;", "};"),
+						Map.of("B", Set.of("A"))
+				),
+				Arguments.of(
+						"body method parameter named like a constant",
+						List.of("B(null) {", "void m(Object A) {", "use(A);", "}", "},", "A(null);"),
+						Map.of()
+				),
 				Arguments.of("lambda parameter named like a constant", List.of("B(A -> A), A(null);"), Map.of()),
-				Arguments.of("lambda parameter beside a qualified read of its name", List.of("B(A -> E.A), A(null);"), Map.of("B", Set.of("A"))),
-				Arguments.of("constant read by an instance field", List.of("Z(null), A(null), B(null);", "final Object o = E.A;"), Map.of("Z", Set.of("A"), "B", Set.of("A"))),
-				Arguments.of("constant read by an instance initializer", List.of("A(null), B(null);", "{", "use(A);", "}"), Map.of("B", Set.of("A"))),
-				Arguments.of("constant read by a constructor", List.of("Z(null), A(null);", "E(E p, int v) {", "use(E.A);", "}"), Map.of("Z", Set.of("A"))),
-				Arguments.of("constructor parameter named like a constant", List.of("Z(null), A(null);", "E(E A, int v) {", "use(A);", "}"), Map.of()),
-				Arguments.of("constant read by a static field", List.of("Z(null), A(null);", "static final Object O = A;"), Map.of()),
-				Arguments.of("constant read by a static initializer", List.of("Z(null), A(null);", "static {", "use(A);", "}"), Map.of()),
-				Arguments.of("constant read by a method", List.of("Z(null), A(null);", "void m() {", "use(A);", "}"), Map.of()),
-				Arguments.of("constant named by a method call", List.of("B(null) {", "Object o = A();", "},", "A(null);"), Map.of()),
-				Arguments.of("constant named by a case label", List.of("B(null) {", "int m(E e) {", "return switch (e) { case A -> 1; default -> 0; };", "}", "},", "A(null);"), Map.of()),
-				Arguments.of("constant read in a case body", List.of("B(null) {", "Object m(E e) {", "return switch (e) { case B -> A; default -> null; };", "}", "},", "A(null);"), Map.of("B", Set.of("A")))
+				Arguments.of(
+						"lambda parameter beside a qualified read of its name",
+						List.of("B(A -> E.A), A(null);"),
+						Map.of("B", Set.of("A"))
+				),
+				Arguments.of(
+						"constant read by an instance field",
+						List.of("Z(null), A(null), B(null);", "final Object o = E.A;"),
+						Map.of("Z", Set.of("A"), "B", Set.of("A"))
+				),
+				Arguments.of(
+						"constant read by an instance initializer",
+						List.of("A(null), B(null);", "{", "use(A);", "}"),
+						Map.of("B", Set.of("A"))
+				),
+				Arguments.of(
+						"constant read by a constructor",
+						List.of("Z(null), A(null);", "E(E p, int v) {", "use(E.A);", "}"),
+						Map.of("Z", Set.of("A"))
+				),
+				Arguments.of(
+						"constructor parameter named like a constant",
+						List.of("Z(null), A(null);", "E(E A, int v) {", "use(A);", "}"),
+						Map.of()
+				),
+				Arguments.of(
+						"constant read by a static field",
+						List.of("Z(null), A(null);", "static final Object O = A;"),
+						Map.of()
+				),
+				Arguments.of(
+						"constant read by a static initializer",
+						List.of("Z(null), A(null);", "static {", "use(A);", "}"),
+						Map.of()
+				),
+				Arguments.of(
+						"constant read by a method",
+						List.of("Z(null), A(null);", "void m() {", "use(A);", "}"),
+						Map.of()
+				),
+				Arguments.of(
+						"constant named by a method call",
+						List.of("B(null) {", "Object o = A();", "},", "A(null);"),
+						Map.of()
+				),
+				Arguments.of(
+						"constant named by a case label",
+						List.of(
+								"B(null) {",
+								"int m(E e) {",
+								"return switch (e) { case A -> 1; default -> 0; };",
+								"}",
+								"},",
+								"A(null);"
+						),
+						Map.of()
+				),
+				Arguments.of(
+						"constant read in a case body",
+						List.of(
+								"B(null) {",
+								"Object m(E e) {",
+								"return switch (e) { case B -> A; default -> null; };",
+								"}",
+								"},",
+								"A(null);"
+						),
+						Map.of("B", Set.of("A"))
+				)
 		);
 	}
 
@@ -166,59 +283,212 @@ public class FieldInitializersTest {
 
 	private static Stream<Arguments> enumKeepsOrderProvider() {
 		return Stream.of(
-				Arguments.of("readers sorted ahead of what they read", "ROOT(null), ELECTRONICS(ROOT), BOOKS(ROOT);", "BOOKS(ROOT), ELECTRONICS(ROOT), ROOT(null);", false),
-				Arguments.of("readers sorted after what they read", "ROOT(null), ELECTRONICS(ROOT), BOOKS(ROOT);", "ROOT(null), BOOKS(ROOT), ELECTRONICS(ROOT);", false),
-				Arguments.of("qualified readers sorted ahead of what they read", "ROOT(null), ELECTRONICS(E.ROOT), BOOKS(E.ROOT);", "BOOKS(E.ROOT), ELECTRONICS(E.ROOT), ROOT(null);", false),
+				Arguments.of(
+						"readers sorted ahead of what they read",
+						"ROOT(null), ELECTRONICS(ROOT), BOOKS(ROOT);",
+						"BOOKS(ROOT), ELECTRONICS(ROOT), ROOT(null);",
+						false
+				),
+				Arguments.of(
+						"readers sorted after what they read",
+						"ROOT(null), ELECTRONICS(ROOT), BOOKS(ROOT);",
+						"ROOT(null), BOOKS(ROOT), ELECTRONICS(ROOT);",
+						false
+				),
+				Arguments.of(
+						"qualified readers sorted ahead of what they read",
+						"ROOT(null), ELECTRONICS(E.ROOT), BOOKS(E.ROOT);",
+						"BOOKS(E.ROOT), ELECTRONICS(E.ROOT), ROOT(null);",
+						false
+				),
 				Arguments.of("qualified forward reader swapped", "B(E.A), A(null);", "A(null), B(E.A);", false),
-				Arguments.of("bare forward reader moved below what it reads", "B(A), A(null);", "A(null), B(A);", false),
+				Arguments.of(
+						"bare forward reader moved below what it reads", "B(A), A(null);", "A(null), B(A);", false
+				),
 				Arguments.of("constants reading nothing swapped", "B(null), A(null);", "A(null), B(null);", false)
 		);
 	}
 
 	private static Stream<Arguments> fieldDependenciesProvider() {
 		return Stream.of(
-				Arguments.of("bare read of a later field", List.of("int a = b + 1;", "int b = 2;"), Map.of("a", Set.of("b"))),
-				Arguments.of("bare read of an earlier field", List.of("int b = 2;", "int a = b + 1;"), Map.of("a", Set.of("b"))),
+				Arguments.of(
+						"bare read of a later field", List.of("int a = b + 1;", "int b = 2;"), Map.of("a", Set.of("b"))
+				),
+				Arguments.of(
+						"bare read of an earlier field",
+						List.of("int b = 2;", "int a = b + 1;"),
+						Map.of("a", Set.of("b"))
+				),
 				Arguments.of("qualified read", List.of("int a = this.b + 1;", "int b = 2;"), Map.of("a", Set.of("b"))),
-				Arguments.of("read through the own class's name", List.of("static int a = T.b;", "static int b;"), Map.of("a", Set.of("b"))),
-				Arguments.of("read through the outer instance", List.of("int a = T.this.b;", "int b;"), Map.of("a", Set.of("b"))),
+				Arguments.of(
+						"read through the own class's name",
+						List.of("static int a = T.b;", "static int b;"),
+						Map.of("a", Set.of("b"))
+				),
+				Arguments.of(
+						"read through the outer instance",
+						List.of("int a = T.this.b;", "int b;"),
+						Map.of("a", Set.of("b"))
+				),
 				Arguments.of("member of another type", List.of("int a = Other.b;", "int b;"), Map.of()),
 				Arguments.of("member of the superclass", List.of("int a = super.b;", "int b;"), Map.of()),
 				Arguments.of("assignment target", List.of("int a = (b = 5) + 1;", "int b;"), Map.of("a", Set.of("b"))),
-				Arguments.of("assigned value", List.of("int a = (c = b) + 1;", "int b = 2;", "int c;"), Map.of("a", Set.of("b", "c"))),
-				Arguments.of("anonymous class body", List.of("Object a = new Object() { int c = b; };", "int b = 2;"), Map.of("a", Set.of("b"))),
-				Arguments.of("anonymous class field beside a read", List.of("Object a = List.of(new Object() { int rate = 2; }, rate);", "int rate;"), Map.of("a", Set.of("rate"))),
-				Arguments.of("constructor argument", List.of("Object a = new StringBuilder(b);", "int b = 2;"), Map.of("a", Set.of("b"))),
+				Arguments.of(
+						"assigned value",
+						List.of("int a = (c = b) + 1;", "int b = 2;", "int c;"),
+						Map.of("a", Set.of("b", "c"))
+				),
+				Arguments.of(
+						"anonymous class body",
+						List.of("Object a = new Object() { int c = b; };", "int b = 2;"),
+						Map.of("a", Set.of("b"))
+				),
+				Arguments.of(
+						"anonymous class field beside a read",
+						List.of("Object a = List.of(new Object() { int rate = 2; }, rate);", "int rate;"),
+						Map.of("a", Set.of("rate"))
+				),
+				Arguments.of(
+						"constructor argument",
+						List.of("Object a = new StringBuilder(b);", "int b = 2;"),
+						Map.of("a", Set.of("b"))
+				),
 				Arguments.of("type created named like a field", List.of("Object a = new b();", "int b;"), Map.of()),
-				Arguments.of("array dimension", List.of("int[] a = new int[b];", "int b = 2;"), Map.of("a", Set.of("b"))),
-				Arguments.of("array initializer", List.of("int[] a = new int[] {b};", "int b = 2;"), Map.of("a", Set.of("b"))),
-				Arguments.of("call receiver", List.of("Object a = b.trim();", "String b = \"x\";"), Map.of("a", Set.of("b"))),
-				Arguments.of("call argument", List.of("Object a = List.of(b);", "int b = 2;"), Map.of("a", Set.of("b"))),
+				Arguments.of(
+						"array dimension", List.of("int[] a = new int[b];", "int b = 2;"), Map.of("a", Set.of("b"))
+				),
+				Arguments.of(
+						"array initializer", List.of("int[] a = new int[] {b};", "int b = 2;"), Map.of("a", Set.of("b"))
+				),
+				Arguments.of(
+						"call receiver", List.of("Object a = b.trim();", "String b = \"x\";"), Map.of("a", Set.of("b"))
+				),
+				Arguments.of(
+						"call argument", List.of("Object a = List.of(b);", "int b = 2;"), Map.of("a", Set.of("b"))
+				),
 				Arguments.of("method named like a later field", List.of("int a = b();", "int b;"), Map.of()),
-				Arguments.of("argument named like the method called", List.of("int a = b(b);", "int b;"), Map.of("a", Set.of("b"))),
-				Arguments.of("method of a field named like a later field", List.of("int a = x.b();", "T x;", "int b;"), Map.of("a", Set.of("x"))),
-				Arguments.of("selection from a later field", List.of("int a = x.b;", "T x;", "int b;"), Map.of("a", Set.of("x"))),
-				Arguments.of("method reference receiver", List.of("Runnable a = b::run;", "Runnable b = null;"), Map.of("a", Set.of("b"))),
-				Arguments.of("method referred to named like a field", List.of("Runnable a = T::b;", "int b;"), Map.of()),
-				Arguments.of("lambda body", List.of("Runnable a = () -> System.out.println(b);", "int b = 2;"), Map.of("a", Set.of("b"))),
-				Arguments.of("switch selector", List.of("int a = switch (b) { case 1 -> 2; default -> 3; };", "int b = 1;"), Map.of("a", Set.of("b"))),
-				Arguments.of("case label named like a field", List.of("int a = switch (c) { case RED -> 1; default -> 0; };", "Object c;", "int RED;"), Map.of("a", Set.of("c"))),
-				Arguments.of("case label of a list named like a field", List.of("int a = switch (c) { case BLUE, RED -> 1; default -> 0; };", "Object c;", "int RED;"), Map.of("a", Set.of("c"))),
-				Arguments.of("colon case label named like a field", List.of("int a = switch (c) { case RED: yield 1; default: yield 0; };", "Object c;", "int RED;"), Map.of("a", Set.of("c"))),
-				Arguments.of("case label naming a constant variable", List.of("int a = switch (c) { case MAX -> 1; default -> 0; };", "int c;", "static final int MAX = 5;"), Map.of("a", Set.of("c", "MAX"))),
-				Arguments.of("case label naming a field set at runtime", List.of("int a = switch (c) { case RED -> 1; default -> 0; };", "int c;", "final int RED = Integer.parseInt(\"1\");"), Map.of("a", Set.of("c"))),
-				Arguments.of("parenthesized case label", List.of("int a = switch (c) { case (RED) -> 1; default -> 0; };", "int c;", "int RED;"), Map.of("a", Set.of("c", "RED"))),
-				Arguments.of("case body read named like a field", List.of("int a = switch (c) { case RED -> RED; default -> 0; };", "Object c;", "int RED;"), Map.of("a", Set.of("c", "RED"))),
+				Arguments.of(
+						"argument named like the method called",
+						List.of("int a = b(b);", "int b;"),
+						Map.of("a", Set.of("b"))
+				),
+				Arguments.of(
+						"method of a field named like a later field",
+						List.of("int a = x.b();", "T x;", "int b;"),
+						Map.of("a", Set.of("x"))
+				),
+				Arguments.of(
+						"selection from a later field",
+						List.of("int a = x.b;", "T x;", "int b;"),
+						Map.of("a", Set.of("x"))
+				),
+				Arguments.of(
+						"method reference receiver",
+						List.of("Runnable a = b::run;", "Runnable b = null;"),
+						Map.of("a", Set.of("b"))
+				),
+				Arguments.of(
+						"method referred to named like a field", List.of("Runnable a = T::b;", "int b;"), Map.of()
+				),
+				Arguments.of(
+						"lambda body",
+						List.of("Runnable a = () -> System.out.println(b);", "int b = 2;"),
+						Map.of("a", Set.of("b"))
+				),
+				Arguments.of(
+						"switch selector",
+						List.of("int a = switch (b) { case 1 -> 2; default -> 3; };", "int b = 1;"),
+						Map.of("a", Set.of("b"))
+				),
+				Arguments.of(
+						"case label named like a field",
+						List.of("int a = switch (c) { case RED -> 1; default -> 0; };", "Object c;", "int RED;"),
+						Map.of("a", Set.of("c"))
+				),
+				Arguments.of(
+						"case label of a list named like a field",
+						List.of("int a = switch (c) { case BLUE, RED -> 1; default -> 0; };", "Object c;", "int RED;"),
+						Map.of("a", Set.of("c"))
+				),
+				Arguments.of(
+						"colon case label named like a field",
+						List.of(
+								"int a = switch (c) { case RED: yield 1; default: yield 0; };", "Object c;", "int RED;"
+						),
+						Map.of("a", Set.of("c"))
+				),
+				Arguments.of(
+						"case label naming a constant variable",
+						List.of(
+								"int a = switch (c) { case MAX -> 1; default -> 0; };",
+								"int c;",
+								"static final int MAX = 5;"
+						),
+						Map.of("a", Set.of("c", "MAX"))
+				),
+				Arguments.of(
+						"case label naming a field set at runtime",
+						List.of(
+								"int a = switch (c) { case RED -> 1; default -> 0; };",
+								"int c;",
+								"final int RED = Integer.parseInt(\"1\");"
+						),
+						Map.of("a", Set.of("c"))
+				),
+				Arguments.of(
+						"parenthesized case label",
+						List.of("int a = switch (c) { case (RED) -> 1; default -> 0; };", "int c;", "int RED;"),
+						Map.of("a", Set.of("c", "RED"))
+				),
+				Arguments.of(
+						"case body read named like a field",
+						List.of("int a = switch (c) { case RED -> RED; default -> 0; };", "Object c;", "int RED;"),
+						Map.of("a", Set.of("c", "RED"))
+				),
 				Arguments.of("cast type named like a later field", List.of("Object a = (b) null;", "int b;"), Map.of()),
-				Arguments.of("class literal named like a field", List.of("Object a = URL.class;", "String URL;"), Map.of()),
-				Arguments.of("annotation element named like a field", List.of("Runnable a = () -> { @Named(name = \"x\") int q = 0; };", "String name;"), Map.of()),
-				Arguments.of("label named like a field", List.of("Runnable a = () -> { outer: for (;;) break outer; };", "int outer;"), Map.of()),
-				Arguments.of("lambda parameter named like a later field", List.of("DoubleUnaryOperator a = rate -> rate * 0.9;", "double rate = 1;"), Map.of()),
-				Arguments.of("lambda parameter named otherwise", List.of("DoubleUnaryOperator a = x -> x * rate;", "double rate = 1;"), Map.of("a", Set.of("rate"))),
-				Arguments.of("parenthesized lambda parameter", List.of("DoubleUnaryOperator a = (rate) -> rate * 0.9;", "double rate = 1;"), Map.of()),
-				Arguments.of("typed lambda parameter", List.of("DoubleUnaryOperator a = (double rate) -> rate * 0.9;", "double rate = 1;"), Map.of()),
-				Arguments.of("second lambda parameter named like a later field", List.of("DoubleBinaryOperator a = (x, rate) -> rate * x;", "double rate = 1;"), Map.of()),
-				Arguments.of("outer lambda parameter read in a nested lambda", List.of("Function<Object, Supplier<Object>> a = rate -> () -> rate;", "Object rate;"), Map.of()),
+				Arguments.of(
+						"class literal named like a field", List.of("Object a = URL.class;", "String URL;"), Map.of()
+				),
+				Arguments.of(
+						"annotation element named like a field",
+						List.of("Runnable a = () -> { @Named(name = \"x\") int q = 0; };", "String name;"),
+						Map.of()
+				),
+				Arguments.of(
+						"label named like a field",
+						List.of("Runnable a = () -> { outer: for (;;) break outer; };", "int outer;"),
+						Map.of()
+				),
+				Arguments.of(
+						"lambda parameter named like a later field",
+						List.of("DoubleUnaryOperator a = rate -> rate * 0.9;", "double rate = 1;"),
+						Map.of()
+				),
+				Arguments.of(
+						"lambda parameter named otherwise",
+						List.of("DoubleUnaryOperator a = x -> x * rate;", "double rate = 1;"),
+						Map.of("a", Set.of("rate"))
+				),
+				Arguments.of(
+						"parenthesized lambda parameter",
+						List.of("DoubleUnaryOperator a = (rate) -> rate * 0.9;", "double rate = 1;"),
+						Map.of()
+				),
+				Arguments.of(
+						"typed lambda parameter",
+						List.of("DoubleUnaryOperator a = (double rate) -> rate * 0.9;", "double rate = 1;"),
+						Map.of()
+				),
+				Arguments.of(
+						"second lambda parameter named like a later field",
+						List.of("DoubleBinaryOperator a = (x, rate) -> rate * x;", "double rate = 1;"),
+						Map.of()
+				),
+				Arguments.of(
+						"outer lambda parameter read in a nested lambda",
+						List.of("Function<Object, Supplier<Object>> a = rate -> () -> rate;", "Object rate;"),
+						Map.of()
+				),
 				Arguments.of(
 						"field read beside a lambda binding its name",
 						List.of("Object a = List.of(rate, (DoubleUnaryOperator) rate -> rate);", "double rate = 1;"),
@@ -229,79 +499,320 @@ public class FieldInitializersTest {
 						List.of("Object a = List.of((DoubleUnaryOperator) rate -> rate, rate);", "double rate = 1;"),
 						Map.of("a", Set.of("rate"))
 				),
-				Arguments.of("lambda block local", List.of("Supplier<Object> a = () -> { int rate = 2; return rate; };", "int rate = 1;"), Map.of()),
-				Arguments.of("lambda block read ahead of a local", List.of("Supplier<Object> a = () -> { use(rate); int rate = 2; return rate; };", "int rate = 1;"), Map.of("a", Set.of("rate"))),
-				Arguments.of("local of a nested block", List.of("Supplier<Object> a = () -> { { int rate = 2; } return rate; };", "int rate = 1;"), Map.of("a", Set.of("rate"))),
-				Arguments.of("local class method parameter", List.of("Runnable a = () -> { class R { int m(int rate) { return rate; } } };", "int rate;"), Map.of()),
 				Arguments.of(
-						"local class reading a field",
-						List.of("IntSupplier a = () -> { class Reader { int read() { return zeta; } } return new Reader().read(); };", "int zeta = 5;"),
-						Map.of("a", Set.of("zeta"))
-				),
-				Arguments.of("pattern variable", List.of("boolean a = o instanceof String rate && rate.isEmpty();", "Object o;", "String rate;"), Map.of("a", Set.of("o", "rate"))),
-				Arguments.of("pattern variable named otherwise", List.of("boolean a = o instanceof String s && rate.isEmpty();", "Object o;", "String rate;"), Map.of("a", Set.of("o", "rate"))),
-				Arguments.of("pattern variable read where its test failed", List.of("boolean a = o instanceof String rate || rate.isEmpty();", "Object o;", "String rate;"), Map.of("a", Set.of("o", "rate"))),
-				Arguments.of(
-						"pattern variable of an earlier statement",
-						List.of("Function<Object, String> a = o -> { if (o instanceof Handler handler) return handler.name(); return handler.name(); };", "Handler handler;"),
-						Map.of("a", Set.of("handler"))
-				),
-				Arguments.of("pattern variable of a ternary's other branch", List.of("Function<Object, String> a = o -> o instanceof String name ? name : name;", "String name;"), Map.of("a", Set.of("name"))),
-				Arguments.of("record pattern component", List.of("boolean a = o instanceof R(var rate) && rate > 0;", "Object o;", "int rate;"), Map.of("a", Set.of("o", "rate"))),
-				Arguments.of("switch pattern", List.of("int a = switch (o) { case Integer rate -> rate; default -> 0; };", "Object o;", "int rate;"), Map.of("a", Set.of("o", "rate"))),
-				Arguments.of("guarded switch pattern", List.of("int a = switch (o) { case Integer rate when rate > 0 -> rate; default -> 0; };", "Object o;", "int rate;"), Map.of("a", Set.of("o", "rate"))),
-				Arguments.of("switch pattern of a colon case", List.of("int a = switch (o) { case Integer rate: yield rate; default: yield 0; };", "Object o;", "int rate;"), Map.of("a", Set.of("o", "rate"))),
-				Arguments.of(
-						"switch pattern of a sibling rule",
-						List.of("int a = switch (o) { case Integer zeta -> 1; case String s -> zeta.length(); default -> 0; };", "Object o;", "String zeta;"),
-						Map.of("a", Set.of("o", "zeta"))
-				),
-				Arguments.of("switch arm local", List.of("int a = switch (o) { default -> { int rate = 2; yield rate; } };", "Object o;", "int rate;"), Map.of("a", Set.of("o"))),
-				Arguments.of("for-each variable", List.of("Runnable a = () -> { for (int rate : arr) use(rate); };", "int[] arr;", "int rate;"), Map.of("a", Set.of("arr"))),
-				Arguments.of("for variable after its loop", List.of("Runnable a = () -> { for (int i = 0; i < 1; ++i) use(i); use(i); };", "int i;"), Map.of("a", Set.of("i"))),
-				Arguments.of("catch parameter", List.of("Runnable a = () -> { try { use(); } catch (Exception rate) { use(rate); } };", "int rate;"), Map.of()),
-				Arguments.of("resource variable", List.of("Runnable a = () -> { try (AutoCloseable rate = open()) { use(rate); } };", "int rate;"), Map.of()),
-				Arguments.of("resource variable read in a catch", List.of("Runnable a = () -> { try (AutoCloseable rate = open()) { } catch (Exception e) { use(rate); } };", "int rate;"), Map.of("a", Set.of("rate"))),
-				Arguments.of("existing variable as a resource", List.of("Runnable a = () -> { try (rate) { use(); } };", "AutoCloseable rate;"), Map.of("a", Set.of("rate"))),
-				Arguments.of("lambda parameter beside a this-qualified read of its name", List.of("DoubleUnaryOperator a = rate -> this.rate * rate;", "double rate = 1;"), Map.of("a", Set.of("rate"))),
-				Arguments.of("for variable read inside its loop", List.of("Runnable a = () -> { for (int i = 0; i < 1; ++i) use(i); };", "int i;"), Map.of()),
-				Arguments.of("multi-variable local", List.of("Supplier<Object> a = () -> { int x = 1, rate = 2; return rate; };", "int rate = 1;"), Map.of()),
-				Arguments.of("catch parameter's name read in the try block", List.of("Runnable a = () -> { try { use(rate); } catch (Exception rate) { } };", "int rate;"), Map.of("a", Set.of("rate"))),
-				Arguments.of(
-						"multi-catch parameter",
-						List.of("Runnable a = () -> { try { use(); } catch (IllegalStateException | IllegalArgumentException rate) { use(rate); } };", "int rate;"),
+						"lambda block local",
+						List.of("Supplier<Object> a = () -> { int rate = 2; return rate; };", "int rate = 1;"),
 						Map.of()
 				),
-				Arguments.of("for-each variable read after its loop", List.of("Runnable a = () -> { for (int rate : arr) use(rate); use(rate); };", "int[] arr;", "int rate;"), Map.of("a", Set.of("arr", "rate"))),
-				Arguments.of("for init variable read by a later one", List.of("Runnable a = () -> { for (int i = 0, rate = i; rate < 1; ++rate) use(rate); };", "int i;", "int rate;"), Map.of()),
-				Arguments.of("resource read by a later resource", List.of("Runnable a = () -> { try (AutoCloseable rate = open(); AutoCloseable b = wrap(rate)) { } };", "int rate;"), Map.of()),
-				Arguments.of("resource variable read in a finally", List.of("Runnable a = () -> { try (AutoCloseable rate = open()) { } finally { use(rate); } };", "int rate;"), Map.of("a", Set.of("rate"))),
-				Arguments.of("label of a continue named like a field", List.of("Runnable a = () -> { outer: for (;;) continue outer; };", "int outer;"), Map.of()),
-				Arguments.of("type argument named like a field", List.of("Object a = List.<b>of();", "int b;"), Map.of()),
-				Arguments.of("qualified type created named like a field", List.of("Object a = new b.Inner();", "int b;"), Map.of()),
-				Arguments.of("annotation value naming a field", List.of("Runnable a = () -> { @SuppressWarnings(b) int q = 0; };", "String b;"), Map.of()),
-				Arguments.of("type annotation of a created object named like a field", List.of("Object a = new @b Object();", "int b;"), Map.of()),
-				Arguments.of("local class named like a field", List.of("Runnable a = () -> { class b { } };", "int b;"), Map.of()),
-				Arguments.of("local class constructor named like a field", List.of("Runnable a = () -> { class b { b() { } } };", "int b;"), Map.of()),
-				Arguments.of("local enum named like a field", List.of("Runnable a = () -> { enum b { X } };", "int b;"), Map.of()),
-				Arguments.of("local enum constant named like a field", List.of("Runnable a = () -> { enum M { b } };", "int b;"), Map.of()),
-				Arguments.of("local interface named like a field", List.of("Runnable a = () -> { interface b { } };", "int b;"), Map.of()),
-				Arguments.of("local record named like a field", List.of("Runnable a = () -> { record b() { } };", "int b;"), Map.of()),
-				Arguments.of("local record component named like a field", List.of("Runnable a = () -> { record R(int b) { } };", "int b;"), Map.of()),
-				Arguments.of("local class method named like a field", List.of("Runnable a = () -> { class R { int b() { return 1; } } };", "int b;"), Map.of()),
-				Arguments.of("annotation type and element named like fields", List.of("Runnable a = () -> { class R { @interface b { int c(); } } };", "int b;", "int c;"), Map.of()),
-				Arguments.of("pattern variable declared but never read", List.of("boolean a = o instanceof String b;", "Object o;", "int b;"), Map.of("a", Set.of("o"))),
-				Arguments.of("method of the outer instance named like a later field", List.of("int a = T.this.b();", "int b;"), Map.of()),
+				Arguments.of(
+						"lambda block read ahead of a local",
+						List.of(
+								"Supplier<Object> a = () -> { use(rate); int rate = 2; return rate; };", "int rate = 1;"
+						),
+						Map.of("a", Set.of("rate"))
+				),
+				Arguments.of(
+						"local of a nested block",
+						List.of("Supplier<Object> a = () -> { { int rate = 2; } return rate; };", "int rate = 1;"),
+						Map.of("a", Set.of("rate"))
+				),
+				Arguments.of(
+						"local class method parameter",
+						List.of("Runnable a = () -> { class R { int m(int rate) { return rate; } } };", "int rate;"),
+						Map.of()
+				),
+				Arguments.of(
+						"local class reading a field",
+						List.of(
+								"IntSupplier a = () -> { class Reader { int read() { return zeta; } } return new Reader().read(); };",
+								"int zeta = 5;"
+						),
+						Map.of("a", Set.of("zeta"))
+				),
+				Arguments.of(
+						"pattern variable",
+						List.of("boolean a = o instanceof String rate && rate.isEmpty();", "Object o;", "String rate;"),
+						Map.of("a", Set.of("o", "rate"))
+				),
+				Arguments.of(
+						"pattern variable named otherwise",
+						List.of("boolean a = o instanceof String s && rate.isEmpty();", "Object o;", "String rate;"),
+						Map.of("a", Set.of("o", "rate"))
+				),
+				Arguments.of(
+						"pattern variable read where its test failed",
+						List.of("boolean a = o instanceof String rate || rate.isEmpty();", "Object o;", "String rate;"),
+						Map.of("a", Set.of("o", "rate"))
+				),
+				Arguments.of(
+						"pattern variable of an earlier statement",
+						List.of(
+								"Function<Object, String> a = o -> { if (o instanceof Handler handler) return handler.name(); return handler.name(); };",
+								"Handler handler;"
+						),
+						Map.of("a", Set.of("handler"))
+				),
+				Arguments.of(
+						"pattern variable of a ternary's other branch",
+						List.of(
+								"Function<Object, String> a = o -> o instanceof String name ? name : name;",
+								"String name;"
+						),
+						Map.of("a", Set.of("name"))
+				),
+				Arguments.of(
+						"record pattern component",
+						List.of("boolean a = o instanceof R(var rate) && rate > 0;", "Object o;", "int rate;"),
+						Map.of("a", Set.of("o", "rate"))
+				),
+				Arguments.of(
+						"switch pattern",
+						List.of(
+								"int a = switch (o) { case Integer rate -> rate; default -> 0; };",
+								"Object o;",
+								"int rate;"
+						),
+						Map.of("a", Set.of("o", "rate"))
+				),
+				Arguments.of(
+						"guarded switch pattern",
+						List.of(
+								"int a = switch (o) { case Integer rate when rate > 0 -> rate; default -> 0; };",
+								"Object o;",
+								"int rate;"
+						),
+						Map.of("a", Set.of("o", "rate"))
+				),
+				Arguments.of(
+						"switch pattern of a colon case",
+						List.of(
+								"int a = switch (o) { case Integer rate: yield rate; default: yield 0; };",
+								"Object o;",
+								"int rate;"
+						),
+						Map.of("a", Set.of("o", "rate"))
+				),
+				Arguments.of(
+						"switch pattern of a sibling rule",
+						List.of(
+								"int a = switch (o) { case Integer zeta -> 1; case String s -> zeta.length(); default -> 0; };",
+								"Object o;",
+								"String zeta;"
+						),
+						Map.of("a", Set.of("o", "zeta"))
+				),
+				Arguments.of(
+						"switch arm local",
+						List.of(
+								"int a = switch (o) { default -> { int rate = 2; yield rate; } };",
+								"Object o;",
+								"int rate;"
+						),
+						Map.of("a", Set.of("o"))
+				),
+				Arguments.of(
+						"for-each variable",
+						List.of("Runnable a = () -> { for (int rate : arr) use(rate); };", "int[] arr;", "int rate;"),
+						Map.of("a", Set.of("arr"))
+				),
+				Arguments.of(
+						"for variable after its loop",
+						List.of("Runnable a = () -> { for (int i = 0; i < 1; ++i) use(i); use(i); };", "int i;"),
+						Map.of("a", Set.of("i"))
+				),
+				Arguments.of(
+						"catch parameter",
+						List.of(
+								"Runnable a = () -> { try { use(); } catch (Exception rate) { use(rate); } };",
+								"int rate;"
+						),
+						Map.of()
+				),
+				Arguments.of(
+						"resource variable",
+						List.of(
+								"Runnable a = () -> { try (AutoCloseable rate = open()) { use(rate); } };", "int rate;"
+						),
+						Map.of()
+				),
+				Arguments.of(
+						"resource variable read in a catch",
+						List.of(
+								"Runnable a = () -> { try (AutoCloseable rate = open()) { } catch (Exception e) { use(rate); } };",
+								"int rate;"
+						),
+						Map.of("a", Set.of("rate"))
+				),
+				Arguments.of(
+						"existing variable as a resource",
+						List.of("Runnable a = () -> { try (rate) { use(); } };", "AutoCloseable rate;"),
+						Map.of("a", Set.of("rate"))
+				),
+				Arguments.of(
+						"lambda parameter beside a this-qualified read of its name",
+						List.of("DoubleUnaryOperator a = rate -> this.rate * rate;", "double rate = 1;"),
+						Map.of("a", Set.of("rate"))
+				),
+				Arguments.of(
+						"for variable read inside its loop",
+						List.of("Runnable a = () -> { for (int i = 0; i < 1; ++i) use(i); };", "int i;"),
+						Map.of()
+				),
+				Arguments.of(
+						"multi-variable local",
+						List.of("Supplier<Object> a = () -> { int x = 1, rate = 2; return rate; };", "int rate = 1;"),
+						Map.of()
+				),
+				Arguments.of(
+						"catch parameter's name read in the try block",
+						List.of("Runnable a = () -> { try { use(rate); } catch (Exception rate) { } };", "int rate;"),
+						Map.of("a", Set.of("rate"))
+				),
+				Arguments.of(
+						"multi-catch parameter",
+						List.of(
+								"Runnable a = () -> { try { use(); } catch (IllegalStateException | IllegalArgumentException rate) { use(rate); } };",
+								"int rate;"
+						),
+						Map.of()
+				),
+				Arguments.of(
+						"for-each variable read after its loop",
+						List.of(
+								"Runnable a = () -> { for (int rate : arr) use(rate); use(rate); };",
+								"int[] arr;",
+								"int rate;"
+						),
+						Map.of("a", Set.of("arr", "rate"))
+				),
+				Arguments.of(
+						"for init variable read by a later one",
+						List.of(
+								"Runnable a = () -> { for (int i = 0, rate = i; rate < 1; ++rate) use(rate); };",
+								"int i;",
+								"int rate;"
+						),
+						Map.of()
+				),
+				Arguments.of(
+						"resource read by a later resource",
+						List.of(
+								"Runnable a = () -> { try (AutoCloseable rate = open(); AutoCloseable b = wrap(rate)) { } };",
+								"int rate;"
+						),
+						Map.of()
+				),
+				Arguments.of(
+						"resource variable read in a finally",
+						List.of(
+								"Runnable a = () -> { try (AutoCloseable rate = open()) { } finally { use(rate); } };",
+								"int rate;"
+						),
+						Map.of("a", Set.of("rate"))
+				),
+				Arguments.of(
+						"label of a continue named like a field",
+						List.of("Runnable a = () -> { outer: for (;;) continue outer; };", "int outer;"),
+						Map.of()
+				),
+				Arguments.of(
+						"type argument named like a field", List.of("Object a = List.<b>of();", "int b;"), Map.of()
+				),
+				Arguments.of(
+						"qualified type created named like a field",
+						List.of("Object a = new b.Inner();", "int b;"),
+						Map.of()
+				),
+				Arguments.of(
+						"annotation value naming a field",
+						List.of("Runnable a = () -> { @SuppressWarnings(b) int q = 0; };", "String b;"),
+						Map.of()
+				),
+				Arguments.of(
+						"type annotation of a created object named like a field",
+						List.of("Object a = new @b Object();", "int b;"),
+						Map.of()
+				),
+				Arguments.of(
+						"local class named like a field",
+						List.of("Runnable a = () -> { class b { } };", "int b;"),
+						Map.of()
+				),
+				Arguments.of(
+						"local class constructor named like a field",
+						List.of("Runnable a = () -> { class b { b() { } } };", "int b;"),
+						Map.of()
+				),
+				Arguments.of(
+						"local enum named like a field",
+						List.of("Runnable a = () -> { enum b { X } };", "int b;"),
+						Map.of()
+				),
+				Arguments.of(
+						"local enum constant named like a field",
+						List.of("Runnable a = () -> { enum M { b } };", "int b;"),
+						Map.of()
+				),
+				Arguments.of(
+						"local interface named like a field",
+						List.of("Runnable a = () -> { interface b { } };", "int b;"),
+						Map.of()
+				),
+				Arguments.of(
+						"local record named like a field",
+						List.of("Runnable a = () -> { record b() { } };", "int b;"),
+						Map.of()
+				),
+				Arguments.of(
+						"local record component named like a field",
+						List.of("Runnable a = () -> { record R(int b) { } };", "int b;"),
+						Map.of()
+				),
+				Arguments.of(
+						"local class method named like a field",
+						List.of("Runnable a = () -> { class R { int b() { return 1; } } };", "int b;"),
+						Map.of()
+				),
+				Arguments.of(
+						"annotation type and element named like fields",
+						List.of("Runnable a = () -> { class R { @interface b { int c(); } } };", "int b;", "int c;"),
+						Map.of()
+				),
+				Arguments.of(
+						"pattern variable declared but never read",
+						List.of("boolean a = o instanceof String b;", "Object o;", "int b;"),
+						Map.of("a", Set.of("o"))
+				),
+				Arguments.of(
+						"method of the outer instance named like a later field",
+						List.of("int a = T.this.b();", "int b;"),
+						Map.of()
+				),
 				Arguments.of("member of the outer superclass", List.of("int a = T.super.b;", "int b;"), Map.of()),
 				Arguments.of("outer instance of another class", List.of("int a = Other.this.b;", "int b;"), Map.of()),
-				Arguments.of("another nested type of the own simple name", List.of("static int a = Tree.T.b;", "static int b;"), Map.of()),
+				Arguments.of(
+						"another nested type of the own simple name",
+						List.of("static int a = Tree.T.b;", "static int b;"),
+						Map.of()
+				),
 				Arguments.of(
 						"sibling anonymous class's field",
-						List.of("Object a = List.of(new Object() { int b = 1; }, new Object() { int c = b; });", "int b;"),
+						List.of(
+								"Object a = List.of(new Object() { int b = 1; }, new Object() { int c = b; });",
+								"int b;"
+						),
 						Map.of("a", Set.of("b"))
 				),
-				Arguments.of("local class field read by its method", List.of("Runnable a = () -> { class R { int b; int m() { return b; } } };", "int b;"), Map.of("a", Set.of("b"))),
-				Arguments.of("local record component read by its constructor", List.of("Runnable a = () -> { record R(int b) { R { use(b); } } };", "int b;"), Map.of("a", Set.of("b")))
+				Arguments.of(
+						"local class field read by its method",
+						List.of("Runnable a = () -> { class R { int b; int m() { return b; } } };", "int b;"),
+						Map.of("a", Set.of("b"))
+				),
+				Arguments.of(
+						"local record component read by its constructor",
+						List.of("Runnable a = () -> { record R(int b) { R { use(b); } } };", "int b;"),
+						Map.of("a", Set.of("b"))
+				)
 		);
 	}
 
@@ -458,7 +969,9 @@ public class FieldInitializersTest {
 				Arguments.of("String s = \"a\" + 1;", Kind.LITERAL),
 				Arguments.of("int a = -7 * 2 + (3 << 1) % 5 / 1 - (8 >> 1) + (8 >>> 1);", Kind.LITERAL),
 				Arguments.of("int a = ~1 & 3 | 4 ^ 5;", Kind.LITERAL),
-				Arguments.of("boolean f = !true && 2 > 1 || 1 < 2 && 1 >= 1 && 1 <= 1 && 1 == 1 && 1 != 2;", Kind.LITERAL),
+				Arguments.of(
+						"boolean f = !true && 2 > 1 || 1 < 2 && 1 >= 1 && 1 <= 1 && 1 == 1 && 1 != 2;", Kind.LITERAL
+				),
 				Arguments.of("int a = true ? +1 : 2;", Kind.LITERAL),
 				Arguments.of("long l = (long) 3;", Kind.LITERAL),
 				Arguments.of("Object o = (Object) \"x\";", Kind.LITERAL),
@@ -700,12 +1213,42 @@ public class FieldInitializersTest {
 
 	private static Stream<Arguments> keepsOrderProvider() {
 		return Stream.of(
-				Arguments.of("pinned pair swapped", List.of("int zeta = Ids.next();", "int alpha = 1;"), List.of("int alpha = 1;", "int zeta = Ids.next();"), false),
-				Arguments.of("literal moved below a later field running code", List.of("int alpha = 1;", "int zeta = Ids.next();"), List.of("int zeta = Ids.next();", "int alpha = 1;"), false),
-				Arguments.of("instance reader moved above the static field it reads", List.of("static int s = Ids.next();", "int a = s + 1;"), List.of("int a = s + 1;", "static int s = Ids.next();"), true),
-				Arguments.of("reader moved above what it reads", List.of("int a = 1;", "int b = a + 1;"), List.of("int b = a + 1;", "int a = 1;"), false),
-				Arguments.of("reader moved below what it reads", List.of("int b = a + 1;", "int a = 1;"), List.of("int a = 1;", "int b = a + 1;"), false),
-				Arguments.of("reader moved below an inert field it reads", List.of("int b = a + 1;", "int a;"), List.of("int a;", "int b = a + 1;"), true),
+				Arguments.of(
+						"pinned pair swapped",
+						List.of("int zeta = Ids.next();", "int alpha = 1;"),
+						List.of("int alpha = 1;", "int zeta = Ids.next();"),
+						false
+				),
+				Arguments.of(
+						"literal moved below a later field running code",
+						List.of("int alpha = 1;", "int zeta = Ids.next();"),
+						List.of("int zeta = Ids.next();", "int alpha = 1;"),
+						false
+				),
+				Arguments.of(
+						"instance reader moved above the static field it reads",
+						List.of("static int s = Ids.next();", "int a = s + 1;"),
+						List.of("int a = s + 1;", "static int s = Ids.next();"),
+						true
+				),
+				Arguments.of(
+						"reader moved above what it reads",
+						List.of("int a = 1;", "int b = a + 1;"),
+						List.of("int b = a + 1;", "int a = 1;"),
+						false
+				),
+				Arguments.of(
+						"reader moved below what it reads",
+						List.of("int b = a + 1;", "int a = 1;"),
+						List.of("int a = 1;", "int b = a + 1;"),
+						false
+				),
+				Arguments.of(
+						"reader moved below an inert field it reads",
+						List.of("int b = a + 1;", "int a;"),
+						List.of("int a;", "int b = a + 1;"),
+						true
+				),
 				Arguments.of(
 						"pinned bare forward reader moved below what it reads",
 						List.of("int b = a + Ids.next();", "int a = 1;"),
@@ -724,8 +1267,18 @@ public class FieldInitializersTest {
 						List.of("int z = Ids.next();", "int a = 1;", "int b = a + 1;"),
 						false
 				),
-				Arguments.of("compiling forward read target moved up", List.of("int total = this.count * 2;", "int count = 3;"), List.of("int count = 3;", "int total = this.count * 2;"), false),
-				Arguments.of("constant target moved up", List.of("int total = this.count * 2;", "final int count = 3;"), List.of("final int count = 3;", "int total = this.count * 2;"), true),
+				Arguments.of(
+						"compiling forward read target moved up",
+						List.of("int total = this.count * 2;", "int count = 3;"),
+						List.of("int count = 3;", "int total = this.count * 2;"),
+						false
+				),
+				Arguments.of(
+						"constant target moved up",
+						List.of("int total = this.count * 2;", "final int count = 3;"),
+						List.of("final int count = 3;", "int total = this.count * 2;"),
+						true
+				),
 				Arguments.of(
 						"other object's member target moved up",
 						List.of("static T other;", "int total = other.count * 2;", "int count = 3;"),
@@ -756,16 +1309,33 @@ public class FieldInitializersTest {
 						List.of("final String tag = \"s\" + this;", "final String user = System.getProperty(\"u\");"),
 						false
 				),
-				Arguments.of("unpinned pair swapped", List.of("int zeta;", "int alpha;"), List.of("int alpha;", "int zeta;"), true),
+				Arguments.of(
+						"unpinned pair swapped",
+						List.of("int zeta;", "int alpha;"),
+						List.of("int alpha;", "int zeta;"),
+						true
+				),
 				Arguments.of(
 						"inert pair swapped around a pinned pair kept",
 						List.of("int zeta;", "int y = Ids.next();", "int x = 1;", "int alpha;"),
 						List.of("int alpha;", "int y = Ids.next();", "int x = 1;", "int zeta;"),
 						true
 				),
-				Arguments.of("pinned pair across groups swapped", List.of("static int s = Ids.next();", "int i = 1;"), List.of("int i = 1;", "static int s = Ids.next();"), true),
-				Arguments.of("a field dropped", List.of("int zeta;", "int alpha;"), List.of("int alpha;", "int beta;"), false),
-				Arguments.of("a field duplicated", List.of("int zeta;", "int alpha;"), List.of("int alpha;", "int zeta;", "int alpha;"), false)
+				Arguments.of(
+						"pinned pair across groups swapped",
+						List.of("static int s = Ids.next();", "int i = 1;"),
+						List.of("int i = 1;", "static int s = Ids.next();"),
+						true
+				),
+				Arguments.of(
+						"a field dropped", List.of("int zeta;", "int alpha;"), List.of("int alpha;", "int beta;"), false
+				),
+				Arguments.of(
+						"a field duplicated",
+						List.of("int zeta;", "int alpha;"),
+						List.of("int alpha;", "int zeta;", "int alpha;"),
+						false
+				)
 		);
 	}
 
@@ -837,13 +1407,17 @@ public class FieldInitializersTest {
 
 	@MethodSource("bareForwardReadsProvider")
 	@ParameterizedTest(name = "{0}")
-	public void bareForwardReads(@Nonnull String name, @Nonnull List<String> body, @Nonnull Map<String, String> expected) throws Exception {
+	public void bareForwardReads(
+			@Nonnull String name, @Nonnull List<String> body, @Nonnull Map<String, String> expected
+	) throws Exception {
 		assertEquals(expected, FieldInitializers.bareForwardReads(constantsOf(body)));
 	}
 
 	@MethodSource("constantReadsProvider")
 	@ParameterizedTest(name = "{0}")
-	public void constantReads(@Nonnull String name, @Nonnull List<String> body, @Nonnull Map<String, Set<String>> expected) throws Exception {
+	public void constantReads(
+			@Nonnull String name, @Nonnull List<String> body, @Nonnull Map<String, Set<String>> expected
+	) throws Exception {
 		final var reads = new HashMap<String, Set<String>>();
 		for (var entry : FieldInitializers.constantReads(constantsOf(body)).entrySet())
 			reads.put(entry.getKey(), entry.getValue().keySet());
@@ -852,15 +1426,21 @@ public class FieldInitializersTest {
 
 	@MethodSource("enumKeepsOrderProvider")
 	@ParameterizedTest(name = "{0}")
-	public void enumKeepsOrder(@Nonnull String name, @Nonnull String before, @Nonnull String after, boolean expected) throws Exception {
-		final var beforeOrder = FieldInitializers.bodyOrders(parse(List.of("enum E {", before, "E(E p) {", "}", "}"))).getFirst();
-		final var afterOrder = FieldInitializers.bodyOrders(parse(List.of("enum E {", after, "E(E p) {", "}", "}"))).getFirst();
+	public void enumKeepsOrder(
+			@Nonnull String name, @Nonnull String before, @Nonnull String after, boolean expected
+	) throws Exception {
+		final var beforeOrder =
+				FieldInitializers.bodyOrders(parse(List.of("enum E {", before, "E(E p) {", "}", "}"))).getFirst();
+		final var afterOrder =
+				FieldInitializers.bodyOrders(parse(List.of("enum E {", after, "E(E p) {", "}", "}"))).getFirst();
 		assertEquals(expected, FieldInitializers.keepsOrder(beforeOrder, afterOrder));
 	}
 
 	@MethodSource("fieldDependenciesProvider")
 	@ParameterizedTest(name = "{0}")
-	public void fieldDependencies(@Nonnull String name, @Nonnull List<String> body, @Nonnull Map<String, Set<String>> expected) throws Exception {
+	public void fieldDependencies(
+			@Nonnull String name, @Nonnull List<String> body, @Nonnull Map<String, Set<String>> expected
+	) throws Exception {
 		final var lines = new ArrayList<String>();
 		lines.add("class T {");
 		lines.addAll(body);
@@ -870,7 +1450,9 @@ public class FieldInitializersTest {
 
 	@MethodSource("keepsOrderProvider")
 	@ParameterizedTest(name = "{0}")
-	public void keepsOrder(@Nonnull String name, @Nonnull List<String> before, @Nonnull List<String> after, boolean expected) throws Exception {
+	public void keepsOrder(
+			@Nonnull String name, @Nonnull List<String> before, @Nonnull List<String> after, boolean expected
+	) throws Exception {
 		assertEquals(expected, FieldInitializers.keepsOrder(orderOf(before), orderOf(after)));
 	}
 
@@ -886,7 +1468,8 @@ public class FieldInitializersTest {
 		lines.addAll(List.of(declaration.split("\n")));
 		lines.add("}");
 		final var row = PREAMBLE.size() + 1;
-		final var member = membersOf(parse(lines)).stream().filter(field -> field.getLineNo() == row).findFirst().orElseThrow();
+		final var member =
+				membersOf(parse(lines)).stream().filter(field -> field.getLineNo() == row).findFirst().orElseThrow();
 		assertEquals(expected, FieldInitializers.kindOf(member));
 	}
 
@@ -934,7 +1517,14 @@ public class FieldInitializersTest {
 				"}"
 		)));
 		assertEquals(
-				List.of("Shade", "Shade/ZETA", "Shade/ALPHA", "Shade/pair/<new>", "Shade/pair/<new>#2", "Shade/m()/Local"),
+				List.of(
+						"Shade",
+						"Shade/ZETA",
+						"Shade/ALPHA",
+						"Shade/pair/<new>",
+						"Shade/pair/<new>#2",
+						"Shade/m()/Local"
+				),
 				orders.stream().map(BodyOrder::path).toList()
 		);
 	}
@@ -957,7 +1547,9 @@ public class FieldInitializersTest {
 				"Object listener = new Object() { int field; };",
 				"}"
 		)));
-		final var expected = Map.of("T", List.of("listener"), "T/listener/<new>", List.of("field"), "T/listener()/<new>", List.of("method"));
+		final var expected = Map.of(
+				"T", List.of("listener"), "T/listener/<new>", List.of("field"), "T/listener()/<new>", List.of("method")
+		);
 		assertEquals(expected, fieldFirst.stream().collect(toMap(BodyOrder::path, BodyOrder::names)));
 		assertEquals(expected, methodFirst.stream().collect(toMap(BodyOrder::path, BodyOrder::names)));
 	}
@@ -1039,31 +1631,46 @@ public class FieldInitializersTest {
 
 	@Test
 	public void testDependenciesCountAReadThroughTheOuterQualifiedOwnName() throws Exception {
-		final var fields = membersOf(parse(List.of("class T {", "static class U {", "static int a = T.U.b;", "static int b;", "}", "}")));
+		final var fields = membersOf(
+				parse(List.of("class T {", "static class U {", "static int a = T.U.b;", "static int b;", "}", "}"))
+		);
 		assertEquals(Map.of("a", Set.of("b")), FieldSortingCheck.fieldDependencies(fields));
 	}
 
 	@Test
 	public void testDependenciesCountAReadThroughTheOwnInstanceOfANestedClass() throws Exception {
-		final var members = membersOf(parse(List.of("class O {", "int count;", "class H {", "int base = H.this.count;", "int count;", "}", "}")));
+		final var members = membersOf(
+				parse(List.of(
+						"class O {", "int count;", "class H {", "int base = H.this.count;", "int count;", "}", "}"
+				))
+		);
 		assertEquals(Map.of("base", Set.of("count")), FieldSortingCheck.fieldDependencies(members.subList(1, 3)));
 	}
 
 	@Test
 	public void testDependenciesCountAReadThroughTheQualifiedOwnInstanceOfANestedClass() throws Exception {
-		final var members = membersOf(parse(List.of("class O {", "int count;", "class H {", "int base = O.H.this.count;", "int count;", "}", "}")));
+		final var members = membersOf(
+				parse(List.of(
+						"class O {", "int count;", "class H {", "int base = O.H.this.count;", "int count;", "}", "}"
+				))
+		);
 		assertEquals(Map.of("base", Set.of("count")), FieldSortingCheck.fieldDependencies(members.subList(1, 3)));
 	}
 
 	@Test
 	public void testDependenciesSkipAReadThroughAnEnclosingInstance() throws Exception {
-		final var members = membersOf(parse(List.of("class O {", "int count;", "class H {", "int base = O.this.count;", "int count;", "}", "}")));
+		final var members = membersOf(
+				parse(List.of(
+						"class O {", "int count;", "class H {", "int base = O.this.count;", "int count;", "}", "}"
+				))
+		);
 		assertEquals(Map.of(), FieldSortingCheck.fieldDependencies(members.subList(1, 3)));
 	}
 
 	@Test
 	public void testDependenciesSkipAReadThroughTheEnumNameInAConstantBody() throws Exception {
-		final var members = membersOf(parse(List.of("enum E {", "A {", "int a = E.b;", "int b;", "};", "static int b;", "}")));
+		final var members =
+				membersOf(parse(List.of("enum E {", "A {", "int a = E.b;", "int b;", "};", "static int b;", "}")));
 		assertEquals(Map.of(), FieldSortingCheck.fieldDependencies(members.subList(1, 3)));
 	}
 
@@ -1073,14 +1680,19 @@ public class FieldInitializersTest {
 	 */
 	@Test
 	public void testEnumConstantsSwappedWhenPinnedIsRefused() throws Exception {
-		final var before = FieldInitializers.bodyOrders(parse(List.of("enum E {", "B(Ids.next()), A;", "E() {", "}", "E(int v) {", "}", "}"))).getFirst();
-		final var after = FieldInitializers.bodyOrders(parse(List.of("enum E {", "A, B(Ids.next());", "E() {", "}", "E(int v) {", "}", "}"))).getFirst();
+		final var before = FieldInitializers.bodyOrders(
+				parse(List.of("enum E {", "B(Ids.next()), A;", "E() {", "}", "E(int v) {", "}", "}"))
+		).getFirst();
+		final var after = FieldInitializers.bodyOrders(
+				parse(List.of("enum E {", "A, B(Ids.next());", "E() {", "}", "E(int v) {", "}", "}"))
+		).getFirst();
 		assertFalse(FieldInitializers.keepsOrder(before, after));
 	}
 
 	@Test
 	public void testEnumConstantsTakePartInTheBodyOrder() throws Exception {
-		final var order = FieldInitializers.bodyOrders(parse(List.of("enum E {", "B(Ids.next()), A;", "int x;", "}"))).getFirst();
+		final var order =
+				FieldInitializers.bodyOrders(parse(List.of("enum E {", "B(Ids.next()), A;", "int x;", "}"))).getFirst();
 		assertEquals(List.of("B", "A", "x"), order.names());
 		assertEquals(List.of(Kind.RUNS_CODE, Kind.RUNS_CODE, Kind.INERT), order.kinds());
 		assertEquals(List.of(true, true, false), order.statics());
@@ -1099,19 +1711,38 @@ public class FieldInitializersTest {
 
 	@Test
 	public void testInitTimeForwardReadsCountAReadThroughTheQualifiedOwnInstanceOfANestedClass() throws Exception {
-		final var members = membersOf(parse(List.of("class O {", "class H {", "int base = O.H.this.count;", "int count = Integer.parseInt(\"1\");", "}", "}")));
+		final var members = membersOf(
+				parse(List.of(
+						"class O {",
+						"class H {",
+						"int base = O.H.this.count;",
+						"int count = Integer.parseInt(\"1\");",
+						"}",
+						"}"
+				))
+		);
 		assertEquals(Map.of("base", Set.of("count")), FieldSortingCheck.initTimeForwardReads(members));
 	}
 
 	@Test
 	public void testInitTimeForwardReadsCountAThisQualifiedReadOfALambdaParameterName() throws Exception {
-		final var fields = fieldsOf("class T {", "DoubleUnaryOperator a = rate -> this.rate * rate;", "double rate = Double.parseDouble(\"1\");", "}");
+		final var fields = fieldsOf(
+				"class T {",
+				"DoubleUnaryOperator a = rate -> this.rate * rate;",
+				"double rate = Double.parseDouble(\"1\");",
+				"}"
+		);
 		assertEquals(Map.of("a", Set.of("rate")), FieldSortingCheck.initTimeForwardReads(fields));
 	}
 
 	@Test
 	public void testInitTimeForwardReadsCountAWrittenField() throws Exception {
-		final var fields = fieldsOf("class T {", "Supplier<Object> a = () -> { rate = 2; return null; };", "int rate = Integer.parseInt(\"1\");", "}");
+		final var fields = fieldsOf(
+				"class T {",
+				"Supplier<Object> a = () -> { rate = 2; return null; };",
+				"int rate = Integer.parseInt(\"1\");",
+				"}"
+		);
 		assertEquals(Map.of("a", Set.of("rate")), FieldSortingCheck.initTimeForwardReads(fields));
 	}
 
@@ -1146,27 +1777,50 @@ public class FieldInitializersTest {
 
 	@Test
 	public void testInitTimeForwardReadsSkipAReadThroughAnEnclosingInstance() throws Exception {
-		final var members = membersOf(parse(List.of("class O {", "int count;", "class H {", "int base = O.this.count;", "int count = Integer.parseInt(\"1\");", "}", "}")));
+		final var members = membersOf(
+				parse(List.of(
+						"class O {",
+						"int count;",
+						"class H {",
+						"int base = O.this.count;",
+						"int count = Integer.parseInt(\"1\");",
+						"}",
+						"}"
+				))
+		);
 		assertEquals(Map.of(), FieldSortingCheck.initTimeForwardReads(members.subList(1, 3)));
 	}
 
 	@Test
 	public void testInitTimeForwardReadsSkipAWrittenLambdaLocal() throws Exception {
-		final var fields = fieldsOf("class T {", "Supplier<Object> a = () -> { int rate; rate = 2; return rate; };", "int rate = Integer.parseInt(\"1\");", "}");
+		final var fields = fieldsOf(
+				"class T {",
+				"Supplier<Object> a = () -> { int rate; rate = 2; return rate; };",
+				"int rate = Integer.parseInt(\"1\");",
+				"}"
+		);
 		assertEquals(Map.of(), FieldSortingCheck.initTimeForwardReads(fields));
 	}
 
 	@Test
 	public void testInterfaceExplicitStaticAndImplicitPinnedPairSwappedIsRefused() throws Exception {
-		final var before = FieldInitializers.bodyOrders(parse(List.of("interface I {", "static int Z = Ids.next();", "Object A = \"a\";", "}"))).getFirst();
-		final var after = FieldInitializers.bodyOrders(parse(List.of("interface I {", "Object A = \"a\";", "static int Z = Ids.next();", "}"))).getFirst();
+		final var before = FieldInitializers.bodyOrders(
+				parse(List.of("interface I {", "static int Z = Ids.next();", "Object A = \"a\";", "}"))
+		).getFirst();
+		final var after = FieldInitializers.bodyOrders(
+				parse(List.of("interface I {", "Object A = \"a\";", "static int Z = Ids.next();", "}"))
+		).getFirst();
 		assertFalse(FieldInitializers.keepsOrder(before, after));
 	}
 
 	@Test
 	public void testInterfaceFieldPinnedPairSwappedIsRefused() throws Exception {
-		final var before = FieldInitializers.bodyOrders(parse(List.of("interface I {", "int Z = Ids.next();", "Object A = \"a\";", "}"))).getFirst();
-		final var after = FieldInitializers.bodyOrders(parse(List.of("interface I {", "Object A = \"a\";", "int Z = Ids.next();", "}"))).getFirst();
+		final var before = FieldInitializers.bodyOrders(
+				parse(List.of("interface I {", "int Z = Ids.next();", "Object A = \"a\";", "}"))
+		).getFirst();
+		final var after = FieldInitializers.bodyOrders(
+				parse(List.of("interface I {", "Object A = \"a\";", "int Z = Ids.next();", "}"))
+		).getFirst();
 		assertFalse(FieldInitializers.keepsOrder(before, after));
 	}
 
@@ -1177,7 +1831,9 @@ public class FieldInitializersTest {
 
 	@Test
 	public void testInterfaceNonConstantIsNotInert() throws Exception {
-		assertEquals(Kind.LITERAL, FieldInitializers.kindOf(fieldsOf("interface I {", "Object A = \"a\";", "}").getFirst()));
+		assertEquals(
+				Kind.LITERAL, FieldInitializers.kindOf(fieldsOf("interface I {", "Object A = \"a\";", "}").getFirst())
+		);
 	}
 
 	@Test
@@ -1209,7 +1865,9 @@ public class FieldInitializersTest {
 					var kept = true;
 					for (var i = 0; i < names.size(); ++i) {
 						for (var j = i + 1; j < names.size(); ++j) {
-							if (memberStatics.get(i).equals(memberStatics.get(j)) && FieldInitializers.pinned(memberKinds.get(i), memberKinds.get(j)) && order.indexOf(i) > order.indexOf(j))
+							if (memberStatics.get(i).equals(memberStatics.get(j))
+									&& FieldInitializers.pinned(memberKinds.get(i), memberKinds.get(j))
+									&& order.indexOf(i) > order.indexOf(j))
 								kept = false;
 						}
 					}
@@ -1222,7 +1880,10 @@ public class FieldInitializersTest {
 	@Test
 	public void testLaterDeclaratorClassifiedOnItsOwn() throws Exception {
 		final var fields = fieldsOf("class T {", "int a = 1, c = Ids.next();", "}");
-		assertEquals(List.of(Kind.LITERAL, Kind.RUNS_CODE), List.of(FieldInitializers.kindOf(fields.getFirst()), FieldInitializers.kindOf(fields.get(1))));
+		assertEquals(
+				List.of(Kind.LITERAL, Kind.RUNS_CODE),
+				List.of(FieldInitializers.kindOf(fields.getFirst()), FieldInitializers.kindOf(fields.get(1)))
+		);
 	}
 
 	@Test
@@ -1241,8 +1902,12 @@ public class FieldInitializersTest {
 
 	@Test
 	public void testPinnedAfterKeepsABareForwardReadAmongPins() throws Exception {
-		final var fields = fieldsOf("class T {", "int a = Ids.next();", "int b = c + 1;", "int c = 2;", "int d = Ids.next();", "}");
-		assertEquals(Map.of("b", Set.of("a"), "c", Set.of("b"), "d", Set.of("b", "c")), FieldInitializers.pinnedAfter(fields));
+		final var fields = fieldsOf(
+				"class T {", "int a = Ids.next();", "int b = c + 1;", "int c = 2;", "int d = Ids.next();", "}"
+		);
+		assertEquals(
+				Map.of("b", Set.of("a"), "c", Set.of("b"), "d", Set.of("b", "c")), FieldInitializers.pinnedAfter(fields)
+		);
 	}
 
 	@Test
@@ -1260,7 +1925,18 @@ public class FieldInitializersTest {
 				"}"
 		);
 		assertEquals(
-				Map.of("b", Set.of("a"), "d", Set.of("a"), "e", Set.of("a", "b", "d"), "f", Set.of("e"), "h", Set.of("g")),
+				Map.of(
+						"b",
+						Set.of("a"),
+						"d",
+						Set.of("a"),
+						"e",
+						Set.of("a", "b", "d"),
+						"f",
+						Set.of("e"),
+						"h",
+						Set.of("g")
+				),
 				FieldInitializers.pinnedAfter(fields)
 		);
 	}
@@ -1284,7 +1960,10 @@ public class FieldInitializersTest {
 				FieldSortingCheck.class,
 				"interface I {\n\tstatic String LABEL = I.PREFIX + \"x\";\n\tString PREFIX = System.getProperty(\"p\", \"app\");\n}"
 		);
-		assertEquals(List.of("Field 'LABEL' must appear after 'PREFIX' (dependency order)."), events.stream().map(AuditEvent::getMessage).toList());
+		assertEquals(
+				List.of("Field 'LABEL' must appear after 'PREFIX' (dependency order)."),
+				events.stream().map(AuditEvent::getMessage).toList()
+		);
 		assertEquals(2, events.getFirst().getLine());
 		assertEquals(SeverityLevel.ERROR, events.getFirst().getSeverityLevel());
 	}

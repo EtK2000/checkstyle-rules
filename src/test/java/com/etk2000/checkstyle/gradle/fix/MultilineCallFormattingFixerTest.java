@@ -55,7 +55,17 @@ public class MultilineCallFormattingFixerTest {
 	private static Stream<Arguments> openCloseOwners() {
 		return Stream.of(
 				Arguments.of(
-						List.of("class T {", "\tvoid m() {", "\t\tmethod(1,", "\t\t\t\t2);", "\t}", "", "\tvoid method(int a, int b) {", "\t}", "}"),
+						List.of(
+								"class T {",
+								"\tvoid m() {",
+								"\t\tmethod(1,",
+								"\t\t\t\t2);",
+								"\t}",
+								"",
+								"\tvoid method(int a, int b) {",
+								"\t}",
+								"}"
+						),
 						2,
 						3,
 						List.of("\t\tmethod(1, 2);")
@@ -85,10 +95,25 @@ public class MultilineCallFormattingFixerTest {
 						List.of("\tT(int a, int b) {")
 				),
 				Arguments.of(
-						List.of("class T {", "\tvoid m() {", "\t\tstore(\"k\", x -> {", "\t\t\trun(x);", "\t\t});", "\t}", "}"),
+						List.of(
+								"class T {",
+								"\tvoid m() {",
+								"\t\tstore(\"k\", x -> {",
+								"\t\t\trun(x);",
+								"\t\t});",
+								"\t}",
+								"}"
+						),
 						2,
 						4,
-						List.of("\t\tstore(", "\t\t\t\t\"k\",", "\t\t\t\tx -> {", "\t\t\t\t\trun(x);", "\t\t\t\t}", "\t\t);")
+						List.of(
+								"\t\tstore(",
+								"\t\t\t\t\"k\",",
+								"\t\t\t\tx -> {",
+								"\t\t\t\t\trun(x);",
+								"\t\t\t\t}",
+								"\t\t);"
+						)
 				)
 		);
 	}
@@ -106,7 +131,8 @@ public class MultilineCallFormattingFixerTest {
 		);
 		final var owner = findFirst(PreferStaticImportConstantFixer.parseLinesToAst(lines), TokenTypes.METHOD_CALL);
 
-		final var skip = assertInstanceOf(SkipResult.class, MultilineCallFormattingFixer.applyOpenCloseReformat(lines, owner));
+		final var skip =
+				assertInstanceOf(SkipResult.class, MultilineCallFormattingFixer.applyOpenCloseReformat(lines, owner));
 		assertEquals(SkipMessages.MULTILINE_ARGS_SKIP_SPECIAL_ARG, skip.reason());
 	}
 
@@ -317,7 +343,10 @@ public class MultilineCallFormattingFixerTest {
 		final var fix = assertInstanceOf(FixResult.class, new MultilineCallFormattingFixer().fix(lines, 3, 8));
 		assertEquals(3, fix.startLine());
 		assertEquals(4, fix.endLine());
-		assertEquals(List.of("\t\t\t\t.put(", "\t\t\t\t\t\t" + lines.get(3).substring(9), "\t\t\t\t\t\t1", "\t\t\t\t);"), fix.replacement());
+		assertEquals(
+				List.of("\t\t\t\t.put(", "\t\t\t\t\t\t" + lines.get(3).substring(9), "\t\t\t\t\t\t1", "\t\t\t\t);"),
+				fix.replacement()
+		);
 		assertEquals(Set.of(), fix.importsToAdd());
 	}
 
@@ -336,7 +365,13 @@ public class MultilineCallFormattingFixerTest {
 		assertEquals(3, fix.startLine());
 		assertEquals(4, fix.endLine());
 		assertEquals(
-				List.of("\t\t\t\t.put(", "\t\t\t\t\t\t\"k\",", "\t\t\t\t\t\twrap(\"\"\"", "\t\t\t\t\t\ttext\"\"\")", "\t\t\t\t);"),
+				List.of(
+						"\t\t\t\t.put(",
+						"\t\t\t\t\t\t\"k\",",
+						"\t\t\t\t\t\twrap(\"\"\"",
+						"\t\t\t\t\t\ttext\"\"\")",
+						"\t\t\t\t);"
+				),
 				fix.replacement()
 		);
 		assertEquals(Set.of(), fix.importsToAdd());
@@ -422,8 +457,11 @@ public class MultilineCallFormattingFixerTest {
 	@Test
 	public void fixReformatsAnOpenClosePairWhoseStringHasAnEvenBackslashRunBeforeU() {
 		final var notAnEscape = "\"" + "\\" + "\\" + "u0022\"";
-		final var lines = List.of("class T {", "\tvoid m() {", "\t\tmethod(" + notAnEscape + ",", "\t\t\t\tb);", "\t}", "}");
-		final var fix = assertInstanceOf(FixResult.class, new MultilineCallFormattingFixer().fix(lines, 2, lines.get(2).indexOf('(')));
+		final var lines =
+				List.of("class T {", "\tvoid m() {", "\t\tmethod(" + notAnEscape + ",", "\t\t\t\tb);", "\t}", "}");
+		final var fix = assertInstanceOf(
+				FixResult.class, new MultilineCallFormattingFixer().fix(lines, 2, lines.get(2).indexOf('('))
+		);
 		assertEquals(2, fix.startLine());
 		assertEquals(3, fix.endLine());
 		assertEquals(List.of("\t\tmethod(" + notAnEscape + ", b);"), fix.replacement());
@@ -432,9 +470,17 @@ public class MultilineCallFormattingFixerTest {
 
 	@MethodSource("openCloseOwners")
 	@ParameterizedTest
-	public void fixReformatsTheOpenClosePairFromEitherEvent(@Nonnull List<String> lines, int openIndex, int closeIndex, @Nonnull List<String> replacement) {
-		final var fromOpening = assertInstanceOf(FixResult.class, new MultilineCallFormattingFixer().fix(lines, openIndex, lines.get(openIndex).indexOf('(')));
-		final var fromClosing = assertInstanceOf(FixResult.class, new MultilineCallFormattingFixer().fix(lines, closeIndex, lines.get(closeIndex).lastIndexOf(')')));
+	public void fixReformatsTheOpenClosePairFromEitherEvent(
+			@Nonnull List<String> lines, int openIndex, int closeIndex, @Nonnull List<String> replacement
+	) {
+		final var fromOpening = assertInstanceOf(
+				FixResult.class,
+				new MultilineCallFormattingFixer().fix(lines, openIndex, lines.get(openIndex).indexOf('('))
+		);
+		final var fromClosing = assertInstanceOf(
+				FixResult.class,
+				new MultilineCallFormattingFixer().fix(lines, closeIndex, lines.get(closeIndex).lastIndexOf(')'))
+		);
 		for (var fix : List.of(fromOpening, fromClosing)) {
 			assertEquals(openIndex, fix.startLine());
 			assertEquals(closeIndex, fix.endLine());
@@ -453,9 +499,20 @@ public class MultilineCallFormattingFixerTest {
 	@Test
 	public void fixSkipsAnOpenClosePairWithAnEscapedDelimiter() {
 		final var escapedBackslash = "\\" + "u005c";
-		final var lines = List.of("class T {", "\tvoid m() {", "\t\tmethod(\"x" + escapedBackslash.repeat(2) + "y\",", "\t\t\t\tb);", "\t}", "}");
-		final var fromOpening = assertInstanceOf(SkipResult.class, new MultilineCallFormattingFixer().fix(lines, 2, lines.get(2).indexOf('(')));
-		final var fromClosing = assertInstanceOf(SkipResult.class, new MultilineCallFormattingFixer().fix(lines, 3, lines.get(3).lastIndexOf(')')));
+		final var lines = List.of(
+				"class T {",
+				"\tvoid m() {",
+				"\t\tmethod(\"x" + escapedBackslash.repeat(2) + "y\",",
+				"\t\t\t\tb);",
+				"\t}",
+				"}"
+		);
+		final var fromOpening = assertInstanceOf(
+				SkipResult.class, new MultilineCallFormattingFixer().fix(lines, 2, lines.get(2).indexOf('('))
+		);
+		final var fromClosing = assertInstanceOf(
+				SkipResult.class, new MultilineCallFormattingFixer().fix(lines, 3, lines.get(3).lastIndexOf(')'))
+		);
 		assertEquals(SkipMessages.MULTILINE_SKIP_ESCAPED_DELIMITER, fromOpening.reason());
 		assertEquals(SkipMessages.MULTILINE_SKIP_ESCAPED_DELIMITER, fromClosing.reason());
 	}
@@ -517,7 +574,12 @@ public class MultilineCallFormattingFixerTest {
 		assertEquals(2, fix.startLine());
 		assertEquals(4, fix.endLine());
 		assertEquals(
-				List.of("\t\twrap(\"" + SUPPLEMENTARY + "\").method(", "\t\t\t\t1,", "\t\t\t\t\"" + wide + "\"", "\t\t);"),
+				List.of(
+						"\t\twrap(\"" + SUPPLEMENTARY + "\").method(",
+						"\t\t\t\t1,",
+						"\t\t\t\t\"" + wide + "\"",
+						"\t\t);"
+				),
 				fix.replacement()
 		);
 		assertEquals(Set.of(), fix.importsToAdd());

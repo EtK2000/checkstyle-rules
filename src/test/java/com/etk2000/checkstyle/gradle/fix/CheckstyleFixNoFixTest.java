@@ -83,7 +83,9 @@ public class CheckstyleFixNoFixTest {
 			final var named = err.lines().filter(line -> line.startsWith(message)).toList();
 			assertEquals(1, named.size(), err);
 			final var files = named.getFirst().substring(message.length());
-			return Stream.of(files.substring(1, files.length() - 1).split(", ")).map(File::new).collect(Collectors.toSet());
+			return Stream.of(
+					files.substring(1, files.length() - 1).split(", ")
+			).map(File::new).collect(Collectors.toSet());
 		}
 
 		@CheckReturnValue
@@ -97,9 +99,11 @@ public class CheckstyleFixNoFixTest {
 	/** A class behind the end of a comment spelled with unicode escapes, split so that this file holds no such end. */
 	private static final String HIDING_CODE = "/* first \\" + "u002a\\" + "u002f class Hidden {} /* second */";
 	private static final String LEFT_ON_DISK = "Rewritten before the failure and left on disk: ";
-	private static final String MERGE_SUPPRESSED_LINE_SETTLED = String.join("\n", "class T {", "\tprivate int count = 5, total;", "}");
+	private static final String MERGE_SUPPRESSED_LINE_SETTLED =
+			String.join("\n", "class T {", "\tprivate int count = 5, total;", "}");
 	private static final String ONE_OVER = "rewrap_assign_field_one_over";
-	private static final String STOPPED_AFTER_TWO = "Stopped after 2 fix passes with files still changing, run the task again to finish them: ";
+	private static final String STOPPED_AFTER_TWO =
+			"Stopped after 2 fix passes with files still changing, run the task again to finish them: ";
 	private static final String TOPIC = "nofix";
 	private static final String VALID_SUPPRESSIONS = String.join(
 			"\n",
@@ -140,7 +144,12 @@ public class CheckstyleFixNoFixTest {
 	@CheckReturnValue
 	@Nonnull
 	private static String charsetScenarioSource(@Nonnull String scenario) throws Exception {
-		return String.join("\n", TestResources.readResourceLines("/com/etk2000/checkstyle/inputs/preferstandardcharsets/" + scenario + "/T.java"));
+		return String.join(
+				"\n",
+				TestResources.readResourceLines(
+						"/com/etk2000/checkstyle/inputs/preferstandardcharsets/" + scenario + "/T.java"
+				)
+		);
 	}
 
 	@Nonnull
@@ -191,7 +200,9 @@ public class CheckstyleFixNoFixTest {
 				.map(event -> event.getSeverityLevel().getName() + ": " + event.getMessage())
 				.toList();
 		assertEquals(
-				List.of("warning: Consider 'StandardCharsets.UTF_8' instead of the charset name \"UTF-8\" where a 'Charset' overload accepts it."),
+				List.of(
+						"warning: Consider 'StandardCharsets.UTF_8' instead of the charset name \"UTF-8\" where a 'Charset' overload accepts it."
+				),
 				charsetReports
 		);
 		final var output = runFixAndGetResult(file);
@@ -209,7 +220,9 @@ public class CheckstyleFixNoFixTest {
 	}
 
 	/** Runs the pipeline on {@code content} written to {@code fileName}, which must end unchanged with exactly {@code skips}. */
-	private void assertSourceUnchangedWithSkips(@Nonnull String content, @Nonnull String fileName, @Nonnull Map<String, List<String>> skips) throws Exception {
+	private void assertSourceUnchangedWithSkips(
+			@Nonnull String content, @Nonnull String fileName, @Nonnull Map<String, List<String>> skips
+	) throws Exception {
 		final var file = tempDir.resolve(fileName).toFile();
 		Files.writeString(file.toPath(), content);
 
@@ -336,7 +349,9 @@ public class CheckstyleFixNoFixTest {
 		final CheckstyleFixer breaksOneFile = (lines, lineIndex, column) -> new FixResult(
 				lineIndex,
 				lineIndex,
-				List.of(FixContext.getFilePath().endsWith("BrokenFix.java") ? "}{" : lines.get(lineIndex).replace(",}", "}"))
+				List.of(FixContext.getFilePath().endsWith(
+						"BrokenFix.java"
+				) ? "}{" : lines.get(lineIndex).replace(",}", "}"))
 		);
 		final var origErr = System.err;
 		final var captured = new ByteArrayOutputStream();
@@ -344,7 +359,17 @@ public class CheckstyleFixNoFixTest {
 		final int[] result;
 		try {
 			final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
-			result = CheckstyleFixAction.doExecute(config, true, List.of(broken, sound), new ArrayList<>(), new HashMap<>(), new HashSet<>(), new HashSet<>(), Map.of(NoArrayTrailingCommaCheck.class.getName(), breaksOneFile), Map.of());
+			result = CheckstyleFixAction.doExecute(
+					config,
+					true,
+					List.of(broken, sound),
+					new ArrayList<>(),
+					new HashMap<>(),
+					new HashSet<>(),
+					new HashSet<>(),
+					Map.of(NoArrayTrailingCommaCheck.class.getName(), breaksOneFile),
+					Map.of()
+			);
 		}
 		finally {
 			System.setErr(origErr);
@@ -353,7 +378,9 @@ public class CheckstyleFixNoFixTest {
 		assertEquals(input, Files.readString(broken.toPath()));
 		assertEquals(input, Files.readString(sound.toPath()));
 		assertEquals(
-				"NoArrayTrailingCommaCheck fix at " + broken + ":2 left the file unparseable: 2:1: mismatched input '{' expecting <EOF>" + System.lineSeparator(),
+				"NoArrayTrailingCommaCheck fix at " + broken
+						+ ":2 left the file unparseable: 2:1: mismatched input '{' expecting <EOF>"
+						+ System.lineSeparator(),
 				captured.toString()
 		);
 	}
@@ -394,13 +421,18 @@ public class CheckstyleFixNoFixTest {
 		Files.writeString(file, String.join(separator, FixerTestUtil.strippedSlice("preferimport", caseName)));
 
 		CheckstyleFixAction.doExecute(CheckstyleFixAction.createCheckerConfig(MIN_SDK), false, List.of(file.toFile()));
-		assertEquals(String.join(separator, TestResources.loadCaseSlice("preferimport", caseName).fixedLines()), Files.readString(file));
+		assertEquals(
+				String.join(separator, TestResources.loadCaseSlice("preferimport", caseName).fixedLines()),
+				Files.readString(file)
+		);
 	}
 
 	@Test
 	public void doExecuteForNameStaticImportStaysInItsOwnFile() throws Exception {
 		final var dir = tempDir.resolve("pair");
-		TestResources.writeScenario("preferstandardcharsets", "do_execute_for_name_static_import_stays_in_its_file", dir);
+		TestResources.writeScenario(
+				"preferstandardcharsets", "do_execute_for_name_static_import_stays_in_its_file", dir
+		);
 		final var withImport = dir.resolve("A.java").toFile();
 		final var inherited = dir.resolve("B.java").toFile();
 		final var inheritedSource = Files.readString(inherited.toPath());
@@ -414,7 +446,9 @@ public class CheckstyleFixNoFixTest {
 	@Test
 	public void doExecuteForNameWildcardImportStaysInItsOwnFile() throws Exception {
 		final var dir = tempDir.resolve("pair");
-		TestResources.writeScenario("preferstandardcharsets", "do_execute_for_name_wildcard_import_stays_in_its_file", dir);
+		TestResources.writeScenario(
+				"preferstandardcharsets", "do_execute_for_name_wildcard_import_stays_in_its_file", dir
+		);
 		final var withImport = dir.resolve("A.java").toFile();
 		final var wildcard = dir.resolve("B.java").toFile();
 		final var wildcardSource = Files.readString(wildcard.toPath());
@@ -501,14 +535,30 @@ public class CheckstyleFixNoFixTest {
 		final int[] result;
 		try {
 			final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
-			result = CheckstyleFixAction.doExecute(config, false, List.of(broken, sound), changed, new HashMap<>(), new HashSet<>(), new HashSet<>(), CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS);
+			result = CheckstyleFixAction.doExecute(
+					config,
+					false,
+					List.of(broken, sound),
+					changed,
+					new HashMap<>(),
+					new HashSet<>(),
+					new HashSet<>(),
+					CheckstyleFixAction.FIXERS,
+					CheckstyleFixAction.MODULE_ID_FIXERS
+			);
 		}
 		finally {
 			System.setErr(origErr);
 		}
 		assertEquals(1, result[2]);
 		assertEquals(brokenInput, Files.readString(broken.toPath()));
-		assertEquals(String.join("\n", TestResources.loadCaseSlice(TRAILING_WHITESPACE_TOPIC, TRAILING_WHITESPACE_CASE).fixedLines()), Files.readString(sound.toPath()));
+		assertEquals(
+				String.join(
+						"\n",
+						TestResources.loadCaseSlice(TRAILING_WHITESPACE_TOPIC, TRAILING_WHITESPACE_CASE).fixedLines()
+				),
+				Files.readString(sound.toPath())
+		);
 		assertEquals(List.of(sound), changed);
 		assertEquals(
 				"Skipping " + broken + ": 4:7: mismatched input '<EOF>' expecting '}'" + System.lineSeparator()
@@ -522,7 +572,8 @@ public class CheckstyleFixNoFixTest {
 		final var file = tempDir.resolve("BrokenFix.java").toFile();
 		final var input = pipelineSource("do_execute_dry_run_does_not_modify_file");
 		Files.writeString(file.toPath(), input);
-		final CheckstyleFixer breaksTheParse = (lines, lineIndex, column) -> new FixResult(lineIndex, lineIndex, List.of("}{"));
+		final CheckstyleFixer breaksTheParse =
+				(lines, lineIndex, column) -> new FixResult(lineIndex, lineIndex, List.of("}{"));
 		final var changed = new ArrayList<File>();
 		final var origOut = System.out;
 		final var captured = new ByteArrayOutputStream();
@@ -532,13 +583,27 @@ public class CheckstyleFixNoFixTest {
 			final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
 			error = assertThrows(
 					FixBrokeParseError.class,
-					() -> CheckstyleFixAction.doExecute(config, false, List.of(file), changed, new HashMap<>(), new HashSet<>(), new HashSet<>(), Map.of(NoArrayTrailingCommaCheck.class.getName(), breaksTheParse), Map.of())
+					() -> CheckstyleFixAction.doExecute(
+							config,
+							false,
+							List.of(file),
+							changed,
+							new HashMap<>(),
+							new HashSet<>(),
+							new HashSet<>(),
+							Map.of(NoArrayTrailingCommaCheck.class.getName(), breaksTheParse),
+							Map.of()
+					)
 			);
 		}
 		finally {
 			System.setOut(origOut);
 		}
-		assertEquals("NoArrayTrailingCommaCheck fix at " + file + ":2 left the file unparseable: 2:1: mismatched input '{' expecting <EOF>", error.getMessage());
+		assertEquals(
+				"NoArrayTrailingCommaCheck fix at " + file
+						+ ":2 left the file unparseable: 2:1: mismatched input '{' expecting <EOF>",
+				error.getMessage()
+		);
 		assertEquals(input, Files.readString(file.toPath()));
 		assertEquals(List.of(), changed);
 		assertEquals("", captured.toString());
@@ -550,7 +615,17 @@ public class CheckstyleFixNoFixTest {
 		Files.writeString(file.toPath(), pipelineSource("do_execute_dry_run_does_not_modify_file"));
 		final var changed = new ArrayList<File>();
 		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
-		final var result = CheckstyleFixAction.doExecute(config, false, List.of(file), changed, new HashMap<>(), new HashSet<>(), new HashSet<>(), Map.of(NoArrayTrailingCommaCheck.class.getName(), new NoArrayTrailingCommaFixer()), Map.of());
+		final var result = CheckstyleFixAction.doExecute(
+				config,
+				false,
+				List.of(file),
+				changed,
+				new HashMap<>(),
+				new HashSet<>(),
+				new HashSet<>(),
+				Map.of(NoArrayTrailingCommaCheck.class.getName(), new NoArrayTrailingCommaFixer()),
+				Map.of()
+		);
 		assertEquals(List.of(file), changed);
 		assertEquals(1, result[1]);
 		assertFalse(Files.readString(file.toPath()).contains(",}"));
@@ -604,17 +679,32 @@ public class CheckstyleFixNoFixTest {
 		);
 		assertEquals(4, run.passes());
 		assertEquals(List.of("Rewrapped 2 long lines in 2 files"), run.rewraps());
-		assertEquals(Set.of(changing), run.filesNamedAfter("Stopped after 4 fix passes with files still changing, run the task again to finish them: "));
+		assertEquals(
+				Set.of(changing),
+				run.filesNamedAfter(
+						"Stopped after 4 fix passes with files still changing, run the task again to finish them: "
+				)
+		);
 	}
 
 	@Test
 	public void fixUntilSettledAtMaxPassesHonorsLineLengthSuppressions() throws Exception {
 		final var changing = save("A.java", pipelineSource(BRACED));
 		final var settled = save("B.java", pipelineSource(ONE_OVER));
-		save("suppressions.xml", VALID_SUPPRESSIONS.replace("<suppressions>\n", "<suppressions>\n<suppress checks=\"LineLength\" files=\"B\\.java\" />\n"));
-		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK, LineLength.DEFAULT_MAX_LINE_LENGTH, tempDir.toFile());
-		final var run = runUntilSettled(config, List.of(changing, settled), 2, (lines, lineIndex, column) -> addElement(lines, lineIndex));
-		assertEquals(pipelineSource(ONE_OVER).replace("3000000000l", "3000000000L"), Files.readString(settled.toPath()));
+		save(
+				"suppressions.xml",
+				VALID_SUPPRESSIONS.replace(
+						"<suppressions>\n", "<suppressions>\n<suppress checks=\"LineLength\" files=\"B\\.java\" />\n"
+				)
+		);
+		final var config =
+				CheckstyleFixAction.createCheckerConfig(MIN_SDK, LineLength.DEFAULT_MAX_LINE_LENGTH, tempDir.toFile());
+		final var run = runUntilSettled(
+				config, List.of(changing, settled), 2, (lines, lineIndex, column) -> addElement(lines, lineIndex)
+		);
+		assertEquals(
+				pipelineSource(ONE_OVER).replace("3000000000l", "3000000000L"), Files.readString(settled.toPath())
+		);
 		assertEquals(List.of(), run.rewraps());
 		assertEquals(Set.of(changing), run.filesNamedAfter(STOPPED_AFTER_TWO));
 	}
@@ -623,17 +713,32 @@ public class CheckstyleFixNoFixTest {
 	public void fixUntilSettledAtMaxPassesLeavesAFileChangedInTheLastPass() throws Exception {
 		final var changing = save("A.java", pipelineSource(BRACED));
 		final var fixed = save("B.java", pipelineSource(ONE_OVER));
-		final var run = runUntilSettled(CheckstyleFixAction.createCheckerConfig(MIN_SDK), List.of(changing, fixed), 1, (lines, lineIndex, column) -> addElement(lines, lineIndex));
+		final var run = runUntilSettled(
+				CheckstyleFixAction.createCheckerConfig(MIN_SDK),
+				List.of(changing, fixed),
+				1,
+				(lines, lineIndex, column) -> addElement(lines, lineIndex)
+		);
 		assertEquals(1, run.passes());
 		assertEquals(pipelineSource(ONE_OVER).replace("3000000000l", "3000000000L"), Files.readString(fixed.toPath()));
 		assertEquals(List.of(), run.rewraps());
-		assertEquals(Set.of(changing, fixed), run.filesNamedAfter("Stopped after 1 fix passes with files still changing, run the task again to finish them: "));
+		assertEquals(
+				Set.of(changing, fixed),
+				run.filesNamedAfter(
+						"Stopped after 1 fix passes with files still changing, run the task again to finish them: "
+				)
+		);
 	}
 
 	@Test
 	public void fixUntilSettledAtMaxPassesLeavesTheLongLineOfAFileStillChanging() throws Exception {
 		final var changing = save("A.java", bracedAndOneOver());
-		final var run = runUntilSettled(CheckstyleFixAction.createCheckerConfig(MIN_SDK), List.of(changing), 2, (lines, lineIndex, column) -> addElement(lines, lineIndex));
+		final var run = runUntilSettled(
+				CheckstyleFixAction.createCheckerConfig(MIN_SDK),
+				List.of(changing),
+				2,
+				(lines, lineIndex, column) -> addElement(lines, lineIndex)
+		);
 		assertEquals(
 				bracedAndOneOver().replace("{1, 2,}", "{1, 2, 3, 3,}").replace("3000000000l", "3000000000L"),
 				Files.readString(changing.toPath())
@@ -645,7 +750,12 @@ public class CheckstyleFixNoFixTest {
 	public void fixUntilSettledAtMaxPassesPrintsNoRewrapWithoutLongLines() throws Exception {
 		final var changing = save("A.java", pipelineSource(BRACED));
 		final var settled = save("B.java", pipelineSource("do_execute_suppressed_upper_ell"));
-		final var run = runUntilSettled(CheckstyleFixAction.createCheckerConfig(MIN_SDK), List.of(changing, settled), 2, (lines, lineIndex, column) -> addElement(lines, lineIndex));
+		final var run = runUntilSettled(
+				CheckstyleFixAction.createCheckerConfig(MIN_SDK),
+				List.of(changing, settled),
+				2,
+				(lines, lineIndex, column) -> addElement(lines, lineIndex)
+		);
 		assertEquals(List.of(), run.rewraps());
 		assertEquals(Set.of(changing), run.filesNamedAfter(STOPPED_AFTER_TWO));
 	}
@@ -656,7 +766,8 @@ public class CheckstyleFixNoFixTest {
 		final var settled = save("B.java", pipelineSource(ONE_OVER));
 		final var suppressions = save("suppressions.xml", VALID_SUPPRESSIONS);
 		final var calls = new AtomicInteger();
-		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK, LineLength.DEFAULT_MAX_LINE_LENGTH, tempDir.toFile());
+		final var config =
+				CheckstyleFixAction.createCheckerConfig(MIN_SDK, LineLength.DEFAULT_MAX_LINE_LENGTH, tempDir.toFile());
 		final CheckstyleFixer breaksTheSuppressions = (lines, lineIndex, column) -> {
 			if (calls.incrementAndGet() == 2)
 				overwrite(suppressions, "<suppressions><suppress");
@@ -672,7 +783,12 @@ public class CheckstyleFixNoFixTest {
 	public void fixUntilSettledAtMaxPassesWrappedFileOwingBraces() throws Exception {
 		final var changing = save("A.java", pipelineSource(BRACED));
 		final var settled = save("B.java", pipelineSource("rewrap_assign_braceless_body"));
-		final var run = runUntilSettled(CheckstyleFixAction.createCheckerConfig(MIN_SDK), List.of(changing, settled), 2, (lines, lineIndex, column) -> addElement(lines, lineIndex));
+		final var run = runUntilSettled(
+				CheckstyleFixAction.createCheckerConfig(MIN_SDK),
+				List.of(changing, settled),
+				2,
+				(lines, lineIndex, column) -> addElement(lines, lineIndex)
+		);
 		assertEquals(
 				pipelineSource("rewrap_assign_braceless_body").replace("3000000000l + ", "3000000000L\n\t\t\t\t\t+ "),
 				Files.readString(settled.toPath())
@@ -685,10 +801,18 @@ public class CheckstyleFixNoFixTest {
 	public void fixUntilSettledAtMaxPassesWrapsSettledFiles(int limit) throws Exception {
 		final var changing = save("A.java", pipelineSource(BRACED));
 		final var settled = save("B.java", pipelineSource(ONE_OVER));
-		final var run = runUntilSettled(CheckstyleFixAction.createCheckerConfig(MIN_SDK, limit, null), List.of(changing, settled), 2, (lines, lineIndex, column) -> addElement(lines, lineIndex));
+		final var run = runUntilSettled(
+				CheckstyleFixAction.createCheckerConfig(MIN_SDK, limit, null),
+				List.of(changing, settled),
+				2,
+				(lines, lineIndex, column) -> addElement(lines, lineIndex)
+		);
 		assertEquals(2, run.passes());
 		assertEquals(pipelineSource(BRACED).replace("{1, 2,}", "{1, 2, 3, 3,}"), Files.readString(changing.toPath()));
-		assertEquals(String.join("\n", TestResources.loadCaseSlice(PIPELINE_TOPIC, ONE_OVER).fixedLines()), Files.readString(settled.toPath()));
+		assertEquals(
+				String.join("\n", TestResources.loadCaseSlice(PIPELINE_TOPIC, ONE_OVER).fixedLines()),
+				Files.readString(settled.toPath())
+		);
 		assertEquals(List.of("Rewrapped 1 long lines in 1 files"), run.rewraps());
 		assertEquals(Set.of(changing, settled), run.filesNamedAfter(STOPPED_AFTER_TWO));
 		assertEquals(LineLength.DEFAULT_MAX_LINE_LENGTH, LineLength.max(), "the run left its limit set on this thread");
@@ -700,7 +824,16 @@ public class CheckstyleFixNoFixTest {
 		final var source = pipelineSource("no_violations");
 		Files.writeString(file.toPath(), source);
 		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
-		assertEquals(1, CheckstyleFixAction.fixUntilSettled(config, List.of(file), CheckstyleFixAction.MAX_FIX_PASSES, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS));
+		assertEquals(
+				1,
+				CheckstyleFixAction.fixUntilSettled(
+						config,
+						List.of(file),
+						CheckstyleFixAction.MAX_FIX_PASSES,
+						CheckstyleFixAction.FIXERS,
+						CheckstyleFixAction.MODULE_ID_FIXERS
+				)
+		);
 		assertEquals(source, Files.readString(file.toPath()));
 	}
 
@@ -718,17 +851,34 @@ public class CheckstyleFixNoFixTest {
 			final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
 			error = assertThrows(
 					IOException.class,
-					() -> CheckstyleFixAction.fixUntilSettled(config, List.of(file), CheckstyleFixAction.MAX_FIX_PASSES, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS)
+					() -> CheckstyleFixAction.fixUntilSettled(
+							config,
+							List.of(file),
+							CheckstyleFixAction.MAX_FIX_PASSES,
+							CheckstyleFixAction.FIXERS,
+							CheckstyleFixAction.MODULE_ID_FIXERS
+					)
 			);
 		}
 		finally {
 			file.setWritable(true);
 			System.setErr(origErr);
 		}
-		assertEquals("Fixed and wrote every readable file; could not process 1 of them, listed above", error.getMessage());
+		assertEquals(
+				"Fixed and wrote every readable file; could not process 1 of them, listed above", error.getMessage()
+		);
 		assertEquals(source, Files.readString(file.toPath()));
-		assertTrue(captured.toString().contains("Could not write " + file.getAbsolutePath() + ": " + AccessDeniedException.class.getName()), captured::toString);
-		assertEquals(1, captured.toString().lines().filter(line -> line.startsWith("Could not write ")).count(), captured::toString);
+		assertTrue(
+				captured.toString().contains(
+						"Could not write " + file.getAbsolutePath() + ": " + AccessDeniedException.class.getName()
+				),
+				captured::toString
+		);
+		assertEquals(
+				1,
+				captured.toString().lines().filter(line -> line.startsWith("Could not write ")).count(),
+				captured::toString
+		);
 	}
 
 	@Test
@@ -751,7 +901,16 @@ public class CheckstyleFixNoFixTest {
 		final var source = pipelineSource("rewrap_untouched_long_line_only");
 		Files.writeString(file.toPath(), source);
 		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
-		assertEquals(1, CheckstyleFixAction.fixUntilSettled(config, List.of(file), CheckstyleFixAction.MAX_FIX_PASSES, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS));
+		assertEquals(
+				1,
+				CheckstyleFixAction.fixUntilSettled(
+						config,
+						List.of(file),
+						CheckstyleFixAction.MAX_FIX_PASSES,
+						CheckstyleFixAction.FIXERS,
+						CheckstyleFixAction.MODULE_ID_FIXERS
+				)
+		);
 		assertEquals(source, Files.readString(file.toPath()));
 	}
 
@@ -761,7 +920,12 @@ public class CheckstyleFixNoFixTest {
 		final var fx = TestResources.loadCaseSlice(PIPELINE_TOPIC, "fix_until_settled_one_pass_merge_suppressed_line");
 		Files.writeString(file.toPath(), String.join("\n", fx.inputLines()));
 		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
-		assertEquals(1, CheckstyleFixAction.fixUntilSettled(config, List.of(file), 0, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS));
+		assertEquals(
+				1,
+				CheckstyleFixAction.fixUntilSettled(
+						config, List.of(file), 0, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS
+				)
+		);
 		assertEquals(String.join("\n", fx.fixedLines()), Files.readString(file.toPath()));
 	}
 
@@ -779,14 +943,22 @@ public class CheckstyleFixNoFixTest {
 		final int passes;
 		try {
 			final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
-			passes = CheckstyleFixAction.fixUntilSettled(config, List.of(fixed, skipped), CheckstyleFixAction.MAX_FIX_PASSES, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS);
+			passes = CheckstyleFixAction.fixUntilSettled(
+					config,
+					List.of(fixed, skipped),
+					CheckstyleFixAction.MAX_FIX_PASSES,
+					CheckstyleFixAction.FIXERS,
+					CheckstyleFixAction.MODULE_ID_FIXERS
+			);
 		}
 		finally {
 			System.setOut(origOut);
 		}
 		// a pass that re-checked the skip-only file would print its own "Fixed 0 violations" summary
 		assertEquals(2, passes);
-		assertEquals(1, captured.toString().lines().filter(line -> line.startsWith("Fixed ")).count(), captured::toString);
+		assertEquals(
+				1, captured.toString().lines().filter(line -> line.startsWith("Fixed ")).count(), captured::toString
+		);
 		assertEquals(skippedSource, Files.readString(skipped.toPath()));
 	}
 
@@ -799,7 +971,9 @@ public class CheckstyleFixNoFixTest {
 			"2, 3, true, false"
 	})
 	@ParameterizedTest
-	public void fixUntilSettledRewrapAtMaxPasses(int maxPasses, int expectedPasses, boolean wrapped, boolean stopped) throws Exception {
+	public void fixUntilSettledRewrapAtMaxPasses(
+			int maxPasses, int expectedPasses, boolean wrapped, boolean stopped
+	) throws Exception {
 		final var file = tempDir.resolve("OneOver.java").toFile();
 		final var slice = TestResources.loadCaseSlice(PIPELINE_TOPIC, "rewrap_assign_field_one_over");
 		final var source = String.join("\n", slice.inputLines());
@@ -809,14 +983,30 @@ public class CheckstyleFixNoFixTest {
 		final var captured = new ByteArrayOutputStream();
 		System.setErr(new PrintStream(captured));
 		try {
-			assertEquals(expectedPasses, CheckstyleFixAction.fixUntilSettled(config, List.of(file), maxPasses, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS));
+			assertEquals(
+					expectedPasses,
+					CheckstyleFixAction.fixUntilSettled(
+							config,
+							List.of(file),
+							maxPasses,
+							CheckstyleFixAction.FIXERS,
+							CheckstyleFixAction.MODULE_ID_FIXERS
+					)
+			);
 		}
 		finally {
 			System.setErr(origErr);
 		}
-		assertEquals(wrapped ? String.join("\n", slice.fixedLines()) : source.replace("3000000000l", "3000000000L"), Files.readString(file.toPath()));
 		assertEquals(
-				stopped ? "Stopped after " + expectedPasses + " fix passes with files still changing, run the task again to finish them: [" + file.getAbsoluteFile() + "]" + System.lineSeparator() : "",
+				wrapped ? String.join("\n", slice.fixedLines()) : source.replace("3000000000l", "3000000000L"),
+				Files.readString(file.toPath())
+		);
+		assertEquals(
+				stopped
+						? "Stopped after " + expectedPasses
+								+ " fix passes with files still changing, run the task again to finish them: ["
+								+ file.getAbsoluteFile() + "]" + System.lineSeparator()
+						: "",
 				captured.toString()
 		);
 	}
@@ -830,7 +1020,9 @@ public class CheckstyleFixNoFixTest {
 			"3, 4, false"
 	})
 	@ParameterizedTest
-	public void fixUntilSettledRewrapOnlyPassIsNotOneOfMaxPasses(int maxPasses, int expectedPasses, boolean stopped) throws Exception {
+	public void fixUntilSettledRewrapOnlyPassIsNotOneOfMaxPasses(
+			int maxPasses, int expectedPasses, boolean stopped
+	) throws Exception {
 		final var file = tempDir.resolve("Braceless.java").toFile();
 		final var slice = TestResources.loadCaseSlice(PIPELINE_TOPIC, "rewrap_assign_braceless_body");
 		Files.writeString(file.toPath(), String.join("\n", slice.inputLines()));
@@ -839,14 +1031,27 @@ public class CheckstyleFixNoFixTest {
 		final var captured = new ByteArrayOutputStream();
 		System.setErr(new PrintStream(captured));
 		try {
-			assertEquals(expectedPasses, CheckstyleFixAction.fixUntilSettled(config, List.of(file), maxPasses, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS));
+			assertEquals(
+					expectedPasses,
+					CheckstyleFixAction.fixUntilSettled(
+							config,
+							List.of(file),
+							maxPasses,
+							CheckstyleFixAction.FIXERS,
+							CheckstyleFixAction.MODULE_ID_FIXERS
+					)
+			);
 		}
 		finally {
 			System.setErr(origErr);
 		}
 		assertEquals(String.join("\n", slice.fixedLines()), Files.readString(file.toPath()));
 		assertEquals(
-				stopped ? "Stopped after " + expectedPasses + " fix passes with files still changing, run the task again to finish them: [" + file.getAbsoluteFile() + "]" + System.lineSeparator() : "",
+				stopped
+						? "Stopped after " + expectedPasses
+								+ " fix passes with files still changing, run the task again to finish them: ["
+								+ file.getAbsoluteFile() + "]" + System.lineSeparator()
+						: "",
 				captured.toString()
 		);
 	}
@@ -864,7 +1069,9 @@ public class CheckstyleFixNoFixTest {
 			"rewrap_two_touched_long_lines, 1, 3, Rewrapped 2 long lines in 1 files"
 	})
 	@ParameterizedTest
-	public void fixUntilSettledRewrapSummary(@Nonnull String caseName, int fileCount, int expectedPasses, @Nonnull String expected) throws Exception {
+	public void fixUntilSettledRewrapSummary(
+			@Nonnull String caseName, int fileCount, int expectedPasses, @Nonnull String expected
+	) throws Exception {
 		final var files = new ArrayList<File>();
 		for (var i = 0; i < fileCount; ++i) {
 			final var file = tempDir.resolve("Summary" + i + ".java").toFile();
@@ -877,13 +1084,22 @@ public class CheckstyleFixNoFixTest {
 		System.setOut(new PrintStream(captured));
 		final int passes;
 		try {
-			passes = CheckstyleFixAction.fixUntilSettled(config, files, CheckstyleFixAction.MAX_FIX_PASSES, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS);
+			passes = CheckstyleFixAction.fixUntilSettled(
+					config,
+					files,
+					CheckstyleFixAction.MAX_FIX_PASSES,
+					CheckstyleFixAction.FIXERS,
+					CheckstyleFixAction.MODULE_ID_FIXERS
+			);
 		}
 		finally {
 			System.setOut(origOut);
 		}
 		assertEquals(expectedPasses, passes);
-		assertEquals(expected.isEmpty() ? List.of() : List.of(expected), captured.toString().lines().filter(line -> line.startsWith("Rewrapped ")).toList());
+		assertEquals(
+				expected.isEmpty() ? List.of() : List.of(expected),
+				captured.toString().lines().filter(line -> line.startsWith("Rewrapped ")).toList()
+		);
 	}
 
 	/**
@@ -905,7 +1121,16 @@ public class CheckstyleFixNoFixTest {
 		Files.writeString(untouched.toPath(), untouchedSource);
 		Files.writeString(fixed.toPath(), fixedSource);
 		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
-		assertEquals(3, CheckstyleFixAction.fixUntilSettled(config, List.of(untouched, fixed), CheckstyleFixAction.MAX_FIX_PASSES, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS));
+		assertEquals(
+				3,
+				CheckstyleFixAction.fixUntilSettled(
+						config,
+						List.of(untouched, fixed),
+						CheckstyleFixAction.MAX_FIX_PASSES,
+						CheckstyleFixAction.FIXERS,
+						CheckstyleFixAction.MODULE_ID_FIXERS
+				)
+		);
 		assertEquals(String.join("\n", untouchedSlice.fixedLines()), Files.readString(untouched.toPath()));
 		assertEquals(String.join("\n", fixedSlice.fixedLines()), Files.readString(fixed.toPath()));
 	}
@@ -922,7 +1147,16 @@ public class CheckstyleFixNoFixTest {
 		final var captured = new ByteArrayOutputStream();
 		System.setErr(new PrintStream(captured));
 		try {
-			assertEquals(3, CheckstyleFixAction.fixUntilSettled(config, List.of(stats, clean), CheckstyleFixAction.MAX_FIX_PASSES, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS));
+			assertEquals(
+					3,
+					CheckstyleFixAction.fixUntilSettled(
+							config,
+							List.of(stats, clean),
+							CheckstyleFixAction.MAX_FIX_PASSES,
+							CheckstyleFixAction.FIXERS,
+							CheckstyleFixAction.MODULE_ID_FIXERS
+					)
+			);
 		}
 		finally {
 			System.setErr(origErr);
@@ -945,7 +1179,12 @@ public class CheckstyleFixNoFixTest {
 		final var captured = new ByteArrayOutputStream();
 		System.setErr(new PrintStream(captured));
 		try {
-			assertEquals(1, CheckstyleFixAction.fixUntilSettled(config, List.of(file), 1, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS));
+			assertEquals(
+					1,
+					CheckstyleFixAction.fixUntilSettled(
+							config, List.of(file), 1, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS
+					)
+			);
 		}
 		finally {
 			System.setErr(origErr);
@@ -960,7 +1199,8 @@ public class CheckstyleFixNoFixTest {
 		);
 		assertEquals(afterOnePass, Files.readString(file.toPath()));
 		assertEquals(
-				"Stopped after 1 fix passes with files still changing, run the task again to finish them: [" + file.getAbsoluteFile() + "]" + System.lineSeparator(),
+				"Stopped after 1 fix passes with files still changing, run the task again to finish them: ["
+						+ file.getAbsoluteFile() + "]" + System.lineSeparator(),
 				captured.toString()
 		);
 	}
@@ -975,7 +1215,12 @@ public class CheckstyleFixNoFixTest {
 			case 2 -> new SkipResult("settled for one pass");
 			default -> new FixResult(lineIndex, lineIndex, List.of("}{"));
 		};
-		final var run = runUntilSettled(CheckstyleFixAction.createCheckerConfig(MIN_SDK), List.of(breaks, settled), CheckstyleFixAction.MAX_FIX_PASSES, breaksOnPassThree);
+		final var run = runUntilSettled(
+				CheckstyleFixAction.createCheckerConfig(MIN_SDK),
+				List.of(breaks, settled),
+				CheckstyleFixAction.MAX_FIX_PASSES,
+				breaksOnPassThree
+		);
 		assertInstanceOf(FixBrokeParseError.class, run.thrown());
 		assertEquals(List.of("Rewrapped 2 long lines in 2 files"), run.rewraps());
 		assertEquals(Set.of(breaks, settled), run.filesNamedAfter(LEFT_ON_DISK));
@@ -986,14 +1231,16 @@ public class CheckstyleFixNoFixTest {
 		final var file = save("A.java", bracedAndOneOver());
 		final var suppressions = save("suppressions.xml", VALID_SUPPRESSIONS);
 		final var calls = new AtomicInteger();
-		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK, LineLength.DEFAULT_MAX_LINE_LENGTH, tempDir.toFile());
+		final var config =
+				CheckstyleFixAction.createCheckerConfig(MIN_SDK, LineLength.DEFAULT_MAX_LINE_LENGTH, tempDir.toFile());
 		final CheckstyleFixer breaksTheSuppressions = (lines, lineIndex, column) -> {
 			if (calls.incrementAndGet() == 1)
 				return addElement(lines, lineIndex);
 			overwrite(suppressions, "<suppressions><suppress");
 			return new SkipResult("settled");
 		};
-		final var run = runUntilSettled(config, List.of(file), CheckstyleFixAction.MAX_FIX_PASSES, breaksTheSuppressions);
+		final var run =
+				runUntilSettled(config, List.of(file), CheckstyleFixAction.MAX_FIX_PASSES, breaksTheSuppressions);
 		assertInstanceOf(CheckstyleException.class, run.thrown());
 		assertEquals(0, run.thrown().getSuppressed().length);
 		assertEquals(Set.of(file), run.filesNamedAfter(LEFT_ON_DISK));
@@ -1005,11 +1252,21 @@ public class CheckstyleFixNoFixTest {
 		final var input = pipelineSource("do_execute_dry_run_does_not_modify_file");
 		Files.writeString(file.toPath(), input);
 		final var calls = new AtomicInteger();
-		final CheckstyleFixer breaksOnPassTwo = (lines, lineIndex, column) -> new FixResult(lineIndex, lineIndex, List.of(calls.incrementAndGet() == 1 ? lines.get(lineIndex).replace("{1, 2,}", "{1, 2, 3,}") : "}{"));
+		final CheckstyleFixer breaksOnPassTwo = (lines, lineIndex, column) -> new FixResult(
+				lineIndex,
+				lineIndex,
+				List.of(calls.incrementAndGet() == 1 ? lines.get(lineIndex).replace("{1, 2,}", "{1, 2, 3,}") : "}{")
+		);
 		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
 		assertThrows(
 				FixBrokeParseError.class,
-				() -> CheckstyleFixAction.fixUntilSettled(config, List.of(file), CheckstyleFixAction.MAX_FIX_PASSES, Map.of(NoArrayTrailingCommaCheck.class.getName(), breaksOnPassTwo), Map.of())
+				() -> CheckstyleFixAction.fixUntilSettled(
+						config,
+						List.of(file),
+						CheckstyleFixAction.MAX_FIX_PASSES,
+						Map.of(NoArrayTrailingCommaCheck.class.getName(), breaksOnPassTwo),
+						Map.of()
+				)
 		);
 		assertEquals(2, calls.get());
 		assertEquals(input.replace("{1, 2,}", "{1, 2, 3,}"), Files.readString(file.toPath()));
@@ -1028,9 +1285,16 @@ public class CheckstyleFixNoFixTest {
 					pendingCalls.incrementAndGet();
 					return addElement(lines, lineIndex);
 				}
-				return breakerCalls.incrementAndGet() == 1 ? addElement(lines, lineIndex) : new FixResult(lineIndex, lineIndex, List.of("}{"));
+				return breakerCalls.incrementAndGet() == 1
+						? addElement(lines, lineIndex)
+						: new FixResult(lineIndex, lineIndex, List.of("}{"));
 			};
-			final var run = runUntilSettled(CheckstyleFixAction.createCheckerConfig(MIN_SDK), byName(breaks, pending), CheckstyleFixAction.MAX_FIX_PASSES, breaksOneFile);
+			final var run = runUntilSettled(
+					CheckstyleFixAction.createCheckerConfig(MIN_SDK),
+					byName(breaks, pending),
+					CheckstyleFixAction.MAX_FIX_PASSES,
+					breaksOneFile
+			);
 			assertInstanceOf(FixBrokeParseError.class, run.thrown());
 			assertTrue(Files.readString(pending.toPath()).contains("a = 3000000000L;"));
 			assertEquals(List.of(), run.rewraps());
@@ -1050,7 +1314,10 @@ public class CheckstyleFixNoFixTest {
 				(lines, lineIndex, column) -> calls.incrementAndGet() == 1 ? addElement(lines, lineIndex) : new FixResult(lineIndex, lineIndex, List.of("}{"))
 		);
 		assertInstanceOf(FixBrokeParseError.class, run.thrown());
-		assertEquals(bracedAndOneOver().replace("{1, 2,}", "{1, 2, 3,}").replace("3000000000l", "3000000000L"), Files.readString(file.toPath()));
+		assertEquals(
+				bracedAndOneOver().replace("{1, 2,}", "{1, 2, 3,}").replace("3000000000l", "3000000000L"),
+				Files.readString(file.toPath())
+		);
 		assertEquals(List.of(), run.rewraps());
 	}
 
@@ -1060,7 +1327,11 @@ public class CheckstyleFixNoFixTest {
 		final var input = pipelineSource("do_execute_dry_run_does_not_modify_file");
 		Files.writeString(file.toPath(), input);
 		final var calls = new AtomicInteger();
-		final CheckstyleFixer breaksOnPassTwo = (lines, lineIndex, column) -> new FixResult(lineIndex, lineIndex, List.of(calls.incrementAndGet() == 1 ? lines.get(lineIndex).replace("{1, 2,}", "{1, 2, 3,}") : "}{"));
+		final CheckstyleFixer breaksOnPassTwo = (lines, lineIndex, column) -> new FixResult(
+				lineIndex,
+				lineIndex,
+				List.of(calls.incrementAndGet() == 1 ? lines.get(lineIndex).replace("{1, 2,}", "{1, 2, 3,}") : "}{")
+		);
 		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
 		final var fixers = Map.of(NoArrayTrailingCommaCheck.class.getName(), breaksOnPassTwo);
 		final var origErr = System.err;
@@ -1069,14 +1340,17 @@ public class CheckstyleFixNoFixTest {
 		try {
 			assertThrows(
 					FixBrokeParseError.class,
-					() -> CheckstyleFixAction.fixUntilSettled(config, List.of(file), CheckstyleFixAction.MAX_FIX_PASSES, fixers, Map.of())
+					() -> CheckstyleFixAction.fixUntilSettled(
+							config, List.of(file), CheckstyleFixAction.MAX_FIX_PASSES, fixers, Map.of()
+					)
 			);
 		}
 		finally {
 			System.setErr(origErr);
 		}
 		assertEquals(
-				"Rewritten before the failure and left on disk: [" + file.getAbsoluteFile() + "]" + System.lineSeparator(),
+				"Rewritten before the failure and left on disk: [" + file.getAbsoluteFile() + "]"
+						+ System.lineSeparator(),
 				captured.toString()
 		);
 	}
@@ -1089,7 +1363,11 @@ public class CheckstyleFixNoFixTest {
 		Files.writeString(first.toPath(), input);
 		Files.writeString(second.toPath(), input);
 		final var calls = new AtomicInteger();
-		final CheckstyleFixer breaksTheSecondFile = (lines, lineIndex, column) -> new FixResult(lineIndex, lineIndex, List.of(calls.incrementAndGet() == 1 ? lines.get(lineIndex).replace(",}", "}") : "}{"));
+		final CheckstyleFixer breaksTheSecondFile = (lines, lineIndex, column) -> new FixResult(
+				lineIndex,
+				lineIndex,
+				List.of(calls.incrementAndGet() == 1 ? lines.get(lineIndex).replace(",}", "}") : "}{")
+		);
 		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
 		final var fixers = Map.of(NoArrayTrailingCommaCheck.class.getName(), breaksTheSecondFile);
 		final var origErr = System.err;
@@ -1098,7 +1376,9 @@ public class CheckstyleFixNoFixTest {
 		try {
 			assertThrows(
 					FixBrokeParseError.class,
-					() -> CheckstyleFixAction.fixUntilSettled(config, List.of(first, second), CheckstyleFixAction.MAX_FIX_PASSES, fixers, Map.of())
+					() -> CheckstyleFixAction.fixUntilSettled(
+							config, List.of(first, second), CheckstyleFixAction.MAX_FIX_PASSES, fixers, Map.of()
+					)
 			);
 		}
 		finally {
@@ -1109,7 +1389,8 @@ public class CheckstyleFixNoFixTest {
 		// on the temp directory's path: the one still holding the input is the one that broke
 		final var written = Files.readString(first.toPath()).equals(input) ? second : first;
 		assertEquals(
-				"Rewritten before the failure and left on disk: [" + written.getAbsoluteFile() + "]" + System.lineSeparator(),
+				"Rewritten before the failure and left on disk: [" + written.getAbsoluteFile() + "]"
+						+ System.lineSeparator(),
 				captured.toString()
 		);
 	}
@@ -1125,9 +1406,17 @@ public class CheckstyleFixNoFixTest {
 				throw error;
 			return addElement(lines, lineIndex);
 		};
-		final var run = runUntilSettled(CheckstyleFixAction.createCheckerConfig(MIN_SDK), List.of(changing, settled), CheckstyleFixAction.MAX_FIX_PASSES, throwsOnPassThree);
+		final var run = runUntilSettled(
+				CheckstyleFixAction.createCheckerConfig(MIN_SDK),
+				List.of(changing, settled),
+				CheckstyleFixAction.MAX_FIX_PASSES,
+				throwsOnPassThree
+		);
 		assertSame(error, run.thrown());
-		assertEquals(String.join("\n", TestResources.loadCaseSlice(PIPELINE_TOPIC, ONE_OVER).fixedLines()), Files.readString(settled.toPath()));
+		assertEquals(
+				String.join("\n", TestResources.loadCaseSlice(PIPELINE_TOPIC, ONE_OVER).fixedLines()),
+				Files.readString(settled.toPath())
+		);
 	}
 
 	@Test
@@ -1160,7 +1449,9 @@ public class CheckstyleFixNoFixTest {
 		try {
 			assertThrows(
 					FixBrokeParseError.class,
-					() -> CheckstyleFixAction.fixUntilSettled(config, List.of(file), CheckstyleFixAction.MAX_FIX_PASSES, fixers, Map.of())
+					() -> CheckstyleFixAction.fixUntilSettled(
+							config, List.of(file), CheckstyleFixAction.MAX_FIX_PASSES, fixers, Map.of()
+					)
 			);
 		}
 		finally {
@@ -1183,9 +1474,16 @@ public class CheckstyleFixNoFixTest {
 				throw error;
 			return addElement(lines, lineIndex);
 		};
-		final var run = runUntilSettled(CheckstyleFixAction.createCheckerConfig(MIN_SDK), List.of(changing, settled), CheckstyleFixAction.MAX_FIX_PASSES, throwsOnPassThree);
+		final var run = runUntilSettled(
+				CheckstyleFixAction.createCheckerConfig(MIN_SDK),
+				List.of(changing, settled),
+				CheckstyleFixAction.MAX_FIX_PASSES,
+				throwsOnPassThree
+		);
 		assertSame(error, run.thrown());
-		assertEquals(pipelineSource(ONE_OVER).replace("3000000000l", "3000000000L"), Files.readString(settled.toPath()));
+		assertEquals(
+				pipelineSource(ONE_OVER).replace("3000000000l", "3000000000L"), Files.readString(settled.toPath())
+		);
 		assertEquals(List.of(), run.rewraps());
 		assertEquals(Set.of(changing, settled), run.filesNamedAfter(LEFT_ON_DISK));
 	}
@@ -1209,19 +1507,31 @@ public class CheckstyleFixNoFixTest {
 		try {
 			error = assertThrows(
 					IOException.class,
-					() -> CheckstyleFixAction.fixUntilSettled(config, files, CheckstyleFixAction.MAX_FIX_PASSES, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS)
+					() -> CheckstyleFixAction.fixUntilSettled(
+							config,
+							files,
+							CheckstyleFixAction.MAX_FIX_PASSES,
+							CheckstyleFixAction.FIXERS,
+							CheckstyleFixAction.MODULE_ID_FIXERS
+					)
 			);
 		}
 		finally {
 			System.setErr(origErr);
 		}
-		assertEquals("Fixed and wrote every readable file; could not process 2 of them, listed above", error.getMessage());
+		assertEquals(
+				"Fixed and wrote every readable file; could not process 2 of them, listed above", error.getMessage()
+		);
 		assertEquals(MERGE_SUPPRESSED_LINE_SETTLED, Files.readString(settles.toPath()));
 		assertEquals(brokenInput, Files.readString(firstBroken.toPath()));
 		assertEquals(brokenInput, Files.readString(secondBroken.toPath()));
 		// later passes re-check only the rewritten file, so the two are counted once over the run
 		// rather than once per pass
-		assertEquals(1, captured.toString().lines().filter(line -> line.startsWith("Could not process: ")).count(), captured::toString);
+		assertEquals(
+				1,
+				captured.toString().lines().filter(line -> line.startsWith("Could not process: ")).count(),
+				captured::toString
+		);
 		assertTrue(captured.toString().contains("Rewritten and left on disk: [" + settles + "]"), captured::toString);
 	}
 
@@ -1237,7 +1547,12 @@ public class CheckstyleFixNoFixTest {
 				throw error;
 			return addElement(lines, lineIndex);
 		};
-		final var run = runUntilSettled(failingWraps(Map.of("B.java", error)), List.of(changing, settled), CheckstyleFixAction.MAX_FIX_PASSES, throwsOnPassThree);
+		final var run = runUntilSettled(
+				failingWraps(Map.of("B.java", error)),
+				List.of(changing, settled),
+				CheckstyleFixAction.MAX_FIX_PASSES,
+				throwsOnPassThree
+		);
 		assertSame(error, run.thrown());
 		assertEquals(0, error.getSuppressed().length);
 		assertEquals(Set.of(changing, settled), run.filesNamedAfter(LEFT_ON_DISK));
@@ -1249,14 +1564,16 @@ public class CheckstyleFixNoFixTest {
 		final var settled = save("B.java", pipelineSource(ONE_OVER));
 		final var suppressions = save("suppressions.xml", VALID_SUPPRESSIONS);
 		final var calls = new AtomicInteger();
-		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK, LineLength.DEFAULT_MAX_LINE_LENGTH, tempDir.toFile());
+		final var config =
+				CheckstyleFixAction.createCheckerConfig(MIN_SDK, LineLength.DEFAULT_MAX_LINE_LENGTH, tempDir.toFile());
 		final CheckstyleFixer breaksBoth = (lines, lineIndex, column) -> {
 			if (calls.incrementAndGet() < 3)
 				return addElement(lines, lineIndex);
 			overwrite(suppressions, "<suppressions><suppress");
 			return new FixResult(lineIndex, lineIndex, List.of("}{"));
 		};
-		final var run = runUntilSettled(config, List.of(breaks, settled), CheckstyleFixAction.MAX_FIX_PASSES, breaksBoth);
+		final var run =
+				runUntilSettled(config, List.of(breaks, settled), CheckstyleFixAction.MAX_FIX_PASSES, breaksBoth);
 		assertInstanceOf(FixBrokeParseError.class, run.thrown());
 		assertEquals(1, run.thrown().getSuppressed().length);
 		assertInstanceOf(CheckstyleException.class, run.thrown().getSuppressed()[0]);
@@ -1279,7 +1596,9 @@ public class CheckstyleFixNoFixTest {
 					(lines, lineIndex, column) -> calls.incrementAndGet() == 1 ? addElement(lines, lineIndex) : new FixResult(lineIndex, lineIndex, List.of("}{"))
 			);
 			assertInstanceOf(FixBrokeParseError.class, run.thrown());
-			assertEquals(source.replace(" = 3000000000l;", " =\n\t\t\t3000000000L;"), Files.readString(settled.toPath()));
+			assertEquals(
+					source.replace(" = 3000000000l;", " =\n\t\t\t3000000000L;"), Files.readString(settled.toPath())
+			);
 		}
 	}
 
@@ -1297,13 +1616,23 @@ public class CheckstyleFixNoFixTest {
 					skippedCalls.incrementAndGet();
 					return new SkipResult("left as is");
 				}
-				return breakerCalls.incrementAndGet() == 1 ? addElement(lines, lineIndex) : new FixResult(lineIndex, lineIndex, List.of("}{"));
+				return breakerCalls.incrementAndGet() == 1
+						? addElement(lines, lineIndex)
+						: new FixResult(lineIndex, lineIndex, List.of("}{"));
 			};
-			final var run = runUntilSettled(CheckstyleFixAction.createCheckerConfig(MIN_SDK), byName(breaks, skipped), CheckstyleFixAction.MAX_FIX_PASSES, breaksOneFile);
+			final var run = runUntilSettled(
+					CheckstyleFixAction.createCheckerConfig(MIN_SDK),
+					byName(breaks, skipped),
+					CheckstyleFixAction.MAX_FIX_PASSES,
+					breaksOneFile
+			);
 			assertInstanceOf(FixBrokeParseError.class, run.thrown());
 			final var reached = skippedCalls.get() == 2;
 			if (reached) {
-				assertEquals(bracedAndOneOver().replace(" = 3000000000l;", " =\n\t\t\t3000000000L;"), Files.readString(skipped.toPath()));
+				assertEquals(
+						bracedAndOneOver().replace(" = 3000000000l;", " =\n\t\t\t3000000000L;"),
+						Files.readString(skipped.toPath())
+				);
 				assertEquals(List.of("Rewrapped 1 long lines in 1 files"), run.rewraps());
 			}
 			reachedFirst.add(reached);
@@ -1325,7 +1654,10 @@ public class CheckstyleFixNoFixTest {
 				(lines, lineIndex, column) -> calls.incrementAndGet() < breakingPass ? addElement(lines, lineIndex) : new FixResult(lineIndex, lineIndex, List.of("}{"))
 		);
 		assertInstanceOf(FixBrokeParseError.class, run.thrown());
-		assertEquals(String.join("\n", TestResources.loadCaseSlice(PIPELINE_TOPIC, ONE_OVER).fixedLines()), Files.readString(settled.toPath()));
+		assertEquals(
+				String.join("\n", TestResources.loadCaseSlice(PIPELINE_TOPIC, ONE_OVER).fixedLines()),
+				Files.readString(settled.toPath())
+		);
 		assertEquals(List.of("Rewrapped 1 long lines in 1 files"), run.rewraps());
 		assertEquals(Set.of(breaks, settled), run.filesNamedAfter(LEFT_ON_DISK));
 	}
@@ -1365,7 +1697,10 @@ public class CheckstyleFixNoFixTest {
 		);
 		assertSame(failure, run.thrown());
 		assertEquals(pipelineSource(ONE_OVER).replace("3000000000l", "3000000000L"), Files.readString(fails.toPath()));
-		assertEquals(String.join("\n", TestResources.loadCaseSlice(PIPELINE_TOPIC, ONE_OVER).fixedLines()), Files.readString(other.toPath()));
+		assertEquals(
+				String.join("\n", TestResources.loadCaseSlice(PIPELINE_TOPIC, ONE_OVER).fixedLines()),
+				Files.readString(other.toPath())
+		);
 		assertEquals(List.of("Rewrapped 1 long lines in 1 files"), run.rewraps());
 		assertEquals(Set.of(fails, other), run.filesNamedAfter(LEFT_ON_DISK));
 	}
@@ -1394,12 +1729,19 @@ public class CheckstyleFixNoFixTest {
 	private FixOutput runFixAndGetResult(@Nonnull File file) throws Exception {
 		final var violations = runChecks(file);
 		final var lines = new ArrayList<>(FixerTestUtil.readSourceLines(file.toPath()));
-		final var result = CheckstyleFixAction.applyFixes(lines, violations, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS);
+		final var result = CheckstyleFixAction.applyFixes(
+				lines, violations, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS
+		);
 		return new FixOutput(String.join("\n", lines), result);
 	}
 
 	@Nonnull
-	private SettledRun runUntilSettled(@Nonnull DefaultConfiguration config, @Nonnull List<File> files, int maxPasses, @Nonnull CheckstyleFixer commaFixer) {
+	private SettledRun runUntilSettled(
+			@Nonnull DefaultConfiguration config,
+			@Nonnull List<File> files,
+			int maxPasses,
+			@Nonnull CheckstyleFixer commaFixer
+	) {
 		final var fixers = new HashMap<>(CheckstyleFixAction.FIXERS);
 		fixers.put(NoArrayTrailingCommaCheck.class.getName(), commaFixer);
 		final var origErr = System.err;
@@ -1411,7 +1753,9 @@ public class CheckstyleFixNoFixTest {
 		var passes = 0;
 		Throwable thrown = null;
 		try {
-			passes = CheckstyleFixAction.fixUntilSettled(config, files, maxPasses, fixers, CheckstyleFixAction.MODULE_ID_FIXERS);
+			passes = CheckstyleFixAction.fixUntilSettled(
+					config, files, maxPasses, fixers, CheckstyleFixAction.MODULE_ID_FIXERS
+			);
 		}
 		catch (Exception | Error e) {
 			thrown = e;
@@ -1462,7 +1806,10 @@ public class CheckstyleFixNoFixTest {
 		final var output = runFixAndGetResult(file);
 		assertEquals(input, output.content());
 		assertEquals(0, output.result().fixCount());
-		assertEquals(Map.of("ArrayTypeStyleCheck", List.of(SkipMessages.ARRAY_TYPE_STYLE_SKIP_UNICODE_ESCAPE)), output.result().skippedReasons());
+		assertEquals(
+				Map.of("ArrayTypeStyleCheck", List.of(SkipMessages.ARRAY_TYPE_STYLE_SKIP_UNICODE_ESCAPE)),
+				output.result().skippedReasons()
+		);
 	}
 
 	@Test
@@ -1471,7 +1818,13 @@ public class CheckstyleFixNoFixTest {
 				"arraytypestyle",
 				"multi_var_mixed_depth_one_then_two",
 				"ArrTypeStyleMultiVarDepth.java",
-				Map.of("ArrayTypeStyleCheck", List.of(SkipMessages.ARRAY_TYPE_STYLE_SKIP_MULTI_VARIABLE, SkipMessages.ARRAY_TYPE_STYLE_SKIP_MULTI_VARIABLE))
+				Map.of(
+						"ArrayTypeStyleCheck",
+						List.of(
+								SkipMessages.ARRAY_TYPE_STYLE_SKIP_MULTI_VARIABLE,
+								SkipMessages.ARRAY_TYPE_STYLE_SKIP_MULTI_VARIABLE
+						)
+				)
 		);
 	}
 
@@ -1507,26 +1860,36 @@ public class CheckstyleFixNoFixTest {
 	@Test
 	public void testControlFlowElseIfSplitEscapedDelimiterSkipped() throws Exception {
 		final var file = tempDir.resolve("ElseIfSplitEscapedDelimiter.java").toFile();
-		final var input = pipelineSource("test_control_flow_else_if_split_escaped_delimiter_skipped").replace("Q", "\\" + "u0022");
+		final var input = pipelineSource(
+				"test_control_flow_else_if_split_escaped_delimiter_skipped"
+		).replace("Q", "\\" + "u0022");
 		Files.writeString(file.toPath(), input);
 
 		final var output = runFixAndGetResult(file);
 		assertEquals(input, output.content());
 		assertEquals(0, output.result().fixCount());
-		assertEquals(Map.of("ControlFlowBracesCheck", List.of(SkipMessages.CONTROL_FLOW_SKIP_ESCAPED_DELIMITER)), output.result().skippedReasons());
+		assertEquals(
+				Map.of("ControlFlowBracesCheck", List.of(SkipMessages.CONTROL_FLOW_SKIP_ESCAPED_DELIMITER)),
+				output.result().skippedReasons()
+		);
 	}
 
 	/** The declared name is respelled as a unicode escape here: the fixture file cannot spell one. */
 	@Test
 	public void testExplicitInitializationEarlierWriteEscapedNameSkipped() throws Exception {
 		final var file = tempDir.resolve("ExplicitInitEarlierWriteEscapedName.java").toFile();
-		final var input = topicSliceSource("explicitinitialization", "earlier_call_writer").replace("int count", "int \\" + "u0063ount");
+		final var input = topicSliceSource("explicitinitialization", "earlier_call_writer").replace(
+				"int count", "int \\" + "u0063ount"
+		);
 		Files.writeString(file.toPath(), input);
 
 		final var output = runFixAndGetResult(file);
 		assertEquals(input, output.content());
 		assertEquals(0, output.result().fixCount());
-		assertEquals(Map.of("ExplicitInitializationCheck", List.of(SkipMessages.EXPLICIT_INIT_SKIP_EARLIER_WRITE)), output.result().skippedReasons());
+		assertEquals(
+				Map.of("ExplicitInitializationCheck", List.of(SkipMessages.EXPLICIT_INIT_SKIP_EARLIER_WRITE)),
+				output.result().skippedReasons()
+		);
 	}
 
 	@Test
@@ -1613,10 +1976,13 @@ public class CheckstyleFixNoFixTest {
 			"class Extra { char quote = '#u0022'; }"
 	})
 	public void testHiddenCodeNearMissesStillFixed(@Nonnull String harmless) throws Exception {
-		final var output = runFixAndGetResult(save("Harmless.java", pipelineSource(BRACED) + "\n" + harmless.replace('#', '\\')));
+		final var output =
+				runFixAndGetResult(save("Harmless.java", pipelineSource(BRACED) + "\n" + harmless.replace('#', '\\')));
 		assertTrue(output.content().contains("{1, 2}"), output.content());
 		assertTrue(
-				output.result().skippedReasons().values().stream().noneMatch(reasons -> reasons.contains(SkipMessages.FIX_HIDDEN_CODE)),
+				output.result().skippedReasons().values().stream().noneMatch(reasons ->
+						reasons.contains(SkipMessages.FIX_HIDDEN_CODE)
+				),
 				() -> output.result().skippedReasons().toString()
 		);
 	}
@@ -1636,7 +2002,9 @@ public class CheckstyleFixNoFixTest {
 			"unusedimports, deletes_import_with_trailing_line_comment, UnusedImportsCheck"
 	})
 	@ParameterizedTest
-	public void testHiddenCodeRefusesTheFile(@Nonnull String topic, @Nonnull String caseName, @Nonnull String checkName) throws Exception {
+	public void testHiddenCodeRefusesTheFile(
+			@Nonnull String topic, @Nonnull String caseName, @Nonnull String checkName
+	) throws Exception {
 		final var source = topicSliceSource(topic, caseName);
 		final var fixable = runFixAndGetResult(save("Fixable.java", source));
 		assertNotEquals(source, fixable.content());
@@ -1691,7 +2059,11 @@ public class CheckstyleFixNoFixTest {
 			"line_count_zero_above_run_refused"
 	})
 	public void testLineCountSuppressionCommentRefusesTheFile(@Nonnull String caseName) throws Exception {
-		assertSourceUnchangedWithSkips(pipelineSource(caseName), "LineCount.java", Map.of("FieldConsolidationCheck", List.of(SkipMessages.FIX_LINE_COUNT_SUPPRESSION)));
+		assertSourceUnchangedWithSkips(
+				pipelineSource(caseName),
+				"LineCount.java",
+				Map.of("FieldConsolidationCheck", List.of(SkipMessages.FIX_LINE_COUNT_SUPPRESSION))
+		);
 	}
 
 	@Test
@@ -1710,7 +2082,13 @@ public class CheckstyleFixNoFixTest {
 				"multilinecallformatting",
 				"open_close_block_comment_url_separator_skip",
 				"MultilineOpenCloseLiteralSeparator.java",
-				Map.of("MultilineCallFormattingCheck", List.of(SkipMessages.MULTILINE_ARGS_SKIP_LITERAL_SEPARATOR, SkipMessages.MULTILINE_ARGS_SKIP_LITERAL_SEPARATOR))
+				Map.of(
+						"MultilineCallFormattingCheck",
+						List.of(
+								SkipMessages.MULTILINE_ARGS_SKIP_LITERAL_SEPARATOR,
+								SkipMessages.MULTILINE_ARGS_SKIP_LITERAL_SEPARATOR
+						)
+				)
 		);
 	}
 
@@ -1720,7 +2098,13 @@ public class CheckstyleFixNoFixTest {
 				"multilinecallformatting",
 				"lambda_not_on_opening_line_trailing_comment_skip",
 				"MultilinePullUpTailComment.java",
-				Map.of("MultilineCallFormattingCheck", List.of(SkipMessages.MULTILINE_PUT_SKIP_COMMENT_JOIN, SkipMessages.MULTILINE_PUT_SKIP_COMMENT_JOIN))
+				Map.of(
+						"MultilineCallFormattingCheck",
+						List.of(
+								SkipMessages.MULTILINE_PUT_SKIP_COMMENT_JOIN,
+								SkipMessages.MULTILINE_PUT_SKIP_COMMENT_JOIN
+						)
+				)
 		);
 	}
 
@@ -1731,7 +2115,9 @@ public class CheckstyleFixNoFixTest {
 
 		final var violations = runChecks(file);
 		final var lines = new ArrayList<>(FixerTestUtil.readSourceLines(file.toPath()));
-		final var result = CheckstyleFixAction.applyFixes(lines, violations, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS);
+		final var result = CheckstyleFixAction.applyFixes(
+				lines, violations, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS
+		);
 		assertEquals(0, result.fixCount());
 		assertFalse(result.needsAnotherPass());
 	}
@@ -1793,18 +2179,26 @@ public class CheckstyleFixNoFixTest {
 	/** An enum constant is typed as its enum, so a {@code get(0)} it declares is not a list's. */
 	@Test
 	public void testPreferSpecificApiEnumConstantGetZeroNotReported() throws Exception {
-		assertSliceUnchangedWithSkips("preferspecificapi", "enum_constant_receiver_not_reported_qualified", "T.java", Map.of());
+		assertSliceUnchangedWithSkips(
+				"preferspecificapi", "enum_constant_receiver_not_reported_qualified", "T.java", Map.of()
+		);
 	}
 
 	@Test
 	public void testPreferSpecificApiStripOnSameFileTypeNotReported() throws Exception {
-		assertSourceUnchangedWithSkips(pipelineSource("test_prefer_specific_api_strip_on_same_file_type_not_reported"), "StripSameFile.java", Map.of());
+		assertSourceUnchangedWithSkips(
+				pipelineSource("test_prefer_specific_api_strip_on_same_file_type_not_reported"),
+				"StripSameFile.java",
+				Map.of()
+		);
 	}
 
 	/** {@code super.label} reads the nearest supertype's field, whose type does not resolve, not the farther {@code String} one. */
 	@Test
 	public void testPreferSpecificApiSuperFieldHiddenByAnUnresolvableFieldNotReported() throws Exception {
-		assertSliceUnchangedWithSkips("preferspecificapi", "super_field_hidden_by_a_nearer_field_not_reported", "T.java", Map.of());
+		assertSliceUnchangedWithSkips(
+				"preferspecificapi", "super_field_hidden_by_a_nearer_field_not_reported", "T.java", Map.of()
+		);
 	}
 
 	@Test
@@ -1813,13 +2207,18 @@ public class CheckstyleFixNoFixTest {
 				"preferstandardcharsets",
 				"for_name_comment_inside_call",
 				"ForNameComment.java",
-				Map.of("PreferStandardCharsetsCheck", Collections.nCopies(5, SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_FOR_NAME_COMMENT))
+				Map.of(
+						"PreferStandardCharsetsCheck",
+						Collections.nCopies(5, SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_FOR_NAME_COMMENT)
+				)
 		);
 	}
 
 	@Test
 	public void testPreferStandardCharsetsForNameInheritedBareCallWarns() throws Exception {
-		assertCharsetLiteralWarningLeavesFileUnchanged("test_prefer_standard_charsets_for_name_inherited_bare_call_warns");
+		assertCharsetLiteralWarningLeavesFileUnchanged(
+				"test_prefer_standard_charsets_for_name_inherited_bare_call_warns"
+		);
 	}
 
 	@Test
@@ -1828,22 +2227,33 @@ public class CheckstyleFixNoFixTest {
 				"preferstandardcharsets",
 				"for_name_argument_on_its_own_line",
 				"ForNameMultiline.java",
-				Map.of("PreferStandardCharsetsCheck", List.of(SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_FOR_NAME_MULTILINE))
+				Map.of(
+						"PreferStandardCharsetsCheck",
+						List.of(SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_FOR_NAME_MULTILINE)
+				)
 		);
 	}
 
 	@Test
 	public void testPreferStandardCharsetsForNameStaticStarImportWarns() throws Exception {
-		assertCharsetLiteralWarningLeavesFileUnchanged("test_prefer_standard_charsets_for_name_static_star_import_warns");
+		assertCharsetLiteralWarningLeavesFileUnchanged(
+				"test_prefer_standard_charsets_for_name_static_star_import_warns"
+		);
 	}
 
 	@Test
 	public void testPreferStandardCharsetsForNameTopLevelCharsetClassNotReported() throws Exception {
 		final var file = tempDir.resolve("T.java").toFile();
-		final var content = pipelineSource("test_prefer_standard_charsets_for_name_top_level_charset_class_not_reported");
+		final var content =
+				pipelineSource("test_prefer_standard_charsets_for_name_top_level_charset_class_not_reported");
 		Files.writeString(file.toPath(), content);
 
-		assertEquals(List.of(), runChecks(file).stream().filter(event -> event.getSourceName().endsWith("PreferStandardCharsetsCheck")).toList());
+		assertEquals(
+				List.of(),
+				runChecks(file).stream().filter(event ->
+						event.getSourceName().endsWith("PreferStandardCharsetsCheck")
+				).toList()
+		);
 		final var output = runFixAndGetResult(file);
 		assertEquals(content, output.content());
 		assertEquals(0, output.result().fixCount());
@@ -1851,7 +2261,9 @@ public class CheckstyleFixNoFixTest {
 
 	@Test
 	public void testPreferStandardCharsetsForNameWildcardImportInPackageWarns() throws Exception {
-		assertCharsetLiteralWarningLeavesSourceUnchanged(pipelineSource("test_prefer_standard_charsets_for_name_wildcard_import_in_package_warns"));
+		assertCharsetLiteralWarningLeavesSourceUnchanged(
+				pipelineSource("test_prefer_standard_charsets_for_name_wildcard_import_in_package_warns")
+		);
 	}
 
 	@Test
@@ -1878,12 +2290,16 @@ public class CheckstyleFixNoFixTest {
 
 	@Test
 	public void testPreferStandardCharsetsStandardCharsetsForeignImportWarns() throws Exception {
-		assertCharsetLiteralWarningLeavesFileUnchanged("test_prefer_standard_charsets_standard_charsets_foreign_import_warns");
+		assertCharsetLiteralWarningLeavesFileUnchanged(
+				"test_prefer_standard_charsets_standard_charsets_foreign_import_warns"
+		);
 	}
 
 	@Test
 	public void testPreferStandardCharsetsStandardCharsetsTopLevelShimWarns() throws Exception {
-		assertCharsetLiteralWarningLeavesFileUnchanged("test_prefer_standard_charsets_standard_charsets_top_level_shim_warns");
+		assertCharsetLiteralWarningLeavesFileUnchanged(
+				"test_prefer_standard_charsets_standard_charsets_top_level_shim_warns"
+		);
 	}
 
 	@Test
@@ -1902,18 +2318,34 @@ public class CheckstyleFixNoFixTest {
 				"preferstaticimport",
 				"line_comment_in_span",
 				"T.java",
-				Map.of("PreferStaticImportCheck", List.of(SkipMessages.PREFER_STATIC_IMPORT_SKIP_UNSLICEABLE, SkipMessages.PREFER_STATIC_IMPORT_SKIP_UNSLICEABLE))
+				Map.of(
+						"PreferStaticImportCheck",
+						List.of(
+								SkipMessages.PREFER_STATIC_IMPORT_SKIP_UNSLICEABLE,
+								SkipMessages.PREFER_STATIC_IMPORT_SKIP_UNSLICEABLE
+						)
+				)
 		);
 	}
 
 	@Test
 	public void testPreferVarNarrowingWithoutUsesNotFixed() throws Exception {
-		assertSliceUnchangedWithSkips("prefervar", "narrowing_new_without_uses_warns", "NarrowingWarn.java", Map.of("PreferVarCheck", List.of(SkipMessages.FIX_SEVERITY)));
+		assertSliceUnchangedWithSkips(
+				"prefervar",
+				"narrowing_new_without_uses_warns",
+				"NarrowingWarn.java",
+				Map.of("PreferVarCheck", List.of(SkipMessages.FIX_SEVERITY))
+		);
 	}
 
 	@Test
 	public void testPreferVarReceiverOverloadWarningNotFixed() throws Exception {
-		assertSliceUnchangedWithSkips("prefervar", "receiver_collection_remove_int_warns", "ReceiverWarn.java", Map.of("PreferVarCheck", List.of(SkipMessages.FIX_SEVERITY)));
+		assertSliceUnchangedWithSkips(
+				"prefervar",
+				"receiver_collection_remove_int_warns",
+				"ReceiverWarn.java",
+				Map.of("PreferVarCheck", List.of(SkipMessages.FIX_SEVERITY))
+		);
 	}
 
 	@Test
@@ -1938,13 +2370,22 @@ public class CheckstyleFixNoFixTest {
 
 	@Test
 	public void testPreferVarWarningNotFixed() throws Exception {
-		assertSourceUnchangedWithSkips(pipelineSource("test_prefer_var_warning_not_fixed"), "VarWarn.java", Map.of("PreferVarCheck", List.of(SkipMessages.FIX_SEVERITY)));
+		assertSourceUnchangedWithSkips(
+				pipelineSource("test_prefer_var_warning_not_fixed"),
+				"VarWarn.java",
+				Map.of("PreferVarCheck", List.of(SkipMessages.FIX_SEVERITY))
+		);
 	}
 
 	@Test
 	public void testUnusedImportUnterminatedBlockCommentSkipped() throws Exception {
 		assertSourceUnchangedWithSkips(
-				String.join("\n", TestResources.readResourceLines("/com/etk2000/checkstyle/inputs/unusedimports/InputUnusedImportsUnterminatedBlockComment.java")),
+				String.join(
+						"\n",
+						TestResources.readResourceLines(
+								"/com/etk2000/checkstyle/inputs/unusedimports/InputUnusedImportsUnterminatedBlockComment.java"
+						)
+				),
 				"UnusedImportUnterminatedBlockComment.java",
 				Map.of("UnusedImportsCheck", List.of(SkipMessages.UNUSED_IMPORTS_MALFORMED))
 		);

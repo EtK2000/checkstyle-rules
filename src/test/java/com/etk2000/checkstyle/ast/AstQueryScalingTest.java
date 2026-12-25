@@ -39,14 +39,25 @@ public class AstQueryScalingTest {
 					for (var i = 0; i < size; ++i)
 						source.append("\tvoid m").append(i).append("() {}\n");
 					final var root = parseSource(source.append('}').toString());
-					return new Methods(root, AstQuery.collectMatching(root, node -> node.getType() == TokenTypes.METHOD_DEF));
+					return new Methods(
+							root, AstQuery.collectMatching(root, node -> node.getType() == TokenTypes.METHOD_DEF)
+					);
 				},
 				(size, methods) -> {
 					AstQuery.clearPositionIndex();
 					final var start = System.nanoTime();
 					AstQuery.indexPositions(methods.root());
-					for (var def : methods.defs())
-						assertSame(def, AstQuery.findNodeAt(methods.root(), def.getLineNo() - 1, def.getColumnNo(), node -> node.getType() == TokenTypes.METHOD_DEF));
+					for (var def : methods.defs()) {
+						assertSame(
+								def,
+								AstQuery.findNodeAt(
+										methods.root(),
+										def.getLineNo() - 1,
+										def.getColumnNo(),
+										node -> node.getType() == TokenTypes.METHOD_DEF
+								)
+						);
+					}
 					return System.nanoTime() - start;
 				}
 		);

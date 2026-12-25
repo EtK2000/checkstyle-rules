@@ -27,7 +27,9 @@ public class PreferVarFixerTest {
 		final var input = FullPipelineRunner.stripViolationComments(String.join("\n", slice.inputLines()));
 		final var events = BaseCheckTest.runCheckInline(PreferVarCheck.class, input);
 		final var lines = new ArrayList<>(List.of(input.split("\n", -1)));
-		final var result = CheckstyleFixAction.applyFixes(lines, new ArrayList<>(events), CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS);
+		final var result = CheckstyleFixAction.applyFixes(
+				lines, new ArrayList<>(events), CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS
+		);
 		assertEquals(slice.fixedLines(), lines);
 		assertEquals(Map.of("PreferVarCheck", skips), result.skippedReasons());
 	}
@@ -48,7 +50,8 @@ public class PreferVarFixerTest {
 	 */
 	@Test
 	public void testTypeArgumentsWarningSkips() throws Exception {
-		final var input = FixerTestUtil.strippedSlice(TOPIC, "generic_return_on_an_enclosing_type_qualified_call_warns");
+		final var input =
+				FixerTestUtil.strippedSlice(TOPIC, "generic_return_on_an_enclosing_type_qualified_call_warns");
 		final var events = BaseCheckTest.runCheckInline(PreferVarCheck.class, String.join("\n", input)).stream()
 				.filter(event -> PreferVarCheck.MSG_TYPE_ARGS.equals(event.getViolation().getKey()))
 				.toList();
@@ -60,7 +63,11 @@ public class PreferVarFixerTest {
 		try {
 			assertEquals(
 					new SkipResult(SkipMessages.PREFER_VAR_SKIP_TYPE_ARGS),
-					fixer.fix(new ArrayList<>(input), lineIndex, CheckstyleFixAction.eventCharIndex(input.get(lineIndex), event))
+					fixer.fix(
+							new ArrayList<>(input),
+							lineIndex,
+							CheckstyleFixAction.eventCharIndex(input.get(lineIndex), event)
+					)
 			);
 		}
 		finally {

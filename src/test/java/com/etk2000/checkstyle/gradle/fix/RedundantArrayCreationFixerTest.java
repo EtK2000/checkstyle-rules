@@ -22,7 +22,8 @@ public class RedundantArrayCreationFixerTest {
 	 */
 	@Test
 	public void testExplicitImportBeatsSiblingHomonym() throws Exception {
-		final var resource = "/com/etk2000/checkstyle/inputs/" + TOPIC + "/siblinghomonym/InputExplicitImportBeatsSiblingHomonym.java";
+		final var resource = "/com/etk2000/checkstyle/inputs/" + TOPIC
+				+ "/siblinghomonym/InputExplicitImportBeatsSiblingHomonym.java";
 		final var file = Path.of(requireNonNull(RedundantArrayCreationFixerTest.class.getResource(resource)).toURI());
 		final var lines = Files.readAllLines(file, StandardCharsets.UTF_8);
 		var arrays = 0;
@@ -60,7 +61,9 @@ public class RedundantArrayCreationFixerTest {
 			assertInstanceOf(FixResult.class, fixer.fix(lines, line, column), lines.get(line));
 			FixContext.setFilePath(file.toString());
 			try {
-				assertEquals(new SkipResult(SkipMessages.FIX_NO_TARGET), fixer.fix(lines, line, column), lines.get(line));
+				assertEquals(
+						new SkipResult(SkipMessages.FIX_NO_TARGET), fixer.fix(lines, line, column), lines.get(line)
+				);
 			}
 			finally {
 				FixContext.clearFilePath();

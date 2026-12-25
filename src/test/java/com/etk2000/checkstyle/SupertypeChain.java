@@ -34,7 +34,9 @@ final class SupertypeChain {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	static List<String> build(@Nonnull String fixture, int depth, @Nonnull String declared, @Nonnull String created) throws Exception {
+	static List<String> build(
+			@Nonnull String fixture, int depth, @Nonnull String declared, @Nonnull String created
+	) throws Exception {
 		final var url = requireNonNull(
 				SupertypeChain.class.getResource("/com/etk2000/checkstyle/inputs/" + fixture),
 				"Test input file not found: " + fixture

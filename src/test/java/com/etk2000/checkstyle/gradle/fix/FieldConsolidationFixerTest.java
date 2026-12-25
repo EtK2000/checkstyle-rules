@@ -43,10 +43,14 @@ import javax.annotation.Nonnull;
 public class FieldConsolidationFixerTest {
 	private static final int LONG_RUN = 2000, MAX_WIDTH = 120;
 	private static final String DECLARATION_START = "private int ";
-	private static final String DIRECTIVE_REASON = "cannot consolidate: a comment that has to move above the merged declaration is a tool directive acting on its own line";
-	private static final String STALE_REASON = "cannot consolidate: the declaration was already merged earlier in this pass, or no field it can merge is named at the reported position";
-	private static final String UNVERIFIED_REASON = "cannot consolidate: the merge would change a field, a comment or the code around them";
-	private static final String WIDENED_REASON = "cannot consolidate: a tool directive acting on its own line would end up on a line holding names it was not written for";
+	private static final String DIRECTIVE_REASON =
+			"cannot consolidate: a comment that has to move above the merged declaration is a tool directive acting on its own line";
+	private static final String STALE_REASON =
+			"cannot consolidate: the declaration was already merged earlier in this pass, or no field it can merge is named at the reported position";
+	private static final String UNVERIFIED_REASON =
+			"cannot consolidate: the merge would change a field, a comment or the code around them";
+	private static final String WIDENED_REASON =
+			"cannot consolidate: a tool directive acting on its own line would end up on a line holding names it was not written for";
 
 	/**
 	 * The names a merged {@code private int} declaration declares, in order, after checking that
@@ -54,7 +58,9 @@ public class FieldConsolidationFixerTest {
 	 */
 	@Nonnull
 	private static List<String> declaredNames(@Nonnull List<String> replacement) {
-		assertEquals(List.of(), replacement.stream().filter(line -> line.replace("\t", "    ").length() > MAX_WIDTH).toList());
+		assertEquals(
+				List.of(), replacement.stream().filter(line -> line.replace("\t", "    ").length() > MAX_WIDTH).toList()
+		);
 		final var joined = String.join(" ", replacement).strip();
 		assertTrue(joined.startsWith(DECLARATION_START) && joined.endsWith(";"), joined);
 		final var names = new ArrayList<String>();
@@ -82,7 +88,9 @@ public class FieldConsolidationFixerTest {
 	 * before and after the rewrite, memoized, since checkstyle's own parse of so long a run grows
 	 * about four times per doubling.
 	 */
-	private void assertOneRewriteScalesLinearly(@Nonnull IntFunction<String[]> body, @Nonnull ObjIntConsumer<FixResult> check) throws Exception {
+	private void assertOneRewriteScalesLinearly(
+			@Nonnull IntFunction<String[]> body, @Nonnull ObjIntConsumer<FixResult> check
+	) throws Exception {
 		assertScalesLinearly(
 				LONG_RUN / 8,
 				LONG_RUN,
@@ -129,28 +137,42 @@ public class FieldConsolidationFixerTest {
 
 	@Test
 	public void testColumnMidIdentifierFindsTheDeclarator() {
-		assertEquals(new FixResult(1, 2, List.of("\tint alpha, beta;")), fixer.fix(inClass("int alpha;", "int beta;"), 2, 6));
+		assertEquals(
+				new FixResult(1, 2, List.of("\tint alpha, beta;")), fixer.fix(inClass("int alpha;", "int beta;"), 2, 6)
+		);
 	}
 
 	@Test
 	public void testColumnOnLaterNameOfLaterDeclarationFindsTheRun() {
-		assertEquals(new FixResult(1, 2, List.of("\tint alpha, beta, gamma;")), fixer.fix(inClass("int alpha;", "int beta, gamma;"), 2, 11));
+		assertEquals(
+				new FixResult(1, 2, List.of("\tint alpha, beta, gamma;")),
+				fixer.fix(inClass("int alpha;", "int beta, gamma;"), 2, 11)
+		);
 	}
 
 	@Test
 	public void testColumnShiftedBySiblingFix() {
 		// ArrayTypeStyle rewrote `int beta[];` on the event's line first, so the name moved two columns on
-		assertEquals(new FixResult(1, 2, List.of("\tint[] alpha, beta;")), fixer.fix(inClass("int[] alpha;", "int[] beta;"), 2, 5));
+		assertEquals(
+				new FixResult(1, 2, List.of("\tint[] alpha, beta;")),
+				fixer.fix(inClass("int[] alpha;", "int[] beta;"), 2, 5)
+		);
 	}
 
 	@Test
 	public void testDirectiveAtColumnZeroAheadOfFirstDeclarationIsWidened() {
-		assertEquals(new SkipResult(WIDENED_REASON), fixer.fix(List.of("class T {", "/* NOSONAR */ int alpha;", "int beta;", "}"), 2, 4));
+		assertEquals(
+				new SkipResult(WIDENED_REASON),
+				fixer.fix(List.of("class T {", "/* NOSONAR */ int alpha;", "int beta;", "}"), 2, 4)
+		);
 	}
 
 	@Test
 	public void testEventOnConstantIsStale() {
-		assertEquals(new SkipResult(STALE_REASON), fixer.fix(inClass("static int alpha;", "static final int LIMIT = 5;", "static int gamma;"), 2, 18));
+		assertEquals(
+				new SkipResult(STALE_REASON),
+				fixer.fix(inClass("static int alpha;", "static final int LIMIT = 5;", "static int gamma;"), 2, 18)
+		);
 	}
 
 	@Test
@@ -160,12 +182,17 @@ public class FieldConsolidationFixerTest {
 
 	@Test
 	public void testEventOnLineWithoutFieldIsStale() {
-		assertEquals(new SkipResult(STALE_REASON), fixer.fix(inClass("int alpha;", "int beta;", "void m() {", "}"), 3, 1));
+		assertEquals(
+				new SkipResult(STALE_REASON), fixer.fix(inClass("int alpha;", "int beta;", "void m() {", "}"), 3, 1)
+		);
 	}
 
 	@Test
 	public void testEventOnLongDeclarationIsStale() {
-		assertEquals(new SkipResult(STALE_REASON), fixer.fix(inClass("int alpha;", "int beta = 1_000_000 + 2_000_000 + 3_000_000;", "int gamma;"), 2, 5));
+		assertEquals(
+				new SkipResult(STALE_REASON),
+				fixer.fix(inClass("int alpha;", "int beta = 1_000_000 + 2_000_000 + 3_000_000;", "int gamma;"), 2, 5)
+		);
 	}
 
 	@Test
@@ -175,8 +202,13 @@ public class FieldConsolidationFixerTest {
 
 	@Test
 	public void testFieldLinesOfAnotherBufferAreFoundAfresh() {
-		assertEquals(new FixResult(1, 2, List.of("\tint alpha, beta;")), fixer.fix(inClass("int alpha;", "int beta;"), 2, 5));
-		assertEquals(new FixResult(1, 2, List.of("\tlong delta, gamma;")), fixer.fix(inClass("long gamma;", "long delta;"), 2, 6));
+		assertEquals(
+				new FixResult(1, 2, List.of("\tint alpha, beta;")), fixer.fix(inClass("int alpha;", "int beta;"), 2, 5)
+		);
+		assertEquals(
+				new FixResult(1, 2, List.of("\tlong delta, gamma;")),
+				fixer.fix(inClass("long gamma;", "long delta;"), 2, 6)
+		);
 	}
 
 	@Test
@@ -215,7 +247,11 @@ public class FieldConsolidationFixerTest {
 	public void testInterleavedRefusedRunStaysAsWritten() {
 		assertEquals(
 				new FixResult(1, 3, List.of("\tint alpha, beta;", "\tString first;")),
-				fixer.fix(inClass("int alpha;", "String first;", "int beta;", "String second; /* spans", "two lines */"), 3, 5)
+				fixer.fix(
+						inClass("int alpha;", "String first;", "int beta;", "String second; /* spans", "two lines */"),
+						3,
+						5
+				)
 		);
 	}
 
@@ -238,8 +274,26 @@ public class FieldConsolidationFixerTest {
 	@Test
 	public void testInterleavedRunsFoldWithLongInSpanFromOtherRunsEvent() {
 		assertEquals(
-				new FixResult(1, 5, List.of("\tint alpha, gamma;", "\tString first, second;", "\tint beta = 1_000_000 + 2_000_000 + 3_000_000;")),
-				fixer.fix(inClass("int alpha;", "String first;", "int beta = 1_000_000 + 2_000_000 + 3_000_000;", "int gamma;", "String second;"), 5, 8)
+				new FixResult(
+						1,
+						5,
+						List.of(
+								"\tint alpha, gamma;",
+								"\tString first, second;",
+								"\tint beta = 1_000_000 + 2_000_000 + 3_000_000;"
+						)
+				),
+				fixer.fix(
+						inClass(
+								"int alpha;",
+								"String first;",
+								"int beta = 1_000_000 + 2_000_000 + 3_000_000;",
+								"int gamma;",
+								"String second;"
+						),
+						5,
+						8
+				)
 		);
 	}
 
@@ -253,8 +307,11 @@ public class FieldConsolidationFixerTest {
 
 	@Test
 	public void testInterleavedRunsWithCarriedBlockComment() {
-		final var lines = inClass("/* legacy", " */ int alpha;", "String first;", "int /* m */ beta;", "String second;");
-		final var expected = new FixResult(1, 5, List.of("\t// m", "\t/* legacy", "\t */ int alpha, beta;", "\tString first, second;"));
+		final var lines =
+				inClass("/* legacy", " */ int alpha;", "String first;", "int /* m */ beta;", "String second;");
+		final var expected = new FixResult(
+				1, 5, List.of("\t// m", "\t/* legacy", "\t */ int alpha, beta;", "\tString first, second;")
+		);
 		assertEquals(expected, fixer.fix(lines, 4, 12));
 		assertEquals(expected, fixer.fix(lines, 5, 8));
 	}
@@ -269,12 +326,17 @@ public class FieldConsolidationFixerTest {
 
 	@ParameterizedTest
 	@ValueSource(strings = {"", " = 1"})
-	public void testInterleavedUnverifiedRunsAnswerEveryEventInLinearTime(@Nonnull String initializer) throws Exception {
+	public void testInterleavedUnverifiedRunsAnswerEveryEventInLinearTime(
+			@Nonnull String initializer
+	) throws Exception {
 		assertScalesLinearly(
 				250,
 				2000,
 				size -> {
-					final var body = new ArrayList<>(List.of("int a0" + initializer + "; // \\u000a", "String s0" + initializer.replace("1", "\"1\"") + ";"));
+					final var body = new ArrayList<>(List.of(
+							"int a0" + initializer + "; // \\u000a",
+							"String s0" + initializer.replace("1", "\"1\"") + ";"
+					));
 					for (var i = 1; i < size; ++i) {
 						body.add("int a" + i + initializer + ";");
 						body.add("String s" + i + initializer.replace("1", "\"1\"") + ";");
@@ -301,7 +363,8 @@ public class FieldConsolidationFixerTest {
 					for (var i = 1; i < size; ++i)
 						comments.add("c" + i);
 					assertEquals("\t// " + String.join(" ", comments), result.replacement().getFirst());
-					final var declaration = new ArrayList<>(result.replacement().subList(1, result.replacement().size()));
+					final var declaration =
+							new ArrayList<>(result.replacement().subList(1, result.replacement().size()));
 					final var last = declaration.removeLast();
 					assertTrue(last.endsWith("; // c0"), last);
 					declaration.add(last.substring(0, last.length() - " // c0".length()));
@@ -318,7 +381,11 @@ public class FieldConsolidationFixerTest {
 	public void testLongDeclarationWithCommentBeforeSplitSemicolonStaysAsWritten() {
 		assertEquals(
 				new FixResult(1, 4, List.of("\tint alpha, beta;", "\tString first = \"x\" // note", "\t\t\t;")),
-				fixer.fix(inClass("int alpha;", "String first = \"x\" // note", "\t\t;", "int beta;", "String second;"), 4, 5)
+				fixer.fix(
+						inClass("int alpha;", "String first = \"x\" // note", "\t\t;", "int beta;", "String second;"),
+						4,
+						5
+				)
 		);
 	}
 
@@ -379,7 +446,10 @@ public class FieldConsolidationFixerTest {
 					assertEquals(size, result.endLine());
 					final var names = declaredNames(result.replacement());
 					assertEquals(size, names.size());
-					assertEquals(IntStream.range(0, size).mapToObj(i -> "f" + i).collect(Collectors.toSet()), new HashSet<>(names));
+					assertEquals(
+							IntStream.range(0, size).mapToObj(i -> "f" + i).collect(Collectors.toSet()),
+							new HashSet<>(names)
+					);
 				}
 		);
 	}
@@ -415,7 +485,8 @@ public class FieldConsolidationFixerTest {
 					final var line = new StringBuilder("\t");
 					for (var i = 0; i < size; ++i)
 						line.append("int f").append(i).append(" = ").append(i).append("; ");
-					final var lines = List.of("class T {", line.append("// ").appendCodePoint(codePoint).toString(), "}");
+					final var lines =
+							List.of("class T {", line.append("// ").appendCodePoint(codePoint).toString(), "}");
 					return Map.entry(lines, requireNonNull(FixerAst.withAst(lines, DocComments::tokenPositions)));
 				},
 				(size, input) -> {
@@ -426,7 +497,9 @@ public class FieldConsolidationFixerTest {
 						final var docs = new DocComments(input.getValue(), new TreeSet<>());
 						final var comments = SourceComments.scan(lines);
 						final var start = System.nanoTime();
-						final var runs = FieldConsolidationCheck.runs(objBlock, new LineColumns(lines), () -> docs, () -> comments);
+						final var runs = FieldConsolidationCheck.runs(
+								objBlock, new LineColumns(lines), () -> docs, () -> comments
+						);
 						return Map.entry(runs, System.nanoTime() - start);
 					};
 					final var measured = requireNonNull(FixerAst.withAst(lines, timedRuns));
@@ -446,7 +519,8 @@ public class FieldConsolidationFixerTest {
 
 	@Test
 	public void testRefusalOfOneRunLeavesAnotherRunMergeable() {
-		final var lines = inClass("int alpha;", "int beta; // NOSONAR", "void m() {", "}", "long gamma;", "long delta;");
+		final var lines =
+				inClass("int alpha;", "int beta; // NOSONAR", "void m() {", "}", "long gamma;", "long delta;");
 		assertEquals(new SkipResult(DIRECTIVE_REASON), fixer.fix(lines, 2, 5));
 		assertEquals(new FixResult(5, 6, List.of("\tlong delta, gamma;")), fixer.fix(lines, 6, 6));
 	}
@@ -454,7 +528,9 @@ public class FieldConsolidationFixerTest {
 	@Test
 	public void testRefusalsOfAnotherBufferAreFoundAfresh() {
 		assertEquals(new SkipResult(DIRECTIVE_REASON), fixer.fix(inClass("int alpha;", "int beta; // NOSONAR"), 2, 5));
-		assertEquals(new FixResult(1, 2, List.of("\tint alpha, beta;")), fixer.fix(inClass("int alpha;", "int beta;"), 2, 5));
+		assertEquals(
+				new FixResult(1, 2, List.of("\tint alpha, beta;")), fixer.fix(inClass("int alpha;", "int beta;"), 2, 5)
+		);
 	}
 
 	@Test
@@ -467,7 +543,9 @@ public class FieldConsolidationFixerTest {
 
 	@Test
 	public void testRunsOfAnotherClassBodyAreFoundAfresh() {
-		final var lines = List.of("class T {", "\tint alpha;", "\tint beta;", "}", "class U {", "\tlong gamma;", "\tlong delta;", "}");
+		final var lines = List.of(
+				"class T {", "\tint alpha;", "\tint beta;", "}", "class U {", "\tlong gamma;", "\tlong delta;", "}"
+		);
 		assertEquals(new FixResult(1, 2, List.of("\tint alpha, beta;")), fixer.fix(lines, 2, 5));
 		assertEquals(new FixResult(5, 6, List.of("\tlong delta, gamma;")), fixer.fix(lines, 6, 6));
 	}
@@ -485,20 +563,36 @@ public class FieldConsolidationFixerTest {
 					final var lines = new ArrayList<>(List.of("class T {"));
 					for (var i = 0; i < size; ++i) {
 						final var n = String.format(Locale.ROOT, "%06d", i);
-						lines.addAll(List.of("\tint m" + n + "() {", "\t\treturn 0;", "\t} // CHECKSTYLE IGNORE MagicNumber FOR NEXT 1 LINES", "\tint f" + n + "a;", "\tint f" + n + "b;"));
+						lines.addAll(List.of(
+								"\tint m" + n + "() {",
+								"\t\treturn 0;",
+								"\t} // CHECKSTYLE IGNORE MagicNumber FOR NEXT 1 LINES",
+								"\tint f" + n + "a;",
+								"\tint f" + n + "b;"
+						));
 					}
 					lines.add("}");
-					return Map.entry(lines, BaseCheckTest.runCheckInline(FieldConsolidationCheck.class, String.join("\n", lines)));
+					return Map.entry(
+							lines, BaseCheckTest.runCheckInline(FieldConsolidationCheck.class, String.join("\n", lines))
+					);
 				},
 				(size, checked) -> {
 					final var lines = checked.getKey();
 					final var events = checked.getValue();
 					assertNotNull(FixerAst.parseOrNull(lines));
 					final var start = System.nanoTime();
-					final var result = CheckstyleFixAction.applyFixes(lines, new ArrayList<>(events), Map.of(FieldConsolidationCheck.class.getName(), fixer), Map.of());
+					final var result = CheckstyleFixAction.applyFixes(
+							lines,
+							new ArrayList<>(events),
+							Map.of(FieldConsolidationCheck.class.getName(), fixer),
+							Map.of()
+					);
 					final var took = System.nanoTime() - start;
 					assertEquals(0, result.fixCount());
-					assertEquals(Collections.nCopies(size, SkipMessages.FIX_LINE_COUNT_SUPPRESSION), result.skippedReasons().get("FieldConsolidationCheck"));
+					assertEquals(
+							Collections.nCopies(size, SkipMessages.FIX_LINE_COUNT_SUPPRESSION),
+							result.skippedReasons().get("FieldConsolidationCheck")
+					);
 					return took;
 				}
 		);
@@ -516,7 +610,20 @@ public class FieldConsolidationFixerTest {
 	public void testSeparateStretchRunNotFolded() {
 		assertEquals(
 				new FixResult(1, 4, List.of("\tint alpha, beta;", "\tString first, second;")),
-				fixer.fix(inClass("int alpha;", "String first;", "int beta;", "String second;", "void m() {", "}", "int gamma;", "int delta;"), 3, 5)
+				fixer.fix(
+						inClass(
+								"int alpha;",
+								"String first;",
+								"int beta;",
+								"String second;",
+								"void m() {",
+								"}",
+								"int gamma;",
+								"int delta;"
+						),
+						3,
+						5
+				)
 		);
 	}
 
@@ -545,21 +652,35 @@ public class FieldConsolidationFixerTest {
 
 	@Test
 	public void testTabInsideValuePastLimitIsStale() {
-		assertEquals(new SkipResult(STALE_REASON), fixer.fix(inClass("int alpha;", "int n1234567890123456789012345 = 1\t+\t2;"), 2, 5));
+		assertEquals(
+				new SkipResult(STALE_REASON),
+				fixer.fix(inClass("int alpha;", "int n1234567890123456789012345 = 1\t+\t2;"), 2, 5)
+		);
 	}
 
 	@Test
 	public void testTargetColumnCountsCodePointsPastSupplementaryCharacters() {
 		final var wide = new String(Character.toChars(0x1D465)).repeat(3);
-		final var lines = inClass("Object alpha = new Object() {};", "/* " + wide + " */ Object beta = new Object() { int x; };");
-		assertEquals(new FixResult(1, 2, List.of("\t// " + wide, "\tObject alpha = new Object() {}, beta = new Object() { int x; };")), fixer.fix(lines, 2, 33));
+		final var lines =
+				inClass("Object alpha = new Object() {};", "/* " + wide + " */ Object beta = new Object() { int x; };");
+		assertEquals(
+				new FixResult(
+						1,
+						2,
+						List.of("\t// " + wide, "\tObject alpha = new Object() {}, beta = new Object() { int x; };")
+				),
+				fixer.fix(lines, 2, 33)
+		);
 		assertEquals(new SkipResult(STALE_REASON), fixer.fix(lines, 2, 34));
 	}
 
 	@Test
 	public void testTargetEquidistantNamesPickTheOneAtOrPastTheColumn() {
 		final var lines = inClass("Object alpha = new Object() {};", "Object beta = new Object() { int x; };");
-		assertEquals(new FixResult(1, 2, List.of("\tObject alpha = new Object() {}, beta = new Object() { int x; };")), fixer.fix(lines, 2, 20));
+		assertEquals(
+				new FixResult(1, 2, List.of("\tObject alpha = new Object() {}, beta = new Object() { int x; };")),
+				fixer.fix(lines, 2, 20)
+		);
 		assertEquals(new SkipResult(STALE_REASON), fixer.fix(lines, 2, 21));
 	}
 
@@ -590,7 +711,10 @@ public class FieldConsolidationFixerTest {
 
 	@Test
 	public void testTrailingWhitespaceOnSplitValueLineDropped() {
-		assertEquals(new FixResult(1, 3, List.of("\tint alpha, beta = 1 + 2;")), fixer.fix(inClass("int alpha;", "int beta = 1 +   ", "\t\t2;"), 2, 5));
+		assertEquals(
+				new FixResult(1, 3, List.of("\tint alpha, beta = 1 + 2;")),
+				fixer.fix(inClass("int alpha;", "int beta = 1 +   ", "\t\t2;"), 2, 5)
+		);
 	}
 
 	@Test
@@ -603,7 +727,8 @@ public class FieldConsolidationFixerTest {
 
 	@Test
 	public void testTypeUseAnnotationChainAtTheDepthCapMerges() {
-		final var type = "List<" + FieldConsolidationCheckTest.annotationChain(AstText.MAX_ANNOTATION_DEPTH) + " String>";
+		final var type = "List<" + FieldConsolidationCheckTest.annotationChain(AstText.MAX_ANNOTATION_DEPTH)
+				+ " String>";
 		assertEquals(
 				new FixResult(1, 2, List.of("\t" + type + " alpha,", "\t\t\tbeta;")),
 				fixer.fix(inClass(type + " alpha;", type + " beta;"), 2, type.length() + 2)
@@ -617,7 +742,9 @@ public class FieldConsolidationFixerTest {
 
 	@Test
 	public void testUnparseableBufferIsUnparseable() {
-		assertEquals(new SkipResult(SkipMessages.FIX_UNPARSEABLE), fixer.fix(List.of("\tint alpha;", "\tint beta;"), 1, 5));
+		assertEquals(
+				new SkipResult(SkipMessages.FIX_UNPARSEABLE), fixer.fix(List.of("\tint alpha;", "\tint beta;"), 1, 5)
+		);
 	}
 
 	/**

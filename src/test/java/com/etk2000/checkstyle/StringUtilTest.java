@@ -29,7 +29,9 @@ public class StringUtilTest {
 
 	@MethodSource("replaceSuffixCases")
 	@ParameterizedTest
-	public void testReplaceSuffix(@Nonnull String text, @Nonnull String suffix, @Nonnull String replacement, @Nonnull String expected) {
+	public void testReplaceSuffix(
+			@Nonnull String text, @Nonnull String suffix, @Nonnull String replacement, @Nonnull String expected
+	) {
 		assertEquals(expected, StringUtil.replaceSuffix(text, suffix, replacement));
 	}
 }

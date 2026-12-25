@@ -57,13 +57,17 @@ public class PreferCollectionInterfaceOverridabilityTest {
 
 	@CheckReturnValue
 	private static boolean sealedAgainstOverride(@Nonnull DetailAST root, @Nonnull String methodName) {
-		final var method = requireNonNull(findDef(root, TokenTypes.METHOD_DEF, methodName), methodName + " not found in " + FIXTURE);
+		final var method = requireNonNull(
+				findDef(root, TokenTypes.METHOD_DEF, methodName), methodName + " not found in " + FIXTURE
+		);
 		return PreferCollectionInterfaceCheck.sealedAgainstOutsideOverride(method);
 	}
 
 	@CheckReturnValue
 	private static boolean sealedInsideThisFile(@Nonnull DetailAST root, @Nonnull String methodName) {
-		final var method = requireNonNull(findDef(root, TokenTypes.METHOD_DEF, methodName), methodName + " not found in " + FIXTURE);
+		final var method = requireNonNull(
+				findDef(root, TokenTypes.METHOD_DEF, methodName), methodName + " not found in " + FIXTURE
+		);
 		return PreferCollectionInterfaceCheck.sealedInsideThisFile(method);
 	}
 
@@ -134,9 +138,13 @@ public class PreferCollectionInterfaceOverridabilityTest {
 			"PublicRecord, false"
 	})
 	@ParameterizedTest
-	public void testWhetherARecordIsNameableFromAnotherFile(@Nonnull String recordName, boolean unnameable) throws Exception {
+	public void testWhetherARecordIsNameableFromAnotherFile(
+			@Nonnull String recordName, boolean unnameable
+	) throws Exception {
 		final var root = parseFixture();
-		final var recordDef = requireNonNull(findDef(root, TokenTypes.RECORD_DEF, recordName), recordName + " not found in " + FIXTURE);
+		final var recordDef = requireNonNull(
+				findDef(root, TokenTypes.RECORD_DEF, recordName), recordName + " not found in " + FIXTURE
+		);
 		assertEquals(
 				unnameable,
 				PreferCollectionInterfaceCheck.recordIsUnnameableOutsideThisFile(recordDef),

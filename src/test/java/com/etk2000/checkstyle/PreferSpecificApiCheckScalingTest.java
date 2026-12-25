@@ -40,9 +40,15 @@ public class PreferSpecificApiCheckScalingTest {
 	@CheckReturnValue
 	@Nonnull
 	private static List<DetailAST> callsIn(@Nonnull StringBuilder statements) throws Exception {
-		final var source = "import java.util.Collections;\n\nclass P {\n\tint m() {\n\t\tvar total = 0;\n" + statements + "\t\treturn total;\n\t}\n}";
-		final var root = JavaParser.parseFileText(new FileText(new File("P.java"), List.of(source.split("\n"))), Options.WITHOUT_COMMENTS);
-		return AstQuery.collectMatching(root, node -> node.getType() == TokenTypes.METHOD_CALL && "singletonList".equals(AstQuery.getMethodName(node)));
+		final var source = "import java.util.Collections;\n\nclass P {\n\tint m() {\n\t\tvar total = 0;\n" + statements
+				+ "\t\treturn total;\n\t}\n}";
+		final var root = JavaParser.parseFileText(
+				new FileText(new File("P.java"), List.of(source.split("\n"))), Options.WITHOUT_COMMENTS
+		);
+		return AstQuery.collectMatching(
+				root,
+				node -> node.getType() == TokenTypes.METHOD_CALL && "singletonList".equals(AstQuery.getMethodName(node))
+		);
 	}
 
 	private static long timeTheGate(int size, @Nonnull List<DetailAST> calls) {

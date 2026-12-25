@@ -25,32 +25,46 @@ public class ProjectClasspathFileTest {
 
 	@Test
 	public void testFormatListsBootBeforeProject() {
-		final var classpath = new ProjectClasspathFile(List.of(new File("/sdk/android.jar")), List.of(new File("/a.jar"), new File("/b dir")));
+		final var classpath = new ProjectClasspathFile(
+				List.of(new File("/sdk/android.jar")), List.of(new File("/a.jar"), new File("/b dir"))
+		);
 		assertEquals("boot\t/sdk/android.jar\nproject\t/a.jar\nproject\t/b dir\n", classpath.format());
 	}
 
 	@Test
 	public void testMalformedLineIgnored() throws Exception {
-		final var file = Files.writeString(dir.resolve("classpath.txt"), "junk\nproject\t/a.jar\nlibrary\t/b.jar\n\nboot\t/sdk/android.jar");
-		assertEquals(new ProjectClasspathFile(List.of(new File("/sdk/android.jar")), List.of(new File("/a.jar"))), ProjectClasspathFile.read(file));
+		final var file = Files.writeString(
+				dir.resolve("classpath.txt"), "junk\nproject\t/a.jar\nlibrary\t/b.jar\n\nboot\t/sdk/android.jar"
+		);
+		assertEquals(
+				new ProjectClasspathFile(List.of(new File("/sdk/android.jar")), List.of(new File("/a.jar"))),
+				ProjectClasspathFile.read(file)
+		);
 	}
 
 	@Test
 	public void testPathKeepsTabsAfterTheFirst() throws Exception {
 		final var file = Files.writeString(dir.resolve("classpath.txt"), "project\t/odd\tname.jar\n");
-		assertEquals(new ProjectClasspathFile(List.of(), List.of(new File("/odd\tname.jar"))), ProjectClasspathFile.read(file));
+		assertEquals(
+				new ProjectClasspathFile(List.of(), List.of(new File("/odd\tname.jar"))),
+				ProjectClasspathFile.read(file)
+		);
 	}
 
 	@Test
 	public void testReadsWhatFormatWrites() throws Exception {
-		final var classpath = new ProjectClasspathFile(List.of(new File("/sdk/android.jar")), List.of(new File("/a.jar"), new File("/b dir")));
+		final var classpath = new ProjectClasspathFile(
+				List.of(new File("/sdk/android.jar")), List.of(new File("/a.jar"), new File("/b dir"))
+		);
 		final var file = Files.writeString(dir.resolve("classpath.txt"), classpath.format());
 		assertEquals(classpath, ProjectClasspathFile.read(file));
 	}
 
 	@Test
 	public void testSourceRootsFollowTheClasspath() throws Exception {
-		final var classpath = new ProjectClasspathFile(List.of(), List.of(new File("/a.jar")), List.of(new File("/p/custom"), new File("/p/src/test/java")));
+		final var classpath = new ProjectClasspathFile(
+				List.of(), List.of(new File("/a.jar")), List.of(new File("/p/custom"), new File("/p/src/test/java"))
+		);
 		final var file = dir.resolve("out/classpath.txt");
 		classpath.write(file);
 		assertEquals("project\t/a.jar\nsource\t/p/custom\nsource\t/p/src/test/java\n", Files.readString(file));

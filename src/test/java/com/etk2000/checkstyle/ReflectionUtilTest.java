@@ -1712,15 +1712,19 @@ public class ReflectionUtilTest {
 	private static final int CONSTANT_MODULE = 19;
 	private static final int CONSTANT_PACKAGE = 20;
 	private static final int CONSTANT_STRING = 8;
-	private static final Path LINKAGE_PROBE_SOURCES = Path.of("src", "test", "resources", "com", "etk2000", "checkstyle", "inputs", "reflectionutil");
-	private static final String ABSENT_ARGUMENT_LIST_PARAMETER_SIGNATURE = "(Ljava/util/List<Lnope/Gone;>;)Ljava/lang/String;";
+	private static final Path LINKAGE_PROBE_SOURCES =
+			Path.of("src", "test", "resources", "com", "etk2000", "checkstyle", "inputs", "reflectionutil");
+	private static final String ABSENT_ARGUMENT_LIST_PARAMETER_SIGNATURE =
+			"(Ljava/util/List<Lnope/Gone;>;)Ljava/lang/String;";
 	private static final String GENERIC_RETURN_SIGNATURE = "<U:Ljava/lang/Object;>(TU;)TU;";
 	private static final String GENERIC_VARARGS_RETURN_SIGNATURE = "<U:Ljava/lang/Object;>([TU;)TU;";
 	private static final String MALFORMED_SAM_PARAMETER_SIGNATURE = "(Ljava/util/List<X";
-	private static final String SAM_LIST_PARAMETER_SIGNATURE = "(Ljava/util/List<Ljava/lang/String;>;)Ljava/lang/String;";
+	private static final String SAM_LIST_PARAMETER_SIGNATURE =
+			"(Ljava/util/List<Ljava/lang/String;>;)Ljava/lang/String;";
 	private static final String SAM_PARAMETER_SIGNATURE = "(TT;)Ljava/lang/String;";
 	private static final String STALE_SAM_PARAMETER_SIGNATURE = "(TT;TT;)Ljava/lang/String;";
-	private static final String TWO_ARGUMENT_LIST_PARAMETER_SIGNATURE = "(Ljava/util/List<Ljava/lang/String;Ljava/lang/Integer;>;)Ljava/lang/String;";
+	private static final String TWO_ARGUMENT_LIST_PARAMETER_SIGNATURE =
+			"(Ljava/util/List<Ljava/lang/String;Ljava/lang/Integer;>;)Ljava/lang/String;";
 	private static final String VARARGS_SAM_PARAMETER_SIGNATURE = "([TT;)Ljava/lang/String;";
 	private static final String WILD_LIST_SIGNATURE = "(Ljava/util/List<+Ljava/lang/Number;>;)Ljava/lang/String;";
 	private static boolean linkageProbesDefined;
@@ -1797,9 +1801,13 @@ public class ReflectionUtilTest {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static Class<?> defineForged(@Nonnull Path dir, @Nonnull String probe, @Nonnull String variant, @Nonnull Map<String, String> forges) throws Exception {
+	private static Class<?> defineForged(
+			@Nonnull Path dir, @Nonnull String probe, @Nonnull String variant, @Nonnull Map<String, String> forges
+	) throws Exception {
 		compileProbes(dir, probe);
-		return MethodHandles.lookup().defineClass(rewriteUtf8(forged(probeBytes(dir, probe), forges), renaming(Map.of(probe, probe + variant))));
+		return MethodHandles.lookup().defineClass(
+				rewriteUtf8(forged(probeBytes(dir, probe), forges), renaming(Map.of(probe, probe + variant)))
+		);
 	}
 
 	@CheckReturnValue
@@ -1857,7 +1865,9 @@ public class ReflectionUtilTest {
 
 		final var lookup = MethodHandles.lookup();
 		lookup.defineClass(rewriteUtf8(forged(probeBytes(dir, half), halfForges), renaming(Map.of(half, halfName))));
-		lookup.defineClass(rewriteUtf8(forged(probeBytes(dir, other), otherForges), renaming(Map.of(other, otherName))));
+		lookup.defineClass(
+				rewriteUtf8(forged(probeBytes(dir, other), otherForges), renaming(Map.of(other, otherName)))
+		);
 		return lookup.defineClass(rewriteUtf8(
 				forged(probeBytes(dir, diamond), diamondForges),
 				renaming(Map.of(
@@ -1891,7 +1901,9 @@ public class ReflectionUtilTest {
 		final var names = new HashMap<String, String>(Map.of("InputForgeTripleDiamond", "InputForgeDiamond" + variant));
 		for (var i = 0; i < slots.size(); ++i) {
 			final var name = forge + variant + "Slot" + i;
-			lookup.defineClass(rewriteUtf8(forged(probeBytes(dir, forge), forges.get(i)), renaming(Map.of(forge, name))));
+			lookup.defineClass(
+					rewriteUtf8(forged(probeBytes(dir, forge), forges.get(i)), renaming(Map.of(forge, name)))
+			);
 			names.put(slots.get(i), name);
 		}
 		return lookup.defineClass(rewriteUtf8(probeBytes(dir, "InputForgeTripleDiamond"), renaming(names)));
@@ -1916,29 +1928,39 @@ public class ReflectionUtilTest {
 		);
 		assertEquals(0, compiled);
 		final var lookup = MethodHandles.lookup();
-		lookup.defineClass(Files.readAllBytes(dir.resolve("com/etk2000/checkstyle/InputLinkageProbeFieldTypeHolder.class")));
+		lookup.defineClass(
+				Files.readAllBytes(dir.resolve("com/etk2000/checkstyle/InputLinkageProbeFieldTypeHolder.class"))
+		);
 		lookup.defineClass(Files.readAllBytes(dir.resolve("com/etk2000/checkstyle/InputLinkageProbeOuter.class")));
 		linkageProbesDefined = true;
 	}
 
 	@CheckReturnValue
 	@Nonnull
-	private static Class<?> defineLongNamed(@Nonnull Path dir, @Nonnull String probe, @Nonnull String letter, int nameLength) throws Exception {
-		final var renamed = defineRewritten(dir, probe, renaming(Map.of(probe, letter.repeat(nameLength - "com.etk2000.checkstyle.".length()))));
+	private static Class<?> defineLongNamed(
+			@Nonnull Path dir, @Nonnull String probe, @Nonnull String letter, int nameLength
+	) throws Exception {
+		final var renamed = defineRewritten(
+				dir, probe, renaming(Map.of(probe, letter.repeat(nameLength - "com.etk2000.checkstyle.".length())))
+		);
 		assertEquals(nameLength, renamed.getName().length());
 		return renamed;
 	}
 
 	@CheckReturnValue
 	@Nonnull
-	private static Class<?> defineRewritten(@Nonnull Path dir, @Nonnull String probe, @Nonnull UnaryOperator<String> rewrite) throws Exception {
+	private static Class<?> defineRewritten(
+			@Nonnull Path dir, @Nonnull String probe, @Nonnull UnaryOperator<String> rewrite
+	) throws Exception {
 		compileProbes(dir, probe);
 		return MethodHandles.lookup().defineClass(rewriteUtf8(probeBytes(dir, probe), rewrite));
 	}
 
 	@CheckReturnValue
 	@Nonnull
-	private static Class<?> defineWithForgedMethodFlag(@Nonnull Path dir, @Nonnull String probe, int flag, @Nonnull Set<String> methods) throws Exception {
+	private static Class<?> defineWithForgedMethodFlag(
+			@Nonnull Path dir, @Nonnull String probe, int flag, @Nonnull Set<String> methods
+	) throws Exception {
 		return defineWithForgedMethodFlag(dir, probe, flag, methods, UnaryOperator.identity());
 	}
 
@@ -1965,7 +1987,9 @@ public class ReflectionUtilTest {
 		final var utf8 = new HashMap<Integer, String>();
 		for (var i = 1; i < count; ++i) {
 			switch (Byte.toUnsignedInt(buffer.get())) {
-				case CONSTANT_CLASS, CONSTANT_METHOD_TYPE, CONSTANT_MODULE, CONSTANT_PACKAGE, CONSTANT_STRING -> buffer.position(buffer.position() + Short.BYTES);
+				case CONSTANT_CLASS, CONSTANT_METHOD_TYPE, CONSTANT_MODULE, CONSTANT_PACKAGE, CONSTANT_STRING -> buffer.position(
+						buffer.position() + Short.BYTES
+				);
 				case CONSTANT_DOUBLE, CONSTANT_LONG -> {
 					buffer.position(buffer.position() + Long.BYTES);
 					++i;
@@ -1973,7 +1997,9 @@ public class ReflectionUtilTest {
 				case CONSTANT_METHOD_HANDLE -> buffer.position(buffer.position() + 3);
 				case CONSTANT_UTF8 -> {
 					final var length = Short.toUnsignedInt(buffer.getShort(buffer.position()));
-					utf8.put(i, new DataInputStream(new ByteArrayInputStream(bytes, buffer.position(), Short.BYTES + length)).readUTF());
+					utf8.put(i, new DataInputStream(new ByteArrayInputStream(bytes, buffer.position(), Short.BYTES + length))
+							.readUTF()
+					);
 					buffer.position(buffer.position() + Short.BYTES + length);
 				}
 				default -> buffer.position(buffer.position() + Integer.BYTES);
@@ -2079,77 +2105,277 @@ public class ReflectionUtilTest {
 		final var unknown = ReflectionUtil.UNKNOWN_TYPE_KEY;
 		return Stream.of(
 				Arguments.of("java.lang.Runnable", null, List.of(), "void", false),
-				Arguments.of("java.lang.annotation.Annotation", null, List.of(), "java.lang.Class<" + unknown + '>', false),
-				Arguments.of("java.util.Comparator", List.of("java.lang.String"), List.of("java.lang.String", "java.lang.String"), "int", false),
+				Arguments.of(
+						"java.lang.annotation.Annotation", null, List.of(), "java.lang.Class<" + unknown + '>', false
+				),
+				Arguments.of(
+						"java.util.Comparator",
+						List.of("java.lang.String"),
+						List.of("java.lang.String", "java.lang.String"),
+						"int",
+						false
+				),
 				Arguments.of("java.util.Comparator", List.of(), List.of(unknown, unknown), "int", false),
 				Arguments.of("java.util.Comparator", null, List.of(unknown, unknown), "int", false),
-				Arguments.of("java.util.function.Function", List.of("java.lang.String", "java.lang.Integer"), List.of("java.lang.String"), "java.lang.Integer", false),
-				Arguments.of("java.util.function.Function", List.of("java.lang.String"), List.of(unknown), unknown, false),
+				Arguments.of(
+						"java.util.function.Function",
+						List.of("java.lang.String", "java.lang.Integer"),
+						List.of("java.lang.String"),
+						"java.lang.Integer",
+						false
+				),
+				Arguments.of(
+						"java.util.function.Function", List.of("java.lang.String"), List.of(unknown), unknown, false
+				),
 				Arguments.of(MethodGenericSam.class.getName(), null, List.of(unknown), unknown, false),
 				Arguments.of(VarargsSam.class.getName(), null, List.of("java.lang.String[]"), "int", true),
 				Arguments.of(InheritedVarargsSam.class.getName(), null, List.of("java.lang.String[]"), "int", true),
-				Arguments.of(GenericVarargsSam.class.getName(), List.of("java.lang.String"), List.of("java.lang.String", "java.lang.String[]"), "java.lang.String", true),
-				Arguments.of(StringFunctionSam.class.getName(), null, List.of("java.lang.String"), "java.lang.Integer", false),
-				Arguments.of(GenericFunctionSam.class.getName(), List.of("java.lang.Integer"), List.of("java.lang.Integer"), "java.lang.String", false),
+				Arguments.of(
+						GenericVarargsSam.class.getName(),
+						List.of("java.lang.String"),
+						List.of("java.lang.String", "java.lang.String[]"),
+						"java.lang.String",
+						true
+				),
+				Arguments.of(
+						StringFunctionSam.class.getName(), null, List.of("java.lang.String"), "java.lang.Integer", false
+				),
+				Arguments.of(
+						GenericFunctionSam.class.getName(),
+						List.of("java.lang.Integer"),
+						List.of("java.lang.Integer"),
+						"java.lang.String",
+						false
+				),
 				Arguments.of(GenericFunctionSam.class.getName(), null, List.of(unknown), "java.lang.String", false),
 				Arguments.of(GridSam.class.getName(), null, List.of("int[][]"), "java.lang.String[][]", false),
 				Arguments.of(DiamondSam.class.getName(), null, List.of(), "java.lang.String", false),
 				Arguments.of(ClasspathObjectStringDiamond.class.getName(), null, List.of(), "java.lang.String", false),
 				Arguments.of(ClasspathBoxNumberDiamond.class.getName(), null, List.of(), "java.lang.Integer", false),
 				Arguments.of(ClasspathNumberBoxDiamond.class.getName(), null, List.of(), "java.lang.Integer", false),
-				Arguments.of(ClasspathBoxArrayNumberDiamond.class.getName(), null, List.of(), "java.lang.Integer[]", false),
+				Arguments.of(
+						ClasspathBoxArrayNumberDiamond.class.getName(), null, List.of(), "java.lang.Integer[]", false
+				),
 				Arguments.of(ClasspathSiblingBranchDiamond.class.getName(), null, List.of(), "java.lang.String", false),
-				Arguments.of(ClasspathSiblingBranchNarrowFirstDiamond.class.getName(), null, List.of(), "java.lang.String", false),
+				Arguments.of(
+						ClasspathSiblingBranchNarrowFirstDiamond.class.getName(),
+						null,
+						List.of(),
+						"java.lang.String",
+						false
+				),
 				Arguments.of(ClasspathIntegerCallable.class.getName(), null, List.of(), "java.lang.Integer", false),
-				Arguments.of(ClasspathParamSubstitutedDiamond.class.getName(), null, List.of("java.lang.String"), "void", false),
-				Arguments.of(ClasspathVarargsArrayDiamond.class.getName(), null, List.of("java.lang.String[]"), "void", true),
-				Arguments.of(ClasspathArrayArrayDiamond.class.getName(), null, List.of("java.lang.String[]"), "void", true),
+				Arguments.of(
+						ClasspathParamSubstitutedDiamond.class.getName(),
+						null,
+						List.of("java.lang.String"),
+						"void",
+						false
+				),
+				Arguments.of(
+						ClasspathVarargsArrayDiamond.class.getName(), null, List.of("java.lang.String[]"), "void", true
+				),
+				Arguments.of(
+						ClasspathArrayArrayDiamond.class.getName(), null, List.of("java.lang.String[]"), "void", true
+				),
 				Arguments.of(ClasspathGenericSam.class.getName(), null, List.of("java.lang.Object"), unknown, false),
 				Arguments.of(SameSinkDiamond.class.getName(), null, List.of(unknown), "void", false),
-				Arguments.of(SameSinkDiamond.class.getName(), List.of("java.lang.String"), List.of("java.lang.String"), "void", false),
+				Arguments.of(
+						SameSinkDiamond.class.getName(),
+						List.of("java.lang.String"),
+						List.of("java.lang.String"),
+						"void",
+						false
+				),
 				Arguments.of(NestedSinkDiamond.class.getName(), null, List.of("java.util.List<*>"), "void", false),
-				Arguments.of(NestedSinkDiamond.class.getName(), List.of("java.lang.String"), List.of("java.util.List<java.lang.String>"), "void", false),
+				Arguments.of(
+						NestedSinkDiamond.class.getName(),
+						List.of("java.lang.String"),
+						List.of("java.util.List<java.lang.String>"),
+						"void",
+						false
+				),
 				Arguments.of(NumberBoundListSinkSam.class.getName(), null, List.of("java.util.List<*>"), "void", false),
 				Arguments.of(ArraySinkDiamond.class.getName(), null, List.of("*[]"), "void", false),
-				Arguments.of(ArraySinkDiamond.class.getName(), List.of("java.lang.String"), List.of("java.lang.String[]"), "void", false),
-				Arguments.of(PairSinkDiamond.class.getName(), List.of("java.lang.String", "java.lang.Integer"), List.of("java.lang.String", "java.lang.Integer"), "void", false),
+				Arguments.of(
+						ArraySinkDiamond.class.getName(),
+						List.of("java.lang.String"),
+						List.of("java.lang.String[]"),
+						"void",
+						false
+				),
+				Arguments.of(
+						PairSinkDiamond.class.getName(),
+						List.of("java.lang.String", "java.lang.Integer"),
+						List.of("java.lang.String", "java.lang.Integer"),
+						"void",
+						false
+				),
 				Arguments.of(RawSinkDiamond.class.getName(), null, List.of("java.lang.Object"), "void", false),
 				Arguments.of(RawStringBoxMidChild.class.getName(), null, List.of("java.lang.Object"), "void", false),
 				Arguments.of(RawStringListBoxChild.class.getName(), null, List.of("java.util.List"), "void", false),
-				Arguments.of(RawOverStringListSinkChild.class.getName(), null, List.of("java.util.List<java.lang.String>"), "void", false),
-				Arguments.of(RawNestedGrandchild.class.getName(), null, List.of(), "java.util.List<java.lang.String>", false),
+				Arguments.of(
+						RawOverStringListSinkChild.class.getName(),
+						null,
+						List.of("java.util.List<java.lang.String>"),
+						"void",
+						false
+				),
+				Arguments.of(
+						RawNestedGrandchild.class.getName(), null, List.of(), "java.util.List<java.lang.String>", false
+				),
 				Arguments.of(RawBoxChild.class.getName(), null, List.of(), "java.lang.Object", false),
 				Arguments.of(RawBoxGrandchild.class.getName(), null, List.of(), "java.lang.Object", false),
 				Arguments.of(ParamOverRawChild.class.getName(), null, List.of("java.lang.Object"), "void", false),
-				Arguments.of(RawGenericVarargsChild.class.getName(), null, List.of("java.lang.Object", "java.lang.Object[]"), "java.lang.Object", true),
+				Arguments.of(
+						RawGenericVarargsChild.class.getName(),
+						null,
+						List.of("java.lang.Object", "java.lang.Object[]"),
+						"java.lang.Object",
+						true
+				),
 				Arguments.of(OwnerTypeSinkDiamond.class.getName(), null, List.of(unknown), "void", false),
 				Arguments.of(ClasspathSharedBoxDiamond.class.getName(), null, List.of(), unknown, false),
-				Arguments.of(ClasspathSharedBoxDiamond.class.getName(), List.of("java.lang.String"), List.of(), "java.lang.String", false),
+				Arguments.of(
+						ClasspathSharedBoxDiamond.class.getName(),
+						List.of("java.lang.String"),
+						List.of(),
+						"java.lang.String",
+						false
+				),
 				Arguments.of(ClasspathSharedBoxDiamond.class.getName(), List.of(unknown), List.of(), unknown, false),
 				Arguments.of(SharedBoxReversedDiamond.class.getName(), null, List.of(), unknown, false),
-				Arguments.of(ClasspathSharedVarargsBoxDiamond.class.getName(), null, List.of("java.lang.String[]"), unknown, true),
-				Arguments.of(SharedVarargsBoxReversedDiamond.class.getName(), null, List.of("java.lang.String[]"), unknown, true),
-				Arguments.of(ClasspathSharedVarargsBoxDiamond.class.getName(), List.of("java.lang.String"), List.of("java.lang.String[]"), "java.lang.String", true),
-				Arguments.of(SharedVarargsBoxReversedDiamond.class.getName(), List.of("java.lang.String"), List.of("java.lang.String[]"), "java.lang.String", true),
-				Arguments.of(ClasspathSharedVarargsBoxDiamond.class.getName(), List.of("com.nonexistent.Gone"), List.of("java.lang.String[]"), "com.nonexistent.Gone", true),
-				Arguments.of(SharedVarargsBoxReversedDiamond.class.getName(), List.of("com.nonexistent.Gone"), List.of("java.lang.String[]"), "com.nonexistent.Gone", true),
+				Arguments.of(
+						ClasspathSharedVarargsBoxDiamond.class.getName(),
+						null,
+						List.of("java.lang.String[]"),
+						unknown,
+						true
+				),
+				Arguments.of(
+						SharedVarargsBoxReversedDiamond.class.getName(),
+						null,
+						List.of("java.lang.String[]"),
+						unknown,
+						true
+				),
+				Arguments.of(
+						ClasspathSharedVarargsBoxDiamond.class.getName(),
+						List.of("java.lang.String"),
+						List.of("java.lang.String[]"),
+						"java.lang.String",
+						true
+				),
+				Arguments.of(
+						SharedVarargsBoxReversedDiamond.class.getName(),
+						List.of("java.lang.String"),
+						List.of("java.lang.String[]"),
+						"java.lang.String",
+						true
+				),
+				Arguments.of(
+						ClasspathSharedVarargsBoxDiamond.class.getName(),
+						List.of("com.nonexistent.Gone"),
+						List.of("java.lang.String[]"),
+						"com.nonexistent.Gone",
+						true
+				),
+				Arguments.of(
+						SharedVarargsBoxReversedDiamond.class.getName(),
+						List.of("com.nonexistent.Gone"),
+						List.of("java.lang.String[]"),
+						"com.nonexistent.Gone",
+						true
+				),
 				Arguments.of(ChainBoxDiamond.class.getName(), null, List.of(), unknown, false),
 				Arguments.of(ChainBoxDiamond.class.getName(), List.of("java.lang.String"), List.of(), unknown, false),
-				Arguments.of(RawVarargsFirstDiamond.class.getName(), null, List.of("java.lang.String[]"), "java.util.List<java.lang.String>", true),
-				Arguments.of(RawVarargsLastDiamond.class.getName(), null, List.of("java.lang.String[]"), "java.util.List<java.lang.String>", true),
-				Arguments.of(StringVarargsFirstDiamond.class.getName(), null, List.of("java.lang.String[]"), "java.util.List<java.lang.String>", true),
-				Arguments.of(StringVarargsLastDiamond.class.getName(), null, List.of("java.lang.String[]"), "java.util.List<java.lang.String>", true),
-				Arguments.of(RawListBothDiamond.class.getName(), null, List.of("java.lang.String[]"), "java.util.List", true),
-				Arguments.of(DominatedVarargsDiamond.class.getName(), null, List.of("java.lang.String[]"), "java.lang.String", true),
-				Arguments.of(ClasspathListArrayDiamond.class.getName(), null, List.of(), "java.util.List<java.lang.String>[]", false),
-				Arguments.of(ListArrayReversedDiamond.class.getName(), null, List.of(), "java.util.List<java.lang.String>[]", false),
-				Arguments.of(ListGridDiamond.class.getName(), null, List.of(), "java.util.List<java.lang.String>[][]", false),
-				Arguments.of(ListGridOverArrayDiamond.class.getName(), null, List.of(), "java.util.List<java.lang.String>[][]", false),
-				Arguments.of(ArrayArgListArrayDiamond.class.getName(), null, List.of(), "java.util.List<java.lang.String[]>[]", false),
-				Arguments.of(MapArrayDiamond.class.getName(), null, List.of(), "java.util.Map<java.lang.String,java.util.List<java.lang.Integer>>[]", false),
+				Arguments.of(
+						RawVarargsFirstDiamond.class.getName(),
+						null,
+						List.of("java.lang.String[]"),
+						"java.util.List<java.lang.String>",
+						true
+				),
+				Arguments.of(
+						RawVarargsLastDiamond.class.getName(),
+						null,
+						List.of("java.lang.String[]"),
+						"java.util.List<java.lang.String>",
+						true
+				),
+				Arguments.of(
+						StringVarargsFirstDiamond.class.getName(),
+						null,
+						List.of("java.lang.String[]"),
+						"java.util.List<java.lang.String>",
+						true
+				),
+				Arguments.of(
+						StringVarargsLastDiamond.class.getName(),
+						null,
+						List.of("java.lang.String[]"),
+						"java.util.List<java.lang.String>",
+						true
+				),
+				Arguments.of(
+						RawListBothDiamond.class.getName(), null, List.of("java.lang.String[]"), "java.util.List", true
+				),
+				Arguments.of(
+						DominatedVarargsDiamond.class.getName(),
+						null,
+						List.of("java.lang.String[]"),
+						"java.lang.String",
+						true
+				),
+				Arguments.of(
+						ClasspathListArrayDiamond.class.getName(),
+						null,
+						List.of(),
+						"java.util.List<java.lang.String>[]",
+						false
+				),
+				Arguments.of(
+						ListArrayReversedDiamond.class.getName(),
+						null,
+						List.of(),
+						"java.util.List<java.lang.String>[]",
+						false
+				),
+				Arguments.of(
+						ListGridDiamond.class.getName(), null, List.of(), "java.util.List<java.lang.String>[][]", false
+				),
+				Arguments.of(
+						ListGridOverArrayDiamond.class.getName(),
+						null,
+						List.of(),
+						"java.util.List<java.lang.String>[][]",
+						false
+				),
+				Arguments.of(
+						ArrayArgListArrayDiamond.class.getName(),
+						null,
+						List.of(),
+						"java.util.List<java.lang.String[]>[]",
+						false
+				),
+				Arguments.of(
+						MapArrayDiamond.class.getName(),
+						null,
+						List.of(),
+						"java.util.Map<java.lang.String,java.util.List<java.lang.Integer>>[]",
+						false
+				),
 				Arguments.of(ThreadStateDiamond.class.getName(), null, List.of(), "java.lang.Thread$State", false),
-				Arguments.of(ThreadStateArrayDiamond.class.getName(), null, List.of(), "java.lang.Thread$State[]", false),
-				Arguments.of(EntryDiamond.class.getName(), null, List.of(), "java.util.Map$Entry<java.lang.String,java.lang.Integer>", false),
+				Arguments.of(
+						ThreadStateArrayDiamond.class.getName(), null, List.of(), "java.lang.Thread$State[]", false
+				),
+				Arguments.of(
+						EntryDiamond.class.getName(),
+						null,
+						List.of(),
+						"java.util.Map$Entry<java.lang.String,java.lang.Integer>",
+						false
+				),
 				Arguments.of(LeafDiamond.class.getName(), null, List.of(), TwoLevelLeaf.class.getName(), false),
 				Arguments.of(StringGridDiamond.class.getName(), null, List.of(), "java.lang.String[][]", false),
 				Arguments.of(IntGridDiamond.class.getName(), null, List.of(), "int[][]", false),
@@ -2161,53 +2387,177 @@ public class ReflectionUtilTest {
 				Arguments.of(IntDiamond.class.getName(), null, List.of(), "int", false),
 				Arguments.of(LongDiamond.class.getName(), null, List.of(), "long", false),
 				Arguments.of(ShortDiamond.class.getName(), null, List.of(), "short", false),
-				Arguments.of(BoundedBoxNumberDiamond.class.getName(), List.of("java.lang.Integer"), List.of(), "java.lang.Integer", false),
+				Arguments.of(
+						BoundedBoxNumberDiamond.class.getName(),
+						List.of("java.lang.Integer"),
+						List.of(),
+						"java.lang.Integer",
+						false
+				),
 				Arguments.of(BoundedBoxNumberDiamond.class.getName(), null, List.of(), "java.lang.Number", false),
 				Arguments.of(BoundedBoxNumberDiamond.class.getName(), List.of(), List.of(), "java.lang.Number", false),
-				Arguments.of(BoundedBoxNumberDiamond.class.getName(), List.of("java.lang.Integer", "java.lang.Integer"), List.of(), "java.lang.Number", false),
-				Arguments.of(ClasspathRawListArrayDiamond.class.getName(), null, List.of(), "java.util.List<java.lang.String>[]", false),
-				Arguments.of(RawListArrayReversedDiamond.class.getName(), null, List.of(), "java.util.List<java.lang.String>[]", false),
-				Arguments.of(RawListGridDiamond.class.getName(), null, List.of(), "java.util.List<java.lang.String>[][]", false),
-				Arguments.of(WildListArrayDiamond.class.getName(), null, List.of(), "java.util.List<java.lang.String>[]", false),
-				Arguments.of(ClasspathWildcardListDiamond.class.getName(), null, List.of(), "java.util.List<java.lang.Integer>", false),
-				Arguments.of(WildcardListReversedDiamond.class.getName(), null, List.of(), "java.util.List<java.lang.Integer>", false),
-				Arguments.of(SuperListDiamond.class.getName(), null, List.of(), "java.util.List<java.lang.Integer>", false),
-				Arguments.of(UnboundedListDiamond.class.getName(), null, List.of(), "java.util.List<java.lang.Integer>", false),
-				Arguments.of(NestedLastMapDiamond.class.getName(), null, List.of(), "java.util.Map<java.lang.String,java.util.Map<java.lang.Integer,java.lang.Long>>", false),
-				Arguments.of(NestedFirstMapDiamond.class.getName(), null, List.of(), "java.util.Map<java.util.Map<java.lang.Integer,java.lang.Long>,java.lang.String>", false),
-				Arguments.of(ArrayArgMapDiamond.class.getName(), null, List.of(), "java.util.Map<java.lang.String[],java.util.List<java.lang.Integer>[]>", false),
-				Arguments.of(PartialWildMapDiamond.class.getName(), null, List.of(), "java.util.Map<java.lang.String,java.util.List<java.lang.Integer>>", false),
+				Arguments.of(
+						BoundedBoxNumberDiamond.class.getName(),
+						List.of("java.lang.Integer", "java.lang.Integer"),
+						List.of(),
+						"java.lang.Number",
+						false
+				),
+				Arguments.of(
+						ClasspathRawListArrayDiamond.class.getName(),
+						null,
+						List.of(),
+						"java.util.List<java.lang.String>[]",
+						false
+				),
+				Arguments.of(
+						RawListArrayReversedDiamond.class.getName(),
+						null,
+						List.of(),
+						"java.util.List<java.lang.String>[]",
+						false
+				),
+				Arguments.of(
+						RawListGridDiamond.class.getName(),
+						null,
+						List.of(),
+						"java.util.List<java.lang.String>[][]",
+						false
+				),
+				Arguments.of(
+						WildListArrayDiamond.class.getName(),
+						null,
+						List.of(),
+						"java.util.List<java.lang.String>[]",
+						false
+				),
+				Arguments.of(
+						ClasspathWildcardListDiamond.class.getName(),
+						null,
+						List.of(),
+						"java.util.List<java.lang.Integer>",
+						false
+				),
+				Arguments.of(
+						WildcardListReversedDiamond.class.getName(),
+						null,
+						List.of(),
+						"java.util.List<java.lang.Integer>",
+						false
+				),
+				Arguments.of(
+						SuperListDiamond.class.getName(), null, List.of(), "java.util.List<java.lang.Integer>", false
+				),
+				Arguments.of(
+						UnboundedListDiamond.class.getName(),
+						null,
+						List.of(),
+						"java.util.List<java.lang.Integer>",
+						false
+				),
+				Arguments.of(
+						NestedLastMapDiamond.class.getName(),
+						null,
+						List.of(),
+						"java.util.Map<java.lang.String,java.util.Map<java.lang.Integer,java.lang.Long>>",
+						false
+				),
+				Arguments.of(
+						NestedFirstMapDiamond.class.getName(),
+						null,
+						List.of(),
+						"java.util.Map<java.util.Map<java.lang.Integer,java.lang.Long>,java.lang.String>",
+						false
+				),
+				Arguments.of(
+						ArrayArgMapDiamond.class.getName(),
+						null,
+						List.of(),
+						"java.util.Map<java.lang.String[],java.util.List<java.lang.Integer>[]>",
+						false
+				),
+				Arguments.of(
+						PartialWildMapDiamond.class.getName(),
+						null,
+						List.of(),
+						"java.util.Map<java.lang.String,java.util.List<java.lang.Integer>>",
+						false
+				),
 				Arguments.of(NonSealedSamChild.class.getName(), null, List.of(), "java.lang.String", false),
 				Arguments.of(CloneSam.class.getName(), null, List.of(), "java.lang.Object", false),
 				Arguments.of(EqualsStringSam.class.getName(), null, List.of("java.lang.String"), "boolean", false),
-				Arguments.of(AnnotatedListDiamond.class.getName(), null, List.of(), "java.util.List<java.lang.String>", false),
+				Arguments.of(
+						AnnotatedListDiamond.class.getName(), null, List.of(), "java.util.List<java.lang.String>", false
+				),
 				Arguments.of(ReceiverDiamond.class.getName(), null, List.of("java.lang.String"), "void", false),
-				Arguments.of(ClasspathBoxSam.class.getName(), List.of("com.nonexistent.Gone"), List.of(), "com.nonexistent.Gone", false),
+				Arguments.of(
+						ClasspathBoxSam.class.getName(),
+						List.of("com.nonexistent.Gone"),
+						List.of(),
+						"com.nonexistent.Gone",
+						false
+				),
 				Arguments.of(BoxObjectDiamond.class.getName(), null, List.of(), "java.lang.Object", false),
 				Arguments.of(StringBoundBoxDiamond.class.getName(), null, List.of(), "java.lang.String", false),
 				Arguments.of(NumberBoxNumberDiamond.class.getName(), null, List.of(), "java.lang.Number", false),
 				Arguments.of(NumberBoxIntegerDiamond.class.getName(), null, List.of(), "java.lang.Integer", false),
 				Arguments.of(NumberBoxObjectDiamond.class.getName(), null, List.of(), "java.lang.Number", false),
-				Arguments.of(NumberBoxObjectDiamond.class.getName(), List.of(unknown), List.of(), "java.lang.Number", false),
+				Arguments.of(
+						NumberBoxObjectDiamond.class.getName(), List.of(unknown), List.of(), "java.lang.Number", false
+				),
 				Arguments.of(StringBoxSplitDiamond.class.getName(), null, List.of(), "java.lang.String", false),
-				Arguments.of(StringListTieDiamond.class.getName(), List.of(unknown), List.of(), "java.util.List<java.lang.String>", false),
+				Arguments.of(
+						StringListTieDiamond.class.getName(),
+						List.of(unknown),
+						List.of(),
+						"java.util.List<java.lang.String>",
+						false
+				),
 				Arguments.of(IntersectionSplitDiamond.class.getName(), null, List.of(), unknown, false),
-				Arguments.of(IntersectionSplitDiamond.class.getName(), List.of("java.lang.String"), List.of(), "java.lang.String", false),
+				Arguments.of(
+						IntersectionSplitDiamond.class.getName(),
+						List.of("java.lang.String"),
+						List.of(),
+						"java.lang.String",
+						false
+				),
 				Arguments.of(IntersectionSplitReversedDiamond.class.getName(), null, List.of(), unknown, false),
 				Arguments.of(StringListBoxObjectDiamond.class.getName(), null, List.of(), "java.util.List", false),
-				Arguments.of(StringListBoxObjectDiamond.class.getName(), List.of(unknown), List.of(), "java.util.List", false),
+				Arguments.of(
+						StringListBoxObjectDiamond.class.getName(), List.of(unknown), List.of(), "java.util.List", false
+				),
 				Arguments.of(NumberArrayBoxDiamond.class.getName(), null, List.of(), "java.lang.Number[]", false),
 				Arguments.of(NumberChainBoxDiamond.class.getName(), null, List.of(), "java.lang.Number", false),
 				Arguments.of(NumberChainBoxReversedDiamond.class.getName(), null, List.of(), "java.lang.Number", false),
 				Arguments.of(MixedBoundTripleDiamond.class.getName(), null, List.of(), "java.lang.Number", false),
-				Arguments.of(ListOfBoxDiamond.class.getName(), null, List.of(), "java.util.List<" + unknown + '>', false),
+				Arguments.of(
+						ListOfBoxDiamond.class.getName(), null, List.of(), "java.util.List<" + unknown + '>', false
+				),
 				Arguments.of(ListBoundBoxDiamond.class.getName(), null, List.of(), "java.util.List", false),
 				Arguments.of(BoxArrayObjectArrayDiamond.class.getName(), null, List.of(), "java.lang.Object[]", false),
-				Arguments.of(BoundedBoxArrayNumberDiamond.class.getName(), null, List.of(), "java.lang.Number[]", false),
-				Arguments.of(IntersectionComparableDiamond.class.getName(), null, List.of(), "java.lang.Comparable", false),
-				Arguments.of(IntersectionSerializableDiamond.class.getName(), null, List.of(), "java.io.Serializable", false),
-				Arguments.of(InnerChildDiamond.class.getName(), null, List.of(), RawInnerChild.class.getName() + "<java.lang.String>", false),
-				Arguments.of(RawInnerDiamond.class.getName(), null, List.of(), "com.etk2000.checkstyle.ReflectionUtilTest$GenericOuter$Inner", false)
+				Arguments.of(
+						BoundedBoxArrayNumberDiamond.class.getName(), null, List.of(), "java.lang.Number[]", false
+				),
+				Arguments.of(
+						IntersectionComparableDiamond.class.getName(), null, List.of(), "java.lang.Comparable", false
+				),
+				Arguments.of(
+						IntersectionSerializableDiamond.class.getName(), null, List.of(), "java.io.Serializable", false
+				),
+				Arguments.of(
+						InnerChildDiamond.class.getName(),
+						null,
+						List.of(),
+						RawInnerChild.class.getName() + "<java.lang.String>",
+						false
+				),
+				Arguments.of(
+						RawInnerDiamond.class.getName(),
+						null,
+						List.of(),
+						"com.etk2000.checkstyle.ReflectionUtilTest$GenericOuter$Inner",
+						false
+				)
 		);
 	}
 
@@ -2280,7 +2630,10 @@ public class ReflectionUtilTest {
 	private static byte[] forged(@Nonnull byte[] classBytes, @Nonnull Map<String, String> forges) {
 		var text = new String(classBytes, StandardCharsets.ISO_8859_1);
 		for (var forge : forges.entrySet()) {
-			assertTrue(text.contains(utf8Constant(forge.getKey())), "javac no longer writes the signature this rewrites: " + forge.getKey());
+			assertTrue(
+					text.contains(utf8Constant(forge.getKey())),
+					"javac no longer writes the signature this rewrites: " + forge.getKey()
+			);
 			text = text.replace(utf8Constant(forge.getKey()), utf8Constant(forge.getValue()));
 		}
 		return text.getBytes(StandardCharsets.ISO_8859_1);
@@ -2293,9 +2646,23 @@ public class ReflectionUtilTest {
 	private static Stream<Arguments> forgedRefusedDiamondProvider() {
 		return Stream.of(
 				Arguments.of("R1", "InputIntForge", "InputIntForge", Map.of("()I", "()J"), "long"),
-				Arguments.of("R2", "InputObjectForge", "InputObjectForge", Map.of("()Ljava/lang/Object;", "()V"), "void"),
-				Arguments.of("R3", "InputIntForge", "InputIntForge", Map.of("()I", "()Ljava/lang/Integer;"), "java.lang.Integer"),
-				Arguments.of("R4", "InputStringArrayForge", "InputStringArrayForge", Map.of("()[Ljava/lang/String;", "()[[Ljava/lang/String;"), "java.lang.String[][]"),
+				Arguments.of(
+						"R2", "InputObjectForge", "InputObjectForge", Map.of("()Ljava/lang/Object;", "()V"), "void"
+				),
+				Arguments.of(
+						"R3",
+						"InputIntForge",
+						"InputIntForge",
+						Map.of("()I", "()Ljava/lang/Integer;"),
+						"java.lang.Integer"
+				),
+				Arguments.of(
+						"R4",
+						"InputStringArrayForge",
+						"InputStringArrayForge",
+						Map.of("()[Ljava/lang/String;", "()[[Ljava/lang/String;"),
+						"java.lang.String[][]"
+				),
 				Arguments.of(
 						"R5",
 						"InputStringListForge",
@@ -2307,7 +2674,12 @@ public class ReflectionUtilTest {
 						"R6",
 						"InputStringListForge",
 						"InputRawListForge",
-						Map.of("()Ljava/util/List;", "()[Ljava/util/List;", "()Ljava/util/List<Ljava/lang/String;>;", "()[Ljava/util/List<Ljava/lang/String;>;"),
+						Map.of(
+								"()Ljava/util/List;",
+								"()[Ljava/util/List;",
+								"()Ljava/util/List<Ljava/lang/String;>;",
+								"()[Ljava/util/List<Ljava/lang/String;>;"
+						),
 						"java.util.List<java.lang.String>[]"
 				)
 		);
@@ -2319,11 +2691,46 @@ public class ReflectionUtilTest {
 		final var returned = "InputSamForgeReturn";
 		final var listReturn = "(Ljava/lang/String;)Ljava/util/List<Ljava/lang/String;>;";
 		return Stream.of(
-				Arguments.of("S1", parameter, SAM_LIST_PARAMETER_SIGNATURE, MALFORMED_SAM_PARAMETER_SIGNATURE, GenericSignatureFormatError.class, false),
-				Arguments.of("S2", parameter, SAM_LIST_PARAMETER_SIGNATURE, TWO_ARGUMENT_LIST_PARAMETER_SIGNATURE, MalformedParameterizedTypeException.class, false),
-				Arguments.of("S3", parameter, SAM_LIST_PARAMETER_SIGNATURE, ABSENT_ARGUMENT_LIST_PARAMETER_SIGNATURE, TypeNotPresentException.class, false),
-				Arguments.of("S5", returned, listReturn, "(Ljava/lang/String;)Ljava/util/List<Ljava/lang/String;Ljava/lang/Integer;>;", MalformedParameterizedTypeException.class, true),
-				Arguments.of("S6", returned, listReturn, "(Ljava/lang/String;)Ljava/util/List<Lnope/Gone;>;", TypeNotPresentException.class, true)
+				Arguments.of(
+						"S1",
+						parameter,
+						SAM_LIST_PARAMETER_SIGNATURE,
+						MALFORMED_SAM_PARAMETER_SIGNATURE,
+						GenericSignatureFormatError.class,
+						false
+				),
+				Arguments.of(
+						"S2",
+						parameter,
+						SAM_LIST_PARAMETER_SIGNATURE,
+						TWO_ARGUMENT_LIST_PARAMETER_SIGNATURE,
+						MalformedParameterizedTypeException.class,
+						false
+				),
+				Arguments.of(
+						"S3",
+						parameter,
+						SAM_LIST_PARAMETER_SIGNATURE,
+						ABSENT_ARGUMENT_LIST_PARAMETER_SIGNATURE,
+						TypeNotPresentException.class,
+						false
+				),
+				Arguments.of(
+						"S5",
+						returned,
+						listReturn,
+						"(Ljava/lang/String;)Ljava/util/List<Ljava/lang/String;Ljava/lang/Integer;>;",
+						MalformedParameterizedTypeException.class,
+						true
+				),
+				Arguments.of(
+						"S6",
+						returned,
+						listReturn,
+						"(Ljava/lang/String;)Ljava/util/List<Lnope/Gone;>;",
+						TypeNotPresentException.class,
+						true
+				)
 		);
 	}
 
@@ -2335,14 +2742,20 @@ public class ReflectionUtilTest {
 		final Map<String, String> none = Map.of();
 		final var lower = Map.of(WILD_LIST_SIGNATURE, wildListSignature("-Ljava/lang/Integer;"));
 		final var raw = Map.of(SAM_LIST_PARAMETER_SIGNATURE, "(Ljava/util/List;)Ljava/lang/String;");
-		final var integers = Map.of(SAM_LIST_PARAMETER_SIGNATURE, "(Ljava/util/List<Ljava/lang/Integer;>;)Ljava/lang/String;");
+		final var integers =
+				Map.of(SAM_LIST_PARAMETER_SIGNATURE, "(Ljava/util/List<Ljava/lang/Integer;>;)Ljava/lang/String;");
 		final var wild = "InputWildListPickForge";
 		final var strings = "InputMalformedSamSignatureApi";
 		return Stream.of(
 				Arguments.of("WT77", wild, List.of(lower, none, none), null),
 				Arguments.of("WT78", wild, List.of(none, lower, none), null),
 				Arguments.of("WT79", wild, List.of(none, none, lower), null),
-				Arguments.of("WT80", wild, List.of(none, none, none), new ExactMethod(List.of("java.util.List<*>"), "java.lang.String", false)),
+				Arguments.of(
+						"WT80",
+						wild,
+						List.of(none, none, none),
+						new ExactMethod(List.of("java.util.List<*>"), "java.lang.String", false)
+				),
 				Arguments.of("WT116", strings, List.of(raw, none, integers), null),
 				Arguments.of("WT117", strings, List.of(none, raw, integers), null),
 				Arguments.of("WT118", strings, List.of(none, integers, raw), null)
@@ -2367,7 +2780,8 @@ public class ReflectionUtilTest {
 		final var string = "java.lang.String";
 		final var wildList = new ExactMethod(List.of("java.util.List<*>"), string, false);
 		final var array = "([Ljava/util/List<+Ljava/lang/Number;>;)Ljava/lang/String;";
-		final var triple = "(Ljava/util/List<+Ljava/lang/Number;>;Ljava/util/List<+Ljava/lang/Number;>;Ljava/util/List<+Ljava/lang/Number;>;)Ljava/lang/String;";
+		final var triple =
+				"(Ljava/util/List<+Ljava/lang/Number;>;Ljava/util/List<+Ljava/lang/Number;>;Ljava/util/List<+Ljava/lang/Number;>;)Ljava/lang/String;";
 		final var map = "(Ljava/util/Map<+Ljava/lang/Number;+Ljava/lang/Number;>;)Ljava/lang/String;";
 		final var variable = "(Ljava/util/List<+TT;>;)Ljava/lang/String;";
 		final var listClass = "(Ljava/util/List<Ljava/lang/String;>;Ljava/lang/Class<*>;)Ljava/lang/String;";
@@ -2387,21 +2801,83 @@ public class ReflectionUtilTest {
 				Arguments.of("W69r", diamond, wild, none, wild, wildListForge("*"), null, null),
 				Arguments.of("W70", diamond, wild, wildListForge("*"), wild, wildListForge("-" + integer), null, null),
 				Arguments.of("W70r", diamond, wild, wildListForge("-" + integer), wild, wildListForge("*"), null, null),
-				Arguments.of("W71", diamond, wild, wildListForge("-" + integer), wild, wildListForge("-" + number), null, null),
-				Arguments.of("W71r", diamond, wild, wildListForge("-" + number), wild, wildListForge("-" + integer), null, null),
-				Arguments.of("W72", diamond, wild, wildListForge("-" + integer), wild, wildListForge("-" + integer), null, wildList),
-				Arguments.of("W73", diamond, wild, wildListForge("*"), wild, wildListForge("+" + object), null, wildList),
-				Arguments.of("W73r", diamond, wild, wildListForge("+" + object), wild, wildListForge("*"), null, wildList),
+				Arguments.of(
+						"W71",
+						diamond,
+						wild,
+						wildListForge("-" + integer),
+						wild,
+						wildListForge("-" + number),
+						null,
+						null
+				),
+				Arguments.of(
+						"W71r",
+						diamond,
+						wild,
+						wildListForge("-" + number),
+						wild,
+						wildListForge("-" + integer),
+						null,
+						null
+				),
+				Arguments.of(
+						"W72",
+						diamond,
+						wild,
+						wildListForge("-" + integer),
+						wild,
+						wildListForge("-" + integer),
+						null,
+						wildList
+				),
+				Arguments.of(
+						"W73", diamond, wild, wildListForge("*"), wild, wildListForge("+" + object), null, wildList
+				),
+				Arguments.of(
+						"W73r", diamond, wild, wildListForge("+" + object), wild, wildListForge("*"), null, wildList
+				),
 				Arguments.of("W74", diamond, wild, wildListForge("*"), wild, wildListForge("-" + object), null, null),
 				Arguments.of("W74r", diamond, wild, wildListForge("-" + object), wild, wildListForge("*"), null, null),
-				Arguments.of("W74b", diamond, wild, wildListForge("+" + object), wild, wildListForge("-" + object), null, null),
+				Arguments.of(
+						"W74b",
+						diamond,
+						wild,
+						wildListForge("+" + object),
+						wild,
+						wildListForge("-" + object),
+						null,
+						null
+				),
 				Arguments.of("W74c", diamond, wild, wildListForge("+" + object), wild, none, null, null),
-				Arguments.of("W74d", diamond, wild, wildListForge("*"), wild, wildListForge("Ljava/lang/String;"), null, null),
-				Arguments.of("W74dr", diamond, wild, wildListForge("Ljava/lang/String;"), wild, wildListForge("*"), null, null),
+				Arguments.of(
+						"W74d", diamond, wild, wildListForge("*"), wild, wildListForge("Ljava/lang/String;"), null, null
+				),
+				Arguments.of(
+						"W74dr",
+						diamond,
+						wild,
+						wildListForge("Ljava/lang/String;"),
+						wild,
+						wildListForge("*"),
+						null,
+						null
+				),
 				Arguments.of("W74e", diamond, wild, none, wild, wildListForge(number), null, null),
 				Arguments.of("W74er", diamond, wild, wildListForge(number), wild, none, null, null),
-				Arguments.of("W74f", diamond, wild, wildListForge("-" + integer), wild, wildListForge(number), null, null),
-				Arguments.of("W48b", diamond, wild, wildListForge("Ljava/util/List<+" + integer + ">;"), wild, wildListForge("Ljava/util/List<+" + number + ">;"), null, null),
+				Arguments.of(
+						"W74f", diamond, wild, wildListForge("-" + integer), wild, wildListForge(number), null, null
+				),
+				Arguments.of(
+						"W48b",
+						diamond,
+						wild,
+						wildListForge("Ljava/util/List<+" + integer + ">;"),
+						wild,
+						wildListForge("Ljava/util/List<+" + number + ">;"),
+						null,
+						null
+				),
 				Arguments.of(
 						"W49",
 						diamond,
@@ -2412,9 +2888,36 @@ public class ReflectionUtilTest {
 						null,
 						new ExactMethod(List.of("java.util.List<java.util.List<*>>"), string, false)
 				),
-				Arguments.of("W50", diamond, wild, wildListForge("+Ljava/util/List<+" + integer + ">;"), wild, wildListForge("+Ljava/util/List<+" + number + ">;"), null, null),
-				Arguments.of("W51", diamond, wild, wildListForge("+Ljava/util/List<+" + number + ">;"), wild, wildListForge("+Ljava/util/List<+" + number + ">;"), null, wildList),
-				Arguments.of("W52", diamond, wild, wildListForge("+[" + integer), wild, wildListForge("+[" + number), null, null),
+				Arguments.of(
+						"W50",
+						diamond,
+						wild,
+						wildListForge("+Ljava/util/List<+" + integer + ">;"),
+						wild,
+						wildListForge("+Ljava/util/List<+" + number + ">;"),
+						null,
+						null
+				),
+				Arguments.of(
+						"W51",
+						diamond,
+						wild,
+						wildListForge("+Ljava/util/List<+" + number + ">;"),
+						wild,
+						wildListForge("+Ljava/util/List<+" + number + ">;"),
+						null,
+						wildList
+				),
+				Arguments.of(
+						"W52",
+						diamond,
+						wild,
+						wildListForge("+[" + integer),
+						wild,
+						wildListForge("+[" + number),
+						null,
+						null
+				),
 				Arguments.of(
 						"W53",
 						diamond,
@@ -2469,7 +2972,10 @@ public class ReflectionUtilTest {
 						"W58",
 						diamond,
 						"InputWildListTriplePickForge",
-						Map.of(triple, "(Ljava/util/List<+Ljava/lang/Number;>;Ljava/util/List<+Ljava/lang/Integer;>;Ljava/util/List<+Ljava/lang/Number;>;)Ljava/lang/String;"),
+						Map.of(
+								triple,
+								"(Ljava/util/List<+Ljava/lang/Number;>;Ljava/util/List<+Ljava/lang/Integer;>;Ljava/util/List<+Ljava/lang/Number;>;)Ljava/lang/String;"
+						),
 						"InputWildListTriplePickForge",
 						none,
 						null,
@@ -2479,7 +2985,10 @@ public class ReflectionUtilTest {
 						"W59",
 						diamond,
 						"InputWildListTriplePickForge",
-						Map.of(triple, "(Ljava/util/List<+Ljava/lang/Number;>;Ljava/util/List<+Ljava/lang/Number;>;Ljava/util/List<+Ljava/lang/Integer;>;)Ljava/lang/String;"),
+						Map.of(
+								triple,
+								"(Ljava/util/List<+Ljava/lang/Number;>;Ljava/util/List<+Ljava/lang/Number;>;Ljava/util/List<+Ljava/lang/Integer;>;)Ljava/lang/String;"
+						),
 						"InputWildListTriplePickForge",
 						none,
 						null,
@@ -2503,7 +3012,9 @@ public class ReflectionUtilTest {
 						"InputWildListTriplePickForge",
 						none,
 						null,
-						new ExactMethod(List.of("java.util.List<*>", "java.util.List<*>", "java.util.List<*>"), string, false)
+						new ExactMethod(
+								List.of("java.util.List<*>", "java.util.List<*>", "java.util.List<*>"), string, false
+						)
 				),
 				Arguments.of(
 						"W62",
@@ -2536,9 +3047,36 @@ public class ReflectionUtilTest {
 						new ExactMethod(List.of("java.util.Map<*,*>"), string, false)
 				),
 				Arguments.of("WV65", "InputForgeVarDiamond", "InputWildVarPickForge", none, wild, none, null, null),
-				Arguments.of("WV65n", "InputForgeVarDiamond", "InputWildVarPickForge", none, wild, none, List.of("java.lang.Number"), null),
-				Arguments.of("WV67", "InputForgeSharedVarDiamond", "InputWildVarPickForge", none, "InputWildVarPickForge", none, null, wildList),
-				Arguments.of("WV67i", "InputForgeSharedVarDiamond", "InputWildVarPickForge", none, "InputWildVarPickForge", none, List.of("java.lang.Integer"), wildList),
+				Arguments.of(
+						"WV65n",
+						"InputForgeVarDiamond",
+						"InputWildVarPickForge",
+						none,
+						wild,
+						none,
+						List.of("java.lang.Number"),
+						null
+				),
+				Arguments.of(
+						"WV67",
+						"InputForgeSharedVarDiamond",
+						"InputWildVarPickForge",
+						none,
+						"InputWildVarPickForge",
+						none,
+						null,
+						wildList
+				),
+				Arguments.of(
+						"WV67i",
+						"InputForgeSharedVarDiamond",
+						"InputWildVarPickForge",
+						none,
+						"InputWildVarPickForge",
+						none,
+						List.of("java.lang.Integer"),
+						wildList
+				),
 				Arguments.of(
 						"WV68",
 						"InputForgeSharedVarDiamond",
@@ -2559,21 +3097,85 @@ public class ReflectionUtilTest {
 						null,
 						null
 				),
-				Arguments.of("WV70", "InputForgeGenericDiamond", "InputWildVarPickForge", none, wild, wildListForge("+Ljava/lang/String;"), null, wildList),
+				Arguments.of(
+						"WV70",
+						"InputForgeGenericDiamond",
+						"InputWildVarPickForge",
+						none,
+						wild,
+						wildListForge("+Ljava/lang/String;"),
+						null,
+						wildList
+				),
 				Arguments.of("WV71", "InputForgeGenericDiamond", "InputWildVarPickForge", none, wild, none, null, null),
-				Arguments.of("WV72", "InputForgeWildArgDiamond", "InputStaleSamSignatureApi", none, wild, none, null, wildList),
-				Arguments.of("WV73", "InputForgeWildArgDiamond", "InputStaleSamSignatureApi", none, wild, wildListForge("-" + integer), null, null),
-				Arguments.of("WV74", "InputForgeTwoWildArgDiamond", "InputStaleSamSignatureApi", none, "InputStaleSamSignatureApi", none, null, null),
-				Arguments.of("WO75", diamond, wild, wildListForge("+" + stringItem), wild, wildListForge("+" + integerItem), null, null),
+				Arguments.of(
+						"WV72",
+						"InputForgeWildArgDiamond",
+						"InputStaleSamSignatureApi",
+						none,
+						wild,
+						none,
+						null,
+						wildList
+				),
+				Arguments.of(
+						"WV73",
+						"InputForgeWildArgDiamond",
+						"InputStaleSamSignatureApi",
+						none,
+						wild,
+						wildListForge("-" + integer),
+						null,
+						null
+				),
+				Arguments.of(
+						"WV74",
+						"InputForgeTwoWildArgDiamond",
+						"InputStaleSamSignatureApi",
+						none,
+						"InputStaleSamSignatureApi",
+						none,
+						null,
+						null
+				),
+				Arguments.of(
+						"WO75",
+						diamond,
+						wild,
+						wildListForge("+" + stringItem),
+						wild,
+						wildListForge("+" + integerItem),
+						null,
+						null
+				),
 				Arguments.of("WO76", diamond, wild, wildListForge("+" + stringItem), wild, none, null, null),
-				Arguments.of("WO76c", diamond, wild, wildListForge("+" + stringItem), wild, wildListForge("+" + stringItem), null, wildList),
+				Arguments.of(
+						"WO76c",
+						diamond,
+						wild,
+						wildListForge("+" + stringItem),
+						wild,
+						wildListForge("+" + stringItem),
+						null,
+						wildList
+				),
 				Arguments.of(
 						"WO123",
 						diamond,
 						wild,
-						Map.of(rawDescriptor, itemDescriptor, WILD_LIST_SIGNATURE, "(" + outer + "+Ljava/lang/Integer;>.Item;)Ljava/lang/String;"),
+						Map.of(
+								rawDescriptor,
+								itemDescriptor,
+								WILD_LIST_SIGNATURE,
+								"(" + outer + "+Ljava/lang/Integer;>.Item;)Ljava/lang/String;"
+						),
 						wild,
-						Map.of(rawDescriptor, itemDescriptor, WILD_LIST_SIGNATURE, "(" + outer + "+Ljava/lang/Number;>.Item;)Ljava/lang/String;"),
+						Map.of(
+								rawDescriptor,
+								itemDescriptor,
+								WILD_LIST_SIGNATURE,
+								"(" + outer + "+Ljava/lang/Number;>.Item;)Ljava/lang/String;"
+						),
 						null,
 						null
 				),
@@ -2581,9 +3183,19 @@ public class ReflectionUtilTest {
 						"WO124",
 						diamond,
 						wild,
-						Map.of(rawDescriptor, itemDescriptor, WILD_LIST_SIGNATURE, "(" + outer + "+Ljava/lang/Integer;>.Item;)Ljava/lang/String;"),
+						Map.of(
+								rawDescriptor,
+								itemDescriptor,
+								WILD_LIST_SIGNATURE,
+								"(" + outer + "+Ljava/lang/Integer;>.Item;)Ljava/lang/String;"
+						),
 						wild,
-						Map.of(rawDescriptor, itemDescriptor, WILD_LIST_SIGNATURE, "(" + outer + "+Ljava/lang/Integer;>.Item;)Ljava/lang/String;"),
+						Map.of(
+								rawDescriptor,
+								itemDescriptor,
+								WILD_LIST_SIGNATURE,
+								"(" + outer + "+Ljava/lang/Integer;>.Item;)Ljava/lang/String;"
+						),
 						null,
 						new ExactMethod(List.of(ReflectionUtil.UNKNOWN_TYPE_KEY), string, false)
 				),
@@ -2591,9 +3203,19 @@ public class ReflectionUtilTest {
 						"WO120",
 						diamond,
 						wild,
-						Map.of(rawDescriptor, itemDescriptor, WILD_LIST_SIGNATURE, "(" + stringItem + ")Ljava/lang/String;"),
+						Map.of(
+								rawDescriptor,
+								itemDescriptor,
+								WILD_LIST_SIGNATURE,
+								"(" + stringItem + ")Ljava/lang/String;"
+						),
 						wild,
-						Map.of(rawDescriptor, itemDescriptor, WILD_LIST_SIGNATURE, "(" + integerItem + ")Ljava/lang/String;"),
+						Map.of(
+								rawDescriptor,
+								itemDescriptor,
+								WILD_LIST_SIGNATURE,
+								"(" + integerItem + ")Ljava/lang/String;"
+						),
 						null,
 						null
 				),
@@ -2601,9 +3223,19 @@ public class ReflectionUtilTest {
 						"WO121",
 						diamond,
 						wild,
-						Map.of(rawDescriptor, itemDescriptor, WILD_LIST_SIGNATURE, "(" + stringItem + ")Ljava/lang/String;"),
+						Map.of(
+								rawDescriptor,
+								itemDescriptor,
+								WILD_LIST_SIGNATURE,
+								"(" + stringItem + ")Ljava/lang/String;"
+						),
 						wild,
-						Map.of(rawDescriptor, itemDescriptor, WILD_LIST_SIGNATURE, "(" + stringItem + ")Ljava/lang/String;"),
+						Map.of(
+								rawDescriptor,
+								itemDescriptor,
+								WILD_LIST_SIGNATURE,
+								"(" + stringItem + ")Ljava/lang/String;"
+						),
 						null,
 						new ExactMethod(List.of(ReflectionUtil.UNKNOWN_TYPE_KEY), string, false)
 				),
@@ -2621,7 +3253,10 @@ public class ReflectionUtilTest {
 						"WS122",
 						diamond,
 						"InputMalformedSamSignatureApi",
-						Map.of(SAM_LIST_PARAMETER_SIGNATURE, "(Ljava/util/List<Ljava/lang/Integer;>;)Ljava/lang/String;"),
+						Map.of(
+								SAM_LIST_PARAMETER_SIGNATURE,
+								"(Ljava/util/List<Ljava/lang/Integer;>;)Ljava/lang/String;"
+						),
 						"InputMalformedSamSignatureApi",
 						none,
 						null,
@@ -2837,7 +3472,9 @@ public class ReflectionUtilTest {
 				Arguments.of("java.util.Map<*,java.lang.Integer>", "java.util.Map<java.lang.String,*>", map),
 				Arguments.of("java.util.Map<java.lang.String,java.util.List<*>>", listMap, listMap),
 				Arguments.of("java.util.Map<*,java.util.Map<java.lang.Integer,java.lang.Long>>", nested, nested),
-				Arguments.of("java.util.Map<java.util.Map<java.lang.Integer,java.lang.Long>,*>", nestedFirst, nestedFirst),
+				Arguments.of(
+						"java.util.Map<java.util.Map<java.lang.Integer,java.lang.Long>,*>", nestedFirst, nestedFirst
+				),
 				Arguments.of("java.util.Map<*,java.util.List<java.lang.Integer>[]>", arrayArguments, arrayArguments),
 				Arguments.of("java.util.List<java.lang.String>", "java.util.List<java.lang.StringBuilder>", null),
 				Arguments.of("java.util.Map<*,*>", "java.util.Map<*,*>", "java.util.Map<*,*>"),
@@ -2845,7 +3482,9 @@ public class ReflectionUtilTest {
 				Arguments.of("java.util.List[][]", stringListGrid, stringListGrid),
 				Arguments.of("java.util.List<java.lang.String>junk", "java.util.List", null),
 				Arguments.of("java.util.List<java.lang.Integer>[]", "java.util.List<java.lang.String>[]", null),
-				Arguments.of(nested, "java.util.Map<java.lang.String,java.util.Map<java.lang.Integer,java.lang.Short>>", null),
+				Arguments.of(
+						nested, "java.util.Map<java.lang.String,java.util.Map<java.lang.Integer,java.lang.Short>>", null
+				),
 				Arguments.of(nested, "java.util.Map<java.lang.String,java.util.Map>", nested)
 		);
 	}
@@ -2899,11 +3538,20 @@ public class ReflectionUtilTest {
 	/** Use sites that bind a refused declaration's type variables so its candidates read alike or near it. */
 	private static Stream<Arguments> refusedWithTypeArgumentsProvider() {
 		return Stream.of(
-				Arguments.of(ClasspathBoundedSinksDiamond.class.getName(), List.of("java.lang.Integer", "java.lang.Integer")),
-				Arguments.of(ClasspathBoundedSinksDiamond.class.getName(), List.of(ReflectionUtil.UNKNOWN_TYPE_KEY, ReflectionUtil.UNKNOWN_TYPE_KEY)),
-				Arguments.of(ClasspathBoundedSinksDiamond.class.getName(), List.of("java.lang.String", "java.lang.Integer")),
+				Arguments.of(
+						ClasspathBoundedSinksDiamond.class.getName(), List.of("java.lang.Integer", "java.lang.Integer")
+				),
+				Arguments.of(
+						ClasspathBoundedSinksDiamond.class.getName(),
+						List.of(ReflectionUtil.UNKNOWN_TYPE_KEY, ReflectionUtil.UNKNOWN_TYPE_KEY)
+				),
+				Arguments.of(
+						ClasspathBoundedSinksDiamond.class.getName(), List.of("java.lang.String", "java.lang.Integer")
+				),
 				Arguments.of(ClasspathBoundedSinksDiamond.class.getName(), List.of("java.lang.Integer")),
-				Arguments.of(BoundedSinksReversedDiamond.class.getName(), List.of("java.lang.Integer", "java.lang.Integer")),
+				Arguments.of(
+						BoundedSinksReversedDiamond.class.getName(), List.of("java.lang.Integer", "java.lang.Integer")
+				),
 				Arguments.of(ClasspathUseSiteSubstitutedDiamond.class.getName(), List.of("java.lang.String")),
 				Arguments.of(ClasspathUseSiteSubstitutedDiamond.class.getName(), List.of("java.lang.Integer")),
 				Arguments.of(UseSiteSubstitutedReversedDiamond.class.getName(), List.of("java.lang.String")),
@@ -3022,7 +3670,9 @@ public class ReflectionUtilTest {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static byte[] rewriteUtf8(@Nonnull byte[] classBytes, @Nonnull UnaryOperator<String> rewrite) throws IOException {
+	private static byte[] rewriteUtf8(
+			@Nonnull byte[] classBytes, @Nonnull UnaryOperator<String> rewrite
+	) throws IOException {
 		final var in = new DataInputStream(new ByteArrayInputStream(classBytes));
 		final var out = new ByteArrayOutputStream();
 		final var data = new DataOutputStream(out);
@@ -3033,7 +3683,9 @@ public class ReflectionUtilTest {
 			final var tag = in.readUnsignedByte();
 			data.writeByte(tag);
 			switch (tag) {
-				case CONSTANT_CLASS, CONSTANT_METHOD_TYPE, CONSTANT_MODULE, CONSTANT_PACKAGE, CONSTANT_STRING -> data.write(in.readNBytes(Short.BYTES));
+				case CONSTANT_CLASS, CONSTANT_METHOD_TYPE, CONSTANT_MODULE, CONSTANT_PACKAGE, CONSTANT_STRING -> data.write(
+						in.readNBytes(Short.BYTES)
+				);
 				case CONSTANT_DOUBLE, CONSTANT_LONG -> {
 					data.write(in.readNBytes(Long.BYTES));
 					++i;
@@ -3065,13 +3717,17 @@ public class ReflectionUtilTest {
 	private static Stream<Arguments> staleGenericReturnProvider() {
 		final var fixed = "InputStaleGenericReturnApi";
 		final var varargs = "InputStaleGenericVarargsReturnApi";
-		final Function<String, Map<String, String>> fixedForge = parameters -> Map.of(GENERIC_RETURN_SIGNATURE, "<U:Ljava/lang/Object;>" + parameters + "TU;");
-		final Function<String, Map<String, String>> varargsForge = parameters -> Map.of(GENERIC_VARARGS_RETURN_SIGNATURE, "<U:Ljava/lang/Object;>" + parameters + "TU;");
+		final Function<String, Map<String, String>> fixedForge =
+				parameters -> Map.of(GENERIC_RETURN_SIGNATURE, "<U:Ljava/lang/Object;>" + parameters + "TU;");
+		final Function<String, Map<String, String>> varargsForge =
+				parameters -> Map.of(GENERIC_VARARGS_RETURN_SIGNATURE, "<U:Ljava/lang/Object;>" + parameters + "TU;");
 		final var strings = "(Ljava/lang/String;Ljava/lang/String;)";
 		final var empty = "()";
 		final var leadingString = "(Ljava/lang/String;[TU;)";
 		final var overloads = "InputStaleGenericOverloadReturnApi";
-		final var contradicted = Map.of("<U:Ljava/lang/Object;>(Ljava/lang/String;[TU;)TU;", "<U:Ljava/lang/Object;>(Ljava/lang/String;TU;)TU;");
+		final var contradicted = Map.of(
+				"<U:Ljava/lang/Object;>(Ljava/lang/String;[TU;)TU;", "<U:Ljava/lang/Object;>(Ljava/lang/String;TU;)TU;"
+		);
 		return Stream.of(
 				Arguments.of("B1a", fixed, Map.of(), 0, false),
 				Arguments.of("B1b", fixed, Map.of(), 1, false),
@@ -3115,7 +3771,10 @@ public class ReflectionUtilTest {
 		final var wildcardList = "java.util.List<*>";
 		final var over = Map.of(SAM_PARAMETER_SIGNATURE, STALE_SAM_PARAMETER_SIGNATURE);
 		final var under = Map.of(SAM_PARAMETER_SIGNATURE, "()Ljava/lang/String;");
-		final var twoLists = Map.of(SAM_LIST_PARAMETER_SIGNATURE, "(Ljava/util/List<Ljava/lang/String;>;Ljava/util/List<Ljava/lang/String;>;)Ljava/lang/String;");
+		final var twoLists = Map.of(
+				SAM_LIST_PARAMETER_SIGNATURE,
+				"(Ljava/util/List<Ljava/lang/String;>;Ljava/util/List<Ljava/lang/String;>;)Ljava/lang/String;"
+		);
 		final var generic = "InputForgeGenericDiamond";
 		final var otherFirst = "InputForgeGenericOtherFirstDiamond";
 		final var stale = "InputStaleSamSignatureApi";
@@ -3123,11 +3782,51 @@ public class ReflectionUtilTest {
 				Arguments.of("Z1", generic, stale, over, "InputStringPickForge", Map.of(), null),
 				Arguments.of("Z1r", otherFirst, stale, over, "InputStringPickForge", Map.of(), null),
 				Arguments.of("Z2", generic, stale, under, "InputStringPickForge", Map.of(), null),
-				Arguments.of("Z3", generic, stale, over, "InputTwoStringPickForge", Map.of(), new ExactMethod(List.of(string, string), string, false)),
-				Arguments.of("Z3r", otherFirst, stale, over, "InputTwoStringPickForge", Map.of(), new ExactMethod(List.of(string, string), string, false)),
-				Arguments.of("Z4", generic, stale, under, "InputNoArgPickForge", Map.of(), new ExactMethod(List.of(), string, false)),
-				Arguments.of("Z4r", otherFirst, stale, under, "InputNoArgPickForge", Map.of(), new ExactMethod(List.of(), string, false)),
-				Arguments.of("Z5", generic, stale, Map.of(SAM_PARAMETER_SIGNATURE, "(TT;Ljava/lang/Integer;)Ljava/lang/String;"), "InputTwoStringPickForge", Map.of(), null),
+				Arguments.of(
+						"Z3",
+						generic,
+						stale,
+						over,
+						"InputTwoStringPickForge",
+						Map.of(),
+						new ExactMethod(List.of(string, string), string, false)
+				),
+				Arguments.of(
+						"Z3r",
+						otherFirst,
+						stale,
+						over,
+						"InputTwoStringPickForge",
+						Map.of(),
+						new ExactMethod(List.of(string, string), string, false)
+				),
+				Arguments.of(
+						"Z4",
+						generic,
+						stale,
+						under,
+						"InputNoArgPickForge",
+						Map.of(),
+						new ExactMethod(List.of(), string, false)
+				),
+				Arguments.of(
+						"Z4r",
+						otherFirst,
+						stale,
+						under,
+						"InputNoArgPickForge",
+						Map.of(),
+						new ExactMethod(List.of(), string, false)
+				),
+				Arguments.of(
+						"Z5",
+						generic,
+						stale,
+						Map.of(SAM_PARAMETER_SIGNATURE, "(TT;Ljava/lang/Integer;)Ljava/lang/String;"),
+						"InputTwoStringPickForge",
+						Map.of(),
+						null
+				),
 				Arguments.of(
 						"Z6",
 						generic,
@@ -3146,7 +3845,15 @@ public class ReflectionUtilTest {
 						Map.of(),
 						new ExactMethod(List.of(wildcardList, string), string, false)
 				),
-				Arguments.of("Z7", "InputForgeDiamond", "InputMalformedSamSignatureApi", twoLists, "InputMalformedSamSignatureApi", twoLists, new ExactMethod(List.of(stringList, stringList), string, false)),
+				Arguments.of(
+						"Z7",
+						"InputForgeDiamond",
+						"InputMalformedSamSignatureApi",
+						twoLists,
+						"InputMalformedSamSignatureApi",
+						twoLists,
+						new ExactMethod(List.of(stringList, stringList), string, false)
+				),
 				Arguments.of(
 						"Z8",
 						"InputForgeDiamond",
@@ -3171,10 +3878,21 @@ public class ReflectionUtilTest {
 						"InputMalformedSamSignatureApi",
 						twoLists,
 						"InputMalformedSamSignatureApi",
-						Map.of(SAM_LIST_PARAMETER_SIGNATURE, "(Ljava/util/List<Ljava/lang/Integer;>;Ljava/util/List<Ljava/lang/Integer;>;)Ljava/lang/String;"),
+						Map.of(
+								SAM_LIST_PARAMETER_SIGNATURE,
+								"(Ljava/util/List<Ljava/lang/Integer;>;Ljava/util/List<Ljava/lang/Integer;>;)Ljava/lang/String;"
+						),
 						null
 				),
-				Arguments.of("Z11", generic, stale, Map.of(SAM_PARAMETER_SIGNATURE, "<U:Ljava/lang/Object;>(TU;TU;)Ljava/lang/String;"), "InputTwoStringPickForge", Map.of(), null),
+				Arguments.of(
+						"Z11",
+						generic,
+						stale,
+						Map.of(SAM_PARAMETER_SIGNATURE, "<U:Ljava/lang/Object;>(TU;TU;)Ljava/lang/String;"),
+						"InputTwoStringPickForge",
+						Map.of(),
+						null
+				),
 				Arguments.of(
 						"Z12",
 						generic,
@@ -3233,34 +3951,160 @@ public class ReflectionUtilTest {
 		final var varargsLeading = Map.of(VARARGS_SAM_PARAMETER_SIGNATURE, "([TT;TT;)Ljava/lang/String;");
 		final var varargsEmpty = Map.of(VARARGS_SAM_PARAMETER_SIGNATURE, "()Ljava/lang/String;");
 		final var statics = "InputStaleStaticApi";
-		final var staticOver = Map.of("<U:Ljava/lang/Object;>(TU;)Ljava/lang/String;", "<U:Ljava/lang/Object;>(TU;TU;)Ljava/lang/String;");
+		final var staticOver = Map.of(
+				"<U:Ljava/lang/Object;>(TU;)Ljava/lang/String;", "<U:Ljava/lang/Object;>(TU;TU;)Ljava/lang/String;"
+		);
 		final var unknown = ReflectionUtil.UNKNOWN_TYPE_KEY;
 		return Stream.of(
 				Arguments.of("M1", api, over, 1, integers, false, null),
-				Arguments.of("M2", api, over, 2, integers, false, List.of(new ExactMethod(List.of(integer, integer), string, false))),
+				Arguments.of(
+						"M2",
+						api,
+						over,
+						2,
+						integers,
+						false,
+						List.of(new ExactMethod(List.of(integer, integer), string, false))
+				),
 				Arguments.of("M3", api, over, 1, null, false, null),
-				Arguments.of("M4", api, over, 2, null, false, List.of(new ExactMethod(List.of(object, object), string, false))),
+				Arguments.of(
+						"M4",
+						api,
+						over,
+						2,
+						null,
+						false,
+						List.of(new ExactMethod(List.of(object, object), string, false))
+				),
 				Arguments.of("M5", api, under, 1, integers, false, null),
 				Arguments.of("M6", api, under, 0, integers, false, List.of(new ExactMethod(List.of(), string, false))),
 				Arguments.of("M7", api, under, 1, null, false, null),
 				Arguments.of("M8", api, under, 0, null, false, List.of(new ExactMethod(List.of(), string, false))),
 				Arguments.of("M9a", varargs, varargsOver, 0, integers, false, null),
-				Arguments.of("M9b", varargs, varargsOver, 1, integers, false, List.of(new ExactMethod(List.of(integer, integer + "[]"), string, true))),
-				Arguments.of("M9c", varargs, varargsOver, 3, integers, false, List.of(new ExactMethod(List.of(integer, integer + "[]"), string, true))),
-				Arguments.of("M9d", varargs, Map.of(), 0, integers, false, List.of(new ExactMethod(List.of(integer + "[]"), string, true))),
-				Arguments.of("M9e", varargs, Map.of(VARARGS_SAM_PARAMETER_SIGNATURE, "([Ljava/util/List<TT;>;)Ljava/lang/String;"), 1, null, false, List.of(new ExactMethod(List.of("java.util.List[]"), string, true))),
-				Arguments.of("M10a", api, Map.of(), 1, integers, false, List.of(new ExactMethod(integers, string, false))),
-				Arguments.of("M10b", api, Map.of(), 1, null, false, List.of(new ExactMethod(List.of(object), string, false))),
+				Arguments.of(
+						"M9b",
+						varargs,
+						varargsOver,
+						1,
+						integers,
+						false,
+						List.of(new ExactMethod(List.of(integer, integer + "[]"), string, true))
+				),
+				Arguments.of(
+						"M9c",
+						varargs,
+						varargsOver,
+						3,
+						integers,
+						false,
+						List.of(new ExactMethod(List.of(integer, integer + "[]"), string, true))
+				),
+				Arguments.of(
+						"M9d",
+						varargs,
+						Map.of(),
+						0,
+						integers,
+						false,
+						List.of(new ExactMethod(List.of(integer + "[]"), string, true))
+				),
+				Arguments.of(
+						"M9e",
+						varargs,
+						Map.of(VARARGS_SAM_PARAMETER_SIGNATURE, "([Ljava/util/List<TT;>;)Ljava/lang/String;"),
+						1,
+						null,
+						false,
+						List.of(new ExactMethod(List.of("java.util.List[]"), string, true))
+				),
+				Arguments.of(
+						"M10a", api, Map.of(), 1, integers, false, List.of(new ExactMethod(integers, string, false))
+				),
+				Arguments.of(
+						"M10b", api, Map.of(), 1, null, false, List.of(new ExactMethod(List.of(object), string, false))
+				),
 				Arguments.of("M11", statics, staticOver, 1, null, true, null),
-				Arguments.of("M12", statics, staticOver, 2, null, true, List.of(new ExactMethod(List.of(unknown, unknown), string, false))),
-				Arguments.of("M12c", statics, Map.of(), 1, null, true, List.of(new ExactMethod(List.of(unknown), string, false))),
-				Arguments.of("M13", api, Map.of(SAM_PARAMETER_SIGNATURE, "(Ljava/lang/Integer;)Ljava/lang/String;"), 1, null, false, List.of(new ExactMethod(integers, string, false))),
-				Arguments.of("M14", "InputStaleNoArgSamApi", Map.of("()TT;", "()Ljava/lang/Integer;"), 0, null, false, List.of(new ExactMethod(List.of(), integer, false))),
-				Arguments.of("M14c", "InputStaleNoArgSamApi", Map.of(), 0, null, false, List.of(new ExactMethod(List.of(), object, false))),
-				Arguments.of("MC", api, Map.of(SAM_PARAMETER_SIGNATURE, "<U:[TU;>(TU;)Ljava/lang/String;"), 1, null, false, null),
-				Arguments.of("MD1", api, Map.of(SAM_PARAMETER_SIGNATURE, "(" + "[".repeat(256) + "TT;)Ljava/lang/String;"), 1, null, false, null),
-				Arguments.of("MD1i", api, Map.of(SAM_PARAMETER_SIGNATURE, "(" + "[".repeat(256) + "I)Ljava/lang/String;"), 1, integers, false, null),
-				Arguments.of("MV1b", api, trailingArray, 2, integers, false, List.of(new ExactMethod(List.of(integer, integer + "[]"), string, false))),
+				Arguments.of(
+						"M12",
+						statics,
+						staticOver,
+						2,
+						null,
+						true,
+						List.of(new ExactMethod(List.of(unknown, unknown), string, false))
+				),
+				Arguments.of(
+						"M12c",
+						statics,
+						Map.of(),
+						1,
+						null,
+						true,
+						List.of(new ExactMethod(List.of(unknown), string, false))
+				),
+				Arguments.of(
+						"M13",
+						api,
+						Map.of(SAM_PARAMETER_SIGNATURE, "(Ljava/lang/Integer;)Ljava/lang/String;"),
+						1,
+						null,
+						false,
+						List.of(new ExactMethod(integers, string, false))
+				),
+				Arguments.of(
+						"M14",
+						"InputStaleNoArgSamApi",
+						Map.of("()TT;", "()Ljava/lang/Integer;"),
+						0,
+						null,
+						false,
+						List.of(new ExactMethod(List.of(), integer, false))
+				),
+				Arguments.of(
+						"M14c",
+						"InputStaleNoArgSamApi",
+						Map.of(),
+						0,
+						null,
+						false,
+						List.of(new ExactMethod(List.of(), object, false))
+				),
+				Arguments.of(
+						"MC",
+						api,
+						Map.of(SAM_PARAMETER_SIGNATURE, "<U:[TU;>(TU;)Ljava/lang/String;"),
+						1,
+						null,
+						false,
+						null
+				),
+				Arguments.of(
+						"MD1",
+						api,
+						Map.of(SAM_PARAMETER_SIGNATURE, "(" + "[".repeat(256) + "TT;)Ljava/lang/String;"),
+						1,
+						null,
+						false,
+						null
+				),
+				Arguments.of(
+						"MD1i",
+						api,
+						Map.of(SAM_PARAMETER_SIGNATURE, "(" + "[".repeat(256) + "I)Ljava/lang/String;"),
+						1,
+						integers,
+						false,
+						null
+				),
+				Arguments.of(
+						"MV1b",
+						api,
+						trailingArray,
+						2,
+						integers,
+						false,
+						List.of(new ExactMethod(List.of(integer, integer + "[]"), string, false))
+				),
 				Arguments.of("MV1c", api, trailingArray, 3, integers, false, List.of()),
 				Arguments.of("MV2a", varargs, varargsLeading, 1, integers, false, null),
 				Arguments.of("MV2b", varargs, varargsLeading, 2, integers, false, null),
@@ -3284,31 +4128,175 @@ public class ReflectionUtilTest {
 		final var varargs = "InputStaleVarargsSamApi";
 		return Stream.of(
 				Arguments.of("C1", api, Map.of(), 1, integers, new ExactMethod(integers, string, false), true),
-				Arguments.of("C3", "InputStaleNoArgSamApi", Map.of(), 0, integers, new ExactMethod(List.of(), integer, false), true),
-				Arguments.of("C4", "InputStaleTwoArgSamApi", Map.of(), 2, integers, new ExactMethod(List.of(integer, integer), string, false), true),
-				Arguments.of("D0", api, Map.of(SAM_PARAMETER_SIGNATURE, "(" + "[".repeat(255) + "TT;)Ljava/lang/String;"), 1, integers, new ExactMethod(List.of(integer + "[]".repeat(255)), string, false), true),
-				Arguments.of("D0i", api, Map.of(SAM_PARAMETER_SIGNATURE, "(" + "[".repeat(255) + "I)Ljava/lang/String;"), 1, integers, new ExactMethod(List.of("int" + "[]".repeat(255)), string, false), true),
-				Arguments.of("D1", api, Map.of(SAM_PARAMETER_SIGNATURE, "(" + "[".repeat(256) + "TT;)Ljava/lang/String;"), 1, integers, null, false),
-				Arguments.of("D1i", api, Map.of(SAM_PARAMETER_SIGNATURE, "(" + "[".repeat(256) + "I)Ljava/lang/String;"), 1, integers, null, false),
-				Arguments.of("E1", api, Map.of(SAM_PARAMETER_SIGNATURE, "(Ljava/lang/Integer;)Ljava/lang/String;"), 1, null, new ExactMethod(integers, string, false), true),
-				Arguments.of("G1", api, Map.of(SAM_PARAMETER_SIGNATURE, "<U:Ljava/lang/Object;>(TU;TU;)Ljava/lang/String;"), 1, null, new ExactMethod(List.of(unknown, unknown), string, false), false),
-				Arguments.of("G2", api, Map.of(SAM_PARAMETER_SIGNATURE, "<U:Ljava/lang/Object;>()Ljava/lang/String;"), 1, null, new ExactMethod(List.of(), string, false), false),
-				Arguments.of("L1a", api, over, 1, null, new ExactMethod(List.of(unknown, unknown), string, false), true),
-				Arguments.of("L1b", api, over, 1, List.of(), new ExactMethod(List.of(unknown, unknown), string, false), true),
-				Arguments.of("L1c", api, over, 1, integers, new ExactMethod(List.of(integer, integer), string, false), true),
+				Arguments.of(
+						"C3",
+						"InputStaleNoArgSamApi",
+						Map.of(),
+						0,
+						integers,
+						new ExactMethod(List.of(), integer, false),
+						true
+				),
+				Arguments.of(
+						"C4",
+						"InputStaleTwoArgSamApi",
+						Map.of(),
+						2,
+						integers,
+						new ExactMethod(List.of(integer, integer), string, false),
+						true
+				),
+				Arguments.of(
+						"D0",
+						api,
+						Map.of(SAM_PARAMETER_SIGNATURE, "(" + "[".repeat(255) + "TT;)Ljava/lang/String;"),
+						1,
+						integers,
+						new ExactMethod(List.of(integer + "[]".repeat(255)), string, false),
+						true
+				),
+				Arguments.of(
+						"D0i",
+						api,
+						Map.of(SAM_PARAMETER_SIGNATURE, "(" + "[".repeat(255) + "I)Ljava/lang/String;"),
+						1,
+						integers,
+						new ExactMethod(List.of("int" + "[]".repeat(255)), string, false),
+						true
+				),
+				Arguments.of(
+						"D1",
+						api,
+						Map.of(SAM_PARAMETER_SIGNATURE, "(" + "[".repeat(256) + "TT;)Ljava/lang/String;"),
+						1,
+						integers,
+						null,
+						false
+				),
+				Arguments.of(
+						"D1i",
+						api,
+						Map.of(SAM_PARAMETER_SIGNATURE, "(" + "[".repeat(256) + "I)Ljava/lang/String;"),
+						1,
+						integers,
+						null,
+						false
+				),
+				Arguments.of(
+						"E1",
+						api,
+						Map.of(SAM_PARAMETER_SIGNATURE, "(Ljava/lang/Integer;)Ljava/lang/String;"),
+						1,
+						null,
+						new ExactMethod(integers, string, false),
+						true
+				),
+				Arguments.of(
+						"G1",
+						api,
+						Map.of(SAM_PARAMETER_SIGNATURE, "<U:Ljava/lang/Object;>(TU;TU;)Ljava/lang/String;"),
+						1,
+						null,
+						new ExactMethod(List.of(unknown, unknown), string, false),
+						false
+				),
+				Arguments.of(
+						"G2",
+						api,
+						Map.of(SAM_PARAMETER_SIGNATURE, "<U:Ljava/lang/Object;>()Ljava/lang/String;"),
+						1,
+						null,
+						new ExactMethod(List.of(), string, false),
+						false
+				),
+				Arguments.of(
+						"L1a", api, over, 1, null, new ExactMethod(List.of(unknown, unknown), string, false), true
+				),
+				Arguments.of(
+						"L1b", api, over, 1, List.of(), new ExactMethod(List.of(unknown, unknown), string, false), true
+				),
+				Arguments.of(
+						"L1c", api, over, 1, integers, new ExactMethod(List.of(integer, integer), string, false), true
+				),
 				Arguments.of("L2a", api, under, 1, null, new ExactMethod(List.of(), string, false), true),
 				Arguments.of("L2b", api, under, 1, List.of(), new ExactMethod(List.of(), string, false), true),
 				Arguments.of("L2c", api, under, 1, integers, new ExactMethod(List.of(), string, false), true),
-				Arguments.of("L3", "InputStaleNoArgSamApi", Map.of("()TT;", "(TT;)TT;"), 0, integers, new ExactMethod(integers, integer, false), true),
-				Arguments.of("L4", "InputStaleTwoArgSamApi", Map.of(STALE_SAM_PARAMETER_SIGNATURE, SAM_PARAMETER_SIGNATURE), 2, integers, new ExactMethod(integers, string, false), true),
+				Arguments.of(
+						"L3",
+						"InputStaleNoArgSamApi",
+						Map.of("()TT;", "(TT;)TT;"),
+						0,
+						integers,
+						new ExactMethod(integers, integer, false),
+						true
+				),
+				Arguments.of(
+						"L4",
+						"InputStaleTwoArgSamApi",
+						Map.of(STALE_SAM_PARAMETER_SIGNATURE, SAM_PARAMETER_SIGNATURE),
+						2,
+						integers,
+						new ExactMethod(integers, string, false),
+						true
+				),
 				Arguments.of("O1", "InputStaleToStringSamApi", under, 1, null, null, false),
-				Arguments.of("O2", "InputArrayEqualsSamApi", Map.of("([TT;)Z", "(Ljava/lang/Object;)Z"), 1, null, null, false),
-				Arguments.of("O3", "InputArrayEqualsSamApi", Map.of(), 1, null, new ExactMethod(List.of(unknown + "[]"), "boolean", false), true),
-				Arguments.of("V0", varargs, Map.of(), 1, integers, new ExactMethod(List.of(integer + "[]"), string, true), true),
-				Arguments.of("V1", varargs, Map.of(VARARGS_SAM_PARAMETER_SIGNATURE, "(TT;[TT;)Ljava/lang/String;"), 1, integers, new ExactMethod(List.of(integer, integer + "[]"), string, true), true),
-				Arguments.of("V1b", api, Map.of(SAM_PARAMETER_SIGNATURE, "(TT;[TT;)Ljava/lang/String;"), 1, integers, new ExactMethod(List.of(integer, integer + "[]"), string, false), true),
-				Arguments.of("V2", varargs, Map.of(VARARGS_SAM_PARAMETER_SIGNATURE, "([TT;TT;)Ljava/lang/String;"), 1, integers, new ExactMethod(List.of(integer + "[]", integer), string, false), true),
-				Arguments.of("V3", varargs, Map.of(VARARGS_SAM_PARAMETER_SIGNATURE, "()Ljava/lang/String;"), 1, integers, new ExactMethod(List.of(), string, false), true)
+				Arguments.of(
+						"O2", "InputArrayEqualsSamApi", Map.of("([TT;)Z", "(Ljava/lang/Object;)Z"), 1, null, null, false
+				),
+				Arguments.of(
+						"O3",
+						"InputArrayEqualsSamApi",
+						Map.of(),
+						1,
+						null,
+						new ExactMethod(List.of(unknown + "[]"), "boolean", false),
+						true
+				),
+				Arguments.of(
+						"V0",
+						varargs,
+						Map.of(),
+						1,
+						integers,
+						new ExactMethod(List.of(integer + "[]"), string, true),
+						true
+				),
+				Arguments.of(
+						"V1",
+						varargs,
+						Map.of(VARARGS_SAM_PARAMETER_SIGNATURE, "(TT;[TT;)Ljava/lang/String;"),
+						1,
+						integers,
+						new ExactMethod(List.of(integer, integer + "[]"), string, true),
+						true
+				),
+				Arguments.of(
+						"V1b",
+						api,
+						Map.of(SAM_PARAMETER_SIGNATURE, "(TT;[TT;)Ljava/lang/String;"),
+						1,
+						integers,
+						new ExactMethod(List.of(integer, integer + "[]"), string, false),
+						true
+				),
+				Arguments.of(
+						"V2",
+						varargs,
+						Map.of(VARARGS_SAM_PARAMETER_SIGNATURE, "([TT;TT;)Ljava/lang/String;"),
+						1,
+						integers,
+						new ExactMethod(List.of(integer + "[]", integer), string, false),
+						true
+				),
+				Arguments.of(
+						"V3",
+						varargs,
+						Map.of(VARARGS_SAM_PARAMETER_SIGNATURE, "()Ljava/lang/String;"),
+						1,
+						integers,
+						new ExactMethod(List.of(), string, false),
+						true
+				)
 		);
 	}
 
@@ -3327,10 +4315,18 @@ public class ReflectionUtilTest {
 				Arguments.of(WildBoundBoxDiamond.class, List.of("java.lang.Integer"), sink.apply(List.of(wild))),
 				Arguments.of(SubstitutedWildBoundDiamond.class, null, sink.apply(List.of(wild))),
 				Arguments.of(SubstitutedWildFloorDiamond.class, null, sink.apply(List.of(wild))),
-				Arguments.of(RawOverStringListSinkDiamond.class, null, sink.apply(List.of("java.util.List<java.lang.String>"))),
-				Arguments.of(NestedWildSinkDiamond.class, null, sink.apply(List.of("java.util.List<java.util.List<*>>"))),
+				Arguments.of(
+						RawOverStringListSinkDiamond.class,
+						null,
+						sink.apply(List.of("java.util.List<java.lang.String>"))
+				),
+				Arguments.of(
+						NestedWildSinkDiamond.class, null, sink.apply(List.of("java.util.List<java.util.List<*>>"))
+				),
 				Arguments.of(WildListArraySinkDiamond.class, null, sink.apply(List.of(wild + "[]"))),
-				Arguments.of(WildListVarargsSinkDiamond.class, null, new ExactMethod(List.of(wild + "[]"), "void", true)),
+				Arguments.of(
+						WildListVarargsSinkDiamond.class, null, new ExactMethod(List.of(wild + "[]"), "void", true)
+				),
 				Arguments.of(WildTripleSinkDiamond.class, null, sink.apply(List.of(wild, wild, wild))),
 				Arguments.of(WildMapSinkDiamond.class, null, sink.apply(List.of("java.util.Map<*,*>"))),
 				Arguments.of(WildArgSinkDiamond.class, null, sink.apply(List.of(wild))),
@@ -3340,7 +4336,9 @@ public class ReflectionUtilTest {
 				Arguments.of(AnnotatedBoundSinkDiamond.class, null, sink.apply(List.of(wild))),
 				Arguments.of(RecursiveWildBoundDiamond.class, null, sink.apply(List.of(wild))),
 				Arguments.of(OwnerTypeWildSinkDiamond.class, null, sink.apply(List.of(wild))),
-				Arguments.of(SubstitutedOwnerVarDiamond.class, null, sink.apply(List.of(ReflectionUtil.UNKNOWN_TYPE_KEY))),
+				Arguments.of(
+						SubstitutedOwnerVarDiamond.class, null, sink.apply(List.of(ReflectionUtil.UNKNOWN_TYPE_KEY))
+				),
 				Arguments.of(WildBoundArraySinkDiamond.class, null, sink.apply(List.of(wild))),
 				Arguments.of(RawUnboundedSinkDiamond.class, null, sink.apply(List.of(list))),
 				Arguments.of(RawUnboundedSinkReversedDiamond.class, null, sink.apply(List.of(list))),
@@ -3375,8 +4373,12 @@ public class ReflectionUtilTest {
 				Arguments.of(ErasedVarArraySinkDiamond.class, null, null),
 				Arguments.of(RawArraySinkDiamond.class, null, sink.apply(List.of(list + "[]"))),
 				Arguments.of(RawArraySinkReversedDiamond.class, null, sink.apply(List.of(list + "[]"))),
-				Arguments.of(RawVarargsListSinkDiamond.class, null, new ExactMethod(List.of(list + "[]"), "void", true)),
-				Arguments.of(StringVarargsRawArrayDiamond.class, null, new ExactMethod(List.of(list + "[]"), "void", true)),
+				Arguments.of(
+						RawVarargsListSinkDiamond.class, null, new ExactMethod(List.of(list + "[]"), "void", true)
+				),
+				Arguments.of(
+						StringVarargsRawArrayDiamond.class, null, new ExactMethod(List.of(list + "[]"), "void", true)
+				),
 				Arguments.of(RawGridArrayOverloadDiamond.class, null, null),
 				Arguments.of(RawGridSinkDiamond.class, null, sink.apply(List.of(list + "[][]"))),
 				Arguments.of(RawGridSinkReversedDiamond.class, null, sink.apply(List.of(list + "[][]"))),
@@ -3384,26 +4386,54 @@ public class ReflectionUtilTest {
 				Arguments.of(RawClassPairDiamond.class, null, sink.apply(List.of(list, "java.lang.Class"))),
 				Arguments.of(RawClassPairReversedDiamond.class, null, sink.apply(List.of(list, "java.lang.Class"))),
 				Arguments.of(RawOwnerItemSinkDiamond.class, null, sink.apply(List.of(OuterBox.Item.class.getName()))),
-				Arguments.of(RawOwnerItemSinkReversedDiamond.class, null, sink.apply(List.of(OuterBox.Item.class.getName()))),
+				Arguments.of(
+						RawOwnerItemSinkReversedDiamond.class, null, sink.apply(List.of(OuterBox.Item.class.getName()))
+				),
 				Arguments.of(TripleRawFirstDiamond.class, null, sink.apply(List.of(list))),
 				Arguments.of(TripleRawMiddleDiamond.class, null, sink.apply(List.of(list))),
 				Arguments.of(TripleRawLastDiamond.class, null, sink.apply(List.of(list))),
-				Arguments.of(ReturnFromSubsignatureDiamond.class, null, new ExactMethod(List.of(list), "java.lang.String", false)),
-				Arguments.of(ReturnFromSubsignatureReversedDiamond.class, null, new ExactMethod(List.of(list), "java.lang.String", false)),
+				Arguments.of(
+						ReturnFromSubsignatureDiamond.class,
+						null,
+						new ExactMethod(List.of(list), "java.lang.String", false)
+				),
+				Arguments.of(
+						ReturnFromSubsignatureReversedDiamond.class,
+						null,
+						new ExactMethod(List.of(list), "java.lang.String", false)
+				),
 				Arguments.of(ReturnNotSubstitutableDiamond.class, null, null),
 				Arguments.of(OthersOrderDiamond.class, null, null),
 				Arguments.of(OthersOrderReversedDiamond.class, null, null),
-				Arguments.of(RankedPairOtherDiamond.class, null, new ExactMethod(List.of(list), "java.lang.String", false)),
-				Arguments.of(RankedPairOtherReversedDiamond.class, null, new ExactMethod(List.of(list), "java.lang.String", false)),
+				Arguments.of(
+						RankedPairOtherDiamond.class, null, new ExactMethod(List.of(list), "java.lang.String", false)
+				),
+				Arguments.of(
+						RankedPairOtherReversedDiamond.class,
+						null,
+						new ExactMethod(List.of(list), "java.lang.String", false)
+				),
 				Arguments.of(RawReturnFromSubsignatureDiamond.class, null, new ExactMethod(List.of(list), list, false)),
-				Arguments.of(RawReturnFromSubsignatureReversedDiamond.class, null, new ExactMethod(List.of(list), list, false)),
+				Arguments.of(
+						RawReturnFromSubsignatureReversedDiamond.class,
+						null,
+						new ExactMethod(List.of(list), list, false)
+				),
 				Arguments.of(UnknownReturnOtherDiamond.class, null, null),
 				Arguments.of(UnknownReturnOtherDiamond.class, List.of(ReflectionUtil.UNKNOWN_TYPE_KEY), null),
-				Arguments.of(UnknownReturnOtherDiamond.class, List.of("java.lang.Object"), new ExactMethod(List.of(list), "java.lang.Object", false)),
+				Arguments.of(
+						UnknownReturnOtherDiamond.class,
+						List.of("java.lang.Object"),
+						new ExactMethod(List.of(list), "java.lang.Object", false)
+				),
 				Arguments.of(UnknownReturnOtherDiamond.class, List.of("java.lang.String"), null),
 				Arguments.of(UnknownReturnSubsignatureDiamond.class, null, null),
 				Arguments.of(UnknownReturnSubsignatureDiamond.class, List.of("com.nonexistent.Gone"), null),
-				Arguments.of(UnknownReturnSubsignatureDiamond.class, List.of("java.lang.String"), new ExactMethod(List.of(list), "java.lang.String", false)),
+				Arguments.of(
+						UnknownReturnSubsignatureDiamond.class,
+						List.of("java.lang.String"),
+						new ExactMethod(List.of(list), "java.lang.String", false)
+				),
 				Arguments.of(RawThroughBoundDiamond.class, null, null),
 				Arguments.of(RawThroughBoundObjectDiamond.class, null, sink.apply(List.of("java.lang.Object")))
 		);
@@ -3447,7 +4477,10 @@ public class ReflectionUtilTest {
 				Arguments.of(List.of(raw, integers, wild), integers),
 				Arguments.of(List.of(unknown, unknown, unknown), unknown),
 				Arguments.of(List.of(unknown, "com.nonexistent.Gone", unknown), null),
-				Arguments.of(List.of("com.nonexistent.Gone", "com.nonexistent.Gone", "com.nonexistent.Gone"), "com.nonexistent.Gone"),
+				Arguments.of(
+						List.of("com.nonexistent.Gone", "com.nonexistent.Gone", "com.nonexistent.Gone"),
+						"com.nonexistent.Gone"
+				),
 				Arguments.of(List.of(string, object, object), string),
 				Arguments.of(List.of(object, string, object), string),
 				Arguments.of(List.of(object, object, string), string),
@@ -3459,8 +4492,15 @@ public class ReflectionUtilTest {
 	/** {@link #forgedSignatureProvider}'s templates left as javac writes them, so a forge row cannot pass by never reaching the fold. */
 	private static Stream<Arguments> unforgedSignatureProvider() {
 		return Stream.of(
-				Arguments.of("S0", "InputMalformedSamSignatureApi", List.of("java.util.List<java.lang.String>"), "java.lang.String"),
-				Arguments.of("S4", "InputSamForgeReturn", List.of("java.lang.String"), "java.util.List<java.lang.String>")
+				Arguments.of(
+						"S0",
+						"InputMalformedSamSignatureApi",
+						List.of("java.util.List<java.lang.String>"),
+						"java.lang.String"
+				),
+				Arguments.of(
+						"S4", "InputSamForgeReturn", List.of("java.lang.String"), "java.util.List<java.lang.String>"
+				)
 		);
 	}
 
@@ -3484,13 +4524,34 @@ public class ReflectionUtilTest {
 				Arguments.of("IB3", intersection, "TT;", string, null, null),
 				Arguments.of("IB4", intersection, "TT;", charSequence, null, "java.lang.CharSequence"),
 				Arguments.of("IB5", "<T:TU;U:Ljava/lang/String;>", "TT;", string, null, "java.lang.String"),
-				Arguments.of("IB6", "<T:TU;:Ljava/lang/CharSequence;U:TT;>", "TT;", charSequence, null, "java.lang.CharSequence"),
+				Arguments.of(
+						"IB6",
+						"<T:TU;:Ljava/lang/CharSequence;U:TT;>",
+						"TT;",
+						charSequence,
+						null,
+						"java.lang.CharSequence"
+				),
 				Arguments.of("IB7", chained, "TU;", string, List.of("java.lang.String", any), "java.lang.String"),
-				Arguments.of("IB8", "<T:TV;:TU;U:Ljava/lang/Object;V:TT;>", "TU;", string, List.of("java.lang.String", any, any), "java.lang.String"),
+				Arguments.of(
+						"IB8",
+						"<T:TV;:TU;U:Ljava/lang/Object;V:TT;>",
+						"TU;",
+						string,
+						List.of("java.lang.String", any, any),
+						"java.lang.String"
+				),
 				Arguments.of("IB9", chained, "TU;", string, List.of("java.lang.Integer", any), null),
 				Arguments.of("IB10", unbound, "[TT;", "Ljava/lang/Cloneable;", null, "java.lang.Cloneable"),
 				Arguments.of("IB11", unbound, "[TT;", string, null, null),
-				Arguments.of("IB12", chained, "[TU;", "[Ljava/lang/String;", List.of("java.lang.String", any), "java.lang.String[]"),
+				Arguments.of(
+						"IB12",
+						chained,
+						"[TU;",
+						"[Ljava/lang/String;",
+						List.of("java.lang.String", any),
+						"java.lang.String[]"
+				),
 				Arguments.of("IB13", unbound, "[[TT;", "[Ljava/lang/Cloneable;", null, "java.lang.Cloneable[]"),
 				Arguments.of("IB14", unbound, "*", string, null, null)
 		);
@@ -3506,29 +4567,115 @@ public class ReflectionUtilTest {
 				Arguments.of(BoxObjectDiamond.class, BoxObjectReversedDiamond.class, List.of(string), string),
 				Arguments.of(StringBoundBoxDiamond.class, StringBoundBoxReversedDiamond.class, List.of(absent), null),
 				Arguments.of(StringBoundBoxDiamond.class, StringBoundBoxReversedDiamond.class, List.of(string), string),
-				Arguments.of(BoundedBoxNumberDiamond.class, BoundedBoxNumberReversedDiamond.class, List.of(absent), null),
-				Arguments.of(BoundedBoxNumberDiamond.class, BoundedBoxNumberReversedDiamond.class, List.of(integer), integer),
-				Arguments.of(NumberBoxNumberDiamond.class, NumberBoxNumberReversedDiamond.class, List.of(absent), absent),
-				Arguments.of(NumberBoxNumberDiamond.class, NumberBoxNumberReversedDiamond.class, List.of(integer), integer),
-				Arguments.of(NumberBoxIntegerDiamond.class, NumberBoxIntegerReversedDiamond.class, List.of(absent), null),
-				Arguments.of(NumberBoxIntegerDiamond.class, NumberBoxIntegerReversedDiamond.class, List.of(integer), integer),
-				Arguments.of(NumberBoxObjectDiamond.class, NumberBoxObjectReversedDiamond.class, List.of(absent), absent),
-				Arguments.of(NumberChainBoxDiamond.class, NumberChainBoxReversedDiamond.class, List.of("com.nonexistent.Lost", absent), null),
-				Arguments.of(NumberChainBoxDiamond.class, NumberChainBoxReversedDiamond.class, List.of(absent, absent), absent),
-				Arguments.of(NumberChainBoxDiamond.class, NumberChainBoxReversedDiamond.class, List.of(absent, integer), null),
-				Arguments.of(NumberChainBoxDiamond.class, NumberChainBoxReversedDiamond.class, List.of(integer, integer), integer),
-				Arguments.of(MixedBoundTripleDiamond.class, MixedBoundTripleReversedDiamond.class, List.of(absent, absent), absent),
-				Arguments.of(MixedBoundTripleDiamond.class, MixedBoundTripleReversedDiamond.class, List.of("java.lang.Number", absent), absent),
-				Arguments.of(MixedBoundTripleDiamond.class, MixedBoundTripleReversedDiamond.class, List.of("com.nonexistent.Lost", absent), null),
-				Arguments.of(MixedBoundTripleDiamond.class, MixedBoundTripleReversedDiamond.class, List.of(integer, absent), null),
-				Arguments.of(ListOfBoxDiamond.class, ListOfBoxReversedDiamond.class, List.of(absent), "java.util.List<" + absent + '>'),
+				Arguments.of(
+						BoundedBoxNumberDiamond.class, BoundedBoxNumberReversedDiamond.class, List.of(absent), null
+				),
+				Arguments.of(
+						BoundedBoxNumberDiamond.class, BoundedBoxNumberReversedDiamond.class, List.of(integer), integer
+				),
+				Arguments.of(
+						NumberBoxNumberDiamond.class, NumberBoxNumberReversedDiamond.class, List.of(absent), absent
+				),
+				Arguments.of(
+						NumberBoxNumberDiamond.class, NumberBoxNumberReversedDiamond.class, List.of(integer), integer
+				),
+				Arguments.of(
+						NumberBoxIntegerDiamond.class, NumberBoxIntegerReversedDiamond.class, List.of(absent), null
+				),
+				Arguments.of(
+						NumberBoxIntegerDiamond.class, NumberBoxIntegerReversedDiamond.class, List.of(integer), integer
+				),
+				Arguments.of(
+						NumberBoxObjectDiamond.class, NumberBoxObjectReversedDiamond.class, List.of(absent), absent
+				),
+				Arguments.of(
+						NumberChainBoxDiamond.class,
+						NumberChainBoxReversedDiamond.class,
+						List.of("com.nonexistent.Lost", absent),
+						null
+				),
+				Arguments.of(
+						NumberChainBoxDiamond.class,
+						NumberChainBoxReversedDiamond.class,
+						List.of(absent, absent),
+						absent
+				),
+				Arguments.of(
+						NumberChainBoxDiamond.class, NumberChainBoxReversedDiamond.class, List.of(absent, integer), null
+				),
+				Arguments.of(
+						NumberChainBoxDiamond.class,
+						NumberChainBoxReversedDiamond.class,
+						List.of(integer, integer),
+						integer
+				),
+				Arguments.of(
+						MixedBoundTripleDiamond.class,
+						MixedBoundTripleReversedDiamond.class,
+						List.of(absent, absent),
+						absent
+				),
+				Arguments.of(
+						MixedBoundTripleDiamond.class,
+						MixedBoundTripleReversedDiamond.class,
+						List.of("java.lang.Number", absent),
+						absent
+				),
+				Arguments.of(
+						MixedBoundTripleDiamond.class,
+						MixedBoundTripleReversedDiamond.class,
+						List.of("com.nonexistent.Lost", absent),
+						null
+				),
+				Arguments.of(
+						MixedBoundTripleDiamond.class,
+						MixedBoundTripleReversedDiamond.class,
+						List.of(integer, absent),
+						null
+				),
+				Arguments.of(
+						ListOfBoxDiamond.class,
+						ListOfBoxReversedDiamond.class,
+						List.of(absent),
+						"java.util.List<" + absent + '>'
+				),
 				Arguments.of(ListBoundBoxDiamond.class, ListBoundBoxReversedDiamond.class, List.of(absent), null),
-				Arguments.of(BoxArrayObjectArrayDiamond.class, BoxArrayObjectArrayReversedDiamond.class, List.of(absent), absent + "[]"),
-				Arguments.of(BoxArrayObjectArrayDiamond.class, BoxArrayObjectArrayReversedDiamond.class, List.of(string), strings),
-				Arguments.of(BoundedBoxArrayNumberDiamond.class, BoundedBoxArrayNumberReversedDiamond.class, List.of(absent), null),
-				Arguments.of(BoundedBoxArrayNumberDiamond.class, BoundedBoxArrayNumberReversedDiamond.class, List.of(integer), integer + "[]"),
-				Arguments.of(IntersectionComparableDiamond.class, IntersectionComparableReversedDiamond.class, List.of(absent), absent),
-				Arguments.of(IntersectionSerializableDiamond.class, IntersectionSerializableReversedDiamond.class, List.of(absent), null)
+				Arguments.of(
+						BoxArrayObjectArrayDiamond.class,
+						BoxArrayObjectArrayReversedDiamond.class,
+						List.of(absent),
+						absent + "[]"
+				),
+				Arguments.of(
+						BoxArrayObjectArrayDiamond.class,
+						BoxArrayObjectArrayReversedDiamond.class,
+						List.of(string),
+						strings
+				),
+				Arguments.of(
+						BoundedBoxArrayNumberDiamond.class,
+						BoundedBoxArrayNumberReversedDiamond.class,
+						List.of(absent),
+						null
+				),
+				Arguments.of(
+						BoundedBoxArrayNumberDiamond.class,
+						BoundedBoxArrayNumberReversedDiamond.class,
+						List.of(integer),
+						integer + "[]"
+				),
+				Arguments.of(
+						IntersectionComparableDiamond.class,
+						IntersectionComparableReversedDiamond.class,
+						List.of(absent),
+						absent
+				),
+				Arguments.of(
+						IntersectionSerializableDiamond.class,
+						IntersectionSerializableReversedDiamond.class,
+						List.of(absent),
+						null
+				)
 		);
 	}
 
@@ -3580,8 +4727,22 @@ public class ReflectionUtilTest {
 		final var absent = "<U:Ljava/lang/Object;>(Ljava/util/List<Lnope/Gone;>;)TU;";
 		final var overDeep = "[".repeat(256);
 		return Stream.of(
-				Arguments.of("B11f", fixed, GENERIC_RETURN_SIGNATURE, "<U:Ljava/lang/Object;>(" + overDeep + "I)TU;", Object.class, IllegalArgumentException.class),
-				Arguments.of("B11h", fixed, GENERIC_RETURN_SIGNATURE, "<U:Ljava/lang/Object;>(TU;)" + overDeep + "I", Object.class, null),
+				Arguments.of(
+						"B11f",
+						fixed,
+						GENERIC_RETURN_SIGNATURE,
+						"<U:Ljava/lang/Object;>(" + overDeep + "I)TU;",
+						Object.class,
+						IllegalArgumentException.class
+				),
+				Arguments.of(
+						"B11h",
+						fixed,
+						GENERIC_RETURN_SIGNATURE,
+						"<U:Ljava/lang/Object;>(TU;)" + overDeep + "I",
+						Object.class,
+						null
+				),
 				Arguments.of(
 						"B11g",
 						"InputStaleGenericVarargsReturnApi",
@@ -3590,7 +4751,14 @@ public class ReflectionUtilTest {
 						Object[].class,
 						null
 				),
-				Arguments.of("B11a", fixed, GENERIC_RETURN_SIGNATURE, "<U:Ljava/lang/Object;>(Ljava/util/List<X", Object.class, GenericSignatureFormatError.class),
+				Arguments.of(
+						"B11a",
+						fixed,
+						GENERIC_RETURN_SIGNATURE,
+						"<U:Ljava/lang/Object;>(Ljava/util/List<X",
+						Object.class,
+						GenericSignatureFormatError.class
+				),
 				Arguments.of(
 						"B11b",
 						fixed,
@@ -3599,7 +4767,9 @@ public class ReflectionUtilTest {
 						Object.class,
 						MalformedParameterizedTypeException.class
 				),
-				Arguments.of("B11c", fixed, GENERIC_RETURN_SIGNATURE, absent, Object.class, TypeNotPresentException.class),
+				Arguments.of(
+						"B11c", fixed, GENERIC_RETURN_SIGNATURE, absent, Object.class, TypeNotPresentException.class
+				),
 				Arguments.of(
 						"B11e",
 						fixed,
@@ -3638,7 +4808,12 @@ public class ReflectionUtilTest {
 						wildListForge("+Ljava/util/Map<Ljava/lang/String;>;"),
 						MalformedParameterizedTypeException.class
 				),
-				Arguments.of("WU84", wildListForge("-Lnope/Gone;"), wildListForge("-Lnope/Gone;"), TypeNotPresentException.class)
+				Arguments.of(
+						"WU84",
+						wildListForge("-Lnope/Gone;"),
+						wildListForge("-Lnope/Gone;"),
+						TypeNotPresentException.class
+				)
 		);
 	}
 
@@ -3646,7 +4821,8 @@ public class ReflectionUtilTest {
 	@CheckReturnValue
 	@Nonnull
 	private static String utf8Constant(@Nonnull String text) {
-		return new String(new char[]{CONSTANT_UTF8, (char) (text.length() >> Byte.SIZE), (char) (text.length() & 0xFF)}) + text;
+		return new String(new char[]{CONSTANT_UTF8, (char) (text.length() >> Byte.SIZE), (char) (text.length() & 0xFF)})
+				+ text;
 	}
 
 	/** Rewrites {@code InputWildListPickForge}'s {@code List<? extends Number>} to a {@code List} of {@code argument}, a signature type argument. */
@@ -3707,9 +4883,16 @@ public class ReflectionUtilTest {
 			"false | null"
 	})
 	@ParameterizedTest
-	public void testCharsetOverloadWidensCheckedExceptionsThroughAPrimitiveParameter(boolean expected, @Nonnull String countType) {
+	public void testCharsetOverloadWidensCheckedExceptionsThroughAPrimitiveParameter(
+			boolean expected, @Nonnull String countType
+	) {
 		final var argumentTypes = List.of(countType, "java.lang.String");
-		assertEquals(expected, ReflectionUtil.charsetOverloadWidensCheckedExceptions(ClasspathCharsetCountOverloads.class.getName(), "write", 1, argumentTypes));
+		assertEquals(
+				expected,
+				ReflectionUtil.charsetOverloadWidensCheckedExceptions(
+						ClasspathCharsetCountOverloads.class.getName(), "write", 1, argumentTypes
+				)
+		);
 	}
 
 	@MethodSource("collectionInterfaceFqcnTypes")
@@ -3743,7 +4926,9 @@ public class ReflectionUtilTest {
 			"false | com.etk2000.checkstyle.testhelpers.ClasspathFieldStability | hidden | com.etk2000.checkstyle.testhelpers"
 	})
 	@ParameterizedTest
-	public void testDeclaresFieldNamed(boolean expected, @Nonnull String fqcn, @Nonnull String fieldName, @Nullable String fromPackage) {
+	public void testDeclaresFieldNamed(
+			boolean expected, @Nonnull String fqcn, @Nonnull String fieldName, @Nullable String fromPackage
+	) {
 		assertEquals(expected, ReflectionUtil.declaresFieldNamed(fqcn, fieldName, fromPackage));
 	}
 
@@ -3797,7 +4982,9 @@ public class ReflectionUtilTest {
 
 	@Test
 	public void testDeclaresMethodErasureProtectedOnTheDeclaringClass() {
-		assertTrue(ReflectionUtil.declaresMethodErasure("java.util.AbstractList", "removeRange", List.of("int", "int")));
+		assertTrue(
+				ReflectionUtil.declaresMethodErasure("java.util.AbstractList", "removeRange", List.of("int", "int"))
+		);
 	}
 
 	@Test
@@ -3808,12 +4995,16 @@ public class ReflectionUtilTest {
 
 	@Test
 	public void testDeclaresMethodErasureUnknownClass() {
-		assertFalse(ReflectionUtil.declaresMethodErasure("com.nonexistent.FakeClass", "putAll", List.of("java.util.Map")));
+		assertFalse(
+				ReflectionUtil.declaresMethodErasure("com.nonexistent.FakeClass", "putAll", List.of("java.util.Map"))
+		);
 	}
 
 	@Test
 	public void testDeclaresMethodErasureUnknownMethodName() {
-		assertFalse(ReflectionUtil.declaresMethodErasure("java.util.AbstractMap", "storeAll", List.of("java.util.Map")));
+		assertFalse(
+				ReflectionUtil.declaresMethodErasure("java.util.AbstractMap", "storeAll", List.of("java.util.Map"))
+		);
 	}
 
 	@Test
@@ -3824,13 +5015,22 @@ public class ReflectionUtilTest {
 	@Test
 	public void testDeclaresMethodNamedAndExactMethodsReadAProtectedOverload() {
 		assertTrue(ReflectionUtil.declaresMethodNamed("java.util.AbstractList", "removeRange"));
-		final var methods = ReflectionUtil.exactMethods("java.util.AbstractList", "removeRange", 2, List.of("java.lang.String"), false, true);
+		final var methods = ReflectionUtil.exactMethods(
+				"java.util.AbstractList", "removeRange", 2, List.of("java.lang.String"), false, true
+		);
 		assertEquals(List.of(new ExactMethod(List.of("int", "int"), "void", false)), methods);
-		assertEquals(List.of(), ReflectionUtil.exactMethods("java.util.AbstractList", "removeRange", 2, List.of("java.lang.String"), false, false));
+		assertEquals(
+				List.of(),
+				ReflectionUtil.exactMethods(
+						"java.util.AbstractList", "removeRange", 2, List.of("java.lang.String"), false, false
+				)
+		);
 	}
 
 	@Test
-	public void testDeclaresMethodNamedAndExactMethodsWithAnUnreadableDeclaredMethod(@TempDir Path dir) throws Exception {
+	public void testDeclaresMethodNamedAndExactMethodsWithAnUnreadableDeclaredMethod(
+			@TempDir Path dir
+	) throws Exception {
 		final var compiled = ToolProvider.getSystemJavaCompiler().run(
 				null,
 				null,
@@ -3842,7 +5042,9 @@ public class ReflectionUtilTest {
 		);
 		assertEquals(0, compiled);
 
-		final var api = MethodHandles.lookup().defineClass(Files.readAllBytes(dir.resolve("com/etk2000/checkstyle/InputLinkageProbeProtectedOverloadApi.class")));
+		final var api = MethodHandles.lookup().defineClass(
+				Files.readAllBytes(dir.resolve("com/etk2000/checkstyle/InputLinkageProbeProtectedOverloadApi.class"))
+		);
 		assertFalse(ReflectionUtil.hasUnreadableMembers(api.getName()), "getMethods() must still read the probe");
 		assertNull(ReflectionUtil.declaresMethodNamed(api.getName(), "pick"));
 		assertNull(ReflectionUtil.exactMethods(api.getName(), "pick", 1, null, false, true));
@@ -3855,7 +5057,10 @@ public class ReflectionUtilTest {
 		final var iface = "com.etk2000.checkstyle.testhelpers.ClasspathStringLabelInterface";
 		assertEquals(true, ReflectionUtil.declaresMethodNamed(iface, "label"));
 		assertEquals(false, ReflectionUtil.inheritsMethodNamed(iface, "label", Set.of()));
-		assertEquals(List.of(new ExactMethod(List.of(), "java.lang.String", false)), ReflectionUtil.exactMethods(iface, "label", 0, null, true, false));
+		assertEquals(
+				List.of(new ExactMethod(List.of(), "java.lang.String", false)),
+				ReflectionUtil.exactMethods(iface, "label", 0, null, true, false)
+		);
 		assertEquals(List.of(), ReflectionUtil.exactMethods(iface, "label", 0, null, true, true));
 	}
 
@@ -3978,7 +5183,9 @@ public class ReflectionUtilTest {
 	public void testEnumConstantTypeNameWithAnUnreadablePublicFieldType(@TempDir Path dir) throws Exception {
 		final var probe = "InputLinkageProbePublicFieldTypeHolder";
 		compileProbes(dir, "InputLinkageProbeMissing", probe);
-		final var holder = MethodHandles.lookup().defineClass(rewriteUtf8(probeBytes(dir, probe), renaming(Map.of(probe, probe + "ForEnums"))));
+		final var holder = MethodHandles.lookup().defineClass(
+				rewriteUtf8(probeBytes(dir, probe), renaming(Map.of(probe, probe + "ForEnums")))
+		);
 		assertTrue(ReflectionUtil.isResolvableClass(holder.getName()), "ReflectionUtil must load the defined holder");
 		assertThrows(LinkageError.class, holder::getFields);
 		assertNull(ReflectionUtil.enumConstantTypeName(holder.getName(), "missing"));
@@ -3997,31 +5204,49 @@ public class ReflectionUtilTest {
 			"null | com.nonexistent.Gone | y | null"
 	})
 	@ParameterizedTest
-	public void testExactInheritedFieldType(@Nullable String expected, @Nonnull String fqcn, @Nonnull String fieldName, @Nullable String fromPackage) {
+	public void testExactInheritedFieldType(
+			@Nullable String expected, @Nonnull String fqcn, @Nonnull String fieldName, @Nullable String fromPackage
+	) {
 		assertEquals(expected, ReflectionUtil.exactInheritedFieldType(fqcn, fieldName, null, fromPackage));
 	}
 
 	@Test
 	public void testExactInheritedFieldTypeCapsAClassArrayKey(@TempDir Path dir) throws Exception {
-		final var fitting = defineLongNamed(dir, "InputLongNameFieldForge", "E", ProvenTypes.MAX_KEY_LENGTH - "[]".length());
-		final var overlong = defineLongNamed(dir, "InputLongNameFieldForge", "G", ProvenTypes.MAX_KEY_LENGTH - "[".length());
-		assertEquals(fitting.getName() + "[]", ReflectionUtil.exactInheritedFieldType(fitting.getName(), "selves", null, null));
+		final var fitting =
+				defineLongNamed(dir, "InputLongNameFieldForge", "E", ProvenTypes.MAX_KEY_LENGTH - "[]".length());
+		final var overlong =
+				defineLongNamed(dir, "InputLongNameFieldForge", "G", ProvenTypes.MAX_KEY_LENGTH - "[".length());
+		assertEquals(
+				fitting.getName() + "[]",
+				ReflectionUtil.exactInheritedFieldType(fitting.getName(), "selves", null, null)
+		);
 		assertNull(ReflectionUtil.exactInheritedFieldType(overlong.getName(), "selves", null, null));
 	}
 
 	@Test
 	public void testExactInheritedFieldTypeCapsADoublingKey() {
 		final var string = List.of("java.lang.String");
-		assertEquals(doubledKey("java.lang.String", 7), ReflectionUtil.exactInheritedFieldType(DoublingField7.class.getName(), "value", string, null));
+		assertEquals(
+				doubledKey("java.lang.String", 7),
+				ReflectionUtil.exactInheritedFieldType(DoublingField7.class.getName(), "value", string, null)
+		);
 		assertNull(ReflectionUtil.exactInheritedFieldType(DoublingField8.class.getName(), "value", string, null));
-		assertEquals("java.lang.Object", ReflectionUtil.exactInheritedFieldType(DoublingField8.class.getName(), "value", null, null));
+		assertEquals(
+				"java.lang.Object",
+				ReflectionUtil.exactInheritedFieldType(DoublingField8.class.getName(), "value", null, null)
+		);
 	}
 
 	@Test
 	public void testExactInheritedFieldTypeCapsAGenericArrayKey() {
 		final var fits = "a".repeat(ProvenTypes.MAX_KEY_LENGTH - "[]".length());
-		assertEquals(fits + "[]", ReflectionUtil.exactInheritedFieldType(ArrayField.class.getName(), "values", List.of(fits), null));
-		assertNull(ReflectionUtil.exactInheritedFieldType(ArrayField.class.getName(), "values", List.of(fits + "a"), null));
+		assertEquals(
+				fits + "[]",
+				ReflectionUtil.exactInheritedFieldType(ArrayField.class.getName(), "values", List.of(fits), null)
+		);
+		assertNull(
+				ReflectionUtil.exactInheritedFieldType(ArrayField.class.getName(), "values", List.of(fits + "a"), null)
+		);
 	}
 
 	@Test
@@ -4037,8 +5262,12 @@ public class ReflectionUtilTest {
 		final var written = "Ljava/util/Map<Ljava/lang/String;Ljava/lang/String;>;";
 		final var fits = nestedMapType(ProvenTypes.MAX_KEY_LENGTH);
 		final var over = nestedMapType(ProvenTypes.MAX_KEY_LENGTH + 1);
-		final UnaryOperator<String> fittingRewrite = text -> written.equals(text) ? fits.signature() : renaming(Map.of("InputStaticMapFieldForge", "InputStaticMapFieldForgeK1")).apply(text);
-		final UnaryOperator<String> overlongRewrite = text -> written.equals(text) ? over.signature() : renaming(Map.of("InputStaticMapFieldForge", "InputStaticMapFieldForgeK2")).apply(text);
+		final UnaryOperator<String> fittingRewrite = text -> written.equals(
+				text
+		) ? fits.signature() : renaming(Map.of("InputStaticMapFieldForge", "InputStaticMapFieldForgeK1")).apply(text);
+		final UnaryOperator<String> overlongRewrite = text -> written.equals(
+				text
+		) ? over.signature() : renaming(Map.of("InputStaticMapFieldForge", "InputStaticMapFieldForgeK2")).apply(text);
 		final var fitting = defineRewritten(dir, "InputStaticMapFieldForge", fittingRewrite);
 		final var overlong = defineRewritten(dir, "InputStaticMapFieldForge", overlongRewrite);
 		assertEquals(fits.key(), ReflectionUtil.exactInheritedFieldType(fitting.getName(), "values", null, null));
@@ -4048,23 +5277,39 @@ public class ReflectionUtilTest {
 	@Test
 	public void testExactInheritedFieldTypeCapsATypeVariableKey() {
 		final var fits = "a".repeat(ProvenTypes.MAX_KEY_LENGTH);
-		assertEquals(fits, ReflectionUtil.exactInheritedFieldType(DoublingField0.class.getName(), "value", List.of(fits), null));
-		assertNull(ReflectionUtil.exactInheritedFieldType(DoublingField0.class.getName(), "value", List.of(fits + "a"), null));
+		assertEquals(
+				fits,
+				ReflectionUtil.exactInheritedFieldType(DoublingField0.class.getName(), "value", List.of(fits), null)
+		);
+		assertNull(
+				ReflectionUtil.exactInheritedFieldType(
+						DoublingField0.class.getName(), "value", List.of(fits + "a"), null
+				)
+		);
 	}
 
 	@Test
 	public void testExactInheritedFieldTypeKeepsAFieldNoRawUseErases() {
-		assertEquals("java.util.List<java.lang.String>", ReflectionUtil.exactInheritedFieldType(GenericOverPlainListField.class.getName(), "plain", null, null));
+		assertEquals(
+				"java.util.List<java.lang.String>",
+				ReflectionUtil.exactInheritedFieldType(GenericOverPlainListField.class.getName(), "plain", null, null)
+		);
 	}
 
 	@Test
 	public void testExactInheritedFieldTypeOfAnEnumConstant() {
-		assertEquals("java.lang.Thread$State", ReflectionUtil.exactInheritedFieldType("java.lang.Thread$State", "NEW", null, null));
+		assertEquals(
+				"java.lang.Thread$State",
+				ReflectionUtil.exactInheritedFieldType("java.lang.Thread$State", "NEW", null, null)
+		);
 	}
 
 	@Test
 	public void testExactInheritedFieldTypeOfAWildcardField() {
-		assertEquals("java.util.List<*>", ReflectionUtil.exactInheritedFieldType(WildField.class.getName(), "values", null, null));
+		assertEquals(
+				"java.util.List<*>",
+				ReflectionUtil.exactInheritedFieldType(WildField.class.getName(), "values", null, null)
+		);
 	}
 
 	/**
@@ -4075,21 +5320,47 @@ public class ReflectionUtilTest {
 	@Test
 	public void testExactInheritedFieldTypeReadsARawUseAsItsErasure() {
 		final var strings = "java.util.List<java.lang.String>";
-		assertEquals("java.util.List", ReflectionUtil.exactInheritedFieldType(ListFieldBox.class.getName(), "items", null, null));
-		assertEquals(strings, ReflectionUtil.exactInheritedFieldType(ListFieldBox.class.getName(), "items", List.of("java.lang.Integer"), null));
-		assertEquals(strings, ReflectionUtil.exactInheritedFieldType(ListFieldBox.class.getName(), "shared", null, null));
-		assertEquals("java.util.List", ReflectionUtil.exactInheritedFieldType(RawListFieldChild.class.getName(), "items", null, null));
-		assertEquals(strings, ReflectionUtil.exactInheritedFieldType(RawListFieldChild.class.getName(), "shared", null, null));
-		assertEquals(strings, ReflectionUtil.exactInheritedFieldType(StringListFieldChild.class.getName(), "items", null, null));
-		assertEquals("java.util.List", ReflectionUtil.exactInheritedFieldType(ListFieldBox.Inner.class.getName(), "names", null, null));
-		assertEquals(strings, ReflectionUtil.exactInheritedFieldType(ListFieldBox.Inner.class.getName(), "names", List.of(), null));
+		assertEquals(
+				"java.util.List",
+				ReflectionUtil.exactInheritedFieldType(ListFieldBox.class.getName(), "items", null, null)
+		);
+		assertEquals(
+				strings,
+				ReflectionUtil.exactInheritedFieldType(
+						ListFieldBox.class.getName(), "items", List.of("java.lang.Integer"), null
+				)
+		);
+		assertEquals(
+				strings, ReflectionUtil.exactInheritedFieldType(ListFieldBox.class.getName(), "shared", null, null)
+		);
+		assertEquals(
+				"java.util.List",
+				ReflectionUtil.exactInheritedFieldType(RawListFieldChild.class.getName(), "items", null, null)
+		);
+		assertEquals(
+				strings, ReflectionUtil.exactInheritedFieldType(RawListFieldChild.class.getName(), "shared", null, null)
+		);
+		assertEquals(
+				strings,
+				ReflectionUtil.exactInheritedFieldType(StringListFieldChild.class.getName(), "items", null, null)
+		);
+		assertEquals(
+				"java.util.List",
+				ReflectionUtil.exactInheritedFieldType(ListFieldBox.Inner.class.getName(), "names", null, null)
+		);
+		assertEquals(
+				strings,
+				ReflectionUtil.exactInheritedFieldType(ListFieldBox.Inner.class.getName(), "names", List.of(), null)
+		);
 	}
 
 	@Test
 	public void testExactInheritedFieldTypeWithAnOverDeepFieldSignature(@TempDir Path dir) throws Exception {
 		final var written = "Ljava/util/Map<Ljava/lang/String;Ljava/lang/String;>;";
 		final var forged = "Ljava/util/Map<" + "[".repeat(256) + "ILjava/lang/String;>;";
-		final UnaryOperator<String> rewrite = text -> written.equals(text) ? forged : renaming(Map.of("InputStaticMapFieldForge", "InputStaticMapFieldForgeT3")).apply(text);
+		final UnaryOperator<String> rewrite = text -> written.equals(
+				text
+		) ? forged : renaming(Map.of("InputStaticMapFieldForge", "InputStaticMapFieldForgeT3")).apply(text);
 		final var holder = defineRewritten(dir, "InputStaticMapFieldForge", rewrite);
 		assertThrows(IllegalArgumentException.class, holder.getField("values")::getGenericType);
 		assertNull(ReflectionUtil.exactInheritedFieldType(holder.getName(), "values", null, null));
@@ -4107,10 +5378,16 @@ public class ReflectionUtilTest {
 			@Nonnull @TempDir Path dir
 	) throws Exception {
 		final var written = "Ljava/util/Map<Ljava/lang/String;Ljava/lang/String;>;";
-		final UnaryOperator<String> rewrite = text -> written.equals(text) ? forged : renaming(Map.of("InputStaticMapFieldForge", "InputStaticMapFieldForge" + variant)).apply(text);
+		final UnaryOperator<String> rewrite = text -> written.equals(
+				text
+		) ? forged : renaming(Map.of("InputStaticMapFieldForge", "InputStaticMapFieldForge" + variant)).apply(text);
 		final var holder = defineRewritten(dir, "InputStaticMapFieldForge", rewrite);
 		assertThrows(thrown, holder.getField("values")::getGenericType);
-		assertEquals("java.util.Map", ReflectionUtil.fieldTypeName(holder.getName(), "values", null), "the holder's fields must still be read");
+		assertEquals(
+				"java.util.Map",
+				ReflectionUtil.fieldTypeName(holder.getName(), "values", null),
+				"the holder's fields must still be read"
+		);
 		assertNull(ReflectionUtil.exactInheritedFieldType(holder.getName(), "values", null, null));
 	}
 
@@ -4118,7 +5395,9 @@ public class ReflectionUtilTest {
 	public void testExactInheritedFieldTypeWithAnUnreadableFieldType(@TempDir Path dir) throws Exception {
 		final var probe = "InputLinkageProbePublicFieldTypeHolder";
 		compileProbes(dir, "InputLinkageProbeMissing", probe);
-		final var holder = MethodHandles.lookup().defineClass(rewriteUtf8(probeBytes(dir, probe), renaming(Map.of(probe, probe + "ForInherited"))));
+		final var holder = MethodHandles.lookup().defineClass(
+				rewriteUtf8(probeBytes(dir, probe), renaming(Map.of(probe, probe + "ForInherited")))
+		);
 		assertThrows(LinkageError.class, holder::getDeclaredFields);
 		assertNull(ReflectionUtil.exactInheritedFieldType(holder.getName(), "missing", null, null));
 		assertNull(ReflectionUtil.fieldTypeName(holder.getName(), "missing", null));
@@ -4130,19 +5409,38 @@ public class ReflectionUtilTest {
 	public void testExactLookupsOnTheWayBackAnswerNothingRatherThanThrowing() {
 		final var outcomes = new int[2];
 		lookupOnTheWayBack(outcomes);
-		assertEquals("java.lang.String", ReflectionUtil.exactSam("java.util.Comparator", List.of("java.lang.String")).parameters().getFirst());
-		assertEquals(new ExactMethod(List.of(), "java.lang.String", false), ReflectionUtil.exactSam(ClasspathObjectStringDiamond.class.getName(), null));
+		assertEquals(
+				"java.lang.String",
+				ReflectionUtil.exactSam("java.util.Comparator", List.of("java.lang.String")).parameters().getFirst()
+		);
+		assertEquals(
+				new ExactMethod(List.of(), "java.lang.String", false),
+				ReflectionUtil.exactSam(ClasspathObjectStringDiamond.class.getName(), null)
+		);
 	}
 
 	@Test
-	public void testExactMethodsAndDeclaresMethodNamedWithUnreadableInheritedMembers(@TempDir Path dir) throws Exception {
-		compileProbes(dir, "InputLinkageProbeMissing", "InputLinkageProbeUnreadableSamApi", "InputLinkageProbeUnreadableSubApi");
+	public void testExactMethodsAndDeclaresMethodNamedWithUnreadableInheritedMembers(
+			@TempDir Path dir
+	) throws Exception {
+		compileProbes(
+				dir,
+				"InputLinkageProbeMissing",
+				"InputLinkageProbeUnreadableSamApi",
+				"InputLinkageProbeUnreadableSubApi"
+		);
 		final var lookup = MethodHandles.lookup();
 		final var rename = renaming(Map.of("InputLinkageProbeUnreadableSamApi", "InputLinkageProbeUnreadableBaseApi"));
 		lookup.defineClass(rewriteUtf8(probeBytes(dir, "InputLinkageProbeUnreadableSamApi"), rename));
 		final var sub = lookup.defineClass(rewriteUtf8(probeBytes(dir, "InputLinkageProbeUnreadableSubApi"), rename));
-		assertTrue(ReflectionUtil.hasUnreadableMembers(sub.getName()), "getMethods() must fail on the inherited member");
-		assertEquals(0, sub.getDeclaredMethods().length, "getDeclaredMethods() must still read the subinterface, so only hasUnreadableMembers decides");
+		assertTrue(
+				ReflectionUtil.hasUnreadableMembers(sub.getName()), "getMethods() must fail on the inherited member"
+		);
+		assertEquals(
+				0,
+				sub.getDeclaredMethods().length,
+				"getDeclaredMethods() must still read the subinterface, so only hasUnreadableMembers decides"
+		);
 		assertNull(ReflectionUtil.exactMethods(sub.getName(), "item", 0, null, false, true));
 		assertNull(ReflectionUtil.declaresMethodNamed(sub.getName(), "item"));
 	}
@@ -4155,7 +5453,10 @@ public class ReflectionUtilTest {
 				List.of(new ExactMethod(List.of(), fitting.getName() + "[]", false)),
 				ReflectionUtil.exactMethods(fitting.getName(), "selves", 0, null, false, true)
 		);
-		assertNull(ReflectionUtil.exactMethods(overlong.getName(), "selves", 0, null, false, true), "the element name fits, only the array suffix overflows");
+		assertNull(
+				ReflectionUtil.exactMethods(overlong.getName(), "selves", 0, null, false, true),
+				"the element name fits, only the array suffix overflows"
+		);
 	}
 
 	@Test
@@ -4166,7 +5467,10 @@ public class ReflectionUtilTest {
 				ReflectionUtil.exactMethods(DoublingSam7.class.getName(), "get", 0, string, false, true)
 		);
 		assertNull(ReflectionUtil.exactMethods(DoublingSam8.class.getName(), "get", 0, string, false, true));
-		assertEquals(List.of(new ExactMethod(List.of(), "java.lang.Object", false)), ReflectionUtil.exactMethods(DoublingSam8.class.getName(), "get", 0, null, false, true));
+		assertEquals(
+				List.of(new ExactMethod(List.of(), "java.lang.Object", false)),
+				ReflectionUtil.exactMethods(DoublingSam8.class.getName(), "get", 0, null, false, true)
+		);
 	}
 
 	@Test
@@ -4176,7 +5480,9 @@ public class ReflectionUtilTest {
 				List.of(new ExactMethod(List.of(), fits + "[]", false)),
 				ReflectionUtil.exactMethods(ArrayReturnSam.class.getName(), "get", 0, List.of(fits), false, true)
 		);
-		assertNull(ReflectionUtil.exactMethods(ArrayReturnSam.class.getName(), "get", 0, List.of(fits + "a"), false, true));
+		assertNull(
+				ReflectionUtil.exactMethods(ArrayReturnSam.class.getName(), "get", 0, List.of(fits + "a"), false, true)
+		);
 	}
 
 	@Test
@@ -4197,7 +5503,9 @@ public class ReflectionUtilTest {
 				List.of(new ExactMethod(List.of("java.util.List<" + fits + ">"), "void", false)),
 				ReflectionUtil.exactMethods(ListParamSam.class.getName(), "accept", 1, List.of(fits), false, true)
 		);
-		assertNull(ReflectionUtil.exactMethods(ListParamSam.class.getName(), "accept", 1, List.of(fits + "a"), false, true));
+		assertNull(
+				ReflectionUtil.exactMethods(ListParamSam.class.getName(), "accept", 1, List.of(fits + "a"), false, true)
+		);
 	}
 
 	@Test
@@ -4207,7 +5515,9 @@ public class ReflectionUtilTest {
 				List.of(new ExactMethod(List.of(), fits, false)),
 				ReflectionUtil.exactMethods(DoublingSam0.class.getName(), "get", 0, List.of(fits), false, true)
 		);
-		assertNull(ReflectionUtil.exactMethods(DoublingSam0.class.getName(), "get", 0, List.of(fits + "a"), false, true));
+		assertNull(
+				ReflectionUtil.exactMethods(DoublingSam0.class.getName(), "get", 0, List.of(fits + "a"), false, true)
+		);
 	}
 
 	@Test
@@ -4231,7 +5541,9 @@ public class ReflectionUtilTest {
 	public void testExactMethodsKeepsWildcardKeys() {
 		assertEquals(
 				List.of(new ExactMethod(List.of("java.util.Collection<*>"), "boolean", false)),
-				ReflectionUtil.exactMethods("java.util.Collection", "addAll", 1, List.of("java.lang.String"), false, false)
+				ReflectionUtil.exactMethods(
+						"java.util.Collection", "addAll", 1, List.of("java.lang.String"), false, false
+				)
 		);
 	}
 
@@ -4281,7 +5593,9 @@ public class ReflectionUtilTest {
 			@Nonnull @TempDir Path dir
 	) throws Exception {
 		final var api = defineForged(dir, probe, variant, forges);
-		assertEquals(expected, ReflectionUtil.exactMethods(api.getName(), "pick", argCount, typeArguments, statics, false));
+		assertEquals(
+				expected, ReflectionUtil.exactMethods(api.getName(), "pick", argCount, typeArguments, statics, false)
+		);
 	}
 
 	@Test
@@ -4312,9 +5626,14 @@ public class ReflectionUtilTest {
 
 	@Test
 	public void testExactSamCapsAClassArrayKey(@TempDir Path dir) throws Exception {
-		final var fitting = defineLongNamed(dir, "InputLongNameArraySamForge", "J", ProvenTypes.MAX_KEY_LENGTH - "[]".length());
-		final var overlong = defineLongNamed(dir, "InputLongNameArraySamForge", "K", ProvenTypes.MAX_KEY_LENGTH - "[".length());
-		assertEquals(new ExactMethod(List.of(), fitting.getName() + "[]", false), ReflectionUtil.exactSam(fitting.getName(), null));
+		final var fitting =
+				defineLongNamed(dir, "InputLongNameArraySamForge", "J", ProvenTypes.MAX_KEY_LENGTH - "[]".length());
+		final var overlong =
+				defineLongNamed(dir, "InputLongNameArraySamForge", "K", ProvenTypes.MAX_KEY_LENGTH - "[".length());
+		assertEquals(
+				new ExactMethod(List.of(), fitting.getName() + "[]", false),
+				ReflectionUtil.exactSam(fitting.getName(), null)
+		);
 		assertNull(ReflectionUtil.exactSam(overlong.getName(), null));
 		assertTrue(ReflectionUtil.isFunctionalInterface(overlong.getName()), "a lone candidate's key is never read");
 	}
@@ -4322,18 +5641,33 @@ public class ReflectionUtilTest {
 	@Test
 	public void testExactSamCapsADoublingDiamondKey() {
 		final var string = List.of("java.lang.String");
-		assertEquals(new ExactMethod(List.of(), doubledKey("java.lang.String", 7), false), ReflectionUtil.exactSam(DoublingDiamond7.class.getName(), string));
-		assertNull(ReflectionUtil.exactSam(DoublingDiamond7.class.getName(), List.of("java.lang.Integer")), "one character more at depth 7 overflows only the typed pass");
+		assertEquals(
+				new ExactMethod(List.of(), doubledKey("java.lang.String", 7), false),
+				ReflectionUtil.exactSam(DoublingDiamond7.class.getName(), string)
+		);
+		assertNull(
+				ReflectionUtil.exactSam(DoublingDiamond7.class.getName(), List.of("java.lang.Integer")),
+				"one character more at depth 7 overflows only the typed pass"
+		);
 		assertNull(ReflectionUtil.exactSam(DoublingDiamond8.class.getName(), string));
 	}
 
 	@Test
 	public void testExactSamCapsADoublingKey() {
 		final var string = List.of("java.lang.String");
-		assertEquals(new ExactMethod(List.of(), doubledKey("java.lang.String", 7), false), ReflectionUtil.exactSam(DoublingSam7.class.getName(), string));
+		assertEquals(
+				new ExactMethod(List.of(), doubledKey("java.lang.String", 7), false),
+				ReflectionUtil.exactSam(DoublingSam7.class.getName(), string)
+		);
 		assertNull(ReflectionUtil.exactSam(DoublingSam8.class.getName(), string));
-		assertEquals(new ExactMethod(List.of(), doubledKey(ReflectionUtil.UNKNOWN_TYPE_KEY, 7), false), ReflectionUtil.exactSam(DoublingSam7.class.getName(), null));
-		assertNull(ReflectionUtil.exactSam(DoublingSam8.class.getName(), null), "a raw target reads unknown rather than erasing, so the walk still doubles");
+		assertEquals(
+				new ExactMethod(List.of(), doubledKey(ReflectionUtil.UNKNOWN_TYPE_KEY, 7), false),
+				ReflectionUtil.exactSam(DoublingSam7.class.getName(), null)
+		);
+		assertNull(
+				ReflectionUtil.exactSam(DoublingSam8.class.getName(), null),
+				"a raw target reads unknown rather than erasing, so the walk still doubles"
+		);
 	}
 
 	@Test
@@ -4345,14 +5679,19 @@ public class ReflectionUtilTest {
 		assertFalse(ReflectionUtil.isFunctionalInterface(WildDoublingDiamond8.class.getName()));
 		assertEquals(
 				List.of(maps),
-				ReflectionUtil.exactMethods(WildDoublingSam8.class.getName(), "m", 1, List.of("java.lang.String"), false, true)
+				ReflectionUtil.exactMethods(
+						WildDoublingSam8.class.getName(), "m", 1, List.of("java.lang.String"), false, true
+				)
 		);
 	}
 
 	@Test
 	public void testExactSamCapsAGenericArrayKey() {
 		final var fits = "a".repeat(ProvenTypes.MAX_KEY_LENGTH - "[]".length());
-		assertEquals(new ExactMethod(List.of(), fits + "[]", false), ReflectionUtil.exactSam(ArrayReturnSam.class.getName(), List.of(fits)));
+		assertEquals(
+				new ExactMethod(List.of(), fits + "[]", false),
+				ReflectionUtil.exactSam(ArrayReturnSam.class.getName(), List.of(fits))
+		);
 		assertNull(ReflectionUtil.exactSam(ArrayReturnSam.class.getName(), List.of(fits + "a")));
 	}
 
@@ -4360,7 +5699,9 @@ public class ReflectionUtilTest {
 	public void testExactSamCapsALongClassName(@TempDir Path dir) throws Exception {
 		final var fitting = defineLongNamed(dir, "InputLongNameSamForge", "H", ProvenTypes.MAX_KEY_LENGTH);
 		final var overlong = defineLongNamed(dir, "InputLongNameSamForge", "I", ProvenTypes.MAX_KEY_LENGTH + 1);
-		assertEquals(new ExactMethod(List.of(), fitting.getName(), false), ReflectionUtil.exactSam(fitting.getName(), null));
+		assertEquals(
+				new ExactMethod(List.of(), fitting.getName(), false), ReflectionUtil.exactSam(fitting.getName(), null)
+		);
 		assertNull(ReflectionUtil.exactSam(overlong.getName(), null));
 		assertTrue(ReflectionUtil.isFunctionalInterface(overlong.getName()), "a lone candidate's key is never read");
 	}
@@ -4372,12 +5713,39 @@ public class ReflectionUtilTest {
 		final var fits = nestedMapType(ProvenTypes.MAX_KEY_LENGTH - merged);
 		final var oneOver = nestedMapType(ProvenTypes.MAX_KEY_LENGTH + 1 - merged);
 		final var over = nestedMapType(ProvenTypes.MAX_KEY_LENGTH - "java.util.Map<,*>".length());
-		final var fitting = defineForgedDiamond(dir, "K1", "InputForgeDiamond", "InputMapKeyForge", "InputMapValueForge", Map.of(written, "()Ljava/util/Map<" + fits.signature() + "*>;"));
-		final var overlong = defineForgedDiamond(dir, "K2", "InputForgeDiamond", "InputMapKeyForge", "InputMapValueForge", Map.of(written, "()Ljava/util/Map<" + over.signature() + "*>;"));
-		final var justOver = defineForgedDiamond(dir, "K3", "InputForgeDiamond", "InputMapKeyForge", "InputMapValueForge", Map.of(written, "()Ljava/util/Map<" + oneOver.signature() + "*>;"));
-		assertEquals(new ExactMethod(List.of(), "java.util.Map<" + fits.key() + ",java.lang.String>", false), ReflectionUtil.exactSam(fitting.getName(), null));
+		final var fitting = defineForgedDiamond(
+				dir,
+				"K1",
+				"InputForgeDiamond",
+				"InputMapKeyForge",
+				"InputMapValueForge",
+				Map.of(written, "()Ljava/util/Map<" + fits.signature() + "*>;")
+		);
+		final var overlong = defineForgedDiamond(
+				dir,
+				"K2",
+				"InputForgeDiamond",
+				"InputMapKeyForge",
+				"InputMapValueForge",
+				Map.of(written, "()Ljava/util/Map<" + over.signature() + "*>;")
+		);
+		final var justOver = defineForgedDiamond(
+				dir,
+				"K3",
+				"InputForgeDiamond",
+				"InputMapKeyForge",
+				"InputMapValueForge",
+				Map.of(written, "()Ljava/util/Map<" + oneOver.signature() + "*>;")
+		);
+		assertEquals(
+				new ExactMethod(List.of(), "java.util.Map<" + fits.key() + ",java.lang.String>", false),
+				ReflectionUtil.exactSam(fitting.getName(), null)
+		);
 		assertTrue(ReflectionUtil.isFunctionalInterface(fitting.getName()));
-		assertNull(ReflectionUtil.exactSam(overlong.getName(), null), "the key half sits exactly at the cap, only the merge outgrows it");
+		assertNull(
+				ReflectionUtil.exactSam(overlong.getName(), null),
+				"the key half sits exactly at the cap, only the merge outgrows it"
+		);
 		assertFalse(ReflectionUtil.isFunctionalInterface(overlong.getName()));
 		assertNull(ReflectionUtil.exactSam(justOver.getName(), null));
 		assertFalse(ReflectionUtil.isFunctionalInterface(justOver.getName()));
@@ -4391,7 +5759,12 @@ public class ReflectionUtilTest {
 				ReflectionUtil.exactSam(MapParamSam.class.getName(), List.of(fits))
 		);
 		assertNull(ReflectionUtil.exactSam(MapParamSam.class.getName(), List.of(fits + "a")));
-		assertNull(ReflectionUtil.exactSam(MapParamSam.class.getName(), List.of("a".repeat(ProvenTypes.MAX_KEY_LENGTH / 2))), "the list alone outgrows the cap, which only stops the walk early: the whole key would be refused anyway");
+		assertNull(
+				ReflectionUtil.exactSam(
+						MapParamSam.class.getName(), List.of("a".repeat(ProvenTypes.MAX_KEY_LENGTH / 2))
+				),
+				"the list alone outgrows the cap, which only stops the walk early: the whole key would be refused anyway"
+		);
 	}
 
 	@Test
@@ -4407,7 +5780,10 @@ public class ReflectionUtilTest {
 	@Test
 	public void testExactSamCapsATypeVariableKey() {
 		final var fits = "a".repeat(ProvenTypes.MAX_KEY_LENGTH);
-		assertEquals(new ExactMethod(List.of(), fits, false), ReflectionUtil.exactSam(DoublingSam0.class.getName(), List.of(fits)));
+		assertEquals(
+				new ExactMethod(List.of(), fits, false),
+				ReflectionUtil.exactSam(DoublingSam0.class.getName(), List.of(fits))
+		);
 		assertNull(ReflectionUtil.exactSam(DoublingSam0.class.getName(), List.of(fits + "a")));
 	}
 
@@ -4417,17 +5793,43 @@ public class ReflectionUtilTest {
 		final var template = "InputForgeTwoWildArgDiamond";
 		final var half = "InputStaleSamSignatureApi";
 		final Map<String, String> none = Map.of();
-		final var written = "Ljava/lang/Object;Lcom/etk2000/checkstyle/InputForgeTwoWildArgHalf<Ljava/util/List<+Ljava/lang/Number;>;>;Lcom/etk2000/checkstyle/InputForgeGenericOther<Ljava/util/List<-Ljava/lang/Integer;>;>;";
+		final var written =
+				"Ljava/lang/Object;Lcom/etk2000/checkstyle/InputForgeTwoWildArgHalf<Ljava/util/List<+Ljava/lang/Number;>;>;Lcom/etk2000/checkstyle/InputForgeGenericOther<Ljava/util/List<-Ljava/lang/Integer;>;>;";
 		final Function<NestedMapType, Map<String, String>> bindingBoth = bound -> Map.of(
 				written,
-				"Ljava/lang/Object;Lcom/etk2000/checkstyle/InputForgeTwoWildArgHalf<+" + bound.signature() + ">;Lcom/etk2000/checkstyle/InputForgeGenericOther<+" + bound.signature() + ">;"
+				"Ljava/lang/Object;Lcom/etk2000/checkstyle/InputForgeTwoWildArgHalf<+" + bound.signature()
+						+ ">;Lcom/etk2000/checkstyle/InputForgeGenericOther<+" + bound.signature() + ">;"
 		);
 		final var wrapping = "/+".length();
-		final var fitting = defineForgedDiamond(dir, "WB1", template, half, half, none, none, bindingBoth.apply(nestedMapType(ProvenTypes.MAX_KEY_LENGTH - wrapping)));
-		final var overlong = defineForgedDiamond(dir, "WB2", template, half, half, none, none, bindingBoth.apply(nestedMapType(ProvenTypes.MAX_KEY_LENGTH + 1 - wrapping)));
-		assertEquals(new ExactMethod(List.of(ReflectionUtil.UNKNOWN_TYPE_KEY), "java.lang.String", false), ReflectionUtil.exactSam(fitting.getName(), null));
+		final var fitting = defineForgedDiamond(
+				dir,
+				"WB1",
+				template,
+				half,
+				half,
+				none,
+				none,
+				bindingBoth.apply(nestedMapType(ProvenTypes.MAX_KEY_LENGTH - wrapping))
+		);
+		final var overlong = defineForgedDiamond(
+				dir,
+				"WB2",
+				template,
+				half,
+				half,
+				none,
+				none,
+				bindingBoth.apply(nestedMapType(ProvenTypes.MAX_KEY_LENGTH + 1 - wrapping))
+		);
+		assertEquals(
+				new ExactMethod(List.of(ReflectionUtil.UNKNOWN_TYPE_KEY), "java.lang.String", false),
+				ReflectionUtil.exactSam(fitting.getName(), null)
+		);
 		assertTrue(ReflectionUtil.isFunctionalInterface(fitting.getName()));
-		assertNull(ReflectionUtil.exactSam(overlong.getName(), null), "the bound fits, only the wildcard around it outgrows the cap");
+		assertNull(
+				ReflectionUtil.exactSam(overlong.getName(), null),
+				"the bound fits, only the wildcard around it outgrows the cap"
+		);
 		assertFalse(ReflectionUtil.isFunctionalInterface(overlong.getName()));
 	}
 
@@ -4436,13 +5838,27 @@ public class ReflectionUtilTest {
 		final var template = "InputWildListArrayPickForge";
 		final var written = "([Ljava/util/List<+Ljava/lang/Number;>;)Ljava/lang/String;";
 		final var wrapping = "java.util.List</+>[]".length();
-		final var fits = Map.of(written, "([Ljava/util/List<+" + nestedMapType(ProvenTypes.MAX_KEY_LENGTH - wrapping).signature() + ">;)Ljava/lang/String;");
-		final var over = Map.of(written, "([Ljava/util/List<+" + nestedMapType(ProvenTypes.MAX_KEY_LENGTH + 1 - wrapping).signature() + ">;)Ljava/lang/String;");
+		final var fits = Map.of(
+				written,
+				"([Ljava/util/List<+" + nestedMapType(ProvenTypes.MAX_KEY_LENGTH - wrapping).signature()
+						+ ">;)Ljava/lang/String;"
+		);
+		final var over = Map.of(
+				written,
+				"([Ljava/util/List<+" + nestedMapType(ProvenTypes.MAX_KEY_LENGTH + 1 - wrapping).signature()
+						+ ">;)Ljava/lang/String;"
+		);
 		final var fitting = defineForgedDiamond(dir, "WK1", "InputForgeDiamond", template, template, fits, fits);
 		final var overlong = defineForgedDiamond(dir, "WK2", "InputForgeDiamond", template, template, over, over);
-		assertEquals(new ExactMethod(List.of("java.util.List<*>[]"), "java.lang.String", false), ReflectionUtil.exactSam(fitting.getName(), null));
+		assertEquals(
+				new ExactMethod(List.of("java.util.List<*>[]"), "java.lang.String", false),
+				ReflectionUtil.exactSam(fitting.getName(), null)
+		);
 		assertTrue(ReflectionUtil.isFunctionalInterface(fitting.getName()));
-		assertNull(ReflectionUtil.exactSam(overlong.getName(), null), "the element key fits, only the array suffix outgrows the cap");
+		assertNull(
+				ReflectionUtil.exactSam(overlong.getName(), null),
+				"the element key fits, only the array suffix outgrows the cap"
+		);
 		assertFalse(ReflectionUtil.isFunctionalInterface(overlong.getName()));
 	}
 
@@ -4454,9 +5870,15 @@ public class ReflectionUtilTest {
 		final var over = wildListForge("+" + nestedMapType(ProvenTypes.MAX_KEY_LENGTH + 1 - wrapping).signature());
 		final var fitting = defineForgedDiamond(dir, "WK3", "InputForgeDiamond", template, template, fits, fits);
 		final var overlong = defineForgedDiamond(dir, "WK4", "InputForgeDiamond", template, template, over, over);
-		assertEquals(new ExactMethod(List.of("java.util.List<*>"), "java.lang.String", false), ReflectionUtil.exactSam(fitting.getName(), null));
+		assertEquals(
+				new ExactMethod(List.of("java.util.List<*>"), "java.lang.String", false),
+				ReflectionUtil.exactSam(fitting.getName(), null)
+		);
 		assertTrue(ReflectionUtil.isFunctionalInterface(fitting.getName()));
-		assertNull(ReflectionUtil.exactSam(overlong.getName(), null), "the argument list fits, only the raw type outgrows the cap");
+		assertNull(
+				ReflectionUtil.exactSam(overlong.getName(), null),
+				"the argument list fits, only the raw type outgrows the cap"
+		);
 		assertFalse(ReflectionUtil.isFunctionalInterface(overlong.getName()));
 	}
 
@@ -4509,9 +5931,16 @@ public class ReflectionUtilTest {
 			@Nullable List<String> typeArguments,
 			@Nullable ExactMethod expected
 	) {
-		assertEquals(diamond.getInterfaces().length, abstractMethodsNamed(diamond, "m"), "getMethods() must still list every half the fold ranks");
+		assertEquals(
+				diamond.getInterfaces().length,
+				abstractMethodsNamed(diamond, "m"),
+				"getMethods() must still list every half the fold ranks"
+		);
 		assertEquals(expected, ReflectionUtil.exactSam(diamond.getName(), typeArguments));
-		assertEquals(ReflectionUtil.exactSam(diamond.getName(), null) != null, ReflectionUtil.isFunctionalInterface(diamond.getName()));
+		assertEquals(
+				ReflectionUtil.exactSam(diamond.getName(), null) != null,
+				ReflectionUtil.isFunctionalInterface(diamond.getName())
+		);
 	}
 
 	/** The probe the malformed-signature tests forge reads as a SAM unforged, so their refusals come from the forge. */
@@ -4544,7 +5973,9 @@ public class ReflectionUtilTest {
 		final var forges = forgeInteger
 				? Map.of("<T:Ljava/lang/Number;>Ljava/lang/Object;", "<T:Ljava/lang/Integer;>Ljava/lang/Object;")
 				: Map.<String, String>of();
-		final var diamond = defineForgedDiamond(dir, variant, "InputForgeVarDiamond", "InputNumberBoxForge", "InputObjectForge", forges);
+		final var diamond = defineForgedDiamond(
+				dir, variant, "InputForgeVarDiamond", "InputNumberBoxForge", "InputObjectForge", forges
+		);
 		assertEquals(new ExactMethod(List.of(), expected, false), ReflectionUtil.exactSam(diamond.getName(), null));
 		assertTrue(ReflectionUtil.isFunctionalInterface(diamond.getName()));
 	}
@@ -4571,7 +6002,8 @@ public class ReflectionUtilTest {
 		);
 		for (var order : orders.entrySet()) {
 			final var written = "<T:Ljava/lang/Object;>Ljava/lang/Object;" + order.getValue();
-			final var forged = typeParameters + written.substring(written.indexOf('>') + 1).replace("<TT;>", '<' + halfArgument + '>');
+			final var forged = typeParameters
+					+ written.substring(written.indexOf('>') + 1).replace("<TT;>", '<' + halfArgument + '>');
 			final var diamond = defineForgedDiamond(
 					dir,
 					variant + order.getKey(),
@@ -4602,9 +6034,13 @@ public class ReflectionUtilTest {
 		assertEquals(answer, ReflectionUtil.exactSam(reversed.getName(), typeArguments));
 	}
 
-	@MethodSource({"erasureEdgePairProvider", "mergedArgumentPairProvider", "returnKeyPairProvider", "unloadableReturnKeyPairProvider"})
+	@MethodSource(
+			{"erasureEdgePairProvider", "mergedArgumentPairProvider", "returnKeyPairProvider", "unloadableReturnKeyPairProvider"}
+	)
 	@ParameterizedTest
-	public void testExactSamRanksAReturnKeyPair(@Nonnull String first, @Nonnull String second, @Nullable String expected) {
+	public void testExactSamRanksAReturnKeyPair(
+			@Nonnull String first, @Nonnull String second, @Nullable String expected
+	) {
 		final var answer = expected == null ? null : new ExactMethod(List.of(), expected, false);
 		assertEquals(answer, ReflectionUtil.exactSam(ChainBoxDiamond.class.getName(), List.of(first, second)));
 		assertEquals(answer, ReflectionUtil.exactSam(ChainBoxDiamond.class.getName(), List.of(second, first)));
@@ -4622,7 +6058,9 @@ public class ReflectionUtilTest {
 	public void testExactSamReadsAnUnreadableWildcardBoundOnASingleCandidate(@TempDir Path dir) throws Exception {
 		final var api = defineForged(dir, "InputWildListPickForge", "WU92", wildListForge("+Lnope/Gone;"));
 		final var parameter = (ParameterizedType) api.getMethods()[0].getGenericParameterTypes()[0];
-		assertThrows(TypeNotPresentException.class, ((WildcardType) parameter.getActualTypeArguments()[0])::getUpperBounds);
+		assertThrows(
+				TypeNotPresentException.class, ((WildcardType) parameter.getActualTypeArguments()[0])::getUpperBounds
+		);
 		assertEquals(
 				new ExactMethod(List.of("java.util.List<*>"), "java.lang.String", false),
 				ReflectionUtil.exactSam(api.getName(), null)
@@ -4700,10 +6138,19 @@ public class ReflectionUtilTest {
 			@Nonnull @TempDir Path dir
 	) throws Exception {
 		final var box = "Ljava/lang/Object;Lcom/etk2000/checkstyle/testhelpers/ClasspathBoxSam<%s>;";
-		final var rest = "Lcom/etk2000/checkstyle/testhelpers/ClasspathSecondBoxSam<TU;>;Lcom/etk2000/checkstyle/testhelpers/ClasspathObjectSam;";
+		final var rest =
+				"Lcom/etk2000/checkstyle/testhelpers/ClasspathSecondBoxSam<TU;>;Lcom/etk2000/checkstyle/testhelpers/ClasspathObjectSam;";
 		final var written = "<T:TU;U:Ljava/lang/Object;>" + box.formatted("TT;") + rest;
-		final var api = defineForged(dir, "InputChainBoxObjectApi", variant, Map.of(written, typeParameters + box.formatted(boxArgument) + rest));
-		assertEquals(expected == null ? null : new ExactMethod(List.of(), expected, false), ReflectionUtil.exactSam(api.getName(), null));
+		final var api = defineForged(
+				dir,
+				"InputChainBoxObjectApi",
+				variant,
+				Map.of(written, typeParameters + box.formatted(boxArgument) + rest)
+		);
+		assertEquals(
+				expected == null ? null : new ExactMethod(List.of(), expected, false),
+				ReflectionUtil.exactSam(api.getName(), null)
+		);
 		assertEquals(expected != null, ReflectionUtil.isFunctionalInterface(api.getName()));
 	}
 
@@ -4712,9 +6159,16 @@ public class ReflectionUtilTest {
 	public void testExactSamSkipsASignatureListingItsOwnClass(@TempDir Path dir) throws Exception {
 		final var probe = "InputSelfListingApi";
 		final var box = "Lcom/etk2000/checkstyle/testhelpers/ClasspathBoxSam<Ljava/lang/String;>;";
-		final var api = defineForged(dir, probe, "S1", Map.of("Ljava/lang/Object;" + box, "Ljava/lang/Object;Lcom/etk2000/checkstyle/" + probe + ';' + box));
+		final var api = defineForged(
+				dir,
+				probe,
+				"S1",
+				Map.of("Ljava/lang/Object;" + box, "Ljava/lang/Object;Lcom/etk2000/checkstyle/" + probe + ';' + box)
+		);
 		assertEquals(2, api.getGenericInterfaces().length);
-		assertEquals(new ExactMethod(List.of(), "java.lang.String", false), ReflectionUtil.exactSam(api.getName(), null));
+		assertEquals(
+				new ExactMethod(List.of(), "java.lang.String", false), ReflectionUtil.exactSam(api.getName(), null)
+		);
 	}
 
 	@Test
@@ -4730,7 +6184,9 @@ public class ReflectionUtilTest {
 		);
 		assertEquals(0, compiled);
 
-		final var api = MethodHandles.lookup().defineClass(Files.readAllBytes(dir.resolve("com/etk2000/checkstyle/InputLinkageProbeFunctionalApi.class")));
+		final var api = MethodHandles.lookup().defineClass(
+				Files.readAllBytes(dir.resolve("com/etk2000/checkstyle/InputLinkageProbeFunctionalApi.class"))
+		);
 		assertTrue(ReflectionUtil.isFunctionalInterface(api.getName()), "getMethods() must still read the probe");
 		assertNull(ReflectionUtil.exactSam(api.getName(), null));
 	}
@@ -4776,7 +6232,9 @@ public class ReflectionUtilTest {
 		);
 		assertEquals(0, compiled);
 
-		final var api = MethodHandles.lookup().defineClass(Files.readAllBytes(dir.resolve("com/etk2000/checkstyle/InputLinkageProbeUnreadableSamApi.class")));
+		final var api = MethodHandles.lookup().defineClass(
+				Files.readAllBytes(dir.resolve("com/etk2000/checkstyle/InputLinkageProbeUnreadableSamApi.class"))
+		);
 		assertTrue(ReflectionUtil.hasUnreadableMembers(api.getName()), "getMethods() must fail on the probe");
 		assertFalse(ReflectionUtil.isFunctionalInterface(api.getName()));
 		assertNull(ReflectionUtil.exactSam(api.getName(), null));
@@ -4794,13 +6252,18 @@ public class ReflectionUtilTest {
 			"null | does.not.Exist | out | null"
 	})
 	@ParameterizedTest
-	public void testFieldTypeName(@Nullable String expected, @Nonnull String fqcn, @Nonnull String fieldName, @Nullable String fromPackage) {
+	public void testFieldTypeName(
+			@Nullable String expected, @Nonnull String fqcn, @Nonnull String fieldName, @Nullable String fromPackage
+	) {
 		assertEquals(expected, ReflectionUtil.fieldTypeName(fqcn, fieldName, fromPackage));
 	}
 
 	@Test
 	public void testFindCharsetParameterConstructorOwnerIsItsClass() {
-		assertEquals(new CharsetParameter(1, "java.util.Scanner"), ReflectionUtil.findCharsetParameter("java.util.Scanner", "new", 2));
+		assertEquals(
+				new CharsetParameter(1, "java.util.Scanner"),
+				ReflectionUtil.findCharsetParameter("java.util.Scanner", "new", 2)
+		);
 	}
 
 	@Test
@@ -4879,8 +6342,12 @@ public class ReflectionUtilTest {
 
 	@Test
 	public void testGetMethodReturnTypeName() {
-		assertEquals("java.util.List", ReflectionUtil.getMethodReturnTypeName("java.util.Collections", "unmodifiableList", 1));
-		assertEquals("java.util.Map", ReflectionUtil.getMethodReturnTypeName("java.util.Collections", "unmodifiableMap", 1));
+		assertEquals(
+				"java.util.List", ReflectionUtil.getMethodReturnTypeName("java.util.Collections", "unmodifiableList", 1)
+		);
+		assertEquals(
+				"java.util.Map", ReflectionUtil.getMethodReturnTypeName("java.util.Collections", "unmodifiableMap", 1)
+		);
 		assertEquals("int", ReflectionUtil.getMethodReturnTypeName("java.util.List", "size", 0));
 	}
 
@@ -4924,7 +6391,11 @@ public class ReflectionUtilTest {
 
 	@Test
 	public void testGetVarArgsComponentTypeConflictingVarargsReturnsNull() {
-		assertNull(ReflectionUtil.getVarArgsComponentType("com.etk2000.checkstyle.ReflectionUtilTest$ConflictingVarargs", "m", 1));
+		assertNull(
+				ReflectionUtil.getVarArgsComponentType(
+						"com.etk2000.checkstyle.ReflectionUtilTest$ConflictingVarargs", "m", 1
+				)
+		);
 	}
 
 	@Test
@@ -5011,8 +6482,12 @@ public class ReflectionUtilTest {
 				++bridges;
 		}
 		assertEquals(2, bridges);
-		assertTrue(ReflectionUtil.hasGenericReturnType(ClasspathBridgedCloseableSource.class.getName(), "read", argCount));
-		assertTrue(ReflectionUtil.hasGenericReturnType(ClasspathPlainCloseableSource.class.getName(), "read", argCount));
+		assertTrue(
+				ReflectionUtil.hasGenericReturnType(ClasspathBridgedCloseableSource.class.getName(), "read", argCount)
+		);
+		assertTrue(
+				ReflectionUtil.hasGenericReturnType(ClasspathPlainCloseableSource.class.getName(), "read", argCount)
+		);
 	}
 
 	@Test
@@ -5058,7 +6533,8 @@ public class ReflectionUtilTest {
 		final var probe = "InputSyntheticGenericReturnApi";
 		final var readable = "<T:Ljava/lang/Object;>(Ljava/lang/Integer;)TT;";
 		final var rename = renaming(Map.of(probe, probe + variant));
-		final UnaryOperator<String> rewrite = text -> readable.equals(text) ? readable.substring(0, readable.length() - 1) : rename.apply(text);
+		final UnaryOperator<String> rewrite =
+				text -> readable.equals(text) ? readable.substring(0, readable.length() - 1) : rename.apply(text);
 		final var api = defineWithForgedMethodFlag(dir, probe, flag, Set.of("alone", "fetch", "pick"), rewrite);
 		assertEquals((flag & ACC_SYNTHETIC) != 0, api.getMethod("fetch", Integer.class).isSynthetic());
 		assertEquals((flag & ACC_VARARGS) != 0, api.getMethod("alone").isVarArgs());
@@ -5262,14 +6738,21 @@ public class ReflectionUtilTest {
 			"com.unknown.Sub.Inner, , "
 	})
 	@ParameterizedTest
-	public void testInheritedMemberCanonicalName(@Nonnull String qualifiedName, @Nullable String fromPackage, @Nullable String expected) {
+	public void testInheritedMemberCanonicalName(
+			@Nonnull String qualifiedName, @Nullable String fromPackage, @Nullable String expected
+	) {
 		assertEquals(expected, ReflectionUtil.inheritedMemberCanonicalName(qualifiedName, fromPackage));
 	}
 
 	@Test
 	public void testInheritedMemberCanonicalNameWithAnUnreadableMemberType(@TempDir Path dir) throws Exception {
 		defineLinkageProbes(dir);
-		assertEquals(ReflectionUtil.UNKNOWN_TYPE_KEY, ReflectionUtil.inheritedMemberCanonicalName("com.etk2000.checkstyle.InputLinkageProbeOuter.Anything", null));
+		assertEquals(
+				ReflectionUtil.UNKNOWN_TYPE_KEY,
+				ReflectionUtil.inheritedMemberCanonicalName(
+						"com.etk2000.checkstyle.InputLinkageProbeOuter.Anything", null
+				)
+		);
 	}
 
 	/** An empty package is the default package. */
@@ -5339,19 +6822,32 @@ public class ReflectionUtilTest {
 			"com.etk2000.checkstyle.testhelpers.ClasspathLinkedEntryMap, Entry, false, java.util"
 	})
 	@ParameterizedTest
-	public void testInheritedMemberClassAmbiguous(@Nonnull String fqcn, @Nonnull String simpleName, boolean staticOnly, @Nullable String fromPackage) {
-		assertEquals(ReflectionUtil.AMBIGUOUS_TYPE_KEY, ReflectionUtil.inheritedMemberClass(fqcn, simpleName, staticOnly, fromPackage));
+	public void testInheritedMemberClassAmbiguous(
+			@Nonnull String fqcn, @Nonnull String simpleName, boolean staticOnly, @Nullable String fromPackage
+	) {
+		assertEquals(
+				ReflectionUtil.AMBIGUOUS_TYPE_KEY,
+				ReflectionUtil.inheritedMemberClass(fqcn, simpleName, staticOnly, fromPackage)
+		);
 	}
 
 	@Test
 	public void testInheritedMemberClassUnloadableIsUnknown() {
-		assertEquals(ReflectionUtil.UNKNOWN_TYPE_KEY, ReflectionUtil.inheritedMemberClass("com.unknown.Missing", "State", false, null));
+		assertEquals(
+				ReflectionUtil.UNKNOWN_TYPE_KEY,
+				ReflectionUtil.inheritedMemberClass("com.unknown.Missing", "State", false, null)
+		);
 	}
 
 	@Test
 	public void testInheritedMemberClassWithAnUnreadableMemberType(@TempDir Path dir) throws Exception {
 		defineLinkageProbes(dir);
-		assertEquals(ReflectionUtil.UNKNOWN_TYPE_KEY, ReflectionUtil.inheritedMemberClass("com.etk2000.checkstyle.InputLinkageProbeOuter", "Anything", false, null));
+		assertEquals(
+				ReflectionUtil.UNKNOWN_TYPE_KEY,
+				ReflectionUtil.inheritedMemberClass(
+						"com.etk2000.checkstyle.InputLinkageProbeOuter", "Anything", false, null
+				)
+		);
 	}
 
 	@CsvSource({
@@ -5361,9 +6857,16 @@ public class ReflectionUtilTest {
 			"ClasspathAssertionsHidingChild, org.junit.jupiter.api.Assertions, true"
 	})
 	@ParameterizedTest
-	public void testInheritsMethodNamedPassesOverAnIgnoredDeclarer(@Nonnull String helper, @Nonnull String ignored, boolean expected) {
+	public void testInheritsMethodNamedPassesOverAnIgnoredDeclarer(
+			@Nonnull String helper, @Nonnull String ignored, boolean expected
+	) {
 		final var ignoredDeclarers = ignored.isEmpty() ? Set.<String>of() : Set.of(ignored);
-		assertEquals(expected, ReflectionUtil.inheritsMethodNamed("com.etk2000.checkstyle.testhelpers." + helper, "assertTrue", ignoredDeclarers));
+		assertEquals(
+				expected,
+				ReflectionUtil.inheritsMethodNamed(
+						"com.etk2000.checkstyle.testhelpers." + helper, "assertTrue", ignoredDeclarers
+				)
+		);
 	}
 
 	@Test
@@ -5448,7 +6951,9 @@ public class ReflectionUtilTest {
 			"false | com.nonexistent.Gone | y | null"
 	})
 	@ParameterizedTest
-	public void testIsDroppableFieldRead(boolean expected, @Nonnull String fqcn, @Nonnull String fieldName, @Nullable String fromPackage) {
+	public void testIsDroppableFieldRead(
+			boolean expected, @Nonnull String fqcn, @Nonnull String fieldName, @Nullable String fromPackage
+	) {
 		assertEquals(expected, ReflectionUtil.isDroppableFieldRead(fqcn, fieldName, fromPackage));
 	}
 
@@ -5456,10 +6961,27 @@ public class ReflectionUtilTest {
 	public void testIsFunctionalInterfaceCapsAClassArrayKey(@TempDir Path dir) throws Exception {
 		final var fits = defineLongNamed(dir, "InputLongNameForge", "N", ProvenTypes.MAX_KEY_LENGTH - "[]".length());
 		final var over = defineLongNamed(dir, "InputLongNameForge", "P", ProvenTypes.MAX_KEY_LENGTH - "[".length());
-		final var fitting = defineForgedDiamond(dir, "KA", "InputForgeDiamond", "InputObjectForge", "InputObjectForge", Map.of("()Ljava/lang/Object;", "()[L" + fits.getName().replace('.', '/') + ";"));
-		final var overlong = defineForgedDiamond(dir, "KB", "InputForgeDiamond", "InputObjectForge", "InputObjectForge", Map.of("()Ljava/lang/Object;", "()[L" + over.getName().replace('.', '/') + ";"));
+		final var fitting = defineForgedDiamond(
+				dir,
+				"KA",
+				"InputForgeDiamond",
+				"InputObjectForge",
+				"InputObjectForge",
+				Map.of("()Ljava/lang/Object;", "()[L" + fits.getName().replace('.', '/') + ";")
+		);
+		final var overlong = defineForgedDiamond(
+				dir,
+				"KB",
+				"InputForgeDiamond",
+				"InputObjectForge",
+				"InputObjectForge",
+				Map.of("()Ljava/lang/Object;", "()[L" + over.getName().replace('.', '/') + ";")
+		);
 		assertTrue(ReflectionUtil.isFunctionalInterface(fitting.getName()));
-		assertEquals(new ExactMethod(List.of(), fits.getName() + "[]", false), ReflectionUtil.exactSam(fitting.getName(), null));
+		assertEquals(
+				new ExactMethod(List.of(), fits.getName() + "[]", false),
+				ReflectionUtil.exactSam(fitting.getName(), null)
+		);
 		assertFalse(ReflectionUtil.isFunctionalInterface(overlong.getName()));
 		assertNull(ReflectionUtil.exactSam(overlong.getName(), null));
 	}
@@ -5476,10 +6998,26 @@ public class ReflectionUtilTest {
 		final var written = "()Ljava/util/Map<Ljava/lang/String;*>;";
 		final var fits = nestedMapType(ProvenTypes.MAX_KEY_LENGTH - "[]".length());
 		final var over = nestedMapType(ProvenTypes.MAX_KEY_LENGTH + 1 - "[]".length());
-		final var fitting = defineForgedDiamond(dir, "K6", "InputForgeDiamond", "InputMapKeyForge", "InputObjectForge", Map.of("()Ljava/util/Map;", "()[Ljava/util/Map;", written, "()[" + fits.signature()));
-		final var overlong = defineForgedDiamond(dir, "K7", "InputForgeDiamond", "InputMapKeyForge", "InputObjectForge", Map.of("()Ljava/util/Map;", "()[Ljava/util/Map;", written, "()[" + over.signature()));
+		final var fitting = defineForgedDiamond(
+				dir,
+				"K6",
+				"InputForgeDiamond",
+				"InputMapKeyForge",
+				"InputObjectForge",
+				Map.of("()Ljava/util/Map;", "()[Ljava/util/Map;", written, "()[" + fits.signature())
+		);
+		final var overlong = defineForgedDiamond(
+				dir,
+				"K7",
+				"InputForgeDiamond",
+				"InputMapKeyForge",
+				"InputObjectForge",
+				Map.of("()Ljava/util/Map;", "()[Ljava/util/Map;", written, "()[" + over.signature())
+		);
 		assertTrue(ReflectionUtil.isFunctionalInterface(fitting.getName()));
-		assertEquals(new ExactMethod(List.of(), fits.key() + "[]", false), ReflectionUtil.exactSam(fitting.getName(), null));
+		assertEquals(
+				new ExactMethod(List.of(), fits.key() + "[]", false), ReflectionUtil.exactSam(fitting.getName(), null)
+		);
 		assertFalse(ReflectionUtil.isFunctionalInterface(overlong.getName()));
 		assertNull(ReflectionUtil.exactSam(overlong.getName(), null));
 	}
@@ -5488,10 +7026,26 @@ public class ReflectionUtilTest {
 	public void testIsFunctionalInterfaceCapsALongClassName(@TempDir Path dir) throws Exception {
 		final var fits = defineLongNamed(dir, "InputLongNameForge", "L", ProvenTypes.MAX_KEY_LENGTH);
 		final var over = defineLongNamed(dir, "InputLongNameForge", "M", ProvenTypes.MAX_KEY_LENGTH + 1);
-		final var fitting = defineForgedDiamond(dir, "K8", "InputForgeDiamond", "InputObjectForge", "InputObjectForge", Map.of("()Ljava/lang/Object;", "()L" + fits.getName().replace('.', '/') + ";"));
-		final var overlong = defineForgedDiamond(dir, "K9", "InputForgeDiamond", "InputObjectForge", "InputObjectForge", Map.of("()Ljava/lang/Object;", "()L" + over.getName().replace('.', '/') + ";"));
+		final var fitting = defineForgedDiamond(
+				dir,
+				"K8",
+				"InputForgeDiamond",
+				"InputObjectForge",
+				"InputObjectForge",
+				Map.of("()Ljava/lang/Object;", "()L" + fits.getName().replace('.', '/') + ";")
+		);
+		final var overlong = defineForgedDiamond(
+				dir,
+				"K9",
+				"InputForgeDiamond",
+				"InputObjectForge",
+				"InputObjectForge",
+				Map.of("()Ljava/lang/Object;", "()L" + over.getName().replace('.', '/') + ";")
+		);
 		assertTrue(ReflectionUtil.isFunctionalInterface(fitting.getName()));
-		assertEquals(new ExactMethod(List.of(), fits.getName(), false), ReflectionUtil.exactSam(fitting.getName(), null));
+		assertEquals(
+				new ExactMethod(List.of(), fits.getName(), false), ReflectionUtil.exactSam(fitting.getName(), null)
+		);
 		assertFalse(ReflectionUtil.isFunctionalInterface(overlong.getName()));
 		assertNull(ReflectionUtil.exactSam(overlong.getName(), null));
 	}
@@ -5501,8 +7055,22 @@ public class ReflectionUtilTest {
 		final var written = "()Ljava/util/Map<Ljava/lang/String;*>;";
 		final var fits = nestedMapType(ProvenTypes.MAX_KEY_LENGTH);
 		final var over = nestedMapType(ProvenTypes.MAX_KEY_LENGTH + 1);
-		final var fitting = defineForgedDiamond(dir, "K4", "InputForgeDiamond", "InputMapKeyForge", "InputObjectForge", Map.of(written, "()" + fits.signature()));
-		final var overlong = defineForgedDiamond(dir, "K5", "InputForgeDiamond", "InputMapKeyForge", "InputObjectForge", Map.of(written, "()" + over.signature()));
+		final var fitting = defineForgedDiamond(
+				dir,
+				"K4",
+				"InputForgeDiamond",
+				"InputMapKeyForge",
+				"InputObjectForge",
+				Map.of(written, "()" + fits.signature())
+		);
+		final var overlong = defineForgedDiamond(
+				dir,
+				"K5",
+				"InputForgeDiamond",
+				"InputMapKeyForge",
+				"InputObjectForge",
+				Map.of(written, "()" + over.signature())
+		);
 		assertTrue(ReflectionUtil.isFunctionalInterface(fitting.getName()));
 		assertEquals(new ExactMethod(List.of(), fits.key(), false), ReflectionUtil.exactSam(fitting.getName(), null));
 		assertFalse(ReflectionUtil.isFunctionalInterface(overlong.getName()));
@@ -5523,7 +7091,9 @@ public class ReflectionUtilTest {
 	@Test
 	public void testIsFunctionalInterfaceCountsAnAbstractBridgeSynthetic(@TempDir Path dir) throws Exception {
 		final var probe = "InputAbstractBridgeApi";
-		final var api = defineWithForgedMethodFlag(dir, probe, ACC_BRIDGE | ACC_SYNTHETIC, Set.of("bridged"), renaming(Map.of(probe, probe + "Both")));
+		final var api = defineWithForgedMethodFlag(
+				dir, probe, ACC_BRIDGE | ACC_SYNTHETIC, Set.of("bridged"), renaming(Map.of(probe, probe + "Both"))
+		);
 		final var forged = api.getMethod("bridged");
 		assertTrue(forged.isBridge());
 		assertTrue(forged.isSynthetic());
@@ -5592,7 +7162,13 @@ public class ReflectionUtilTest {
 	 */
 	@Test
 	public void testIsFunctionalInterfaceOnASameNameAbstractBridge(@TempDir Path dir) throws Exception {
-		final var api = defineWithForgedMethodFlag(dir, "InputSameNameBridgeApi", ACC_BRIDGE, Set.of("bridgedM"), text -> "bridgedM".equals(text) ? "m" : text);
+		final var api = defineWithForgedMethodFlag(
+				dir,
+				"InputSameNameBridgeApi",
+				ACC_BRIDGE,
+				Set.of("bridgedM"),
+				text -> "bridgedM".equals(text) ? "m" : text
+		);
 		var bridges = 0;
 		var listed = 0;
 		for (var method : api.getMethods()) {
@@ -5605,11 +7181,15 @@ public class ReflectionUtilTest {
 		assertEquals(2, listed, "getMethods() must list the bridge beside the method it bridges");
 		assertEquals(1, bridges);
 		assertTrue(ReflectionUtil.isFunctionalInterface(api.getName()));
-		assertEquals(new ExactMethod(List.of(), "java.lang.String", false), ReflectionUtil.exactSam(api.getName(), null));
+		assertEquals(
+				new ExactMethod(List.of(), "java.lang.String", false), ReflectionUtil.exactSam(api.getName(), null)
+		);
 	}
 
 	@ParameterizedTest
-	@ValueSource(classes = {CloneSam.class, EqualsStringSam.class, NonSealedSamChild.class, NumberBoundListSinkSam.class})
+	@ValueSource(
+			classes = {CloneSam.class, EqualsStringSam.class, NonSealedSamChild.class, NumberBoundListSinkSam.class}
+	)
 	public void testIsFunctionalInterfaceOnASingleCandidate(@Nonnull Class<?> clazz) {
 		assertTrue(ReflectionUtil.isFunctionalInterface(clazz.getName()));
 	}
@@ -5630,12 +7210,39 @@ public class ReflectionUtilTest {
 	@Test
 	public void testIsFunctionalInterfaceRefusesAnOverDeepReturnArray(@TempDir Path dir) throws Exception {
 		final var written = "()Ljava/util/Map<Ljava/lang/String;*>;";
-		final var fits = defineForgedDiamond(dir, "UO0", "InputForgeDiamond", "InputMapKeyForge", "InputObjectForge", Map.of("()Ljava/util/Map;", "()[Ljava/util/Map;", written, "()" + "[".repeat(255) + "Ljava/lang/String;"));
-		final var over = defineForgedDiamond(dir, "UO1", "InputForgeDiamond", "InputMapKeyForge", "InputObjectForge", Map.of("()Ljava/util/Map;", "()[Ljava/util/Map;", written, "()" + "[".repeat(256) + "Ljava/lang/String;"));
+		final var fits = defineForgedDiamond(
+				dir,
+				"UO0",
+				"InputForgeDiamond",
+				"InputMapKeyForge",
+				"InputObjectForge",
+				Map.of(
+						"()Ljava/util/Map;",
+						"()[Ljava/util/Map;",
+						written,
+						"()" + "[".repeat(255) + "Ljava/lang/String;"
+				)
+		);
+		final var over = defineForgedDiamond(
+				dir,
+				"UO1",
+				"InputForgeDiamond",
+				"InputMapKeyForge",
+				"InputObjectForge",
+				Map.of(
+						"()Ljava/util/Map;",
+						"()[Ljava/util/Map;",
+						written,
+						"()" + "[".repeat(256) + "Ljava/lang/String;"
+				)
+		);
 		assertEquals(2, abstractMethodsNamed(fits, "m"));
 		assertEquals(2, abstractMethodsNamed(over, "m"));
 		assertTrue(ReflectionUtil.isFunctionalInterface(fits.getName()));
-		assertEquals(new ExactMethod(List.of(), "java.lang.String" + "[]".repeat(255), false), ReflectionUtil.exactSam(fits.getName(), null));
+		assertEquals(
+				new ExactMethod(List.of(), "java.lang.String" + "[]".repeat(255), false),
+				ReflectionUtil.exactSam(fits.getName(), null)
+		);
 		assertFalse(ReflectionUtil.isFunctionalInterface(over.getName()));
 		assertNull(ReflectionUtil.exactSam(over.getName(), null));
 	}
@@ -5666,12 +7273,17 @@ public class ReflectionUtilTest {
 		);
 		assertEquals(0, compiled);
 
-		final var text = new String(Files.readAllBytes(dir.resolve("com/etk2000/checkstyle/InputMalformedSamSignatureApi.class")), StandardCharsets.ISO_8859_1);
+		final var text = new String(
+				Files.readAllBytes(dir.resolve("com/etk2000/checkstyle/InputMalformedSamSignatureApi.class")),
+				StandardCharsets.ISO_8859_1
+		);
 		final var written = utf8Constant(SAM_LIST_PARAMETER_SIGNATURE);
 		assertTrue(text.contains(written), "javac no longer writes the signature this rewrites");
 
 		final var api = MethodHandles.lookup().defineClass(
-				text.replace(written, utf8Constant(MALFORMED_SAM_PARAMETER_SIGNATURE)).getBytes(StandardCharsets.ISO_8859_1)
+				text.replace(written, utf8Constant(MALFORMED_SAM_PARAMETER_SIGNATURE)).getBytes(
+						StandardCharsets.ISO_8859_1
+				)
 		);
 		assertTrue(ReflectionUtil.hasMethod(api.getName(), "pick"), "getMethods() must still read the probe");
 		assertFalse(ReflectionUtil.isFunctionalInterface(api.getName()));
@@ -5714,7 +7326,9 @@ public class ReflectionUtilTest {
 		);
 		assertEquals(0, compiled);
 
-		final var inner = MethodHandles.lookup().defineClass(Files.readAllBytes(dir.resolve("com/etk2000/checkstyle/InputLinkageProbeGenericOuter$Inner.class")));
+		final var inner = MethodHandles.lookup().defineClass(
+				Files.readAllBytes(dir.resolve("com/etk2000/checkstyle/InputLinkageProbeGenericOuter$Inner.class"))
+		);
 		assertTrue(ReflectionUtil.isInnerClassOfGeneric(inner.getName()));
 	}
 
@@ -5775,7 +7389,8 @@ public class ReflectionUtilTest {
 				if ("m".equals(method.getName()))
 					declaring.add(method.getDeclaringClass());
 			}
-			unfittingFirst = unfittingFirst || declaring.indexOf(ClasspathBoxSam.class) < declaring.indexOf(NumberBoxSam.class);
+			unfittingFirst = unfittingFirst
+					|| declaring.indexOf(ClasspathBoxSam.class) < declaring.indexOf(NumberBoxSam.class);
 		}
 		assertTrue(unfittingFirst);
 	}
@@ -5831,9 +7446,14 @@ public class ReflectionUtilTest {
 			"false | ClasspathNonPublicCollectionOverloads$Sub | put"
 	})
 	@ParameterizedTest
-	public void testParameterAcceptsTypeWeighsNonPublicOverloads(boolean expected, @Nonnull String simpleName, @Nonnull String methodName) {
+	public void testParameterAcceptsTypeWeighsNonPublicOverloads(
+			boolean expected, @Nonnull String simpleName, @Nonnull String methodName
+	) {
 		final var fqcn = "com.etk2000.checkstyle.testhelpers." + simpleName;
-		assertEquals(expected, ReflectionUtil.parameterAcceptsType(fqcn, methodName, 1, 0, "java.util.ArrayList", "java.util.List"));
+		assertEquals(
+				expected,
+				ReflectionUtil.parameterAcceptsType(fqcn, methodName, 1, 0, "java.util.ArrayList", "java.util.List")
+		);
 	}
 
 	@Test
@@ -5847,9 +7467,15 @@ public class ReflectionUtilTest {
 	public void testParameterAcceptsTypeWithAnUnreadableDeclaredMethod(@TempDir Path dir) throws Exception {
 		final var probe = "InputLinkageProbeProtectedOverloadApi";
 		compileProbes(dir, "InputLinkageProbeMissing", probe);
-		final var api = MethodHandles.lookup().defineClass(rewriteUtf8(probeBytes(dir, probe), renaming(Map.of(probe, probe + "Widened"))));
+		final var api = MethodHandles.lookup().defineClass(
+				rewriteUtf8(probeBytes(dir, probe), renaming(Map.of(probe, probe + "Widened")))
+		);
 		assertFalse(ReflectionUtil.hasUnreadableMembers(api.getName()), "getMethods() must still read the probe");
-		assertFalse(ReflectionUtil.parameterAcceptsType(api.getName(), "pick", 1, 0, "java.util.ArrayList", "java.util.List"));
+		assertFalse(
+				ReflectionUtil.parameterAcceptsType(
+						api.getName(), "pick", 1, 0, "java.util.ArrayList", "java.util.List"
+				)
+		);
 	}
 
 	@Test
@@ -5868,7 +7494,9 @@ public class ReflectionUtilTest {
 	public void testReadsExecutablesWithUnreadableMembers(@TempDir Path dir) throws Exception {
 		final var probe = "InputLinkageProbeUnreadableEncoderApi";
 		compileProbes(dir, "InputLinkageProbeMissing", probe);
-		final var api = MethodHandles.lookup().defineClass(rewriteUtf8(probeBytes(dir, probe), renaming(Map.of(probe, probe + "Reads"))));
+		final var api = MethodHandles.lookup().defineClass(
+				rewriteUtf8(probeBytes(dir, probe), renaming(Map.of(probe, probe + "Reads")))
+		);
 		assertFalse(ReflectionUtil.readsExecutables(api.getName(), true));
 		assertFalse(ReflectionUtil.readsExecutables(api.getName(), false));
 	}
@@ -5877,7 +7505,9 @@ public class ReflectionUtilTest {
 	public void testReadsExecutablesWithUnreadableMethodsOnly(@TempDir Path dir) throws Exception {
 		final var probe = "InputLinkageProbeUnreadableSamApi";
 		compileProbes(dir, "InputLinkageProbeMissing", probe);
-		final var api = MethodHandles.lookup().defineClass(rewriteUtf8(probeBytes(dir, probe), renaming(Map.of(probe, probe + "Reads"))));
+		final var api = MethodHandles.lookup().defineClass(
+				rewriteUtf8(probeBytes(dir, probe), renaming(Map.of(probe, probe + "Reads")))
+		);
 		assertTrue(ReflectionUtil.readsExecutables(api.getName(), true));
 		assertFalse(ReflectionUtil.readsExecutables(api.getName(), false));
 	}
@@ -6018,7 +7648,8 @@ public class ReflectionUtilTest {
 			@Nonnull @TempDir Path dir
 	) throws Exception {
 		final var probe = "InputSelectableFlagApi";
-		final var forged = defineWithForgedMethodFlag(dir, probe, flag, Set.of("m"), renaming(Map.of(probe, probe + variant)));
+		final var forged =
+				defineWithForgedMethodFlag(dir, probe, flag, Set.of("m"), renaming(Map.of(probe, probe + variant)));
 		final var plain = defineRewritten(dir, probe, renaming(Map.of(probe, probe + variant + "Plain")));
 		final var flagged = forged.getMethod("m", Integer.class);
 		assertEquals(flag == ACC_BRIDGE, flagged.isBridge());
@@ -6026,7 +7657,9 @@ public class ReflectionUtilTest {
 		assertEquals(2, forged.getMethods().length);
 		assertFalse(ReflectionUtil.returnsTheSameType(plain.getName(), StringEcho.class.getName(), "m", 1));
 		assertTrue(ReflectionUtil.returnsTheSameType(plain.getName(), plain.getName(), "m", 1));
-		assertEquals(asConcrete, ReflectionUtil.returnsTheSameType(forged.getName(), StringEcho.class.getName(), "m", 1));
+		assertEquals(
+				asConcrete, ReflectionUtil.returnsTheSameType(forged.getName(), StringEcho.class.getName(), "m", 1)
+		);
 		assertEquals(asInterface, ReflectionUtil.returnsTheSameType(plain.getName(), forged.getName(), "m", 1));
 	}
 
@@ -6046,7 +7679,11 @@ public class ReflectionUtilTest {
 				++bridges;
 		}
 		assertEquals(1, bridges);
-		assertTrue(ReflectionUtil.returnsTheSameType(BridgedEcho.class.getName(), StringSupplierEcho.class.getName(), "m", 0));
+		assertTrue(
+				ReflectionUtil.returnsTheSameType(
+						BridgedEcho.class.getName(), StringSupplierEcho.class.getName(), "m", 0
+				)
+		);
 	}
 
 	@Test
@@ -6055,9 +7692,15 @@ public class ReflectionUtilTest {
 		final var instance = InstanceIntegerOverloadEcho.class.getName();
 		assertFalse(ReflectionUtil.returnsTheSameType(instance, StringEcho.class.getName(), "m", 1));
 		assertTrue(ReflectionUtil.returnsTheSameType(instance, instance, "m", 1));
-		assertFalse(ReflectionUtil.returnsTheSameType(StaticIntegerOverloadEcho.class.getName(), StringEcho.class.getName(), "m", 1));
+		assertFalse(
+				ReflectionUtil.returnsTheSameType(
+						StaticIntegerOverloadEcho.class.getName(), StringEcho.class.getName(), "m", 1
+				)
+		);
 		assertFalse(ReflectionUtil.returnsTheSameType(instance, StaticIntegerEcho.class.getName(), "m", 1));
-		assertFalse(ReflectionUtil.returnsTheSameType(StaticIntegerEcho.class.getName(), StringEcho.class.getName(), "m", 1));
+		assertFalse(
+				ReflectionUtil.returnsTheSameType(StaticIntegerEcho.class.getName(), StringEcho.class.getName(), "m", 1)
+		);
 		final var staticOverload = StaticIntegerOverloadEcho.class.getName();
 		assertFalse(ReflectionUtil.returnsTheSameType(staticOverload, staticOverload, "m", 1));
 		final var objectEcho = ObjectEcho.class.getName();
@@ -6149,7 +7792,12 @@ public class ReflectionUtilTest {
 			boolean staticImport,
 			boolean expected
 	) {
-		assertEquals(expected, ReflectionUtil.seesField("com.etk2000.checkstyle.testhelpers." + simpleName, fieldName, fromPackage, staticImport));
+		assertEquals(
+				expected,
+				ReflectionUtil.seesField(
+						"com.etk2000.checkstyle.testhelpers." + simpleName, fieldName, fromPackage, staticImport
+				)
+		);
 	}
 
 	@CsvSource({
@@ -6160,21 +7808,40 @@ public class ReflectionUtilTest {
 			"java.lang.Math, Integer, true, false"
 	})
 	@ParameterizedTest
-	public void testSeesFieldOnJdkClasses(@Nonnull String fqcn, @Nonnull String fieldName, boolean staticImport, boolean expected) {
-		assertEquals(expected, ReflectionUtil.seesField(fqcn, fieldName, "com.etk2000.checkstyle.inputs.preferimport", staticImport));
+	public void testSeesFieldOnJdkClasses(
+			@Nonnull String fqcn, @Nonnull String fieldName, boolean staticImport, boolean expected
+	) {
+		assertEquals(
+				expected,
+				ReflectionUtil.seesField(fqcn, fieldName, "com.etk2000.checkstyle.inputs.preferimport", staticImport)
+		);
 	}
 
 	@ParameterizedTest
 	@ValueSource(booleans = {false, true})
-	public void testSeesFieldReadsAPublicFieldBeforeAnUnreadableOne(boolean staticImport, @Nonnull @TempDir Path dir) throws Exception {
+	public void testSeesFieldReadsAPublicFieldBeforeAnUnreadableOne(
+			boolean staticImport, @Nonnull @TempDir Path dir
+	) throws Exception {
 		defineLinkageProbes(dir);
-		assertEquals(Boolean.TRUE, ReflectionUtil.seesField("com.etk2000.checkstyle.InputLinkageProbeFieldTypeHolder", "Integer", "com.etk2000.checkstyle.inputs.preferimport", staticImport));
+		assertEquals(
+				Boolean.TRUE,
+				ReflectionUtil.seesField(
+						"com.etk2000.checkstyle.InputLinkageProbeFieldTypeHolder",
+						"Integer",
+						"com.etk2000.checkstyle.inputs.preferimport",
+						staticImport
+				)
+		);
 	}
 
 	@ParameterizedTest
 	@ValueSource(booleans = {false, true})
 	public void testSeesFieldUnloadableClassIsUnknown(boolean staticImport) {
-		assertNull(ReflectionUtil.seesField("com.unknown.Missing", "Integer", "com.etk2000.checkstyle.inputs.preferimport", staticImport));
+		assertNull(
+				ReflectionUtil.seesField(
+						"com.unknown.Missing", "Integer", "com.etk2000.checkstyle.inputs.preferimport", staticImport
+				)
+		);
 	}
 
 	@CsvSource({
@@ -6184,9 +7851,18 @@ public class ReflectionUtilTest {
 			"Absent, true"
 	})
 	@ParameterizedTest
-	public void testSeesFieldWithAnUnreadableFieldType(@Nonnull String fieldName, boolean staticImport, @Nonnull @TempDir Path dir) throws Exception {
+	public void testSeesFieldWithAnUnreadableFieldType(
+			@Nonnull String fieldName, boolean staticImport, @Nonnull @TempDir Path dir
+	) throws Exception {
 		defineLinkageProbes(dir);
-		assertNull(ReflectionUtil.seesField("com.etk2000.checkstyle.InputLinkageProbeFieldTypeHolder", fieldName, "com.etk2000.checkstyle.inputs.preferimport", staticImport));
+		assertNull(
+				ReflectionUtil.seesField(
+						"com.etk2000.checkstyle.InputLinkageProbeFieldTypeHolder",
+						fieldName,
+						"com.etk2000.checkstyle.inputs.preferimport",
+						staticImport
+				)
+		);
 	}
 
 	/** Rows W65 and W66 forge opposite halves, so the fold meets the forged one first in one and second in the other. */
@@ -6247,7 +7923,10 @@ public class ReflectionUtilTest {
 	) throws Exception {
 		final var diamond = defineForgedDiamond(dir, variant, template, half, other, halfForges, otherForges);
 		assertEquals(2, abstractMethodsNamed(diamond, "pick"));
-		assertEquals(ReflectionUtil.exactSam(diamond.getName(), null) != null, ReflectionUtil.isFunctionalInterface(diamond.getName()));
+		assertEquals(
+				ReflectionUtil.exactSam(diamond.getName(), null) != null,
+				ReflectionUtil.isFunctionalInterface(diamond.getName())
+		);
 		assertEquals(expected, ReflectionUtil.exactSam(diamond.getName(), typeArguments));
 	}
 
@@ -6268,10 +7947,15 @@ public class ReflectionUtilTest {
 
 	@Test
 	public void testSelectSamOnAnUnforgedStaleHalfDiamond(@TempDir Path dir) throws Exception {
-		final var diamond = defineForgedDiamond(dir, "Z0", "InputForgeGenericDiamond", "InputStaleSamSignatureApi", "InputStringPickForge", Map.of());
+		final var diamond = defineForgedDiamond(
+				dir, "Z0", "InputForgeGenericDiamond", "InputStaleSamSignatureApi", "InputStringPickForge", Map.of()
+		);
 		assertEquals(2, abstractMethodsNamed(diamond, "pick"));
 		assertTrue(ReflectionUtil.isFunctionalInterface(diamond.getName()));
-		assertEquals(new ExactMethod(List.of("java.lang.String"), "java.lang.String", false), ReflectionUtil.exactSam(diamond.getName(), null));
+		assertEquals(
+				new ExactMethod(List.of("java.lang.String"), "java.lang.String", false),
+				ReflectionUtil.exactSam(diamond.getName(), null)
+		);
 	}
 
 	@MethodSource("unreadableWildcardBoundProvider")
@@ -6286,7 +7970,8 @@ public class ReflectionUtilTest {
 		final var wild = "InputWildListPickForge";
 		final var diamond = defineForgedDiamond(dir, variant, "InputForgeDiamond", wild, wild, halfForges, otherForges);
 		assertEquals(2, abstractMethodsNamed(diamond, "pick"));
-		final var parameter = (ParameterizedType) diamond.getInterfaces()[0].getMethods()[0].getGenericParameterTypes()[0];
+		final var parameter =
+				(ParameterizedType) diamond.getInterfaces()[0].getMethods()[0].getGenericParameterTypes()[0];
 		final var bound = (WildcardType) parameter.getActualTypeArguments()[0];
 		assertThrows(
 				thrown,
@@ -6304,12 +7989,18 @@ public class ReflectionUtilTest {
 		final var diamond = "InputForgeGenericDiamond";
 		final var half = "InputWildVarPickForge";
 		final Map<String, String> none = Map.of();
-		final var written = "Ljava/lang/Object;Lcom/etk2000/checkstyle/InputForgeGenericHalf<Ljava/lang/String;>;Lcom/etk2000/checkstyle/InputForgeOther;";
+		final var written =
+				"Ljava/lang/Object;Lcom/etk2000/checkstyle/InputForgeGenericHalf<Ljava/lang/String;>;Lcom/etk2000/checkstyle/InputForgeOther;";
 		final var unforged = defineForgedDiamond(dir, "CS1", diamond, half, half, none, none);
-		final var forged = defineForgedDiamond(dir, "CS2", diamond, half, half, none, none, Map.of(written, "Ljava/lang/Object;Ljava/lang/Runnable;"));
+		final var forged = defineForgedDiamond(
+				dir, "CS2", diamond, half, half, none, none, Map.of(written, "Ljava/lang/Object;Ljava/lang/Runnable;")
+		);
 		assertEquals(List.of(Runnable.class), List.of(forged.getGenericInterfaces()));
 		assertEquals(2, abstractMethodsNamed(forged, "pick"));
-		assertEquals(new ExactMethod(List.of("java.util.List"), "java.lang.String", false), ReflectionUtil.exactSam(unforged.getName(), null));
+		assertEquals(
+				new ExactMethod(List.of("java.util.List"), "java.lang.String", false),
+				ReflectionUtil.exactSam(unforged.getName(), null)
+		);
 		assertNull(ReflectionUtil.exactSam(forged.getName(), null));
 		assertFalse(ReflectionUtil.isFunctionalInterface(forged.getName()));
 	}
@@ -6341,20 +8032,27 @@ public class ReflectionUtilTest {
 	@Test
 	public void testSelectSamRefusesAnUndeclaredTypeVariable(@TempDir Path dir) throws Exception {
 		final var wild = "InputWildListPickForge";
-		final var diamond = defineForgedDiamond(dir, "UV1", "InputForgeDiamond", wild, wild, wildListForge("+TZ;"), wildListForge("+TZ;"));
-		final var parameter = (ParameterizedType) diamond.getInterfaces()[0].getMethods()[0].getGenericParameterTypes()[0];
+		final var diamond = defineForgedDiamond(
+				dir, "UV1", "InputForgeDiamond", wild, wild, wildListForge("+TZ;"), wildListForge("+TZ;")
+		);
+		final var parameter =
+				(ParameterizedType) diamond.getInterfaces()[0].getMethods()[0].getGenericParameterTypes()[0];
 		assertNull(((WildcardType) parameter.getActualTypeArguments()[0]).getUpperBounds()[0]);
 		assertFalse(ReflectionUtil.isFunctionalInterface(diamond.getName()));
 		assertNull(ReflectionUtil.exactSam(diamond.getName(), null));
 
-		final var bare = defineForged(dir, "InputStaleSamSignatureApi", "UV2", Map.of("(TT;)Ljava/lang/String;", "(TZ;)Ljava/lang/String;"));
+		final var bare = defineForged(
+				dir, "InputStaleSamSignatureApi", "UV2", Map.of("(TT;)Ljava/lang/String;", "(TZ;)Ljava/lang/String;")
+		);
 		assertNull(bare.getMethods()[0].getGenericParameterTypes()[0]);
 		assertFalse(ReflectionUtil.isFunctionalInterface(bare.getName()));
 		assertNull(ReflectionUtil.exactSam(bare.getName(), null));
 		assertNull(ReflectionUtil.exactMethods(bare.getName(), "pick", 1, null, false, true));
 
 		final var argument = defineForged(dir, wild, "UV3", wildListForge("TZ;"));
-		assertNull(((ParameterizedType) argument.getMethods()[0].getGenericParameterTypes()[0]).getActualTypeArguments()[0]);
+		assertNull(
+				((ParameterizedType) argument.getMethods()[0].getGenericParameterTypes()[0]).getActualTypeArguments()[0]
+		);
 		assertNull(ReflectionUtil.exactSam(argument.getName(), null));
 		assertNull(ReflectionUtil.exactMethods(argument.getName(), "pick", 1, null, false, true));
 	}
@@ -6394,7 +8092,11 @@ public class ReflectionUtilTest {
 		final var halfFirst = !template.contains("OtherFirst");
 		final var forgedMethod = diamond.getInterfaces()[halfFirst ? 0 : 1].getMethods()[0];
 		assertNotEquals(forgedMethod.getParameterCount(), forgedMethod.getGenericParameterTypes().length);
-		assertEquals(halfFirst, diamond.getMethods()[0].getDeclaringClass() == forgedMethod.getDeclaringClass(), "getMethods() lists the halves in extends order");
+		assertEquals(
+				halfFirst,
+				diamond.getMethods()[0].getDeclaringClass() == forgedMethod.getDeclaringClass(),
+				"getMethods() lists the halves in extends order"
+		);
 		assertEquals(2, abstractMethodsNamed(diamond, "pick"));
 		assertEquals(expected != null, ReflectionUtil.isFunctionalInterface(diamond.getName()));
 		assertEquals(expected, ReflectionUtil.exactSam(diamond.getName(), null));
@@ -6408,17 +8110,29 @@ public class ReflectionUtilTest {
 	@Test
 	public void testSupertypeArguments() {
 		final var iterable = "java.lang.Iterable";
-		assertEquals(List.of("java.lang.String"), ReflectionUtil.supertypeArguments("java.util.ArrayList", List.of("java.lang.String"), iterable));
+		assertEquals(
+				List.of("java.lang.String"),
+				ReflectionUtil.supertypeArguments("java.util.ArrayList", List.of("java.lang.String"), iterable)
+		);
 		assertEquals(
 				List.of("java.lang.String", "java.lang.Integer"),
-				ReflectionUtil.supertypeArguments("java.util.HashMap", List.of("java.lang.String", "java.lang.Integer"), "java.util.Map")
+				ReflectionUtil.supertypeArguments(
+						"java.util.HashMap", List.of("java.lang.String", "java.lang.Integer"), "java.util.Map"
+				)
 		);
-		assertEquals(List.of("java.nio.file.Path"), ReflectionUtil.supertypeArguments("java.nio.file.Path", null, iterable));
-		assertEquals(List.of("java.lang.String"), ReflectionUtil.supertypeArguments(iterable, List.of("java.lang.String"), iterable));
+		assertEquals(
+				List.of("java.nio.file.Path"), ReflectionUtil.supertypeArguments("java.nio.file.Path", null, iterable)
+		);
+		assertEquals(
+				List.of("java.lang.String"),
+				ReflectionUtil.supertypeArguments(iterable, List.of("java.lang.String"), iterable)
+		);
 		assertNull(ReflectionUtil.supertypeArguments("java.util.ArrayList", null, iterable));
 		assertNull(ReflectionUtil.supertypeArguments("java.beans.beancontext.BeanContextSupport", null, iterable));
 		assertNull(ReflectionUtil.supertypeArguments("java.lang.String", null, iterable));
 		assertNull(ReflectionUtil.supertypeArguments("does.not.Exist", null, iterable));
-		assertNull(ReflectionUtil.supertypeArguments("java.util.ArrayList", List.of("java.lang.String"), "does.not.Exist"));
+		assertNull(
+				ReflectionUtil.supertypeArguments("java.util.ArrayList", List.of("java.lang.String"), "does.not.Exist")
+		);
 	}
 }

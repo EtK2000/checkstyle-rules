@@ -23,7 +23,12 @@ public class DocCommentsTest {
 	public void testDeclarationStarts() throws Exception {
 		final var ast = parseSource("class T {\n\t@Deprecated int alpha;\n\tvoid m() {\n\t\tint local = 1;\n\t}\n}");
 		assertEquals(
-				Set.of(DocComments.position(1, 0), DocComments.position(2, 1), DocComments.position(3, 1), DocComments.position(4, 2)),
+				Set.of(
+						DocComments.position(1, 0),
+						DocComments.position(2, 1),
+						DocComments.position(3, 1),
+						DocComments.position(4, 2)
+				),
 				DocComments.declarationStarts(ast)
 		);
 	}
@@ -56,10 +61,14 @@ public class DocCommentsTest {
 	@Test
 	public void testIsDocumentedFirstDeclarationOfTheFile() throws Exception {
 		final var documented = parseSource("/** d */ class T {\n}");
-		final var docs = new DocComments(DocComments.tokenPositions(documented), new TreeSet<>(Set.of(DocComments.position(1, 0))));
+		final var docs = new DocComments(
+				DocComments.tokenPositions(documented), new TreeSet<>(Set.of(DocComments.position(1, 0)))
+		);
 		assertTrue(docs.isDocumented(findFirst(documented, TokenTypes.CLASS_DEF)));
 		final var plain = parseSource("class T {\n}");
-		assertFalse(new DocComments(DocComments.tokenPositions(plain), new TreeSet<>()).isDocumented(findFirst(plain, TokenTypes.CLASS_DEF)));
+		assertFalse(new DocComments(DocComments.tokenPositions(plain), new TreeSet<>())
+				.isDocumented(findFirst(plain, TokenTypes.CLASS_DEF))
+		);
 	}
 
 	@Test
@@ -77,7 +86,9 @@ public class DocCommentsTest {
 
 	@Test
 	public void testPositionSortsBySourceOrder() {
-		final var positions = new TreeSet<>(Set.of(DocComments.position(2, 1), DocComments.position(2, 0), DocComments.position(1, Integer.MAX_VALUE)));
+		final var positions = new TreeSet<>(Set.of(
+				DocComments.position(2, 1), DocComments.position(2, 0), DocComments.position(1, Integer.MAX_VALUE)
+		));
 		assertEquals(DocComments.position(1, Integer.MAX_VALUE), positions.first());
 		assertEquals(DocComments.position(2, 1), positions.last());
 	}
@@ -85,7 +96,12 @@ public class DocCommentsTest {
 	@Test
 	public void testTokenPositionsSkipImaginaryNodes() throws Exception {
 		assertEquals(
-				Set.of(DocComments.position(1, 0), DocComments.position(1, 6), DocComments.position(1, 8), DocComments.position(1, 9)),
+				Set.of(
+						DocComments.position(1, 0),
+						DocComments.position(1, 6),
+						DocComments.position(1, 8),
+						DocComments.position(1, 9)
+				),
 				DocComments.tokenPositions(parseSource("class T {}"))
 		);
 	}

@@ -119,7 +119,8 @@ final class FixerTestUtil {
 					continue;
 				final var eventLine = lines.get(lineIndex);
 				final var charColumn = CheckstyleFixAction.eventCharIndex(eventLine, event);
-				if (invokeFixWithContext(fixer, lines, applied, lineIndex, charColumn, event.getViolation(), reported) instanceof FixResult result) {
+				if (invokeFixWithContext(fixer, lines, applied, lineIndex, charColumn, event.getViolation(), reported)
+						instanceof FixResult result) {
 					importsToAdd.addAll(result.importsToAdd());
 					applyFixResult(lines, result);
 					gate.landed(lineIndex, eventLine, checkName, result);
@@ -179,7 +180,8 @@ final class FixerTestUtil {
 			@Nonnull String caseName,
 			@Nonnull String... checkProperties
 	) throws Exception {
-		final var slice = TestResources.loadCaseSlice(topic, caseName, PropertiesUtil.variantSuffixFromArray(checkProperties));
+		final var slice =
+				TestResources.loadCaseSlice(topic, caseName, PropertiesUtil.variantSuffixFromArray(checkProperties));
 		final var propertiesMap = PropertiesUtil.arrayToMap(checkProperties);
 		final var expectedViolations = BaseCheckTest.parseViolationMarkers(slice.inputLines(), propertiesMap);
 		assertFalse(
@@ -283,7 +285,9 @@ final class FixerTestUtil {
 			@Nonnull Map<String, String> properties,
 			@Nonnull String skipReason
 	) throws Exception {
-		assertMultiViolationFix(module, fixer, topic, caseName, skipReason, PropertiesUtil.propertiesAsArray(properties));
+		assertMultiViolationFix(
+				module, fixer, topic, caseName, skipReason, PropertiesUtil.propertiesAsArray(properties)
+		);
 	}
 
 	/** {@link #assertSupplementary} for a slice the fixer fixes. */
@@ -331,7 +335,9 @@ final class FixerTestUtil {
 		final var event = violations.getFirst();
 		final var lineIndex = event.getLine() - 1;
 		final var charColumn = CheckstyleFixAction.eventCharIndex(lines.get(lineIndex), event);
-		final var result = invokeFixWithContext(fixer, lines, 0, lineIndex, charColumn, event.getViolation(), reportedPositionsOf(lines, events));
+		final var result = invokeFixWithContext(
+				fixer, lines, 0, lineIndex, charColumn, event.getViolation(), reportedPositionsOf(lines, events)
+		);
 		final var skip = assertInstanceOf(
 				SkipResult.class,
 				result,
@@ -373,7 +379,9 @@ final class FixerTestUtil {
 			@Nonnull String caseName
 	) throws Exception {
 		// the directive has no counterpart in the Fixed slice, so it leaves the input up front
-		final var input = strippedSlice(topic, caseName).stream().filter(line -> !line.trim().startsWith(MULTI_FIX_DIRECTIVE)).toList();
+		final var input = strippedSlice(topic, caseName).stream().filter(line ->
+				!line.trim().startsWith(MULTI_FIX_DIRECTIVE)
+		).toList();
 		final var reportedEvents = module.runInline(String.join("\n", input));
 		final var events = errorsOf(reportedEvents);
 		final var reported = reportedPositionsOf(input, reportedEvents);
@@ -386,15 +394,29 @@ final class FixerTestUtil {
 			final var result = assertInstanceOf(
 					FixResult.class,
 					invokeFixWithContext(fixer, lines, 0, lineIndex, column, event.getViolation(), reported),
-					"Case '" + topic + "/" + caseName + "': expected a fix at " + event.getLine() + ":" + event.getColumn()
+					"Case '" + topic + "/" + caseName + "': expected a fix at " + event.getLine() + ":"
+							+ event.getColumn()
 			);
 			applyFixResult(lines, result);
-			assertEquals(fixedLines, lines, "Case '" + topic + "/" + caseName + "' output mismatch (fixed at " + event.getLine() + ":" + event.getColumn() + ")");
+			assertEquals(
+					fixedLines,
+					lines,
+					"Case '" + topic + "/" + caseName + "' output mismatch (fixed at " + event.getLine() + ":"
+							+ event.getColumn() + ")"
+			);
 			for (var other : events) {
 				final var otherIndex = other.getLine() - 1;
 				if (other == event || otherIndex >= lines.size())
 					continue;
-				final var stale = invokeFixWithContext(fixer, lines, 1, otherIndex, CheckstyleFixAction.eventCharIndex(input.get(otherIndex), other), other.getViolation(), reported);
+				final var stale = invokeFixWithContext(
+						fixer,
+						lines,
+						1,
+						otherIndex,
+						CheckstyleFixAction.eventCharIndex(input.get(otherIndex), other),
+						other.getViolation(),
+						reported
+				);
 				assertFalse(
 						stale instanceof FixResult,
 						"Case '" + topic + "/" + caseName + "': the event at " + other.getLine() + ":" + other.getColumn()
@@ -415,7 +437,9 @@ final class FixerTestUtil {
 			@Nonnull String topic,
 			@Nonnull String caseName
 	) throws Exception {
-		final var input = strippedSlice(topic, caseName).stream().filter(line -> !line.trim().startsWith(MULTI_FIX_DIRECTIVE)).toList();
+		final var input = strippedSlice(topic, caseName).stream().filter(line ->
+				!line.trim().startsWith(MULTI_FIX_DIRECTIVE)
+		).toList();
 		final var reportedEvents = module.runInline(String.join("\n", input));
 		final var events = errorsOf(reportedEvents);
 		final var reported = reportedPositionsOf(input, reportedEvents);
@@ -425,10 +449,18 @@ final class FixerTestUtil {
 			final var column = CheckstyleFixAction.eventCharIndex(input.get(lineIndex), event);
 			final var result = assertInstanceOf(
 					FixResult.class,
-					invokeFixWithContext(fixer, new ArrayList<>(input), 0, lineIndex, column, event.getViolation(), reported),
-					"Case '" + topic + "/" + caseName + "': expected a fix at " + event.getLine() + ":" + event.getColumn()
+					invokeFixWithContext(
+							fixer, new ArrayList<>(input), 0, lineIndex, column, event.getViolation(), reported
+					),
+					"Case '" + topic + "/" + caseName + "': expected a fix at " + event.getLine() + ":"
+							+ event.getColumn()
 			);
-			assertEquals(List.of(lineIndex, lineIndex), List.of(result.startLine(), result.endLine()), "Case '" + topic + "/" + caseName + "': lines the fix at " + event.getLine() + ":" + event.getColumn() + " replaced");
+			assertEquals(
+					List.of(lineIndex, lineIndex),
+					List.of(result.startLine(), result.endLine()),
+					"Case '" + topic + "/" + caseName + "': lines the fix at " + event.getLine() + ":"
+							+ event.getColumn() + " replaced"
+			);
 		}
 	}
 
@@ -454,10 +486,17 @@ final class FixerTestUtil {
 			final var column = CheckstyleFixAction.eventCharIndex(input.get(lineIndex), event);
 			final var skip = assertInstanceOf(
 					SkipResult.class,
-					invokeFixWithContext(fixer, new ArrayList<>(input), 0, lineIndex, column, event.getViolation(), reported),
-					"Case '" + topic + "/" + caseName + "': expected a skip at " + event.getLine() + ":" + event.getColumn()
+					invokeFixWithContext(
+							fixer, new ArrayList<>(input), 0, lineIndex, column, event.getViolation(), reported
+					),
+					"Case '" + topic + "/" + caseName + "': expected a skip at " + event.getLine() + ":"
+							+ event.getColumn()
 			);
-			assertEquals(reasons.get(i), skip.reason(), "Case '" + topic + "/" + caseName + "': reason at " + event.getLine() + ":" + event.getColumn());
+			assertEquals(
+					reasons.get(i),
+					skip.reason(),
+					"Case '" + topic + "/" + caseName + "': reason at " + event.getLine() + ":" + event.getColumn()
+			);
 		}
 	}
 
@@ -478,7 +517,9 @@ final class FixerTestUtil {
 				residualErrors.size(),
 				() -> "Case '" + topic + "/" + caseName + "': fixed content is not a fixed point (" + residualErrors.size()
 						+ " residual errors from " + module.name() + ": "
-						+ residualErrors.stream().map(event -> event.getLine() + ": " + event.getMessage()).toList() + ")"
+						+ residualErrors.stream().map(event ->
+								event.getLine() + ": " + event.getMessage()
+						).toList() + ")"
 		);
 	}
 
@@ -490,7 +531,8 @@ final class FixerTestUtil {
 			@Nullable String skipReason,
 			@Nonnull String[] checkProperties
 	) throws Exception {
-		final var slice = TestResources.loadCaseSlice(topic, caseName, PropertiesUtil.variantSuffixFromArray(checkProperties));
+		final var slice =
+				TestResources.loadCaseSlice(topic, caseName, PropertiesUtil.variantSuffixFromArray(checkProperties));
 		final var propertiesMap = PropertiesUtil.arrayToMap(checkProperties);
 		final var expectedViolations = BaseCheckTest.parseViolationMarkers(slice.inputLines(), propertiesMap);
 		assertFalse(
@@ -517,9 +559,19 @@ final class FixerTestUtil {
 		for (var i = 0; i < violations.size(); ++i) {
 			final var v = violations.get(i);
 			final var exp = expectedViolations.get(i);
-			assertEquals(exp.line(), v.getLine(), "Case '" + topic + "/" + caseName + "': violation[" + i + "] line mismatch");
-			assertEquals(exp.severity(), v.getSeverityLevel(), "Case '" + topic + "/" + caseName + "': violation[" + i + "] severity mismatch");
-			assertEquals(exp.message(), v.getMessage(), "Case '" + topic + "/" + caseName + "': violation[" + i + "] message mismatch");
+			assertEquals(
+					exp.line(), v.getLine(), "Case '" + topic + "/" + caseName + "': violation[" + i + "] line mismatch"
+			);
+			assertEquals(
+					exp.severity(),
+					v.getSeverityLevel(),
+					"Case '" + topic + "/" + caseName + "': violation[" + i + "] severity mismatch"
+			);
+			assertEquals(
+					exp.message(),
+					v.getMessage(),
+					"Case '" + topic + "/" + caseName + "': violation[" + i + "] message mismatch"
+			);
 		}
 
 		// some violations in a multi-violation file may be skipped while others are fixed, as in production;
@@ -539,7 +591,11 @@ final class FixerTestUtil {
 		// would otherwise shift every one of them a line early
 		lines.removeIf(l -> l.trim().startsWith(MULTI_FIX_DIRECTIVE));
 		insertAddedImportsAtFixedPositions(lines, slice.fixedLines(), inputImportFqcns);
-		assertEquals(slice.fixedLines(), lines, "Case '" + topic + "/" + caseName + "' output mismatch (after multi-violation fix)");
+		assertEquals(
+				slice.fixedLines(),
+				lines,
+				"Case '" + topic + "/" + caseName + "' output mismatch (after multi-violation fix)"
+		);
 		if (skipReason == null)
 			assertFixedPoint(module, lines, topic, caseName, checkProperties);
 		else
@@ -563,12 +619,17 @@ final class FixerTestUtil {
 		final var reportedEvents = module.runInline(String.join("\n", lines), checkProperties);
 		final var residuals = errorsOf(reportedEvents);
 		final var reported = reportedPositionsOf(lines, reportedEvents);
-		assertFalse(residuals.isEmpty(), label + "a // skip-reason: slice must leave an error its fixer refuses, since no warning reaches the fixer");
+		assertFalse(
+				residuals.isEmpty(),
+				label + "a // skip-reason: slice must leave an error its fixer refuses, since no warning reaches the fixer"
+		);
 		final var reasons = new ArrayList<String>();
 		for (var event : residuals) {
 			final var lineIndex = event.getLine() - 1;
 			final var charColumn = CheckstyleFixAction.eventCharIndex(lines.get(lineIndex), event);
-			final var result = invokeFixWithContext(fixer, new ArrayList<>(lines), 0, lineIndex, charColumn, event.getViolation(), reported);
+			final var result = invokeFixWithContext(
+					fixer, new ArrayList<>(lines), 0, lineIndex, charColumn, event.getViolation(), reported
+			);
 			final var skip = assertInstanceOf(
 					SkipResult.class,
 					result,
@@ -577,7 +638,9 @@ final class FixerTestUtil {
 			);
 			reasons.add(skip.reason());
 		}
-		assertTrue(reasons.contains(skipReason), label + "no refusal matches the // skip-reason: directive, got " + reasons);
+		assertTrue(
+				reasons.contains(skipReason), label + "no refusal matches the // skip-reason: directive, got " + reasons
+		);
 	}
 
 	/**
@@ -613,22 +676,50 @@ final class FixerTestUtil {
 		final var plainSkips = new ArrayList<String>();
 		final var plain = fixAll(module, fixer, new ArrayList<>(stripped), plainSkips, checkProperties);
 		final var label = "Case '" + topic + "/" + caseName + "': ";
-		if (skipReason != null)
-			assertTrue(plainSkips.contains(skipReason), label + "expected a skip for '" + skipReason + "', got " + plainSkips);
+		if (skipReason != null) {
+			assertTrue(
+					plainSkips.contains(skipReason),
+					label + "expected a skip for '" + skipReason + "', got " + plainSkips
+			);
+		}
 		final var column = eventColumn(module, stripped, violationLine, checkProperties);
 		final var changed = new ArrayList<String>();
 		for (var name : renameCandidates(stripped, violationLine, column)) {
 			final var asciiName = name + IDENTIFIER_STAND_IN;
 			final var wideName = name + SUPPLEMENTARY_TEXT;
 			final var ascii = renamed(stripped, name, asciiName);
-			if (shiftKeepsOutcome(module, fixer, ascii, renamed(stripped, name, wideName), asciiName, wideName, name, plain, plainSkips, label, checkProperties))
+			if (shiftKeepsOutcome(
+					module,
+					fixer,
+					ascii,
+					renamed(stripped, name, wideName),
+					asciiName,
+					wideName,
+					name,
+					plain,
+					plainSkips,
+					label,
+					checkProperties
+			))
 				return;
 			changed.add("renaming " + name + " changed the outcome");
 		}
 		for (var at : literalEnds(stripped, violationLine, column)) {
 			final var ascii = withInsertion(stripped, violationLine, at, SUPPLEMENTARY_STAND_IN);
 			final var wide = withInsertion(stripped, violationLine, at, SUPPLEMENTARY_TEXT);
-			if (shiftKeepsOutcome(module, fixer, ascii, wide, SUPPLEMENTARY_STAND_IN, SUPPLEMENTARY_TEXT, "", plain, plainSkips, label, checkProperties))
+			if (shiftKeepsOutcome(
+					module,
+					fixer,
+					ascii,
+					wide,
+					SUPPLEMENTARY_STAND_IN,
+					SUPPLEMENTARY_TEXT,
+					"",
+					plain,
+					plainSkips,
+					label,
+					checkProperties
+			))
 				return;
 			changed.add("lengthening the string literal ending at " + at + " changed the outcome");
 		}
@@ -636,11 +727,24 @@ final class FixerTestUtil {
 		for (var at : literalEnds(stripped, violationLine, column)) {
 			final var from = at - SUPPLEMENTARY_STAND_IN.length();
 			final var replaced = from < 1 ? "" : eventLine.substring(from, at);
-			if (from < 1 || replaced.indexOf('"') >= 0 || replaced.indexOf('\\') >= 0 || LineText.isEscaped(eventLine, from))
+			if (from < 1 || replaced.indexOf('"') >= 0 || replaced.indexOf('\\') >= 0
+					|| LineText.isEscaped(eventLine, from))
 				continue;
 			final var ascii = overwritten(stripped, violationLine, from, SUPPLEMENTARY_STAND_IN);
 			final var wide = overwritten(stripped, violationLine, from, SUPPLEMENTARY_TEXT);
-			if (shiftKeepsOutcome(module, fixer, ascii, wide, SUPPLEMENTARY_STAND_IN, SUPPLEMENTARY_TEXT, replaced, plain, plainSkips, label, checkProperties))
+			if (shiftKeepsOutcome(
+					module,
+					fixer,
+					ascii,
+					wide,
+					SUPPLEMENTARY_STAND_IN,
+					SUPPLEMENTARY_TEXT,
+					replaced,
+					plain,
+					plainSkips,
+					label,
+					checkProperties
+			))
 				return;
 			changed.add("overwriting the end of the string literal ending at " + at + " changed the outcome");
 		}
@@ -650,7 +754,13 @@ final class FixerTestUtil {
 			final var asciiSkips = new ArrayList<String>();
 			final String ascii;
 			try {
-				ascii = fixAll(module, fixer, withComment(stripped, violationLine, spot, SUPPLEMENTARY_STAND_IN), asciiSkips, checkProperties);
+				ascii = fixAll(
+						module,
+						fixer,
+						withComment(stripped, violationLine, spot, SUPPLEMENTARY_STAND_IN),
+						asciiSkips,
+						checkProperties
+				);
 			}
 			catch (CheckstyleException e) {
 				changed.add(spot + ": no longer parses");
@@ -692,10 +802,18 @@ final class FixerTestUtil {
 			@Nonnull String... checkProperties
 	) throws Exception {
 		final var asciiSkips = new ArrayList<String>();
-		final var ascii = fixAll(module, fixer, withComment(lines, lineIndex, spot, SUPPLEMENTARY_STAND_IN), asciiSkips, checkProperties);
+		final var ascii = fixAll(
+				module, fixer, withComment(lines, lineIndex, spot, SUPPLEMENTARY_STAND_IN), asciiSkips, checkProperties
+		);
 		final var wideSkips = new ArrayList<String>();
-		final var wide = fixAll(module, fixer, withComment(lines, lineIndex, spot, SUPPLEMENTARY_TEXT), wideSkips, checkProperties);
-		assertEquals(ascii.replace(SUPPLEMENTARY_STAND_IN, SUPPLEMENTARY_TEXT), wide, label + "supplementary characters at " + spot + " changed the fix");
+		final var wide = fixAll(
+				module, fixer, withComment(lines, lineIndex, spot, SUPPLEMENTARY_TEXT), wideSkips, checkProperties
+		);
+		assertEquals(
+				ascii.replace(SUPPLEMENTARY_STAND_IN, SUPPLEMENTARY_TEXT),
+				wide,
+				label + "supplementary characters at " + spot + " changed the fix"
+		);
 		assertEquals(asciiSkips, wideSkips, label + "supplementary characters at " + spot + " changed a skip");
 	}
 
@@ -763,7 +881,11 @@ final class FixerTestUtil {
 		for (var event : errorsOf(reportedEvents)) {
 			final var lineIndex = event.getLine() - 1;
 			final var column = CheckstyleFixAction.eventCharIndex(input.get(lineIndex), event);
-			results.add(invokeFixWithContext(fixer, new ArrayList<>(input), 0, lineIndex, column, event.getViolation(), reported));
+			results.add(
+					invokeFixWithContext(
+							fixer, new ArrayList<>(input), 0, lineIndex, column, event.getViolation(), reported
+					)
+			);
 		}
 		return results;
 	}
@@ -832,7 +954,8 @@ final class FixerTestUtil {
 				continue;
 			final var eventText = lines.get(eventLine);
 			final var column = CheckstyleFixAction.eventCharIndex(eventText, event);
-			final var attempt = invokeFixWithContext(fixer, lines, applied, eventLine, column, event.getViolation(), reported);
+			final var attempt =
+					invokeFixWithContext(fixer, lines, applied, eventLine, column, event.getViolation(), reported);
 			if (attempt instanceof FixResult result) {
 				applyFixResult(lines, result);
 				gate.landed(eventLine, eventText, checkName, result);
@@ -854,8 +977,11 @@ final class FixerTestUtil {
 			if (!stripped.startsWith("import "))
 				continue;
 			final var fqcn = stripped.substring("import ".length()).trim();
-			if (fqcn.isEmpty())
-				throw new IllegalStateException("collectImportFqcns: malformed import line (empty FQCN): '" + trimmed + "'");
+			if (fqcn.isEmpty()) {
+				throw new IllegalStateException(
+						"collectImportFqcns: malformed import line (empty FQCN): '" + trimmed + "'"
+				);
+			}
 			imports.add(fqcn);
 		}
 		return imports;
@@ -875,7 +1001,9 @@ final class FixerTestUtil {
 			@Nonnull CaseSlice slice,
 			@Nonnull List<String> strippedInput
 	) {
-		assertAdditiveImports(topic, caseName, collectImportFqcns(slice.inputLines()), collectImportFqcns(slice.fixedLines()));
+		assertAdditiveImports(
+				topic, caseName, collectImportFqcns(slice.inputLines()), collectImportFqcns(slice.fixedLines())
+		);
 		return collectImportFqcns(strippedInput);
 	}
 
@@ -1010,7 +1138,9 @@ final class FixerTestUtil {
 			try {
 				final var attempt = fixer.fix(lines, lineIndex, column);
 				assertNotNull(attempt, "fix returned null at line index " + lineIndex + ", column " + column);
-				return attempt instanceof FixResult && EscapedDelimiters.hideCode(lines) ? new SkipResult(SkipMessages.FIX_HIDDEN_CODE) : attempt;
+				return attempt instanceof FixResult && EscapedDelimiters.hideCode(lines)
+						? new SkipResult(SkipMessages.FIX_HIDDEN_CODE)
+						: attempt;
 			}
 			finally {
 				FixContext.clearBufferVersion();
@@ -1030,7 +1160,9 @@ final class FixerTestUtil {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static List<Integer> literalEnds(@Nonnull List<String> lines, int lineIndex, int column) throws CheckstyleException {
+	private static List<Integer> literalEnds(
+			@Nonnull List<String> lines, int lineIndex, int column
+	) throws CheckstyleException {
 		final var ends = new ArrayList<Integer>();
 		final var line = lines.get(lineIndex);
 		for (var node : nodesOf(parse(lines))) {
@@ -1066,7 +1198,9 @@ final class FixerTestUtil {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static List<String> overwritten(@Nonnull List<String> lines, int lineIndex, int from, @Nonnull String text) {
+	private static List<String> overwritten(
+			@Nonnull List<String> lines, int lineIndex, int from, @Nonnull String text
+	) {
 		final var copy = new ArrayList<>(lines);
 		final var line = copy.get(lineIndex);
 		copy.set(lineIndex, line.substring(0, from) + text + line.substring(from + text.length()));
@@ -1082,10 +1216,12 @@ final class FixerTestUtil {
 	/** The slice's full-pipeline output: its {@code cases.*.fixed.java} entry when it has one, its per-fixer output otherwise. */
 	@Nonnull
 	static List<String> pipelineFixedLines(@Nonnull String topic, @Nonnull String caseName) throws Exception {
-		final var topicDir = Path.of(Objects.requireNonNull(TestResources.class.getResource(INPUTS + topic + "/")).toURI());
+		final var topicDir =
+				Path.of(Objects.requireNonNull(TestResources.class.getResource(INPUTS + topic + "/")).toURI());
 		try (var files = Files.list(topicDir)) {
 			for (var name : files.map(path -> path.getFileName().toString()).filter(name -> name.startsWith("cases.") && name.endsWith(".fixed.java")).sorted().toList()) {
-				final var fixed = TestResources.sliceCase(TestResources.readResourceLines(INPUTS + topic + "/" + name), caseName);
+				final var fixed =
+						TestResources.sliceCase(TestResources.readResourceLines(INPUTS + topic + "/" + name), caseName);
 				if (fixed != null)
 					return fixed;
 			}
@@ -1110,7 +1246,9 @@ final class FixerTestUtil {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static Set<String> renameCandidates(@Nonnull List<String> lines, int lineIndex, int column) throws CheckstyleException {
+	private static Set<String> renameCandidates(
+			@Nonnull List<String> lines, int lineIndex, int column
+	) throws CheckstyleException {
 		final var declared = new HashSet<String>();
 		final var foreign = new HashSet<>(JavaLangClasses.forJavaTarget(Integer.MAX_VALUE));
 		final var used = new LinkedHashSet<String>();
@@ -1136,7 +1274,8 @@ final class FixerTestUtil {
 						foreign.add(node.getLastChild().getText());
 				}
 				case TokenTypes.IDENT -> {
-					if (node.getLineNo() == lineIndex + 1 && LineText.charIndexOfColumn(lines.get(lineIndex), node.getColumnNo()) < column)
+					if (node.getLineNo() == lineIndex + 1
+							&& LineText.charIndexOfColumn(lines.get(lineIndex), node.getColumnNo()) < column)
 						used.add(node.getText());
 				}
 				case TokenTypes.LAMBDA -> {
@@ -1145,8 +1284,13 @@ final class FixerTestUtil {
 						declared.add(node.getFirstChild().getText());
 				}
 				case TokenTypes.METHOD_DEF -> {
-					final var overrides = AstQuery.collectAnnotations(node.findFirstToken(TokenTypes.MODIFIERS)).stream()
-							.anyMatch(annotation -> annotation.findFirstToken(TokenTypes.IDENT) != null && "Override".equals(annotation.findFirstToken(TokenTypes.IDENT).getText()));
+					final var overrides = AstQuery.collectAnnotations(
+							node.findFirstToken(TokenTypes.MODIFIERS)
+					).stream()
+							.anyMatch(annotation ->
+									annotation.findFirstToken(TokenTypes.IDENT) != null
+											&& "Override".equals(annotation.findFirstToken(TokenTypes.IDENT).getText())
+							);
 					if (!overrides)
 						declared.add(node.findFirstToken(TokenTypes.IDENT).getText());
 				}
@@ -1161,14 +1305,18 @@ final class FixerTestUtil {
 	/** A copy of {@code lines} with every identifier spelled {@code name} spelled {@code newName}. */
 	@CheckReturnValue
 	@Nonnull
-	private static List<String> renamed(@Nonnull List<String> lines, @Nonnull String name, @Nonnull String newName) throws CheckstyleException {
+	private static List<String> renamed(
+			@Nonnull List<String> lines, @Nonnull String name, @Nonnull String newName
+	) throws CheckstyleException {
 		final var copy = new ArrayList<>(lines);
 		final var spellings = new ArrayList<DetailAST>();
 		for (var node : nodesOf(parse(lines))) {
 			if (node.getType() == TokenTypes.IDENT && node.getText().equals(name))
 				spellings.add(node);
 		}
-		spellings.sort(Comparator.comparingInt(DetailAST::getLineNo).thenComparingInt(DetailAST::getColumnNo).reversed());
+		spellings.sort(
+				Comparator.comparingInt(DetailAST::getLineNo).thenComparingInt(DetailAST::getColumnNo).reversed()
+		);
 		for (var node : spellings) {
 			final var line = copy.get(node.getLineNo() - 1);
 			final var at = LineText.charIndexOfColumn(line, node.getColumnNo());
@@ -1189,8 +1337,11 @@ final class FixerTestUtil {
 		final var positions = new HashSet<Long>();
 		for (var event : events) {
 			final var index = event.getLine() - 1;
-			if (index >= 0 && index < source.size())
-				positions.add(FixContext.positionKey(index, CheckstyleFixAction.eventCharIndex(source.get(index), event)));
+			if (index >= 0 && index < source.size()) {
+				positions.add(
+						FixContext.positionKey(index, CheckstyleFixAction.eventCharIndex(source.get(index), event))
+				);
+			}
 		}
 		return positions;
 	}
@@ -1299,7 +1450,9 @@ final class FixerTestUtil {
 		final var asciiSkips = new ArrayList<String>();
 		final String asciiOutput;
 		try {
-			asciiOutput = fixAll(module, fixer, new ArrayList<>(ascii), asciiSkips, checkProperties).replace(asciiText, original);
+			asciiOutput = fixAll(
+					module, fixer, new ArrayList<>(ascii), asciiSkips, checkProperties
+			).replace(asciiText, original);
 		}
 		catch (CheckstyleException e) {
 			return false;
@@ -1308,18 +1461,28 @@ final class FixerTestUtil {
 		if (!asciiOutput.equals(plain) || !asciiMapped.equals(plainSkips))
 			return false;
 		final var wideSkips = new ArrayList<String>();
-		final var wideOutput = fixAll(module, fixer, new ArrayList<>(wide), wideSkips, checkProperties).replace(wideText, original);
+		final var wideOutput =
+				fixAll(module, fixer, new ArrayList<>(wide), wideSkips, checkProperties).replace(wideText, original);
 		assertEquals(asciiOutput, wideOutput, label + "supplementary characters ahead of the column changed the fix");
-		assertEquals(asciiMapped, wideSkips.stream().map(skip -> skip.replace(wideText, original)).toList(), label + "supplementary characters ahead of the column changed a skip");
+		assertEquals(
+				asciiMapped,
+				wideSkips.stream().map(skip -> skip.replace(wideText, original)).toList(),
+				label + "supplementary characters ahead of the column changed a skip"
+		);
 		return true;
 	}
 
 	/** The slice's input lines with its {@code // violation} markers taken out. */
 	@CheckReturnValue
 	@Nonnull
-	static List<String> strippedSlice(@Nonnull String topic, @Nonnull String caseName, @Nonnull String... checkProperties) throws Exception {
-		final var slice = TestResources.loadCaseSlice(topic, caseName, PropertiesUtil.variantSuffixFromArray(checkProperties));
-		return List.of(FullPipelineRunner.stripViolationComments(String.join("\n", slice.inputLines())).split("\n", -1));
+	static List<String> strippedSlice(
+			@Nonnull String topic, @Nonnull String caseName, @Nonnull String... checkProperties
+	) throws Exception {
+		final var slice =
+				TestResources.loadCaseSlice(topic, caseName, PropertiesUtil.variantSuffixFromArray(checkProperties));
+		return List.of(
+				FullPipelineRunner.stripViolationComments(String.join("\n", slice.inputLines())).split("\n", -1)
+		);
 	}
 
 	/**
@@ -1339,7 +1502,8 @@ final class FixerTestUtil {
 			final var checkProperties = PropertiesUtil.propertiesAsArray(properties);
 			final var violationLine = violationLineOf(topic, caseName, properties);
 			final var stripped = strippedSlice(topic, caseName, checkProperties);
-			return eventColumn(module, stripped, violationLine, checkProperties) > LineText.extractIndent(stripped.get(violationLine)).length();
+			return eventColumn(module, stripped, violationLine, checkProperties)
+					> LineText.extractIndent(stripped.get(violationLine)).length();
 		}
 		catch (Exception e) {
 			return true;
@@ -1348,9 +1512,12 @@ final class FixerTestUtil {
 
 	/** The 0-based line of the slice's first {@code // violation} marker. */
 	@CheckReturnValue
-	private static int violationLineOf(@Nonnull String topic, @Nonnull String caseName, @Nonnull Map<String, String> properties) throws Exception {
+	private static int violationLineOf(
+			@Nonnull String topic, @Nonnull String caseName, @Nonnull Map<String, String> properties
+	) throws Exception {
 		final var checkProperties = PropertiesUtil.propertiesAsArray(properties);
-		final var slice = TestResources.loadCaseSlice(topic, caseName, PropertiesUtil.variantSuffixFromArray(checkProperties));
+		final var slice =
+				TestResources.loadCaseSlice(topic, caseName, PropertiesUtil.variantSuffixFromArray(checkProperties));
 		return BaseCheckTest.parseViolationMarkers(slice.inputLines(), properties).getFirst().line() - 1;
 	}
 
@@ -1382,7 +1549,9 @@ final class FixerTestUtil {
 					hint.append("\n  Hint: fixer reports '").append(fqcn)
 							.append("' which is subsumed by wildcard '").append(existing)
 							.append("' in the Violation slice. Declare '// imports: ").append(fqcn)
-							.append("' in the Fixed slice to document the fixer's intent (production deduplicates via insertMissingImports).");
+							.append(
+									"' in the Fixed slice to document the fixer's intent (production deduplicates via insertMissingImports)."
+							);
 					break;
 				}
 			}
@@ -1393,7 +1562,9 @@ final class FixerTestUtil {
 	/** A copy of {@code lines} with {@code /* text *&#47;} put on line {@code lineIndex} at {@code spot}. */
 	@CheckReturnValue
 	@Nonnull
-	private static List<String> withComment(@Nonnull List<String> lines, int lineIndex, @Nonnull CommentSpot spot, @Nonnull String text) {
+	private static List<String> withComment(
+			@Nonnull List<String> lines, int lineIndex, @Nonnull CommentSpot spot, @Nonnull String text
+	) {
 		final var copy = new ArrayList<>(lines);
 		final var line = copy.get(lineIndex);
 		final var comment = spot.beforeCode() ? "/* " + text + " */ " : " /* " + text + " */";
@@ -1404,7 +1575,9 @@ final class FixerTestUtil {
 	/** A copy of {@code lines} with {@code text} put on line {@code lineIndex} at char {@code at}. */
 	@CheckReturnValue
 	@Nonnull
-	private static List<String> withInsertion(@Nonnull List<String> lines, int lineIndex, int at, @Nonnull String text) {
+	private static List<String> withInsertion(
+			@Nonnull List<String> lines, int lineIndex, int at, @Nonnull String text
+	) {
 		final var copy = new ArrayList<>(lines);
 		final var line = copy.get(lineIndex);
 		copy.set(lineIndex, line.substring(0, at) + text + line.substring(at));
@@ -1422,7 +1595,8 @@ final class FixerTestUtil {
 		final var kept = new ArrayList<String>();
 		for (var line : text.split("\n", -1)) {
 			final var trimmed = line.strip();
-			if (!trimmed.equals("// " + SUPPLEMENTARY_STAND_IN) && !trimmed.equals("/* " + SUPPLEMENTARY_STAND_IN + " */"))
+			if (!trimmed.equals("// " + SUPPLEMENTARY_STAND_IN)
+					&& !trimmed.equals("/* " + SUPPLEMENTARY_STAND_IN + " */"))
 				kept.add(line);
 		}
 		return String.join("\n", kept)

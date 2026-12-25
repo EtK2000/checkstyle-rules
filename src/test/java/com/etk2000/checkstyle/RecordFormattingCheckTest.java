@@ -40,7 +40,9 @@ public class RecordFormattingCheckTest {
 	@Nullable
 	private static RecordHeader headerAt(@Nonnull List<String> lines, int line, int column) throws Exception {
 		return RecordFormattingCheck.headerAt(
-				JavaParser.parseFileText(new FileText(new File("Input.java"), lines), JavaParser.Options.WITHOUT_COMMENTS),
+				JavaParser.parseFileText(
+						new FileText(new File("Input.java"), lines), JavaParser.Options.WITHOUT_COMMENTS
+				),
 				line,
 				column
 		);
@@ -48,7 +50,9 @@ public class RecordFormattingCheckTest {
 
 	@Test
 	public void testHeaderAtAcceptsComponentNamedRecord() throws Exception {
-		final var header = assertInstanceOf(RecordHeader.class, headerAt(List.of("class T {", "\trecord R(int a, int record) {}", "}"), 1, 17));
+		final var header = assertInstanceOf(
+				RecordHeader.class, headerAt(List.of("class T {", "\trecord R(int a, int record) {}", "}"), 1, 17)
+		);
 		assertEquals(2, header.components().size());
 	}
 

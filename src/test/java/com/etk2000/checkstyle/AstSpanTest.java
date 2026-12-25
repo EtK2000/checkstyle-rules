@@ -41,13 +41,33 @@ public class AstSpanTest {
 		final var dotName = List.of("class T { java.util.List<String> f; }");
 		final var wrappedName = List.of("class T { java.util.", "List f; }");
 		return Stream.of(
-				Arguments.of("annotation on the last segment", annotatedName, annotatedName, new TextSpan(new TextPos(0, 10), new TextPos(0, 27))),
+				Arguments.of(
+						"annotation on the last segment",
+						annotatedName,
+						annotatedName,
+						new TextSpan(new TextPos(0, 10), new TextPos(0, 27))
+				),
 				Arguments.of("dot name", dotName, dotName, new TextSpan(new TextPos(0, 10), new TextPos(0, 24))),
-				Arguments.of("end at its line's end", dotName, List.of("class T { java.util.List"), new TextSpan(new TextPos(0, 10), new TextPos(0, 24))),
+				Arguments.of(
+						"end at its line's end",
+						dotName,
+						List.of("class T { java.util.List"),
+						new TextSpan(new TextPos(0, 10), new TextPos(0, 24))
+				),
 				Arguments.of("end line past the buffer", wrappedName, wrappedName.subList(0, 1), null),
 				Arguments.of("end past its line's end", dotName, List.of("class T { java.util.Li"), null),
-				Arguments.of("ends on different lines", wrappedName, wrappedName, new TextSpan(new TextPos(0, 10), new TextPos(1, 4))),
-				Arguments.of("identifier name", List.of("class T { List f; }"), List.of("class T { List f; }"), new TextSpan(new TextPos(0, 10), new TextPos(0, 14))),
+				Arguments.of(
+						"ends on different lines",
+						wrappedName,
+						wrappedName,
+						new TextSpan(new TextPos(0, 10), new TextPos(1, 4))
+				),
+				Arguments.of(
+						"identifier name",
+						List.of("class T { List f; }"),
+						List.of("class T { List f; }"),
+						new TextSpan(new TextPos(0, 10), new TextPos(0, 14))
+				),
 				Arguments.of("start column past its line's end", wrappedName, List.of("", "List f; }"), null),
 				Arguments.of("start line past the buffer", dotName, List.of(), null),
 				Arguments.of(
@@ -123,7 +143,12 @@ public class AstSpanTest {
 
 	@MethodSource("dottedNameSpanRows")
 	@ParameterizedTest(name = "{0}")
-	public void dottedNameSpan(@Nonnull String description, @Nonnull List<String> source, @Nonnull List<String> buffer, @Nullable TextSpan expected) throws Exception {
+	public void dottedNameSpan(
+			@Nonnull String description,
+			@Nonnull List<String> source,
+			@Nonnull List<String> buffer,
+			@Nullable TextSpan expected
+	) throws Exception {
 		assertEquals(expected, AstSpan.nameSpan(buffer, fieldTypeName(source)));
 	}
 
@@ -221,8 +246,13 @@ public class AstSpanTest {
 	public void sliceSpanJoinsAsThePredicateSays() {
 		final var lines = List.of("a +", "b", "c");
 		assertEquals("a +bc", AstSpan.sliceSpan(lines, new TextPos(0, 0), new TextPos(2, 1), (joined, next) -> true));
-		assertEquals("a + b c", AstSpan.sliceSpan(lines, new TextPos(0, 0), new TextPos(2, 1), (joined, next) -> false));
-		assertEquals("a + bc", AstSpan.sliceSpan(lines, new TextPos(0, 0), new TextPos(2, 1), (joined, next) -> "c".equals(next)));
+		assertEquals(
+				"a + b c", AstSpan.sliceSpan(lines, new TextPos(0, 0), new TextPos(2, 1), (joined, next) -> false)
+		);
+		assertEquals(
+				"a + bc",
+				AstSpan.sliceSpan(lines, new TextPos(0, 0), new TextPos(2, 1), (joined, next) -> "c".equals(next))
+		);
 	}
 
 	@Test

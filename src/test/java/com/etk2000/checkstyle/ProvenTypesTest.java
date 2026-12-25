@@ -86,8 +86,13 @@ public class ProvenTypesTest {
 	 */
 	private static void assertCachedAgreesWithFresh(@Nonnull DetailAST root, @Nonnull List<DetailAST> reads) {
 		final var shared = ProvenTypes.freshForRoot(root);
-		for (var read : reads)
-			assertEquals(ProvenTypes.freshForRoot(root).keyOf(read), shared.keyOf(read), read.getText() + " on line " + read.getLineNo());
+		for (var read : reads) {
+			assertEquals(
+					ProvenTypes.freshForRoot(root).keyOf(read),
+					shared.keyOf(read),
+					read.getText() + " on line " + read.getLineNo()
+			);
+		}
 	}
 
 	/**
@@ -99,8 +104,11 @@ public class ProvenTypesTest {
 	@Nonnull
 	private static String booleanChain(int links, @Nonnull String link) {
 		final var source = new StringBuilder("class P { boolean m(boolean b0, int k) {\n");
-		for (var i = 1; i <= links; ++i)
-			source.append("final var b").append(i).append(" = ").append(link.replace("%s", "b" + (i - 1))).append(";\n");
+		for (var i = 1; i <= links; ++i) {
+			source.append("final var b").append(i).append(" = ").append(
+					link.replace("%s", "b" + (i - 1))
+			).append(";\n");
+		}
 		return source.append("return b").append(links).append(";\n} }").toString();
 	}
 
@@ -141,10 +149,15 @@ public class ProvenTypesTest {
 				),
 				Arguments.of("int", "class P { int m(Integer boxed, int a) { return boxed & a; } }"),
 				Arguments.of("boolean", "class P { boolean m(boolean p, boolean q) { return p | q; } }"),
-				Arguments.of("boolean", "class P { boolean m(Boolean boxed, Boolean other) { return boxed | other; } }"),
+				Arguments.of(
+						"boolean", "class P { boolean m(Boolean boxed, Boolean other) { return boxed | other; } }"
+				),
 				Arguments.of("boolean", "class P { boolean m(boolean p, boolean q) { return p ^ q; } }"),
 				Arguments.of("int", "class P { int m(int a, int b) { return a ^ b; } }"),
-				Arguments.of(null, "import java.util.Objects; class P { boolean m(boolean p, Boolean boxed) { return p ^ Objects.requireNonNull(boxed); } }"),
+				Arguments.of(
+						null,
+						"import java.util.Objects; class P { boolean m(boolean p, Boolean boxed) { return p ^ Objects.requireNonNull(boxed); } }"
+				),
 				Arguments.of("boolean", "class P { boolean m() { return true; } }"),
 				Arguments.of("boolean", "class P { boolean m() { return false; } }"),
 				Arguments.of("java.lang.Boolean", "class P { Boolean m() { return Boolean.TRUE; } }"),
@@ -152,13 +165,21 @@ public class ProvenTypesTest {
 				Arguments.of("int", "class P { int m(int a, int b) { return ((a + b)); } }"),
 				Arguments.of("boolean", "class P { boolean m(int a, int b) { return !(a == b); } }"),
 				Arguments.of("boolean", "class P { boolean m(int a, int b) { final var s = a == b; return s; } }"),
-				Arguments.of("java.lang.Boolean", "class P { Boolean m(int a, int b) { final Boolean s = a == b; return s; } }"),
-				Arguments.of("boolean", "class P { boolean m(boolean pick, boolean flag, Boolean boxed) { return pick ? flag : boxed; } }"),
+				Arguments.of(
+						"java.lang.Boolean",
+						"class P { Boolean m(int a, int b) { final Boolean s = a == b; return s; } }"
+				),
+				Arguments.of(
+						"boolean",
+						"class P { boolean m(boolean pick, boolean flag, Boolean boxed) { return pick ? flag : boxed; } }"
+				),
 				Arguments.of(
 						"java.lang.Boolean",
 						"class P { Boolean m(boolean pick, Boolean boxed, Boolean other) { return pick ? boxed : other; } }"
 				),
-				Arguments.of("boolean", "class P { boolean m(boolean pick, int a, int b) { return pick ? a < b : a > b; } }"),
+				Arguments.of(
+						"boolean", "class P { boolean m(boolean pick, int a, int b) { return pick ? a < b : a > b; } }"
+				),
 				Arguments.of(null, "class P { Object m(boolean pick, boolean flag) { return pick ? flag : 1; } }"),
 				Arguments.of(null, "class P { Boolean m(boolean pick, boolean flag) { return pick ? flag : null; } }"),
 				Arguments.of(
@@ -246,20 +267,30 @@ public class ProvenTypesTest {
 	@Nonnull
 	private static Stream<Arguments> classpathFieldKeyProvider() {
 		return Stream.of(
-				Arguments.of("int", "import static java.lang.Integer.MAX_VALUE; class P { Object m() { return MAX_VALUE; } }"),
+				Arguments.of(
+						"int", "import static java.lang.Integer.MAX_VALUE; class P { Object m() { return MAX_VALUE; } }"
+				),
 				Arguments.of("short", "import static java.lang.Short.*; class P { Object m() { return MIN_VALUE; } }"),
 				Arguments.of(
 						"int",
 						"import static java.lang.Integer.MAX_VALUE; import static java.lang.Long.*; class P { Object m() { return MAX_VALUE; } }"
 				),
-				Arguments.of("java.io.PrintStream", "import static java.lang.System.out; class P { Object m() { return out; } }"),
+				Arguments.of(
+						"java.io.PrintStream",
+						"import static java.lang.System.out; class P { Object m() { return out; } }"
+				),
 				Arguments.of("int", "class P extends java.awt.Point { Object m() { return y; } }"),
 				Arguments.of("int", "class P extends java.awt.Point { class Q { Object m() { return y; } } }"),
-				Arguments.of("double", "class P extends java.awt.Point { class Q extends java.awt.geom.Point2D.Double { Object m() { return y; } } }"),
+				Arguments.of(
+						"double",
+						"class P extends java.awt.Point { class Q extends java.awt.geom.Point2D.Double { Object m() { return y; } } }"
+				),
 				Arguments.of("int", "class P extends java.io.ByteArrayOutputStream { Object m() { return count; } }"),
 				Arguments.of(null, "class P extends java.lang.Number { Object m() { return serialVersionUID; } }"),
 				Arguments.of(null, "class P extends com.nonexistent.Base { Object m() { return y; } }"),
-				Arguments.of(null, "import static com.nonexistent.Gone.*; class P { Object m() { return MAX_VALUE; } }"),
+				Arguments.of(
+						null, "import static com.nonexistent.Gone.*; class P { Object m() { return MAX_VALUE; } }"
+				),
 				Arguments.of(null, "class P { Object m() { return MAX_VALUE; } }")
 		);
 	}
@@ -270,16 +301,40 @@ public class ProvenTypesTest {
 		final var call = "void m() { assertTrue(true); }";
 		return Stream.of(
 				Arguments.of(assertions, "class T extends " + assertions + " { " + call + " }"),
-				Arguments.of(assertions, "class Base extends " + assertions + " {} class T extends Base { " + call + " }"),
-				Arguments.of(assertions, "class T extends com.etk2000.checkstyle.testhelpers.ClasspathAssertionsChild { " + call + " }"),
+				Arguments.of(
+						assertions, "class Base extends " + assertions + " {} class T extends Base { " + call + " }"
+				),
+				Arguments.of(
+						assertions,
+						"class T extends com.etk2000.checkstyle.testhelpers.ClasspathAssertionsChild { " + call + " }"
+				),
 				Arguments.of(assertions, "class Outer extends " + assertions + " { static class T { " + call + " } }"),
-				Arguments.of(assertions, "class Outer extends " + assertions + " { static class T extends com.nonexistent.Base { " + call + " } }"),
+				Arguments.of(
+						assertions,
+						"class Outer extends " + assertions + " { static class T extends com.nonexistent.Base { " + call
+								+ " } }"
+				),
 				Arguments.of(null, "class T { " + call + " }"),
 				Arguments.of(null, "class T extends com.nonexistent.Base { " + call + " }"),
-				Arguments.of(null, "class Mid extends " + assertions + " { static void assertTrue(boolean c) {} } class T extends Mid { " + call + " }"),
-				Arguments.of(null, "class T extends com.etk2000.checkstyle.testhelpers.ClasspathAssertionsHidingChild { " + call + " }"),
-				Arguments.of(null, "class Outer extends " + assertions + " { static class T { static void assertTrue(boolean c) {} " + call + " } }"),
-				Arguments.of(null, "class T extends com.etk2000.checkstyle.testhelpers.ClasspathAssertionHelpers { " + call + " }")
+				Arguments.of(
+						null,
+						"class Mid extends " + assertions
+								+ " { static void assertTrue(boolean c) {} } class T extends Mid { " + call + " }"
+				),
+				Arguments.of(
+						null,
+						"class T extends com.etk2000.checkstyle.testhelpers.ClasspathAssertionsHidingChild { " + call
+								+ " }"
+				),
+				Arguments.of(
+						null,
+						"class Outer extends " + assertions
+								+ " { static class T { static void assertTrue(boolean c) {} " + call + " } }"
+				),
+				Arguments.of(
+						null,
+						"class T extends com.etk2000.checkstyle.testhelpers.ClasspathAssertionHelpers { " + call + " }"
+				)
 		);
 	}
 
@@ -291,13 +346,20 @@ public class ProvenTypesTest {
 	@Nonnull
 	private static Stream<Arguments> enclosingClassMayDeclareProvider() {
 		final var outer = "static class Outer<T> { class Inner { %s } } ";
-		final var sub = "static class Sub extends %s { Sub(%s o) { o.super(); } static void probe(Object x) {} void m() { probe(0); } } ";
+		final var sub =
+				"static class Sub extends %s { Sub(%s o) { o.super(); } static void probe(Object x) {} void m() { probe(0); } } ";
 		final var parameterized = sub.formatted("Outer<Object>.Inner", "Outer<Object>");
 		final var classpath = "com.etk2000.checkstyle.testhelpers.ClasspathGenericOuter";
 		return Stream.of(
 				Arguments.of(false, "isNull", "class P { " + outer.formatted("") + parameterized + "}"),
-				Arguments.of(true, "isNull", "class P { " + outer.formatted("void isNull(Object o) {}") + parameterized + "}"),
-				Arguments.of(false, "isNull", "class P { " + outer.formatted("") + sub.formatted("Outer.Inner", "Outer<?>") + "}"),
+				Arguments.of(
+						true, "isNull", "class P { " + outer.formatted("void isNull(Object o) {}") + parameterized + "}"
+				),
+				Arguments.of(
+						false,
+						"isNull",
+						"class P { " + outer.formatted("") + sub.formatted("Outer.Inner", "Outer<?>") + "}"
+				),
 				Arguments.of(
 						false,
 						"isNull",
@@ -322,15 +384,38 @@ public class ProvenTypesTest {
 						"class P { static class Host extends Outer<Object> { Object make() { return new Inner() { static void probe(Object x) {} void m() { probe(0); } }; } } "
 								+ outer.formatted("void isNull(Object o) {}") + "}"
 				),
-				Arguments.of(false, "isNull", "class P { static class Base<T> {} static class Sub extends Base<Missing> { static void probe(Object x) {} void m() { probe(0); } } }"),
-				Arguments.of(true, "isNull", "class P { static class Base<T> { void isNull(Object o) {} } static class Sub extends Base<Missing> { static void probe(Object x) {} void m() { probe(0); } } }"),
-				Arguments.of(true, "isNull", "class P { " + sub.formatted("com.nonexistent.Outer<Object>.Inner", "com.nonexistent.Outer<Object>") + "}"),
-				Arguments.of(true, "value", "class P { " + sub.formatted(classpath + "<Object>.Inner", classpath + "<Object>") + "}"),
-				Arguments.of(false, "isNull", "class P { " + sub.formatted(classpath + "<Object>.Inner", classpath + "<Object>") + "}"),
+				Arguments.of(
+						false,
+						"isNull",
+						"class P { static class Base<T> {} static class Sub extends Base<Missing> { static void probe(Object x) {} void m() { probe(0); } } }"
+				),
 				Arguments.of(
 						true,
 						"isNull",
-						"class P { static class Outer<T> { class Inner extends com.nonexistent.Base {} } " + parameterized + "}"
+						"class P { static class Base<T> { void isNull(Object o) {} } static class Sub extends Base<Missing> { static void probe(Object x) {} void m() { probe(0); } } }"
+				),
+				Arguments.of(
+						true,
+						"isNull",
+						"class P { "
+								+ sub.formatted("com.nonexistent.Outer<Object>.Inner", "com.nonexistent.Outer<Object>")
+								+ "}"
+				),
+				Arguments.of(
+						true,
+						"value",
+						"class P { " + sub.formatted(classpath + "<Object>.Inner", classpath + "<Object>") + "}"
+				),
+				Arguments.of(
+						false,
+						"isNull",
+						"class P { " + sub.formatted(classpath + "<Object>.Inner", classpath + "<Object>") + "}"
+				),
+				Arguments.of(
+						true,
+						"isNull",
+						"class P { static class Outer<T> { class Inner extends com.nonexistent.Base {} } "
+								+ parameterized + "}"
 				)
 		);
 	}
@@ -344,14 +429,36 @@ public class ProvenTypesTest {
 				Arguments.of("#1:17", "class P { enum E { A } Object m() { return E.A; } }"),
 				Arguments.of("#1:28", "class P { void m() { enum L { A; Object n() { return A; } } } }"),
 				Arguments.of("java.lang.String", "class P { String A = \"\"; Object m() { return A; } }"),
-				Arguments.of("#1:51", "package p; import static p.T.E.a; class T { enum E { a } Object m() { return a; } }"),
-				Arguments.of("#1:51", "package p; import static p.T.E.*; class T { enum E { a } Object m() { return a; } }"),
-				Arguments.of("#1:51", "package p; import static p.O.E.a; class O { enum E { a } } class T { Object m() { return a; } }"),
-				Arguments.of("java.lang.String", "package p; import static p.T.E.a; class T { enum E { a } Object m() { String a = \"\"; return a; } }"),
-				Arguments.of(null, "package p; import static p.T.E.a; class T extends com.nonexistent.Base { enum E { a } Object m() { return a; } }"),
-				Arguments.of("java.lang.Thread$State", "package p; import static java.lang.Thread.State.NEW; class T { Object m() { return NEW; } }"),
-				Arguments.of("java.lang.String", "package p; import static p.T.E.a; class T { enum E { a } Object m() { return a.name(); } }"),
-				Arguments.of(null, "package p; import static p.T.E.a; class T extends com.nonexistent.Base { enum E { a } Object m() { return a.name(); } }")
+				Arguments.of(
+						"#1:51", "package p; import static p.T.E.a; class T { enum E { a } Object m() { return a; } }"
+				),
+				Arguments.of(
+						"#1:51", "package p; import static p.T.E.*; class T { enum E { a } Object m() { return a; } }"
+				),
+				Arguments.of(
+						"#1:51",
+						"package p; import static p.O.E.a; class O { enum E { a } } class T { Object m() { return a; } }"
+				),
+				Arguments.of(
+						"java.lang.String",
+						"package p; import static p.T.E.a; class T { enum E { a } Object m() { String a = \"\"; return a; } }"
+				),
+				Arguments.of(
+						null,
+						"package p; import static p.T.E.a; class T extends com.nonexistent.Base { enum E { a } Object m() { return a; } }"
+				),
+				Arguments.of(
+						"java.lang.Thread$State",
+						"package p; import static java.lang.Thread.State.NEW; class T { Object m() { return NEW; } }"
+				),
+				Arguments.of(
+						"java.lang.String",
+						"package p; import static p.T.E.a; class T { enum E { a } Object m() { return a.name(); } }"
+				),
+				Arguments.of(
+						null,
+						"package p; import static p.T.E.a; class T extends com.nonexistent.Base { enum E { a } Object m() { return a.name(); } }"
+				)
 		);
 	}
 
@@ -392,23 +499,28 @@ public class ProvenTypesTest {
 				),
 				Arguments.of(
 						UNKNOWN_TYPE_KEY,
-						"class P extends " + classpath + "<String>.Inner { P(" + classpath + "<String> o) { o.super(); } Object m() { return value(); } }"
+						"class P extends " + classpath + "<String>.Inner { P(" + classpath
+								+ "<String> o) { o.super(); } Object m() { return value(); } }"
 				),
 				Arguments.of(
 						UNKNOWN_TYPE_KEY,
-						"class P extends " + members + "<Object>.Box<String> { P(" + members + "<Object> o) { o.super(); } Object m() { return get(); } }"
+						"class P extends " + members + "<Object>.Box<String> { P(" + members
+								+ "<Object> o) { o.super(); } Object m() { return get(); } }"
 				),
 				Arguments.of(
 						"java.lang.Object",
-						"class P extends " + classpath + ".Inner { P(" + classpath + "<String> o) { o.super(); } Object m() { return value(); } }"
+						"class P extends " + classpath + ".Inner { P(" + classpath
+								+ "<String> o) { o.super(); } Object m() { return value(); } }"
 				),
 				Arguments.of(
 						"java.util.List",
-						"class P extends " + classpath + ".Inner { P(" + classpath + "<String> o) { o.super(); } Object m() { return names(); } }"
+						"class P extends " + classpath + ".Inner { P(" + classpath
+								+ "<String> o) { o.super(); } Object m() { return names(); } }"
 				),
 				Arguments.of(
 						"java.util.List<java.lang.String>",
-						"class P extends " + classpath + "<String>.Inner { P(" + classpath + "<String> o) { o.super(); } Object m() { return names(); } }"
+						"class P extends " + classpath + "<String>.Inner { P(" + classpath
+								+ "<String> o) { o.super(); } Object m() { return names(); } }"
 				),
 				Arguments.of(
 						"java.util.List",
@@ -434,7 +546,10 @@ public class ProvenTypesTest {
 								+ "static class Sub extends Base<Missing> { Object m() { return names(); } } }"
 				),
 				Arguments.of("int", "class P extends java.util.ArrayList<Missing> { Object m() { return size(); } }"),
-				Arguments.of(UNKNOWN_TYPE_KEY, "class P extends java.util.ArrayList<Missing> { Object m() { return get(0); } }")
+				Arguments.of(
+						UNKNOWN_TYPE_KEY,
+						"class P extends java.util.ArrayList<Missing> { Object m() { return get(0); } }"
+				)
 		);
 	}
 
@@ -459,22 +574,70 @@ public class ProvenTypesTest {
 	private static Stream<Arguments> forEachVarKeyProvider() {
 		final var head = "import java.util.*; class P { Object m(";
 		final var tail = ") { for (var row : rows) return row; throw new IllegalStateException(); } }";
-		final var sameFile = "import java.util.*; class P { %s Object m(Rows rows) { for (var row : rows) return row; throw new IllegalStateException(); } }";
+		final var sameFile =
+				"import java.util.*; class P { %s Object m(Rows rows) { for (var row : rows) return row; throw new IllegalStateException(); } }";
 		return Stream.of(
-				Arguments.of(null, sameFile.formatted("static class Rows implements Iterable { public Iterator<String> iterator() { return null; } }")),
-				Arguments.of("java.lang.String", sameFile.formatted("static class Rows implements Iterable<String> { public Iterator<String> iterator() { return null; } }")),
-				Arguments.of("java.util.List<java.lang.String>", sameFile.formatted("static class Rows implements Iterable<List<String>> { public Iterator<List<String>> iterator() { return null; } }")),
-				Arguments.of("java.lang.String", sameFile.formatted("static class Rows implements Iterable<String> { public ListIterator<String> iterator() { return null; } }")),
+				Arguments.of(
+						null,
+						sameFile.formatted(
+								"static class Rows implements Iterable { public Iterator<String> iterator() { return null; } }"
+						)
+				),
+				Arguments.of(
+						"java.lang.String",
+						sameFile.formatted(
+								"static class Rows implements Iterable<String> { public Iterator<String> iterator() { return null; } }"
+						)
+				),
+				Arguments.of(
+						"java.util.List<java.lang.String>",
+						sameFile.formatted(
+								"static class Rows implements Iterable<List<String>> { public Iterator<List<String>> iterator() { return null; } }"
+						)
+				),
+				Arguments.of(
+						"java.lang.String",
+						sameFile.formatted(
+								"static class Rows implements Iterable<String> { public ListIterator<String> iterator() { return null; } }"
+						)
+				),
 				Arguments.of("java.lang.String", sameFile.formatted("static class Rows extends ArrayList<String> {}")),
 				Arguments.of(null, sameFile.formatted("static class Rows extends ArrayList {}")),
-				Arguments.of("java.lang.String", sameFile.formatted("interface Seq extends Iterable<String> {} abstract static class Rows implements Seq {}")),
-				Arguments.of("java.util.List<java.lang.String>", sameFile.formatted("interface Seq<E> extends Iterable<List<E>> {} abstract static class Rows implements Seq<String> {}")),
-				Arguments.of("java.lang.String", sameFile.formatted("abstract static class Rows extends com.nonexistent.Base implements Iterable<String> {}")),
+				Arguments.of(
+						"java.lang.String",
+						sameFile.formatted(
+								"interface Seq extends Iterable<String> {} abstract static class Rows implements Seq {}"
+						)
+				),
+				Arguments.of(
+						"java.util.List<java.lang.String>",
+						sameFile.formatted(
+								"interface Seq<E> extends Iterable<List<E>> {} abstract static class Rows implements Seq<String> {}"
+						)
+				),
+				Arguments.of(
+						"java.lang.String",
+						sameFile.formatted(
+								"abstract static class Rows extends com.nonexistent.Base implements Iterable<String> {}"
+						)
+				),
 				Arguments.of(null, sameFile.formatted("abstract static class Rows extends com.nonexistent.Base {}")),
-				Arguments.of("java.lang.String", "import java.util.*; class P { static class Rows<T> implements Iterable<T> { public Iterator<T> iterator() { return null; } } Object m(Rows<String> rows) { for (var row : rows) return row; throw new IllegalStateException(); } }"),
-				Arguments.of(null, "import java.util.*; class P { static class Rows<T> implements Iterable<T> { public Iterator<T> iterator() { return null; } } Object m(Rows rows) { for (var row : rows) return row; throw new IllegalStateException(); } }"),
-				Arguments.of("java.lang.String", "import java.util.*; class P { <T extends List<String>> Object m(T rows) { for (var row : rows) return row; throw new IllegalStateException(); } }"),
-				Arguments.of(null, "import java.util.*; class P { <T extends List<String> & RandomAccess> Object m(T rows) { for (var row : rows) return row; throw new IllegalStateException(); } }"),
+				Arguments.of(
+						"java.lang.String",
+						"import java.util.*; class P { static class Rows<T> implements Iterable<T> { public Iterator<T> iterator() { return null; } } Object m(Rows<String> rows) { for (var row : rows) return row; throw new IllegalStateException(); } }"
+				),
+				Arguments.of(
+						null,
+						"import java.util.*; class P { static class Rows<T> implements Iterable<T> { public Iterator<T> iterator() { return null; } } Object m(Rows rows) { for (var row : rows) return row; throw new IllegalStateException(); } }"
+				),
+				Arguments.of(
+						"java.lang.String",
+						"import java.util.*; class P { <T extends List<String>> Object m(T rows) { for (var row : rows) return row; throw new IllegalStateException(); } }"
+				),
+				Arguments.of(
+						null,
+						"import java.util.*; class P { <T extends List<String> & RandomAccess> Object m(T rows) { for (var row : rows) return row; throw new IllegalStateException(); } }"
+				),
 				Arguments.of(
 						"java.lang.String",
 						"import java.util.*; class P { <U extends List<String>, T extends U> Object m(T rows) { for (var row : rows) return row; throw new IllegalStateException(); } }"
@@ -482,13 +645,19 @@ public class ProvenTypesTest {
 				Arguments.of("java.nio.file.Path", head + "java.nio.file.Path rows" + tail),
 				Arguments.of(null, head + "java.beans.beancontext.BeanContextSupport rows" + tail),
 				Arguments.of("java.util.List<java.lang.String>", head + "List<List<String>> rows" + tail),
-				Arguments.of("java.util.Map<java.lang.Integer,java.lang.String>", head + "List<Map<Integer, String>> rows" + tail),
+				Arguments.of(
+						"java.util.Map<java.lang.Integer,java.lang.String>",
+						head + "List<Map<Integer, String>> rows" + tail
+				),
 				Arguments.of("java.lang.String", head + "String[] rows" + tail),
 				Arguments.of("java.util.List<java.lang.String>", head + "List<String>[] rows" + tail),
 				Arguments.of(UNKNOWN_TYPE_KEY, head + "List<? extends List<String>> rows" + tail),
 				Arguments.of(UNKNOWN_TYPE_KEY, head + "List<?> rows" + tail),
 				Arguments.of(null, head + "@SuppressWarnings(\"rawtypes\") List rows" + tail),
-				Arguments.of("java.util.List<java.lang.String>", "import java.util.*; class P { Object m(Map<String, List<String>> byName) { for (var row : byName.values()) return row; throw new IllegalStateException(); } }"),
+				Arguments.of(
+						"java.util.List<java.lang.String>",
+						"import java.util.*; class P { Object m(Map<String, List<String>> byName) { for (var row : byName.values()) return row; throw new IllegalStateException(); } }"
+				),
 				Arguments.of("java.lang.String", head + "Set<String> rows" + tail),
 				Arguments.of(null, head + "Mystery rows" + tail)
 		);
@@ -841,21 +1010,66 @@ public class ProvenTypesTest {
 	@Nonnull
 	private static Stream<Arguments> mayBindPatternProvider() {
 		return Stream.of(
-				Arguments.of(true, "import java.util.*; class P { List<String> v; P(Object o) { if (o instanceof Map<?, ?> v) {} v.get(0); } }"),
-				Arguments.of(true, "import java.util.*; record P(Object o) { static List<String> v; P { if (o instanceof Map<?, ?> v) {} v.get(0); } }"),
-				Arguments.of(true, "import java.util.*; class P { List<String> v; { Object o = null; if (o instanceof Map<?, ?> v) {} v.get(0); } }"),
-				Arguments.of(true, "import java.util.*; class P { static List<String> v; static { Object o = null; if (o instanceof Map<?, ?> v) {} v.get(0); } }"),
-				Arguments.of(true, "import java.util.*; class P { static Object o; static List<String> v; Object w = o instanceof Map<?, ?> v ? v : null; }"),
-				Arguments.of(true, "enum E { A(of() instanceof String v ? v : \"\"); static Object of() { return null; } E(Object f) {} }"),
-				Arguments.of(true, "enum E { A { void f(Object o) { if (o instanceof String v) {} v.length(); } }; static String v = \"\"; }"),
-				Arguments.of(false, "import java.util.*; class P { List<String> v; P(Object o) { if (o instanceof Map<?, ?> v) {} } void m() { v.get(0); } }"),
-				Arguments.of(false, "class P { static String v; static class N { void h(Object o) { if (o instanceof String v) {} } void g() { v.length(); } } }"),
-				Arguments.of(false, "class P { static String v; enum N { A; void h(Object o) { if (o instanceof String v) {} } void g() { v.length(); } } }"),
-				Arguments.of(false, "class P { static String v; interface N { default void h(Object o) { if (o instanceof String v) {} } default void g() { v.length(); } } }"),
-				Arguments.of(false, "class P { static String v; record N() { void h(Object o) { if (o instanceof String v) {} } void g() { v.length(); } } }"),
-				Arguments.of(false, "class P { static String v; @interface N { class Q { void h(Object o) { if (o instanceof String v) {} } } class Q2 { void g() { v.length(); } } } }"),
-				Arguments.of(true, "enum E { A(of() instanceof String v ? v : \"\") { void g() { v.length(); } }; static String v = \"\"; static Object of() { return null; } E(Object f) {} }"),
-				Arguments.of(false, "enum E { A { void f(Object o) { if (o instanceof String v) {} } void g() { v.length(); } }; static String v = \"\"; }")
+				Arguments.of(
+						true,
+						"import java.util.*; class P { List<String> v; P(Object o) { if (o instanceof Map<?, ?> v) {} v.get(0); } }"
+				),
+				Arguments.of(
+						true,
+						"import java.util.*; record P(Object o) { static List<String> v; P { if (o instanceof Map<?, ?> v) {} v.get(0); } }"
+				),
+				Arguments.of(
+						true,
+						"import java.util.*; class P { List<String> v; { Object o = null; if (o instanceof Map<?, ?> v) {} v.get(0); } }"
+				),
+				Arguments.of(
+						true,
+						"import java.util.*; class P { static List<String> v; static { Object o = null; if (o instanceof Map<?, ?> v) {} v.get(0); } }"
+				),
+				Arguments.of(
+						true,
+						"import java.util.*; class P { static Object o; static List<String> v; Object w = o instanceof Map<?, ?> v ? v : null; }"
+				),
+				Arguments.of(
+						true,
+						"enum E { A(of() instanceof String v ? v : \"\"); static Object of() { return null; } E(Object f) {} }"
+				),
+				Arguments.of(
+						true,
+						"enum E { A { void f(Object o) { if (o instanceof String v) {} v.length(); } }; static String v = \"\"; }"
+				),
+				Arguments.of(
+						false,
+						"import java.util.*; class P { List<String> v; P(Object o) { if (o instanceof Map<?, ?> v) {} } void m() { v.get(0); } }"
+				),
+				Arguments.of(
+						false,
+						"class P { static String v; static class N { void h(Object o) { if (o instanceof String v) {} } void g() { v.length(); } } }"
+				),
+				Arguments.of(
+						false,
+						"class P { static String v; enum N { A; void h(Object o) { if (o instanceof String v) {} } void g() { v.length(); } } }"
+				),
+				Arguments.of(
+						false,
+						"class P { static String v; interface N { default void h(Object o) { if (o instanceof String v) {} } default void g() { v.length(); } } }"
+				),
+				Arguments.of(
+						false,
+						"class P { static String v; record N() { void h(Object o) { if (o instanceof String v) {} } void g() { v.length(); } } }"
+				),
+				Arguments.of(
+						false,
+						"class P { static String v; @interface N { class Q { void h(Object o) { if (o instanceof String v) {} } } class Q2 { void g() { v.length(); } } } }"
+				),
+				Arguments.of(
+						true,
+						"enum E { A(of() instanceof String v ? v : \"\") { void g() { v.length(); } }; static String v = \"\"; static Object of() { return null; } E(Object f) {} }"
+				),
+				Arguments.of(
+						false,
+						"enum E { A { void f(Object o) { if (o instanceof String v) {} } void g() { v.length(); } }; static String v = \"\"; }"
+				)
 		);
 	}
 
@@ -910,17 +1124,45 @@ public class ProvenTypesTest {
 						jdkImports + "class P extends com.nonexistent.Outer<Object>.Inner { P(com.nonexistent.Outer<Object> o) { o.super(); } "
 								+ "List<String> m() { return Arrays.asList(\"a\", \"b\"); } }"
 				),
-				Arguments.of(false, false, jdkImports + "class P { " + outer.formatted(" extends " + fields) + sub + "}"),
-				Arguments.of(false, true, jdkImports + "class P extends Missing { List<String> m() { return Arrays.asList(\"a\", \"b\"); } }"),
-				Arguments.of(true, true, "import static " + helpers + "ClasspathGenericInnerMembers.ArraysInner.*; " + jdkImports + asList),
-				Arguments.of(true, false, "import " + holders + "ArraysHolder.Arrays; import java.util.List; class P { " + lists),
+				Arguments.of(
+						false, false, jdkImports + "class P { " + outer.formatted(" extends " + fields) + sub + "}"
+				),
+				Arguments.of(
+						false,
+						true,
+						jdkImports
+								+ "class P extends Missing { List<String> m() { return Arrays.asList(\"a\", \"b\"); } }"
+				),
+				Arguments.of(
+						true,
+						true,
+						"import static " + helpers + "ClasspathGenericInnerMembers.ArraysInner.*; " + jdkImports
+								+ asList
+				),
+				Arguments.of(
+						true,
+						false,
+						"import " + holders + "ArraysHolder.Arrays; import java.util.List; class P { " + lists
+				),
 				Arguments.of(true, false, "import com.nonexistent.Arrays; " + single),
 				Arguments.of(true, false, "import javax.nonexistent.Arrays; " + single),
-				Arguments.of(true, false, "import java.sql.Date; class P { Object m() { return Date.valueOf(\"2020-01-01\"); } }"),
-				Arguments.of(true, true, "import java.util.Date; class P { Object m() { return Date.parse(\"2020-01-01\"); } }"),
+				Arguments.of(
+						true,
+						false,
+						"import java.sql.Date; class P { Object m() { return Date.valueOf(\"2020-01-01\"); } }"
+				),
+				Arguments.of(
+						true,
+						true,
+						"import java.util.Date; class P { Object m() { return Date.parse(\"2020-01-01\"); } }"
+				),
 				Arguments.of(true, true, "import java.util.Arrays; " + single),
 				Arguments.of(true, true, "import java.util.*; " + single),
-				Arguments.of(false, false, "import static " + holders + "ArraysHolder.Arrays; import java.util.List; class P { " + lists),
+				Arguments.of(
+						false,
+						false,
+						"import static " + holders + "ArraysHolder.Arrays; import java.util.List; class P { " + lists
+				),
 				Arguments.of(
 						true,
 						true,
@@ -929,24 +1171,60 @@ public class ProvenTypesTest {
 				),
 				Arguments.of(true, true, "import java.lang.String; " + format),
 				Arguments.of(true, false, "import " + holders + "StringHolder.String; " + format),
-				Arguments.of(true, false, "import com.nonexistent.Collectors; class P { Object m() { return Collectors.toList(); } }"),
-				Arguments.of(true, true, "import java.util.stream.Collectors; class P { Object m() { return Collectors.toList(); } }"),
-				Arguments.of(false, false, "import static " + holders + "ArraysHolder.*; import java.util.List; class P { " + lists),
-				Arguments.of(true, false, "import " + holders + "ArraysHolder.*; import java.util.List; class P { " + lists),
+				Arguments.of(
+						true,
+						false,
+						"import com.nonexistent.Collectors; class P { Object m() { return Collectors.toList(); } }"
+				),
+				Arguments.of(
+						true,
+						true,
+						"import java.util.stream.Collectors; class P { Object m() { return Collectors.toList(); } }"
+				),
+				Arguments.of(
+						false,
+						false,
+						"import static " + holders + "ArraysHolder.*; import java.util.List; class P { " + lists
+				),
+				Arguments.of(
+						true, false, "import " + holders + "ArraysHolder.*; import java.util.List; class P { " + lists
+				),
 				Arguments.of(true, false, "import com.nonexistent.*; import java.util.List; " + single),
 				Arguments.of(true, true, "import com.nonexistent.*; import java.util.*; " + single),
 				Arguments.of(false, false, "import static com.nonexistent.Holder.*; import java.util.*; " + single),
 				Arguments.of(true, true, "import " + helpers + "*; import java.util.*; " + single),
-				Arguments.of(true, true, "import static " + holders + "ArraysHolder.*; import java.util.Arrays; " + single),
+				Arguments.of(
+						true, true, "import static " + holders + "ArraysHolder.*; import java.util.Arrays; " + single
+				),
 				Arguments.of(true, true, "import " + holders + "ArraysHolder.*; import java.util.Arrays; " + single),
 				Arguments.of(true, false, single),
 				Arguments.of(true, true, format),
 				Arguments.of(true, false, "class P { Object m() { return Collectors.toList(); } }"),
-				Arguments.of(true, true, "import java.util.stream.*; class P { Object m() { return Collectors.toList(); } }"),
-				Arguments.of(false, false, "import org.junit.*; import static " + helpers + "ClasspathAssertMemberType.Assert; " + assertNull),
-				Arguments.of(true, false, "import org.junit.Assert; import static " + helpers + "ClasspathAssertMemberType.*; " + assertNull),
-				Arguments.of(true, false, "import " + helpers + "ClasspathAssertMemberType.*; import org.junit.Assert; " + assertNull),
-				Arguments.of(false, false, "import static " + fields + ".Arrays; import java.util.Arrays; import java.util.List; " + asList),
+				Arguments.of(
+						true, true, "import java.util.stream.*; class P { Object m() { return Collectors.toList(); } }"
+				),
+				Arguments.of(
+						false,
+						false,
+						"import org.junit.*; import static " + helpers + "ClasspathAssertMemberType.Assert; "
+								+ assertNull
+				),
+				Arguments.of(
+						true,
+						false,
+						"import org.junit.Assert; import static " + helpers + "ClasspathAssertMemberType.*; "
+								+ assertNull
+				),
+				Arguments.of(
+						true,
+						false,
+						"import " + helpers + "ClasspathAssertMemberType.*; import org.junit.Assert; " + assertNull
+				),
+				Arguments.of(
+						false,
+						false,
+						"import static " + fields + ".Arrays; import java.util.Arrays; import java.util.List; " + asList
+				),
 				Arguments.of(
 						true,
 						true,
@@ -959,15 +1237,34 @@ public class ProvenTypesTest {
 						"import static " + fields + ".Collectors; import java.util.stream.Collectors; "
 								+ "class P { Object m() { System.out.println(Collectors()); return Collectors.toList(); } }"
 				),
-				Arguments.of(false, false, "import static com.nonexistent.Holder.Arrays; import java.util.Arrays; import java.util.List; " + asList),
-				Arguments.of(false, false, "import static " + fields + ".*; import java.util.Arrays; import java.util.List; " + asList),
-				Arguments.of(true, true, "import static " + fields + ".*; import java.util.stream.Collectors; class P { Object m() { return Collectors.toList(); } }"),
+				Arguments.of(
+						false,
+						false,
+						"import static com.nonexistent.Holder.Arrays; import java.util.Arrays; import java.util.List; "
+								+ asList
+				),
+				Arguments.of(
+						false,
+						false,
+						"import static " + fields + ".*; import java.util.Arrays; import java.util.List; " + asList
+				),
+				Arguments.of(
+						true,
+						true,
+						"import static " + fields
+								+ ".*; import java.util.stream.Collectors; class P { Object m() { return Collectors.toList(); } }"
+				),
 				Arguments.of(
 						true,
 						true,
 						"import static com.etk2000.checkstyle.testhelpers.ClasspathScopeConstants.*; import java.util.Arrays; import java.util.List; " + asList
 				),
-				Arguments.of(false, false, "import static com.nonexistent.Holder.*; import java.util.Arrays; import java.util.List; " + asList),
+				Arguments.of(
+						false,
+						false,
+						"import static com.nonexistent.Holder.*; import java.util.Arrays; import java.util.List; "
+								+ asList
+				),
 				Arguments.of(
 						false,
 						false,
@@ -1034,7 +1331,8 @@ public class ProvenTypesTest {
 				Arguments.of(null, "import static " + bindings + ".*; import java.util.Objects; " + hash),
 				Arguments.of(
 						"java.nio.charset.Charset",
-						"import static " + bindings + ".Charset; import java.nio.charset.Charset; class P { Object m() { return Charset.defaultCharset(); } }"
+						"import static " + bindings
+								+ ".Charset; import java.nio.charset.Charset; class P { Object m() { return Charset.defaultCharset(); } }"
 				)
 		);
 	}
@@ -1074,27 +1372,40 @@ public class ProvenTypesTest {
 		final var outer = "import java.util.List; class P { static class Outer<T> { class Inner { List<String> names() { return null; } "
 				+ "String name() { return \"\"; } } } ";
 		final var erasureSam = "com.etk2000.checkstyle.testhelpers.ClasspathRawErasureSam";
-		final var classpathList = "class P { static class Outer<T> { class Inner extends java.util.ArrayList<String> {} } ";
-		final var classpathField = "class P { static class Outer<T> { class Inner extends com.etk2000.checkstyle.ReflectionUtilTest.ListFieldBox<String> {} } ";
-		final var classpathValueField = "class P { static class Outer<T> { class Inner extends com.etk2000.checkstyle.testhelpers.ClasspathValueField<String> {} } ";
+		final var classpathList =
+				"class P { static class Outer<T> { class Inner extends java.util.ArrayList<String> {} } ";
+		final var classpathField =
+				"class P { static class Outer<T> { class Inner extends com.etk2000.checkstyle.ReflectionUtilTest.ListFieldBox<String> {} } ";
+		final var classpathValueField =
+				"class P { static class Outer<T> { class Inner extends com.etk2000.checkstyle.testhelpers.ClasspathValueField<String> {} } ";
 		final var genericOuter = "class P { static class G<U> extends com.etk2000.checkstyle.testhelpers.ClasspathGenericOuter<String>.Inner { "
 				+ "G(com.etk2000.checkstyle.testhelpers.ClasspathGenericOuter<String> o) { o.super(); } } ";
-		final var innerFields = "import java.util.List; class P { static class Outer<T> { class Inner { List<String> items; String label; } } ";
+		final var innerFields =
+				"import java.util.List; class P { static class Outer<T> { class Inner { List<String> items; String label; } } ";
 		final var nestedArguments = "import java.util.List; import java.util.Map; class P { static class Base<T> { "
 				+ "Map<List<String>, String> pairs() { return null; } List<String>[] lists() { return null; } } ";
-		final var raw = "static class Sub extends Outer.Inner { Sub(Outer<?> o) { o.super(); } Object m() { return %s; } } }";
-		final var typed = "static class Sub extends Outer<String>.Inner { Sub(Outer<String> o) { o.super(); } Object m() { return %s; } } }";
-		final var inherited = "static class Host extends Outer<Object> { class Sub extends Inner { Object m() { return %s; } } } }";
+		final var raw =
+				"static class Sub extends Outer.Inner { Sub(Outer<?> o) { o.super(); } Object m() { return %s; } } }";
+		final var typed =
+				"static class Sub extends Outer<String>.Inner { Sub(Outer<String> o) { o.super(); } Object m() { return %s; } } }";
+		final var inherited =
+				"static class Host extends Outer<Object> { class Sub extends Inner { Object m() { return %s; } } } }";
 		return Stream.of(
 				Arguments.of("java.util.List", base + "Object m(Base b) { return b.names(); } }"),
-				Arguments.of("java.util.List<java.lang.String>", base + "Object m(Base<Integer> b) { return b.names(); } }"),
+				Arguments.of(
+						"java.util.List<java.lang.String>", base + "Object m(Base<Integer> b) { return b.names(); } }"
+				),
 				Arguments.of("java.util.List<java.lang.String>", base + "Object m(Base<?> b) { return b.names(); } }"),
 				Arguments.of("java.util.List<java.lang.String>", base + "Object m() { return Base.statics(); } }"),
 				Arguments.of("java.util.List<java.lang.String>", base + "Object m(Base b) { return b.statics(); } }"),
 				Arguments.of("java.util.List", base + "Object m(Base b) { return b.wrap(1); } }"),
-				Arguments.of("java.util.List<java.lang.String>", base + "Object m(Base<Integer> b) { return b.wrap(1); } }"),
+				Arguments.of(
+						"java.util.List<java.lang.String>", base + "Object m(Base<Integer> b) { return b.wrap(1); } }"
+				),
 				Arguments.of("java.util.List", base + "Object m(Base b) { return b.field; } }"),
-				Arguments.of("java.util.List<java.lang.String>", base + "Object m(Base<Integer> b) { return b.field; } }"),
+				Arguments.of(
+						"java.util.List<java.lang.String>", base + "Object m(Base<Integer> b) { return b.field; } }"
+				),
 				Arguments.of("java.util.List<java.lang.String>", base + "Object m(Base b) { return b.CONSTANT; } }"),
 				Arguments.of(
 						"java.util.List<java.lang.String>",
@@ -1107,17 +1418,46 @@ public class ProvenTypesTest {
 				Arguments.of(UNKNOWN_TYPE_KEY, base + "Object m(Base b) { return b.value(); } }"),
 				Arguments.of("java.lang.Integer", base + "Object m(Base<Integer> b) { return b.value(); } }"),
 				Arguments.of("java.lang.String", base + "Object m(Base b) { return b.name(); } }"),
-				Arguments.of("java.util.List", base + "static class Sub extends Base { Object m() { return names(); } } }"),
-				Arguments.of("java.util.List<java.lang.String>", base + "static class Sub extends Base<Integer> { Object m() { return names(); } } }"),
-				Arguments.of("java.util.List", base + "static class Sub extends Base { Object m() { return field; } } }"),
-				Arguments.of("java.util.List<java.lang.String>", base + "static class Sub extends Base<Integer> { Object m() { return field; } } }"),
-				Arguments.of("java.util.List", base + "static class Sub extends Base { Object m() { return this.field; } } }"),
-				Arguments.of("java.lang.String", base + "static class Sub extends Base<String> { Object m() { return item; } } }"),
-				Arguments.of(UNKNOWN_TYPE_KEY, base + "static class Sub extends Base { Object m() { return item; } } }"),
-				Arguments.of("java.util.List", base + "static class Sub extends Base { Object m() { return super.names(); } } }"),
-				Arguments.of("java.util.List", base + "static class Sub extends Base { Object m() { return super.field; } } }"),
-				Arguments.of("java.util.List", base + "static class Sub extends Base {} Object m(Sub s) { return s.names(); } }"),
-				Arguments.of("java.util.List", base + "static class Mid<T> extends Base<T> {} static class Sub extends Mid { Object m() { return names(); } } }"),
+				Arguments.of(
+						"java.util.List", base + "static class Sub extends Base { Object m() { return names(); } } }"
+				),
+				Arguments.of(
+						"java.util.List<java.lang.String>",
+						base + "static class Sub extends Base<Integer> { Object m() { return names(); } } }"
+				),
+				Arguments.of(
+						"java.util.List", base + "static class Sub extends Base { Object m() { return field; } } }"
+				),
+				Arguments.of(
+						"java.util.List<java.lang.String>",
+						base + "static class Sub extends Base<Integer> { Object m() { return field; } } }"
+				),
+				Arguments.of(
+						"java.util.List", base + "static class Sub extends Base { Object m() { return this.field; } } }"
+				),
+				Arguments.of(
+						"java.lang.String",
+						base + "static class Sub extends Base<String> { Object m() { return item; } } }"
+				),
+				Arguments.of(
+						UNKNOWN_TYPE_KEY, base + "static class Sub extends Base { Object m() { return item; } } }"
+				),
+				Arguments.of(
+						"java.util.List",
+						base + "static class Sub extends Base { Object m() { return super.names(); } } }"
+				),
+				Arguments.of(
+						"java.util.List",
+						base + "static class Sub extends Base { Object m() { return super.field; } } }"
+				),
+				Arguments.of(
+						"java.util.List",
+						base + "static class Sub extends Base {} Object m(Sub s) { return s.names(); } }"
+				),
+				Arguments.of(
+						"java.util.List",
+						base + "static class Mid<T> extends Base<T> {} static class Sub extends Mid { Object m() { return names(); } } }"
+				),
 				Arguments.of(
 						"java.util.List<java.lang.String>",
 						base + "static class Mid<T> extends Base<T> {} static class Sub extends Mid<Integer> { Object m() { return names(); } } }"
@@ -1135,8 +1475,14 @@ public class ProvenTypesTest {
 						"java.util.List<java.lang.String>",
 						outer + "static class G<U> extends Outer<String>.Inner { G(Outer<String> o) { o.super(); } } Object m(G<Integer> g) { return g.names(); } }"
 				),
-				Arguments.of("java.util.List", base + "Object make() { return new Base() { Object m() { return names(); } }; } }"),
-				Arguments.of("java.util.List<java.lang.String>", base + "Object make() { return new Base<Integer>() { Object m() { return names(); } }; } }"),
+				Arguments.of(
+						"java.util.List",
+						base + "Object make() { return new Base() { Object m() { return names(); } }; } }"
+				),
+				Arguments.of(
+						"java.util.List<java.lang.String>",
+						base + "Object make() { return new Base<Integer>() { Object m() { return names(); } }; } }"
+				),
 				Arguments.of(
 						UNKNOWN_TYPE_KEY,
 						outer + "static class Host extends Outer<Object> { Object make() { return new Inner() { Object m() { return names(); } }; } } }"
@@ -1145,9 +1491,18 @@ public class ProvenTypesTest {
 						"java.lang.String",
 						outer + "static class Host extends Outer<Object> { Object make() { return new Inner() { Object m() { return name(); } }; } } }"
 				),
-				Arguments.of(UNKNOWN_TYPE_KEY, outer + "static class Host extends Outer<Object> { class Sub extends Inner { Object m() { return names(); } } } }"),
-				Arguments.of("java.util.List", "import java.util.List; class P { record R<T>(List<String> xs) {} Object m(R r) { return r.xs(); } }"),
-				Arguments.of("java.util.List<java.lang.String>", "import java.util.List; class P { record R<T>(List<String> xs) {} Object m(R<Integer> r) { return r.xs(); } }"),
+				Arguments.of(
+						UNKNOWN_TYPE_KEY,
+						outer + "static class Host extends Outer<Object> { class Sub extends Inner { Object m() { return names(); } } } }"
+				),
+				Arguments.of(
+						"java.util.List",
+						"import java.util.List; class P { record R<T>(List<String> xs) {} Object m(R r) { return r.xs(); } }"
+				),
+				Arguments.of(
+						"java.util.List<java.lang.String>",
+						"import java.util.List; class P { record R<T>(List<String> xs) {} Object m(R<Integer> r) { return r.xs(); } }"
+				),
 				Arguments.of(UNKNOWN_TYPE_KEY, base + "void m(Base b) { b.run(x -> { return x; }); } }"),
 				Arguments.of("java.lang.String", base + "void m(Base<Integer> b) { b.run(x -> { return x; }); } }"),
 				Arguments.of(
@@ -1158,29 +1513,49 @@ public class ProvenTypesTest {
 						"java.util.List<java.lang.String>",
 						"import java.util.List; interface Fn<T> { Object take(List<String> l, T t); } class P { void m() { Fn<Integer> f = (l, t) -> { return l; }; } }"
 				),
-				Arguments.of("java.util.List", "class P { void m() { " + erasureSam + " f = (l, t) -> { return l; }; } }"),
-				Arguments.of(UNKNOWN_TYPE_KEY, "class P { void m() { " + erasureSam + " f = (l, t) -> { return t; }; } }"),
-				Arguments.of("java.util.List<java.lang.String>", "class P { void m() { " + erasureSam + "<Integer> f = (l, t) -> { return l; }; } }"),
+				Arguments.of(
+						"java.util.List", "class P { void m() { " + erasureSam + " f = (l, t) -> { return l; }; } }"
+				),
+				Arguments.of(
+						UNKNOWN_TYPE_KEY, "class P { void m() { " + erasureSam + " f = (l, t) -> { return t; }; } }"
+				),
+				Arguments.of(
+						"java.util.List<java.lang.String>",
+						"class P { void m() { " + erasureSam + "<Integer> f = (l, t) -> { return l; }; } }"
+				),
 				Arguments.of("java.util.List", classpathList + raw.formatted("subList(0, 1)")),
 				Arguments.of("java.util.List<java.lang.String>", classpathList + typed.formatted("subList(0, 1)")),
 				Arguments.of(UNKNOWN_TYPE_KEY, classpathList + inherited.formatted("subList(0, 1)")),
 				Arguments.of(UNKNOWN_TYPE_KEY, classpathList + inherited.formatted("get(0)")),
-				Arguments.of(UNKNOWN_TYPE_KEY, classpathList + inherited.replace("Outer<Object>", "Outer").formatted("get(0)")),
+				Arguments.of(
+						UNKNOWN_TYPE_KEY,
+						classpathList + inherited.replace("Outer<Object>", "Outer").formatted("get(0)")
+				),
 				Arguments.of("java.util.List", classpathField + raw.formatted("this.items")),
 				Arguments.of("java.util.List<java.lang.String>", classpathField + typed.formatted("this.items")),
 				Arguments.of(UNKNOWN_TYPE_KEY, classpathField + inherited.formatted("this.items")),
 				Arguments.of(UNKNOWN_TYPE_KEY, classpathValueField + inherited.formatted("this.value")),
-				Arguments.of("java.util.Set<java.lang.String>", "class P { static class G<T> extends java.util.Properties {} Object m(G g) { return g.stringPropertyNames(); } }"),
+				Arguments.of(
+						"java.util.Set<java.lang.String>",
+						"class P { static class G<T> extends java.util.Properties {} Object m(G g) { return g.stringPropertyNames(); } }"
+				),
 				Arguments.of(
 						"java.util.List",
 						"import java.util.List; class P { static class Base<T> { List<String> names() { return null; } } static class Outer<T> { class Inner extends Base {} } "
 								+ "static class Host extends Outer<Object> { class Sub extends Inner { Object m() { return names(); } } } }"
 				),
-				Arguments.of("java.util.List", "class P { static class Outer<T> { class Inner extends java.util.ArrayList {} } " + inherited.formatted("subList(0, 1)")),
+				Arguments.of(
+						"java.util.List",
+						"class P { static class Outer<T> { class Inner extends java.util.ArrayList {} } "
+								+ inherited.formatted("subList(0, 1)")
+				),
 				Arguments.of(UNKNOWN_TYPE_KEY, innerFields + inherited.formatted("items")),
 				Arguments.of("java.lang.String", innerFields + inherited.formatted("label")),
 				Arguments.of("java.util.List", genericOuter + "Object m(G g) { return g.names(); } }"),
-				Arguments.of("java.util.List<java.lang.String>", genericOuter + "Object m(G<Integer> g) { return g.names(); } }"),
+				Arguments.of(
+						"java.util.List<java.lang.String>",
+						genericOuter + "Object m(G<Integer> g) { return g.names(); } }"
+				),
 				Arguments.of("java.util.Map", nestedArguments + "Object m(Base b) { return b.pairs(); } }"),
 				Arguments.of("java.util.List[]", nestedArguments + "Object m(Base b) { return b.lists(); } }")
 		);
@@ -1214,8 +1589,13 @@ public class ProvenTypesTest {
 		return Stream.of(
 				Arguments.of("#1:44", "record P(String text) { static class String {} Object m() { return text; } }"),
 				Arguments.of("java.lang.String", "record P(String text) { Object m() { return text; } }"),
-				Arguments.of(UNKNOWN_TYPE_KEY, "record P(String text) implements com.nonexistent.Named { Object m() { return text; } }"),
-				Arguments.of("#1:52", "record P<String>(String text) { static class String {} Object m() { return text; } }"),
+				Arguments.of(
+						UNKNOWN_TYPE_KEY,
+						"record P(String text) implements com.nonexistent.Named { Object m() { return text; } }"
+				),
+				Arguments.of(
+						"#1:52", "record P<String>(String text) { static class String {} Object m() { return text; } }"
+				),
 				Arguments.of("'1:9", "record P<String>(String text) { Object m() { return text; } }")
 		);
 	}
@@ -1231,10 +1611,22 @@ public class ProvenTypesTest {
 		return Stream.of(
 				Arguments.of(true, "String", component, "record P(String probe) { static class String {} }"),
 				Arguments.of(false, "String", component, "record P(String probe) { static class Text {} }"),
-				Arguments.of(false, "String", component, "record P(String probe) { static class Holder { static class String {} } }"),
+				Arguments.of(
+						false,
+						"String",
+						component,
+						"record P(String probe) { static class Holder { static class String {} } }"
+				),
 				Arguments.of(false, "String", component, "record P(String probe) { void m() { class String {} } }"),
-				Arguments.of(true, "String", component, "interface Named { class String {} } record P(String probe) implements Named {}"),
-				Arguments.of(false, "String", component, "interface Named {} record P(String probe) implements Named {}"),
+				Arguments.of(
+						true,
+						"String",
+						component,
+						"interface Named { class String {} } record P(String probe) implements Named {}"
+				),
+				Arguments.of(
+						false, "String", component, "interface Named {} record P(String probe) implements Named {}"
+				),
 				Arguments.of(
 						true,
 						"String",
@@ -1248,11 +1640,23 @@ public class ProvenTypesTest {
 						"record P(String probe) implements com.etk2000.checkstyle.testhelpers.ClasspathStringMemberInterface {}"
 				),
 				Arguments.of(false, "String", component, "record P(String probe) implements com.nonexistent.Named {}"),
-				Arguments.of(true, "String", component, "record P(String probe) { void m() {} static class String {} }"),
+				Arguments.of(
+						true, "String", component, "record P(String probe) { void m() {} static class String {} }"
+				),
 				Arguments.of(true, "String", component, "record P<String>(String probe) {}"),
 				Arguments.of(true, "String", component, "class O { static class String {} record P(String probe) {} }"),
-				Arguments.of(true, "String", component, "record O(int x) { static class String {} record P(String probe) {} }"),
-				Arguments.of(false, "java.lang.String", component, "record P(java.lang.String probe) { static class String {} }"),
+				Arguments.of(
+						true,
+						"String",
+						component,
+						"record O(int x) { static class String {} record P(String probe) {} }"
+				),
+				Arguments.of(
+						false,
+						"java.lang.String",
+						component,
+						"record P(java.lang.String probe) { static class String {} }"
+				),
 				Arguments.of(true, "String", component, "record P(String probe) { enum String { A } }"),
 				Arguments.of(
 						false,
@@ -1260,7 +1664,12 @@ public class ProvenTypesTest {
 						TokenTypes.IMPLEMENTS_CLAUSE,
 						"record P(int x) implements Comparable<String> { static class String {} public int compareTo(java.lang.String o) { return 0; } }"
 				),
-				Arguments.of(false, "String", TokenTypes.TYPE_UPPER_BOUNDS, "record P<T extends String>(T probe) { static class String {} }")
+				Arguments.of(
+						false,
+						"String",
+						TokenTypes.TYPE_UPPER_BOUNDS,
+						"record P<T extends String>(T probe) { static class String {} }"
+				)
 		);
 	}
 
@@ -1284,7 +1693,10 @@ public class ProvenTypesTest {
 						"java.util.List<java.lang.String>",
 						"import java.util.List; class P { record Box<T>(List<T> m) {} Object f(Box<String> o) { if (o instanceof Box<String>(var m)) return m; throw new IllegalStateException(); } }"
 				),
-				Arguments.of(null, "import java.util.List; class P { record Box<T>(List<T> m) {} Object f(Box<String> o) { if (o instanceof Box(var m)) return m; throw new IllegalStateException(); } }"),
+				Arguments.of(
+						null,
+						"import java.util.List; class P { record Box<T>(List<T> m) {} Object f(Box<String> o) { if (o instanceof Box(var m)) return m; throw new IllegalStateException(); } }"
+				),
 				Arguments.of(
 						"java.util.List<" + UNKNOWN_TYPE_KEY + ">",
 						"import java.util.List; class P { record Box<T>(List<T> m) {} Object f(Box<? extends CharSequence> o) { if (o instanceof Box<? extends CharSequence>(var m)) return m; throw new IllegalStateException(); } }"
@@ -1297,13 +1709,22 @@ public class ProvenTypesTest {
 						"java.util.List<java.lang.String>",
 						"import java.util.List; class P { record Box(int n, List<String> m) {} Object f(Object o) { if (o instanceof Box(var n, var m)) return m; throw new IllegalStateException(); } }"
 				),
-				Arguments.of("int", "import java.util.List; class P { record Box(int n, List<String> m) {} Object f(Object o) { if (o instanceof Box(var n, var m)) return n; throw new IllegalStateException(); } }"),
-				Arguments.of("java.lang.String[]", "class P { record V(String... xs) {} Object f(Object o) { if (o instanceof V(var xs)) return xs; throw new IllegalStateException(); } }"),
+				Arguments.of(
+						"int",
+						"import java.util.List; class P { record Box(int n, List<String> m) {} Object f(Object o) { if (o instanceof Box(var n, var m)) return n; throw new IllegalStateException(); } }"
+				),
+				Arguments.of(
+						"java.lang.String[]",
+						"class P { record V(String... xs) {} Object f(Object o) { if (o instanceof V(var xs)) return xs; throw new IllegalStateException(); } }"
+				),
 				Arguments.of(
 						"java.util.List<java.lang.String>",
 						"import java.util.List; class P { record Box(List<String> m) {} Object f(Object o) { switch (o) { case Box(var m) -> { return m; } default -> throw new IllegalStateException(); } } }"
 				),
-				Arguments.of(null, "import jdk.net.UnixDomainPrincipal; class P { Object f(Object o) { if (o instanceof UnixDomainPrincipal(var user, var group)) return user; throw new IllegalStateException(); } }"),
+				Arguments.of(
+						null,
+						"import jdk.net.UnixDomainPrincipal; class P { Object f(Object o) { if (o instanceof UnixDomainPrincipal(var user, var group)) return user; throw new IllegalStateException(); } }"
+				),
 				Arguments.of(
 						"java.util.List<java.lang.String>",
 						"package p; import java.util.List; class P { record Box(List<String> m) {} Object f(Object o) { if (o instanceof Box(List<String> m)) return m; throw new IllegalStateException(); } }"
@@ -1418,11 +1839,16 @@ public class ProvenTypesTest {
 		final var parameterized = sub.formatted("Outer<Object>.Inner", "Outer<Object>");
 		return Stream.of(
 				Arguments.of(true, "String", "class P { " + outer.formatted(nested) + parameterized + "}"),
-				Arguments.of(true, "String", "class P { " + outer.formatted(nested) + sub.formatted("Outer.Inner", "Outer<?>") + "}"),
 				Arguments.of(
 						true,
 						"String",
-						"class P { static class Host extends Outer<Object> { class Sub extends Inner { " + probe + call + "} } " + outer.formatted(nested) + "}"
+						"class P { " + outer.formatted(nested) + sub.formatted("Outer.Inner", "Outer<?>") + "}"
+				),
+				Arguments.of(
+						true,
+						"String",
+						"class P { static class Host extends Outer<Object> { class Sub extends Inner { " + probe + call
+								+ "} } " + outer.formatted(nested) + "}"
 				),
 				Arguments.of(
 						true,
@@ -1436,9 +1862,20 @@ public class ProvenTypesTest {
 						"class P { static class Host extends Outer<Object> { Object make() { return new Inner() { " + call + "}; } " + probe + "} "
 								+ outer.formatted("static class Text {}") + "}"
 				),
-				Arguments.of(true, "String", "class P { static class Base<T> { " + nested + " } static class Sub extends Base<Missing> { " + probe + call + "} }"),
-				Arguments.of(false, "String", "class P { " + outer.formatted("static class Text {}") + parameterized + "}"),
-				Arguments.of(false, "String", "class P { static class Outer<T> { " + nested + " class Inner {} } " + parameterized + "}"),
+				Arguments.of(
+						true,
+						"String",
+						"class P { static class Base<T> { " + nested + " } static class Sub extends Base<Missing> { "
+								+ probe + call + "} }"
+				),
+				Arguments.of(
+						false, "String", "class P { " + outer.formatted("static class Text {}") + parameterized + "}"
+				),
+				Arguments.of(
+						false,
+						"String",
+						"class P { static class Outer<T> { " + nested + " class Inner {} } " + parameterized + "}"
+				),
 				Arguments.of(
 						false,
 						"String",
@@ -1468,26 +1905,44 @@ public class ProvenTypesTest {
 						"class P extends " + helpers + "ClasspathGenericOuter<Object>.Inner { P(" + helpers + "ClasspathGenericOuter<Object> o) { o.super(); } "
 								+ probe + call + "}"
 				),
-				Arguments.of(true, "String", "class P { static class Outer<T> { class Inner { " + nested + " } class Sub extends Inner { " + probe + call + "} } }"),
 				Arguments.of(
 						true,
 						"String",
-						"class P { static class Outer<T> { class Inner extends Base {} } static class Base { " + nested + " } " + parameterized + "}"
+						"class P { static class Outer<T> { class Inner { " + nested + " } class Sub extends Inner { "
+								+ probe + call + "} } }"
 				),
-				Arguments.of(false, "String", "class P { static class Outer<T> { class Inner extends com.nonexistent.Base {} } " + parameterized + "}"),
 				Arguments.of(
 						true,
 						"String",
-						"class P { static class Outer<T> { class Inner<U> { " + nested + " } } " + sub.formatted("Outer<Object>.Inner<Integer>", "Outer<Object>") + "}"
+						"class P { static class Outer<T> { class Inner extends Base {} } static class Base { " + nested
+								+ " } " + parameterized + "}"
 				),
-				Arguments.of(true, "String", "class P extends " + helpers + "ClasspathAmbiguousString { " + probe + call + "}"),
+				Arguments.of(
+						false,
+						"String",
+						"class P { static class Outer<T> { class Inner extends com.nonexistent.Base {} } "
+								+ parameterized + "}"
+				),
+				Arguments.of(
+						true,
+						"String",
+						"class P { static class Outer<T> { class Inner<U> { " + nested + " } } "
+								+ sub.formatted("Outer<Object>.Inner<Integer>", "Outer<Object>") + "}"
+				),
+				Arguments.of(
+						true,
+						"String",
+						"class P extends " + helpers + "ClasspathAmbiguousString { " + probe + call + "}"
+				),
 				Arguments.of(true, "String", "class P { static class String {} " + probe + call + "}"),
 				Arguments.of(true, "String", "class P { " + probe + "static class String { " + call + "} }"),
 				Arguments.of(true, "String", "class P { " + probe + call + "} class String {}"),
 				Arguments.of(true, "String", "class P<String> { " + probe + call + "}"),
 				Arguments.of(true, "String", "class P { " + probe + "<String> void m() { probe(0); } }"),
 				Arguments.of(true, "String", "class P { " + probe + "void m() { class String {} probe(0); } }"),
-				Arguments.of(true, "String", "class P { " + probe + "void m() { class String {} if (true) { probe(0); } } }"),
+				Arguments.of(
+						true, "String", "class P { " + probe + "void m() { class String {} if (true) { probe(0); } } }"
+				),
 				Arguments.of(true, "String", "class P { " + probe + "void m() { record String() {} probe(0); } }"),
 				Arguments.of(true, "String", "class P { " + probe + "void m() { interface String {} probe(0); } }"),
 				Arguments.of(true, "String", "class P { " + probe + "void m() { enum String { A } probe(0); } }"),
@@ -1495,51 +1950,150 @@ public class ProvenTypesTest {
 				Arguments.of(true, "String", "class P { enum String { A } " + probe + call + "}"),
 				Arguments.of(true, "String", "class P { record String() {} " + probe + call + "}"),
 				Arguments.of(true, "String", "class P { @interface String {} " + probe + call + "}"),
-				Arguments.of(true, "String", "class P { " + probe + "Object make() { return new Object() { class String {} " + call + "}; } }"),
+				Arguments.of(
+						true,
+						"String",
+						"class P { " + probe + "Object make() { return new Object() { class String {} " + call
+								+ "}; } }"
+				),
 				Arguments.of(true, "String", "class P { " + probe + "enum E { A { class String {} " + call + "} } }"),
-				Arguments.of(true, "String", "class P { " + probe + "static class Base { static class String {} } static class Sub extends Base { " + call + "} }"),
+				Arguments.of(
+						true,
+						"String",
+						"class P { " + probe
+								+ "static class Base { static class String {} } static class Sub extends Base { " + call
+								+ "} }"
+				),
 				Arguments.of(true, "List<String>", "class P { static class List<E> {} " + probe + call + "}"),
 				Arguments.of(true, "String[]", "class P { static class String {} " + probe + call + "}"),
-				Arguments.of(true, "Outer.Inner", "class P { static class Outer { static class Inner {} } " + probe + call + "}"),
-				Arguments.of(true, "String", "package com.etk2000.checkstyle.testhelpers; class P extends ClasspathPackagePrivateString { " + probe + call + "}"),
-				Arguments.of(true, "Runnable", "class P extends " + helpers + "ClasspathMemberTypes { " + probe + call + "}"),
-				Arguments.of(true, "Integer", "class P extends " + helpers + "ClasspathMemberTypes { " + probe + call + "}"),
-				Arguments.of(true, "Short", "class P extends " + helpers + "ClasspathMemberTypes { " + probe + call + "}"),
-				Arguments.of(true, "String", "class P extends " + helpers + "ClasspathJdkNamedMembers.StringHolder { " + probe + call + "}"),
-				Arguments.of(true, "String", "class P extends com.nonexistent.Base { static class String {} " + probe + call + "}"),
+				Arguments.of(
+						true,
+						"Outer.Inner",
+						"class P { static class Outer { static class Inner {} } " + probe + call + "}"
+				),
+				Arguments.of(
+						true,
+						"String",
+						"package com.etk2000.checkstyle.testhelpers; class P extends ClasspathPackagePrivateString { "
+								+ probe + call + "}"
+				),
+				Arguments.of(
+						true, "Runnable", "class P extends " + helpers + "ClasspathMemberTypes { " + probe + call + "}"
+				),
+				Arguments.of(
+						true, "Integer", "class P extends " + helpers + "ClasspathMemberTypes { " + probe + call + "}"
+				),
+				Arguments.of(
+						true, "Short", "class P extends " + helpers + "ClasspathMemberTypes { " + probe + call + "}"
+				),
+				Arguments.of(
+						true,
+						"String",
+						"class P extends " + helpers + "ClasspathJdkNamedMembers.StringHolder { " + probe + call + "}"
+				),
+				Arguments.of(
+						true,
+						"String",
+						"class P extends com.nonexistent.Base { static class String {} " + probe + call + "}"
+				),
 				Arguments.of(false, "java.lang.String", "class P { static class String {} " + probe + call + "}"),
 				Arguments.of(false, "String", "class P { " + probe + "void m() { probe(0); class String {} } }"),
 				Arguments.of(false, "String", "class P { " + probe + "void a() { class String {} } " + call + "}"),
-				Arguments.of(false, "String", "class P { " + probe + "static class Sibling { static class String {} } static class User { " + call + "} }"),
-				Arguments.of(false, "String", "class P { static class Text {} " + probe + call + "}"),
-				Arguments.of(false, "String", "enum P { String; " + probe + call + "}"),
-				Arguments.of(false, "String", "class P { enum E { String } " + probe + call + "}"),
-				Arguments.of(false, "String", "package p; class P extends " + helpers + "ClasspathPackagePrivateString { " + probe + call + "}"),
-				Arguments.of(false, "Character", "class P extends " + helpers + "ClasspathMemberTypes { " + probe + call + "}"),
-				Arguments.of(false, "Byte", "class P extends " + helpers + "ClasspathMemberTypes { " + probe + call + "}"),
-				Arguments.of(false, "String", "class P extends " + helpers + "ClasspathPlainField { " + probe + call + "}"),
-				Arguments.of(false, "String", "class P extends com.nonexistent.Base { " + probe + call + "}"),
-				Arguments.of(false, "String", "import com.nonexistent.Base; class P extends Base { " + probe + call + "}"),
-				Arguments.of(false, "String", "class P extends Missing { " + probe + call + "}"),
-				Arguments.of(false, "String", "class P implements com.nonexistent.Api { " + probe + call + "}"),
-				Arguments.of(false, "String", "interface P extends com.nonexistent.Api { " + probe + "default void m() { probe(0); } }"),
-				Arguments.of(false, "String", "enum P implements com.nonexistent.Api { A; " + probe + call + "}"),
-				Arguments.of(false, "String", "enum P implements com.nonexistent.Api { A { " + call + "}; " + probe + "}"),
-				Arguments.of(false, "String", "record P() implements com.nonexistent.Api { " + probe + call + "}"),
-				Arguments.of(false, "String", "class P extends com.nonexistent.Base<String> { " + probe + call + "}"),
-				Arguments.of(false, "String", "class P extends com.nonexistent.Base { " + probe + "class Inner { " + call + "} }"),
-				Arguments.of(false, "String", "class P extends com.nonexistent.Base { " + probe + "Object make() { return new Object() { " + call + "}; } }"),
-				Arguments.of(false, "String", "class P { " + probe + "Object make() { return new com.nonexistent.Base() { " + call + "}; } }"),
-				Arguments.of(true, "String", "import static " + helpers + "ClasspathJdkNamedMembers.StringHolder.String; class P { " + probe + call + "}"),
-				Arguments.of(true, "String", "import static " + helpers + "ClasspathJdkNamedMembers.StringHolder.*; class P { " + probe + call + "}"),
-				Arguments.of(false, "String", "import java.lang.String; import static " + helpers + "ClasspathJdkNamedMembers.StringHolder.*; class P { " + probe + call + "}"),
-				Arguments.of(true, "String", "import static com.nonexistent.Holder.String; class P { " + probe + call + "}"),
-				Arguments.of(false, "String", "import static com.nonexistent.Holder.*; class P { " + probe + call + "}"),
-				Arguments.of(false, "Paths", "import static " + helpers + "ClasspathStaticImportBindings.Paths; class P { " + probe + call + "}"),
 				Arguments.of(
 						false,
 						"String",
-						"class P { " + probe + "static class Mid extends com.nonexistent.Base {} static class Leaf extends Mid { " + call + "} }"
+						"class P { " + probe + "static class Sibling { static class String {} } static class User { "
+								+ call + "} }"
+				),
+				Arguments.of(false, "String", "class P { static class Text {} " + probe + call + "}"),
+				Arguments.of(false, "String", "enum P { String; " + probe + call + "}"),
+				Arguments.of(false, "String", "class P { enum E { String } " + probe + call + "}"),
+				Arguments.of(
+						false,
+						"String",
+						"package p; class P extends " + helpers + "ClasspathPackagePrivateString { " + probe + call
+								+ "}"
+				),
+				Arguments.of(
+						false,
+						"Character",
+						"class P extends " + helpers + "ClasspathMemberTypes { " + probe + call + "}"
+				),
+				Arguments.of(
+						false, "Byte", "class P extends " + helpers + "ClasspathMemberTypes { " + probe + call + "}"
+				),
+				Arguments.of(
+						false, "String", "class P extends " + helpers + "ClasspathPlainField { " + probe + call + "}"
+				),
+				Arguments.of(false, "String", "class P extends com.nonexistent.Base { " + probe + call + "}"),
+				Arguments.of(
+						false, "String", "import com.nonexistent.Base; class P extends Base { " + probe + call + "}"
+				),
+				Arguments.of(false, "String", "class P extends Missing { " + probe + call + "}"),
+				Arguments.of(false, "String", "class P implements com.nonexistent.Api { " + probe + call + "}"),
+				Arguments.of(
+						false,
+						"String",
+						"interface P extends com.nonexistent.Api { " + probe + "default void m() { probe(0); } }"
+				),
+				Arguments.of(false, "String", "enum P implements com.nonexistent.Api { A; " + probe + call + "}"),
+				Arguments.of(
+						false, "String", "enum P implements com.nonexistent.Api { A { " + call + "}; " + probe + "}"
+				),
+				Arguments.of(false, "String", "record P() implements com.nonexistent.Api { " + probe + call + "}"),
+				Arguments.of(false, "String", "class P extends com.nonexistent.Base<String> { " + probe + call + "}"),
+				Arguments.of(
+						false,
+						"String",
+						"class P extends com.nonexistent.Base { " + probe + "class Inner { " + call + "} }"
+				),
+				Arguments.of(
+						false,
+						"String",
+						"class P extends com.nonexistent.Base { " + probe + "Object make() { return new Object() { "
+								+ call + "}; } }"
+				),
+				Arguments.of(
+						false,
+						"String",
+						"class P { " + probe + "Object make() { return new com.nonexistent.Base() { " + call + "}; } }"
+				),
+				Arguments.of(
+						true,
+						"String",
+						"import static " + helpers + "ClasspathJdkNamedMembers.StringHolder.String; class P { " + probe
+								+ call + "}"
+				),
+				Arguments.of(
+						true,
+						"String",
+						"import static " + helpers + "ClasspathJdkNamedMembers.StringHolder.*; class P { " + probe
+								+ call + "}"
+				),
+				Arguments.of(
+						false,
+						"String",
+						"import java.lang.String; import static " + helpers
+								+ "ClasspathJdkNamedMembers.StringHolder.*; class P { " + probe + call + "}"
+				),
+				Arguments.of(
+						true, "String", "import static com.nonexistent.Holder.String; class P { " + probe + call + "}"
+				),
+				Arguments.of(
+						false, "String", "import static com.nonexistent.Holder.*; class P { " + probe + call + "}"
+				),
+				Arguments.of(
+						false,
+						"Paths",
+						"import static " + helpers + "ClasspathStaticImportBindings.Paths; class P { " + probe + call
+								+ "}"
+				),
+				Arguments.of(
+						false,
+						"String",
+						"class P { " + probe
+								+ "static class Mid extends com.nonexistent.Base {} static class Leaf extends Mid { "
+								+ call + "} }"
 				)
 		);
 	}
@@ -1558,24 +2112,85 @@ public class ProvenTypesTest {
 		final var onDemand = helper + "OnDemand.*; ";
 		final var samePackage = "package com.etk2000.checkstyle.testhelpers; ";
 		return Stream.of(
-				Arguments.of("int", helper + "Single.sameParam; " + onDemand + "class P { Object m() { return sameParam(\"x\"); } }"),
-				Arguments.of("int", helper + "Single.otherParam; " + onDemand + "class P { Object m() { return otherParam(1); } }"),
-				Arguments.of("int", helper + "Single.otherArity; " + onDemand + "class P { Object m() { return otherArity(1, 2); } }"),
-				Arguments.of("int", helper + "Single.generic; " + onDemand + "class P { Object m() { return generic(\"x\"); } }"),
-				Arguments.of("int", helper + "Single.varargs; " + onDemand + "class P { Object m() { return varargs(1); } }"),
-				Arguments.of("java.lang.String", helper + "Single.fieldOnly; " + onDemand + "class P { Object m() { return fieldOnly(\"x\"); } }"),
-				Arguments.of("java.lang.String", helper + "Single.Holder; " + onDemand + "class P { Object m() { return Holder(\"x\"); } }"),
-				Arguments.of("java.lang.String", helper + "Single.instanceOnly; " + onDemand + "class P { Object m() { return instanceOnly(\"x\"); } }"),
-				Arguments.of("int", samePackage + helper + "Single.hidden; " + onDemand + "class P { Object m() { return hidden(\"x\"); } }"),
-				Arguments.of("java.lang.String", helper + "Single.prot; " + onDemand + "class P { Object m() { return prot(\"x\"); } }"),
-				Arguments.of("int", samePackage + helper + "Single.prot; " + onDemand + "class P { Object m() { return prot(\"x\"); } }"),
-				Arguments.of("int", helper + "Single.inherited; " + onDemand + "class P { Object m() { return inherited(1); } }"),
-				Arguments.of("java.lang.StringBuilder", samePackage + helper + "Single.pkgInherited; " + onDemand + "class P { Object m() { return pkgInherited(\"x\"); } }"),
-				Arguments.of("java.lang.String", helper + "Single.viaInterface; " + onDemand + "class P { Object m() { return viaInterface(\"x\"); } }"),
-				Arguments.of("int", helper + "Statics.viaInterface; " + onDemand + "class P { Object m() { return viaInterface(1); } }"),
-				Arguments.of(null, "import static com.nonexistent.Holder.sameParam; " + onDemand + "class P { Object m() { return sameParam(\"x\"); } }"),
-				Arguments.of("int", helper + "Single.sameParam; import static com.nonexistent.Holder.*; class P { Object m() { return sameParam(\"x\"); } }"),
-				Arguments.of(null, helper + "Single.fieldOnly; import static com.nonexistent.Holder.*; class P { Object m() { return fieldOnly(\"x\"); } }"),
+				Arguments.of(
+						"int",
+						helper + "Single.sameParam; " + onDemand + "class P { Object m() { return sameParam(\"x\"); } }"
+				),
+				Arguments.of(
+						"int",
+						helper + "Single.otherParam; " + onDemand + "class P { Object m() { return otherParam(1); } }"
+				),
+				Arguments.of(
+						"int",
+						helper + "Single.otherArity; " + onDemand
+								+ "class P { Object m() { return otherArity(1, 2); } }"
+				),
+				Arguments.of(
+						"int",
+						helper + "Single.generic; " + onDemand + "class P { Object m() { return generic(\"x\"); } }"
+				),
+				Arguments.of(
+						"int", helper + "Single.varargs; " + onDemand + "class P { Object m() { return varargs(1); } }"
+				),
+				Arguments.of(
+						"java.lang.String",
+						helper + "Single.fieldOnly; " + onDemand + "class P { Object m() { return fieldOnly(\"x\"); } }"
+				),
+				Arguments.of(
+						"java.lang.String",
+						helper + "Single.Holder; " + onDemand + "class P { Object m() { return Holder(\"x\"); } }"
+				),
+				Arguments.of(
+						"java.lang.String",
+						helper + "Single.instanceOnly; " + onDemand
+								+ "class P { Object m() { return instanceOnly(\"x\"); } }"
+				),
+				Arguments.of(
+						"int",
+						samePackage + helper + "Single.hidden; " + onDemand
+								+ "class P { Object m() { return hidden(\"x\"); } }"
+				),
+				Arguments.of(
+						"java.lang.String",
+						helper + "Single.prot; " + onDemand + "class P { Object m() { return prot(\"x\"); } }"
+				),
+				Arguments.of(
+						"int",
+						samePackage + helper + "Single.prot; " + onDemand
+								+ "class P { Object m() { return prot(\"x\"); } }"
+				),
+				Arguments.of(
+						"int",
+						helper + "Single.inherited; " + onDemand + "class P { Object m() { return inherited(1); } }"
+				),
+				Arguments.of(
+						"java.lang.StringBuilder",
+						samePackage + helper + "Single.pkgInherited; " + onDemand
+								+ "class P { Object m() { return pkgInherited(\"x\"); } }"
+				),
+				Arguments.of(
+						"java.lang.String",
+						helper + "Single.viaInterface; " + onDemand
+								+ "class P { Object m() { return viaInterface(\"x\"); } }"
+				),
+				Arguments.of(
+						"int",
+						helper + "Statics.viaInterface; " + onDemand
+								+ "class P { Object m() { return viaInterface(1); } }"
+				),
+				Arguments.of(
+						null,
+						"import static com.nonexistent.Holder.sameParam; " + onDemand
+								+ "class P { Object m() { return sameParam(\"x\"); } }"
+				),
+				Arguments.of(
+						"int",
+						helper + "Single.sameParam; import static com.nonexistent.Holder.*; class P { Object m() { return sameParam(\"x\"); } }"
+				),
+				Arguments.of(
+						null,
+						helper + "Single.fieldOnly; import static com.nonexistent.Holder.*; class P { Object m() { return fieldOnly(\"x\"); } }"
+				),
 				Arguments.of("java.lang.String", onDemand + "class P { Object m() { return sameParam(\"x\"); } }")
 		);
 	}
@@ -1733,7 +2348,9 @@ public class ProvenTypesTest {
 
 	@MethodSource("enclosingClassMayDeclareProvider")
 	@ParameterizedTest
-	public void testEnclosingClassMayDeclare(boolean expected, @Nonnull String methodName, @Nonnull String source) throws Exception {
+	public void testEnclosingClassMayDeclare(
+			boolean expected, @Nonnull String methodName, @Nonnull String source
+	) throws Exception {
 		final var root = parseSource(source);
 		final var call = nodes(root, TokenTypes.METHOD_CALL).getLast();
 		assertEquals(expected, ProvenTypes.freshForRoot(root).enclosingClassMayDeclare(call, methodName));
@@ -1753,7 +2370,8 @@ public class ProvenTypesTest {
 
 	@Test
 	public void testForRootBesideKeepsOneResolverPerSiblingTypes() throws Exception {
-		final var root = parseSource("import java.util.concurrent.*; class P { Object m() { return TimeUnit.SECONDS; } }");
+		final var root =
+				parseSource("import java.util.concurrent.*; class P { Object m() { return TimeUnit.SECONDS; } }");
 		final var returned = requireNonNull(lastReturnExpression(root), "no return expression");
 		final var shadowed = ProvenTypes.forRootBeside(root, Set.of("TimeUnit"));
 		assertSame(shadowed, ProvenTypes.forRootBeside(root, Set.of("TimeUnit")));
@@ -1811,7 +2429,9 @@ public class ProvenTypesTest {
 	@ParameterizedTest
 	@ValueSource(strings = {"com.nonexistent.Base", "Missing"})
 	public void testKeyOfInsideAnUnreadableSupertype(@Nonnull String supertype) throws Exception {
-		assertEquals(UNKNOWN_TYPE_KEY, returnedKey("class P extends " + supertype + " { String m(String s) { return s; } }"));
+		assertEquals(
+				UNKNOWN_TYPE_KEY, returnedKey("class P extends " + supertype + " { String m(String s) { return s; } }")
+		);
 	}
 
 	@Test
@@ -1832,21 +2452,28 @@ public class ProvenTypesTest {
 		assertEquals(fits, returnedKey("class P { Object m(" + fits + " x) { return x; } }"));
 		assertEquals(UNKNOWN_TYPE_KEY, returnedKey("class P { Object m(" + over + " x) { return x; } }"));
 		assertEquals(fits, returnedKey("class P { Object m(" + fits + " x) { var a = x; var b = a; return b; } }"));
-		assertEquals(UNKNOWN_TYPE_KEY, returnedKey("class P { Object m(" + over + " x) { var a = x; var b = a; return b; } }"));
+		assertEquals(
+				UNKNOWN_TYPE_KEY,
+				returnedKey("class P { Object m(" + over + " x) { var a = x; var b = a; return b; } }")
+		);
 	}
 
 	@Test
 	public void testKeyOfReadsASharedOperandTwice() throws Exception {
 		final var root = parseSource(booleanChain(2, "%s & %s"));
 		final var reads = firstChainReads(root, 2);
-		assertEquals(List.of("boolean", "boolean", "boolean"), reads.stream().map(ProvenTypes.forRoot(root)::keyOf).toList());
+		assertEquals(
+				List.of("boolean", "boolean", "boolean"), reads.stream().map(ProvenTypes.forRoot(root)::keyOf).toList()
+		);
 		assertCachedAgreesWithFresh(root, reads);
 		assertCachedAgreesWithFresh(root, reads.reversed());
 	}
 
 	@Test
 	public void testKeyOfRereadsAnUnprovenAnswerTheSame() throws Exception {
-		final var root = parseSource("import java.util.Objects; class P { boolean m(Boolean boxed) { return Objects.requireNonNull(boxed); } }");
+		final var root = parseSource(
+				"import java.util.Objects; class P { boolean m(Boolean boxed) { return Objects.requireNonNull(boxed); } }"
+		);
 		final var types = ProvenTypes.forRoot(root);
 		final var returned = requireNonNull(lastReturnExpression(root), "no return expression");
 		assertEquals(UNKNOWN_TYPE_KEY, types.keyOf(returned));
@@ -1917,7 +2544,9 @@ public class ProvenTypesTest {
 			"ABSENT | Charset | import static com.etk2000.checkstyle.testhelpers.ClasspathStaticImportBindings.Charset; import static com.etk2000.checkstyle.testhelpers.ClasspathStaticImportBindings.List; import java.nio.charset.Charset; class P { Object m() { return Charset.forName(null); } }"
 	})
 	@ParameterizedTest
-	public void testLookupVariableSingleStaticImport(@Nonnull ScopeLookup expected, @Nonnull String name, @Nonnull String source) throws Exception {
+	public void testLookupVariableSingleStaticImport(
+			@Nonnull ScopeLookup expected, @Nonnull String name, @Nonnull String source
+	) throws Exception {
 		final var root = parseSource(source);
 		final var call = nodes(root, TokenTypes.METHOD_CALL).getLast();
 		assertEquals(expected, ProvenTypes.staticImportScope(root).lookupVariable(call, name));
@@ -1966,21 +2595,31 @@ public class ProvenTypesTest {
 
 	@MethodSource("namesImportedTypeStaticImportsProvider")
 	@ParameterizedTest
-	public void testNamesImportedTypeStaticImports(boolean expected, boolean expectedForJdk, @Nonnull String source) throws Exception {
+	public void testNamesImportedTypeStaticImports(
+			boolean expected, boolean expectedForJdk, @Nonnull String source
+	) throws Exception {
 		final var root = parseSource(source);
 		final var call = nodes(root, TokenTypes.METHOD_CALL).getLast();
 		final var qualifier = call.getFirstChild().getFirstChild();
 		assertEquals(expected, ProvenTypes.freshForRoot(root).namesImportedType(qualifier, call));
-		assertEquals(expectedForJdk, ProvenTypes.freshForRoot(root).namesImportedJdkType(qualifier, call, jdkFqcn(qualifier.getText())));
+		assertEquals(
+				expectedForJdk,
+				ProvenTypes.freshForRoot(root).namesImportedJdkType(qualifier, call, jdkFqcn(qualifier.getText()))
+		);
 	}
 
 	@Test
 	public void testNamesUnderListsOneScopeInDocumentOrder() throws Exception {
-		final var root = parseSource("class P {\n\tvoid m(int a) {\n\t\tint b = a;\n\t\ta = b + a;\n\t}\n\n\tvoid n(int a) {\n\t}\n}");
+		final var root = parseSource(
+				"class P {\n\tvoid m(int a) {\n\t\tint b = a;\n\t\ta = b + a;\n\t}\n\n\tvoid n(int a) {\n\t}\n}"
+		);
 		final var body = nodes(root, TokenTypes.SLIST).getFirst();
 		final var types = ProvenTypes.freshForRoot(root);
 		final var names = types.namesUnder(body, "a");
-		assertEquals(List.of("3:10", "4:2", "4:10"), names.stream().map(name -> name.getLineNo() + ":" + name.getColumnNo()).toList());
+		assertEquals(
+				List.of("3:10", "4:2", "4:10"),
+				names.stream().map(name -> name.getLineNo() + ":" + name.getColumnNo()).toList()
+		);
 		assertSame(names, types.namesUnder(body, "a"));
 		assertEquals(List.of(), types.namesUnder(body, "c"));
 	}
@@ -2031,13 +2670,17 @@ public class ProvenTypesTest {
 	@MethodSource("shadowedAtProvider")
 	@ParameterizedTest
 	public void testShadowedAt(boolean expected, @Nonnull String typeName, @Nonnull String source) throws Exception {
-		assertEquals(expected, ProvenTypes.shadowedAt(nodes(parseSource(source), TokenTypes.METHOD_CALL).getLast(), typeName));
+		assertEquals(
+				expected, ProvenTypes.shadowedAt(nodes(parseSource(source), TokenTypes.METHOD_CALL).getLast(), typeName)
+		);
 	}
 
 	/** The site is the last node of {@code siteType}: the last record component, or the one implements clause or bound. */
 	@MethodSource("recordHeaderShadowProvider")
 	@ParameterizedTest
-	public void testShadowedAtRecordHeader(boolean expected, @Nonnull String typeName, int siteType, @Nonnull String source) throws Exception {
+	public void testShadowedAtRecordHeader(
+			boolean expected, @Nonnull String typeName, int siteType, @Nonnull String source
+	) throws Exception {
 		assertEquals(expected, ProvenTypes.shadowedAt(nodes(parseSource(source), siteType).getLast(), typeName));
 	}
 
@@ -2065,7 +2708,8 @@ public class ProvenTypesTest {
 				""");
 		final var site = requireNonNull(lastReturnExpression(root), "no return expression");
 		final var names = stringFirst ? List.of("String", "StringBuilder") : List.of("StringBuilder", "String");
-		final var fresh = names.stream().map(name -> ProvenTypes.freshForRoot(root).shadowsImportedTypeName(name, site)).toList();
+		final var fresh =
+				names.stream().map(name -> ProvenTypes.freshForRoot(root).shadowsImportedTypeName(name, site)).toList();
 		assertEquals(stringFirst ? List.of(true, false) : List.of(false, true), fresh);
 		ProvenTypes.clearForRoot();
 		assertEquals(fresh, names.stream().map(name -> ProvenTypes.shadowedAt(site, name)).toList());

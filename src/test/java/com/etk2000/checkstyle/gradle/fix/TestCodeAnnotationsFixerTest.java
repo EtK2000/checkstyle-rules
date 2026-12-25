@@ -26,7 +26,12 @@ public class TestCodeAnnotationsFixerTest {
 	public void testAnnotationOnItsOwnLineAboveTheMethodLeavesRoomBelowIt() {
 		final var lines = List.of("class A {", "\t@AnyThread", "\tString text() {", "\t\treturn \"a\";", "\t}", "}");
 		assertEquals(
-				new FixResult(2, 2, List.of("\t@CheckReturnValue", "\tString text() {"), Set.of("javax.annotation.CheckReturnValue")),
+				new FixResult(
+						2,
+						2,
+						List.of("\t@CheckReturnValue", "\tString text() {"),
+						Set.of("javax.annotation.CheckReturnValue")
+				),
 				fixer.fix(lines, 1, 1)
 		);
 	}
@@ -56,16 +61,21 @@ public class TestCodeAnnotationsFixerTest {
 	public void testFinalParameterGetsTheAnnotationAheadOfFinal() {
 		final var lines = List.of("class A {", "\tvoid use(final String s) {}", "}");
 		assertEquals(
-				new FixResult(1, 1, List.of("\tvoid use(@Nonnull final String s) {}"), Set.of("javax.annotation.Nonnull")),
+				new FixResult(
+						1, 1, List.of("\tvoid use(@Nonnull final String s) {}"), Set.of("javax.annotation.Nonnull")
+				),
 				fixer.fix(lines, 1, 10)
 		);
 	}
 
 	@Test
 	public void testMultiDeclaratorCrossingTheFinalSplitAnnotatesTheDeclaration() {
-		final var lines = List.of("class A {", "\tfinal String a = \"x\", b;", "", "\tA() {", "\t\tb = \"y\";", "\t}", "}");
+		final var lines =
+				List.of("class A {", "\tfinal String a = \"x\", b;", "", "\tA() {", "\t\tb = \"y\";", "\t}", "}");
 		assertEquals(
-				new FixResult(1, 1, List.of("\t@Nonnull", "\tfinal String a = \"x\", b;"), Set.of("javax.annotation.Nonnull")),
+				new FixResult(
+						1, 1, List.of("\t@Nonnull", "\tfinal String a = \"x\", b;"), Set.of("javax.annotation.Nonnull")
+				),
 				fixer.fix(lines, 1, 23)
 		);
 	}

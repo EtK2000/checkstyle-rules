@@ -14,7 +14,8 @@ import java.nio.file.Path;
 import javax.annotation.Nonnull;
 
 public class IdeNullnessDefaultsTest {
-	private static final IdeNullnessDefaults ANDROIDX = new IdeNullnessDefaults("androidx.annotation.NonNull", "androidx.annotation.Nullable");
+	private static final IdeNullnessDefaults ANDROIDX =
+			new IdeNullnessDefaults("androidx.annotation.NonNull", "androidx.annotation.Nullable");
 	private static final String MANAGER = """
 			<?xml version="1.0" encoding="UTF-8"?>
 			<project version="4">
@@ -43,7 +44,9 @@ public class IdeNullnessDefaultsTest {
 			"<!DOCTYPE project [<!ENTITY x \"androidx.annotation.NonNull\">]><project><component name=\"NullableNotNullManager\">"
 					+ "<option name=\"myDefaultNullable\" value=\"androidx.annotation.Nullable\" /><option name=\"myDefaultNotNull\" value=\"&x;\" /></component></project>"
 	})
-	public void testIncompleteOrUnreadableFileSaysNothing(@Nonnull String misc, @Nonnull @TempDir Path dir) throws Exception {
+	public void testIncompleteOrUnreadableFileSaysNothing(
+			@Nonnull String misc, @Nonnull @TempDir Path dir
+	) throws Exception {
 		assertNull(IdeNullnessDefaults.read(write(dir, misc)));
 	}
 

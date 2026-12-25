@@ -28,7 +28,9 @@ public class VariableScopeScalingTest {
 	 */
 	@Test
 	public void testLookupTypeInWideAnnotationArrayScalesLinearly() throws Exception {
-		final var fixture = TestResources.readResourceLines("/com/etk2000/checkstyle/inputs/preferimport/InputPreferImportWideAnnotationArray.java");
+		final var fixture = TestResources.readResourceLines(
+				"/com/etk2000/checkstyle/inputs/preferimport/InputPreferImportWideAnnotationArray.java"
+		);
 		assertScalesLinearly(
 				500,
 				4000,
@@ -36,9 +38,21 @@ public class VariableScopeScalingTest {
 					final var lines = new ArrayList<>(fixture);
 					final var annotation = lines.get(ANNOTATION_LINE);
 					final var literal = annotation.substring(annotation.indexOf('{') + 1, annotation.indexOf('}'));
-					lines.set(ANNOTATION_LINE, annotation.replace(literal, String.join(", ", Collections.nCopies(size, literal))));
-					final var root = JavaParser.parseFileText(new FileText(new File("T.java"), lines), JavaParser.Options.WITHOUT_COMMENTS);
-					return Map.entry(root, AstQuery.collectMatching(root, node -> node.getType() == TokenTypes.DOT && node.getLastChild().getType() == TokenTypes.LITERAL_CLASS));
+					lines.set(
+							ANNOTATION_LINE,
+							annotation.replace(literal, String.join(", ", Collections.nCopies(size, literal)))
+					);
+					final var root = JavaParser.parseFileText(
+							new FileText(new File("T.java"), lines), JavaParser.Options.WITHOUT_COMMENTS
+					);
+					return Map.entry(
+							root,
+							AstQuery.collectMatching(
+									root,
+									node -> node.getType() == TokenTypes.DOT
+											&& node.getLastChild().getType() == TokenTypes.LITERAL_CLASS
+							)
+					);
 				},
 				(size, parsed) -> {
 					final var start = System.nanoTime();

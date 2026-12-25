@@ -22,7 +22,8 @@ public final class ScalingAssertions {
 	}
 
 	private static final int MAX_REPEATS = 1000, WARMUP_RUNS = 3;
-	private static final long LARGEST_LIMIT = TimeUnit.SECONDS.toNanos(5), MEASURABLE = TimeUnit.MILLISECONDS.toNanos(20);
+	private static final long LARGEST_LIMIT = TimeUnit.SECONDS.toNanos(5),
+			MEASURABLE = TimeUnit.MILLISECONDS.toNanos(20);
 
 	/**
 	 * Times {@code run} at sizes doubling from {@code smallest} up to {@code largest}, best of three
@@ -36,16 +37,21 @@ public final class ScalingAssertions {
 	 * held to three times this measure, which can be slower than this size's best of three would have
 	 * been.
 	 */
-	public static <T> void assertScalesLinearly(int smallest, int largest, @Nonnull SizedInput<T> inputs, @Nonnull TimedRun<T> run) throws Exception {
+	public static <T> void assertScalesLinearly(
+			int smallest, int largest, @Nonnull SizedInput<T> inputs, @Nonnull TimedRun<T> run
+	) throws Exception {
 		final var smallestInput = inputs.of(smallest);
 		for (var warmup = 0; warmup < WARMUP_RUNS; ++warmup)
 			run.nanos(smallest, smallestInput);
-		final var repeats = (int) Math.min(MAX_REPEATS, 2 * MEASURABLE / Math.max(1, run.nanos(smallest, smallestInput)) + 1);
+		final var repeats =
+				(int) Math.min(MAX_REPEATS, 2 * MEASURABLE / Math.max(1, run.nanos(smallest, smallestInput)) + 1);
 		final var deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(60);
 		var previous = -1L;
 		for (var size = smallest; size <= largest && System.nanoTime() < deadline; size *= 2) {
 			final var input = size == smallest ? smallestInput : inputs.of(size);
-			final var passing = size > largest / 2 ? Math.min(LARGEST_LIMIT, previous > MEASURABLE ? previous * 3 : Long.MAX_VALUE) : previous > MEASURABLE ? previous * 3 : Long.MIN_VALUE;
+			final var passing = size > largest / 2
+					? Math.min(LARGEST_LIMIT, previous > MEASURABLE ? previous * 3 : Long.MAX_VALUE)
+					: previous > MEASURABLE ? previous * 3 : Long.MIN_VALUE;
 			var best = Long.MAX_VALUE;
 			for (var attempt = 0; attempt < 3 && best >= passing; ++attempt) {
 				var measure = 0L;
@@ -53,11 +59,18 @@ public final class ScalingAssertions {
 					measure += run.nanos(size, input);
 				best = Math.min(best, measure);
 			}
-			if (previous > MEASURABLE)
-				assertEquals(-1, Long.compare(best, previous * 3), "size " + size + " took " + best / 1_000_000 + " ms after " + previous / 1_000_000 + " ms");
+			if (previous > MEASURABLE) {
+				assertEquals(
+						-1,
+						Long.compare(best, previous * 3),
+						"size " + size + " took " + best / 1_000_000 + " ms after " + previous / 1_000_000 + " ms"
+				);
+			}
 			previous = best;
 		}
-		assertEquals(-1, Long.compare(previous, LARGEST_LIMIT), "the largest size took " + previous / 1_000_000 + " ms");
+		assertEquals(
+				-1, Long.compare(previous, LARGEST_LIMIT), "the largest size took " + previous / 1_000_000 + " ms"
+		);
 	}
 
 	private ScalingAssertions() {

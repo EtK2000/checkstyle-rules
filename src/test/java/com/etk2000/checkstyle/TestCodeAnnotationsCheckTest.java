@@ -95,14 +95,18 @@ public class TestCodeAnnotationsCheckTest {
 	@CheckReturnValue
 	@Nonnull
 	private static DetailAST parseSlice(@Nonnull String name) throws Exception {
-		final var lines = TestResources.translateDirectives(TestResources.loadCaseSlice("testcodeannotations", name).inputLines());
+		final var lines = TestResources.translateDirectives(
+				TestResources.loadCaseSlice("testcodeannotations", name).inputLines()
+		);
 		return JavaParser.parseFileText(new FileText(new File("A.java"), lines), JavaParser.Options.WITHOUT_COMMENTS);
 	}
 
 	@CheckReturnValue
 	@Nonnull
 	private static DetailAST parseText(@Nonnull String source) throws Exception {
-		return JavaParser.parseFileText(new FileText(new File("A.java"), List.of(source.split("\n"))), JavaParser.Options.WITHOUT_COMMENTS);
+		return JavaParser.parseFileText(
+				new FileText(new File("A.java"), List.of(source.split("\n"))), JavaParser.Options.WITHOUT_COMMENTS
+		);
 	}
 
 	/**
@@ -172,7 +176,9 @@ public class TestCodeAnnotationsCheckTest {
 
 	@Test
 	public void testConstantMethodSourceResolvesUnderSrcTest(@Nonnull @TempDir Path dir) throws Exception {
-		final var violations = BaseCheckTest.runCheckOnDiskFile(TestCodeAnnotationsCheck.class, copy(dir.resolve("src/test/java"), CONSTANT_SOURCE));
+		final var violations = BaseCheckTest.runCheckOnDiskFile(
+				TestCodeAnnotationsCheck.class, copy(dir.resolve("src/test/java"), CONSTANT_SOURCE)
+		);
 		assertEquals(
 				List.of(
 						"12:15 Parameter 's' of method 'test' must be annotated as non-null or nullable.",
@@ -310,14 +316,19 @@ public class TestCodeAnnotationsCheckTest {
 		final var owner = methodOf(root, method);
 		assertEquals(
 				new AnnotationChoice(name, importToAdd, null),
-				TestCodeAnnotationsCheck.missingNullness(owner, owner.findFirstToken(TokenTypes.PARAMETERS).getLastChild(), facts).annotation()
+				TestCodeAnnotationsCheck.missingNullness(
+						owner, owner.findFirstToken(TokenTypes.PARAMETERS).getLastChild(), facts
+				).annotation()
 		);
 	}
 
 	@Test
 	public void testDefaultPatternReportsUnderSrcTest(@Nonnull @TempDir Path dir) throws Exception {
-		final var violations = BaseCheckTest.runCheckOnDiskFile(TestCodeAnnotationsCheck.class, copy(dir.resolve("src/test/java"), PIPELINE));
-		final var reported = violations.stream().map(v -> v.getLine() + ":" + v.getColumn() + " " + v.getMessage()).toList();
+		final var violations = BaseCheckTest.runCheckOnDiskFile(
+				TestCodeAnnotationsCheck.class, copy(dir.resolve("src/test/java"), PIPELINE)
+		);
+		final var reported =
+				violations.stream().map(v -> v.getLine() + ":" + v.getColumn() + " " + v.getMessage()).toList();
 		assertEquals(
 				List.of(
 						"6:18 Record component 'label' of record 'Point' must be annotated as non-null or nullable.",
@@ -340,22 +351,37 @@ public class TestCodeAnnotationsCheckTest {
 
 	@Test
 	public void testDefaultPatternSilentUnderSrcMain(@Nonnull @TempDir Path dir) throws Exception {
-		assertEquals(List.of(), BaseCheckTest.runCheckOnDiskFile(TestCodeAnnotationsCheck.class, copy(dir.resolve("src/main/java"), PIPELINE)));
+		assertEquals(
+				List.of(),
+				BaseCheckTest.runCheckOnDiskFile(
+						TestCodeAnnotationsCheck.class, copy(dir.resolve("src/main/java"), PIPELINE)
+				)
+		);
 	}
 
 	@Test
 	public void testDefaultPatternSilentUnderTestFixtures(@Nonnull @TempDir Path dir) throws Exception {
-		assertEquals(List.of(), BaseCheckTest.runCheckOnDiskFile(TestCodeAnnotationsCheck.class, copy(dir.resolve("src/testFixtures/java"), PIPELINE)));
+		assertEquals(
+				List.of(),
+				BaseCheckTest.runCheckOnDiskFile(
+						TestCodeAnnotationsCheck.class, copy(dir.resolve("src/testFixtures/java"), PIPELINE)
+				)
+		);
 	}
 
 	@Test
 	public void testDiscoveredFamilyOnDemandBesideAnotherIsAmbiguous() throws Exception {
-		final var root = parseText("import com.example.nullness.*;\nimport androidx.annotation.*;\n\nclass A {\n\tvoid use(String a) {}\n}");
-		final var loadable = Set.of("com.example.nullness.NonNull", "com.example.nullness.Nullable", "androidx.annotation.NonNull");
+		final var root = parseText(
+				"import com.example.nullness.*;\nimport androidx.annotation.*;\n\nclass A {\n\tvoid use(String a) {}\n}"
+		);
+		final var loadable =
+				Set.of("com.example.nullness.NonNull", "com.example.nullness.Nullable", "androidx.annotation.NonNull");
 		final var facts = TestCodeAnnotationsCheck.factsOf(root, loadable::contains, usageOf("com.example.nullness=1"));
 		assertEquals(
 				new AnnotationChoice("NonNull", null, Refusal.NAME_TAKEN),
-				TestCodeAnnotationsCheck.missingNullness(methodOf(root, "use"), parameterOf(root, "use"), facts).annotation()
+				TestCodeAnnotationsCheck.missingNullness(
+						methodOf(root, "use"), parameterOf(root, "use"), facts
+				).annotation()
 		);
 	}
 
@@ -369,14 +395,22 @@ public class TestCodeAnnotationsCheckTest {
 		final var field = AstQuery.collectMatching(root, ast -> ast.getType() == TokenTypes.VARIABLE_DEF).getFirst();
 		assertEquals(
 				new AnnotationChoice("Nullable", "javax.annotation.Nullable", null),
-				TestCodeAnnotationsCheck.missingFieldNullness(field, TestCodeAnnotationsCheck.factsOf(root, null)).annotation()
+				TestCodeAnnotationsCheck.missingFieldNullness(
+						field, TestCodeAnnotationsCheck.factsOf(root, null)
+				).annotation()
 		);
 	}
 
 	@Test
 	public void testFullPipelineFixesUnderSrcTest(@Nonnull @TempDir Path dir) throws Exception {
 		final var fixed = FullPipelineRunner.runFixToFixedPoint(copy(dir.resolve("src/test/java"), PIPELINE), MIN_SDK);
-		final var expected = Files.readString(Path.of(TestCodeAnnotationsCheckTest.class.getResource(RESOURCES + "InputTestCodeAnnotationsPipelineFixed.java").toURI()));
+		final var expected = Files.readString(
+				Path.of(
+						TestCodeAnnotationsCheckTest.class.getResource(
+								RESOURCES + "InputTestCodeAnnotationsPipelineFixed.java"
+						).toURI()
+				)
+		);
 		assertEquals(expected, fixed);
 	}
 
@@ -423,13 +457,21 @@ public class TestCodeAnnotationsCheckTest {
 				usageOf(usage, new IdeNullnessDefaults(ideNotNull, ideNullable))
 		);
 		final var method = methodOf(root, "id");
-		assertEquals(new AnnotationChoice(nullnessName, nullnessImport, null), TestCodeAnnotationsCheck.missingNullness(method, parameterOf(root, "id"), facts).annotation());
-		assertEquals(new AnnotationChoice(checkReturnValueName, checkReturnValueImport, null), TestCodeAnnotationsCheck.missingCheckReturnValue(method, facts).annotation());
+		assertEquals(
+				new AnnotationChoice(nullnessName, nullnessImport, null),
+				TestCodeAnnotationsCheck.missingNullness(method, parameterOf(root, "id"), facts).annotation()
+		);
+		assertEquals(
+				new AnnotationChoice(checkReturnValueName, checkReturnValueImport, null),
+				TestCodeAnnotationsCheck.missingCheckReturnValue(method, facts).annotation()
+		);
 	}
 
 	@Test
 	public void testIdeFamilyYieldsToTheImportedFamily() throws Exception {
-		final var root = parseText("import javax.annotation.Nonnull;\n\nclass A {\n\tvoid use(@Nonnull String a, String b) {}\n}");
+		final var root = parseText(
+				"import javax.annotation.Nonnull;\n\nclass A {\n\tvoid use(@Nonnull String a, String b) {}\n}"
+		);
 		final var facts = TestCodeAnnotationsCheck.factsOf(
 				root,
 				Set.of((ALL_FAMILIES + " androidx.annotation.Nullable").split(" "))::contains,
@@ -438,7 +480,9 @@ public class TestCodeAnnotationsCheckTest {
 		final var use = methodOf(root, "use");
 		assertEquals(
 				new AnnotationChoice("Nonnull", null, null),
-				TestCodeAnnotationsCheck.missingNullness(use, use.findFirstToken(TokenTypes.PARAMETERS).getLastChild(), facts).annotation()
+				TestCodeAnnotationsCheck.missingNullness(
+						use, use.findFirstToken(TokenTypes.PARAMETERS).getLastChild(), facts
+				).annotation()
 		);
 	}
 
@@ -475,7 +519,8 @@ public class TestCodeAnnotationsCheckTest {
 			@Nullable Refusal refusal
 	) throws Exception {
 		final var root = parseSlice("check_return_value_jetbrains_family");
-		final var facts = TestCodeAnnotationsCheck.factsOf(root, Set.of(loadable.split(" "))::contains, SourceRootImports.NONE);
+		final var facts =
+				TestCodeAnnotationsCheck.factsOf(root, Set.of(loadable.split(" "))::contains, SourceRootImports.NONE);
 		assertEquals(
 				new AnnotationChoice("CheckReturnValue", importToAdd, refusal),
 				TestCodeAnnotationsCheck.missingCheckReturnValue(methodOf(root, "echo"), facts).annotation()
@@ -486,14 +531,22 @@ public class TestCodeAnnotationsCheckTest {
 	public void testLocatorFindsParameterWhenSourcesAreLiteral() throws Exception {
 		final var root = parse(PIPELINE);
 		final var parameter = parameterOf(root, "count");
-		assertNotNull(TestCodeAnnotationsCheck.missingAt(root, AstQuery.firstLine(parameter) - 1, AstQuery.firstColumn(parameter), null));
+		assertNotNull(
+				TestCodeAnnotationsCheck.missingAt(
+						root, AstQuery.firstLine(parameter) - 1, AstQuery.firstColumn(parameter), null
+				)
+		);
 	}
 
 	@Test
 	public void testLocatorFindsParameterWhenTheSourceIsAConstant() throws Exception {
 		final var root = parse(CONSTANT_SOURCE);
 		final var parameter = parameterOf(root, "use");
-		assertNotNull(TestCodeAnnotationsCheck.missingAt(root, AstQuery.firstLine(parameter) - 1, AstQuery.firstColumn(parameter), null));
+		assertNotNull(
+				TestCodeAnnotationsCheck.missingAt(
+						root, AstQuery.firstLine(parameter) - 1, AstQuery.firstColumn(parameter), null
+				)
+		);
 	}
 
 	@Test
@@ -509,7 +562,11 @@ public class TestCodeAnnotationsCheckTest {
 		final var root = parseText(UNREAD_SOURCE);
 		final var method = methodOf(root, "other");
 		final var name = method.findFirstToken(TokenTypes.IDENT);
-		assertNull(TestCodeAnnotationsCheck.missingAt(root, AstQuery.firstLine(method) - 1, AstQuery.firstColumn(method), null));
+		assertNull(
+				TestCodeAnnotationsCheck.missingAt(
+						root, AstQuery.firstLine(method) - 1, AstQuery.firstColumn(method), null
+				)
+		);
 		assertNull(TestCodeAnnotationsCheck.missingAt(root, name.getLineNo() - 1, name.getColumnNo(), null));
 	}
 
@@ -524,12 +581,20 @@ public class TestCodeAnnotationsCheckTest {
 		final var generic = parseSlice("check_return_value_and_nullness_generic");
 		assertEquals(
 				new AnnotationChoice("NonNull", "androidx.annotation.NonNull", null),
-				TestCodeAnnotationsCheck.missingNullness(methodOf(generic, "id"), parameterOf(generic, "id"), TestCodeAnnotationsCheck.factsOf(generic, loadable::contains, usage)).annotation()
+				TestCodeAnnotationsCheck.missingNullness(
+						methodOf(generic, "id"),
+						parameterOf(generic, "id"),
+						TestCodeAnnotationsCheck.factsOf(generic, loadable::contains, usage)
+				).annotation()
 		);
 		final var lombok = parseText("import lombok.NonNull;\n\nclass A {\n\tvoid use(String a) {}\n}");
 		assertEquals(
 				new AnnotationChoice("NonNull", null, Refusal.NAME_TAKEN),
-				TestCodeAnnotationsCheck.missingNullness(methodOf(lombok, "use"), parameterOf(lombok, "use"), TestCodeAnnotationsCheck.factsOf(lombok, loadable::contains, usage)).annotation()
+				TestCodeAnnotationsCheck.missingNullness(
+						methodOf(lombok, "use"),
+						parameterOf(lombok, "use"),
+						TestCodeAnnotationsCheck.factsOf(lombok, loadable::contains, usage)
+				).annotation()
 		);
 	}
 
@@ -595,7 +660,9 @@ public class TestCodeAnnotationsCheckTest {
 			"com.example.nullness.Nullable, com.example.nullness=3"
 	})
 	@ParameterizedTest
-	public void testNoLoadingFamilyLeavesTheFileQuiet(@Nonnull String loadable, @Nonnull String usage) throws Exception {
+	public void testNoLoadingFamilyLeavesTheFileQuiet(
+			@Nonnull String loadable, @Nonnull String usage
+	) throws Exception {
 		final var root = parseSlice("check_return_value_and_nullness_generic");
 		assertNull(TestCodeAnnotationsCheck.factsOf(root, Set.of(loadable.split(" "))::contains, usageOf(usage)));
 	}

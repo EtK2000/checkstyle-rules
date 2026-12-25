@@ -46,7 +46,8 @@ public class DocLintTest {
 	private static final Path ROOT_DOC = Path.of("docs", "sample.md");
 	private static final Path TEST_DOC = Path.of("docs", "testing", "sample.md");
 	private static final Path TEST_ROOT = Path.of("src", "test");
-	private static final Pattern FIXTURE_DECLARATION = Pattern.compile("\\b(?:class|interface|enum|record)\\s+((?:Classpath|Input)[A-Z]\\w*)");
+	private static final Pattern FIXTURE_DECLARATION =
+			Pattern.compile("\\b(?:class|interface|enum|record)\\s+((?:Classpath|Input)[A-Z]\\w*)");
 	private static final Pattern FIXTURE_NAMES = fixtureNamePattern();
 	private static final Pattern TOKEN_NAMES = tokenNamePattern();
 	private static final Set<Path> SAMPLE_TRACKED = Set.of(
@@ -78,7 +79,9 @@ public class DocLintTest {
 				Arguments.of("TokenTypes.IDENT", List.of()),
 				Arguments.of("IDENTITY", List.of()),
 				Arguments.of("ident", List.of()),
-				Arguments.of("`SUPER_CTOR_CALL`", List.of(new DocProblem(1, "ast-token", "AST token name: SUPER_CTOR_CALL"))),
+				Arguments.of(
+						"`SUPER_CTOR_CALL`", List.of(new DocProblem(1, "ast-token", "AST token name: SUPER_CTOR_CALL"))
+				),
 				Arguments.of(
 						"read off `MODIFIERS` and MODIFIERS",
 						List.of(
@@ -107,7 +110,11 @@ public class DocLintTest {
 						Set.of("a"),
 						List.of(new DocProblem(2, "coverage-index", "no docs/coverage/c.md for listed topic: c"))
 				),
-				Arguments.of(List.of(heading, "a, a"), Set.of("a"), List.of(new DocProblem(2, "coverage-index", "listed twice: a"))),
+				Arguments.of(
+						List.of(heading, "a, a"),
+						Set.of("a"),
+						List.of(new DocProblem(2, "coverage-index", "listed twice: a"))
+				),
 				Arguments.of(
 						List.of("# Docs index"),
 						Set.of("a"),
@@ -174,7 +181,8 @@ public class DocLintTest {
 				final var fileName = file.getFileName().toString().replace(".java", "");
 				if (fileName.startsWith("Classpath") || fileName.startsWith("Input"))
 					names.add(fileName);
-				final var declaration = FIXTURE_DECLARATION.matcher(Files.readString(file, StandardCharsets.ISO_8859_1));
+				final var declaration =
+						FIXTURE_DECLARATION.matcher(Files.readString(file, StandardCharsets.ISO_8859_1));
 				while (declaration.find())
 					names.add(declaration.group(1));
 			}
@@ -194,7 +202,9 @@ public class DocLintTest {
 				Arguments.of("`com.example.Statics`", List.of()),
 				Arguments.of(
 						"`import static ...ClasspathStaticImportBindings.Objects;`",
-						List.of(new DocProblem(1, "fixture-name", "test-fixture type name: ClasspathStaticImportBindings"))
+						List.of(new DocProblem(
+								1, "fixture-name", "test-fixture type name: ClasspathStaticImportBindings"
+						))
 				),
 				Arguments.of(
 						"`InputPreferLambdaViolation.this`",
@@ -208,8 +218,13 @@ public class DocLintTest {
 	private static Stream<Arguments> footerProvider() {
 		return Stream.of(
 				Arguments.of(List.of("# T", "", DocLint.FOOTER), List.of()),
-				Arguments.of(List.of("# T"), List.of(new DocProblem(1, "footer", "last line must be: " + DocLint.FOOTER))),
-				Arguments.of(List.of(DocLint.FOOTER, "more"), List.of(new DocProblem(2, "footer", "last line must be: " + DocLint.FOOTER))),
+				Arguments.of(
+						List.of("# T"), List.of(new DocProblem(1, "footer", "last line must be: " + DocLint.FOOTER))
+				),
+				Arguments.of(
+						List.of(DocLint.FOOTER, "more"),
+						List.of(new DocProblem(2, "footer", "last line must be: " + DocLint.FOOTER))
+				),
 				Arguments.of(
 						List.of("Part of [auto-fix coverage](auto-fix-coverage.md)."),
 						List.of(new DocProblem(1, "footer", "last line must be: " + DocLint.FOOTER))
@@ -261,20 +276,56 @@ public class DocLintTest {
 				Arguments.of(ROOT_DOC, "[x]: testing.md", List.of()),
 				Arguments.of(ROOT_DOC, "[`testing.md`](testing.md)", List.of()),
 				Arguments.of(ROOT_DOC, "[c](coverage/)", List.of()),
-				Arguments.of(ROOT_DOC, "[x](missing.md)", List.of(new DocProblem(1, "broken-link", "broken link: missing.md"))),
-				Arguments.of(ROOT_DOC, "[x](missing.md#a)", List.of(new DocProblem(1, "broken-link", "broken link: missing.md#a"))),
-				Arguments.of(ROOT_DOC, "![img](missing.png)", List.of(new DocProblem(1, "broken-link", "broken link: missing.png"))),
-				Arguments.of(ROOT_DOC, "[x](coverage/<check>.md)", List.of(new DocProblem(1, "broken-link", "broken link: coverage/<check>.md"))),
-				Arguments.of(ROOT_DOC, "[x](ast-structure.md)", List.of(new DocProblem(1, "untracked-link", "untracked link: ast-structure.md"))),
-				Arguments.of(ROOT_DOC, "[x](todo/a.md)", List.of(new DocProblem(1, "planning-link", "planning link: todo/a.md"))),
-				Arguments.of(ROOT_DOC, "[x](gaps/a.md)", List.of(new DocProblem(1, "planning-link", "planning link: gaps/a.md"))),
-				Arguments.of(ROOT_DOC, "[x](TODO-a.md)", List.of(new DocProblem(1, "planning-link", "planning link: TODO-a.md"))),
+				Arguments.of(
+						ROOT_DOC,
+						"[x](missing.md)",
+						List.of(new DocProblem(1, "broken-link", "broken link: missing.md"))
+				),
+				Arguments.of(
+						ROOT_DOC,
+						"[x](missing.md#a)",
+						List.of(new DocProblem(1, "broken-link", "broken link: missing.md#a"))
+				),
+				Arguments.of(
+						ROOT_DOC,
+						"![img](missing.png)",
+						List.of(new DocProblem(1, "broken-link", "broken link: missing.png"))
+				),
+				Arguments.of(
+						ROOT_DOC,
+						"[x](coverage/<check>.md)",
+						List.of(new DocProblem(1, "broken-link", "broken link: coverage/<check>.md"))
+				),
+				Arguments.of(
+						ROOT_DOC,
+						"[x](ast-structure.md)",
+						List.of(new DocProblem(1, "untracked-link", "untracked link: ast-structure.md"))
+				),
+				Arguments.of(
+						ROOT_DOC,
+						"[x](todo/a.md)",
+						List.of(new DocProblem(1, "planning-link", "planning link: todo/a.md"))
+				),
+				Arguments.of(
+						ROOT_DOC,
+						"[x](gaps/a.md)",
+						List.of(new DocProblem(1, "planning-link", "planning link: gaps/a.md"))
+				),
+				Arguments.of(
+						ROOT_DOC,
+						"[x](TODO-a.md)",
+						List.of(new DocProblem(1, "planning-link", "planning link: TODO-a.md"))
+				),
 				Arguments.of(
 						Path.of("docs", "testing", "sample.md"),
 						"[x](../todolist.md)",
 						List.of(new DocProblem(1, "broken-link", "broken link: ../todolist.md"))
 				),
-				Arguments.of(ROOT_DOC, "| a | [x](missing.md) |", List.of(new DocProblem(1, "broken-link", "broken link: missing.md"))),
+				Arguments.of(
+						ROOT_DOC,
+						"| a | [x](missing.md) |",
+						List.of(new DocProblem(1, "broken-link", "broken link: missing.md"))
+				),
 				Arguments.of(
 						ROOT_DOC,
 						"[a](missing.md) and [b](gone.md)",
@@ -283,9 +334,21 @@ public class DocLintTest {
 								new DocProblem(1, "broken-link", "broken link: gone.md")
 						)
 				),
-				Arguments.of(ROOT_DOC, "a ` b [x](missing.md)", List.of(new DocProblem(1, "broken-link", "broken link: missing.md"))),
-				Arguments.of(ROOT_DOC, "[x]: missing.md", List.of(new DocProblem(1, "broken-link", "broken link: missing.md"))),
-				Arguments.of(ROOT_DOC, "ok\n[x](missing.md)", List.of(new DocProblem(2, "broken-link", "broken link: missing.md")))
+				Arguments.of(
+						ROOT_DOC,
+						"a ` b [x](missing.md)",
+						List.of(new DocProblem(1, "broken-link", "broken link: missing.md"))
+				),
+				Arguments.of(
+						ROOT_DOC,
+						"[x]: missing.md",
+						List.of(new DocProblem(1, "broken-link", "broken link: missing.md"))
+				),
+				Arguments.of(
+						ROOT_DOC,
+						"ok\n[x](missing.md)",
+						List.of(new DocProblem(2, "broken-link", "broken link: missing.md"))
+				)
 		);
 	}
 
@@ -316,17 +379,23 @@ public class DocLintTest {
 				Arguments.of(
 						Path.of("README.md"),
 						"MODIFIERS ClasspathStaticImportBindings",
-						List.of(new DocProblem(1, "fixture-name", "test-fixture type name: ClasspathStaticImportBindings"))
+						List.of(new DocProblem(
+								1, "fixture-name", "test-fixture type name: ClasspathStaticImportBindings"
+						))
 				),
 				Arguments.of(
 						Path.of("docs", "auto-fix-coverage.md"),
 						"MODIFIERS ClasspathStaticImportBindings",
 						List.of(
 								new DocProblem(1, "ast-token", "AST token name: MODIFIERS"),
-								new DocProblem(1, "fixture-name", "test-fixture type name: ClasspathStaticImportBindings")
+								new DocProblem(
+										1, "fixture-name", "test-fixture type name: ClasspathStaticImportBindings"
+								)
 						)
 				),
-				Arguments.of(ROOT_DOC, "a\n", List.of(new DocProblem(1, "trailing-newline", "file ends with a newline"))),
+				Arguments.of(
+						ROOT_DOC, "a\n", List.of(new DocProblem(1, "trailing-newline", "file ends with a newline"))
+				),
 				Arguments.of(COVERAGE_DOC, title + "| a |\n## A\n" + DocLint.FOOTER, tableHeading),
 				Arguments.of(ROOT_DOC, "| a |\n## A", List.of()),
 				Arguments.of(README, "| a |\n## A", List.of()),
@@ -341,14 +410,17 @@ public class DocLintTest {
 				Arguments.of(README, "a".repeat(111), List.of(longLine(1, 111))),
 				Arguments.of(TEST_DOC, "a".repeat(111), List.of(longLine(1, 111))),
 				Arguments.of(INDEX, "a".repeat(111), List.of(longLine(1, 111))),
-				Arguments.of(COVERAGE_DOC, title + "## Known limitations\n" + DocLint.FOOTER, List.of(knownLimitations)),
+				Arguments.of(
+						COVERAGE_DOC, title + "## Known limitations\n" + DocLint.FOOTER, List.of(knownLimitations)
+				),
 				Arguments.of(ROOT_DOC, "## Known limitations", List.of()),
 				Arguments.of(README, "## Known limitations", List.of()),
 				Arguments.of(TEST_DOC, "## Known limitations", List.of()),
 				Arguments.of(INDEX, "## Known limitations", List.of()),
 				Arguments.of(
 						COVERAGE_DOC,
-						title + "| a |\n" + "a".repeat(111) + "\n## Known limitations\n" + supportedNo + "\n" + DocLint.FOOTER,
+						title + "| a |\n" + "a".repeat(111) + "\n## Known limitations\n" + supportedNo + "\n"
+								+ DocLint.FOOTER,
 						List.of(
 								longLine(3, 111),
 								new DocProblem(4, "section-heading", knownLimitations.message()),
@@ -362,7 +434,9 @@ public class DocLintTest {
 	@CheckReturnValue
 	@Nonnull
 	private static DocProblem longLine(int line, int length) {
-		return new DocProblem(line, "line-length", "line is " + length + " code points, over " + DocLint.MAX_LINE_LENGTH);
+		return new DocProblem(
+				line, "line-length", "line is " + length + " code points, over " + DocLint.MAX_LINE_LENGTH
+		);
 	}
 
 	@CheckReturnValue
@@ -375,9 +449,12 @@ public class DocLintTest {
 	@Nonnull
 	private static Stream<Arguments> sectionHeadingProvider() {
 		final var rule = "section-heading";
-		final var fixerSkips = problems(rule, "'## Fixer-side skips' is not a coverage heading; use '## Not supported'", 1);
-		final var knownLimitations = problems(rule, "'## Known limitations' is not a coverage heading; use " + DocLint.FALSE_NEGATIVES, 1);
-		final var missedByCheck = problems(rule, "'## Missed by check' is not a coverage heading; use " + DocLint.FALSE_NEGATIVES, 1);
+		final var fixerSkips =
+				problems(rule, "'## Fixer-side skips' is not a coverage heading; use '## Not supported'", 1);
+		final var knownLimitations =
+				problems(rule, "'## Known limitations' is not a coverage heading; use " + DocLint.FALSE_NEGATIVES, 1);
+		final var missedByCheck =
+				problems(rule, "'## Missed by check' is not a coverage heading; use " + DocLint.FALSE_NEGATIVES, 1);
 		final var notFlagged = problems(rule, DocLint.NOT_FLAGGED_MESSAGE, 1);
 		final var notSupported = problems(rule, DocLint.NOT_SUPPORTED_MESSAGE, 1);
 		final var patterns = problems(
@@ -385,7 +462,8 @@ public class DocLintTest {
 				"'## Patterns deliberately not flagged' is not a coverage heading; use '## Not flagged by check (<qualifier>)'",
 				1
 		);
-		final var reported = problems(rule, "'## Reported but not fixed' is not a coverage heading; use '## Not supported'", 1);
+		final var reported =
+				problems(rule, "'## Reported but not fixed' is not a coverage heading; use '## Not supported'", 1);
 		final var supported = problems(rule, DocLint.SUPPORTED_MESSAGE, 1);
 		return Stream.of(
 				Arguments.of("## Supported (auto-fixable)", List.of()),
@@ -511,7 +589,8 @@ public class DocLintTest {
 				Arguments.of(header + "| x | Yes |\n## Not supported\n" + table + "| x | No |", List.of()),
 				Arguments.of(header + "| x | Yes |\n### Sub\n" + table + "| y | No |", problems(rule, message, 8)),
 				Arguments.of(
-						"## Not supported\n" + table + "| x | No |\n## Supported (auto-fixable)\n" + table + "| y | n/a |",
+						"## Not supported\n" + table + "| x | No |\n## Supported (auto-fixable)\n" + table
+								+ "| y | n/a |",
 						problems(rule, message, 8)
 				),
 				Arguments.of("## Supported\n" + table + "| x | No |", row4),
@@ -519,7 +598,10 @@ public class DocLintTest {
 				Arguments.of("## supported (auto-fixable)\n" + table + "| x | No |", row4),
 				Arguments.of("### Supported (auto-fixable)\n" + table + "| x | No |", List.of()),
 				Arguments.of("## Supported (auto-fixable)\n```\n" + table + "| x | No |\n```", List.of()),
-				Arguments.of("## Supported (auto-fixable)\n```\n## Other\n```\n" + table + "| x | No |", problems(rule, message, 7)),
+				Arguments.of(
+						"## Supported (auto-fixable)\n```\n## Other\n```\n" + table + "| x | No |",
+						problems(rule, message, 7)
+				),
 				Arguments.of("```\n## Supported (auto-fixable)\n```\n" + table + "| x | No |", List.of()),
 				Arguments.of(header + " | x | No |", List.of()),
 				Arguments.of("## Supported (auto-fixable)\n| a | b |\n| x | No |", List.of()),
@@ -628,7 +710,9 @@ public class DocLintTest {
 
 	@MethodSource("coverageIndexProvider")
 	@ParameterizedTest
-	public void testCoverageIndex(@Nonnull List<String> indexLines, @Nonnull Set<String> topics, @Nonnull List<DocProblem> expected) {
+	public void testCoverageIndex(
+			@Nonnull List<String> indexLines, @Nonnull Set<String> topics, @Nonnull List<DocProblem> expected
+	) {
 		assertEquals(expected, DocLint.coverageIndex(indexLines, topics));
 	}
 
@@ -671,7 +755,10 @@ public class DocLintTest {
 	@Test
 	public void testFixtureNameSetComesFromTheTestTree() {
 		assertTrue(FIXTURE_NAMES.matcher("ClasspathStaticImportBindings").matches(), "a testhelpers file name");
-		assertTrue(FIXTURE_NAMES.matcher("InputPreferLambdaViolation").matches(), "a class declared inside a resource fixture");
+		assertTrue(
+				FIXTURE_NAMES.matcher("InputPreferLambdaViolation").matches(),
+				"a class declared inside a resource fixture"
+		);
 		assertFalse(FIXTURE_NAMES.matcher("InputStream").matches());
 	}
 

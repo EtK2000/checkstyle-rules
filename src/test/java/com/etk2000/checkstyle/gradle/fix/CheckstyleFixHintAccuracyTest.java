@@ -141,7 +141,13 @@ public class CheckstyleFixHintAccuracyTest {
 				"\t}",
 				"}"
 		);
-		assertHint("prefer_direct_boolean_return_unicode_escape", source, 1, 1, "Run ./gradlew checkstyleFix to auto-fix all 1 violations.");
+		assertHint(
+				"prefer_direct_boolean_return_unicode_escape",
+				source,
+				1,
+				1,
+				"Run ./gradlew checkstyleFix to auto-fix all 1 violations."
+		);
 	}
 
 	@Test
@@ -154,7 +160,13 @@ public class CheckstyleFixHintAccuracyTest {
 				"\t}",
 				"}"
 		);
-		assertHint("prefer_direct_boolean_return_two_statements_on_if_line", source, 1, 2, "Run ./gradlew checkstyleFix to auto-fix 1 of 2 violations.");
+		assertHint(
+				"prefer_direct_boolean_return_two_statements_on_if_line",
+				source,
+				1,
+				2,
+				"Run ./gradlew checkstyleFix to auto-fix 1 of 2 violations."
+		);
 	}
 
 	@MethodSource("pipelineHintScenarios")

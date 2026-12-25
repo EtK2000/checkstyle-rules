@@ -268,7 +268,9 @@ public class PreferMathMethodFixerTest {
 
 	@Test
 	public void testIfRewriteIsNotAppliedTwice() {
-		final var lines = List.of("class T {", "\tvoid m(int a, int b, int r) {", "\t\tif (a > b) r = a; else r = b;", "\t}", "}");
+		final var lines = List.of(
+				"class T {", "\tvoid m(int a, int b, int r) {", "\t\tif (a > b) r = a; else r = b;", "\t}", "}"
+		);
 		final var first = assertInstanceOf(FixResult.class, fixer.fix(lines, 2, 2));
 		final var fixed = new ArrayList<>(lines);
 		fixed.set(2, first.replacement().getFirst());

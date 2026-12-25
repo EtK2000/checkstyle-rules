@@ -125,7 +125,9 @@ public class JitInefficiencyLocatorTest {
 		// two detectors, one for `Pattern.compile("x")` and one for `new SimpleDateFormat("x")`
 		byCategory.put(JitInefficiencyCategory.REUSABLE_OBJECT, Set.of(TokenTypes.LITERAL_NEW, TokenTypes.METHOD_CALL));
 		byCategory.put(JitInefficiencyCategory.STRING_BUFFER, Set.of(TokenTypes.LITERAL_NEW));
-		byCategory.put(JitInefficiencyCategory.STRING_CONCAT_IN_LOOP, Set.of(TokenTypes.ASSIGN, TokenTypes.PLUS_ASSIGN));
+		byCategory.put(JitInefficiencyCategory.STRING_CONCAT_IN_LOOP, Set.of(
+				TokenTypes.ASSIGN, TokenTypes.PLUS_ASSIGN
+		));
 		byCategory.put(JitInefficiencyCategory.STRING_REGEX_IN_LOOP, Set.of(TokenTypes.METHOD_CALL));
 		byCategory.put(JitInefficiencyCategory.TOARRAY_SIZED, Set.of(TokenTypes.METHOD_CALL));
 		return byCategory;
@@ -195,7 +197,9 @@ public class JitInefficiencyLocatorTest {
 		assertNotNull(target);
 		assertEquals(JitInefficiencyCategory.EMPTY_STRING_CONCAT, target.category());
 		assertNotNull(target.argument());
-		assertEquals(TokenTypes.PLUS, target.argument().getType(), "the operand is the inner sum, not its opening paren");
+		assertEquals(
+				TokenTypes.PLUS, target.argument().getType(), "the operand is the inner sum, not its opening paren"
+		);
 	}
 
 	@Test

@@ -48,7 +48,9 @@ public class SourceRootImportsTest {
 	@CheckReturnValue
 	@Nullable
 	private static Path rootOfInstalled(@Nonnull List<Path> sourceRoots, @Nonnull Path file) {
-		try (var scope = ProjectTypes.enter(new ProjectClasspathFile(List.of(), List.of(), sourceRoots.stream().map(Path::toFile).toList()))) {
+		try (var scope = ProjectTypes.enter(new ProjectClasspathFile(
+				List.of(), List.of(), sourceRoots.stream().map(Path::toFile).toList()
+		))) {
 			return SourceRootImports.rootOf(file.toString());
 		}
 	}
@@ -77,7 +79,10 @@ public class SourceRootImportsTest {
 	@Test
 	public void testCountsRoleAndWildcardImportsUnderTheRootOnly(@Nonnull @TempDir Path dir) throws Exception {
 		final var root = dir.resolve("src/test/java");
-		write(root.resolve("a/One.java"), "package a;\n\n" + ANDROIDX_NONNULL + "import androidx.annotation.Nullable;\n");
+		write(
+				root.resolve("a/One.java"),
+				"package a;\n\n" + ANDROIDX_NONNULL + "import androidx.annotation.Nullable;\n"
+		);
 		write(root.resolve("b/Two.java"), "import javax.annotation.Nonnull;\n\timport  androidx.annotation.* ;\n");
 		write(
 				root.resolve("c/Three.java"),
@@ -96,7 +101,10 @@ public class SourceRootImportsTest {
 						+ "<option name=\"myDefaultNotNull\" value=\"a.NonNull\" /></component></project>"
 		);
 		write(dir.resolve("src/test/java/One.java"), ANDROIDX_NONNULL);
-		assertEquals(new IdeNullnessDefaults("a.NonNull", "a.Nullable"), SourceRootImports.of(dir.resolve("src/test/java/Two.java").toString()).ide());
+		assertEquals(
+				new IdeNullnessDefaults("a.NonNull", "a.Nullable"),
+				SourceRootImports.of(dir.resolve("src/test/java/Two.java").toString()).ide()
+		);
 	}
 
 	@Test
@@ -106,7 +114,10 @@ public class SourceRootImportsTest {
 				8000,
 				size -> {
 					final var root = dir.resolve(size + "/src/test/java");
-					write(root.resolve("A.java"), ANDROIDX_NONNULL + "// public void m() {\n".repeat(size) + "class A {\n}\n");
+					write(
+							root.resolve("A.java"),
+							ANDROIDX_NONNULL + "// public void m() {\n".repeat(size) + "class A {\n}\n"
+					);
 					return root;
 				},
 				(size, root) -> {
@@ -203,14 +214,26 @@ public class SourceRootImportsTest {
 	@Test
 	public void testRecordsRoleNamesOfAnyPackageAndEveryOnDemandImport(@Nonnull @TempDir Path dir) throws Exception {
 		final var root = dir.resolve("src/test/java");
-		write(root.resolve("a/One.java"), "import com.example.nullness.NonNull;\nimport com.example.nullness.Nullable;\nimport lombok.NonNull;\n");
+		write(
+				root.resolve("a/One.java"),
+				"import com.example.nullness.NonNull;\nimport com.example.nullness.Nullable;\nimport lombok.NonNull;\n"
+		);
 		write(
 				root.resolve("b/Two.java"),
 				"import com.example.nullness.NonNull;\nimport org.other.*;\nimport static org.other.Holder.*;\nimport com.example.nullness.Holder;\n"
 		);
 		assertEquals(
 				new SourceRootImports(
-						Map.of("com.example.nullness.NonNull", 2, "com.example.nullness.Nullable", 1, "lombok.NonNull", 1, "org.other.*", 1),
+						Map.of(
+								"com.example.nullness.NonNull",
+								2,
+								"com.example.nullness.Nullable",
+								1,
+								"lombok.NonNull",
+								1,
+								"org.other.*",
+								1
+						),
 						null,
 						Set.of()
 				),
@@ -247,7 +270,9 @@ public class SourceRootImportsTest {
 	public void testUnreadableSiblingIsSkipped(@Nonnull @TempDir Path dir) throws Exception {
 		final var root = dir.resolve("src/test/java");
 		write(root.resolve("One.java"), ANDROIDX_NONNULL);
-		Files.setPosixFilePermissions(write(root.resolve("Two.java"), ANDROIDX_NONNULL), PosixFilePermissions.fromString("---------"));
+		Files.setPosixFilePermissions(
+				write(root.resolve("Two.java"), ANDROIDX_NONNULL), PosixFilePermissions.fromString("---------")
+		);
 		assertEquals(Map.of(ANDROIDX, 1), countsFor(root.resolve("Target.java").toString()));
 	}
 

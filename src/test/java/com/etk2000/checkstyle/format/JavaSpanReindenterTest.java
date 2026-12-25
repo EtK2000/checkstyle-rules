@@ -53,23 +53,53 @@ public class JavaSpanReindenterTest {
 		return Stream.of(
 				row("bracelessIfBody", "\tif (x)", "\t\ta();", "\tb();"),
 				row("bracelessIfElseBodies", "\tif (x)", "\t\ta();", "\telse", "\t\tb();", "\tc();"),
-				row("bracelessElseIfChain", "\tif (x)", "\t\ta();", "\telse if (y)", "\t\tb();", "\telse", "\t\tc();", "\td();"),
+				row(
+						"bracelessElseIfChain",
+						"\tif (x)",
+						"\t\ta();",
+						"\telse if (y)",
+						"\t\tb();",
+						"\telse",
+						"\t\tc();",
+						"\td();"
+				),
 				row("bracelessForBodySemicolonsInHeader", "\tfor (var i = 0; i < n; ++i)", "\t\tc(i);", "\td();"),
 				row("bracelessInfiniteForBody", "\tfor (;;)", "\t\tc();", "\td();"),
 				row("bracelessEnhancedForBody", "\tfor (var i : l)", "\t\tc(i);", "\td();"),
 				row("bracelessWhileBody", "\twhile (y)", "\t\td();", "\te();"),
-				row("bracelessSynchronizedHeaderThenAllmanBrace", "\tsynchronized (lock)", "\t{", "\t\ta();", "\t}", "\tb();"),
+				row(
+						"bracelessSynchronizedHeaderThenAllmanBrace",
+						"\tsynchronized (lock)",
+						"\t{",
+						"\t\ta();",
+						"\t}",
+						"\tb();"
+				),
 				row("doTier2BodyOnDoLine", "\tdo --x;", "\twhile (x > 0);", "\te();"),
 				row("doTier3BodyOnOwnLine", "\tdo", "\t\tlist.add(new Foo());", "\twhile (x > 0);", "\te();"),
 				row("doBracedWhileOnOwnLine", "\tdo {", "\t\ta();", "\t}", "\twhile (x > 0);", "\te();"),
 				row("doBracedWhileCuddled", "\tdo {", "\t\ta();", "\t} while (x > 0);", "\te();"),
 				row("bracelessIfMultiLineCondition", "\tif (a", "\t\t\t&& b)", "\t\tc();", "\td();"),
-				row("bracelessForMultiLineHeader", "\tfor (var i = 0;", "\t\t\ti < n;", "\t\t\t++i)", "\t\tc(i);", "\td();"),
+				row(
+						"bracelessForMultiLineHeader",
+						"\tfor (var i = 0;",
+						"\t\t\ti < n;",
+						"\t\t\t++i)",
+						"\t\tc(i);",
+						"\td();"
+				),
 				row("labelOwnLineOverBracelessWhile", "\touter:", "\twhile (y)", "\t\tbreak outer;", "\tdone();"),
 				row("labelSameLineBracelessWhile", "\touter: while (y)", "\t\tbreak outer;", "\tdone();"),
 				row("labelOverPlainStatement", "\touter:", "\tdone();"),
 				row("nestedBracelessForIf", "\tfor (var i : l)", "\t\tif (i > 0)", "\t\t\tc(i);", "\td();"),
-				row("nestedBracelessWhileForIf", "\twhile (y)", "\t\tfor (var i : l)", "\t\t\tif (i > 0)", "\t\t\t\tc(i);", "\td();"),
+				row(
+						"nestedBracelessWhileForIf",
+						"\twhile (y)",
+						"\t\tfor (var i : l)",
+						"\t\t\tif (i > 0)",
+						"\t\t\t\tc(i);",
+						"\td();"
+				),
 				row(
 						"bracedForBracelessIf",
 						"\tfor (var activity : activities) {",
@@ -103,18 +133,75 @@ public class JavaSpanReindenterTest {
 						"\t\t\treturn consentTask.get() != -1;",
 						"\t\t});"
 				),
-				row("bracelessForIfElse", "\tfor (var i : l)", "\t\tif (i > 0)", "\t\t\tc(i);", "\t\telse", "\t\t\td(i);", "\te();"),
-				row("danglingElseBindsInnerIf", "\tif (a)", "\t\tif (b)", "\t\t\tx();", "\t\telse", "\t\t\ty();", "\tz();"),
-				row("danglingElsesBindInnerThenOuter", "\tif (a)", "\t\tif (b)", "\t\t\tx();", "\t\telse", "\t\t\ty();", "\telse", "\t\tz();", "\tw();"),
-				row("bracelessForDoTier3", "\tfor (var i : l)", "\t\tdo", "\t\t\tlist.add(new Foo(i));", "\t\twhile (more());", "\tdone();"),
+				row(
+						"bracelessForIfElse",
+						"\tfor (var i : l)",
+						"\t\tif (i > 0)",
+						"\t\t\tc(i);",
+						"\t\telse",
+						"\t\t\td(i);",
+						"\te();"
+				),
+				row(
+						"danglingElseBindsInnerIf",
+						"\tif (a)",
+						"\t\tif (b)",
+						"\t\t\tx();",
+						"\t\telse",
+						"\t\t\ty();",
+						"\tz();"
+				),
+				row(
+						"danglingElsesBindInnerThenOuter",
+						"\tif (a)",
+						"\t\tif (b)",
+						"\t\t\tx();",
+						"\t\telse",
+						"\t\t\ty();",
+						"\telse",
+						"\t\tz();",
+						"\tw();"
+				),
+				row(
+						"bracelessForDoTier3",
+						"\tfor (var i : l)",
+						"\t\tdo",
+						"\t\t\tlist.add(new Foo(i));",
+						"\t\twhile (more());",
+						"\tdone();"
+				),
 				row("doBodyBracelessWhile", "\tdo", "\t\twhile (y)", "\t\t\tx();", "\twhile (z);", "\tdone();"),
-				row("bracelessForBracedIfBracelessElse", "\tfor (var i : l)", "\t\tif (i > 0) {", "\t\t\tc(i);", "\t\t}", "\t\telse", "\t\t\td(i);", "\te();"),
+				row(
+						"bracelessForBracedIfBracelessElse",
+						"\tfor (var i : l)",
+						"\t\tif (i > 0) {",
+						"\t\t\tc(i);",
+						"\t\t}",
+						"\t\telse",
+						"\t\t\td(i);",
+						"\te();"
+				),
 				row("bracelessBodyHoldsBracedLambda", "\tif (x)", "\t\tfoo(() -> {", "\t\t\ta();", "\t\t});", "\tb();"),
-				row("bracelessBodyLastBeforeInnerLambdaClose", "\tn(() -> {", "\t\tif (x)", "\t\t\ta();", "\t});", "\tb();"),
+				row(
+						"bracelessBodyLastBeforeInnerLambdaClose",
+						"\tn(() -> {",
+						"\t\tif (x)",
+						"\t\t\ta();",
+						"\t});",
+						"\tb();"
+				),
 				row("bracelessBodyOperatorContinuation", "\tif (x)", "\t\ty = a", "\t\t\t\t+ b;", "\tz();"),
 				row("bracelessBodyChain", "\tif (x)", "\t\tbuilder", "\t\t\t\t.a()", "\t\t\t\t.b();", "\tz();"),
 				row("bracelessBodyParenArgs", "\tif (x)", "\t\tfoo(", "\t\t\t\targ", "\t\t);", "\tz();"),
-				row("bracelessElseBodyContinuation", "\tif (x)", "\t\ta();", "\telse", "\t\ty = a", "\t\t\t\t+ b;", "\tz();"),
+				row(
+						"bracelessElseBodyContinuation",
+						"\tif (x)",
+						"\t\ta();",
+						"\telse",
+						"\t\ty = a",
+						"\t\t\t\t+ b;",
+						"\tz();"
+				),
 				row("doTier3BodyContinuation", "\tdo", "\t\tx = a", "\t\t\t\t+ b;", "\twhile (x < n);", "\tz();"),
 				row("ternaryContinuation", "\tfinal var z = cond", "\t\t\t? 1", "\t\t\t: 2;", "\tnext();"),
 				row("plusContinuation", "\tfinal var w = first", "\t\t\t+ second;", "\tnext();"),
@@ -122,8 +209,23 @@ public class JavaSpanReindenterTest {
 				row("orContinuationDoesNotCascade", "\tfinal var o = p", "\t\t\t|| q", "\t\t\t|| r;", "\tnext();"),
 				row("assignmentRhsOnNextLine", "\tx =", "\t\t\tvalue;", "\tnext();"),
 				row("bracelessLambdaInBlock", "\tfinal Runnable r = () ->", "\t\t\tfoo();", "\tnext();"),
-				row("continuationAfterCloserLine", "\tfinal var x = foo(", "\t\t\targ", "\t)", "\t\t\t+ 1;", "\tnext();"),
-				row("continuationLineOpensParen", "\tfinal var z = cond", "\t\t\t? foo(", "\t\t\t\t\targ", "\t\t\t)", "\t\t\t: 2;", "\tnext();"),
+				row(
+						"continuationAfterCloserLine",
+						"\tfinal var x = foo(",
+						"\t\t\targ",
+						"\t)",
+						"\t\t\t+ 1;",
+						"\tnext();"
+				),
+				row(
+						"continuationLineOpensParen",
+						"\tfinal var z = cond",
+						"\t\t\t? foo(",
+						"\t\t\t\t\targ",
+						"\t\t\t)",
+						"\t\t\t: 2;",
+						"\tnext();"
+				),
 				row(
 						"continuationLineOpensAnonClass",
 						"\tfinal Runnable r = cond",
@@ -162,10 +264,52 @@ public class JavaSpanReindenterTest {
 				row("emptyStatementWhileNotHeader", "\twhile (poll());", "\tnext();"),
 				row("loadBearingSemicolonBody", "\tif (x)", "\t\t; // handled by the caller", "\tnext();"),
 				row("consecutiveTerminatedStatements", "\ta();", "\tb();"),
-				row("colonCaseAndDefaultBodies", "\tswitch (k) {", "\t\tcase 1:", "\t\t\ta();", "\t\t\tbreak;", "", "\t\tdefault:", "\t\t\tb();", "\t}", "\tnext();"),
-				row("fallThroughLabels", "\tswitch (k) {", "\t\tcase 1:", "\t\tcase 2:", "\t\t\ta();", "\t\t\tbreak;", "", "\t\tdefault:", "\t\t\tb();", "\t}"),
-				row("commaColonLabels", "\tswitch (k) {", "\t\tcase 1, 2:", "\t\t\ta();", "\t\t\tbreak;", "", "\t\tdefault:", "\t\t\tb();", "\t}"),
-				row("guardedPatternColonLabel", "\tswitch (o) {", "\t\tcase Integer i when i > 0:", "\t\t\ta(i);", "\t\t\tbreak;", "", "\t\tdefault:", "\t\t\tb();", "\t}"),
+				row(
+						"colonCaseAndDefaultBodies",
+						"\tswitch (k) {",
+						"\t\tcase 1:",
+						"\t\t\ta();",
+						"\t\t\tbreak;",
+						"",
+						"\t\tdefault:",
+						"\t\t\tb();",
+						"\t}",
+						"\tnext();"
+				),
+				row(
+						"fallThroughLabels",
+						"\tswitch (k) {",
+						"\t\tcase 1:",
+						"\t\tcase 2:",
+						"\t\t\ta();",
+						"\t\t\tbreak;",
+						"",
+						"\t\tdefault:",
+						"\t\t\tb();",
+						"\t}"
+				),
+				row(
+						"commaColonLabels",
+						"\tswitch (k) {",
+						"\t\tcase 1, 2:",
+						"\t\t\ta();",
+						"\t\t\tbreak;",
+						"",
+						"\t\tdefault:",
+						"\t\t\tb();",
+						"\t}"
+				),
+				row(
+						"guardedPatternColonLabel",
+						"\tswitch (o) {",
+						"\t\tcase Integer i when i > 0:",
+						"\t\t\ta(i);",
+						"\t\t\tbreak;",
+						"",
+						"\t\tdefault:",
+						"\t\t\tb();",
+						"\t}"
+				),
 				row(
 						"bracedCaseTrailingSibling",
 						"\tswitch (k) {",
@@ -180,7 +324,17 @@ public class JavaSpanReindenterTest {
 						"\t\t\tb();",
 						"\t}"
 				),
-				row("blockLaterInCaseBody", "\tswitch (k) {", "\t\tcase 1:", "\t\t\tmore();", "\t\t\t{", "\t\t\t\tmark();", "\t\t\t}", "\t\t\tbreak;", "\t}"),
+				row(
+						"blockLaterInCaseBody",
+						"\tswitch (k) {",
+						"\t\tcase 1:",
+						"\t\t\tmore();",
+						"\t\t\t{",
+						"\t\t\t\tmark();",
+						"\t\t\t}",
+						"\t\t\tbreak;",
+						"\t}"
+				),
 				row(
 						"nestedColonSwitch",
 						"\tswitch (x) {",
@@ -193,11 +347,53 @@ public class JavaSpanReindenterTest {
 						"\t\t\tbreak;",
 						"\t}"
 				),
-				row("caseBodyBracelessIf", "\tswitch (k) {", "\t\tcase 1:", "\t\t\tif (x)", "\t\t\t\ta();", "\t\t\tbreak;", "", "\t\tcase 2:", "\t\t\tb();", "\t}"),
-				row("switchExpressionColonYield", "\tfinal var r = switch (k) {", "\t\tcase 1:", "\t\t\tyield 2;", "\t\tdefault:", "\t\t\tyield 3;", "\t};", "\tuse(r);"),
-				row("arrowSwitchSingleStatements", "\tswitch (k) {", "\t\tcase 1 -> a();", "\t\tdefault -> b();", "\t}", "\tnext();"),
-				row("arrowSwitchBlock", "\tswitch (k) {", "\t\tcase 1 -> {", "\t\t\ta();", "\t\t}", "\t\tdefault -> b();", "\t}"),
-				row("arrowCaseExpressionNextLine", "\tswitch (k) {", "\t\tcase 1 ->", "\t\t\t\tfoo();", "\t\tdefault -> b();", "\t}"),
+				row(
+						"caseBodyBracelessIf",
+						"\tswitch (k) {",
+						"\t\tcase 1:",
+						"\t\t\tif (x)",
+						"\t\t\t\ta();",
+						"\t\t\tbreak;",
+						"",
+						"\t\tcase 2:",
+						"\t\t\tb();",
+						"\t}"
+				),
+				row(
+						"switchExpressionColonYield",
+						"\tfinal var r = switch (k) {",
+						"\t\tcase 1:",
+						"\t\t\tyield 2;",
+						"\t\tdefault:",
+						"\t\t\tyield 3;",
+						"\t};",
+						"\tuse(r);"
+				),
+				row(
+						"arrowSwitchSingleStatements",
+						"\tswitch (k) {",
+						"\t\tcase 1 -> a();",
+						"\t\tdefault -> b();",
+						"\t}",
+						"\tnext();"
+				),
+				row(
+						"arrowSwitchBlock",
+						"\tswitch (k) {",
+						"\t\tcase 1 -> {",
+						"\t\t\ta();",
+						"\t\t}",
+						"\t\tdefault -> b();",
+						"\t}"
+				),
+				row(
+						"arrowCaseExpressionNextLine",
+						"\tswitch (k) {",
+						"\t\tcase 1 ->",
+						"\t\t\t\tfoo();",
+						"\t\tdefault -> b();",
+						"\t}"
+				),
 				row("keywordPrefixIdentifierIffy", "\tiffy = a", "\t\t\t+ b;", "\tnext();"),
 				row("keywordPrefixIdentifierDoCount", "\tdoCount = a", "\t\t\t+ b;", "\tnext();"),
 				row("keywordPrefixIdentifierDouble", "\tdouble d = a", "\t\t\t+ b;", "\tnext();"),
@@ -218,7 +414,12 @@ public class JavaSpanReindenterTest {
 				row("headerTrailingCommentWithBrace", "\tif (x) // {", "\t\ta();", "\tb();"),
 				row("elseTrailingLineComment", "\tif (x)", "\t\ta();", "\telse // fallback", "\t\tb();", "\tc();"),
 				row("headerWithoutSpace", "\tif(x)", "\t\ta();", "\tb();"),
-				row("stackedAnnotationThenDeclaration", "\t@SuppressWarnings(\"unused\")", "\tfinal var x = 1;", "\tnext();"),
+				row(
+						"stackedAnnotationThenDeclaration",
+						"\t@SuppressWarnings(\"unused\")",
+						"\tfinal var x = 1;",
+						"\tnext();"
+				),
 				row(
 						"anonClassOverrideMethod",
 						"\tfinal var r = new Runnable() {",
@@ -232,11 +433,45 @@ public class JavaSpanReindenterTest {
 				),
 				row("arrayInitializerElements", "\tfinal int[] a = {", "\t\t1,", "\t\t2", "\t};", "\tuse(a);"),
 				row("localEnumConstants", "\tenum Mode {", "\t\tA,", "\t\tB", "\t}", "\tuse(Mode.A);"),
-				row("annotationArrayValueThenDeclaration", "\t@SuppressWarnings({", "\t\t\"a\",", "\t\t\"b\"", "\t})", "\tfinal var x = 1;"),
-				row("arrayElementContinuation", "\tfinal String[] a = {", "\t\t\"x\"", "\t\t\t\t+ \"y\",", "\t\t\"z\"", "\t};"),
-				row("textBlockStatementThenNext", "\tfinal var s = \"\"\"", "[V]\t\t\tif (y)", "[V]\t\t\t\"\"\";", "\tuse(s);"),
-				row("textBlockInBracelessBody", "\tif (x)", "\t\tlog(\"\"\"", "[V]\t\t\t\ttext", "[V]\t\t\t\t\"\"\");", "\tnext();"),
-				row("textBlockCloseThenContinuation", "\tfinal var s = \"\"\"", "[V]\t\t\ttext", "[V]\t\t\t\"\"\"", "\t\t\t+ suffix;", "\tnext();"),
+				row(
+						"annotationArrayValueThenDeclaration",
+						"\t@SuppressWarnings({",
+						"\t\t\"a\",",
+						"\t\t\"b\"",
+						"\t})",
+						"\tfinal var x = 1;"
+				),
+				row(
+						"arrayElementContinuation",
+						"\tfinal String[] a = {",
+						"\t\t\"x\"",
+						"\t\t\t\t+ \"y\",",
+						"\t\t\"z\"",
+						"\t};"
+				),
+				row(
+						"textBlockStatementThenNext",
+						"\tfinal var s = \"\"\"",
+						"[V]\t\t\tif (y)",
+						"[V]\t\t\t\"\"\";",
+						"\tuse(s);"
+				),
+				row(
+						"textBlockInBracelessBody",
+						"\tif (x)",
+						"\t\tlog(\"\"\"",
+						"[V]\t\t\t\ttext",
+						"[V]\t\t\t\t\"\"\");",
+						"\tnext();"
+				),
+				row(
+						"textBlockCloseThenContinuation",
+						"\tfinal var s = \"\"\"",
+						"[V]\t\t\ttext",
+						"[V]\t\t\t\"\"\"",
+						"\t\t\t+ suffix;",
+						"\tnext();"
+				),
 				row("blockCommentInteriorKeywords", "\t/*", "[V]\t * if (x)", "[V]\t * a;", "[V]\t */", "\tb();"),
 				row("blockCommentBetweenHeaderAndBody", "\tif (x) /* why", "[V]\t\t because */", "\t\ta();", "\tb();"),
 				row("commentLineBetweenHeaderAndBody", "\tif (x)", "\t\t// note", "\t\ta();", "\tb();"),
@@ -252,10 +487,34 @@ public class JavaSpanReindenterTest {
 				row("allmanBraceAfterHeader", "\tif (x)", "\t{", "\t\ta();", "\t}", "\tb();"),
 				row("allmanBraceAfterElse", "\tif (x)", "\t\ta();", "\telse", "\t{", "\t\tb();", "\t}", "\tc();"),
 				row("elseThenIfNextLine", "\tif (a)", "\t\tx();", "\telse", "\t\tif (b)", "\t\t\ty();", "\tz();"),
-				row("inlineAnnotationStatementContinuation", "\t@SuppressWarnings(\"unused\") final var x = a", "\t\t\t+ b;", "\tnext();"),
+				row(
+						"inlineAnnotationStatementContinuation",
+						"\t@SuppressWarnings(\"unused\") final var x = a",
+						"\t\t\t+ b;",
+						"\tnext();"
+				),
 				row("oneLineIfBodyWrapped", "\tif (x) y = a", "\t\t\t+ b;", "\tz();"),
-				row("allmanIfInBracelessForThenElse", "\tfor (var i : l)", "\t\tif (i > 0)", "\t\t{", "\t\t\tc(i);", "\t\t}", "\t\telse", "\t\t\td(i);", "\te();"),
-				row("allmanDoInBracelessForThenWhile", "\tfor (var i : l)", "\t\tdo", "\t\t{", "\t\t\tc(i);", "\t\t}", "\t\twhile (more());", "\te();"),
+				row(
+						"allmanIfInBracelessForThenElse",
+						"\tfor (var i : l)",
+						"\t\tif (i > 0)",
+						"\t\t{",
+						"\t\t\tc(i);",
+						"\t\t}",
+						"\t\telse",
+						"\t\t\td(i);",
+						"\te();"
+				),
+				row(
+						"allmanDoInBracelessForThenWhile",
+						"\tfor (var i : l)",
+						"\t\tdo",
+						"\t\t{",
+						"\t\t\tc(i);",
+						"\t\t}",
+						"\t\twhile (more());",
+						"\te();"
+				),
 				row(
 						"allmanTryCatchFinallyInBracelessIf",
 						"\tif (x)",
@@ -273,11 +532,43 @@ public class JavaSpanReindenterTest {
 						"\t\t}",
 						"\td();"
 				),
-				row("arrayCreationInitializerElements", "\tfinal var a = new int[] {", "\t\t1,", "\t\t2", "\t};", "\tuse(a);"),
-				row("nestedArrayInitializerSameLine", "\tfinal int[][] g = {{", "\t\t1,", "\t\t2", "\t}};", "\tuse(g);"),
-				row("arrayInitializerElementOpensAfterComma", "\tfinal int[][] g = {", "\t\t{1}, {", "\t\t\t2,", "\t\t\t3", "\t\t}", "\t};", "\tuse(g);"),
+				row(
+						"arrayCreationInitializerElements",
+						"\tfinal var a = new int[] {",
+						"\t\t1,",
+						"\t\t2",
+						"\t};",
+						"\tuse(a);"
+				),
+				row(
+						"nestedArrayInitializerSameLine",
+						"\tfinal int[][] g = {{",
+						"\t\t1,",
+						"\t\t2",
+						"\t}};",
+						"\tuse(g);"
+				),
+				row(
+						"arrayInitializerElementOpensAfterComma",
+						"\tfinal int[][] g = {",
+						"\t\t{1}, {",
+						"\t\t\t2,",
+						"\t\t\t3",
+						"\t\t}",
+						"\t};",
+						"\tuse(g);"
+				),
 				row("cuddledElseIfBracelessBody", "\tif (x) {", "\t\ta();", "\t} else if (y)", "\t\tb();", "\tc();"),
-				row("arrowDefaultBlockBeforeCase", "\tswitch (k) {", "\t\tdefault -> {", "\t\t\ta();", "\t\t}", "\t\tcase 1 -> b();", "\t}", "\tnext();"),
+				row(
+						"arrowDefaultBlockBeforeCase",
+						"\tswitch (k) {",
+						"\t\tdefault -> {",
+						"\t\t\ta();",
+						"\t\t}",
+						"\t\tcase 1 -> b();",
+						"\t}",
+						"\tnext();"
+				),
 				row(
 						"genericAnonClassCloseThenChain",
 						"\tfinal var c = new Comparator<String>() {",
@@ -289,8 +580,29 @@ public class JavaSpanReindenterTest {
 						"\t\t\t.reversed();",
 						"\tuse(c);"
 				),
-				row("qualifiedAnonClassCloseThenChain", "\tnew java.lang.Thread() {", "\t\t@Override", "\t\tpublic void run() {", "\t\t}", "\t}", "\t\t\t.start();", "\tnext();"),
-				row("allmanSwitchHeader", "\tswitch (k)", "\t{", "\t\tcase 1:", "\t\t\ta();", "\t\t\tbreak;", "", "\t\tdefault:", "\t\t\tb();", "\t}", "\tnext();"),
+				row(
+						"qualifiedAnonClassCloseThenChain",
+						"\tnew java.lang.Thread() {",
+						"\t\t@Override",
+						"\t\tpublic void run() {",
+						"\t\t}",
+						"\t}",
+						"\t\t\t.start();",
+						"\tnext();"
+				),
+				row(
+						"allmanSwitchHeader",
+						"\tswitch (k)",
+						"\t{",
+						"\t\tcase 1:",
+						"\t\t\ta();",
+						"\t\t\tbreak;",
+						"",
+						"\t\tdefault:",
+						"\t\t\tb();",
+						"\t}",
+						"\tnext();"
+				),
 				row("allmanTryWithResourcesHeader", "\ttry (var a = open())", "\t{", "\t\tuse(a);", "\t}", "\tnext();"),
 				spanRow("depthZeroBracelessHeaderBaseTwo", 2, "\t\tif (x)", "\t\t\ta();", "\t\tb();"),
 				row(
@@ -304,14 +616,77 @@ public class JavaSpanReindenterTest {
 						"\t};",
 						"\tr.run();"
 				),
-				row("allmanBraceAfterAnonClassCreation", "\tRunnable r = new Runnable()", "\t{", "\t\tpublic void run() {", "\t\t}", "\t};"),
-				row("inlineAnnotationStatementEndingParenContinuation", "\t@SuppressWarnings(\"unused\") final var x = compute()", "\t\t\t+ offset;", "\tnext();"),
-				row("twoAnnotationsOneLineThenDeclaration", "\t@Deprecated @SuppressWarnings(\"unused\")", "\tfinal var x = 1;"),
-				row("wrappedColonCaseLabel", "\tswitch (k) {", "\t\tcase 1,", "\t\t\t\t2:", "\t\t\ta();", "\t\t\tbreak;", "", "\t\tdefault:", "\t\t\tb();", "\t}"),
-				row("colonCaseLambdaArgument", "\tswitch (k) {", "\t\tcase 1: run(() -> x());", "\t\t\tbreak;", "", "\t\tdefault:", "\t\t\tb();", "\t}"),
-				row("arrowCaseGuardTernary", "\tswitch (o) {", "\t\tcase Integer i when flag ? i > 0 : i < 0 -> a();", "\t\tdefault -> b();", "\t}", "\tnext();"),
-				row("commentLineBeforeColonCaseLabel", "\tswitch (k) {", "\t\tcase 1:", "\t\t\ta();", "\t\t\tbreak;", "", "\t\t// two", "\t\tcase 2:", "\t\t\tb();", "\t}"),
-				row("commentLineBeforeNestedDanglingElse", "\tfor (var i : l)", "\t\tif (i > 0)", "\t\t\tc(i);", "\t\t// otherwise", "\t\telse", "\t\t\td(i);", "\te();"),
+				row(
+						"allmanBraceAfterAnonClassCreation",
+						"\tRunnable r = new Runnable()",
+						"\t{",
+						"\t\tpublic void run() {",
+						"\t\t}",
+						"\t};"
+				),
+				row(
+						"inlineAnnotationStatementEndingParenContinuation",
+						"\t@SuppressWarnings(\"unused\") final var x = compute()",
+						"\t\t\t+ offset;",
+						"\tnext();"
+				),
+				row(
+						"twoAnnotationsOneLineThenDeclaration",
+						"\t@Deprecated @SuppressWarnings(\"unused\")",
+						"\tfinal var x = 1;"
+				),
+				row(
+						"wrappedColonCaseLabel",
+						"\tswitch (k) {",
+						"\t\tcase 1,",
+						"\t\t\t\t2:",
+						"\t\t\ta();",
+						"\t\t\tbreak;",
+						"",
+						"\t\tdefault:",
+						"\t\t\tb();",
+						"\t}"
+				),
+				row(
+						"colonCaseLambdaArgument",
+						"\tswitch (k) {",
+						"\t\tcase 1: run(() -> x());",
+						"\t\t\tbreak;",
+						"",
+						"\t\tdefault:",
+						"\t\t\tb();",
+						"\t}"
+				),
+				row(
+						"arrowCaseGuardTernary",
+						"\tswitch (o) {",
+						"\t\tcase Integer i when flag ? i > 0 : i < 0 -> a();",
+						"\t\tdefault -> b();",
+						"\t}",
+						"\tnext();"
+				),
+				row(
+						"commentLineBeforeColonCaseLabel",
+						"\tswitch (k) {",
+						"\t\tcase 1:",
+						"\t\t\ta();",
+						"\t\t\tbreak;",
+						"",
+						"\t\t// two",
+						"\t\tcase 2:",
+						"\t\t\tb();",
+						"\t}"
+				),
+				row(
+						"commentLineBeforeNestedDanglingElse",
+						"\tfor (var i : l)",
+						"\t\tif (i > 0)",
+						"\t\t\tc(i);",
+						"\t\t// otherwise",
+						"\t\telse",
+						"\t\t\td(i);",
+						"\te();"
+				),
 				row("commentLineBeforeBlockClose", "\tif (x) {", "\t\ta();", "\t\t// more later", "\t}", "\tb();"),
 				row(
 						"anonClassMultiLineCtorArgsThenChain",
@@ -325,22 +700,93 @@ public class JavaSpanReindenterTest {
 						"\t\t\t.start();",
 						"\tnext();"
 				),
-				row("arrayInitializerElementBraceOwnLine", "\tfinal int[][] g = {", "\t\t{", "\t\t\t1,", "\t\t\t2", "\t\t},", "\t\t{3}", "\t};", "\tuse(g);"),
-				row("localEnumConstantsThenMembers", "\tenum Mode {", "\t\tA,", "\t\tB;", "", "\t\tprivate final int a = 1,", "\t\t\t\tb = 2;", "\t}", "\tuse(Mode.A);"),
-				row("enumHeaderAndMethodOnOneLine", "\tenum E { A; void m() {", "\t\tint a = 1,", "\t\t\t\tb = 2;", "\t} }"),
+				row(
+						"arrayInitializerElementBraceOwnLine",
+						"\tfinal int[][] g = {",
+						"\t\t{",
+						"\t\t\t1,",
+						"\t\t\t2",
+						"\t\t},",
+						"\t\t{3}",
+						"\t};",
+						"\tuse(g);"
+				),
+				row(
+						"localEnumConstantsThenMembers",
+						"\tenum Mode {",
+						"\t\tA,",
+						"\t\tB;",
+						"",
+						"\t\tprivate final int a = 1,",
+						"\t\t\t\tb = 2;",
+						"\t}",
+						"\tuse(Mode.A);"
+				),
+				row(
+						"enumHeaderAndMethodOnOneLine",
+						"\tenum E { A; void m() {",
+						"\t\tint a = 1,",
+						"\t\t\t\tb = 2;",
+						"\t} }"
+				),
 				row("oneLineDoWhileThenWhileLoop", "\tif (c)", "\t\tdo x(); while (a);", "\twhile (b) y();"),
 				spanRow("firstLineClosesThenOpensBlock", 2, "\t\t} else {", "\t\t\tfoo();", "\t\t}"),
-				spanRow("textBlockClosingAtColumnZeroThenChain", 2, "\t\tfoo(\"\"\"", "[V]hello", "[V]\"\"\"", "\t\t\t\t\t\t.strip(), other);"),
+				spanRow(
+						"textBlockClosingAtColumnZeroThenChain",
+						2,
+						"\t\tfoo(\"\"\"",
+						"[V]hello",
+						"[V]\"\"\"",
+						"\t\t\t\t\t\t.strip(), other);"
+				),
 				row("braceOnHeaderContinuationLine", "\tif (a", "\t\t\t&& b) {", "\t\tc();", "\t}", "\td();"),
-				row("tryResourcesBraceOnContinuationLine", "\ttry (var a = open();", "\t\t\tvar b = open()) {", "\t\tuse(a, b);", "\t}", "\tnext();"),
-				row("chainAfterLambdaCloseInBlock", "\tlist.stream()", "\t\t\t.map(x -> {", "\t\t\t\treturn x;", "\t\t\t})", "\t\t\t.toList();", "\tnext();"),
-				row("lineCommentBetweenChainLinks", "\tfoo", "\t\t\t.bar()", "\t\t\t// c", "\t\t\t.baz();", "\tnext();"),
-				row("blockCommentBetweenChainLinks", "\tfoo", "\t\t\t.bar()", "\t\t\t/* c */", "\t\t\t.baz();", "\tnext();"),
+				row(
+						"tryResourcesBraceOnContinuationLine",
+						"\ttry (var a = open();",
+						"\t\t\tvar b = open()) {",
+						"\t\tuse(a, b);",
+						"\t}",
+						"\tnext();"
+				),
+				row(
+						"chainAfterLambdaCloseInBlock",
+						"\tlist.stream()",
+						"\t\t\t.map(x -> {",
+						"\t\t\t\treturn x;",
+						"\t\t\t})",
+						"\t\t\t.toList();",
+						"\tnext();"
+				),
+				row(
+						"lineCommentBetweenChainLinks",
+						"\tfoo",
+						"\t\t\t.bar()",
+						"\t\t\t// c",
+						"\t\t\t.baz();",
+						"\tnext();"
+				),
+				row(
+						"blockCommentBetweenChainLinks",
+						"\tfoo",
+						"\t\t\t.bar()",
+						"\t\t\t/* c */",
+						"\t\t\t.baz();",
+						"\tnext();"
+				),
 				row("chainAfterMidLineCallClose", "\tfoo(a,", "\t\t\tb)", "\t\t\t.bar();", "\tnext();"),
 				row("chainAfterMidLineParenClose", "\tfinal var x = (s", "\t\t\t+ t)", "\t\t\t.trim();", "\tnext(x);"),
 				row("chainAfterNestedMidLineClose", "\tfoo(bar(a,", "\t\t\tb))", "\t\t\t.baz();", "\tnext();"),
-				row("chainLinkArgsCloseMidLineThenNextLink", "\tfoo", "\t\t\t.bar(a,", "\t\t\t\t\tb)", "\t\t\t.baz();", "\tnext();"),
-				spanRow("chainAfterTextBlockCloseWithParen", 1, "\tfoo(\"\"\"", "[V]text", "[V]\"\"\")", "\t\t\t.bar();")
+				row(
+						"chainLinkArgsCloseMidLineThenNextLink",
+						"\tfoo",
+						"\t\t\t.bar(a,",
+						"\t\t\t\t\tb)",
+						"\t\t\t.baz();",
+						"\tnext();"
+				),
+				spanRow(
+						"chainAfterTextBlockCloseWithParen", 1, "\tfoo(\"\"\"", "[V]text", "[V]\"\"\")", "\t\t\t.bar();"
+				)
 		);
 	}
 
@@ -354,7 +800,9 @@ public class JavaSpanReindenterTest {
 
 	@Nonnull
 	private static Stream<String> escapedDelimiters() {
-		return Stream.of("000A", "000a", "000D", "000d", "0022", "0027", "002A", "002a", "002F", "002f", "005C", "005c");
+		return Stream.of(
+				"000A", "000a", "000D", "000d", "0022", "0027", "002A", "002a", "002F", "002f", "005C", "005c"
+		);
 	}
 
 	@Nonnull
@@ -362,7 +810,8 @@ public class JavaSpanReindenterTest {
 		var first = node;
 		for (var child = node.getFirstChild(); child != null; child = child.getNextSibling()) {
 			final var candidate = firstToken(child);
-			if (candidate.getLineNo() < first.getLineNo() || candidate.getLineNo() == first.getLineNo() && candidate.getColumnNo() < first.getColumnNo())
+			if (candidate.getLineNo() < first.getLineNo()
+					|| candidate.getLineNo() == first.getLineNo() && candidate.getColumnNo() < first.getColumnNo())
 				first = candidate;
 		}
 		return first;
@@ -379,7 +828,8 @@ public class JavaSpanReindenterTest {
 		final var parent = node.getParent();
 		return switch (node.getType()) {
 			case TokenTypes.COMMA, TokenTypes.LCURLY, TokenTypes.RCURLY, TokenTypes.SEMI, TokenTypes.SLIST -> false;
-			case TokenTypes.LITERAL_CASE, TokenTypes.LITERAL_DEFAULT -> parent.getType() == TokenTypes.CASE_GROUP || parent.getType() == TokenTypes.SWITCH_RULE;
+			case TokenTypes.LITERAL_CASE, TokenTypes.LITERAL_DEFAULT -> parent.getType() == TokenTypes.CASE_GROUP
+					|| parent.getType() == TokenTypes.SWITCH_RULE;
 			case TokenTypes.LITERAL_CATCH, TokenTypes.LITERAL_ELSE, TokenTypes.LITERAL_FINALLY -> true;
 			default -> switch (parent.getType()) {
 				case TokenTypes.LABELED_STAT, TokenTypes.OBJBLOCK, TokenTypes.SLIST -> true;
@@ -502,7 +952,9 @@ public class JavaSpanReindenterTest {
 
 	@MethodSource("canonicalLayouts")
 	@ParameterizedTest(name = "{0}")
-	public void testCanonicalLayoutAgreesWithAstIndent(@Nonnull String name, int baseTabs, @Nonnull List<String> expected) throws Exception {
+	public void testCanonicalLayoutAgreesWithAstIndent(
+			@Nonnull String name, int baseTabs, @Nonnull List<String> expected
+	) throws Exception {
 		if (AST_INDENT_EXEMPT.contains(name))
 			return;
 
@@ -550,15 +1002,26 @@ public class JavaSpanReindenterTest {
 	public void testChainedPutTwoLevels() {
 		assertEquals(
 				List.of("cache.put(\"k\", new JSONObject()", "\t\t.put(\"a\", 1)", "\t\t.put(\"b\", 2)", ")"),
-				JavaSpanReindenter.reindent(List.of("cache.put(\"k\", new JSONObject()", ".put(\"a\", 1)", ".put(\"b\", 2)", ")"), 0)
+				JavaSpanReindenter.reindent(
+						List.of("cache.put(\"k\", new JSONObject()", ".put(\"a\", 1)", ".put(\"b\", 2)", ")"), 0
+				)
 		);
 	}
 
 	@Test
 	public void testChainReceiverOnOwnContinuationLine() {
 		assertEquals(
-				List.of("\t\tcache.put(", "\t\t\t\t\"k\",", "\t\t\t\tnew JSONObject()", "\t\t\t\t\t\t.put(\"a\", 1)", "\t\t\t\t\t\t.put(\"b\", 2)", "\t\t);"),
-				JavaSpanReindenter.reindent(List.of("cache.put(", "\"k\",", "new JSONObject()", ".put(\"a\", 1)", ".put(\"b\", 2)", ");"), 2)
+				List.of(
+						"\t\tcache.put(",
+						"\t\t\t\t\"k\",",
+						"\t\t\t\tnew JSONObject()",
+						"\t\t\t\t\t\t.put(\"a\", 1)",
+						"\t\t\t\t\t\t.put(\"b\", 2)",
+						"\t\t);"
+				),
+				JavaSpanReindenter.reindent(
+						List.of("cache.put(", "\"k\",", "new JSONObject()", ".put(\"a\", 1)", ".put(\"b\", 2)", ");"), 2
+				)
 		);
 	}
 
@@ -628,9 +1091,21 @@ public class JavaSpanReindenterTest {
 	@Test
 	public void testEntryStateInsideTextBlockKeepsLaterTextBlockVerbatim() {
 		assertEquals(
-				List.of("\t\t\t\t\"\"\".formatted(table,", "\t\t\t\t\t\t\"\"\"", "\t\t\t\tSELECT *", "\t\t\t\t\tFROM t", "\t\t\t\t\"\"\");"),
+				List.of(
+						"\t\t\t\t\"\"\".formatted(table,",
+						"\t\t\t\t\t\t\"\"\"",
+						"\t\t\t\tSELECT *",
+						"\t\t\t\t\tFROM t",
+						"\t\t\t\t\"\"\");"
+				),
 				JavaSpanReindenter.reindent(
-						List.of("\t\t\t\t\"\"\".formatted(table,", "\t\t\t\t\"\"\"", "\t\t\t\tSELECT *", "\t\t\t\t\tFROM t", "\t\t\t\t\"\"\");"),
+						List.of(
+								"\t\t\t\t\"\"\".formatted(table,",
+								"\t\t\t\t\"\"\"",
+								"\t\t\t\tSELECT *",
+								"\t\t\t\t\tFROM t",
+								"\t\t\t\t\"\"\");"
+						),
 						4,
 						new LexerState(false, true)
 				)

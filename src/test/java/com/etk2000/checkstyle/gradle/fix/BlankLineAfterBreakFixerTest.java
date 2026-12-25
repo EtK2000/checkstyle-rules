@@ -17,7 +17,8 @@ public class BlankLineAfterBreakFixerTest {
 
 	@Test
 	public void testSkipBreakInsideTextBlock() {
-		final var lines = List.of("class T {", "\tString code = \"\"\"", "\t\t\tbreak;", "\t\t\tcase 2:", "\t\t\"\"\";", "}");
+		final var lines =
+				List.of("class T {", "\tString code = \"\"\"", "\t\t\tbreak;", "\t\t\tcase 2:", "\t\t\"\"\";", "}");
 		assertEquals(new SkipResult(SkipMessages.BLANK_LINE_SKIP_TEXT_BLOCK), fixer.fix(lines, 2, 0));
 	}
 }

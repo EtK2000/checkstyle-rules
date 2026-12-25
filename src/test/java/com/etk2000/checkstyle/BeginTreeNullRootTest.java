@@ -58,7 +58,9 @@ public class BeginTreeNullRootTest {
 				checks.add(check);
 		}
 		assertTrue(
-				checks.containsAll(List.of(MultilineCallFormattingCheck.class, PreferStaticImportCheck.class, PreferVarCheck.class)),
+				checks.containsAll(List.of(
+						MultilineCallFormattingCheck.class, PreferStaticImportCheck.class, PreferVarCheck.class
+				)),
 				"the override test missed checks known to set up per file; derived " + checks
 		);
 		return checks.stream();
@@ -94,7 +96,9 @@ public class BeginTreeNullRootTest {
 
 	@MethodSource("beginTreeCheckerDrivenChecks")
 	@ParameterizedTest
-	public void commentsOnlyFileYieldsNoViolations(@Nonnull Class<? extends AbstractCheck> checkClass) throws Exception {
+	public void commentsOnlyFileYieldsNoViolations(
+			@Nonnull Class<? extends AbstractCheck> checkClass
+	) throws Exception {
 		assertEquals(List.of(), BaseCheckTest.runCheckInline(checkClass, COMMENTS_ONLY));
 	}
 

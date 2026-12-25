@@ -208,8 +208,16 @@ public class PreferExactAssertionLocatorTest {
 				new FileText(new File(resource(FIXTURE).toURI()), lines), JavaParser.Options.WITHOUT_COMMENTS
 		);
 		final var shifted = codePointColumnOf(lines.get(line), columnOf(lines.get(line), "assertTrue(") + 10);
-		assertEquals(1, PreferExactAssertionCheck.locateAt(rewritten, lines, line, shifted, LineLength.DEFAULT_MAX_LINE_LENGTH).size());
-		assertEquals(List.of(), PreferExactAssertionCheck.locateAt(rewritten, lines, line, column, LineLength.DEFAULT_MAX_LINE_LENGTH));
+		assertEquals(
+				1,
+				PreferExactAssertionCheck.locateAt(
+						rewritten, lines, line, shifted, LineLength.DEFAULT_MAX_LINE_LENGTH
+				).size()
+		);
+		assertEquals(
+				List.of(),
+				PreferExactAssertionCheck.locateAt(rewritten, lines, line, column, LineLength.DEFAULT_MAX_LINE_LENGTH)
+		);
 	}
 
 	@Test
@@ -221,7 +229,8 @@ public class PreferExactAssertionLocatorTest {
 		final var charIndex = columnOf(text, "assertTrue(") + 10;
 		assertEquals(13, charIndex, "the call must sit at three tabs");
 
-		final var targets = PreferExactAssertionCheck.locateAt(root, lines, line, charIndex, LineLength.DEFAULT_MAX_LINE_LENGTH);
+		final var targets =
+				PreferExactAssertionCheck.locateAt(root, lines, line, charIndex, LineLength.DEFAULT_MAX_LINE_LENGTH);
 		assertEquals(1, targets.size(), "the code-point column is the char index here, tabs being one code point");
 		assertEquals(AssertionRule.INSTANCEOF, targets.getFirst().rule());
 		// what the pipeline would pass if it handed the fixer the tab-expanded column unconverted
@@ -278,7 +287,9 @@ public class PreferExactAssertionLocatorTest {
 
 		assertEquals(
 				1,
-				PreferExactAssertionCheck.locateAt(root, lines, parenLine, 2, LineLength.DEFAULT_MAX_LINE_LENGTH).size(),
+				PreferExactAssertionCheck.locateAt(
+						root, lines, parenLine, 2, LineLength.DEFAULT_MAX_LINE_LENGTH
+				).size(),
 				"the open paren resolves"
 		);
 		assertEquals(
@@ -300,7 +311,9 @@ public class PreferExactAssertionLocatorTest {
 		assertNotEquals(charIndex, codePointColumn, "the fixture line must carry a supplementary character");
 		assertEquals(
 				1,
-				PreferExactAssertionCheck.locateAt(root, lines, line, codePointColumn, LineLength.DEFAULT_MAX_LINE_LENGTH).size(),
+				PreferExactAssertionCheck.locateAt(
+						root, lines, line, codePointColumn, LineLength.DEFAULT_MAX_LINE_LENGTH
+				).size(),
 				"the code-point column must locate the call"
 		);
 		assertEquals(
@@ -379,7 +392,9 @@ public class PreferExactAssertionLocatorTest {
 			final var node = stack.pop();
 			if (node.getType() == TokenTypes.METHOD_CALL) {
 				final var line = node.getLineNo() - 1;
-				if (!PreferExactAssertionCheck.locateAt(root, lines, line, node.getColumnNo(), LineLength.DEFAULT_MAX_LINE_LENGTH).isEmpty())
+				if (!PreferExactAssertionCheck.locateAt(
+						root, lines, line, node.getColumnNo(), LineLength.DEFAULT_MAX_LINE_LENGTH
+				).isEmpty())
 					located.add(line + ":" + node.getColumnNo());
 			}
 			for (var child = node.getFirstChild(); child != null; child = child.getNextSibling())

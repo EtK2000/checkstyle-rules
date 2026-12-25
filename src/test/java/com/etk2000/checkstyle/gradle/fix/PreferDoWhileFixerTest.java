@@ -111,7 +111,19 @@ public class PreferDoWhileFixerTest {
 				"}"
 		);
 		assertEquals(
-				new FixResult(2, 8, List.of("\t\tdo {", "\t\t\tsb.insert(", "\t\t\t\t\t0,", "", "\t\t\t\t\ttext", "\t\t\t);", "\t\t} while (i < 10);")),
+				new FixResult(
+						2,
+						8,
+						List.of(
+								"\t\tdo {",
+								"\t\t\tsb.insert(",
+								"\t\t\t\t\t0,",
+								"",
+								"\t\t\t\t\ttext",
+								"\t\t\t);",
+								"\t\t} while (i < 10);"
+						)
+				),
 				fixer.fix(lines, 3, lines.get(3).indexOf("while"))
 		);
 	}

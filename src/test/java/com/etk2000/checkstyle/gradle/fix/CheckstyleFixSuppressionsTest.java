@@ -51,7 +51,8 @@ public class CheckstyleFixSuppressionsTest {
 	private static final String REWRAP_ARGUMENTS = "rewrap_args_continuation_one_line_at_budget";
 	private static final String REWRAP_AT_BUDGET = "rewrap_assign_field_at_budget";
 	private static final String REWRAP_ONE_OVER = "rewrap_assign_field_one_over";
-	private static final String SUPPRESS_FIELD_SORTING = "<suppress checks=\"FieldSortingCheck\" files=\"Suppressed\\.java\" />";
+	private static final String SUPPRESS_FIELD_SORTING =
+			"<suppress checks=\"FieldSortingCheck\" files=\"Suppressed\\.java\" />";
 	private static final String SUPPRESSED_JAVA = "Suppressed.java";
 	private static final String UPPER_ELL = "do_execute_suppressed_upper_ell";
 
@@ -90,12 +91,16 @@ public class CheckstyleFixSuppressionsTest {
 	}
 
 	@Nonnull
-	private DefaultConfiguration configFor(@Nonnull String source, @Nullable String suppressionsXml, int maxLineLength) throws Exception {
+	private DefaultConfiguration configFor(
+			@Nonnull String source, @Nullable String suppressionsXml, int maxLineLength
+	) throws Exception {
 		Files.writeString(tempDir.resolve(SUPPRESSED_JAVA), source);
 		final var configDirectory = Files.createDirectories(tempDir.resolve("config"));
 		if (suppressionsXml != null)
 			Files.writeString(configDirectory.resolve("suppressions.xml"), suppressionsXml);
-		return CheckstyleFixAction.createCheckerConfig(String.valueOf(Integer.MAX_VALUE), maxLineLength, configDirectory.toFile());
+		return CheckstyleFixAction.createCheckerConfig(
+				String.valueOf(Integer.MAX_VALUE), maxLineLength, configDirectory.toFile()
+		);
 	}
 
 	@Test
@@ -103,13 +108,31 @@ public class CheckstyleFixSuppressionsTest {
 		final var suppressedDuringThePass = new AtomicBoolean();
 		final CheckstyleFixer records = (lines, lineIndex, column) -> {
 			suppressedDuringThePass.set(FixContext.isSuppressed(FieldSortingCheck.class, lineIndex + 1));
-			return new FixResult(lineIndex, lineIndex, List.of(lines.get(lineIndex).replace("3000000000l", "3000000000L")));
+			return new FixResult(
+					lineIndex, lineIndex, List.of(lines.get(lineIndex).replace("3000000000l", "3000000000L"))
+			);
 		};
 		final var config = configFor(pipelineSource(UPPER_ELL), suppressions(SUPPRESS_FIELD_SORTING));
 		final var file = tempDir.resolve(SUPPRESSED_JAVA).toFile();
 		final var fixers = Map.of(UpperEllCheck.class.getName(), records);
-		assertEquals(1, CheckstyleFixAction.doExecute(config, false, List.of(file), new ArrayList<>(), new HashMap<>(), new HashSet<>(), new HashSet<>(), fixers, Map.of())[1]);
-		assertTrue(suppressedDuringThePass.get(), "the predicate answered false during the pass, so the clear below proves nothing");
+		assertEquals(
+				1,
+				CheckstyleFixAction.doExecute(
+						config,
+						false,
+						List.of(file),
+						new ArrayList<>(),
+						new HashMap<>(),
+						new HashSet<>(),
+						new HashSet<>(),
+						fixers,
+						Map.of()
+				)[1]
+		);
+		assertTrue(
+				suppressedDuringThePass.get(),
+				"the predicate answered false during the pass, so the clear below proves nothing"
+		);
 		assertFalse(FixContext.isSuppressed(FieldSortingCheck.class, 1));
 	}
 
@@ -130,9 +153,22 @@ public class CheckstyleFixSuppressionsTest {
 		final var fixers = Map.of(UpperEllCheck.class.getName(), breaksTheParse);
 		assertThrows(
 				FixBrokeParseError.class,
-				() -> CheckstyleFixAction.doExecute(config, false, List.of(file), new ArrayList<>(), new HashMap<>(), new HashSet<>(), new HashSet<>(), fixers, Map.of())
+				() -> CheckstyleFixAction.doExecute(
+						config,
+						false,
+						List.of(file),
+						new ArrayList<>(),
+						new HashMap<>(),
+						new HashSet<>(),
+						new HashSet<>(),
+						fixers,
+						Map.of()
+				)
 		);
-		assertTrue(suppressedDuringThePass.get(), "the predicate answered false during the pass, so the clear below proves nothing");
+		assertTrue(
+				suppressedDuringThePass.get(),
+				"the predicate answered false during the pass, so the clear below proves nothing"
+		);
 		assertFalse(FixContext.isSuppressed(FieldSortingCheck.class, 1));
 	}
 
@@ -159,7 +195,11 @@ public class CheckstyleFixSuppressionsTest {
 		final var seen = new AtomicInteger();
 		final CheckstyleFixer records = (lines, lineIndex, column) -> {
 			seen.set(LineLength.max());
-			return new FixResult(lineIndex, lineIndex, List.of(breaks ? "\tlong x = (" : lines.get(lineIndex).replace("3000000000l", "3000000000L")));
+			return new FixResult(
+					lineIndex,
+					lineIndex,
+					List.of(breaks ? "\tlong x = (" : lines.get(lineIndex).replace("3000000000l", "3000000000L"))
+			);
 		};
 		final var file = Files.writeString(tempDir.resolve(SUPPRESSED_JAVA), pipelineSource(UPPER_ELL)).toFile();
 		final var config = CheckstyleFixAction.createCheckerConfig(String.valueOf(Integer.MAX_VALUE), 100, null);
@@ -167,25 +207,55 @@ public class CheckstyleFixSuppressionsTest {
 		if (breaks) {
 			assertThrows(
 					FixBrokeParseError.class,
-					() -> CheckstyleFixAction.doExecute(config, false, List.of(file), new ArrayList<>(), new HashMap<>(), new HashSet<>(), new HashSet<>(), fixers, Map.of())
+					() -> CheckstyleFixAction.doExecute(
+							config,
+							false,
+							List.of(file),
+							new ArrayList<>(),
+							new HashMap<>(),
+							new HashSet<>(),
+							new HashSet<>(),
+							fixers,
+							Map.of()
+					)
 			);
 		}
-		else
-			assertEquals(1, CheckstyleFixAction.doExecute(config, false, List.of(file), new ArrayList<>(), new HashMap<>(), new HashSet<>(), new HashSet<>(), fixers, Map.of())[1]);
+		else {
+			assertEquals(
+					1,
+					CheckstyleFixAction.doExecute(
+							config,
+							false,
+							List.of(file),
+							new ArrayList<>(),
+							new HashMap<>(),
+							new HashSet<>(),
+							new HashSet<>(),
+							fixers,
+							Map.of()
+					)[1]
+			);
+		}
 		assertEquals(100, seen.get());
 		assertEquals(LineLength.DEFAULT_MAX_LINE_LENGTH, LineLength.max());
 	}
 
 	@Test
 	public void doExecuteMergesInTheOrderWrittenWhereSuppressionsXmlSuppressesFieldSorting() throws Exception {
-		final var run = fixUnderSuppressions(pipelineSource("field_consolidation_names_out_of_order"), suppressions(SUPPRESS_FIELD_SORTING));
+		final var run = fixUnderSuppressions(
+				pipelineSource("field_consolidation_names_out_of_order"), suppressions(SUPPRESS_FIELD_SORTING)
+		);
 		assertEquals(1, run.fixed());
-		assertEquals(List.of("\tint zeta, alpha;"), run.content().lines().filter(line -> line.startsWith("\t")).toList());
+		assertEquals(
+				List.of("\tint zeta, alpha;"), run.content().lines().filter(line -> line.startsWith("\t")).toList()
+		);
 	}
 
 	@CsvSource({"zeta, true", "beta, false"})
 	@ParameterizedTest
-	public void doExecuteMergesInTheOrderWrittenWhereSuppressionsXmlSuppressesFieldSortingByMessage(@Nonnull String found, boolean kept) throws Exception {
+	public void doExecuteMergesInTheOrderWrittenWhereSuppressionsXmlSuppressesFieldSortingByMessage(
+			@Nonnull String found, boolean kept
+	) throws Exception {
 		final var source = pipelineSource("field_consolidation_names_out_of_order");
 		final var run = fixUnderSuppressions(
 				source,
@@ -196,7 +266,9 @@ public class CheckstyleFixSuppressionsTest {
 		);
 		if (kept) {
 			assertEquals(1, run.fixed());
-			assertEquals(List.of("\tint zeta, alpha;"), run.content().lines().filter(line -> line.startsWith("\t")).toList());
+			assertEquals(
+					List.of("\tint zeta, alpha;"), run.content().lines().filter(line -> line.startsWith("\t")).toList()
+			);
 		}
 		else
 			assertEquals(fixUnderSuppressions(source, null), run);
@@ -225,8 +297,13 @@ public class CheckstyleFixSuppressionsTest {
 				SuppressionPositions.read(config).pinsPositionsIn(file.getPath())
 		);
 		assertEquals(0, result.fixCount());
-		assertEquals(Map.of("UpperEllCheck", List.of(SkipMessages.FIX_SUPPRESSIONS_POSITIONS)), result.skippedReasons());
-		assertEquals(new SuppressedRun(0, pipelineSource(UPPER_ELL)), fixUnderSuppressions(pipelineSource(UPPER_ELL), suppressions(suppress)));
+		assertEquals(
+				Map.of("UpperEllCheck", List.of(SkipMessages.FIX_SUPPRESSIONS_POSITIONS)), result.skippedReasons()
+		);
+		assertEquals(
+				new SuppressedRun(0, pipelineSource(UPPER_ELL)),
+				fixUnderSuppressions(pipelineSource(UPPER_ELL), suppressions(suppress))
+		);
 	}
 
 	@Test
@@ -238,7 +315,8 @@ public class CheckstyleFixSuppressionsTest {
 	@Test
 	public void doExecuteSkipsACheckerModuleSuppressionsXmlSuppressesById() throws Exception {
 		final var xml = suppressions("<suppress id=\"NoTrailingWhitespace\" files=\"Suppressed\\.java\" />");
-		final var source = String.join("\n", FixerTestUtil.strippedSlice(TRAILING_WHITESPACE_TOPIC, TRAILING_WHITESPACE_CASE));
+		final var source =
+				String.join("\n", FixerTestUtil.strippedSlice(TRAILING_WHITESPACE_TOPIC, TRAILING_WHITESPACE_CASE));
 		assertEquals(new SuppressedRun(0, source), fixUnderSuppressions(source, xml));
 	}
 
@@ -251,7 +329,9 @@ public class CheckstyleFixSuppressionsTest {
 
 	/** Runs one fix pass over the file and config {@link #configFor} sets up. */
 	@Nonnull
-	private SuppressedRun fixUnderSuppressions(@Nonnull String source, @Nullable String suppressionsXml) throws Exception {
+	private SuppressedRun fixUnderSuppressions(
+			@Nonnull String source, @Nullable String suppressionsXml
+	) throws Exception {
 		final var config = configFor(source, suppressionsXml);
 		final var file = tempDir.resolve(SUPPRESSED_JAVA).toFile();
 		final var result = CheckstyleFixAction.doExecute(config, false, List.of(file));
@@ -279,12 +359,32 @@ public class CheckstyleFixSuppressionsTest {
 	) throws Exception {
 		final var source = String.join("\n", FixerTestUtil.strippedSlice(topic, caseName));
 		final var file = tempDir.resolve(SUPPRESSED_JAVA).toFile();
-		CheckstyleFixAction.fixUntilSettled(configFor(source, null, NO_LIMIT_IN_REACH), List.of(file), CheckstyleFixAction.MAX_FIX_PASSES, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS);
+		CheckstyleFixAction.fixUntilSettled(
+				configFor(source, null, NO_LIMIT_IN_REACH),
+				List.of(file),
+				CheckstyleFixAction.MAX_FIX_PASSES,
+				CheckstyleFixAction.FIXERS,
+				CheckstyleFixAction.MODULE_ID_FIXERS
+		);
 		final var unwrapped = Files.readString(file.toPath());
 		assertNotEquals(source, unwrapped);
-		assertTrue(unwrapped.lines().anyMatch(line -> LineLength.tabExpandedLength(line) > LineLength.DEFAULT_MAX_LINE_LENGTH));
-		final var config = configFor(source, suppressions("<suppress checks=\"LineLength\" files=\"Suppressed\\.java\" />"));
-		assertEquals(expectedPasses, CheckstyleFixAction.fixUntilSettled(config, List.of(file), CheckstyleFixAction.MAX_FIX_PASSES, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS));
+		assertTrue(
+				unwrapped.lines().anyMatch(line ->
+						LineLength.tabExpandedLength(line) > LineLength.DEFAULT_MAX_LINE_LENGTH
+				)
+		);
+		final var config =
+				configFor(source, suppressions("<suppress checks=\"LineLength\" files=\"Suppressed\\.java\" />"));
+		assertEquals(
+				expectedPasses,
+				CheckstyleFixAction.fixUntilSettled(
+						config,
+						List.of(file),
+						CheckstyleFixAction.MAX_FIX_PASSES,
+						CheckstyleFixAction.FIXERS,
+						CheckstyleFixAction.MODULE_ID_FIXERS
+				)
+		);
 		assertEquals(unwrapped, Files.readString(file.toPath()));
 	}
 
@@ -295,7 +395,8 @@ public class CheckstyleFixSuppressionsTest {
 	@ParameterizedTest
 	@ValueSource(booleans = {false, true})
 	public void fixUntilSettledKeepsACommentBetweenAnElseAndItsEmptyIf(boolean braced) throws Exception {
-		final var lines = new ArrayList<>(FixerTestUtil.strippedSlice("emptybody", "else_if_merge_keeps_reason_on_long_line"));
+		final var lines =
+				new ArrayList<>(FixerTestUtil.strippedSlice("emptybody", "else_if_merge_keeps_reason_on_long_line"));
 		final var elseIndex = lines.indexOf("\t".repeat(2) + "else");
 		final var ifLine = lines.get(elseIndex + 1);
 		// lengthened, since the `else` line is shorter than the one the slice has the comment on
@@ -308,21 +409,40 @@ public class CheckstyleFixSuppressionsTest {
 		final var expected = String.join("\n", lines);
 		// the trailing space is what a fix removes, which makes the long line one the run left
 		final var source = expected.replace(comment, comment + ' ');
-		final var config = configFor(source, suppressions("<suppress checks=\"ControlFlowBracesCheck\" files=\"Suppressed\\.java\" />"));
+		final var config = configFor(
+				source, suppressions("<suppress checks=\"ControlFlowBracesCheck\" files=\"Suppressed\\.java\" />")
+		);
 		final var file = tempDir.resolve(SUPPRESSED_JAVA).toFile();
-		CheckstyleFixAction.fixUntilSettled(config, List.of(file), CheckstyleFixAction.MAX_FIX_PASSES, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS);
+		CheckstyleFixAction.fixUntilSettled(
+				config,
+				List.of(file),
+				CheckstyleFixAction.MAX_FIX_PASSES,
+				CheckstyleFixAction.FIXERS,
+				CheckstyleFixAction.MODULE_ID_FIXERS
+		);
 		assertEquals(expected, Files.readString(file.toPath()));
 	}
 
 	@ParameterizedTest
 	@ValueSource(strings = {REWRAP_ARGUMENTS, REWRAP_ONE_OVER})
-	public void fixUntilSettledKeepsALineSuppressionsXmlSuppressesLineLengthOn(@Nonnull String caseName) throws Exception {
+	public void fixUntilSettledKeepsALineSuppressionsXmlSuppressesLineLengthOn(
+			@Nonnull String caseName
+	) throws Exception {
 		final var config = configFor(
 				pipelineSource(caseName),
 				suppressions("<suppress checks=\"LineLength\" files=\"Suppressed\\.java\" />")
 		);
 		final var file = tempDir.resolve(SUPPRESSED_JAVA).toFile();
-		assertEquals(2, CheckstyleFixAction.fixUntilSettled(config, List.of(file), CheckstyleFixAction.MAX_FIX_PASSES, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS));
+		assertEquals(
+				2,
+				CheckstyleFixAction.fixUntilSettled(
+						config,
+						List.of(file),
+						CheckstyleFixAction.MAX_FIX_PASSES,
+						CheckstyleFixAction.FIXERS,
+						CheckstyleFixAction.MODULE_ID_FIXERS
+				)
+		);
 		assertEquals(pipelineSource(caseName).replace("3000000000l", "3000000000L"), Files.readString(file.toPath()));
 	}
 
@@ -332,13 +452,26 @@ public class CheckstyleFixSuppressionsTest {
 	 */
 	@CsvSource({"121, true, 2", "122, false, 3"})
 	@ParameterizedTest
-	public void fixUntilSettledKeepsALineSuppressionsXmlSuppressesLineLengthOnByMessage(int found, boolean kept, int expectedPasses) throws Exception {
+	public void fixUntilSettledKeepsALineSuppressionsXmlSuppressesLineLengthOnByMessage(
+			int found, boolean kept, int expectedPasses
+	) throws Exception {
 		final var config = configFor(
 				pipelineSource(REWRAP_ONE_OVER),
-				suppressions("<suppress message=\"^Line is longer than 120 characters \\(found " + found + "\\)\\.$\" />")
+				suppressions(
+						"<suppress message=\"^Line is longer than 120 characters \\(found " + found + "\\)\\.$\" />"
+				)
 		);
 		final var file = tempDir.resolve(SUPPRESSED_JAVA).toFile();
-		assertEquals(expectedPasses, CheckstyleFixAction.fixUntilSettled(config, List.of(file), CheckstyleFixAction.MAX_FIX_PASSES, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS));
+		assertEquals(
+				expectedPasses,
+				CheckstyleFixAction.fixUntilSettled(
+						config,
+						List.of(file),
+						CheckstyleFixAction.MAX_FIX_PASSES,
+						CheckstyleFixAction.FIXERS,
+						CheckstyleFixAction.MODULE_ID_FIXERS
+				)
+		);
 		assertEquals(
 				kept ? pipelineSource(REWRAP_ONE_OVER).replace("3000000000l", "3000000000L") : fixed(REWRAP_ONE_OVER),
 				Files.readString(file.toPath())
@@ -351,19 +484,41 @@ public class CheckstyleFixSuppressionsTest {
 	 */
 	@CsvSource({"100, true, 2", "120, false, 3"})
 	@ParameterizedTest
-	public void fixUntilSettledKeepsALineSuppressionsXmlSuppressesLineLengthOnByMessageAtTheConfiguredLimit(int limit, boolean kept, int expectedPasses) throws Exception {
+	public void fixUntilSettledKeepsALineSuppressionsXmlSuppressesLineLengthOnByMessageAtTheConfiguredLimit(
+			int limit, boolean kept, int expectedPasses
+	) throws Exception {
 		final var source = pipelineSource(REWRAP_AT_BUDGET);
 		final var unwrapped = source.replace("3000000000l", "3000000000L");
 		final var file = tempDir.resolve(SUPPRESSED_JAVA).toFile();
-		assertEquals(3, CheckstyleFixAction.fixUntilSettled(configFor(source, null, 100), List.of(file), CheckstyleFixAction.MAX_FIX_PASSES, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS));
+		assertEquals(
+				3,
+				CheckstyleFixAction.fixUntilSettled(
+						configFor(source, null, 100),
+						List.of(file),
+						CheckstyleFixAction.MAX_FIX_PASSES,
+						CheckstyleFixAction.FIXERS,
+						CheckstyleFixAction.MODULE_ID_FIXERS
+				)
+		);
 		final var wrapped = Files.readString(file.toPath());
 		assertNotEquals(unwrapped, wrapped);
 		final var config = configFor(
 				source,
-				suppressions("<suppress message=\"^Line is longer than " + limit + " characters \\(found 120\\)\\.$\" />"),
+				suppressions(
+						"<suppress message=\"^Line is longer than " + limit + " characters \\(found 120\\)\\.$\" />"
+				),
 				100
 		);
-		assertEquals(expectedPasses, CheckstyleFixAction.fixUntilSettled(config, List.of(file), CheckstyleFixAction.MAX_FIX_PASSES, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS));
+		assertEquals(
+				expectedPasses,
+				CheckstyleFixAction.fixUntilSettled(
+						config,
+						List.of(file),
+						CheckstyleFixAction.MAX_FIX_PASSES,
+						CheckstyleFixAction.FIXERS,
+						CheckstyleFixAction.MODULE_ID_FIXERS
+				)
+		);
 		assertEquals(kept ? unwrapped : wrapped, Files.readString(file.toPath()));
 	}
 
@@ -371,7 +526,16 @@ public class CheckstyleFixSuppressionsTest {
 	public void fixUntilSettledWrapsWhereSuppressionsXmlSuppressesAnotherCheck() throws Exception {
 		final var config = configFor(pipelineSource(REWRAP_ONE_OVER), suppressions(SUPPRESS_FIELD_SORTING));
 		final var file = tempDir.resolve(SUPPRESSED_JAVA).toFile();
-		assertEquals(3, CheckstyleFixAction.fixUntilSettled(config, List.of(file), CheckstyleFixAction.MAX_FIX_PASSES, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS));
+		assertEquals(
+				3,
+				CheckstyleFixAction.fixUntilSettled(
+						config,
+						List.of(file),
+						CheckstyleFixAction.MAX_FIX_PASSES,
+						CheckstyleFixAction.FIXERS,
+						CheckstyleFixAction.MODULE_ID_FIXERS
+				)
+		);
 		assertEquals(fixed(REWRAP_ONE_OVER), Files.readString(file.toPath()));
 	}
 

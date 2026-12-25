@@ -102,7 +102,8 @@ public class TypeGraphTest {
 	@Test
 	public void testRelatedFindsASubtype() throws Exception {
 		final var root = parseFixture();
-		final var related = new TypeGraph(root).related(objBlockOf(root, "InputCollectionInterfaceCollapseForwardBase"));
+		final var related =
+				new TypeGraph(root).related(objBlockOf(root, "InputCollectionInterfaceCollapseForwardBase"));
 		assertEquals(
 				List.of("InputCollectionInterfaceCollapseForwardBase", "InputCollectionInterfaceCollapseForwardSub"),
 				names(related.descendants())
@@ -147,7 +148,9 @@ public class TypeGraphTest {
 				"class CycleSecond extends CycleFirst {",
 				"}"
 		);
-		final var root = JavaParser.parseFileText(new FileText(new File("Cycle.java"), lines), JavaParser.Options.WITHOUT_COMMENTS);
+		final var root = JavaParser.parseFileText(
+				new FileText(new File("Cycle.java"), lines), JavaParser.Options.WITHOUT_COMMENTS
+		);
 		final var related = new TypeGraph(root).related(requireNonNull(find(root, "CycleFirst")));
 		assertEquals(List.of("CycleFirst", "CycleSecond"), names(related.descendants()));
 		assertEquals(List.of(), names(related.ancestors()));

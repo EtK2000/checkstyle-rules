@@ -121,7 +121,9 @@ public class JavaNumericLiteralsTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {"", "-", ".", "e5", "1e", "1e+", "0x1", "0x1.0", "1ff", "abc", "--1", "1abc", "0b2", "_", "1-"})
+	@ValueSource(
+			strings = {"", "-", ".", "e5", "1e", "1e+", "0x1", "0x1.0", "1ff", "abc", "--1", "1abc", "0b2", "_", "1-"}
+	)
 	public void floatingValueRefusesMalformedText(@Nonnull String text) {
 		assertNull(JavaNumericLiterals.floatingValue(text));
 	}
@@ -294,13 +296,17 @@ public class JavaNumericLiteralsTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {"0.0", "0.", ".0", "1e3", "0e5", "1f", "1F", "1d", "1D", "0f", "0d", "00f", "010d", "1.5", "0x1p3", "0x0p0"})
+	@ValueSource(
+			strings = {"0.0", "0.", ".0", "1e3", "0e5", "1f", "1F", "1d", "1D", "0f", "0d", "00f", "010d", "1.5", "0x1p3", "0x0p0"}
+	)
 	public void integralValueRefusesFloatingSpellings(@Nonnull String text) {
 		assertNull(JavaNumericLiterals.integralValue(text));
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {"", "-", "--1", "+1", "- 1", " 1", "1 ", "0x", "0X", "0b", "0B", "L", "0xL", "-L", "1LL", "abc", "1abc", "1-", "_"})
+	@ValueSource(
+			strings = {"", "-", "--1", "+1", "- 1", " 1", "1 ", "0x", "0X", "0b", "0B", "L", "0xL", "-L", "1LL", "abc", "1abc", "1-", "_"}
+	)
 	public void integralValueRefusesMalformedText(@Nonnull String text) {
 		assertNull(JavaNumericLiterals.integralValue(text));
 	}

@@ -34,14 +34,19 @@ public class OneStatementPerLineFixerTest {
 
 	@Test
 	public void testGnuBraceBlockKeepsItsIndentOffset() throws Exception {
-		final var lines = List.of("class T {", "\tvoid m(boolean flag) {", "\t\tif (flag)", "\t\t\t{ a(); b(); }", "\t}", "}");
-		assertEquals(new FixResult(3, 3, List.of("\t\t\t{", "\t\t\t\ta();", "\t\t\t\tb();", "\t\t\t}")), fixOnlyReport(lines));
+		final var lines =
+				List.of("class T {", "\tvoid m(boolean flag) {", "\t\tif (flag)", "\t\t\t{ a(); b(); }", "\t}", "}");
+		assertEquals(
+				new FixResult(3, 3, List.of("\t\t\t{", "\t\t\t\ta();", "\t\t\t\tb();", "\t\t\t}")), fixOnlyReport(lines)
+		);
 	}
 
 	@Test
 	public void testImportsOnOneLineSplit() throws Exception {
 		final var lines = List.of("import java.util.List; import java.util.Map;", "", "class T {", "}");
-		assertEquals(new FixResult(0, 0, List.of("import java.util.List;", "import java.util.Map;")), fixOnlyReport(lines));
+		assertEquals(
+				new FixResult(0, 0, List.of("import java.util.List;", "import java.util.Map;")), fixOnlyReport(lines)
+		);
 	}
 
 	@Test
@@ -86,7 +91,9 @@ public class OneStatementPerLineFixerTest {
 
 	@Test
 	public void testTryCatchOnOneLineSplitsBeforeCatch() throws Exception {
-		final var lines = List.of("class T {", "\tvoid m() {", "\t\ttry { a(); } catch (RuntimeException e) { b(e); }", "\t}", "}");
+		final var lines = List.of(
+				"class T {", "\tvoid m() {", "\t\ttry { a(); } catch (RuntimeException e) { b(e); }", "\t}", "}"
+		);
 		assertEquals(
 				new FixResult(2, 2, List.of("\t\ttry { a(); }", "\t\tcatch (RuntimeException e) { b(e); }")),
 				fixOnlyReport(lines)

@@ -34,7 +34,9 @@ public class PreferCollectionInterfaceCheckTest {
 	public void explicitImportBeatsSiblingHomonym(@Nonnull String directory) throws Exception {
 		final var expectedLines = "siblinghomonym".equals(directory) ? List.of(12, 18) : List.of(11, 17);
 		assertEquals(
-				expectedLines.stream().map(line -> line + ":warning:Consider using 'List' instead of 'ArrayList'.").toList(),
+				expectedLines.stream().map(line ->
+						line + ":warning:Consider using 'List' instead of 'ArrayList'."
+				).toList(),
 				eventsOf("prefercollectioninterface/" + directory + "/InputExplicitImportBeatsSiblingHomonym.java")
 		);
 	}

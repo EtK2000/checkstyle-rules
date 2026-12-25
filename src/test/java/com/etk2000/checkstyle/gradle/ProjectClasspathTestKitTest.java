@@ -203,7 +203,9 @@ public class ProjectClasspathTestKitTest {
 	static void buildConsumers() throws Exception {
 		final var lib = TestJars.jar(dir, "bag");
 		final var androidJar = TestJars.jar(dir, "fakelist");
-		final var androidJava = TestJars.listing(dir, "android-java", "java/lang/Object.class", "java/util/ArrayList.class", "java/io/Serializable.class");
+		final var androidJava = TestJars.listing(
+				dir, "android-java", "java/lang/Object.class", "java/util/ArrayList.class", "java/io/Serializable.class"
+		);
 
 		final var java = consumer("java", JAVA_BUILD.formatted(lib.getPath()), JAVA_SOURCE);
 		build(java, "checkstyleMain", "--configuration-cache");
@@ -215,7 +217,8 @@ public class ProjectClasspathTestKitTest {
 
 		final var lateMap = consumer(
 				"late-map",
-				JAVA_BUILD.formatted(lib.getPath()) + "afterEvaluate {\n\tcheckstyle.configProperties = [custom: 'x']\n}\n",
+				JAVA_BUILD.formatted(lib.getPath())
+						+ "afterEvaluate {\n\tcheckstyle.configProperties = [custom: 'x']\n}\n",
 				JAVA_SOURCE
 		);
 		build(lateMap, "checkstyleMain", "--configuration-cache");
@@ -223,7 +226,11 @@ public class ProjectClasspathTestKitTest {
 		lateMapReport = report(lateMap);
 		lateMapFix = build(lateMap, "checkstyleFix");
 
-		final var android = consumer("android", ANDROID_BUILD.formatted(lib.getPath(), androidJar.getPath(), androidJava.getPath()), ANDROID_SOURCE);
+		final var android = consumer(
+				"android",
+				ANDROID_BUILD.formatted(lib.getPath(), androidJar.getPath(), androidJava.getPath()),
+				ANDROID_SOURCE
+		);
 		build(android, "checkstyleMain");
 		androidReport = report(android);
 		build(android, "checkstyleFix");
@@ -259,11 +266,13 @@ public class ProjectClasspathTestKitTest {
 		build(javaPluginAfter, "checkstyleMain", "checkstyleTest", "--configuration-cache");
 		javaPluginAfterMainReport = errors(javaPluginAfter, "main", "PreferSpecificApiCheck");
 		javaPluginAfterTestReport = errors(javaPluginAfter, "test", "PreferCollectionInterfaceCheck");
-		javaPluginAfterReuse = build(javaPluginAfter, "checkstyleMain", "checkstyleTest", "--configuration-cache", "--rerun-tasks");
+		javaPluginAfterReuse =
+				build(javaPluginAfter, "checkstyleMain", "checkstyleTest", "--configuration-cache", "--rerun-tasks");
 
 		final var byName = consumer(
 				"by-name",
-				JAVA_BUILD.formatted(lib.getPath()) + "tasks.register('lint') {\n\tdependsOn 'checkstyleMain', 'checkstyleTest'\n}\n",
+				JAVA_BUILD.formatted(lib.getPath())
+						+ "tasks.register('lint') {\n\tdependsOn 'checkstyleMain', 'checkstyleTest'\n}\n",
 				JAVA_SOURCE
 		);
 		byNameRun = build(byName, "lint", "--configuration-cache");
@@ -272,9 +281,13 @@ public class ProjectClasspathTestKitTest {
 		// AGP's boot classpath query throws until the SDK platform is installed, which sdk-ready stands for
 		final var sdkLater = consumer(
 				"android-sdk-later",
-				"buildCache {\n\tlocal {\n\t\tdirectory = file('" + dir.resolve("sdk-later-cache").toString().replace('\\', '/') + "')\n\t}\n}\n",
+				"buildCache {\n\tlocal {\n\t\tdirectory = file('"
+						+ dir.resolve("sdk-later-cache").toString().replace('\\', '/') + "')\n\t}\n}\n",
 				ANDROID_BUILD.formatted(lib.getPath(), androidJar.getPath(), androidJava.getPath())
-						.replace("provider { boot }", "provider { if (!file('sdk-ready').exists()) throw new IllegalStateException('android-36 is not installed'); boot }"),
+						.replace(
+								"provider { boot }",
+								"provider { if (!file('sdk-ready').exists()) throw new IllegalStateException('android-36 is not installed'); boot }"
+						),
 				Map.of("src/main/java/demo/Holder.java", ANDROID_SOURCE)
 		);
 		final String[] cachedRun = {"checkstyleMain", "--build-cache", "--configuration-cache"};
@@ -284,7 +297,8 @@ public class ProjectClasspathTestKitTest {
 		Files.writeString(sdkLater.resolve("sdk-ready"), "");
 		sdkInstalled = build(sdkLater, cachedRun);
 		sdkInstalledReport = report(sdkLater);
-		sdkInstalledReuse = build(sdkLater, "checkstyleMain", "--build-cache", "--configuration-cache", "--rerun-tasks");
+		sdkInstalledReuse =
+				build(sdkLater, "checkstyleMain", "--build-cache", "--configuration-cache", "--rerun-tasks");
 		sdkInstalledReuseReport = report(sdkLater);
 
 		final var multiModule = consumer(
@@ -302,22 +316,38 @@ public class ProjectClasspathTestKitTest {
 		multiModuleCacheReuse = build(multiModule, "checkstyleMain", "--configuration-cache", "--rerun-tasks");
 
 		// the same consumer checked out in two places, sharing one build cache
-		final var cache = "buildCache {\n\tlocal {\n\t\tdirectory = file('" + dir.resolve("build-cache").toString().replace('\\', '/') + "')\n\t}\n}\n";
+		final var cache = "buildCache {\n\tlocal {\n\t\tdirectory = file('"
+				+ dir.resolve("build-cache").toString().replace('\\', '/') + "')\n\t}\n}\n";
 		final var sources = Map.of("src/main/java/demo/Holder.java", JAVA_SOURCE);
-		build(consumer("checkout-one", cache, JAVA_BUILD.formatted(lib.getPath()), sources), "checkstyleMain", "--build-cache");
-		relocated = build(consumer("checkout-two", cache, JAVA_BUILD.formatted(lib.getPath()), sources), "checkstyleMain", "--build-cache");
+		build(
+				consumer("checkout-one", cache, JAVA_BUILD.formatted(lib.getPath()), sources),
+				"checkstyleMain",
+				"--build-cache"
+		);
+		relocated = build(
+				consumer("checkout-two", cache, JAVA_BUILD.formatted(lib.getPath()), sources),
+				"checkstyleMain",
+				"--build-cache"
+		);
 	}
 
 	@CheckReturnValue
 	@Nonnull
-	private static Path consumer(@Nonnull String name, @Nonnull String buildScript, @Nonnull String source) throws Exception {
+	private static Path consumer(
+			@Nonnull String name, @Nonnull String buildScript, @Nonnull String source
+	) throws Exception {
 		return consumer(name, "", buildScript, Map.of("src/main/java/demo/Holder.java", source));
 	}
 
 	/** A consumer named {@code name}, its settings script also holding {@code settings}, with each source at its relative path. */
 	@CheckReturnValue
 	@Nonnull
-	private static Path consumer(@Nonnull String name, @Nonnull String settings, @Nonnull String buildScript, @Nonnull Map<String, String> sources) throws Exception {
+	private static Path consumer(
+			@Nonnull String name,
+			@Nonnull String settings,
+			@Nonnull String buildScript,
+			@Nonnull Map<String, String> sources
+	) throws Exception {
 		final var project = Files.createDirectories(dir.resolve(name));
 		Files.writeString(project.resolve("settings.gradle"), settings + "rootProject.name = '" + name + "'\n");
 		Files.writeString(project.resolve("build.gradle"), buildScript);
@@ -332,10 +362,16 @@ public class ProjectClasspathTestKitTest {
 	/** Each error of {@code check} (its simple name) in the {@code report} report, as {@code line: message}. */
 	@CheckReturnValue
 	@Nonnull
-	private static List<String> errors(@Nonnull Path project, @Nonnull String report, @Nonnull String check) throws Exception {
+	private static List<String> errors(
+			@Nonnull Path project, @Nonnull String report, @Nonnull String check
+	) throws Exception {
 		final var errors = new ArrayList<String>();
-		final var pattern = Pattern.compile("<error line=\"(\\d+)\"[^>]*message=\"([^\"]+)\" source=\"com\\.etk2000\\.checkstyle\\." + check + "\"/>");
-		final var matcher = pattern.matcher(Files.readString(project.resolve("build/reports/checkstyle/" + report + ".xml")));
+		final var pattern = Pattern.compile(
+				"<error line=\"(\\d+)\"[^>]*message=\"([^\"]+)\" source=\"com\\.etk2000\\.checkstyle\\." + check
+						+ "\"/>"
+		);
+		final var matcher =
+				pattern.matcher(Files.readString(project.resolve("build/reports/checkstyle/" + report + ".xml")));
 		while (matcher.find())
 			errors.add(matcher.group(1) + ": " + matcher.group(2).replace("&apos;", "'"));
 		return errors;
@@ -397,11 +433,21 @@ public class ProjectClasspathTestKitTest {
 	/** Applied after this plugin, the {@code java} plugin's tasks are the checkstyle tasks, the top-level {@code tasks.named} configuring its own. */
 	@Test
 	public void testJavaPluginAppliedAfterwardsOwnsTheCheckstyleTasks() {
-		assertTrue(JAVA_PLUGIN_AFTER_BUILD.startsWith("plugins {\n\tid 'com.etk2000.checkstyle'\n\tid 'java'\n}"), JAVA_PLUGIN_AFTER_BUILD);
+		assertTrue(
+				JAVA_PLUGIN_AFTER_BUILD.startsWith("plugins {\n\tid 'com.etk2000.checkstyle'\n\tid 'java'\n}"),
+				JAVA_PLUGIN_AFTER_BUILD
+		);
 		assertEquals(List.of(), javaPluginAfterMainReport);
 		assertEquals(List.of("4: Use 'List' instead of 'MainBag'."), javaPluginAfterTestReport);
-		assertTrue(javaPluginAfterReuse.getOutput().contains("Reusing configuration cache."), javaPluginAfterReuse.getOutput());
-		assertEquals(TaskOutcome.SUCCESS, javaPluginAfterReuse.task(":checkstyleTest").getOutcome(), javaPluginAfterReuse.getOutput());
+		assertTrue(
+				javaPluginAfterReuse.getOutput().contains("Reusing configuration cache."),
+				javaPluginAfterReuse.getOutput()
+		);
+		assertEquals(
+				TaskOutcome.SUCCESS,
+				javaPluginAfterReuse.task(":checkstyleTest").getOutcome(),
+				javaPluginAfterReuse.getOutput()
+		);
 	}
 
 	@Test
@@ -420,7 +466,10 @@ public class ProjectClasspathTestKitTest {
 	/** Each module's checkstyle task is restored from the configuration cache and runs, its classpath handed over again. */
 	@Test
 	public void testMultiModuleConfigurationCacheReuse() {
-		assertTrue(multiModuleCacheReuse.getOutput().contains("Reusing configuration cache."), multiModuleCacheReuse.getOutput());
+		assertTrue(
+				multiModuleCacheReuse.getOutput().contains("Reusing configuration cache."),
+				multiModuleCacheReuse.getOutput()
+		);
 		assertEquals(TaskOutcome.SUCCESS, multiModuleCacheReuse.task(":app:checkstyleMain").getOutcome());
 		assertEquals(TaskOutcome.SUCCESS, multiModuleCacheReuse.task(":lib:checkstyleMain").getOutcome());
 	}
@@ -434,8 +483,12 @@ public class ProjectClasspathTestKitTest {
 	@Test
 	public void testSdkInstalledLaterRerunsAndResolvesAndroidTypes() {
 		assertEquals(TaskOutcome.SUCCESS, sdkInstalled.task(":checkstyleMain").getOutcome());
-		assertEquals(List.of("8: Use 'List' instead of 'Bag'.", "8: Use 'List' instead of 'FakeList'."), sdkInstalledReport);
-		assertTrue(sdkInstalledReuse.getOutput().contains("Reusing configuration cache."), sdkInstalledReuse.getOutput());
+		assertEquals(
+				List.of("8: Use 'List' instead of 'Bag'.", "8: Use 'List' instead of 'FakeList'."), sdkInstalledReport
+		);
+		assertTrue(
+				sdkInstalledReuse.getOutput().contains("Reusing configuration cache."), sdkInstalledReuse.getOutput()
+		);
 		assertEquals(sdkInstalledReport, sdkInstalledReuseReport);
 	}
 
@@ -448,7 +501,10 @@ public class ProjectClasspathTestKitTest {
 	public void testSdkMissingRunIsNeverReused() {
 		assertEquals(1, sdkMissing.getOutput().split("gave no boot classpath", -1).length - 1, sdkMissing.getOutput());
 		// without the boot classpath the whole JDK stays visible, javax.management included
-		assertEquals(List.of("8: Use 'List' instead of 'Bag'.", "8: Use 'List' instead of 'AttributeList'."), sdkMissingReport);
+		assertEquals(
+				List.of("8: Use 'List' instead of 'Bag'.", "8: Use 'List' instead of 'AttributeList'."),
+				sdkMissingReport
+		);
 		assertEquals(TaskOutcome.SUCCESS, sdkMissingAgain.task(":checkstyleMain").getOutcome());
 		assertFalse(sdkMissingAgain.getOutput().contains("Reusing configuration cache."), sdkMissingAgain.getOutput());
 	}

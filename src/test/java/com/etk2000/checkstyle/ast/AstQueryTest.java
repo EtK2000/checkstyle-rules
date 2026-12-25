@@ -109,7 +109,9 @@ public class AstQueryTest {
 	private static final String TWO_CLASSES_SOURCE = "class A { void g() {} }\nclass B { void h() {} }";
 
 	@Nonnull
-	private static Answer answer(@Nonnull DetailAST root, int line, int column, @Nonnull Predicate<DetailAST> predicate) {
+	private static Answer answer(
+			@Nonnull DetailAST root, int line, int column, @Nonnull Predicate<DetailAST> predicate
+	) {
 		final var offered = new ArrayList<DetailAST>();
 		final Predicate<DetailAST> recording = node -> {
 			offered.add(node);
@@ -124,7 +126,9 @@ public class AstQueryTest {
 	 * fresh in each mode.
 	 */
 	@Nonnull
-	private static Answer assertIndexAgreesWithWalk(@Nonnull DetailAST root, int line, int column, @Nonnull Supplier<Predicate<DetailAST>> predicates) {
+	private static Answer assertIndexAgreesWithWalk(
+			@Nonnull DetailAST root, int line, int column, @Nonnull Supplier<Predicate<DetailAST>> predicates
+	) {
 		AstQuery.clearPositionIndex();
 		final var walked = answer(root, line, column, predicates.get());
 		AstQuery.indexPositions(top(root));
@@ -180,7 +184,11 @@ public class AstQueryTest {
 				Arguments.of("class T { T(int x) {} }", TokenTypes.CTOR_DEF, Set.of("x")),
 				Arguments.of("class T { T(String a, int b) {} }", TokenTypes.CTOR_DEF, Set.of("a", "b")),
 				Arguments.of("class T { void f(String a, int b) {} }", TokenTypes.METHOD_DEF, Set.of("a", "b")),
-				Arguments.of("class T { T(@Deprecated String a, @Deprecated int b) {} }", TokenTypes.CTOR_DEF, Set.of("a", "b")),
+				Arguments.of(
+						"class T { T(@Deprecated String a, @Deprecated int b) {} }",
+						TokenTypes.CTOR_DEF,
+						Set.of("a", "b")
+				),
 				Arguments.of("class T { T(String... args) {} }", TokenTypes.CTOR_DEF, Set.of("args")),
 				Arguments.of("class T { void f(String... args) {} }", TokenTypes.METHOD_DEF, Set.of("args")),
 				Arguments.of("class T { void f(int a, String... rest) {} }", TokenTypes.METHOD_DEF, Set.of("a", "rest"))
@@ -193,12 +201,24 @@ public class AstQueryTest {
 				Arguments.of("class T { T(int x) {} }", TokenTypes.CTOR_DEF, List.of("int")),
 				Arguments.of("class T { T(String a, int b) {} }", TokenTypes.CTOR_DEF, List.of("String", "int")),
 				Arguments.of("class T { void f(String a, int b) {} }", TokenTypes.METHOD_DEF, List.of("String", "int")),
-				Arguments.of("class T { T(@Deprecated String a, @Deprecated int b) {} }", TokenTypes.CTOR_DEF, List.of("String", "int")),
-				Arguments.of("class T { T(@Deprecated String a, int b) {} }", TokenTypes.CTOR_DEF, List.of("String", "int")),
-				Arguments.of("class T { void f(@Deprecated String a, @Deprecated int[] b) {} }", TokenTypes.METHOD_DEF, List.of("String", "int[]")),
+				Arguments.of(
+						"class T { T(@Deprecated String a, @Deprecated int b) {} }",
+						TokenTypes.CTOR_DEF,
+						List.of("String", "int")
+				),
+				Arguments.of(
+						"class T { T(@Deprecated String a, int b) {} }", TokenTypes.CTOR_DEF, List.of("String", "int")
+				),
+				Arguments.of(
+						"class T { void f(@Deprecated String a, @Deprecated int[] b) {} }",
+						TokenTypes.METHOD_DEF,
+						List.of("String", "int[]")
+				),
 				Arguments.of("class T { void f(String[] args) {} }", TokenTypes.METHOD_DEF, List.of("String[]")),
 				Arguments.of("class T { void f(String... args) {} }", TokenTypes.METHOD_DEF, List.of("String")),
-				Arguments.of("class T { void f(int a, String... rest) {} }", TokenTypes.METHOD_DEF, List.of("String", "int")),
+				Arguments.of(
+						"class T { void f(int a, String... rest) {} }", TokenTypes.METHOD_DEF, List.of("String", "int")
+				),
 				Arguments.of("class T { T(String... args) {} }", TokenTypes.CTOR_DEF, List.of("String")),
 				Arguments.of("class T { T(int a, String... rest) {} }", TokenTypes.CTOR_DEF, List.of("String", "int"))
 		);
@@ -274,9 +294,15 @@ public class AstQueryTest {
 		return Stream.of(
 				Arguments.of("class T { int x = 1; }", TokenTypes.NUM_INT, TokenTypes.VARIABLE_DEF),
 				Arguments.of("class T { void m() { use(1); } }", TokenTypes.NUM_INT, TokenTypes.EXPR),
-				Arguments.of("class T { void m(boolean c) { if (c) use(1); } }", TokenTypes.NUM_INT, TokenTypes.LITERAL_IF),
+				Arguments.of(
+						"class T { void m(boolean c) { if (c) use(1); } }", TokenTypes.NUM_INT, TokenTypes.LITERAL_IF
+				),
 				Arguments.of("class T { void m(int y) { if (y > 1) { } } }", TokenTypes.NUM_INT, TokenTypes.LITERAL_IF),
-				Arguments.of("class T { @Deprecated(since = \"1\") int x; }", TokenTypes.STRING_LITERAL, TokenTypes.VARIABLE_DEF),
+				Arguments.of(
+						"class T { @Deprecated(since = \"1\") int x; }",
+						TokenTypes.STRING_LITERAL,
+						TokenTypes.VARIABLE_DEF
+				),
 				Arguments.of("class T { }", TokenTypes.IDENT, TokenTypes.CLASS_DEF),
 				Arguments.of("class T { }", TokenTypes.RCURLY, TokenTypes.RCURLY),
 				Arguments.of("class T { }", TokenTypes.COMPILATION_UNIT, TokenTypes.COMPILATION_UNIT)
@@ -358,15 +384,20 @@ public class AstQueryTest {
 	}
 
 	private static boolean isZeroLiteral(@Nonnull String literal) throws Exception {
-		return AstQuery.isZeroLiteral(firstNumericLiteral(parseSource("class T { void f() { var x = " + literal + "; } }"), literal));
+		return AstQuery.isZeroLiteral(
+				firstNumericLiteral(parseSource("class T { void f() { var x = " + literal + "; } }"), literal)
+		);
 	}
 
 	/** The nodes at the position most of them share, in pre-order. */
 	@Nonnull
 	private static List<DetailAST> mostCrowdedPosition(@Nonnull DetailAST root) {
 		final var byPosition = new LinkedHashMap<List<Integer>, List<DetailAST>>();
-		for (var node : AstQuery.collectMatching(root, candidate -> true))
-			byPosition.computeIfAbsent(List.of(node.getLineNo(), node.getColumnNo()), position -> new ArrayList<>()).add(node);
+		for (var node : AstQuery.collectMatching(root, candidate -> true)) {
+			byPosition.computeIfAbsent(
+					List.of(node.getLineNo(), node.getColumnNo()), position -> new ArrayList<>()
+			).add(node);
+		}
 		return Collections.max(byPosition.values(), Comparator.comparingInt(List::size));
 	}
 
@@ -504,7 +535,9 @@ public class AstQueryTest {
 		final var root = parseSource(CALL_SOURCE);
 		final var callee = callee(root);
 		AstQuery.indexPositions(root);
-		assertSame(callee, AstQuery.findNodeAt(root, callee.getLineNo() - 1, callee.getColumnNo(), node -> node == callee));
+		assertSame(
+				callee, AstQuery.findNodeAt(root, callee.getLineNo() - 1, callee.getColumnNo(), node -> node == callee)
+		);
 		AstQuery.clearPositionIndex();
 		assertFalse(answeredFromIndex(root, callee));
 	}
@@ -515,7 +548,12 @@ public class AstQueryTest {
 		final var call = requireNonNull(findFirst(root, TokenTypes.METHOD_CALL));
 		AstQuery.clearPositionIndex();
 		AstQuery.clearPositionIndex();
-		assertSame(call, AstQuery.findNodeAt(root, call.getLineNo() - 1, call.getColumnNo(), node -> node.getType() == TokenTypes.METHOD_CALL));
+		assertSame(
+				call,
+				AstQuery.findNodeAt(
+						root, call.getLineNo() - 1, call.getColumnNo(), node -> node.getType() == TokenTypes.METHOD_CALL
+				)
+		);
 	}
 
 	@Test
@@ -543,7 +581,9 @@ public class AstQueryTest {
 
 	@Test
 	public void testCollectMatchingDeepTree() {
-		assertEquals(DEEP_CHAIN + 1, AstQuery.collectMatching(deepDotChain(), n -> n.getType() == TokenTypes.IDENT).size());
+		assertEquals(
+				DEEP_CHAIN + 1, AstQuery.collectMatching(deepDotChain(), n -> n.getType() == TokenTypes.IDENT).size()
+		);
 	}
 
 	@Test
@@ -564,7 +604,9 @@ public class AstQueryTest {
 
 	@MethodSource("collectParameterNamesProvider")
 	@ParameterizedTest
-	void testCollectParameterNames(@Nonnull String source, int tokenType, @Nonnull Set<String> expected) throws Exception {
+	void testCollectParameterNames(
+			@Nonnull String source, int tokenType, @Nonnull Set<String> expected
+	) throws Exception {
 		final var ast = parseSource(source);
 		final var def = findFirst(ast, tokenType);
 		assertEquals(expected, AstQuery.collectParameterNames(def));
@@ -572,7 +614,9 @@ public class AstQueryTest {
 
 	@MethodSource("collectParameterTypesProvider")
 	@ParameterizedTest
-	void testCollectParameterTypes(@Nonnull String source, int tokenType, @Nonnull List<String> expected) throws Exception {
+	void testCollectParameterTypes(
+			@Nonnull String source, int tokenType, @Nonnull List<String> expected
+	) throws Exception {
 		final var ast = parseSource(source);
 		final var def = findFirst(ast, tokenType);
 		assertEquals(expected, AstQuery.collectParameterTypes(def));
@@ -645,7 +689,9 @@ public class AstQueryTest {
 	@ParameterizedTest
 	void testEnclosingStatement(@Nonnull String source, int nodeType, int statementType) throws Exception {
 		final var root = parseSource(source);
-		assertSame(findFirst(root, statementType), AstQuery.enclosingStatement(requireNonNull(findFirst(root, nodeType))));
+		assertSame(
+				findFirst(root, statementType), AstQuery.enclosingStatement(requireNonNull(findFirst(root, nodeType)))
+		);
 	}
 
 	@MethodSource("endsWithDanglingIfProvider")
@@ -708,7 +754,8 @@ public class AstQueryTest {
 
 	@Test
 	public void testFindNewClassTypeArgumentsSimpleName() throws Exception {
-		final var ast = parseSource("import java.util.ArrayList;\nclass T { void f() { var x = new ArrayList<Object>(); } }");
+		final var ast =
+				parseSource("import java.util.ArrayList;\nclass T { void f() { var x = new ArrayList<Object>(); } }");
 		final var literalNew = requireNonNull(findFirst(ast, TokenTypes.LITERAL_NEW));
 		final var typeArgs = AstQuery.findNewClassTypeArguments(literalNew);
 		assertTrue(typeArgs != null && typeArgs.findFirstToken(TokenTypes.TYPE_ARGUMENT) != null);
@@ -783,7 +830,8 @@ public class AstQueryTest {
 		final var crowd = mostCrowdedPosition(root);
 		assertEquals(CROWD_SIZE, crowd.size(), "the test needs a position several nodes share");
 		indexIf(indexed, root);
-		final var answer = answer(root, crowd.getFirst().getLineNo() - 1, crowd.getFirst().getColumnNo(), node -> false);
+		final var answer =
+				answer(root, crowd.getFirst().getLineNo() - 1, crowd.getFirst().getColumnNo(), node -> false);
 		assertNull(answer.found());
 		assertEquals(crowd, answer.offered());
 	}
@@ -808,7 +856,9 @@ public class AstQueryTest {
 		assertEquals(CROWD_SIZE, crowd.size(), "the test needs a position several nodes share");
 		final var k = pick < 0 ? crowd.size() + pick : pick;
 		indexIf(indexed, root);
-		final var answer = answer(root, crowd.getFirst().getLineNo() - 1, crowd.getFirst().getColumnNo(), node -> node == crowd.get(k));
+		final var answer = answer(
+				root, crowd.getFirst().getLineNo() - 1, crowd.getFirst().getColumnNo(), node -> node == crowd.get(k)
+		);
 		assertSame(crowd.get(k), answer.found());
 		assertEquals(crowd.subList(0, k + 1), answer.offered());
 	}
@@ -823,7 +873,9 @@ public class AstQueryTest {
 			deepest = child;
 		}
 		final var target = deepest;
-		assertSame(target, assertIndexAgreesWithWalk(top, target.getLineNo() - 1, 0, () -> node -> node == target).found());
+		assertSame(
+				target, assertIndexAgreesWithWalk(top, target.getLineNo() - 1, 0, () -> node -> node == target).found()
+		);
 	}
 
 	@ParameterizedTest
@@ -841,7 +893,11 @@ public class AstQueryTest {
 		indexIf(indexed, root);
 		final var call = requireNonNull(findFirst(root, TokenTypes.METHOD_CALL));
 		final var expr = requireNonNull(findFirst(root, TokenTypes.EXPR));
-		assertEquals(expr.getColumnNo(), call.getColumnNo(), "EXPR and its METHOD_CALL child must share a column for this test");
+		assertEquals(
+				expr.getColumnNo(),
+				call.getColumnNo(),
+				"EXPR and its METHOD_CALL child must share a column for this test"
+		);
 		final var found = AstQuery.findNodeAt(
 				root,
 				call.getLineNo() - 1,
@@ -854,14 +910,17 @@ public class AstQueryTest {
 	@MethodSource("emptyPositionProvider")
 	@ParameterizedTest
 	public void testFindNodeAtEmptyPosition(int line, int column) throws Exception {
-		final var answer = assertIndexAgreesWithWalk(parseSource("class T {\n\n\tint x;\n}"), line, column, () -> node -> true);
+		final var answer =
+				assertIndexAgreesWithWalk(parseSource("class T {\n\n\tint x;\n}"), line, column, () -> node -> true);
 		assertNull(answer.found());
 		assertEquals(List.of(), answer.offered());
 	}
 
 	@MethodSource("positionSweepProvider")
 	@ParameterizedTest
-	public void testFindNodeAtIndexedAgreesWithWalkEverywhere(@Nonnull String source, boolean withComments) throws Exception {
+	public void testFindNodeAtIndexedAgreesWithWalkEverywhere(
+			@Nonnull String source, boolean withComments
+	) throws Exception {
 		final var root = withComments ? parseSourceWithComments(source) : parseSource(source);
 		final var positions = new LinkedHashSet<List<Integer>>();
 		var lastLineNo = 0;
@@ -946,7 +1005,9 @@ public class AstQueryTest {
 				AstQuery.clearPositionIndex();
 			return false;
 		};
-		final var answer = assertIndexAgreesWithWalk(root, crowd.getFirst().getLineNo() - 1, crowd.getFirst().getColumnNo(), () -> dropsOnFirst);
+		final var answer = assertIndexAgreesWithWalk(
+				root, crowd.getFirst().getLineNo() - 1, crowd.getFirst().getColumnNo(), () -> dropsOnFirst
+		);
 		assertSame(crowd.get(1), answer.found());
 		assertEquals(crowd.subList(0, 2), answer.offered());
 	}
@@ -973,10 +1034,20 @@ public class AstQueryTest {
 		final Predicate<DetailAST> reentersOnFirst = node -> {
 			if (node != crowd.getFirst())
 				return true;
-			assertSame(call, AstQuery.findNodeAt(root, call.getLineNo() - 1, call.getColumnNo(), inner -> inner.getType() == TokenTypes.METHOD_CALL));
+			assertSame(
+					call,
+					AstQuery.findNodeAt(
+							root,
+							call.getLineNo() - 1,
+							call.getColumnNo(),
+							inner -> inner.getType() == TokenTypes.METHOD_CALL
+					)
+			);
 			return false;
 		};
-		final var answer = assertIndexAgreesWithWalk(root, crowd.getFirst().getLineNo() - 1, crowd.getFirst().getColumnNo(), () -> reentersOnFirst);
+		final var answer = assertIndexAgreesWithWalk(
+				root, crowd.getFirst().getLineNo() - 1, crowd.getFirst().getColumnNo(), () -> reentersOnFirst
+		);
 		assertSame(crowd.get(1), answer.found());
 		assertEquals(crowd.subList(0, 2), answer.offered());
 	}
@@ -989,7 +1060,10 @@ public class AstQueryTest {
 		final Predicate<DetailAST> throwing = node -> {
 			throw new IllegalStateException();
 		};
-		assertThrows(IllegalStateException.class, () -> AstQuery.findNodeAt(root, call.getLineNo() - 1, call.getColumnNo(), throwing));
+		assertThrows(
+				IllegalStateException.class,
+				() -> AstQuery.findNodeAt(root, call.getLineNo() - 1, call.getColumnNo(), throwing)
+		);
 		assertTrue(answeredFromIndex(root, callee(root)));
 	}
 
@@ -1026,7 +1100,11 @@ public class AstQueryTest {
 		indexIf(indexed, root);
 		final var expr = requireNonNull(findFirst(root, TokenTypes.EXPR));
 		final var call = requireNonNull(findFirst(root, TokenTypes.METHOD_CALL));
-		assertEquals(expr.getColumnNo(), call.getColumnNo(), "EXPR and its METHOD_CALL child must share a column for this test");
+		assertEquals(
+				expr.getColumnNo(),
+				call.getColumnNo(),
+				"EXPR and its METHOD_CALL child must share a column for this test"
+		);
 		final var found = AstQuery.findNodeAt(
 				root,
 				expr.getLineNo() - 1,
@@ -1043,7 +1121,15 @@ public class AstQueryTest {
 		final var call = requireNonNull(findFirst(queried, TokenTypes.METHOD_CALL));
 		AstQuery.indexPositions(registered);
 		assertTrue(answeredFromIndex(registered, callee(registered)));
-		assertSame(call, AstQuery.findNodeAt(queried, call.getLineNo() - 1, call.getColumnNo(), node -> node.getType() == TokenTypes.METHOD_CALL));
+		assertSame(
+				call,
+				AstQuery.findNodeAt(
+						queried,
+						call.getLineNo() - 1,
+						call.getColumnNo(),
+						node -> node.getType() == TokenTypes.METHOD_CALL
+				)
+		);
 	}
 
 	@ParameterizedTest
@@ -1072,14 +1158,19 @@ public class AstQueryTest {
 		top.addChild(minimal);
 		assertSame(columnBeforeStart, assertIndexAgreesWithWalk(top, 0, -1, () -> node -> true).found());
 		assertSame(nextLineBeforeStart, assertIndexAgreesWithWalk(top, 1, -1, () -> node -> true).found());
-		assertSame(minimal, assertIndexAgreesWithWalk(top, Integer.MAX_VALUE, Integer.MIN_VALUE, () -> node -> true).found());
+		assertSame(
+				minimal,
+				assertIndexAgreesWithWalk(top, Integer.MAX_VALUE, Integer.MIN_VALUE, () -> node -> true).found()
+		);
 		assertNull(assertIndexAgreesWithWalk(top, -1, -1, () -> node -> true).found());
 	}
 
 	@Test
 	public void testFindNodeAtSupplementaryCharsUseCodePointColumns() throws Exception {
 		final var root = parseSource("class T { String s = \"" + SUPPLEMENTARY + SUPPLEMENTARY + "\"; int y; }");
-		final var y = AstQuery.collectMatching(root, node -> node.getType() == TokenTypes.IDENT && "y".equals(node.getText())).getFirst();
+		final var y = AstQuery.collectMatching(
+				root, node -> node.getType() == TokenTypes.IDENT && "y".equals(node.getText())
+		).getFirst();
 		assertSame(y, assertIndexAgreesWithWalk(root, 0, y.getColumnNo(), () -> node -> node == y).found());
 		assertNull(assertIndexAgreesWithWalk(root, 0, y.getColumnNo() + 2, () -> node -> node == y).found());
 	}
@@ -1095,7 +1186,9 @@ public class AstQueryTest {
 		final var ast = parseSource("class T {\n\tvoid f(int x) {\n\t\tx = 5;\n\t}\n}");
 		final var assign = requireNonNull(findFirst(ast, TokenTypes.ASSIGN));
 		final var expr = assign.getParent();
-		assertEquals(assign.getColumnNo(), expr.getColumnNo(), "EXPR must sit at the '=' for this test to be meaningful");
+		assertEquals(
+				assign.getColumnNo(), expr.getColumnNo(), "EXPR must sit at the '=' for this test to be meaningful"
+		);
 		assertEquals(assign.getFirstChild().getColumnNo(), AstQuery.firstColumn(expr));
 	}
 
@@ -1175,7 +1268,9 @@ public class AstQueryTest {
 
 	@Test
 	public void testFirstLineMultiLineMethodCall() throws Exception {
-		final var ast = parseSource("class T {\n\tvoid f() {\n\t\tg(\n\t\t\t1,\n\t\t\t2\n\t\t);\n\t}\n\tvoid g(int a, int b) {}\n}");
+		final var ast = parseSource(
+				"class T {\n\tvoid f() {\n\t\tg(\n\t\t\t1,\n\t\t\t2\n\t\t);\n\t}\n\tvoid g(int a, int b) {}\n}"
+		);
 		final var methodCall = requireNonNull(findFirst(ast, TokenTypes.METHOD_CALL));
 		assertEquals(3, AstQuery.firstLine(methodCall));
 	}
@@ -1257,7 +1352,15 @@ public class AstQueryTest {
 		final var methodG = requireNonNull(findMethod(root, "g"));
 		final var methodH = requireNonNull(findMethod(root, "h"));
 		AstQuery.indexPositions(methodG);
-		assertSame(methodH, AstQuery.findNodeAt(root, methodH.getLineNo() - 1, methodH.getColumnNo(), node -> node.getType() == TokenTypes.METHOD_DEF));
+		assertSame(
+				methodH,
+				AstQuery.findNodeAt(
+						root,
+						methodH.getLineNo() - 1,
+						methodH.getColumnNo(),
+						node -> node.getType() == TokenTypes.METHOD_DEF
+				)
+		);
 		assertFalse(answeredFromIndex(methodG, requireNonNull(findFirst(methodG, TokenTypes.IDENT))));
 	}
 
@@ -1310,8 +1413,23 @@ public class AstQueryTest {
 	@Test
 	public void testIsEmptyBodyCommentOnlyBlockIsNotHardened() throws Exception {
 		final var source = "class T { void m(int x) { if (x > 0) { /*only*/ } } }";
-		assertTrue(AstQuery.isEmptyBody(requireNonNull(findFirst(findFirst(parseSource(source), TokenTypes.LITERAL_IF), TokenTypes.SLIST))));
-		assertFalse(AstQuery.isEmptyBody(requireNonNull(findFirst(findFirst(parseSourceWithComments(source), TokenTypes.LITERAL_IF), TokenTypes.SLIST))));
+		assertTrue(
+				AstQuery.isEmptyBody(
+						requireNonNull(
+								findFirst(findFirst(parseSource(source), TokenTypes.LITERAL_IF), TokenTypes.SLIST)
+						)
+				)
+		);
+		assertFalse(
+				AstQuery.isEmptyBody(
+						requireNonNull(
+								findFirst(
+										findFirst(parseSourceWithComments(source), TokenTypes.LITERAL_IF),
+										TokenTypes.SLIST
+								)
+						)
+				)
+		);
 	}
 
 	@Test
@@ -1411,7 +1529,9 @@ public class AstQueryTest {
 		assertSameWithAndWithoutComments(
 				source,
 				expected,
-				root -> AstQuery.isPureExpression(requireNonNull(findFirst(findFirst(root, TokenTypes.LITERAL_RETURN), TokenTypes.EXPR)))
+				root -> AstQuery.isPureExpression(
+						requireNonNull(findFirst(findFirst(root, TokenTypes.LITERAL_RETURN), TokenTypes.EXPR))
+				)
 		);
 	}
 
@@ -1564,16 +1684,24 @@ public class AstQueryTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {"foo()", "a && foo()", "new boolean[]{foo()}[0]", "new Object() instanceof String", "++i > 0", "i++ > 0", "i-- > 0", "--i > 0", "flag = other", "flag &= other", "flag |= other", "flag ^= other", "(x += 1) > 0", "(x -= 1) > 0", "(x *= 2) > 0", "(x /= 2) > 0", "(x %= 2) > 0", "(x <<= 1) > 0", "(x >>= 1) > 0", "(x >>>= 1) > 0", "arr[i]++ > 0", "(new boolean[size()])[0]", "func(new boolean[]{a})", "(new String[]{s})[0].isEmpty()"})
+	@ValueSource(
+			strings = {"foo()", "a && foo()", "new boolean[]{foo()}[0]", "new Object() instanceof String", "++i > 0", "i++ > 0", "i-- > 0", "--i > 0", "flag = other", "flag &= other", "flag |= other", "flag ^= other", "(x += 1) > 0", "(x -= 1) > 0", "(x *= 2) > 0", "(x /= 2) > 0", "(x %= 2) > 0", "(x <<= 1) > 0", "(x >>= 1) > 0", "(x >>>= 1) > 0", "arr[i]++ > 0", "(new boolean[size()])[0]", "func(new boolean[]{a})", "(new String[]{s})[0].isEmpty()"}
+	)
 	void testIsSideEffectFreeFalse(@Nonnull String cond) throws Exception {
-		final var ast = parseSource("class T { void f(int i, int x, int n, int[] arr, boolean a, boolean b, boolean c, boolean flag, boolean other, Object obj, String s) { if (" + cond + ") {} } }");
+		final var ast = parseSource(
+				"class T { void f(int i, int x, int n, int[] arr, boolean a, boolean b, boolean c, boolean flag, boolean other, Object obj, String s) { if (" + cond + ") {} } }"
+		);
 		assertFalse(AstQuery.isSideEffectFree(findFirst(ast, TokenTypes.EXPR)));
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {"a", "a && b", "x > 0", "i % x > 0", "arr.length > 0", "(boolean) obj", "!flag", "(a || b) && c", "new boolean[]{a}[0]", "obj instanceof String p", "a ? b : c", "(new int[]{x})[0]++ > 0", "--(new int[]{x})[0] > 0", "++(new int[]{x})[0] > 0", "(new int[]{x})[0]-- > 0", "(new boolean[n])[0]"})
+	@ValueSource(
+			strings = {"a", "a && b", "x > 0", "i % x > 0", "arr.length > 0", "(boolean) obj", "!flag", "(a || b) && c", "new boolean[]{a}[0]", "obj instanceof String p", "a ? b : c", "(new int[]{x})[0]++ > 0", "--(new int[]{x})[0] > 0", "++(new int[]{x})[0] > 0", "(new int[]{x})[0]-- > 0", "(new boolean[n])[0]"}
+	)
 	void testIsSideEffectFreeTrue(@Nonnull String cond) throws Exception {
-		final var ast = parseSource("class T { void f(int i, int x, int n, int[] arr, boolean a, boolean b, boolean c, boolean flag, boolean other, Object obj, String s) { if (" + cond + ") {} } }");
+		final var ast = parseSource(
+				"class T { void f(int i, int x, int n, int[] arr, boolean a, boolean b, boolean c, boolean flag, boolean other, Object obj, String s) { if (" + cond + ") {} } }"
+		);
 		assertTrue(AstQuery.isSideEffectFree(findFirst(ast, TokenTypes.EXPR)));
 	}
 
@@ -1674,7 +1802,9 @@ public class AstQueryTest {
 
 	@Test
 	public void testLastLineMultiLineMethodCall() throws Exception {
-		final var ast = parseSource("class T {\n\tvoid f() {\n\t\tg(\n\t\t\t1,\n\t\t\t2\n\t\t);\n\t}\n\tvoid g(int a, int b) {}\n}");
+		final var ast = parseSource(
+				"class T {\n\tvoid f() {\n\t\tg(\n\t\t\t1,\n\t\t\t2\n\t\t);\n\t}\n\tvoid g(int a, int b) {}\n}"
+		);
 		final var methodCall = requireNonNull(findFirst(ast, TokenTypes.METHOD_CALL));
 		assertEquals(6, AstQuery.lastLine(methodCall));
 	}
@@ -1721,7 +1851,10 @@ public class AstQueryTest {
 		final var index = new NodePositionIndex(methodG);
 		assertNull(index.find(methodH.getLineNo() - 1, methodH.getColumnNo(), node -> true));
 		assertNull(index.find(classA.getLineNo() - 1, classA.getColumnNo(), node -> true));
-		assertSame(bodyOfG, index.find(bodyOfG.getLineNo() - 1, bodyOfG.getColumnNo(), node -> node.getType() == TokenTypes.SLIST));
+		assertSame(
+				bodyOfG,
+				index.find(bodyOfG.getLineNo() - 1, bodyOfG.getColumnNo(), node -> node.getType() == TokenTypes.SLIST)
+		);
 	}
 
 	@Test
@@ -1782,7 +1915,9 @@ public class AstQueryTest {
 				unwrappable ? "x1" : null,
 				root -> {
 					final var single = AstQuery.singleExpressionStatementBody(
-							requireNonNull(findFirst(requireNonNull(findFirst(root, TokenTypes.LITERAL_IF)), TokenTypes.SLIST))
+							requireNonNull(
+									findFirst(requireNonNull(findFirst(root, TokenTypes.LITERAL_IF)), TokenTypes.SLIST)
+							)
 					);
 					return single == null ? null : AstDisplay.displayText(single);
 				}
@@ -1807,7 +1942,9 @@ public class AstQueryTest {
 
 	@Test
 	public void testUnwrapParensAndExprFromEndNestedParens() throws Exception {
-		final var land = findFirst(parseSource("class T { boolean f(boolean a, boolean b) { return a && (((b))); } }"), TokenTypes.LAND);
+		final var land = findFirst(
+				parseSource("class T { boolean f(boolean a, boolean b) { return a && (((b))); } }"), TokenTypes.LAND
+		);
 		final var unwrapped = AstQuery.unwrapParensAndExprFromEnd(requireNonNull(land).getLastChild());
 		assertEquals(TokenTypes.IDENT, requireNonNull(unwrapped).getType());
 		assertEquals("b", unwrapped.getText());
@@ -1815,7 +1952,11 @@ public class AstQueryTest {
 
 	@Test
 	public void testUnwrapParensAndExprFromEndNonWrapper() throws Exception {
-		final var operand = requireNonNull(findFirst(parseSource("class T { boolean f(boolean a, boolean b) { return a && b; } }"), TokenTypes.LAND)).getLastChild();
+		final var operand = requireNonNull(
+				findFirst(
+						parseSource("class T { boolean f(boolean a, boolean b) { return a && b; } }"), TokenTypes.LAND
+				)
+		).getLastChild();
 		assertSame(operand, AstQuery.unwrapParensAndExprFromEnd(operand));
 	}
 
@@ -1826,7 +1967,9 @@ public class AstQueryTest {
 
 	@Test
 	public void testUnwrapParensAndExprFromEndParenOperand() throws Exception {
-		final var land = findFirst(parseSource("class T { boolean f(boolean a, boolean b) { return a && (b); } }"), TokenTypes.LAND);
+		final var land = findFirst(
+				parseSource("class T { boolean f(boolean a, boolean b) { return a && (b); } }"), TokenTypes.LAND
+		);
 		final var unwrapped = AstQuery.unwrapParensAndExprFromEnd(requireNonNull(land).getLastChild());
 		assertEquals(TokenTypes.IDENT, requireNonNull(unwrapped).getType());
 		assertEquals("b", unwrapped.getText());
@@ -1867,7 +2010,9 @@ public class AstQueryTest {
 				unwrappable ? TokenTypes.EXPR : null,
 				root -> {
 					final var single = AstQuery.unwrapSingleStatementBlock(
-							requireNonNull(findFirst(requireNonNull(findFirst(root, TokenTypes.LITERAL_IF)), TokenTypes.SLIST))
+							requireNonNull(
+									findFirst(requireNonNull(findFirst(root, TokenTypes.LITERAL_IF)), TokenTypes.SLIST)
+							)
 					);
 					return single == null ? null : single.getType();
 				}

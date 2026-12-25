@@ -42,10 +42,13 @@ import javax.tools.ToolProvider;
  */
 @Isolated
 public class PreferStandardCharsetsCheckTest {
-	private static final Path LINKAGE_PROBE_SOURCES = Path.of("src", "test", "resources", "com", "etk2000", "checkstyle", "inputs", "reflectionutil");
-	private static final String MSG_FIXABLE_FOR_NAME = "Use 'StandardCharsets.UTF_8' instead of 'Charset.forName(\"UTF-8\")'.";
+	private static final Path LINKAGE_PROBE_SOURCES =
+			Path.of("src", "test", "resources", "com", "etk2000", "checkstyle", "inputs", "reflectionutil");
+	private static final String MSG_FIXABLE_FOR_NAME =
+			"Use 'StandardCharsets.UTF_8' instead of 'Charset.forName(\"UTF-8\")'.";
 	private static final String MSG_FIXABLE_LITERAL = "Use 'StandardCharsets.UTF_8' instead of \"UTF-8\".";
-	private static final String MSG_TAKEN_NAME = "Consider 'StandardCharsets.UTF_8' instead of the charset name \"UTF-8\" where a 'Charset' overload accepts it.";
+	private static final String MSG_TAKEN_NAME =
+			"Consider 'StandardCharsets.UTF_8' instead of the charset name \"UTF-8\" where a 'Charset' overload accepts it.";
 	private static boolean linkageProbeDefined;
 
 	/** The one event {@code source} reports at minSdk 19 must sit on the line holding {@code site}. */
@@ -55,7 +58,13 @@ public class PreferStandardCharsetsCheckTest {
 			@Nonnull SeverityLevel severity,
 			@Nonnull String message
 	) throws Exception {
-		assertSingleEventIn(BaseCheckTest.runCheckInline(PreferStandardCharsetsCheck.class, source, "minSdk", "19"), source, site, severity, message);
+		assertSingleEventIn(
+				BaseCheckTest.runCheckInline(PreferStandardCharsetsCheck.class, source, "minSdk", "19"),
+				source,
+				site,
+				severity,
+				message
+		);
 	}
 
 	/** {@code events}, reported for {@code source}, must be one event on the line holding {@code site}. */
@@ -91,9 +100,15 @@ public class PreferStandardCharsetsCheckTest {
 				LINKAGE_PROBE_SOURCES.resolve("InputLinkageProbeUnreadableEncoderApi.java").toString()
 		);
 		assertEquals(0, compiled);
-		MethodHandles.lookup().defineClass(Files.readAllBytes(dir.resolve("com/etk2000/checkstyle/InputLinkageProbeCharsetsMemberScope.class")));
-		MethodHandles.lookup().defineClass(Files.readAllBytes(dir.resolve("com/etk2000/checkstyle/InputLinkageProbeCharsetsScope.class")));
-		MethodHandles.lookup().defineClass(Files.readAllBytes(dir.resolve("com/etk2000/checkstyle/InputLinkageProbeUnreadableEncoderApi.class")));
+		MethodHandles.lookup().defineClass(
+				Files.readAllBytes(dir.resolve("com/etk2000/checkstyle/InputLinkageProbeCharsetsMemberScope.class"))
+		);
+		MethodHandles.lookup().defineClass(
+				Files.readAllBytes(dir.resolve("com/etk2000/checkstyle/InputLinkageProbeCharsetsScope.class"))
+		);
+		MethodHandles.lookup().defineClass(
+				Files.readAllBytes(dir.resolve("com/etk2000/checkstyle/InputLinkageProbeUnreadableEncoderApi.class"))
+		);
 		linkageProbeDefined = true;
 	}
 
@@ -131,7 +146,9 @@ public class PreferStandardCharsetsCheckTest {
 
 	/** The events {@code source} reports at minSdk 19 as a file with an empty {@code siblingName} source file next to it. */
 	@Nonnull
-	private static List<AuditEvent> runNextTo(@Nonnull Path dir, @Nonnull String siblingName, @Nonnull String source) throws Exception {
+	private static List<AuditEvent> runNextTo(
+			@Nonnull Path dir, @Nonnull String siblingName, @Nonnull String source
+	) throws Exception {
 		return runNextTo(dir, siblingName, source, "19");
 	}
 
@@ -419,8 +436,13 @@ public class PreferStandardCharsetsCheckTest {
 	void checkMatchesEverySliceMarkerUnderForeignDefaultLocale(@Nonnull String languageTag) throws Exception {
 		final var topic = BaseCheckTest.deriveTopic(PreferStandardCharsetsCheck.class);
 		final var caseNames = new ArrayList<String>();
-		for (var fixture : TestResources.fixtureGroup(topic, "cases", "in"))
-			caseNames.addAll(TestResources.caseNamesIn(TestResources.readResourceLines("/com/etk2000/checkstyle/inputs/" + topic + "/" + fixture)));
+		for (var fixture : TestResources.fixtureGroup(topic, "cases", "in")) {
+			caseNames.addAll(
+					TestResources.caseNamesIn(
+							TestResources.readResourceLines("/com/etk2000/checkstyle/inputs/" + topic + "/" + fixture)
+					)
+			);
+		}
 		// guard: without a locale-sensitive name in the corpus this test would pass on UTF-8 slices
 		// alone, which no locale can break
 		final var localeSensitiveSlice = StandardCharsets.ISO_8859_1.name().toLowerCase(Locale.ROOT).replace('-', '_');
@@ -443,7 +465,12 @@ public class PreferStandardCharsetsCheckTest {
 
 	@Test
 	void commentOnlyFileReportsNothing() throws Exception {
-		assertEquals(List.of(), BaseCheckTest.runCheckInline(PreferStandardCharsetsCheck.class, "// nothing but a comment\n", "minSdk", "19"));
+		assertEquals(
+				List.of(),
+				BaseCheckTest.runCheckInline(
+						PreferStandardCharsetsCheck.class, "// nothing but a comment\n", "minSdk", "19"
+				)
+		);
 	}
 
 	/**
@@ -532,7 +559,9 @@ public class PreferStandardCharsetsCheckTest {
 			"""
 	})
 	void fileWideBinderSilencesTheCharsetReceiver(@Nonnull String source) throws Exception {
-		assertEquals(List.of(), BaseCheckTest.runCheckInline(PreferStandardCharsetsCheck.class, source, "minSdk", "19"));
+		assertEquals(
+				List.of(), BaseCheckTest.runCheckInline(PreferStandardCharsetsCheck.class, source, "minSdk", "19")
+		);
 	}
 
 	/**
@@ -624,7 +653,9 @@ public class PreferStandardCharsetsCheckTest {
 
 	@ParameterizedTest
 	@ValueSource(strings = {"", "package p;\n\n"})
-	void jdkStandardCharsetsImportOutranksTheSiblingSource(@Nonnull String packageLine, @Nonnull @TempDir Path dir) throws Exception {
+	void jdkStandardCharsetsImportOutranksTheSiblingSource(
+			@Nonnull String packageLine, @Nonnull @TempDir Path dir
+	) throws Exception {
 		final var source = packageLine + """
 				import java.nio.charset.StandardCharsets;
 
@@ -638,7 +669,13 @@ public class PreferStandardCharsetsCheckTest {
 					}
 				}
 				""";
-		assertSingleEventIn(runNextTo(dir, "StandardCharsets.java", source), source, "getBytes", SeverityLevel.ERROR, MSG_FIXABLE_LITERAL);
+		assertSingleEventIn(
+				runNextTo(dir, "StandardCharsets.java", source),
+				source,
+				"getBytes",
+				SeverityLevel.ERROR,
+				MSG_FIXABLE_LITERAL
+		);
 	}
 
 	@ParameterizedTest
@@ -745,7 +782,9 @@ public class PreferStandardCharsetsCheckTest {
 
 	@MethodSource("siblingCases")
 	@ParameterizedTest
-	void noSiblingSourceKeepsTheCharsetReportFixable(@Nonnull String source, @Nonnull @TempDir Path dir) throws Exception {
+	void noSiblingSourceKeepsTheCharsetReportFixable(
+			@Nonnull String source, @Nonnull @TempDir Path dir
+	) throws Exception {
 		final var message = source.contains("forName") ? MSG_FIXABLE_FOR_NAME : MSG_FIXABLE_LITERAL;
 		assertSingleEventIn(runNextTo(dir, "Other.java", source), source, "\"UTF-8\"", SeverityLevel.ERROR, message);
 	}
@@ -787,7 +826,9 @@ public class PreferStandardCharsetsCheckTest {
 
 	@MethodSource("siblingCases")
 	@ParameterizedTest
-	void siblingCharsetSourceKeepsTheCharsetReportFixable(@Nonnull String source, @Nonnull @TempDir Path dir) throws Exception {
+	void siblingCharsetSourceKeepsTheCharsetReportFixable(
+			@Nonnull String source, @Nonnull @TempDir Path dir
+	) throws Exception {
 		final var message = source.contains("forName") ? MSG_FIXABLE_FOR_NAME : MSG_FIXABLE_LITERAL;
 		assertSingleEventIn(runNextTo(dir, "Charset.java", source), source, "\"UTF-8\"", SeverityLevel.ERROR, message);
 	}
@@ -810,8 +851,12 @@ public class PreferStandardCharsetsCheckTest {
 			}
 			"""
 	})
-	void siblingCharsetSourceLeavesQualifiedAndStaticallyImportedForNameFixable(@Nonnull String source, @Nonnull @TempDir Path dir) throws Exception {
-		assertSingleEventIn(runNextTo(dir, "Charset.java", source), source, "\"UTF-8\"", SeverityLevel.ERROR, MSG_FIXABLE_FOR_NAME);
+	void siblingCharsetSourceLeavesQualifiedAndStaticallyImportedForNameFixable(
+			@Nonnull String source, @Nonnull @TempDir Path dir
+	) throws Exception {
+		assertSingleEventIn(
+				runNextTo(dir, "Charset.java", source), source, "\"UTF-8\"", SeverityLevel.ERROR, MSG_FIXABLE_FOR_NAME
+		);
 	}
 
 	/**
@@ -831,16 +876,38 @@ public class PreferStandardCharsetsCheckTest {
 		// the control runs first: the homonym's source file stays in the directory once written.
 		// ByteArrayOutputStream.toString(Charset) needs API 33
 		final var minSdk = "33";
-		assertSingleEventIn(runNextTo(dir, "Other.java", onDemand, minSdk), onDemand, "\"UTF-8\"", SeverityLevel.ERROR, MSG_FIXABLE_LITERAL);
-		assertSingleEventIn(runNextTo(dir, siblingName, onDemand, minSdk), onDemand, "\"UTF-8\"", SeverityLevel.WARNING, MSG_TAKEN_NAME);
-		assertSingleEventIn(runNextTo(dir, siblingName, singleType, minSdk), singleType, "\"UTF-8\"", SeverityLevel.ERROR, MSG_FIXABLE_LITERAL);
+		assertSingleEventIn(
+				runNextTo(dir, "Other.java", onDemand, minSdk),
+				onDemand,
+				"\"UTF-8\"",
+				SeverityLevel.ERROR,
+				MSG_FIXABLE_LITERAL
+		);
+		assertSingleEventIn(
+				runNextTo(dir, siblingName, onDemand, minSdk),
+				onDemand,
+				"\"UTF-8\"",
+				SeverityLevel.WARNING,
+				MSG_TAKEN_NAME
+		);
+		assertSingleEventIn(
+				runNextTo(dir, siblingName, singleType, minSdk),
+				singleType,
+				"\"UTF-8\"",
+				SeverityLevel.ERROR,
+				MSG_FIXABLE_LITERAL
+		);
 	}
 
 	@MethodSource("siblingCases")
 	@ParameterizedTest
-	void siblingSourceOfAnotherNameKeepsTheLiteralFixable(@Nonnull String source, @Nonnull @TempDir Path dir) throws Exception {
+	void siblingSourceOfAnotherNameKeepsTheLiteralFixable(
+			@Nonnull String source, @Nonnull @TempDir Path dir
+	) throws Exception {
 		final var message = source.contains("forName") ? MSG_FIXABLE_FOR_NAME : MSG_FIXABLE_LITERAL;
-		assertSingleEventIn(runNextTo(dir, "StandardCharsetsUtil.java", source), source, "\"UTF-8\"", SeverityLevel.ERROR, message);
+		assertSingleEventIn(
+				runNextTo(dir, "StandardCharsetsUtil.java", source), source, "\"UTF-8\"", SeverityLevel.ERROR, message
+		);
 	}
 
 	/**
@@ -849,8 +916,16 @@ public class PreferStandardCharsetsCheckTest {
 	 */
 	@MethodSource("siblingCases")
 	@ParameterizedTest
-	void siblingStandardCharsetsSourceTakesTheName(@Nonnull String source, @Nonnull @TempDir Path dir) throws Exception {
-		assertSingleEventIn(runNextTo(dir, "StandardCharsets.java", source), source, "\"UTF-8\"", SeverityLevel.WARNING, MSG_TAKEN_NAME);
+	void siblingStandardCharsetsSourceTakesTheName(
+			@Nonnull String source, @Nonnull @TempDir Path dir
+	) throws Exception {
+		assertSingleEventIn(
+				runNextTo(dir, "StandardCharsets.java", source),
+				source,
+				"\"UTF-8\"",
+				SeverityLevel.WARNING,
+				MSG_TAKEN_NAME
+		);
 	}
 
 	@ParameterizedTest
@@ -942,8 +1017,16 @@ public class PreferStandardCharsetsCheckTest {
 					}
 				}
 				""";
-		assertEquals(List.of(), BaseCheckTest.runCheckInline(PreferStandardCharsetsCheck.class, source, "minSdk", "32"));
-		assertSingleEventIn(BaseCheckTest.runCheckInline(PreferStandardCharsetsCheck.class, source, "minSdk", "33"), source, "encode", SeverityLevel.WARNING, MSG_TAKEN_NAME);
+		assertEquals(
+				List.of(), BaseCheckTest.runCheckInline(PreferStandardCharsetsCheck.class, source, "minSdk", "32")
+		);
+		assertSingleEventIn(
+				BaseCheckTest.runCheckInline(PreferStandardCharsetsCheck.class, source, "minSdk", "33"),
+				source,
+				"encode",
+				SeverityLevel.WARNING,
+				MSG_TAKEN_NAME
+		);
 	}
 
 	/**
@@ -1067,7 +1150,9 @@ public class PreferStandardCharsetsCheckTest {
 
 	@ParameterizedTest
 	@ValueSource(strings = {"Other.java", "CharsetUtil.java"})
-	void wildcardImportedCharsetNextToAnotherSourceIsFixable(@Nonnull String siblingName, @Nonnull @TempDir Path dir) throws Exception {
+	void wildcardImportedCharsetNextToAnotherSourceIsFixable(
+			@Nonnull String siblingName, @Nonnull @TempDir Path dir
+	) throws Exception {
 		final var source = """
 				import java.nio.charset.*;
 
@@ -1077,13 +1162,21 @@ public class PreferStandardCharsetsCheckTest {
 					}
 				}
 				""";
-		assertSingleEventIn(runNextTo(dir, siblingName, source), source, "Charset.forName", SeverityLevel.ERROR, MSG_FIXABLE_FOR_NAME);
+		assertSingleEventIn(
+				runNextTo(dir, siblingName, source),
+				source,
+				"Charset.forName",
+				SeverityLevel.ERROR,
+				MSG_FIXABLE_FOR_NAME
+		);
 	}
 
 	/** A same-package {@code Charset}, which the check cannot load, outranks an import-on-demand of the JDK one, with a package and without. */
 	@ParameterizedTest
 	@ValueSource(strings = {"", "package p;\n\n"})
-	void wildcardImportedCharsetNextToCharsetSourceWarns(@Nonnull String packageLine, @Nonnull @TempDir Path dir) throws Exception {
+	void wildcardImportedCharsetNextToCharsetSourceWarns(
+			@Nonnull String packageLine, @Nonnull @TempDir Path dir
+	) throws Exception {
 		final var source = packageLine + """
 				import java.nio.charset.*;
 
@@ -1093,7 +1186,9 @@ public class PreferStandardCharsetsCheckTest {
 					}
 				}
 				""";
-		assertSingleEventIn(runNextTo(dir, "Charset.java", source), source, "Charset.forName", SeverityLevel.WARNING, MSG_TAKEN_NAME);
+		assertSingleEventIn(
+				runNextTo(dir, "Charset.java", source), source, "Charset.forName", SeverityLevel.WARNING, MSG_TAKEN_NAME
+		);
 	}
 
 	/** A same-package {@code StandardCharsets} outranks an import-on-demand of the JDK one. */
@@ -1114,6 +1209,12 @@ public class PreferStandardCharsetsCheckTest {
 					}
 				}
 				""";
-		assertSingleEventIn(runNextTo(dir, "StandardCharsets.java", source), source, "getBytes", SeverityLevel.WARNING, MSG_TAKEN_NAME);
+		assertSingleEventIn(
+				runNextTo(dir, "StandardCharsets.java", source),
+				source,
+				"getBytes",
+				SeverityLevel.WARNING,
+				MSG_TAKEN_NAME
+		);
 	}
 }

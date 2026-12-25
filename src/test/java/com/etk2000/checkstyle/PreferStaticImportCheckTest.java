@@ -26,7 +26,8 @@ import java.util.Map;
 
 public class PreferStaticImportCheckTest {
 	private static final int NESTING_DEPTH = 100_000;
-	private static final String EXPLICIT_IMPORT_FILE = "preferstaticimport/siblingshadow/InputExplicitImportBeatsSibling.java";
+	private static final String EXPLICIT_IMPORT_FILE =
+			"preferstaticimport/siblingshadow/InputExplicitImportBeatsSibling.java";
 	private static final String FIXTURE_ROOT = "/com/etk2000/checkstyle/inputs/";
 	private static final String OBJECTS_FILE = "preferstaticimport/cases.objects.in.java";
 	private static final String POSITIONS_FILE = "preferstaticimport/InputLocatorPositions.java";
@@ -35,7 +36,8 @@ public class PreferStaticImportCheckTest {
 
 	@Test
 	public void testCollidingSimpleNamesAreRejected() {
-		final var colliding = Map.of("a.b.Objects", Map.<String, Integer>of(), "c.d.Objects", Map.<String, Integer>of());
+		final var colliding =
+				Map.of("a.b.Objects", Map.<String, Integer>of(), "c.d.Objects", Map.<String, Integer>of());
 		final var thrown = assertThrows(
 				IllegalStateException.class,
 				() -> PreferStaticImportCheck.buildSimpleToFqcn(colliding)
@@ -82,13 +84,17 @@ public class PreferStaticImportCheckTest {
 
 	@Test
 	public void testExplicitImportBeatsSiblingShadow() throws Exception {
-		assertEquals(2, BaseCheckTest.runCheck(PreferStaticImportCheck.class, EXPLICIT_IMPORT_FILE, "minSdk", SDK).size());
+		assertEquals(
+				2, BaseCheckTest.runCheck(PreferStaticImportCheck.class, EXPLICIT_IMPORT_FILE, "minSdk", SDK).size()
+		);
 	}
 
 	@ParameterizedTest
 	@ValueSource(booleans = {false, true})
 	public void testFinishTreeReleasesTheProvenTypesRoot(boolean nullRoot) throws Exception {
-		final var file = new File(requireNonNull(PreferStaticImportCheckTest.class.getResource(FIXTURE_ROOT + POSITIONS_FILE)).toURI());
+		final var file = new File(
+				requireNonNull(PreferStaticImportCheckTest.class.getResource(FIXTURE_ROOT + POSITIONS_FILE)).toURI()
+		);
 		final var root = JavaParser.parseFile(file, Options.WITHOUT_COMMENTS);
 		final var check = new PreferStaticImportCheck();
 		check.setFileContents(new FileContents(new FileText(file, StandardCharsets.UTF_8.name())));

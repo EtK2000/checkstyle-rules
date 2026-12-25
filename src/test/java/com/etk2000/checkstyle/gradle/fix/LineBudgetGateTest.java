@@ -120,88 +120,149 @@ public class LineBudgetGateTest {
 
 	@Test
 	public void preferBulkOperationFixesPastTheLimit() throws Exception {
-		final var lines = new ArrayList<>(FixerTestUtil.strippedSlice("preferbulkoperation", "array_copy_fold_at_line_budget"));
+		final var lines =
+				new ArrayList<>(FixerTestUtil.strippedSlice("preferbulkoperation", "array_copy_fold_at_line_budget"));
 		assertFixedAsAtTheDefault(PreferBulkOperationCheck.class, new PreferBulkOperationFixer(), lines);
-		assertEquals(120, widest(TestResources.loadCaseSlice("preferbulkoperation", "array_copy_fold_at_line_budget").fixedLines()));
+		assertEquals(
+				120,
+				widest(TestResources.loadCaseSlice(
+						"preferbulkoperation", "array_copy_fold_at_line_budget"
+				).fixedLines())
+		);
 	}
 
 	@Test
 	public void preferDoWhileFixesPastTheLimit() throws Exception {
-		final var lines = new ArrayList<>(FixerTestUtil.strippedSlice("preferdowhile", "emitted_body_line_at_line_budget"));
+		final var lines =
+				new ArrayList<>(FixerTestUtil.strippedSlice("preferdowhile", "emitted_body_line_at_line_budget"));
 		assertFixedAsAtTheDefault(PreferDoWhileCheck.class, new PreferDoWhileFixer(), lines);
-		assertEquals(120, widest(TestResources.loadCaseSlice("preferdowhile", "emitted_body_line_at_line_budget").fixedLines()));
+		assertEquals(
+				120,
+				widest(TestResources.loadCaseSlice("preferdowhile", "emitted_body_line_at_line_budget").fixedLines())
+		);
 	}
 
 	@Test
 	public void preferLiteralSuffixFixesAFoldItWidens() throws Exception {
-		final var lines = new ArrayList<>(FixerTestUtil.strippedSlice("preferliteralsuffix", "folded_line_exactly_at_budget"));
+		final var lines =
+				new ArrayList<>(FixerTestUtil.strippedSlice("preferliteralsuffix", "folded_line_exactly_at_budget"));
 		assertFixedAsAtTheDefault(PreferLiteralSuffixCheck.class, new PreferLiteralSuffixFixer(), lines);
 		assertEquals(94, widestBetween(lines, "return (long)", "* 100;"));
-		assertEquals(120, widest(TestResources.loadCaseSlice("preferliteralsuffix", "folded_line_exactly_at_budget").fixedLines()));
+		assertEquals(
+				120,
+				widest(TestResources.loadCaseSlice("preferliteralsuffix", "folded_line_exactly_at_budget").fixedLines())
+		);
 	}
 
 	@Test
 	public void preferLiteralSuffixFixesALineItShortens() throws Exception {
-		final var lines = new ArrayList<>(FixerTestUtil.strippedSlice("preferliteralsuffix", "cast_rewrite_narrower_than_its_line"));
+		final var lines = new ArrayList<>(
+				FixerTestUtil.strippedSlice("preferliteralsuffix", "cast_rewrite_narrower_than_its_line")
+		);
 		final var attempt = fixAtTheLimit(PreferLiteralSuffixCheck.class, new PreferLiteralSuffixFixer(), lines);
-		final var expected = TestResources.loadCaseSlice("preferliteralsuffix", "cast_rewrite_narrower_than_its_line").fixedLines();
+		final var expected =
+				TestResources.loadCaseSlice("preferliteralsuffix", "cast_rewrite_narrower_than_its_line").fixedLines();
 		assertEquals(expected, fixed(lines, attempt));
 		assertEquals(93, widest(expected));
 	}
 
 	@Test
 	public void preferMathMethodFixesAnIfItShortens() throws Exception {
-		final var lines = new ArrayList<>(FixerTestUtil.strippedSlice("prefermathmethod", "if_abs_fold_narrower_than_its_padded_condition", MIN_SDK));
+		final var lines = new ArrayList<>(
+				FixerTestUtil.strippedSlice(
+						"prefermathmethod", "if_abs_fold_narrower_than_its_padded_condition", MIN_SDK
+				)
+		);
 		final var attempt = fixAtTheLimit(PreferMathMethodCheck.class, new PreferMathMethodFixer(), lines, MIN_SDK);
-		final var expected = TestResources.loadCaseSlice("prefermathmethod", "if_abs_fold_narrower_than_its_padded_condition").fixedLines();
+		final var expected = TestResources.loadCaseSlice(
+				"prefermathmethod", "if_abs_fold_narrower_than_its_padded_condition"
+		).fixedLines();
 		assertEquals(expected, fixed(lines, attempt));
 		assertEquals(86, widest(expected));
 	}
 
 	@Test
 	public void preferMathMethodFixesAnIfItWidens() throws Exception {
-		final var lines = new ArrayList<>(FixerTestUtil.strippedSlice("prefermathmethod", "if_abs_fold_wider_than_every_line", MIN_SDK));
+		final var lines = new ArrayList<>(
+				FixerTestUtil.strippedSlice("prefermathmethod", "if_abs_fold_wider_than_every_line", MIN_SDK)
+		);
 		assertFixedAsAtTheDefault(PreferMathMethodCheck.class, new PreferMathMethodFixer(), lines, MIN_SDK);
 		assertEquals(81, widestBetween(lines, "if (", "return a"));
-		assertEquals(86, widest(TestResources.loadCaseSlice("prefermathmethod", "if_abs_fold_wider_than_every_line").fixedLines()));
+		assertEquals(
+				86,
+				widest(TestResources.loadCaseSlice(
+						"prefermathmethod", "if_abs_fold_wider_than_every_line"
+				).fixedLines())
+		);
 	}
 
 	@Test
 	public void preferMathMethodFixesATernaryFoldPastTheLimit() throws Exception {
-		final var lines = new ArrayList<>(FixerTestUtil.strippedSlice("prefermathmethod", "ternary_fold_wider_than_every_spanned_line"));
+		final var lines = new ArrayList<>(
+				FixerTestUtil.strippedSlice("prefermathmethod", "ternary_fold_wider_than_every_spanned_line")
+		);
 		assertFixedAsAtTheDefault(PreferMathMethodCheck.class, new PreferMathMethodFixer(), lines);
 		assertEquals(76, widestBetween(lines, "return ", ": beta)"));
-		assertEquals(105, widest(TestResources.loadCaseSlice("prefermathmethod", "ternary_fold_wider_than_every_spanned_line").fixedLines()));
+		assertEquals(
+				105,
+				widest(TestResources.loadCaseSlice(
+						"prefermathmethod", "ternary_fold_wider_than_every_spanned_line"
+				).fixedLines())
+		);
 	}
 
 	@Test
 	public void preferStaticImportFixesPastTheLimit() throws Exception {
-		final var lines = new ArrayList<>(FixerTestUtil.strippedSlice("preferstaticimport", "comments_grow_single_line_to_budget"));
-		assertFixedAsAtTheDefault(PreferStaticImportCheck.class, new PreferStaticImportFixer(), lines, "minSdk", "2147483647");
-		assertEquals(120, widest(TestResources.loadCaseSlice("preferstaticimport", "comments_grow_single_line_to_budget").fixedLines()));
+		final var lines = new ArrayList<>(
+				FixerTestUtil.strippedSlice("preferstaticimport", "comments_grow_single_line_to_budget")
+		);
+		assertFixedAsAtTheDefault(
+				PreferStaticImportCheck.class, new PreferStaticImportFixer(), lines, "minSdk", "2147483647"
+		);
+		assertEquals(
+				120,
+				widest(TestResources.loadCaseSlice(
+						"preferstaticimport", "comments_grow_single_line_to_budget"
+				).fixedLines())
+		);
 	}
 
 	@Test
 	public void redundantAnnotationSyntaxFixesAnEmptyParensFoldPastTheLimit() throws Exception {
-		final var lines = new ArrayList<>(FixerTestUtil.strippedSlice("redundantannotationsyntax", "empty_parens_fold_wider_than_every_line"));
+		final var lines = new ArrayList<>(
+				FixerTestUtil.strippedSlice("redundantannotationsyntax", "empty_parens_fold_wider_than_every_line")
+		);
 		assertFixedAsAtTheDefault(RedundantAnnotationSyntaxCheck.class, new RedundantAnnotationSyntaxFixer(), lines);
 		assertEquals(78, widestBetween(lines, "@B(", ") int field;"));
-		assertEquals(88, widest(TestResources.loadCaseSlice("redundantannotationsyntax", "empty_parens_fold_wider_than_every_line").fixedLines()));
+		assertEquals(
+				88,
+				widest(TestResources.loadCaseSlice(
+						"redundantannotationsyntax", "empty_parens_fold_wider_than_every_line"
+				).fixedLines())
+		);
 	}
 
 	@Test
 	public void redundantAnnotationSyntaxFoldsAnAnnotationItShortens() throws Exception {
-		final var lines = new ArrayList<>(FixerTestUtil.strippedSlice("redundantannotationsyntax", "multi_line_explicit_value_padded_equals"));
-		final var attempt = fixAtTheLimit(RedundantAnnotationSyntaxCheck.class, new RedundantAnnotationSyntaxFixer(), lines);
-		final var expected = TestResources.loadCaseSlice("redundantannotationsyntax", "multi_line_explicit_value_padded_equals").fixedLines();
+		final var lines = new ArrayList<>(
+				FixerTestUtil.strippedSlice("redundantannotationsyntax", "multi_line_explicit_value_padded_equals")
+		);
+		final var attempt =
+				fixAtTheLimit(RedundantAnnotationSyntaxCheck.class, new RedundantAnnotationSyntaxFixer(), lines);
+		final var expected = TestResources.loadCaseSlice(
+				"redundantannotationsyntax", "multi_line_explicit_value_padded_equals"
+		).fixedLines();
 		assertEquals(expected, fixed(lines, attempt));
 		assertEquals(88, widest(expected));
 	}
 
 	@Test
 	public void redundantAnnotationSyntaxKeepsTheLinesOfAFoldItWidens() throws Exception {
-		final var lines = new ArrayList<>(FixerTestUtil.strippedSlice("redundantannotationsyntax", "multi_line_explicit_value_width_at_limit"));
-		final var attempt = fixAtTheLimit(RedundantAnnotationSyntaxCheck.class, new RedundantAnnotationSyntaxFixer(), lines);
+		final var lines = new ArrayList<>(
+				FixerTestUtil.strippedSlice("redundantannotationsyntax", "multi_line_explicit_value_width_at_limit")
+		);
+		final var attempt =
+				fixAtTheLimit(RedundantAnnotationSyntaxCheck.class, new RedundantAnnotationSyntaxFixer(), lines);
 		final var expected = new ArrayList<String>();
 		for (var line : lines)
 			expected.add(line.replace("value = ", ""));
@@ -210,8 +271,13 @@ public class LineBudgetGateTest {
 
 	@Test
 	public void redundantAnnotationSyntaxKeepsTheLinesOfASplitFoldItWidens() throws Exception {
-		final var lines = new ArrayList<>(FixerTestUtil.strippedSlice("redundantannotationsyntax", "multi_line_explicit_value_key_and_value_split_collapse_widens"));
-		final var attempt = fixAtTheLimit(RedundantAnnotationSyntaxCheck.class, new RedundantAnnotationSyntaxFixer(), lines);
+		final var lines = new ArrayList<>(
+				FixerTestUtil.strippedSlice(
+						"redundantannotationsyntax", "multi_line_explicit_value_key_and_value_split_collapse_widens"
+				)
+		);
+		final var attempt =
+				fixAtTheLimit(RedundantAnnotationSyntaxCheck.class, new RedundantAnnotationSyntaxFixer(), lines);
 		final var expected = new ArrayList<String>();
 		for (var line : lines)
 			expected.add(line.replace("(value =", "("));
@@ -221,14 +287,22 @@ public class LineBudgetGateTest {
 
 	@Test
 	public void redundantArrayCreationFixesAnEmptyInitializerPastTheLimit() throws Exception {
-		final var lines = new ArrayList<>(FixerTestUtil.strippedSlice("redundantarraycreation", "empty_array_fold_at_line_budget"));
+		final var lines = new ArrayList<>(
+				FixerTestUtil.strippedSlice("redundantarraycreation", "empty_array_fold_at_line_budget")
+		);
 		assertFixedAsAtTheDefault(RedundantArrayCreationCheck.class, new RedundantArrayCreationFixer(), lines);
 	}
 
 	@Test
 	public void redundantArrayCreationFixesPastTheLimit() throws Exception {
-		final var lines = new ArrayList<>(FixerTestUtil.strippedSlice("redundantarraycreation", "multiline_fold_at_line_budget"));
+		final var lines =
+				new ArrayList<>(FixerTestUtil.strippedSlice("redundantarraycreation", "multiline_fold_at_line_budget"));
 		assertFixedAsAtTheDefault(RedundantArrayCreationCheck.class, new RedundantArrayCreationFixer(), lines);
-		assertEquals(120, widest(TestResources.loadCaseSlice("redundantarraycreation", "multiline_fold_at_line_budget").fixedLines()));
+		assertEquals(
+				120,
+				widest(TestResources.loadCaseSlice(
+						"redundantarraycreation", "multiline_fold_at_line_budget"
+				).fixedLines())
+		);
 	}
 }

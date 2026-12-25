@@ -20,21 +20,27 @@ import java.util.List;
  * past a span's last line.
  */
 public class SpanReformatTest {
-	private static final List<String> SPAN_OPENING_ON_TEXT_BLOCK_CLOSE = List.of("String s = \"\"\"", "text", "\"\"\".formatted(a,", "b);");
+	private static final List<String> SPAN_OPENING_ON_TEXT_BLOCK_CLOSE =
+			List.of("String s = \"\"\"", "text", "\"\"\".formatted(a,", "b);");
 	private static final String ESCAPED_QUOTE = "\\" + "u0022";
 
 	@Test
 	public void beginsInMultilineLiteralByLineFlagsEveryLineWithEscapedDelimiter() {
 		assertArrayEquals(
 				new boolean[] {true, true},
-				SpanReformat.beginsInMultilineLiteralByLine(List.of("x(" + ESCAPED_QUOTE + ",", "y);"), 0, 1, LexerState.NONE)
+				SpanReformat.beginsInMultilineLiteralByLine(
+						List.of("x(" + ESCAPED_QUOTE + ",", "y);"), 0, 1, LexerState.NONE
+				)
 		);
 	}
 
 	@Test
 	public void beginsInMultilineLiteralByLineSeedsFromSpanEntryState() {
 		final var entry = SpanReformat.lexerStateAt(SPAN_OPENING_ON_TEXT_BLOCK_CLOSE, 2);
-		assertArrayEquals(new boolean[] {true, false}, SpanReformat.beginsInMultilineLiteralByLine(SPAN_OPENING_ON_TEXT_BLOCK_CLOSE, 2, 3, entry));
+		assertArrayEquals(
+				new boolean[] {true, false},
+				SpanReformat.beginsInMultilineLiteralByLine(SPAN_OPENING_ON_TEXT_BLOCK_CLOSE, 2, 3, entry)
+		);
 	}
 
 	@Test
@@ -59,12 +65,16 @@ public class SpanReformatTest {
 
 	@Test
 	public void firstLineIndentInsideBlockCommentKeepsRawWhitespace() {
-		assertEquals("\t\t   ", SpanReformat.firstLineIndent(List.of("\t\t/* off", "\t\t   it was flaky */ run(a,"), 1));
+		assertEquals(
+				"\t\t   ", SpanReformat.firstLineIndent(List.of("\t\t/* off", "\t\t   it was flaky */ run(a,"), 1)
+		);
 	}
 
 	@Test
 	public void firstLineIndentInsideTextBlockKeepsRawWhitespace() {
-		assertEquals("\t\t  ", SpanReformat.firstLineIndent(List.of("s = \"\"\"", "text", "\t\t  \"\"\".formatted(a,"), 2));
+		assertEquals(
+				"\t\t  ", SpanReformat.firstLineIndent(List.of("s = \"\"\"", "text", "\t\t  \"\"\".formatted(a,"), 2)
+		);
 	}
 
 	@Test
@@ -302,7 +312,9 @@ public class SpanReformatTest {
 
 	@Test
 	public void lexerStateAtThreadedTextBlockCloses() {
-		assertEquals(LexerState.NONE, SpanReformat.lexerStateAt(List.of("var s = \"\"\"", "txt", "\"\"\";", "f();"), 3));
+		assertEquals(
+				LexerState.NONE, SpanReformat.lexerStateAt(List.of("var s = \"\"\"", "txt", "\"\"\";", "f();"), 3)
+		);
 	}
 
 	@Test

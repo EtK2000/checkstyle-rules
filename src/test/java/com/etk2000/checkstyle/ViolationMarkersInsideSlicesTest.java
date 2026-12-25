@@ -25,7 +25,8 @@ import javax.annotation.Nonnull;
  * layers, every scenario needs to be a slice.
  */
 public class ViolationMarkersInsideSlicesTest {
-	private static final Path INPUTS_ROOT = Path.of("src", "test", "resources", "com", "etk2000", "checkstyle", "inputs");
+	private static final Path INPUTS_ROOT =
+			Path.of("src", "test", "resources", "com", "etk2000", "checkstyle", "inputs");
 	private static final String CASE_MARKER = "// === case:";
 	private static final String END_MARKER = "// === end ===";
 

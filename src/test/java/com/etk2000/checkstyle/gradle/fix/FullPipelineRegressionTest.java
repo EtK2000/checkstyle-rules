@@ -65,8 +65,10 @@ public class FullPipelineRegressionTest {
 	private record FixedSlice(@Nonnull List<String> code, @Nonnull Set<String> imports) {}
 
 	private static final Path INPUTS_ROOT = Path.of("src/test/resources/com/etk2000/checkstyle/inputs");
-	private static final Pattern ANY_VIOLATION_MARKER = Pattern.compile("// violation(?:\\s*\\((warning)\\))?(?:\\s*\\[[^\\]]+\\])?(?:\\s*@opener)?\\s*:");
-	private static final Pattern COMPARED_OUT_FILE = Pattern.compile("cases\\.(?:part-[a-z0-9]+\\.)?out\\.(?:.+\\.)?java");
+	private static final Pattern ANY_VIOLATION_MARKER =
+			Pattern.compile("// violation(?:\\s*\\((warning)\\))?(?:\\s*\\[[^\\]]+\\])?(?:\\s*@opener)?\\s*:");
+	private static final Pattern COMPARED_OUT_FILE =
+			Pattern.compile("cases\\.(?:part-[a-z0-9]+\\.)?out\\.(?:.+\\.)?java");
 	static final String CASE_END_MARKER = "// === end ===";
 	static final String CASE_OPEN_PREFIX = "// === case: ";
 	static final String CASE_OPEN_SUFFIX = " ===";
@@ -107,7 +109,9 @@ public class FullPipelineRegressionTest {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static String canonicalize(@Nonnull Path workDir, @Nonnull String fileName, @Nonnull String content) throws Exception {
+	private static String canonicalize(
+			@Nonnull Path workDir, @Nonnull String fileName, @Nonnull String content
+	) throws Exception {
 		final var unusedFilteredContent = removeUnusedImports(workDir, fileName, content);
 		final var lines = new ArrayList<>(List.of(unusedFilteredContent.split("\n", -1)));
 		final var statics = new TreeSet<String>();
@@ -259,7 +263,8 @@ public class FullPipelineRegressionTest {
 				++i;
 				continue;
 			}
-			final var caseName = trimmed.substring(CASE_OPEN_PREFIX.length(), trimmed.length() - CASE_OPEN_SUFFIX.length());
+			final var caseName =
+					trimmed.substring(CASE_OPEN_PREFIX.length(), trimmed.length() - CASE_OPEN_SUFFIX.length());
 			final var end = findEndMarker(lines, i + 1);
 			if (end < 0)
 				throw new IllegalStateException("Case '" + caseName + "' is missing its end marker");
@@ -281,7 +286,9 @@ public class FullPipelineRegressionTest {
 
 	@CheckReturnValue
 	@Nonnull
-	private static List<String> readPreamble(@Nonnull String topic, @Nonnull String violationFileName) throws IOException {
+	private static List<String> readPreamble(
+			@Nonnull String topic, @Nonnull String violationFileName
+	) throws IOException {
 		final var path = INPUTS_ROOT.resolve(topic).resolve(violationFileName);
 		final var lines = Files.readAllLines(path);
 		final var preamble = new ArrayList<String>();
@@ -297,7 +304,9 @@ public class FullPipelineRegressionTest {
 
 	@CheckReturnValue
 	@Nonnull
-	private static String removeUnusedImports(@Nonnull Path workDir, @Nonnull String fileName, @Nonnull String content) throws Exception {
+	private static String removeUnusedImports(
+			@Nonnull Path workDir, @Nonnull String fileName, @Nonnull String content
+	) throws Exception {
 		final var unusedImportsFixerName = UnusedImportsCheck.class.getName();
 		final var redundantImportFixerName = RedundantImportCheck.class.getName();
 		final var importCleanupFixers = new HashMap<String, CheckstyleFixer>();
@@ -504,7 +513,8 @@ public class FullPipelineRegressionTest {
 					for (var b = a + 1; b < fixedFiles.size(); ++b) {
 						for (var entry : parsed.get(a).entrySet()) {
 							final var other = parsed.get(b).get(entry.getKey());
-							if (other == null || !entry.getValue().code().equals(other.code()) || entry.getValue().imports().equals(other.imports()))
+							if (other == null || !entry.getValue().code().equals(other.code())
+									|| entry.getValue().imports().equals(other.imports()))
 								continue;
 							failures.add(
 									topicDir.getFileName() + "/" + entry.getKey()
@@ -517,7 +527,9 @@ public class FullPipelineRegressionTest {
 				}
 			}
 		}
-		assertEquals(List.of(), failures, "Fixed slices with identical code must declare identical '// imports:' directives");
+		assertEquals(
+				List.of(), failures, "Fixed slices with identical code must declare identical '// imports:' directives"
+		);
 	}
 
 	@Test
@@ -558,8 +570,10 @@ public class FullPipelineRegressionTest {
 									);
 								}
 								else {
-									final var overrideContent = String.join("\n", overrideLines.subList(i, overrideEnd + 1));
-									final var baseContent = String.join("\n", baseLines.subList(baseStart, baseEnd + 1));
+									final var overrideContent =
+											String.join("\n", overrideLines.subList(i, overrideEnd + 1));
+									final var baseContent =
+											String.join("\n", baseLines.subList(baseStart, baseEnd + 1));
 									if (overrideContent.equals(baseContent)) {
 										failures.add(
 												topicDir.getFileName() + "/" + overridePath.getFileName()
@@ -589,14 +603,17 @@ public class FullPipelineRegressionTest {
 		final var strippedSlice = FullPipelineRunner.stripViolationComments(String.join("\n", slice.inputLines()));
 		final var synthesizedInput = synthesizeSliceFile(inputPreamble, List.of(strippedSlice.split("\n", -1)));
 		// a harness topic nests one directory down ("markermatcher/parts"), but the work files sit flat in tempDir
-		final var fileStem = topic.replace('/', '_') + "__" + StringUtil.replaceSuffix(violationFileName, ".in.java", "__" + sliceName);
+		final var fileStem = topic.replace('/', '_') + "__"
+				+ StringUtil.replaceSuffix(violationFileName, ".in.java", "__" + sliceName);
 		final var file = tempDir.resolve(fileStem + ".java").toFile();
 		Files.writeString(file.toPath(), synthesizedInput);
 		final var fixedOverride = loadFixedOverrideSlice(topic, violationFileName, sliceName);
 		final var pipelineIsANoOp = fixedOverride == null
 				&& allViolationsAreWarnings(slice.inputLines())
 				&& noErrorSeverityViolations(file);
-		final var run = FullPipelineRunner.runUntilSettled(file, String.valueOf(Integer.MAX_VALUE), CheckstyleFixAction.MAX_FIX_PASSES);
+		final var run = FullPipelineRunner.runUntilSettled(
+				file, String.valueOf(Integer.MAX_VALUE), CheckstyleFixAction.MAX_FIX_PASSES
+		);
 		final var pipelineOutput = run.content();
 
 		final String rawExpected;
@@ -604,7 +621,8 @@ public class FullPipelineRegressionTest {
 			rawExpected = synthesizedInput;
 		else {
 			final var expectedSliceContent = fixedOverride == null ? slice.fixedLines() : fixedOverride;
-			final var expectedPreamble = readPreamble(topic, StringUtil.replaceSuffix(violationFileName, ".in.java", ".out.java"));
+			final var expectedPreamble =
+					readPreamble(topic, StringUtil.replaceSuffix(violationFileName, ".in.java", ".out.java"));
 			rawExpected = synthesizeSliceFile(expectedPreamble, expectedSliceContent);
 		}
 		final var synthesizedExpected = canonicalize(tempDir, fileStem + "_expected.java", rawExpected);
@@ -615,8 +633,17 @@ public class FullPipelineRegressionTest {
 				() -> "Pipeline output drifted for " + topic + "/" + violationFileName + "::" + sliceName
 						+ diagnoseUnfixedViolations(file)
 		);
-		assertEquals(0, run.residualFixCount(), () -> topic + "/" + violationFileName + "::" + sliceName + ": fixable violations remain after convergence");
-		assertTrue(run.settledBeforeLastPass(CheckstyleFixAction.MAX_FIX_PASSES), () -> topic + "/" + violationFileName + "::" + sliceName + ": did not settle before the last allowed pass");
+		assertEquals(
+				0,
+				run.residualFixCount(),
+				() -> topic + "/" + violationFileName + "::" + sliceName
+						+ ": fixable violations remain after convergence"
+		);
+		assertTrue(
+				run.settledBeforeLastPass(CheckstyleFixAction.MAX_FIX_PASSES),
+				() -> topic + "/" + violationFileName + "::" + sliceName
+						+ ": did not settle before the last allowed pass"
+		);
 	}
 
 	@Execution(ExecutionMode.CONCURRENT)
@@ -641,7 +668,9 @@ public class FullPipelineRegressionTest {
 				final var children = new ArrayList<DynamicNode>();
 				for (var sliceName : TestResources.caseNamesIn(Files.readAllLines(path)))
 					children.add(dynamicTest(sliceName, () -> runSlice(topic, violationFileName, sliceName)));
-				containers.add(dynamicContainer(containerLabel(topic, violationFileName), path.toUri(), children.stream()));
+				containers.add(
+						dynamicContainer(containerLabel(topic, violationFileName), path.toUri(), children.stream())
+				);
 			}
 		}
 		return containers;

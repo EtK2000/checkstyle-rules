@@ -36,20 +36,90 @@ public class InsertMissingImportsTest {
 		final var type = "class T {}";
 		final var nonnull = Set.of("javax.annotation.Nonnull");
 		return Stream.of(
-				Arguments.of("javax after the other groups", List.of(com, "", org, "", type), nonnull, List.of(com, "", org, "", javax, "", type)),
-				Arguments.of("javax after the java group", List.of(org, "", LIST, "", type), nonnull, List.of(org, "", LIST, "", javax, "", type)),
-				Arguments.of("javax joins the javax group", List.of(LIST, "", "import javax.annotation.Nullable;", "", type), nonnull, List.of(LIST, "", javax, "import javax.annotation.Nullable;", "", type)),
-				Arguments.of("java between other and javax", List.of(org, "", javax, "", type), REGULAR, List.of(org, "", LIST, "", javax, "", type)),
-				Arguments.of("other between other and java", List.of(com, "", LIST, "", type), Set.of("org.b.C"), List.of(com, "", org, "", LIST, "", type)),
-				Arguments.of("other before a later other", List.of(org, "", type), Set.of("com.a.B"), List.of(com, "", org, "", type)),
-				Arguments.of("between two adjacent groups", List.of(com, LIST, "", type), Set.of("org.b.C"), List.of(com, "", org, "", LIST, "", type)),
-				Arguments.of("same first segment, other package", List.of("import org.junit.jupiter.api.Test;", "", type), Set.of("org.junit.jupiter.params.P"), List.of("import org.junit.jupiter.api.Test;", "import org.junit.jupiter.params.P;", "", type)),
-				Arguments.of("two imports, one new group", List.of(org, "", type), Set.of("javax.annotation.CheckReturnValue", "javax.annotation.Nonnull"), List.of(org, "", "import javax.annotation.CheckReturnValue;", javax, "", type)),
-				Arguments.of("two imports, two new groups", List.of(org, "", type), Set.of("java.util.List", "javax.annotation.Nonnull"), List.of(org, "", LIST, "", javax, "", type)),
-				Arguments.of("new last group, no blank before the type", List.of(org, type), nonnull, List.of(org, "", javax, type)),
-				Arguments.of("new first group right below the package", List.of("package p;", org, "", type), Set.of("com.a.B"), List.of("package p;", "", com, "", org, "", type)),
-				Arguments.of("new first group and new last group", List.of(org, "", type), Set.of("com.a.B", "javax.annotation.Nonnull"), List.of(com, "", org, "", javax, "", type)),
-				Arguments.of("javafx is its own group ahead of java", List.of(LIST, "", type), Set.of("javafx.scene.Node"), List.of("import javafx.scene.Node;", "", LIST, "", type))
+				Arguments.of(
+						"javax after the other groups",
+						List.of(com, "", org, "", type),
+						nonnull,
+						List.of(com, "", org, "", javax, "", type)
+				),
+				Arguments.of(
+						"javax after the java group",
+						List.of(org, "", LIST, "", type),
+						nonnull,
+						List.of(org, "", LIST, "", javax, "", type)
+				),
+				Arguments.of(
+						"javax joins the javax group",
+						List.of(LIST, "", "import javax.annotation.Nullable;", "", type),
+						nonnull,
+						List.of(LIST, "", javax, "import javax.annotation.Nullable;", "", type)
+				),
+				Arguments.of(
+						"java between other and javax",
+						List.of(org, "", javax, "", type),
+						REGULAR,
+						List.of(org, "", LIST, "", javax, "", type)
+				),
+				Arguments.of(
+						"other between other and java",
+						List.of(com, "", LIST, "", type),
+						Set.of("org.b.C"),
+						List.of(com, "", org, "", LIST, "", type)
+				),
+				Arguments.of(
+						"other before a later other",
+						List.of(org, "", type),
+						Set.of("com.a.B"),
+						List.of(com, "", org, "", type)
+				),
+				Arguments.of(
+						"between two adjacent groups",
+						List.of(com, LIST, "", type),
+						Set.of("org.b.C"),
+						List.of(com, "", org, "", LIST, "", type)
+				),
+				Arguments.of(
+						"same first segment, other package",
+						List.of("import org.junit.jupiter.api.Test;", "", type),
+						Set.of("org.junit.jupiter.params.P"),
+						List.of("import org.junit.jupiter.api.Test;", "import org.junit.jupiter.params.P;", "", type)
+				),
+				Arguments.of(
+						"two imports, one new group",
+						List.of(org, "", type),
+						Set.of("javax.annotation.CheckReturnValue", "javax.annotation.Nonnull"),
+						List.of(org, "", "import javax.annotation.CheckReturnValue;", javax, "", type)
+				),
+				Arguments.of(
+						"two imports, two new groups",
+						List.of(org, "", type),
+						Set.of("java.util.List", "javax.annotation.Nonnull"),
+						List.of(org, "", LIST, "", javax, "", type)
+				),
+				Arguments.of(
+						"new last group, no blank before the type",
+						List.of(org, type),
+						nonnull,
+						List.of(org, "", javax, type)
+				),
+				Arguments.of(
+						"new first group right below the package",
+						List.of("package p;", org, "", type),
+						Set.of("com.a.B"),
+						List.of("package p;", "", com, "", org, "", type)
+				),
+				Arguments.of(
+						"new first group and new last group",
+						List.of(org, "", type),
+						Set.of("com.a.B", "javax.annotation.Nonnull"),
+						List.of(com, "", org, "", javax, "", type)
+				),
+				Arguments.of(
+						"javafx is its own group ahead of java",
+						List.of(LIST, "", type),
+						Set.of("javafx.scene.Node"),
+						List.of("import javafx.scene.Node;", "", LIST, "", type)
+				)
 		);
 	}
 
@@ -63,56 +133,374 @@ public class InsertMissingImportsTest {
 	private static Stream<Arguments> packageLineCases() {
 		final var both = Set.of("java.util.List", "static java.util.Objects.requireNonNull");
 		return Stream.of(
-				Arguments.of("open comment closed on a code line", List.of("package p; /* note", "*/ class C {", "\tint a;", "}"), REGULAR, 1, List.of("package p;", "", LIST, "", "/* note", "*/ class C {", "\tint a;", "}")),
-				Arguments.of("open comment over whole lines", List.of("package p; /* note", " * more", "", "*/ class C {", "}"), REGULAR, 1, List.of("package p;", "", LIST, "", "/* note", " * more", "", "*/ class C {", "}")),
-				Arguments.of("class", List.of("package p; class C {}"), REGULAR, 1, List.of("package p;", "", LIST, "", "class C {}")),
-				Arguments.of("annotated class", List.of("package p; @Deprecated class C {}"), REGULAR, 1, List.of("package p;", "", LIST, "", "@Deprecated class C {}")),
-				Arguments.of("interface", List.of("package p; interface I {}"), REGULAR, 1, List.of("package p;", "", LIST, "", "interface I {}")),
-				Arguments.of("record", List.of("package p; record R() {}"), REGULAR, 1, List.of("package p;", "", LIST, "", "record R() {}")),
-				Arguments.of("enum", List.of("package p; enum E { A }"), REGULAR, 1, List.of("package p;", "", LIST, "", "enum E { A }")),
-				Arguments.of("annotation type", List.of("package p; @interface A {}"), REGULAR, 1, List.of("package p;", "", LIST, "", "@interface A {}")),
-				Arguments.of("import joins the block", List.of("package p; import a.B;", "class C {}"), REGULAR, 1, List.of("package p;", "import a.B;", "", LIST, "class C {}")),
-				Arguments.of("import already present", List.of("package p; import java.util.List;", "class C {}"), REGULAR, 0, List.of("package p; import java.util.List;", "class C {}")),
-				Arguments.of("line comment stays", List.of("package p; // note", "class C {}"), REGULAR, 1, List.of("package p; // note", "", LIST, "", "class C {}")),
-				Arguments.of("closed block comment stays", List.of("package p; /* x */", "class C {}"), REGULAR, 1, List.of("package p; /* x */", "", LIST, "", "class C {}")),
-				Arguments.of("closed block and line comment stay", List.of("package p; /* x */ // y", "class C {}"), REGULAR, 1, List.of("package p; /* x */ // y", "", LIST, "", "class C {}")),
-				Arguments.of("line comment holding a block opener stays", List.of("package p; // see /* old", "class C {}"), REGULAR, 1, List.of("package p; // see /* old", "", LIST, "", "class C {}")),
-				Arguments.of("block comment holding a line opener", List.of("package p; /* see // old", "*/ class C {}"), REGULAR, 1, List.of("package p;", "", LIST, "", "/* see // old", "*/ class C {}")),
-				Arguments.of("closed then open comment", List.of("package p; /* x */ /* open", "*/ class C {}"), REGULAR, 1, List.of("package p;", "", LIST, "", "/* x */ /* open", "*/ class C {}")),
-				Arguments.of("code after a closed comment", List.of("package p; /* a */ class C {}"), REGULAR, 1, List.of("package p;", "", LIST, "", "/* a */ class C {}")),
-				Arguments.of("text block opened", List.of("package p; class C { String s = \"\"\"", "\t\tx", "\t\t\"\"\"; }"), REGULAR, 1, List.of("package p;", "", LIST, "", "class C { String s = \"\"\"", "\t\tx", "\t\t\"\"\"; }")),
-				Arguments.of("string holding a comment opener", List.of("package p; class C { String s = \"/*\"; }", "class D {}"), REGULAR, 1, List.of("package p;", "", LIST, "", "class C { String s = \"/*\"; }", "class D {}")),
-				Arguments.of("semicolon behind a comment holding one", List.of("package p /* ; */; class C {}"), REGULAR, 1, List.of("package p /* ; */;", "", LIST, "", "class C {}")),
-				Arguments.of("tabs before the remainder", List.of("package p;\t\t/* note", "*/ class C {}"), REGULAR, 1, List.of("package p;", "", LIST, "", "/* note", "*/ class C {}")),
-				Arguments.of("tab-separated keyword", List.of("package\tp; /* note", "*/ class C {}"), REGULAR, 1, List.of("package\tp;", "", LIST, "", "/* note", "*/ class C {}")),
-				Arguments.of("space before the semicolon", List.of("package p ; class C {}"), REGULAR, 1, List.of("package p ;", "", LIST, "", "class C {}")),
-				Arguments.of("trailing whitespace stays", List.of("package p;  ", "class C {}"), REGULAR, 1, List.of("package p;  ", "", LIST, "", "class C {}")),
-				Arguments.of("comment before the package", List.of("/* a */ package p; /* note", "*/ class C {}"), REGULAR, 1, List.of("/* a */ package p;", "", LIST, "", "/* note", "*/ class C {}")),
-				Arguments.of("package on a comment-closing line", List.of("/* x", "*/ package p; /* note", "*/ class C {}"), REGULAR, 1, List.of("/* x", "*/ package p;", "", LIST, "", "/* note", "*/ class C {}")),
-				Arguments.of("static, open comment", List.of("package p; /* note", "*/ class C {", "\tint a;", "}"), STATIC, 1, List.of("package p;", "", REQUIRE, "", "/* note", "*/ class C {", "\tint a;", "}")),
-				Arguments.of("static, class", List.of("package p; class C {}"), STATIC, 1, List.of("package p;", "", REQUIRE, "", "class C {}")),
-				Arguments.of("static, line comment stays", List.of("package p; // note", "class C {}"), STATIC, 1, List.of("package p; // note", "", REQUIRE, "", "class C {}")),
-				Arguments.of("static, closed block comment stays", List.of("package p; /* x */", "class C {}"), STATIC, 1, List.of("package p; /* x */", "", REQUIRE, "", "class C {}")),
-				Arguments.of("both, open comment", List.of("package p; /* note", "*/ class C {", "\tint a;", "}"), both, 2, List.of("package p;", "", REQUIRE, "", LIST, "", "/* note", "*/ class C {", "\tint a;", "}")),
-				Arguments.of("both, class", List.of("package p; class C {}"), both, 2, List.of("package p;", "", REQUIRE, "", LIST, "", "class C {}")),
-				Arguments.of("both, line comment stays", List.of("package p; // note", "class C {}"), both, 2, List.of("package p; // note", "", REQUIRE, "", LIST, "", "class C {}")),
-				Arguments.of("several imports", List.of("package p; /* note", "*/ class C {", "\tint a;", "}"), Set.of("a.B", "a.C"), 2, List.of("package p;", "", "import a.B;", "import a.C;", "", "/* note", "*/ class C {", "\tint a;", "}")),
-				Arguments.of("anchored on an import the moved comment closes onto", List.of("package p; /* note", "*/ import a.B;", "class C {}"), Set.of("a.C"), 1, List.of("package p;", "/* note", "*/ import a.B;", "import a.C;", "class C {}")),
-				Arguments.of("static above an import the moved comment closes onto", List.of("package p; /* note", "*/ import a.B;", "class C {}"), Set.of("static a.D.e"), 1, List.of("package p;", "", "import static a.D.e;", "", "/* note", "*/ import a.B;", "class C {}")),
-				Arguments.of("wrapped package statement", List.of("package", "\tp;", "class C {}"), REGULAR, 1, List.of("package", "\tp;", "", LIST, "", "class C {}")),
-				Arguments.of("wrapped package statement, static", List.of("package", "\tp;", "class C {}"), STATIC, 1, List.of("package", "\tp;", "", REQUIRE, "", "class C {}")),
-				Arguments.of("wrapped package statement with a class after it", List.of("package", "\tp; class C {}"), REGULAR, 1, List.of("package", "\tp;", "", LIST, "", "class C {}")),
-				Arguments.of("no package, comment closed on a code line", List.of("/* note", "*/ class C {}"), REGULAR, 1, List.of(LIST, "", "/* note", "*/ class C {}")),
-				Arguments.of("no package, static", List.of("/* note", "*/ class C {}"), STATIC, 1, List.of(REQUIRE, "", "/* note", "*/ class C {}")),
-				Arguments.of("no package, both", List.of("/* note", "*/ class C {}"), both, 2, List.of(REQUIRE, "", LIST, "", "/* note", "*/ class C {}")),
-				Arguments.of("import line with trailing code", List.of("package p;", "import a.B; class C {}"), Set.of("a.C"), 1, List.of("package p;", "import a.B;", "import a.C;", "", "class C {}")),
-				Arguments.of("comment-led import and code after the package", List.of("package p; /* c */ import a.B; class C {}"), REGULAR, 1, List.of("package p;", "/* c */ import a.B;", "", LIST, "", "class C {}")),
-				Arguments.of("comment-led import after an import, comment left open", List.of("package p;", "import java.util.Map; /* x */ import a.B; /* doc", " */ class C {}"), Set.of("a.C"), 1, List.of("package p;", "import java.util.Map;", "/* x */ import a.B;", "import a.C;", "", "/* doc", " */ class C {}")),
-				Arguments.of("annotated package", List.of("@Deprecated package p;"), REGULAR, 1, List.of("@Deprecated package p;", "", LIST)),
-				Arguments.of("annotated package, static", List.of("@Deprecated package p;"), STATIC, 1, List.of("@Deprecated package p;", "", REQUIRE, "")),
-				Arguments.of("annotated package with a string naming the keyword", List.of("@SuppressWarnings(\"package\") package p;"), REGULAR, 1, List.of("@SuppressWarnings(\"package\") package p;", "", LIST)),
-				Arguments.of("annotated package with a class after it", List.of("@Deprecated package p; class C {}"), REGULAR, 1, List.of("@Deprecated package p;", "", LIST, "", "class C {}")),
-				Arguments.of("annotation on its own line above the package", List.of("@Deprecated", "package p;"), REGULAR, 1, List.of("@Deprecated", "package p;", "", LIST))
+				Arguments.of(
+						"open comment closed on a code line",
+						List.of("package p; /* note", "*/ class C {", "\tint a;", "}"),
+						REGULAR,
+						1,
+						List.of("package p;", "", LIST, "", "/* note", "*/ class C {", "\tint a;", "}")
+				),
+				Arguments.of(
+						"open comment over whole lines",
+						List.of("package p; /* note", " * more", "", "*/ class C {", "}"),
+						REGULAR,
+						1,
+						List.of("package p;", "", LIST, "", "/* note", " * more", "", "*/ class C {", "}")
+				),
+				Arguments.of(
+						"class",
+						List.of("package p; class C {}"),
+						REGULAR,
+						1,
+						List.of("package p;", "", LIST, "", "class C {}")
+				),
+				Arguments.of(
+						"annotated class",
+						List.of("package p; @Deprecated class C {}"),
+						REGULAR,
+						1,
+						List.of("package p;", "", LIST, "", "@Deprecated class C {}")
+				),
+				Arguments.of(
+						"interface",
+						List.of("package p; interface I {}"),
+						REGULAR,
+						1,
+						List.of("package p;", "", LIST, "", "interface I {}")
+				),
+				Arguments.of(
+						"record",
+						List.of("package p; record R() {}"),
+						REGULAR,
+						1,
+						List.of("package p;", "", LIST, "", "record R() {}")
+				),
+				Arguments.of(
+						"enum",
+						List.of("package p; enum E { A }"),
+						REGULAR,
+						1,
+						List.of("package p;", "", LIST, "", "enum E { A }")
+				),
+				Arguments.of(
+						"annotation type",
+						List.of("package p; @interface A {}"),
+						REGULAR,
+						1,
+						List.of("package p;", "", LIST, "", "@interface A {}")
+				),
+				Arguments.of(
+						"import joins the block",
+						List.of("package p; import a.B;", "class C {}"),
+						REGULAR,
+						1,
+						List.of("package p;", "import a.B;", "", LIST, "class C {}")
+				),
+				Arguments.of(
+						"import already present",
+						List.of("package p; import java.util.List;", "class C {}"),
+						REGULAR,
+						0,
+						List.of("package p; import java.util.List;", "class C {}")
+				),
+				Arguments.of(
+						"line comment stays",
+						List.of("package p; // note", "class C {}"),
+						REGULAR,
+						1,
+						List.of("package p; // note", "", LIST, "", "class C {}")
+				),
+				Arguments.of(
+						"closed block comment stays",
+						List.of("package p; /* x */", "class C {}"),
+						REGULAR,
+						1,
+						List.of("package p; /* x */", "", LIST, "", "class C {}")
+				),
+				Arguments.of(
+						"closed block and line comment stay",
+						List.of("package p; /* x */ // y", "class C {}"),
+						REGULAR,
+						1,
+						List.of("package p; /* x */ // y", "", LIST, "", "class C {}")
+				),
+				Arguments.of(
+						"line comment holding a block opener stays",
+						List.of("package p; // see /* old", "class C {}"),
+						REGULAR,
+						1,
+						List.of("package p; // see /* old", "", LIST, "", "class C {}")
+				),
+				Arguments.of(
+						"block comment holding a line opener",
+						List.of("package p; /* see // old", "*/ class C {}"),
+						REGULAR,
+						1,
+						List.of("package p;", "", LIST, "", "/* see // old", "*/ class C {}")
+				),
+				Arguments.of(
+						"closed then open comment",
+						List.of("package p; /* x */ /* open", "*/ class C {}"),
+						REGULAR,
+						1,
+						List.of("package p;", "", LIST, "", "/* x */ /* open", "*/ class C {}")
+				),
+				Arguments.of(
+						"code after a closed comment",
+						List.of("package p; /* a */ class C {}"),
+						REGULAR,
+						1,
+						List.of("package p;", "", LIST, "", "/* a */ class C {}")
+				),
+				Arguments.of(
+						"text block opened",
+						List.of("package p; class C { String s = \"\"\"", "\t\tx", "\t\t\"\"\"; }"),
+						REGULAR,
+						1,
+						List.of("package p;", "", LIST, "", "class C { String s = \"\"\"", "\t\tx", "\t\t\"\"\"; }")
+				),
+				Arguments.of(
+						"string holding a comment opener",
+						List.of("package p; class C { String s = \"/*\"; }", "class D {}"),
+						REGULAR,
+						1,
+						List.of("package p;", "", LIST, "", "class C { String s = \"/*\"; }", "class D {}")
+				),
+				Arguments.of(
+						"semicolon behind a comment holding one",
+						List.of("package p /* ; */; class C {}"),
+						REGULAR,
+						1,
+						List.of("package p /* ; */;", "", LIST, "", "class C {}")
+				),
+				Arguments.of(
+						"tabs before the remainder",
+						List.of("package p;\t\t/* note", "*/ class C {}"),
+						REGULAR,
+						1,
+						List.of("package p;", "", LIST, "", "/* note", "*/ class C {}")
+				),
+				Arguments.of(
+						"tab-separated keyword",
+						List.of("package\tp; /* note", "*/ class C {}"),
+						REGULAR,
+						1,
+						List.of("package\tp;", "", LIST, "", "/* note", "*/ class C {}")
+				),
+				Arguments.of(
+						"space before the semicolon",
+						List.of("package p ; class C {}"),
+						REGULAR,
+						1,
+						List.of("package p ;", "", LIST, "", "class C {}")
+				),
+				Arguments.of(
+						"trailing whitespace stays",
+						List.of("package p;  ", "class C {}"),
+						REGULAR,
+						1,
+						List.of("package p;  ", "", LIST, "", "class C {}")
+				),
+				Arguments.of(
+						"comment before the package",
+						List.of("/* a */ package p; /* note", "*/ class C {}"),
+						REGULAR,
+						1,
+						List.of("/* a */ package p;", "", LIST, "", "/* note", "*/ class C {}")
+				),
+				Arguments.of(
+						"package on a comment-closing line",
+						List.of("/* x", "*/ package p; /* note", "*/ class C {}"),
+						REGULAR,
+						1,
+						List.of("/* x", "*/ package p;", "", LIST, "", "/* note", "*/ class C {}")
+				),
+				Arguments.of(
+						"static, open comment",
+						List.of("package p; /* note", "*/ class C {", "\tint a;", "}"),
+						STATIC,
+						1,
+						List.of("package p;", "", REQUIRE, "", "/* note", "*/ class C {", "\tint a;", "}")
+				),
+				Arguments.of(
+						"static, class",
+						List.of("package p; class C {}"),
+						STATIC,
+						1,
+						List.of("package p;", "", REQUIRE, "", "class C {}")
+				),
+				Arguments.of(
+						"static, line comment stays",
+						List.of("package p; // note", "class C {}"),
+						STATIC,
+						1,
+						List.of("package p; // note", "", REQUIRE, "", "class C {}")
+				),
+				Arguments.of(
+						"static, closed block comment stays",
+						List.of("package p; /* x */", "class C {}"),
+						STATIC,
+						1,
+						List.of("package p; /* x */", "", REQUIRE, "", "class C {}")
+				),
+				Arguments.of(
+						"both, open comment",
+						List.of("package p; /* note", "*/ class C {", "\tint a;", "}"),
+						both,
+						2,
+						List.of("package p;", "", REQUIRE, "", LIST, "", "/* note", "*/ class C {", "\tint a;", "}")
+				),
+				Arguments.of(
+						"both, class",
+						List.of("package p; class C {}"),
+						both,
+						2,
+						List.of("package p;", "", REQUIRE, "", LIST, "", "class C {}")
+				),
+				Arguments.of(
+						"both, line comment stays",
+						List.of("package p; // note", "class C {}"),
+						both,
+						2,
+						List.of("package p; // note", "", REQUIRE, "", LIST, "", "class C {}")
+				),
+				Arguments.of(
+						"several imports",
+						List.of("package p; /* note", "*/ class C {", "\tint a;", "}"),
+						Set.of("a.B", "a.C"),
+						2,
+						List.of(
+								"package p;",
+								"",
+								"import a.B;",
+								"import a.C;",
+								"",
+								"/* note",
+								"*/ class C {",
+								"\tint a;",
+								"}"
+						)
+				),
+				Arguments.of(
+						"anchored on an import the moved comment closes onto",
+						List.of("package p; /* note", "*/ import a.B;", "class C {}"),
+						Set.of("a.C"),
+						1,
+						List.of("package p;", "/* note", "*/ import a.B;", "import a.C;", "class C {}")
+				),
+				Arguments.of(
+						"static above an import the moved comment closes onto",
+						List.of("package p; /* note", "*/ import a.B;", "class C {}"),
+						Set.of("static a.D.e"),
+						1,
+						List.of("package p;", "", "import static a.D.e;", "", "/* note", "*/ import a.B;", "class C {}")
+				),
+				Arguments.of(
+						"wrapped package statement",
+						List.of("package", "\tp;", "class C {}"),
+						REGULAR,
+						1,
+						List.of("package", "\tp;", "", LIST, "", "class C {}")
+				),
+				Arguments.of(
+						"wrapped package statement, static",
+						List.of("package", "\tp;", "class C {}"),
+						STATIC,
+						1,
+						List.of("package", "\tp;", "", REQUIRE, "", "class C {}")
+				),
+				Arguments.of(
+						"wrapped package statement with a class after it",
+						List.of("package", "\tp; class C {}"),
+						REGULAR,
+						1,
+						List.of("package", "\tp;", "", LIST, "", "class C {}")
+				),
+				Arguments.of(
+						"no package, comment closed on a code line",
+						List.of("/* note", "*/ class C {}"),
+						REGULAR,
+						1,
+						List.of(LIST, "", "/* note", "*/ class C {}")
+				),
+				Arguments.of(
+						"no package, static",
+						List.of("/* note", "*/ class C {}"),
+						STATIC,
+						1,
+						List.of(REQUIRE, "", "/* note", "*/ class C {}")
+				),
+				Arguments.of(
+						"no package, both",
+						List.of("/* note", "*/ class C {}"),
+						both,
+						2,
+						List.of(REQUIRE, "", LIST, "", "/* note", "*/ class C {}")
+				),
+				Arguments.of(
+						"import line with trailing code",
+						List.of("package p;", "import a.B; class C {}"),
+						Set.of("a.C"),
+						1,
+						List.of("package p;", "import a.B;", "import a.C;", "", "class C {}")
+				),
+				Arguments.of(
+						"comment-led import and code after the package",
+						List.of("package p; /* c */ import a.B; class C {}"),
+						REGULAR,
+						1,
+						List.of("package p;", "/* c */ import a.B;", "", LIST, "", "class C {}")
+				),
+				Arguments.of(
+						"comment-led import after an import, comment left open",
+						List.of("package p;", "import java.util.Map; /* x */ import a.B; /* doc", " */ class C {}"),
+						Set.of("a.C"),
+						1,
+						List.of(
+								"package p;",
+								"import java.util.Map;",
+								"/* x */ import a.B;",
+								"import a.C;",
+								"",
+								"/* doc",
+								" */ class C {}"
+						)
+				),
+				Arguments.of(
+						"annotated package",
+						List.of("@Deprecated package p;"),
+						REGULAR,
+						1,
+						List.of("@Deprecated package p;", "", LIST)
+				),
+				Arguments.of(
+						"annotated package, static",
+						List.of("@Deprecated package p;"),
+						STATIC,
+						1,
+						List.of("@Deprecated package p;", "", REQUIRE, "")
+				),
+				Arguments.of(
+						"annotated package with a string naming the keyword",
+						List.of("@SuppressWarnings(\"package\") package p;"),
+						REGULAR,
+						1,
+						List.of("@SuppressWarnings(\"package\") package p;", "", LIST)
+				),
+				Arguments.of(
+						"annotated package with a class after it",
+						List.of("@Deprecated package p; class C {}"),
+						REGULAR,
+						1,
+						List.of("@Deprecated package p;", "", LIST, "", "class C {}")
+				),
+				Arguments.of(
+						"annotation on its own line above the package",
+						List.of("@Deprecated", "package p;"),
+						REGULAR,
+						1,
+						List.of("@Deprecated", "package p;", "", LIST)
+				)
 		);
 	}
 
@@ -214,10 +602,13 @@ public class InsertMissingImportsTest {
 
 	@Test
 	public void testImportAddedAfterLastImportWhenSortsLast() {
-		final var lines = new ArrayList<>(List.of("import java.util.Collections;", "import java.util.List;", "class T {}"));
+		final var lines =
+				new ArrayList<>(List.of("import java.util.Collections;", "import java.util.List;", "class T {}"));
 		final var count = CheckstyleFixAction.insertMissingImports(lines, Set.of("java.util.Set"));
 		assertEquals(1, count);
-		final var expected = List.of("import java.util.Collections;", "import java.util.List;", "import java.util.Set;", "class T {}");
+		final var expected = List.of(
+				"import java.util.Collections;", "import java.util.List;", "import java.util.Set;", "class T {}"
+		);
 		assertEquals(expected, lines);
 	}
 
@@ -248,31 +639,56 @@ public class InsertMissingImportsTest {
 		final var lines = new ArrayList<>(List.of("import java.util.Map;", "import java.util.Set;", "class T {}"));
 		final var count = CheckstyleFixAction.insertMissingImports(lines, Set.of("java.util.List"));
 		assertEquals(1, count);
-		final var expected = List.of("import java.util.List;", "import java.util.Map;", "import java.util.Set;", "class T {}");
+		final var expected =
+				List.of("import java.util.List;", "import java.util.Map;", "import java.util.Set;", "class T {}");
 		assertEquals(expected, lines);
 	}
 
 	@Test
 	public void testImportAddedBetweenPackageGroupsNoMatchingGroup() {
-		final var lines = new ArrayList<>(List.of("import com.example.Foo;", "", "import javax.annotation.Nonnull;", "class T {}"));
+		final var lines = new ArrayList<>(List.of(
+				"import com.example.Foo;", "", "import javax.annotation.Nonnull;", "class T {}"
+		));
 		final var count = CheckstyleFixAction.insertMissingImports(lines, Set.of("java.util.List"));
 		assertEquals(1, count);
-		final var expected = List.of("import com.example.Foo;", "", "import java.util.List;", "", "import javax.annotation.Nonnull;", "class T {}");
+		final var expected = List.of(
+				"import com.example.Foo;",
+				"",
+				"import java.util.List;",
+				"",
+				"import javax.annotation.Nonnull;",
+				"class T {}"
+		);
 		assertEquals(expected, lines);
 	}
 
 	@Test
 	public void testImportAddedInSamePackageGroup() {
-		final var lines = new ArrayList<>(List.of("import java.util.Collections;", "", "import javax.annotation.Nonnull;", "class T {}"));
+		final var lines = new ArrayList<>(List.of(
+				"import java.util.Collections;", "", "import javax.annotation.Nonnull;", "class T {}"
+		));
 		final var count = CheckstyleFixAction.insertMissingImports(lines, Set.of("java.util.List"));
 		assertEquals(1, count);
-		final var expected = List.of("import java.util.Collections;", "import java.util.List;", "", "import javax.annotation.Nonnull;", "class T {}");
+		final var expected = List.of(
+				"import java.util.Collections;",
+				"import java.util.List;",
+				"",
+				"import javax.annotation.Nonnull;",
+				"class T {}"
+		);
 		assertEquals(expected, lines);
 	}
 
 	@Test
 	public void testImportAddedInSamePackageGroupBeforeExisting() {
-		final var lines = new ArrayList<>(List.of("import com.example.Foo;", "", "import java.util.Map;", "", "import javax.annotation.Nonnull;", "class T {}"));
+		final var lines = new ArrayList<>(List.of(
+				"import com.example.Foo;",
+				"",
+				"import java.util.Map;",
+				"",
+				"import javax.annotation.Nonnull;",
+				"class T {}"
+		));
 		final var count = CheckstyleFixAction.insertMissingImports(lines, Set.of("java.util.List"));
 		assertEquals(1, count);
 		final var expected = List.of(
@@ -283,10 +699,13 @@ public class InsertMissingImportsTest {
 
 	@Test
 	public void testImportAddedInSortedPosition() {
-		final var lines = new ArrayList<>(List.of("import java.util.Collections;", "import java.util.Map;", "class T {}"));
+		final var lines =
+				new ArrayList<>(List.of("import java.util.Collections;", "import java.util.Map;", "class T {}"));
 		final var count = CheckstyleFixAction.insertMissingImports(lines, Set.of("java.util.List"));
 		assertEquals(1, count);
-		final var expected = List.of("import java.util.Collections;", "import java.util.List;", "import java.util.Map;", "class T {}");
+		final var expected = List.of(
+				"import java.util.Collections;", "import java.util.List;", "import java.util.Map;", "class T {}"
+		);
 		assertEquals(expected, lines);
 	}
 
@@ -333,7 +752,9 @@ public class InsertMissingImportsTest {
 
 	@MethodSource("importGroupCases")
 	@ParameterizedTest
-	public void testImportGroup(@Nonnull String name, @Nonnull List<String> input, @Nonnull Set<String> fqns, @Nonnull List<String> expected) {
+	public void testImportGroup(
+			@Nonnull String name, @Nonnull List<String> input, @Nonnull Set<String> fqns, @Nonnull List<String> expected
+	) {
 		final var lines = new ArrayList<>(input);
 		assertEquals(fqns.size(), CheckstyleFixAction.insertMissingImports(lines, fqns));
 		assertEquals(expected, lines);
@@ -512,10 +933,15 @@ public class InsertMissingImportsTest {
 
 	@Test
 	public void testImportsAllAlreadyPresent() {
-		final var lines = new ArrayList<>(List.of("import java.util.List;", "import java.util.Map;", "import java.util.Set;", "class T {}"));
-		final var count = CheckstyleFixAction.insertMissingImports(lines, Set.of("java.util.List", "java.util.Map", "java.util.Set"));
+		final var lines = new ArrayList<>(List.of(
+				"import java.util.List;", "import java.util.Map;", "import java.util.Set;", "class T {}"
+		));
+		final var count = CheckstyleFixAction.insertMissingImports(
+				lines, Set.of("java.util.List", "java.util.Map", "java.util.Set")
+		);
 		assertEquals(0, count);
-		final var expected = List.of("import java.util.List;", "import java.util.Map;", "import java.util.Set;", "class T {}");
+		final var expected =
+				List.of("import java.util.List;", "import java.util.Map;", "import java.util.Set;", "class T {}");
 		assertEquals(expected, lines);
 	}
 
@@ -754,13 +1180,17 @@ public class InsertMissingImportsTest {
 		final var lines = new ArrayList<>(List.of("import java.util.Collections;", "class T {}"));
 		final var count = CheckstyleFixAction.insertMissingImports(lines, Set.of("java.util.List", "java.util.Set"));
 		assertEquals(2, count);
-		final var expected = List.of("import java.util.Collections;", "import java.util.List;", "import java.util.Set;", "class T {}");
+		final var expected = List.of(
+				"import java.util.Collections;", "import java.util.List;", "import java.util.Set;", "class T {}"
+		);
 		assertEquals(expected, lines);
 	}
 
 	@Test
 	public void testMultipleImportsAddedInSamePackageGroupWithSeparator() {
-		final var lines = new ArrayList<>(List.of("import java.util.Collections;", "", "import javax.annotation.Nonnull;", "class T {}"));
+		final var lines = new ArrayList<>(List.of(
+				"import java.util.Collections;", "", "import javax.annotation.Nonnull;", "class T {}"
+		));
 		final var count = CheckstyleFixAction.insertMissingImports(lines, Set.of("java.util.List", "java.util.Set"));
 		assertEquals(2, count);
 		final var expected = List.of(
@@ -771,7 +1201,8 @@ public class InsertMissingImportsTest {
 
 	@Test
 	public void testMultipleImportsInterleavedWithExisting() {
-		final var lines = new ArrayList<>(List.of("import java.util.Collections;", "import java.util.Map;", "class T {}"));
+		final var lines =
+				new ArrayList<>(List.of("import java.util.Collections;", "import java.util.Map;", "class T {}"));
 		final var count = CheckstyleFixAction.insertMissingImports(lines, Set.of("java.util.List", "java.util.Set"));
 		assertEquals(2, count);
 		final var expected = List.of(
@@ -810,7 +1241,9 @@ public class InsertMissingImportsTest {
 		final var lines = new ArrayList<>(List.of("package com.example;", "", "class T {}"));
 		final var count = CheckstyleFixAction.insertMissingImports(lines, Set.of("java.util.List", "java.util.Map"));
 		assertEquals(2, count);
-		final var expected = List.of("package com.example;", "", "import java.util.List;", "import java.util.Map;", "", "class T {}");
+		final var expected = List.of(
+				"package com.example;", "", "import java.util.List;", "import java.util.Map;", "", "class T {}"
+		);
 		assertEquals(expected, lines);
 	}
 
@@ -935,7 +1368,9 @@ public class InsertMissingImportsTest {
 
 	@Test
 	public void testOnlyStaticImportsWithPackage() {
-		final var lines = new ArrayList<>(List.of("package com.example;", "import static org.junit.Assert.assertEquals;", "class T {}"));
+		final var lines = new ArrayList<>(List.of(
+				"package com.example;", "import static org.junit.Assert.assertEquals;", "class T {}"
+		));
 		final var count = CheckstyleFixAction.insertMissingImports(lines, Set.of("java.util.List"));
 		assertEquals(1, count);
 		final var expected = List.of(
@@ -980,7 +1415,8 @@ public class InsertMissingImportsTest {
 		final var lines = new ArrayList<>(List.of("import java.util.List;", "import java.util.Map;", "class T {}"));
 		final var count = CheckstyleFixAction.insertMissingImports(lines, Set.of("java.util.List", "java.util.Set"));
 		assertEquals(1, count);
-		final var expected = List.of("import java.util.List;", "import java.util.Map;", "import java.util.Set;", "class T {}");
+		final var expected =
+				List.of("import java.util.List;", "import java.util.Map;", "import java.util.Set;", "class T {}");
 		assertEquals(expected, lines);
 	}
 
@@ -1212,7 +1648,9 @@ public class InsertMissingImportsTest {
 	@Test
 	public void testStaticAndRegularAddedTogetherNoExistingStaticGroup() {
 		final var lines = new ArrayList<>(List.of("package com.example;", "", "import java.util.Map;", "class T {}"));
-		final var count = CheckstyleFixAction.insertMissingImports(lines, Set.of("static java.util.Objects.requireNonNull", "java.util.Set"));
+		final var count = CheckstyleFixAction.insertMissingImports(
+				lines, Set.of("static java.util.Objects.requireNonNull", "java.util.Set")
+		);
 		assertEquals(2, count);
 		final var expected = List.of(
 				"package com.example;",
@@ -1250,7 +1688,8 @@ public class InsertMissingImportsTest {
 				"import static org.junit.Assert.assertTrue;",
 				"class T {}"
 		));
-		final var count = CheckstyleFixAction.insertMissingImports(lines, Set.of("static org.junit.Assert.assertEquals"));
+		final var count =
+				CheckstyleFixAction.insertMissingImports(lines, Set.of("static org.junit.Assert.assertEquals"));
 		assertEquals(1, count);
 		final var expected = List.of(
 				"import static org.junit.Assert.assertEquals;",
@@ -1291,7 +1730,8 @@ public class InsertMissingImportsTest {
 				"import static org.junit.Assert.assertTrue;",
 				"class T {}"
 		));
-		final var count = CheckstyleFixAction.insertMissingImports(lines, Set.of("static org.junit.Assert.assertNotNull"));
+		final var count =
+				CheckstyleFixAction.insertMissingImports(lines, Set.of("static org.junit.Assert.assertNotNull"));
 		assertEquals(1, count);
 		final var expected = List.of(
 				"import static org.junit.Assert.assertEquals;",
@@ -1310,7 +1750,8 @@ public class InsertMissingImportsTest {
 				"import java.util.List;",
 				"class T {}"
 		));
-		final var count = CheckstyleFixAction.insertMissingImports(lines, Set.of("static org.junit.Assert.assertEquals"));
+		final var count =
+				CheckstyleFixAction.insertMissingImports(lines, Set.of("static org.junit.Assert.assertEquals"));
 		assertEquals(1, count);
 		final var expected = List.of(
 				"import static org.junit.Assert.assertEquals;",
@@ -1343,16 +1784,20 @@ public class InsertMissingImportsTest {
 	@Test
 	public void testStaticImportAddedNoExistingGroupPackageNoBlank() {
 		final var lines = new ArrayList<>(List.of("package com.example;", "class T {}"));
-		final var count = CheckstyleFixAction.insertMissingImports(lines, Set.of("static java.util.Objects.requireNonNull"));
+		final var count =
+				CheckstyleFixAction.insertMissingImports(lines, Set.of("static java.util.Objects.requireNonNull"));
 		assertEquals(1, count);
-		final var expected = List.of("package com.example;", "", "import static java.util.Objects.requireNonNull;", "", "class T {}");
+		final var expected = List.of(
+				"package com.example;", "", "import static java.util.Objects.requireNonNull;", "", "class T {}"
+		);
 		assertEquals(expected, lines);
 	}
 
 	@Test
 	public void testStaticImportAddedNoExistingGroupPackageOnly() {
 		final var lines = new ArrayList<>(List.of("package com.example;"));
-		final var count = CheckstyleFixAction.insertMissingImports(lines, Set.of("static java.util.Objects.requireNonNull"));
+		final var count =
+				CheckstyleFixAction.insertMissingImports(lines, Set.of("static java.util.Objects.requireNonNull"));
 		assertEquals(1, count);
 		final var expected = List.of("package com.example;", "", "import static java.util.Objects.requireNonNull;", "");
 		assertEquals(expected, lines);
@@ -1361,16 +1806,20 @@ public class InsertMissingImportsTest {
 	@Test
 	public void testStaticImportAddedNoExistingGroupPackageWithBlank() {
 		final var lines = new ArrayList<>(List.of("package com.example;", "", "class T {}"));
-		final var count = CheckstyleFixAction.insertMissingImports(lines, Set.of("static java.util.Objects.requireNonNull"));
+		final var count =
+				CheckstyleFixAction.insertMissingImports(lines, Set.of("static java.util.Objects.requireNonNull"));
 		assertEquals(1, count);
-		final var expected = List.of("package com.example;", "", "import static java.util.Objects.requireNonNull;", "", "class T {}");
+		final var expected = List.of(
+				"package com.example;", "", "import static java.util.Objects.requireNonNull;", "", "class T {}"
+		);
 		assertEquals(expected, lines);
 	}
 
 	@Test
 	public void testStaticImportAddedNoExistingGroupWithRegulars() {
 		final var lines = new ArrayList<>(List.of("package com.example;", "", "import java.util.Map;", "class T {}"));
-		final var count = CheckstyleFixAction.insertMissingImports(lines, Set.of("static java.util.Objects.requireNonNull"));
+		final var count =
+				CheckstyleFixAction.insertMissingImports(lines, Set.of("static java.util.Objects.requireNonNull"));
 		assertEquals(1, count);
 		final var expected = List.of(
 				"package com.example;",
@@ -1386,7 +1835,8 @@ public class InsertMissingImportsTest {
 	@Test
 	public void testStaticImportAddedNoPackageLeadingBlankNoDuplicateBlank() {
 		final var lines = new ArrayList<>(List.of("", "class T {}"));
-		final var count = CheckstyleFixAction.insertMissingImports(lines, Set.of("static java.util.Objects.requireNonNull"));
+		final var count =
+				CheckstyleFixAction.insertMissingImports(lines, Set.of("static java.util.Objects.requireNonNull"));
 		assertEquals(1, count);
 		final var expected = List.of("import static java.util.Objects.requireNonNull;", "", "class T {}");
 		assertEquals(expected, lines);
@@ -1395,7 +1845,8 @@ public class InsertMissingImportsTest {
 	@Test
 	public void testStaticImportAddedNoPackageNoExistingStatic() {
 		final var lines = new ArrayList<>(List.of("class T {}"));
-		final var count = CheckstyleFixAction.insertMissingImports(lines, Set.of("static java.util.Objects.requireNonNull"));
+		final var count =
+				CheckstyleFixAction.insertMissingImports(lines, Set.of("static java.util.Objects.requireNonNull"));
 		assertEquals(1, count);
 		final var expected = List.of("import static java.util.Objects.requireNonNull;", "", "class T {}");
 		assertEquals(expected, lines);
@@ -1404,9 +1855,11 @@ public class InsertMissingImportsTest {
 	@Test
 	public void testStaticImportAddedNoPackageRegularImportsOnly() {
 		final var lines = new ArrayList<>(List.of("import java.util.Map;", "class T {}"));
-		final var count = CheckstyleFixAction.insertMissingImports(lines, Set.of("static java.util.Objects.requireNonNull"));
+		final var count =
+				CheckstyleFixAction.insertMissingImports(lines, Set.of("static java.util.Objects.requireNonNull"));
 		assertEquals(1, count);
-		final var expected = List.of("import static java.util.Objects.requireNonNull;", "", "import java.util.Map;", "class T {}");
+		final var expected =
+				List.of("import static java.util.Objects.requireNonNull;", "", "import java.util.Map;", "class T {}");
 		assertEquals(expected, lines);
 	}
 
@@ -1461,7 +1914,8 @@ public class InsertMissingImportsTest {
 				"*/",
 				"class T {}"
 		));
-		final var count = CheckstyleFixAction.insertMissingImports(lines, Set.of("static java.util.Objects.requireNonNull"));
+		final var count =
+				CheckstyleFixAction.insertMissingImports(lines, Set.of("static java.util.Objects.requireNonNull"));
 		assertEquals(1, count);
 		final var expected = List.of(
 				"package com.example;",
@@ -1521,10 +1975,17 @@ public class InsertMissingImportsTest {
 
 	@Test
 	public void testStaticImportsNotConfused() {
-		final var lines = new ArrayList<>(List.of("import static org.junit.Assert.assertEquals;", "import java.util.Collections;", "class T {}"));
+		final var lines = new ArrayList<>(List.of(
+				"import static org.junit.Assert.assertEquals;", "import java.util.Collections;", "class T {}"
+		));
 		final var count = CheckstyleFixAction.insertMissingImports(lines, Set.of("java.util.List"));
 		assertEquals(1, count);
-		final var expected = List.of("import static org.junit.Assert.assertEquals;", "import java.util.Collections;", "import java.util.List;", "class T {}");
+		final var expected = List.of(
+				"import static org.junit.Assert.assertEquals;",
+				"import java.util.Collections;",
+				"import java.util.List;",
+				"class T {}"
+		);
 		assertEquals(expected, lines);
 	}
 

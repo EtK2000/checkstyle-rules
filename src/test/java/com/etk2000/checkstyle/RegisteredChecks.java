@@ -15,7 +15,8 @@ import javax.annotation.Nonnull;
 
 /** The project's own checks, as the shipped {@code checkstyle.xml} registers them. */
 final class RegisteredChecks {
-	private static final Pattern CUSTOM_MODULE = Pattern.compile("<module name=\"(com\\.etk2000\\.checkstyle\\.\\w+)\"");
+	private static final Pattern CUSTOM_MODULE =
+			Pattern.compile("<module name=\"(com\\.etk2000\\.checkstyle\\.\\w+)\"");
 
 	/**
 	 * Every {@link AbstractCheck} module of this project that {@code checkstyle.xml} registers, in

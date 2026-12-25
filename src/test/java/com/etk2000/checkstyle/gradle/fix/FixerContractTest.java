@@ -54,7 +54,9 @@ public class FixerContractTest {
 	}
 
 	@CheckReturnValue
-	private static boolean declaresNonNullFix(@Nonnull Class<? extends CheckstyleFixer> fixerClass) throws NoSuchMethodException {
+	private static boolean declaresNonNullFix(
+			@Nonnull Class<? extends CheckstyleFixer> fixerClass
+	) throws NoSuchMethodException {
 		final var fix = fixerClass.getMethod("fix", List.class, int.class, int.class);
 		return fix.isAnnotationPresent(Nonnull.class) && !fix.isAnnotationPresent(Nullable.class);
 	}
@@ -62,7 +64,9 @@ public class FixerContractTest {
 	@CheckReturnValue
 	@Nonnull
 	private static Stream<Arguments> registeredFixers() {
-		return Stream.concat(CheckstyleFixAction.FIXERS.entrySet().stream(), CheckstyleFixAction.MODULE_ID_FIXERS.entrySet().stream())
+		return Stream.concat(
+				CheckstyleFixAction.FIXERS.entrySet().stream(), CheckstyleFixAction.MODULE_ID_FIXERS.entrySet().stream()
+		)
 				.map(entry -> Arguments.of(entry.getKey(), entry.getValue()));
 	}
 
@@ -83,7 +87,9 @@ public class FixerContractTest {
 
 	@MethodSource("registeredFixers")
 	@ParameterizedTest
-	public void testRegisteredFixerDeclaresANonNullFix(@Nonnull String checkName, @Nonnull CheckstyleFixer fixer) throws Exception {
+	public void testRegisteredFixerDeclaresANonNullFix(
+			@Nonnull String checkName, @Nonnull CheckstyleFixer fixer
+	) throws Exception {
 		assertTrue(declaresNonNullFix(fixer.getClass()), checkName);
 	}
 

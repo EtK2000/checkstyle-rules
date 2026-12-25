@@ -62,14 +62,22 @@ public class TestCodeAnnotationsProjectFamilyTest {
 	private static File copy(@Nonnull Path dir) throws Exception {
 		Files.createDirectories(dir);
 		final var target = dir.resolve(PIPELINE);
-		Files.copy(Path.of(TestCodeAnnotationsProjectFamilyTest.class.getResource(RESOURCES + PIPELINE).toURI()), target);
+		Files.copy(
+				Path.of(TestCodeAnnotationsProjectFamilyTest.class.getResource(RESOURCES + PIPELINE).toURI()), target
+		);
 		return target.toFile();
 	}
 
 	@CheckReturnValue
 	@Nonnull
 	private static String javaxFixed() throws Exception {
-		return Files.readString(Path.of(TestCodeAnnotationsProjectFamilyTest.class.getResource(RESOURCES + "InputTestCodeAnnotationsPipelineFixed.java").toURI()));
+		return Files.readString(
+				Path.of(
+						TestCodeAnnotationsProjectFamilyTest.class.getResource(
+								RESOURCES + "InputTestCodeAnnotationsPipelineFixed.java"
+						).toURI()
+				)
+		);
 	}
 
 	private static void writeImports(@Nonnull Path file, @Nonnull String imports) throws Exception {
@@ -94,7 +102,9 @@ public class TestCodeAnnotationsProjectFamilyTest {
 	@Test
 	public void testBothLoadingAndNoneUsedFixesWithAndroidx(@Nonnull @TempDir Path dir) throws Exception {
 		install(androidxJar, javaxJar);
-		assertEquals(androidxFixed(), FullPipelineRunner.runFixToFixedPoint(copy(dir.resolve("src/test/java")), MIN_SDK));
+		assertEquals(
+				androidxFixed(), FullPipelineRunner.runFixToFixedPoint(copy(dir.resolve("src/test/java")), MIN_SDK)
+		);
 	}
 
 	@Test
@@ -109,7 +119,10 @@ public class TestCodeAnnotationsProjectFamilyTest {
 	@Test
 	public void testDiscoveredPackageWithAClassNullableIsIgnored(@Nonnull @TempDir Path dir) throws Exception {
 		install(androidxJar, classNullableJar);
-		writeImports(dir.resolve("src/test/java/b/Other.java"), "import com.example.nullness.NonNull;\nimport com.example.nullness.Nullable;\n");
+		writeImports(
+				dir.resolve("src/test/java/b/Other.java"),
+				"import com.example.nullness.NonNull;\nimport com.example.nullness.Nullable;\n"
+		);
 		final var file = dir.resolve("src/test/java/a/Use.java");
 		writeImports(file, USE);
 		assertEquals(

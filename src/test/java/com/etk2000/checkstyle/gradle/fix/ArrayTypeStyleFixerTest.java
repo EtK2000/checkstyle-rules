@@ -31,9 +31,11 @@ public class ArrayTypeStyleFixerTest {
 	private static final String POSITIONS = "InputLocatorPositions.java";
 	private static final String SKIP_ANNOTATION = "cannot move the brackets: a type-use annotation precedes them";
 	private static final String SKIP_MULTI_VAR = "cannot move the brackets: multi-variable declaration";
-	private static final String SKIP_NOT_DECLARATOR = "cannot move the brackets: the reported column is not on a declaration's brackets";
+	private static final String SKIP_NOT_DECLARATOR =
+			"cannot move the brackets: the reported column is not on a declaration's brackets";
 	private static final String SKIP_UNICODE = "cannot move the brackets: the name is spelled with a unicode escape";
-	private static final String SKIP_UNPARSEABLE = "cannot move the brackets: the file could not be parsed to confirm the declaration";
+	private static final String SKIP_UNPARSEABLE =
+			"cannot move the brackets: the file could not be parsed to confirm the declaration";
 	private static final String SOFT_HYPHEN = Character.toString(0xAD);
 	private static final String TOPIC = "arraytypestyle";
 
@@ -103,7 +105,10 @@ public class ArrayTypeStyleFixerTest {
 				Arguments.of("multi_var_base_type_brackets_first_only", List.of(SKIP_MULTI_VAR)),
 				Arguments.of("multi_var_base_type_brackets_last_only", List.of(SKIP_MULTI_VAR)),
 				Arguments.of("multi_var_base_type_brackets_same_depth", List.of(SKIP_MULTI_VAR, SKIP_MULTI_VAR)),
-				Arguments.of("multi_var_gap_annotation_between_sibling_bracket_pairs", List.of(SKIP_MULTI_VAR, SKIP_MULTI_VAR)),
+				Arguments.of(
+						"multi_var_gap_annotation_between_sibling_bracket_pairs",
+						List.of(SKIP_MULTI_VAR, SKIP_MULTI_VAR)
+				),
 				Arguments.of("multi_var_gap_annotation_on_own_brackets", List.of(SKIP_ANNOTATION, SKIP_MULTI_VAR)),
 				Arguments.of("multi_var_gap_annotation_on_sibling_brackets", List.of(SKIP_MULTI_VAR, SKIP_ANNOTATION)),
 				Arguments.of("multi_var_gap_comment_inside_brackets", List.of(SKIP_MULTI_VAR, SKIP_MULTI_VAR)),
@@ -114,9 +119,15 @@ public class ArrayTypeStyleFixerTest {
 				Arguments.of("multi_var_mixed_depth_in_call_argument_lambda", List.of(SKIP_MULTI_VAR)),
 				Arguments.of("multi_var_mixed_depth_none_then_two", List.of(SKIP_MULTI_VAR)),
 				Arguments.of("multi_var_mixed_depth_one_then_two", List.of(SKIP_MULTI_VAR, SKIP_MULTI_VAR)),
-				Arguments.of("multi_var_mixed_depth_three_first", List.of(SKIP_MULTI_VAR, SKIP_MULTI_VAR, SKIP_MULTI_VAR)),
-				Arguments.of("multi_var_mixed_depth_three_last", List.of(SKIP_MULTI_VAR, SKIP_MULTI_VAR, SKIP_MULTI_VAR)),
-				Arguments.of("multi_var_mixed_depth_three_middle", List.of(SKIP_MULTI_VAR, SKIP_MULTI_VAR, SKIP_MULTI_VAR)),
+				Arguments.of(
+						"multi_var_mixed_depth_three_first", List.of(SKIP_MULTI_VAR, SKIP_MULTI_VAR, SKIP_MULTI_VAR)
+				),
+				Arguments.of(
+						"multi_var_mixed_depth_three_last", List.of(SKIP_MULTI_VAR, SKIP_MULTI_VAR, SKIP_MULTI_VAR)
+				),
+				Arguments.of(
+						"multi_var_mixed_depth_three_middle", List.of(SKIP_MULTI_VAR, SKIP_MULTI_VAR, SKIP_MULTI_VAR)
+				),
 				Arguments.of("multi_var_mixed_depth_three_none_in_middle", List.of(SKIP_MULTI_VAR, SKIP_MULTI_VAR)),
 				Arguments.of("multi_var_mixed_depth_two_then_none", List.of(SKIP_MULTI_VAR)),
 				Arguments.of("multi_var_mixed_depth_two_then_one", List.of(SKIP_MULTI_VAR, SKIP_MULTI_VAR)),
@@ -130,8 +141,11 @@ public class ArrayTypeStyleFixerTest {
 	/** {@code lines} with the first whole-word {@code word} respelled as {@code replacement}. */
 	@CheckReturnValue
 	@Nonnull
-	private static List<String> respelled(@Nonnull List<String> lines, @Nonnull String word, @Nonnull String replacement) {
-		final var text = String.join("\n", lines).replaceFirst("\\b" + word + "\\b", Matcher.quoteReplacement(replacement));
+	private static List<String> respelled(
+			@Nonnull List<String> lines, @Nonnull String word, @Nonnull String replacement
+	) {
+		final var text =
+				String.join("\n", lines).replaceFirst("\\b" + word + "\\b", Matcher.quoteReplacement(replacement));
 		return List.of(text.split("\n", -1));
 	}
 
@@ -191,7 +205,9 @@ public class ArrayTypeStyleFixerTest {
 	public void testCastLineDeclaratorStillFixes() throws Exception {
 		final var lines = linesOf(POSITIONS);
 		final var line = indexOfLine(lines, text -> text.strip().startsWith("final Byte bytes[]"));
-		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, line, lines.get(line).indexOf("bytes[") + "bytes".length()));
+		final var result = assertInstanceOf(
+				FixResult.class, fixer.fix(lines, line, lines.get(line).indexOf("bytes[") + "bytes".length())
+		);
 		assertEquals(List.of(lines.get(line).replace("Byte bytes[]", "Byte[] bytes")), result.replacement());
 	}
 
@@ -260,33 +276,45 @@ public class ArrayTypeStyleFixerTest {
 
 	@Test
 	public void testEachEventOfAdjacentDeclarationsFixesOnlyItsOwnLine() throws Exception {
-		assertEachEventFixesOnlyItsOwnLine(new TreeWalkerCheck(ArrayTypeStyleCheck.class), fixer, TOPIC, "multi_var_same_depth_adjacent_declarations");
+		assertEachEventFixesOnlyItsOwnLine(
+				new TreeWalkerCheck(ArrayTypeStyleCheck.class),
+				fixer,
+				TOPIC,
+				"multi_var_same_depth_adjacent_declarations"
+		);
 	}
 
 	@MethodSource("refusedGroups")
 	@ParameterizedTest
-	public void testEachEventOfARefusedGroupSkips(@Nonnull String caseName, @Nonnull List<String> reasons) throws Exception {
+	public void testEachEventOfARefusedGroupSkips(
+			@Nonnull String caseName, @Nonnull List<String> reasons
+	) throws Exception {
 		assertEachEventSkips(new TreeWalkerCheck(ArrayTypeStyleCheck.class), fixer, TOPIC, caseName, reasons);
 	}
 
 	@Test
 	public void testEscapedNameInAUniformGroupFixes() throws Exception {
 		final var lines = withEscapedName(strippedSlice("multi_var_same_depth_field"), "alpha");
-		final var expected = withEscapedName(TestResources.loadCaseSlice(TOPIC, "multi_var_same_depth_field").fixedLines(), "alpha");
+		final var expected =
+				withEscapedName(TestResources.loadCaseSlice(TOPIC, "multi_var_same_depth_field").fixedLines(), "alpha");
 		final var events = BaseCheckTest.runCheckInline(ArrayTypeStyleCheck.class, String.join("\n", lines));
 		assertEquals(2, events.size());
 		for (var event : events) {
 			final var buffer = new ArrayList<>(lines);
 			final var lineIndex = event.getLine() - 1;
 			final var column = CheckstyleFixAction.eventCharIndex(buffer.get(lineIndex), event);
-			FixerTestUtil.applyFixResult(buffer, assertInstanceOf(FixResult.class, fixer.fix(buffer, lineIndex, column)));
+			FixerTestUtil.applyFixResult(
+					buffer, assertInstanceOf(FixResult.class, fixer.fix(buffer, lineIndex, column))
+			);
 			assertEquals(expected, buffer);
 		}
 	}
 
 	@MethodSource("escapedNames")
 	@ParameterizedTest
-	public void testEscapedNameSkips(@Nonnull String caseName, @Nonnull String name, @Nonnull String reason) throws Exception {
+	public void testEscapedNameSkips(
+			@Nonnull String caseName, @Nonnull String name, @Nonnull String reason
+	) throws Exception {
 		final var lines = withEscapedName(strippedSlice(caseName), name);
 		final var event = BaseCheckTest.runCheckInline(ArrayTypeStyleCheck.class, String.join("\n", lines)).getFirst();
 		final var lineIndex = event.getLine() - 1;
@@ -296,15 +324,22 @@ public class ArrayTypeStyleFixerTest {
 
 	@MethodSource("nonDeclaratorBrackets")
 	@ParameterizedTest
-	public void testNonDeclaratorBracketSkips(@Nonnull String source, @Nonnull String lineStart, @Nonnull String needle) throws Exception {
+	public void testNonDeclaratorBracketSkips(
+			@Nonnull String source, @Nonnull String lineStart, @Nonnull String needle
+	) throws Exception {
 		final var lines = linesOf(source);
 		final var line = indexOfLine(lines, text -> text.strip().startsWith(lineStart));
-		assertEquals(new SkipResult(SKIP_NOT_DECLARATOR), fixer.fix(lines, line, lines.get(line).indexOf(needle) + needle.length() - 1));
+		assertEquals(
+				new SkipResult(SKIP_NOT_DECLARATOR),
+				fixer.fix(lines, line, lines.get(line).indexOf(needle) + needle.length() - 1)
+		);
 	}
 
 	@MethodSource("respelledFixes")
 	@ParameterizedTest
-	public void testRespelledDeclarationFixes(@Nonnull String caseName, @Nonnull String word, @Nonnull String replacement) throws Exception {
+	public void testRespelledDeclarationFixes(
+			@Nonnull String caseName, @Nonnull String word, @Nonnull String replacement
+	) throws Exception {
 		final var lines = new ArrayList<>(respelled(strippedSlice(caseName), word, replacement));
 		final var expected = respelled(TestResources.loadCaseSlice(TOPIC, caseName).fixedLines(), word, replacement);
 		final var event = BaseCheckTest.runCheckInline(ArrayTypeStyleCheck.class, String.join("\n", lines)).getFirst();
@@ -322,7 +357,9 @@ public class ArrayTypeStyleFixerTest {
 	@Test
 	public void testStaleTreeWithADeclaratorPastTheLineEndSkips() throws Exception {
 		final var lines = new ArrayList<>(strippedSlice("multi_var_same_depth_field"));
-		final var shorter = strippedSlice("simple_c_style").stream().filter(text -> text.contains("field[")).findFirst().orElseThrow();
+		final var shorter = strippedSlice("simple_c_style").stream().filter(text ->
+				text.contains("field[")
+		).findFirst().orElseThrow();
 		final var line = indexOfLine(lines, text -> text.contains("alpha["));
 		FixContext.setBufferVersion(1);
 		try {
@@ -343,7 +380,9 @@ public class ArrayTypeStyleFixerTest {
 	 */
 	@MethodSource("staleBuffers")
 	@ParameterizedTest
-	public void testStaleTreeWithATokenOfTheMoveChangedSkips(@Nonnull String caseName, @Nonnull String staleLine, @Nonnull String replacement) throws Exception {
+	public void testStaleTreeWithATokenOfTheMoveChangedSkips(
+			@Nonnull String caseName, @Nonnull String staleLine, @Nonnull String replacement
+	) throws Exception {
 		final var lines = new ArrayList<>(strippedSlice(caseName));
 		final var event = BaseCheckTest.runCheckInline(ArrayTypeStyleCheck.class, String.join("\n", lines)).getFirst();
 		final var lineIndex = event.getLine() - 1;

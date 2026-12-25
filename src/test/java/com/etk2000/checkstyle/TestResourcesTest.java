@@ -56,14 +56,18 @@ public class TestResourcesTest {
 	@Test
 	public void testCopyScenarioEmptyDirectoryThrows() throws Exception {
 		final var source = Files.createDirectory(tempDir.resolve("source"));
-		final var ex = assertThrows(IllegalStateException.class, () -> TestResources.copyScenario(source, tempDir.resolve("target")));
+		final var ex = assertThrows(
+				IllegalStateException.class, () -> TestResources.copyScenario(source, tempDir.resolve("target"))
+		);
 		assertTrue(ex.getMessage().contains("holds no files"), ex.getMessage());
 	}
 
 	@Test
 	public void testCopyScenarioFileSourceThrows() throws Exception {
 		final var source = Files.writeString(tempDir.resolve("A.java"), "class A {}");
-		final var ex = assertThrows(IllegalStateException.class, () -> TestResources.copyScenario(source, tempDir.resolve("target")));
+		final var ex = assertThrows(
+				IllegalStateException.class, () -> TestResources.copyScenario(source, tempDir.resolve("target"))
+		);
 		assertTrue(ex.getMessage().contains("not a directory"), ex.getMessage());
 	}
 
@@ -91,7 +95,10 @@ public class TestResourcesTest {
 	public void testFixtureGroupOfAKeyListsOnlyThatKeysFiles() throws Exception {
 		for (var name : List.of("cases.in.java", "cases.part-a.in.java", "cases.keyed.in.java", "cases.keyed.part-a.in.java", "cases.other.part-a.in.java"))
 			Files.writeString(tempDir.resolve(name), "");
-		assertEquals(List.of("cases.keyed.in.java", "cases.keyed.part-a.in.java"), TestResources.fixtureGroup(tempDir, "cases.keyed", "in"));
+		assertEquals(
+				List.of("cases.keyed.in.java", "cases.keyed.part-a.in.java"),
+				TestResources.fixtureGroup(tempDir, "cases.keyed", "in")
+		);
 	}
 
 	@Test
@@ -106,9 +113,17 @@ public class TestResourcesTest {
 
 	@Test
 	public void testFixtureGroupOfTheSyntheticSplitTopicListsEveryPart() throws Exception {
-		assertEquals(List.of("cases.part-alpha.in.java", "cases.part-beta.in.java"), TestResources.fixtureGroup(PARTS_TOPIC, "cases", "in"));
-		assertEquals(List.of("cases.part-alpha.clean.java", "cases.part-beta.clean.java"), TestResources.fixtureGroup(PARTS_TOPIC, "cases", "clean"));
-		assertEquals(List.of("cases.keyed.part-gamma.in.java"), TestResources.fixtureGroup(PARTS_TOPIC, "cases.keyed", "in"));
+		assertEquals(
+				List.of("cases.part-alpha.in.java", "cases.part-beta.in.java"),
+				TestResources.fixtureGroup(PARTS_TOPIC, "cases", "in")
+		);
+		assertEquals(
+				List.of("cases.part-alpha.clean.java", "cases.part-beta.clean.java"),
+				TestResources.fixtureGroup(PARTS_TOPIC, "cases", "clean")
+		);
+		assertEquals(
+				List.of("cases.keyed.part-gamma.in.java"), TestResources.fixtureGroup(PARTS_TOPIC, "cases.keyed", "in")
+		);
 	}
 
 	@ParameterizedTest
@@ -149,7 +164,9 @@ public class TestResourcesTest {
 			"fragments.in.java, '', ''"
 	})
 	@ParameterizedTest
-	public void testInputMiddleAndVariantSplitThePartFromTheKey(@Nonnull String fileName, @Nonnull String middle, @Nonnull String variant) {
+	public void testInputMiddleAndVariantSplitThePartFromTheKey(
+			@Nonnull String fileName, @Nonnull String middle, @Nonnull String variant
+	) {
 		assertEquals(middle, TestResources.inputMiddle(fileName));
 		assertEquals(variant, TestResources.inputVariant(fileName));
 	}
@@ -172,23 +189,37 @@ public class TestResourcesTest {
 	@Test
 	public void testLoadCaseSliceKeyedPartReadsItsOwnMinSdkOutput() throws Exception {
 		final var gatedOff = TestResources.loadCaseSlice(PARTS_TOPIC, "gamma_objects_is_null", "minSdk-18.keyed");
-		assertTrue(gatedOff.fixedLines().stream().anyMatch(line -> line.contains("= Objects.isNull(x);")), gatedOff.fixedLines()::toString);
+		assertTrue(
+				gatedOff.fixedLines().stream().anyMatch(line -> line.contains("= Objects.isNull(x);")),
+				gatedOff.fixedLines()::toString
+		);
 		final var base = TestResources.loadCaseSlice(PARTS_TOPIC, "gamma_objects_is_null", "keyed");
-		assertTrue(base.fixedLines().stream().anyMatch(line -> line.contains("= isNull(x);")), base.fixedLines()::toString);
+		assertTrue(
+				base.fixedLines().stream().anyMatch(line -> line.contains("= isNull(x);")), base.fixedLines()::toString
+		);
 	}
 
 	@Test
 	public void testLoadCaseSlicePartReadsItsOwnMinSdkOutput() throws Exception {
 		final var gatedOff = TestResources.loadCaseSlice(PARTS_TOPIC, "beta_predicate_not", "minSdk-32");
-		assertTrue(gatedOff.fixedLines().stream().anyMatch(line -> line.contains("filter(Predicate.not(")), gatedOff.fixedLines()::toString);
+		assertTrue(
+				gatedOff.fixedLines().stream().anyMatch(line -> line.contains("filter(Predicate.not(")),
+				gatedOff.fixedLines()::toString
+		);
 		final var noVariantFile = TestResources.loadCaseSlice(PARTS_TOPIC, "beta_predicate_not", "minSdk-33");
-		assertTrue(noVariantFile.fixedLines().stream().anyMatch(line -> line.contains("filter(not(")), noVariantFile.fixedLines()::toString);
+		assertTrue(
+				noVariantFile.fixedLines().stream().anyMatch(line -> line.contains("filter(not(")),
+				noVariantFile.fixedLines()::toString
+		);
 	}
 
 	@Test
 	public void testLoadCaseSlicePartWithoutAVariantReadsItsOwnOutput() throws Exception {
 		final var slice = TestResources.loadCaseSlice(PARTS_TOPIC, "alpha_objects_require_non_null");
-		assertTrue(slice.fixedLines().stream().anyMatch(line -> line.contains("= requireNonNull(x);")), slice.fixedLines()::toString);
+		assertTrue(
+				slice.fixedLines().stream().anyMatch(line -> line.contains("= requireNonNull(x);")),
+				slice.fixedLines()::toString
+		);
 	}
 
 	@Test
@@ -316,7 +347,9 @@ public class TestResourcesTest {
 
 	@Test
 	public void testWriteScenarioMissingScenarioThrows() {
-		final var ex = assertThrows(IllegalStateException.class, () -> TestResources.writeScenario("nofix", "no_such_scenario", tempDir));
+		final var ex = assertThrows(
+				IllegalStateException.class, () -> TestResources.writeScenario("nofix", "no_such_scenario", tempDir)
+		);
 		assertTrue(ex.getMessage().contains("nofix/no_such_scenario"), ex.getMessage());
 	}
 
@@ -324,6 +357,9 @@ public class TestResourcesTest {
 	public void testWriteScenarioWritesTheResourceTree() throws Exception {
 		final var written = TestResources.writeScenario("nofix", "collect_java_files_recursive", tempDir);
 		assertEquals(List.of(tempDir.resolve("A.java"), tempDir.resolve("sub/B.java")), written);
-		assertEquals(List.of("class A {}", "class B {}"), List.of(Files.readString(written.get(0)), Files.readString(written.get(1))));
+		assertEquals(
+				List.of("class A {}", "class B {}"),
+				List.of(Files.readString(written.get(0)), Files.readString(written.get(1)))
+		);
 	}
 }

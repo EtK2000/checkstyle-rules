@@ -86,7 +86,13 @@ public class JavaStringLiteralsTest {
 	@Test
 	public void decodeSpansCoverEachSpelling() {
 		assertEquals(
-				List.of(new Unit('a', 0, 1), new Unit('\n', 1, 3), new Unit('A', 3, 9), new Unit('A', 9, 13), new Unit('b', 13, 14)),
+				List.of(
+						new Unit('a', 0, 1),
+						new Unit('\n', 1, 3),
+						new Unit('A', 3, 9),
+						new Unit('A', 9, 13),
+						new Unit('b', 13, 14)
+				),
 				JavaStringLiterals.decode("a" + BS + "n" + BS + "u0041" + BS + "101b")
 		);
 		assertEquals(List.of(new Unit('\n', 0, 7)), JavaStringLiterals.decode(BS + "u005cn"));

@@ -63,54 +63,91 @@ public class JavaTernaryReformatterTest {
 		final var lines = linesOf(source);
 		final var root = parse(lines);
 		final var question = findQuestion(root);
-		return MultilineCallMoves.resolvableTernaryLayoutQuestion(root, lines, question.getLineNo() - 1, question.getColumnNo());
+		return MultilineCallMoves.resolvableTernaryLayoutQuestion(
+				root, lines, question.getLineNo() - 1, question.getColumnNo()
+		);
 	}
 
 	@Test
 	public void reformatDeclinesEscapedDelimiter() throws Exception {
 		final var escapedBackslash = "\\" + "u005c";
-		final var result = reformat("class C {\n\tvoid m() {\n\t\tmethod(true\n\t\t\t\t? \"a\" : \"x" + escapedBackslash.repeat(2) + "y\"\n\t\t);\n\t}\n\tvoid method(Object a) {\n\t}\n}");
-		assertEquals(SpanReformat.Reason.ESCAPED_DELIMITER, assertInstanceOf(SpanReformat.CannotReformat.class, result).reason());
+		final var result = reformat(
+				"class C {\n\tvoid m() {\n\t\tmethod(true\n\t\t\t\t? \"a\" : \"x" + escapedBackslash.repeat(2)
+						+ "y\"\n\t\t);\n\t}\n\tvoid method(Object a) {\n\t}\n}"
+		);
+		assertEquals(
+				SpanReformat.Reason.ESCAPED_DELIMITER,
+				assertInstanceOf(SpanReformat.CannotReformat.class, result).reason()
+		);
 	}
 
 	@Test
 	public void reformatKeepsBlockCommentBranchVerbatim() throws Exception {
-		final var result = reformat("class C {\n\tvoid m() {\n\t\tmethod(true\n\t\t\t\t? /* c1\n\t\t\t\tc2 */ \"a\" : \"b\"\n\t\t);\n\t}\n\tvoid method(Object a) {\n\t}\n}");
+		final var result = reformat(
+				"class C {\n\tvoid m() {\n\t\tmethod(true\n\t\t\t\t? /* c1\n\t\t\t\tc2 */ \"a\" : \"b\"\n\t\t);\n\t}\n\tvoid method(Object a) {\n\t}\n}"
+		);
 		final var reformatted = assertInstanceOf(SpanReformat.Reformatted.class, result);
-		assertEquals(List.of("\t\tmethod(true", "\t\t\t\t? /* c1", "\t\t\t\tc2 */ \"a\"", "\t\t\t\t: \"b\"", "\t\t);"), reformatted.lines());
+		assertEquals(
+				List.of("\t\tmethod(true", "\t\t\t\t? /* c1", "\t\t\t\tc2 */ \"a\"", "\t\t\t\t: \"b\"", "\t\t);"),
+				reformatted.lines()
+		);
 	}
 
 	@Test
 	public void reformatKeepsRawIndentWhenTheOpeningLineBeginsInsideABlockComment() throws Exception {
-		final var result = reformat("class C {\n\tvoid m() {\n\t\t/* off\n\t\t   it was flaky */ method(true ?\n\t\t\t\t\"a\"\n\t\t\t\t: \"b\"\n\t\t);\n\t}\n\tvoid method(Object a) {\n\t}\n}");
+		final var result = reformat(
+				"class C {\n\tvoid m() {\n\t\t/* off\n\t\t   it was flaky */ method(true ?\n\t\t\t\t\"a\"\n\t\t\t\t: \"b\"\n\t\t);\n\t}\n\tvoid method(Object a) {\n\t}\n}"
+		);
 		final var reformatted = assertInstanceOf(SpanReformat.Reformatted.class, result);
-		assertEquals(List.of("\t\t   it was flaky */ method(true", "\t\t\t\t? \"a\"", "\t\t\t\t: \"b\"", "\t\t);"), reformatted.lines());
+		assertEquals(
+				List.of("\t\t   it was flaky */ method(true", "\t\t\t\t? \"a\"", "\t\t\t\t: \"b\"", "\t\t);"),
+				reformatted.lines()
+		);
 	}
 
 	@Test
 	public void reformatKeepsTextBlockBranchVerbatim() throws Exception {
-		final var result = reformat("class C {\n\tvoid m() {\n\t\tmethod(true\n\t\t\t\t? \"\"\"\n\t\t\t\tabc\"\"\" : \"b\"\n\t\t);\n\t}\n\tvoid method(Object a) {\n\t}\n}");
+		final var result = reformat(
+				"class C {\n\tvoid m() {\n\t\tmethod(true\n\t\t\t\t? \"\"\"\n\t\t\t\tabc\"\"\" : \"b\"\n\t\t);\n\t}\n\tvoid method(Object a) {\n\t}\n}"
+		);
 		final var reformatted = assertInstanceOf(SpanReformat.Reformatted.class, result);
-		assertEquals(List.of("\t\tmethod(true", "\t\t\t\t? \"\"\"", "\t\t\t\tabc\"\"\"", "\t\t\t\t: \"b\"", "\t\t);"), reformatted.lines());
+		assertEquals(
+				List.of("\t\tmethod(true", "\t\t\t\t? \"\"\"", "\t\t\t\tabc\"\"\"", "\t\t\t\t: \"b\"", "\t\t);"),
+				reformatted.lines()
+		);
 	}
 
 	@Test
 	public void reformatKeepsTextBlockConditionVerbatim() throws Exception {
-		final var result = reformat("class C {\n\tvoid m() {\n\t\tmethod(\"\"\"\n\t\t\t\tx\"\"\".isEmpty() ?\n\t\t\t\t\"a\"\n\t\t\t\t: \"b\"\n\t\t);\n\t}\n\tvoid method(Object a) {\n\t}\n}");
+		final var result = reformat(
+				"class C {\n\tvoid m() {\n\t\tmethod(\"\"\"\n\t\t\t\tx\"\"\".isEmpty() ?\n\t\t\t\t\"a\"\n\t\t\t\t: \"b\"\n\t\t);\n\t}\n\tvoid method(Object a) {\n\t}\n}"
+		);
 		final var reformatted = assertInstanceOf(SpanReformat.Reformatted.class, result);
-		assertEquals(List.of("\t\tmethod(\"\"\"", "\t\t\t\tx\"\"\".isEmpty()", "\t\t\t\t? \"a\"", "\t\t\t\t: \"b\"", "\t\t);"), reformatted.lines());
+		assertEquals(
+				List.of(
+						"\t\tmethod(\"\"\"", "\t\t\t\tx\"\"\".isEmpty()", "\t\t\t\t? \"a\"", "\t\t\t\t: \"b\"", "\t\t);"
+				),
+				reformatted.lines()
+		);
 	}
 
 	@Test
 	public void reformatKeepsTextBlockFalseBranchVerbatim() throws Exception {
-		final var result = reformat("class C {\n\tvoid m() {\n\t\tmethod(true\n\t\t\t\t? \"a\" : \"\"\"\n\t\t\t\tabc\"\"\"\n\t\t);\n\t}\n\tvoid method(Object a) {\n\t}\n}");
+		final var result = reformat(
+				"class C {\n\tvoid m() {\n\t\tmethod(true\n\t\t\t\t? \"a\" : \"\"\"\n\t\t\t\tabc\"\"\"\n\t\t);\n\t}\n\tvoid method(Object a) {\n\t}\n}"
+		);
 		final var reformatted = assertInstanceOf(SpanReformat.Reformatted.class, result);
-		assertEquals(List.of("\t\tmethod(true", "\t\t\t\t? \"a\"", "\t\t\t\t: \"\"\"", "\t\t\t\tabc\"\"\"", "\t\t);"), reformatted.lines());
+		assertEquals(
+				List.of("\t\tmethod(true", "\t\t\t\t? \"a\"", "\t\t\t\t: \"\"\"", "\t\t\t\tabc\"\"\"", "\t\t);"),
+				reformatted.lines()
+		);
 	}
 
 	@Test
 	public void reformatProducesCanonicalSpan() throws Exception {
-		final var result = reformat("class C {\n\tvoid m() {\n\t\tmethod(true ?\n\t\t\t\t\"a\"\n\t\t\t\t: \"b\"\n\t\t);\n\t}\n\tvoid method(Object a) {\n\t}\n}");
+		final var result = reformat(
+				"class C {\n\tvoid m() {\n\t\tmethod(true ?\n\t\t\t\t\"a\"\n\t\t\t\t: \"b\"\n\t\t);\n\t}\n\tvoid method(Object a) {\n\t}\n}"
+		);
 		final var reformatted = assertInstanceOf(SpanReformat.Reformatted.class, result);
 		assertEquals(2, reformatted.fromIndex());
 		assertEquals(5, reformatted.toIndex());
@@ -119,19 +156,22 @@ public class JavaTernaryReformatterTest {
 
 	@Test
 	public void resolvableIsNullForTernaryAmongMultiplePlainArgs() throws Exception {
-		final var source = "class C {\n\tvoid m() {\n\t\tmethod(cond ?\n\t\t\t\t\"a\" : \"b\", other);\n\t}\n\tvoid method(Object x, Object y) {\n\t}\n}";
+		final var source =
+				"class C {\n\tvoid m() {\n\t\tmethod(cond ?\n\t\t\t\t\"a\" : \"b\", other);\n\t}\n\tvoid method(Object x, Object y) {\n\t}\n}";
 		assertNull(resolvableQuestion(source));
 	}
 
 	@Test
 	public void resolvableIsNullForTernaryNestedInLargerExpression() throws Exception {
-		final var source = "class C {\n\tvoid m() {\n\t\tmethod((cond ? 1 : 2) + 3);\n\t}\n\tvoid method(int a) {\n\t}\n}";
+		final var source =
+				"class C {\n\tvoid m() {\n\t\tmethod((cond ? 1 : 2) + 3);\n\t}\n\tvoid method(int a) {\n\t}\n}";
 		assertNull(resolvableQuestion(source));
 	}
 
 	@Test
 	public void resolvableReturnsQuestionForTernaryLayoutViolation() throws Exception {
-		final var source = "class C {\n\tvoid m() {\n\t\tmethod(true ?\n\t\t\t\t\"a\"\n\t\t\t\t: \"b\"\n\t\t);\n\t}\n\tvoid method(Object a) {\n\t}\n}";
+		final var source =
+				"class C {\n\tvoid m() {\n\t\tmethod(true ?\n\t\t\t\t\"a\"\n\t\t\t\t: \"b\"\n\t\t);\n\t}\n\tvoid method(Object a) {\n\t}\n}";
 		final var question = resolvableQuestion(source);
 		assertNotNull(question);
 		assertEquals(TokenTypes.QUESTION, question.getType());

@@ -41,7 +41,8 @@ import javax.tools.ToolProvider;
  */
 @Isolated
 public class PreferImportCheckTest {
-	private static final Path LINKAGE_PROBE_SOURCES = Path.of("src", "test", "resources", "com", "etk2000", "checkstyle", "inputs", "reflectionutil");
+	private static final Path LINKAGE_PROBE_SOURCES =
+			Path.of("src", "test", "resources", "com", "etk2000", "checkstyle", "inputs", "reflectionutil");
 	/**
 	 * Writes a loadable stand-in {@code R} at an expression position on line 4, in a file of its own:
 	 * beside {@link #R_SOURCE}'s {@code android.R} in one file, each would be the other's homonym.
@@ -54,9 +55,11 @@ public class PreferImportCheckTest {
 			}
 			""";
 	private static final String MSG_R_WARNING_PREFIX = "Consider an import instead of fully qualified name '";
-	private static final String MSG_R_WARNING_SUFFIX = "'; no file in this project imports it, the usual Android way to keep it apart from the app's R.";
+	private static final String MSG_R_WARNING_SUFFIX =
+			"'; no file in this project imports it, the usual Android way to keep it apart from the app's R.";
 	private static final String MSG_UNREADABLE_PREFIX = "Consider an import instead of fully qualified name '";
-	private static final String MSG_UNREADABLE_SUFFIX = "'; a class this file cannot read may give the short name another meaning.";
+	private static final String MSG_UNREADABLE_SUFFIX =
+			"'; a class this file cannot read may give the short name another meaning.";
 	/** Writes {@code android.R} at a type position on line 4. */
 	private static final String R_SOURCE = """
 			package com.example;
@@ -67,7 +70,9 @@ public class PreferImportCheckTest {
 			""";
 	private static boolean linkageProbesDefined;
 
-	private static void assertReportedUnlessObscured(@Nonnull String source, int line, @Nonnull String qualified, boolean obscured) throws Exception {
+	private static void assertReportedUnlessObscured(
+			@Nonnull String source, int line, @Nonnull String qualified, boolean obscured
+	) throws Exception {
 		final var violations = BaseCheckTest.runCheckInline(PreferImportCheck.class, source);
 		if (obscured) {
 			assertEquals(0, violations.size());
@@ -76,11 +81,15 @@ public class PreferImportCheckTest {
 		assertEquals(1, violations.size());
 		assertEquals(line, violations.getFirst().getLine());
 		assertEquals(SeverityLevel.ERROR, violations.getFirst().getSeverityLevel());
-		assertEquals("Use an import instead of fully qualified name '" + qualified + "'.", violations.getFirst().getMessage());
+		assertEquals(
+				"Use an import instead of fully qualified name '" + qualified + "'.", violations.getFirst().getMessage()
+		);
 	}
 
 	/** The one event {@code source} reports is the unreadable-class warning for {@code qualified}, on the line holding {@code site}. */
-	private static void assertSingleWarning(@Nonnull String source, @Nonnull String site, @Nonnull String qualified) throws Exception {
+	private static void assertSingleWarning(
+			@Nonnull String source, @Nonnull String site, @Nonnull String qualified
+	) throws Exception {
 		final var violations = BaseCheckTest.runCheckInline(PreferImportCheck.class, source);
 		assertEquals(1, violations.size());
 		assertEquals(source.substring(0, source.indexOf(site)).split("\n", -1).length, violations.getFirst().getLine());
@@ -93,7 +102,9 @@ public class PreferImportCheckTest {
 	 * nothing when {@code outcome} is {@code silent}, else the {@code error} or the unreadable-class
 	 * {@code warning}. Events naming other types are left out.
 	 */
-	private static void assertSiteOutcome(@Nonnull String source, @Nonnull String qualified, @Nonnull String outcome) throws Exception {
+	private static void assertSiteOutcome(
+			@Nonnull String source, @Nonnull String qualified, @Nonnull String outcome
+	) throws Exception {
 		final var line = source.substring(0, source.indexOf("site")).split("\n", -1).length;
 		final var expected = switch (outcome) {
 			case "error" -> List.of(line + " error Use an import instead of fully qualified name '" + qualified + "'.");
@@ -127,10 +138,20 @@ public class PreferImportCheckTest {
 		);
 		assertEquals(0, compiled);
 		final var lookup = MethodHandles.lookup();
-		lookup.defineClass(Files.readAllBytes(dir.resolve("com/etk2000/checkstyle/InputLinkageProbeFieldNamedLikeMember.class")));
-		lookup.defineClass(Files.readAllBytes(dir.resolve("com/etk2000/checkstyle/InputLinkageProbeFieldNamedLikeMember$Member.class")));
-		lookup.defineClass(Files.readAllBytes(dir.resolve("com/etk2000/checkstyle/InputLinkageProbeImportScope.class")));
-		lookup.defineClass(Files.readAllBytes(dir.resolve("com/etk2000/checkstyle/InputLinkageProbeImportScopeOuter.class")));
+		lookup.defineClass(
+				Files.readAllBytes(dir.resolve("com/etk2000/checkstyle/InputLinkageProbeFieldNamedLikeMember.class"))
+		);
+		lookup.defineClass(
+				Files.readAllBytes(
+						dir.resolve("com/etk2000/checkstyle/InputLinkageProbeFieldNamedLikeMember$Member.class")
+				)
+		);
+		lookup.defineClass(
+				Files.readAllBytes(dir.resolve("com/etk2000/checkstyle/InputLinkageProbeImportScope.class"))
+		);
+		lookup.defineClass(
+				Files.readAllBytes(dir.resolve("com/etk2000/checkstyle/InputLinkageProbeImportScopeOuter.class"))
+		);
 		linkageProbesDefined = true;
 	}
 
@@ -204,12 +225,19 @@ public class PreferImportCheckTest {
 	) throws Exception {
 		if (manifest)
 			write(dir.resolve("src/main/AndroidManifest.xml"), "<manifest/>\n");
-		write(dir.resolve("src/main/java/com/example/app/Other.java"), "package com.example.app;\n\nimport android.R;\n\nclass Other {\n}\n");
+		write(
+				dir.resolve("src/main/java/com/example/app/Other.java"),
+				"package com.example.app;\n\nimport android.R;\n\nclass Other {\n}\n"
+		);
 		final var foo = write(
 				dir.resolve("src/main/java/com/example/app/Foo.java"),
-				"package com.example.app;\n\n" + (imports == null ? "" : imports + "\n\n") + "class Foo {\n\t" + field + "\n\t" + bareUse + "\n}\n"
+				"package com.example.app;\n\n" + (imports == null ? "" : imports + "\n\n") + "class Foo {\n\t" + field
+						+ "\n\t" + bareUse + "\n}\n"
 		);
-		assertEquals(expected == null ? List.of() : List.of(expected), lines(BaseCheckTest.runCheckOnDiskFile(PreferImportCheck.class, foo)));
+		assertEquals(
+				expected == null ? List.of() : List.of(expected),
+				lines(BaseCheckTest.runCheckOnDiskFile(PreferImportCheck.class, foo))
+		);
 	}
 
 	/**
@@ -243,11 +271,19 @@ public class PreferImportCheckTest {
 		final var androidR = TestJars.jar(dir, "androidr");
 		if (manifest)
 			write(dir.resolve("src/main/AndroidManifest.xml"), "<manifest/>\n");
-		if (imports != null)
-			write(dir.resolve("src/main/java/com/example/Other.java"), "package com.example;\n\n" + imports.replace('|', '\n') + "\n\nclass Other {\n}\n");
+		if (imports != null) {
+			write(
+					dir.resolve("src/main/java/com/example/Other.java"),
+					"package com.example;\n\n" + imports.replace('|', '\n') + "\n\nclass Other {\n}\n"
+			);
+		}
 		final var foo = write(
 				dir.resolve("src/main/java/com/example/Foo.java"),
-				R_SOURCE.replace("\tandroid.R r;\n", "\tandroid.R r;\n\tcom.lib.R lib;\n" + (fields == null ? "" : "\t" + fields.replace("|", "\n\t") + "\n"))
+				R_SOURCE.replace(
+						"\tandroid.R r;\n",
+						"\tandroid.R r;\n\tcom.lib.R lib;\n"
+								+ (fields == null ? "" : "\t" + fields.replace("|", "\n\t") + "\n")
+				)
 		);
 		final var expected = new ArrayList<String>();
 		if (android != null)
@@ -263,7 +299,10 @@ public class PreferImportCheckTest {
 	public void testAndroidRHomonymsNotReportedOutsideAndroid(@Nonnull @TempDir Path dir) throws Exception {
 		final var foo = write(
 				dir.resolve("src/main/java/com/example/Foo.java"),
-				R_SOURCE.replace("\tandroid.R r;\n", "\tandroid.R r;\n\tint content = com.etk2000.checkstyle.testhelpers.res.R.CONTENT;\n")
+				R_SOURCE.replace(
+						"\tandroid.R r;\n",
+						"\tandroid.R r;\n\tint content = com.etk2000.checkstyle.testhelpers.res.R.CONTENT;\n"
+				)
 		);
 		assertEquals(List.of(), lines(BaseCheckTest.runCheckOnDiskFile(PreferImportCheck.class, foo)));
 	}
@@ -272,7 +311,10 @@ public class PreferImportCheckTest {
 	@Test
 	public void testAndroidRImportedByCheckedFileIsAnError(@Nonnull @TempDir Path dir) throws Exception {
 		write(dir.resolve("src/main/AndroidManifest.xml"), "<manifest/>\n");
-		final var foo = write(dir.resolve("src/main/java/com/example/Foo.java"), R_SOURCE.replace("\n\nclass", "\n\nimport android.R.id;\n\nclass"));
+		final var foo = write(
+				dir.resolve("src/main/java/com/example/Foo.java"),
+				R_SOURCE.replace("\n\nclass", "\n\nimport android.R.id;\n\nclass")
+		);
 		assertEquals(
 				List.of(
 						rEvent(6, "android.R", false),
@@ -294,11 +336,16 @@ public class PreferImportCheckTest {
 			"none => Foo.java => false"
 	})
 	@ParameterizedTest
-	public void testAndroidRLoadingMakesTheModuleAndroid(@Nullable String other, @Nonnull String file, boolean warns, @Nonnull @TempDir Path dir) throws Exception {
+	public void testAndroidRLoadingMakesTheModuleAndroid(
+			@Nullable String other, @Nonnull String file, boolean warns, @Nonnull @TempDir Path dir
+	) throws Exception {
 		final var androidR = TestJars.jar(dir, "androidr");
 		if (other != null)
 			write(dir.resolve(other), "package com.example;\n\nimport android.R;\n\nclass Other {\n}\n");
-		final var foo = write(dir.resolve(file), "package com.example;\n\nclass Foo {\n\tandroid.R r;\n\tint content = android.R.id.content;\n}\n");
+		final var foo = write(
+				dir.resolve(file),
+				"package com.example;\n\nclass Foo {\n\tandroid.R r;\n\tint content = android.R.id.content;\n}\n"
+		);
 		try (var scope = ProjectTypes.enter(new ProjectClasspathFile(List.of(), List.of(androidR)))) {
 			assertEquals(
 					List.of(rEvent(4, "android.R", warns), rEvent(5, "android.R", warns)),
@@ -309,7 +356,9 @@ public class PreferImportCheckTest {
 
 	@ParameterizedTest
 	@ValueSource(booleans = {false, true})
-	public void testAndroidRModuleDoesNotLeakBetweenModules(boolean androidFirst, @Nonnull @TempDir Path dir) throws Exception {
+	public void testAndroidRModuleDoesNotLeakBetweenModules(
+			boolean androidFirst, @Nonnull @TempDir Path dir
+	) throws Exception {
 		write(dir.resolve("app/src/main/AndroidManifest.xml"), "<manifest/>\n");
 		final var android = List.of(
 				write(dir.resolve("app/src/main/java/com/example/Foo.java"), R_SOURCE),
@@ -325,18 +374,28 @@ public class PreferImportCheckTest {
 		final var plainEvents = new ArrayList<AuditEvent>();
 		for (var event : BaseCheckTest.runCheckOnFiles(PreferImportCheck.class, files))
 			(event.getFileName().startsWith(dir.resolve("app").toString()) ? androidEvents : plainEvents).add(event);
-		assertEquals(List.of(rEvent(4, "android.R", true), rEvent(4, "com.etk2000.checkstyle.testhelpers.res.R", true)), lines(androidEvents));
-		assertEquals(List.of(rEvent(4, "android.R", false), rEvent(4, "com.etk2000.checkstyle.testhelpers.res.R", false)), lines(plainEvents));
+		assertEquals(
+				List.of(rEvent(4, "android.R", true), rEvent(4, "com.etk2000.checkstyle.testhelpers.res.R", true)),
+				lines(androidEvents)
+		);
+		assertEquals(
+				List.of(rEvent(4, "android.R", false), rEvent(4, "com.etk2000.checkstyle.testhelpers.res.R", false)),
+				lines(plainEvents)
+		);
 	}
 
 	@Test
 	public void testAndroidRModuleIsCachedUntilCleared(@Nonnull @TempDir Path dir) throws Exception {
 		write(dir.resolve("src/main/AndroidManifest.xml"), "<manifest/>\n");
 		final var foo = write(dir.resolve("src/main/java/com/example/Foo.java"), R_SOURCE);
-		final var unimported = List.of(rEvent(4, "android.R", true), rEvent(4, "com.etk2000.checkstyle.testhelpers.res.R", true));
+		final var unimported =
+				List.of(rEvent(4, "android.R", true), rEvent(4, "com.etk2000.checkstyle.testhelpers.res.R", true));
 		assertEquals(unimported, rLines(foo));
 
-		write(dir.resolve("src/main/java/com/example/Other.java"), "package com.example;\n\nimport android.R;\n\nclass Other {\n}\n");
+		write(
+				dir.resolve("src/main/java/com/example/Other.java"),
+				"package com.example;\n\nimport android.R;\n\nclass Other {\n}\n"
+		);
 		assertEquals(unimported, rLines(foo));
 
 		SourceRootImports.clearCache();
@@ -356,7 +415,9 @@ public class PreferImportCheckTest {
 			"src/main/AndroidManifest.xml, Foo.java"
 	})
 	@ParameterizedTest
-	public void testAndroidRNotAnAndroidModuleIsAnError(@Nonnull String manifest, @Nonnull String file, @Nonnull @TempDir Path dir) throws Exception {
+	public void testAndroidRNotAnAndroidModuleIsAnError(
+			@Nonnull String manifest, @Nonnull String file, @Nonnull @TempDir Path dir
+	) throws Exception {
 		write(dir.resolve(manifest), "<manifest/>\n");
 		final var foo = write(dir.resolve(file), R_SOURCE);
 		assertEquals(
@@ -424,11 +485,18 @@ public class PreferImportCheckTest {
 	) throws Exception {
 		if (manifest)
 			write(dir.resolve("src/main/AndroidManifest.xml"), "<manifest/>\n");
-		if (imports != null)
-			write(dir.resolve("src/main/java/com/example/Other.java"), "package com.example;\n\n" + imports.replace('|', '\n') + "\n\nclass Other {\n}\n");
+		if (imports != null) {
+			write(
+					dir.resolve("src/main/java/com/example/Other.java"),
+					"package com.example;\n\n" + imports.replace('|', '\n') + "\n\nclass Other {\n}\n"
+			);
+		}
 		final var foo = write(dir.resolve("src/test/java/com/example/Foo.java"), R_SOURCE);
 		assertEquals(
-				List.of(rEvent(4, "android.R", androidWarns), rEvent(4, "com.etk2000.checkstyle.testhelpers.res.R", libraryWarns)),
+				List.of(
+						rEvent(4, "android.R", androidWarns),
+						rEvent(4, "com.etk2000.checkstyle.testhelpers.res.R", libraryWarns)
+				),
 				rLines(foo)
 		);
 	}
@@ -436,12 +504,18 @@ public class PreferImportCheckTest {
 	@Test
 	public void testAppRUseDoesNotLeakBetweenFiles(@Nonnull @TempDir Path dir) throws Exception {
 		write(dir.resolve("src/main/AndroidManifest.xml"), "<manifest/>\n");
-		write(dir.resolve("src/main/java/com/example/app/Other.java"), "package com.example.app;\n\nimport android.R;\n\nclass Other {\n}\n");
+		write(
+				dir.resolve("src/main/java/com/example/app/Other.java"),
+				"package com.example.app;\n\nimport android.R;\n\nclass Other {\n}\n"
+		);
 		final var first = write(
 				dir.resolve("src/main/java/com/example/app/First.java"),
 				"package com.example.app;\n\nclass First {\n\tandroid.R r;\n\tint main = R.layout.main;\n}\n"
 		);
-		final var second = write(dir.resolve("src/main/java/com/example/app/Second.java"), "package com.example.app;\n\nclass Second {\n\tandroid.R r;\n}\n");
+		final var second = write(
+				dir.resolve("src/main/java/com/example/app/Second.java"),
+				"package com.example.app;\n\nclass Second {\n\tandroid.R r;\n}\n"
+		);
 		final var violations = BaseCheckTest.runCheckOnFiles(PreferImportCheck.class, List.of(first, second));
 		assertEquals(1, violations.size());
 		assertEquals(second.getPath(), violations.getFirst().getFileName());
@@ -459,7 +533,9 @@ public class PreferImportCheckTest {
 		assertTrue(violations.getFirst().getFileName().endsWith("InputPreferImportBareUseLeakRecipient.java"));
 		assertEquals(4, violations.getFirst().getLine());
 		assertEquals(SeverityLevel.ERROR, violations.getFirst().getSeverityLevel());
-		assertEquals("Use an import instead of fully qualified name 'java.util.List'.", violations.getFirst().getMessage());
+		assertEquals(
+				"Use an import instead of fully qualified name 'java.util.List'.", violations.getFirst().getMessage()
+		);
 	}
 
 	@Test
@@ -473,7 +549,9 @@ public class PreferImportCheckTest {
 		assertTrue(violations.getFirst().getFileName().endsWith("InputPreferImportBindingLeakRecipient.java"));
 		assertEquals(4, violations.getFirst().getLine());
 		assertEquals(SeverityLevel.ERROR, violations.getFirst().getSeverityLevel());
-		assertEquals("Use an import instead of fully qualified name 'java.util.List'.", violations.getFirst().getMessage());
+		assertEquals(
+				"Use an import instead of fully qualified name 'java.util.List'.", violations.getFirst().getMessage()
+		);
 	}
 
 	@Test
@@ -498,7 +576,9 @@ public class PreferImportCheckTest {
 		assertEquals(1, violations.size());
 		assertEquals(5, violations.getFirst().getLine());
 		assertEquals(SeverityLevel.ERROR, violations.getFirst().getSeverityLevel());
-		assertEquals("Use an import instead of fully qualified name 'java.lang.Integer'.", violations.getFirst().getMessage());
+		assertEquals(
+				"Use an import instead of fully qualified name 'java.lang.Integer'.", violations.getFirst().getMessage()
+		);
 	}
 
 	/**
@@ -570,7 +650,9 @@ public class PreferImportCheckTest {
 		assertEquals(1, violations.size());
 		assertEquals(8, violations.getFirst().getLine());
 		assertEquals(SeverityLevel.ERROR, violations.getFirst().getSeverityLevel());
-		assertEquals("Use an import instead of fully qualified name 'java.lang.Integer'.", violations.getFirst().getMessage());
+		assertEquals(
+				"Use an import instead of fully qualified name 'java.lang.Integer'.", violations.getFirst().getMessage()
+		);
 	}
 
 	@Test
@@ -583,7 +665,9 @@ public class PreferImportCheckTest {
 		assertEquals(1, violations.size());
 		assertEquals(2, violations.getFirst().getLine());
 		assertEquals(SeverityLevel.ERROR, violations.getFirst().getSeverityLevel());
-		assertEquals("Use an import instead of fully qualified name '" + chain + "'.", violations.getFirst().getMessage());
+		assertEquals(
+				"Use an import instead of fully qualified name '" + chain + "'.", violations.getFirst().getMessage()
+		);
 	}
 
 	@Test
@@ -636,7 +720,10 @@ public class PreferImportCheckTest {
 		else if ("warning".equals(severity))
 			expected.add("2 warning " + MSG_UNREADABLE_PREFIX + qualified + MSG_UNREADABLE_SUFFIX);
 		try (var scope = classpath ? ProjectTypes.enter(new ProjectClasspathFile(List.of(), jars)) : null) {
-			assertEquals(expected, lines(BaseCheckTest.runCheckInline(PreferImportCheck.class, "class T {\n\t" + member + "\n}\n")));
+			assertEquals(
+					expected,
+					lines(BaseCheckTest.runCheckInline(PreferImportCheck.class, "class T {\n\t" + member + "\n}\n"))
+			);
 		}
 	}
 
@@ -655,7 +742,9 @@ public class PreferImportCheckTest {
 			"Short, MAX_VALUE, false"
 	})
 	@ParameterizedTest
-	public void testDefaultPackageInheritedFieldVisibility(@Nonnull String field, @Nonnull String member, boolean obscured) throws Exception {
+	public void testDefaultPackageInheritedFieldVisibility(
+			@Nonnull String field, @Nonnull String member, boolean obscured
+	) throws Exception {
 		final var source = """
 				import com.etk2000.checkstyle.testhelpers.ClasspathScopeBase;
 
@@ -671,7 +760,9 @@ public class PreferImportCheckTest {
 	@Test
 	public void testDefaultPackageSiblingCollisionNotReported(@TempDir Path dir) throws Exception {
 		TestResources.writeScenario("preferimport", "default_package_sibling_collision", dir);
-		assertEquals(List.of(), BaseCheckTest.runCheckOnDiskFile(PreferImportCheck.class, dir.resolve("Main.java").toFile()));
+		assertEquals(
+				List.of(), BaseCheckTest.runCheckOnDiskFile(PreferImportCheck.class, dir.resolve("Main.java").toFile())
+		);
 	}
 
 	/** A file without a package sees, through a static on-demand import, only the public static fields. */
@@ -686,7 +777,9 @@ public class PreferImportCheckTest {
 			"Short, MAX_VALUE, false"
 	})
 	@ParameterizedTest
-	public void testDefaultPackageStaticImportOnDemandVisibility(@Nonnull String field, @Nonnull String member, boolean obscured) throws Exception {
+	public void testDefaultPackageStaticImportOnDemandVisibility(
+			@Nonnull String field, @Nonnull String member, boolean obscured
+	) throws Exception {
 		final var source = """
 				import static com.etk2000.checkstyle.testhelpers.ClasspathScopeBase.*;
 
@@ -702,7 +795,10 @@ public class PreferImportCheckTest {
 	/** A file declared in this project's own package sees its classes, so {@code PreferImportFixer} takes the name. */
 	@Test
 	public void testDependencyPackageCleanFile() throws Exception {
-		assertEquals(List.of(), BaseCheckTest.runCheck(PreferImportCheck.class, "preferimport/dependencypackage/cases.clean.java"));
+		assertEquals(
+				List.of(),
+				BaseCheckTest.runCheck(PreferImportCheck.class, "preferimport/dependencypackage/cases.clean.java")
+		);
 	}
 
 	@Test
@@ -715,7 +811,11 @@ public class PreferImportCheckTest {
 		assertEquals(1, violations.size());
 		assertEquals(3, violations.getFirst().getLine());
 		assertEquals(SeverityLevel.WARNING, violations.getFirst().getSeverityLevel());
-		assertEquals("Consider an import instead of fully qualified name '" + name + "'; a class this file cannot read may give the short name another meaning.", violations.getFirst().getMessage());
+		assertEquals(
+				"Consider an import instead of fully qualified name '" + name
+						+ "'; a class this file cannot read may give the short name another meaning.",
+				violations.getFirst().getMessage()
+		);
 	}
 
 	@Test
@@ -751,7 +851,9 @@ public class PreferImportCheckTest {
 		assertEquals(1, violations.size());
 		assertEquals(2, violations.getFirst().getLine());
 		assertEquals(SeverityLevel.ERROR, violations.getFirst().getSeverityLevel());
-		assertEquals("Use an import instead of fully qualified name 'java.util.Map'.", violations.getFirst().getMessage());
+		assertEquals(
+				"Use an import instead of fully qualified name 'java.util.Map'.", violations.getFirst().getMessage()
+		);
 	}
 
 	/** Slices run from a temporary copy, which has no same-package sibling next to it. */
@@ -800,7 +902,9 @@ public class PreferImportCheckTest {
 
 	@Test
 	public void testIgnoredAnnotationSamePackageCleanFile() throws Exception {
-		assertEquals(List.of(), BaseCheckTest.runCheck(PreferImportCheck.class, "preferimport/jiapackage/cases.clean.java"));
+		assertEquals(
+				List.of(), BaseCheckTest.runCheck(PreferImportCheck.class, "preferimport/jiapackage/cases.clean.java")
+		);
 	}
 
 	/**
@@ -826,9 +930,13 @@ public class PreferImportCheckTest {
 	public void testIgnoredAnnotationStarImportLiteralReported(@Nonnull String source) throws Exception {
 		final var violations = BaseCheckTest.runCheckInline(PreferImportCheck.class, source);
 		assertEquals(1, violations.size());
-		assertEquals(source.substring(0, source.indexOf("@Import")).split("\n", -1).length, violations.getFirst().getLine());
+		assertEquals(
+				source.substring(0, source.indexOf("@Import")).split("\n", -1).length, violations.getFirst().getLine()
+		);
 		assertEquals(SeverityLevel.ERROR, violations.getFirst().getSeverityLevel());
-		assertEquals("Use an import instead of fully qualified name 'java.util.Random'.", violations.getFirst().getMessage());
+		assertEquals(
+				"Use an import instead of fully qualified name 'java.util.Random'.", violations.getFirst().getMessage()
+		);
 	}
 
 	/**
@@ -891,8 +999,15 @@ public class PreferImportCheckTest {
 			"import static java.awt.geom.Point2D.Double;|import static com.unknown.Missing.Double;, Double, java.lang.Float, silent"
 	})
 	@ParameterizedTest
-	public void testInheritedMemberTypeThroughStaticImportedSupertype(@Nonnull String imports, @Nonnull String supertype, @Nonnull String qualifiedName, @Nonnull String outcome) throws Exception {
-		assertSiteOutcome(imports.replace('|', '\n') + "\nclass T extends " + supertype + " {\n\t" + qualifiedName + " site;\n}\n", qualifiedName, outcome);
+	public void testInheritedMemberTypeThroughStaticImportedSupertype(
+			@Nonnull String imports, @Nonnull String supertype, @Nonnull String qualifiedName, @Nonnull String outcome
+	) throws Exception {
+		assertSiteOutcome(
+				imports.replace('|', '\n') + "\nclass T extends " + supertype + " {\n\t" + qualifiedName
+						+ " site;\n}\n",
+				qualifiedName,
+				outcome
+		);
 	}
 
 	@Test
@@ -907,7 +1022,10 @@ public class PreferImportCheckTest {
 		assertEquals(3, violations.getFirst().getLine());
 		assertEquals(SeverityLevel.WARNING, violations.getFirst().getSeverityLevel());
 		final var qualifier = full.substring(0, full.lastIndexOf('.'));
-		assertEquals("Consider importing the nested type 'a16' instead of qualifying it through '" + qualifier + "'.", violations.getFirst().getMessage());
+		assertEquals(
+				"Consider importing the nested type 'a16' instead of qualifying it through '" + qualifier + "'.",
+				violations.getFirst().getMessage()
+		);
 	}
 
 	@Test
@@ -921,7 +1039,9 @@ public class PreferImportCheckTest {
 		assertEquals(1, violations.size());
 		assertEquals(2, violations.getFirst().getLine());
 		assertEquals(SeverityLevel.ERROR, violations.getFirst().getSeverityLevel());
-		assertEquals("Use an import instead of fully qualified name '" + name + "'.", violations.getFirst().getMessage());
+		assertEquals(
+				"Use an import instead of fully qualified name '" + name + "'.", violations.getFirst().getMessage()
+		);
 	}
 
 	@Test
@@ -935,7 +1055,9 @@ public class PreferImportCheckTest {
 		assertTrue(violations.getFirst().getFileName().endsWith("InputPreferImportMultiFqnLeakDonor.java"));
 		assertEquals(4, violations.getFirst().getLine());
 		assertEquals(SeverityLevel.ERROR, violations.getFirst().getSeverityLevel());
-		assertEquals("Use an import instead of fully qualified name 'com.a.Widget'.", violations.getFirst().getMessage());
+		assertEquals(
+				"Use an import instead of fully qualified name 'com.a.Widget'.", violations.getFirst().getMessage()
+		);
 		assertTrue(violations.get(1).getFileName().endsWith("InputPreferImportMultiFqnLeakRecipient.java"));
 		assertEquals(4, violations.get(1).getLine());
 		assertEquals(SeverityLevel.ERROR, violations.get(1).getSeverityLevel());
@@ -950,7 +1072,8 @@ public class PreferImportCheckTest {
 	 */
 	@Test
 	public void testMultiFqnCensusScalesLinearly() throws Exception {
-		final var tokens = Arrays.stream(new PreferImportCheck().getDefaultTokens()).boxed().collect(Collectors.toSet());
+		final var tokens =
+				Arrays.stream(new PreferImportCheck().getDefaultTokens()).boxed().collect(Collectors.toSet());
 		assertScalesLinearly(
 				128,
 				1024,
@@ -958,7 +1081,8 @@ public class PreferImportCheckTest {
 					final var source = new StringBuilder("class P {\n");
 					for (var i = 0; i < size; ++i)
 						source.append("\tcom.p%d.Widget w%d;\n".formatted(i, i));
-					final var text = new FileText(new File("P.java"), List.of(source.append('}').toString().split("\n")));
+					final var text =
+							new FileText(new File("P.java"), List.of(source.append('}').toString().split("\n")));
 					return Map.entry(text, JavaParser.parseFileText(text, JavaParser.Options.WITHOUT_COMMENTS));
 				},
 				(size, input) -> {
@@ -1047,7 +1171,10 @@ public class PreferImportCheckTest {
 		final var expected = new ArrayList<String>();
 		for (var i = 0; i < lines.length; ++i) {
 			if (lines[i].endsWith("// flagged")) {
-				final var qualified = lines[i].substring(lines[i].indexOf("java.lang."), lines[i].indexOf('.', lines[i].indexOf("java.lang.") + "java.lang.".length()));
+				final var qualified = lines[i].substring(
+						lines[i].indexOf("java.lang."),
+						lines[i].indexOf('.', lines[i].indexOf("java.lang.") + "java.lang.".length())
+				);
 				expected.add((i + 1) + " ERROR Use an import instead of fully qualified name '" + qualified + "'.");
 			}
 		}
@@ -1087,7 +1214,9 @@ public class PreferImportCheckTest {
 		assertEquals(1, violations.size());
 		assertEquals(2, violations.getFirst().getLine());
 		assertEquals(SeverityLevel.ERROR, violations.getFirst().getSeverityLevel());
-		assertEquals("Use an import instead of fully qualified name '" + prefix + "'.", violations.getFirst().getMessage());
+		assertEquals(
+				"Use an import instead of fully qualified name '" + prefix + "'.", violations.getFirst().getMessage()
+		);
 	}
 
 	/**
@@ -1105,13 +1234,20 @@ public class PreferImportCheckTest {
 			"void resource() throws Exception { try (%1$s r = null) {} }|com.foo.Outer<String>.Inner|true"
 	})
 	@ParameterizedTest
-	public void testParameterisedQualifierInPositionsFixturesBar(@Nonnull String declaration, @Nonnull String type, boolean reported) throws Exception {
+	public void testParameterisedQualifierInPositionsFixturesBar(
+			@Nonnull String declaration, @Nonnull String type, boolean reported
+	) throws Exception {
 		final var source = "import java.util.function.Consumer;\nclass T {\n\tstatic class Box<V> {\n\t\tclass Item {}\n\t}\n\t"
 				+ declaration.formatted(type) + "\n}\n";
 		final var actual = new ArrayList<String>();
 		for (var event : BaseCheckTest.runCheckInline(PreferImportCheck.class, source))
 			actual.add(event.getLine() + " " + event.getSeverityLevel().name() + " " + event.getMessage());
-		assertEquals(reported ? List.of("6 ERROR Use an import instead of fully qualified name 'com.foo.Outer'.") : List.of(), actual);
+		assertEquals(
+				reported
+						? List.of("6 ERROR Use an import instead of fully qualified name 'com.foo.Outer'.")
+						: List.of(),
+				actual
+		);
 	}
 
 	/**
@@ -1124,7 +1260,9 @@ public class PreferImportCheckTest {
 			"static class Double {}, silent"
 	})
 	@ParameterizedTest
-	public void testSameFileStaticImportOwnerOwnMemberType(@Nonnull String member, @Nonnull String outcome) throws Exception {
+	public void testSameFileStaticImportOwnerOwnMemberType(
+			@Nonnull String member, @Nonnull String outcome
+	) throws Exception {
 		assertSiteOutcome(
 				"package p;\nimport static p.T.Holder.*;\nimport java.awt.geom.Point2D;\nclass T {\n\tjava.lang.Double site;\n\n\tabstract static class Holder extends Point2D {\n\t\t" + member + "\n\t}\n}\n",
 				"java.lang.Double",
@@ -1139,13 +1277,18 @@ public class PreferImportCheckTest {
 		assertEquals(1, violations.size());
 		assertEquals(3, violations.getFirst().getLine());
 		assertEquals(SeverityLevel.WARNING, violations.getFirst().getSeverityLevel());
-		assertEquals("Consider importing the nested type 'Foo' instead of qualifying it through 'LineText'.", violations.getFirst().getMessage());
+		assertEquals(
+				"Consider importing the nested type 'Foo' instead of qualifying it through 'LineText'.",
+				violations.getFirst().getMessage()
+		);
 	}
 
 	@Test
 	public void testSamePackageSiblingCollisionNotReported(@TempDir Path dir) throws Exception {
 		TestResources.writeScenario("preferimport", "same_package_sibling_collision", dir);
-		assertEquals(List.of(), BaseCheckTest.runCheckOnDiskFile(PreferImportCheck.class, dir.resolve("Main.java").toFile()));
+		assertEquals(
+				List.of(), BaseCheckTest.runCheckOnDiskFile(PreferImportCheck.class, dir.resolve("Main.java").toFile())
+		);
 	}
 
 	@Test
@@ -1159,7 +1302,9 @@ public class PreferImportCheckTest {
 		assertTrue(violations.getFirst().getFileName().endsWith("InputPreferImportScopeLeakRecipient.java"));
 		assertEquals(5, violations.getFirst().getLine());
 		assertEquals(SeverityLevel.ERROR, violations.getFirst().getSeverityLevel());
-		assertEquals("Use an import instead of fully qualified name 'java.lang.Boolean'.", violations.getFirst().getMessage());
+		assertEquals(
+				"Use an import instead of fully qualified name 'java.lang.Boolean'.", violations.getFirst().getMessage()
+		);
 	}
 
 	@Test
@@ -1175,7 +1320,10 @@ public class PreferImportCheckTest {
 		assertEquals(1, violations.size());
 		assertEquals(4, violations.getFirst().getLine());
 		assertEquals(SeverityLevel.WARNING, violations.getFirst().getSeverityLevel());
-		assertEquals("Consider importing the nested type 'Outer' instead of qualifying it through 'a.x1.x2'.", violations.getFirst().getMessage());
+		assertEquals(
+				"Consider importing the nested type 'Outer' instead of qualifying it through 'a.x1.x2'.",
+				violations.getFirst().getMessage()
+		);
 	}
 
 	@Test
@@ -1189,7 +1337,9 @@ public class PreferImportCheckTest {
 			assertEquals(1, violations.size());
 			assertEquals(2, violations.getFirst().getLine());
 			assertEquals(SeverityLevel.ERROR, violations.getFirst().getSeverityLevel());
-			assertEquals("Use an import instead of fully qualified name 'foo.Nested'.", violations.getFirst().getMessage());
+			assertEquals(
+					"Use an import instead of fully qualified name 'foo.Nested'.", violations.getFirst().getMessage()
+			);
 		}
 		finally {
 			Files.deleteIfExists(dir.resolve("foo.java"));
@@ -1209,7 +1359,10 @@ public class PreferImportCheckTest {
 			assertEquals(1, violations.size());
 			assertEquals(2, violations.getFirst().getLine());
 			assertEquals(SeverityLevel.WARNING, violations.getFirst().getSeverityLevel());
-			assertEquals("Consider importing the nested type 'Nested' instead of qualifying it through 'Sibling'.", violations.getFirst().getMessage());
+			assertEquals(
+					"Consider importing the nested type 'Nested' instead of qualifying it through 'Sibling'.",
+					violations.getFirst().getMessage()
+			);
 		}
 		finally {
 			Files.deleteIfExists(dir.resolve("Sibling.java"));
@@ -1226,12 +1379,17 @@ public class PreferImportCheckTest {
 		final var source = "class Main {\n\tjava.util.Stack<String> stack;\n}\n";
 		Files.writeString(shadowed.resolve("Main.java"), source);
 		Files.writeString(plain.resolve("Main.java"), source);
-		final var violations = BaseCheckTest.runCheckOnFiles(PreferImportCheck.class, List.of(shadowed.resolve("Main.java").toFile(), plain.resolve("Main.java").toFile()));
+		final var violations = BaseCheckTest.runCheckOnFiles(
+				PreferImportCheck.class,
+				List.of(shadowed.resolve("Main.java").toFile(), plain.resolve("Main.java").toFile())
+		);
 		assertEquals(1, violations.size());
 		assertEquals(plain.resolve("Main.java").toString(), violations.getFirst().getFileName());
 		assertEquals(2, violations.getFirst().getLine());
 		assertEquals(SeverityLevel.ERROR, violations.getFirst().getSeverityLevel());
-		assertEquals("Use an import instead of fully qualified name 'java.util.Stack'.", violations.getFirst().getMessage());
+		assertEquals(
+				"Use an import instead of fully qualified name 'java.util.Stack'.", violations.getFirst().getMessage()
+		);
 	}
 
 	/** The checked file {@code Stack.java} declares no {@code Stack}, so its own name proves no same-package type. */
@@ -1243,7 +1401,9 @@ public class PreferImportCheckTest {
 		assertEquals(1, violations.size());
 		assertEquals(2, violations.getFirst().getLine());
 		assertEquals(SeverityLevel.ERROR, violations.getFirst().getSeverityLevel());
-		assertEquals("Use an import instead of fully qualified name 'java.util.Stack'.", violations.getFirst().getMessage());
+		assertEquals(
+				"Use an import instead of fully qualified name 'java.util.Stack'.", violations.getFirst().getMessage()
+		);
 	}
 
 	/** The checked file {@code Thread.java} declares no {@code Thread}, so a {@code java.lang.Thread} qualifying a call is still reported. */
@@ -1255,7 +1415,9 @@ public class PreferImportCheckTest {
 		assertEquals(1, violations.size());
 		assertEquals(2, violations.getFirst().getLine());
 		assertEquals(SeverityLevel.ERROR, violations.getFirst().getSeverityLevel());
-		assertEquals("Use an import instead of fully qualified name 'java.lang.Thread'.", violations.getFirst().getMessage());
+		assertEquals(
+				"Use an import instead of fully qualified name 'java.lang.Thread'.", violations.getFirst().getMessage()
+		);
 	}
 
 	/** {@code imports} holds the file's import lines separated by {@code |}. */
@@ -1274,8 +1436,12 @@ public class PreferImportCheckTest {
 			"import static com.etk2000.checkstyle.testhelpers.ClasspathThreadFuture.*;, java.lang.Thread.State, silent"
 	})
 	@ParameterizedTest
-	public void testStaticImportedMemberType(@Nonnull String imports, @Nonnull String qualifiedName, @Nonnull String outcome) throws Exception {
-		assertSiteOutcome(imports.replace('|', '\n') + "\nclass T {\n\t" + qualifiedName + " site;\n}\n", qualifiedName, outcome);
+	public void testStaticImportedMemberType(
+			@Nonnull String imports, @Nonnull String qualifiedName, @Nonnull String outcome
+	) throws Exception {
+		assertSiteOutcome(
+				imports.replace('|', '\n') + "\nclass T {\n\t" + qualifiedName + " site;\n}\n", qualifiedName, outcome
+		);
 	}
 
 	/**
@@ -1355,31 +1521,47 @@ public class PreferImportCheckTest {
 
 	@Test
 	public void testSupertypeWalkToAClasspathFieldDoesNotOverflow() throws Exception {
-		final var lines = SupertypeChain.build("preferimport/InputSupertypeChainClasspathField.java", SupertypeChain.DEEP, "", "");
-		final var violations = SupertypeChain.onSmallStack(() -> BaseCheckTest.runCheckInline(PreferImportCheck.class, String.join("\n", lines)));
+		final var lines = SupertypeChain.build(
+				"preferimport/InputSupertypeChainClasspathField.java", SupertypeChain.DEEP, "", ""
+		);
+		final var violations = SupertypeChain.onSmallStack(() ->
+				BaseCheckTest.runCheckInline(PreferImportCheck.class, String.join("\n", lines))
+		);
 		assertEquals(1, violations.size());
 		assertEquals(SupertypeChain.lineContaining(lines, "java.lang.Thread") + 1, violations.getFirst().getLine());
 		assertEquals(SeverityLevel.ERROR, violations.getFirst().getSeverityLevel());
-		assertEquals("Use an import instead of fully qualified name 'java.lang.Thread'.", violations.getFirst().getMessage());
+		assertEquals(
+				"Use an import instead of fully qualified name 'java.lang.Thread'.", violations.getFirst().getMessage()
+		);
 	}
 
 	@Test
 	public void testSupertypeWalkToAnUnknownRootDoesNotOverflow() throws Exception {
-		final var lines = SupertypeChain.build("preferimport/InputSupertypeChainUnknownRoot.java", SupertypeChain.DEEP, "", "");
-		final var violations = SupertypeChain.onSmallStack(() -> BaseCheckTest.runCheckInline(PreferImportCheck.class, String.join("\n", lines)));
+		final var lines =
+				SupertypeChain.build("preferimport/InputSupertypeChainUnknownRoot.java", SupertypeChain.DEEP, "", "");
+		final var violations = SupertypeChain.onSmallStack(() ->
+				BaseCheckTest.runCheckInline(PreferImportCheck.class, String.join("\n", lines))
+		);
 		assertEquals(2, violations.size());
 		assertEquals(SupertypeChain.lineContaining(lines, "java.lang.Thread.State") + 1, violations.get(0).getLine());
 		assertEquals(SeverityLevel.WARNING, violations.get(0).getSeverityLevel());
-		assertEquals(MSG_UNREADABLE_PREFIX + "java.lang.Thread.State" + MSG_UNREADABLE_SUFFIX, violations.get(0).getMessage());
+		assertEquals(
+				MSG_UNREADABLE_PREFIX + "java.lang.Thread.State" + MSG_UNREADABLE_SUFFIX, violations.get(0).getMessage()
+		);
 		assertEquals(SupertypeChain.lineContaining(lines, "java.lang.Integer") + 1, violations.get(1).getLine());
 		assertEquals(SeverityLevel.WARNING, violations.get(1).getSeverityLevel());
-		assertEquals(MSG_UNREADABLE_PREFIX + "java.lang.Integer" + MSG_UNREADABLE_SUFFIX, violations.get(1).getMessage());
+		assertEquals(
+				MSG_UNREADABLE_PREFIX + "java.lang.Integer" + MSG_UNREADABLE_SUFFIX, violations.get(1).getMessage()
+		);
 	}
 
 	/** A static on-demand import brings in a package-private member type only to a file of the owner's package. */
 	@Test
 	public void testTestHelpersOnDemandStaticImportCleanFile() throws Exception {
-		assertEquals(List.of(), BaseCheckTest.runCheck(PreferImportCheck.class, "preferimport/testhelpersondemand/cases.clean.java"));
+		assertEquals(
+				List.of(),
+				BaseCheckTest.runCheck(PreferImportCheck.class, "preferimport/testhelpersondemand/cases.clean.java")
+		);
 	}
 
 	/**
@@ -1389,19 +1571,28 @@ public class PreferImportCheckTest {
 	 */
 	@Test
 	public void testTestHelpersPackageCleanFile() throws Exception {
-		assertEquals(List.of(), BaseCheckTest.runCheck(PreferImportCheck.class, "preferimport/testhelperspackage/cases.clean.java"));
+		assertEquals(
+				List.of(),
+				BaseCheckTest.runCheck(PreferImportCheck.class, "preferimport/testhelperspackage/cases.clean.java")
+		);
 	}
 
 	/** A static on-demand import of a class this file declares passes down its supertype's package-private member type. */
 	@Test
 	public void testTestHelpersSameFileStaticOwnerCleanFile() throws Exception {
-		assertEquals(List.of(), BaseCheckTest.runCheck(PreferImportCheck.class, "preferimport/testhelperssamefile/cases.clean.java"));
+		assertEquals(
+				List.of(),
+				BaseCheckTest.runCheck(PreferImportCheck.class, "preferimport/testhelperssamefile/cases.clean.java")
+		);
 	}
 
 	/** A single static import of a package-private member type binds its name in a file of the owner's package. */
 	@Test
 	public void testTestHelpersSingleStaticImportCleanFile() throws Exception {
-		assertEquals(List.of(), BaseCheckTest.runCheck(PreferImportCheck.class, "preferimport/testhelperssingle/cases.clean.java"));
+		assertEquals(
+				List.of(),
+				BaseCheckTest.runCheck(PreferImportCheck.class, "preferimport/testhelperssingle/cases.clean.java")
+		);
 	}
 
 	@ParameterizedTest
@@ -1450,10 +1641,14 @@ public class PreferImportCheckTest {
 		assertEquals(2, violations.size());
 		assertEquals(2, violations.get(0).getLine());
 		assertEquals(SeverityLevel.ERROR, violations.get(0).getSeverityLevel());
-		assertEquals("Use an import instead of fully qualified name 'com.unknown.Missing'.", violations.get(0).getMessage());
+		assertEquals(
+				"Use an import instead of fully qualified name 'com.unknown.Missing'.", violations.get(0).getMessage()
+		);
 		assertEquals(4, violations.get(1).getLine());
 		assertEquals(SeverityLevel.WARNING, violations.get(1).getSeverityLevel());
-		assertEquals(MSG_UNREADABLE_PREFIX + "java.lang.Integer" + MSG_UNREADABLE_SUFFIX, violations.get(1).getMessage());
+		assertEquals(
+				MSG_UNREADABLE_PREFIX + "java.lang.Integer" + MSG_UNREADABLE_SUFFIX, violations.get(1).getMessage()
+		);
 	}
 
 	@Test
@@ -1473,10 +1668,15 @@ public class PreferImportCheckTest {
 		assertEquals(2, violations.size());
 		assertEquals(4, violations.get(0).getLine());
 		assertEquals(SeverityLevel.WARNING, violations.get(0).getSeverityLevel());
-		assertEquals("Consider importing the nested type 'Missing' instead of qualifying it through 'ClasspathScopeOuter'.", violations.get(0).getMessage());
+		assertEquals(
+				"Consider importing the nested type 'Missing' instead of qualifying it through 'ClasspathScopeOuter'.",
+				violations.get(0).getMessage()
+		);
 		assertEquals(6, violations.get(1).getLine());
 		assertEquals(SeverityLevel.WARNING, violations.get(1).getSeverityLevel());
-		assertEquals(MSG_UNREADABLE_PREFIX + "java.lang.Integer" + MSG_UNREADABLE_SUFFIX, violations.get(1).getMessage());
+		assertEquals(
+				MSG_UNREADABLE_PREFIX + "java.lang.Integer" + MSG_UNREADABLE_SUFFIX, violations.get(1).getMessage()
+		);
 	}
 
 	/** An owner whose fields cannot be read may hold a field named like its member type, which would take the name in an expression, so the owner is only warned about. */
@@ -1501,7 +1701,9 @@ public class PreferImportCheckTest {
 			"import com.foo.UUID; => none"
 	})
 	@ParameterizedTest
-	public void testUnreadableFieldTypeWarningAgainstBindings(@Nonnull String importLine, @Nullable String expected, @Nonnull @TempDir Path dir) throws Exception {
+	public void testUnreadableFieldTypeWarningAgainstBindings(
+			@Nonnull String importLine, @Nullable String expected, @Nonnull @TempDir Path dir
+	) throws Exception {
 		defineLinkageProbes(dir);
 		final var source = """
 				import com.etk2000.checkstyle.InputLinkageProbeImportScope;
@@ -1593,13 +1795,20 @@ public class PreferImportCheckTest {
 			"lib.UsesMissing => error"
 	})
 	@ParameterizedTest
-	public void testUnreadableHierarchyMemberTypeWarns(@Nonnull String qualified, @Nonnull String severity, @Nonnull @TempDir Path dir) throws Exception {
+	public void testUnreadableHierarchyMemberTypeWarns(
+			@Nonnull String qualified, @Nonnull String severity, @Nonnull @TempDir Path dir
+	) throws Exception {
 		final var jar = TestJars.jar(dir, "missingdeps", List.of("lib/"));
 		final var expected = "error".equals(severity)
 				? "2 error Use an import instead of fully qualified name '" + qualified + "'."
 				: "2 warning " + MSG_UNREADABLE_PREFIX + qualified + MSG_UNREADABLE_SUFFIX;
 		try (var scope = ProjectTypes.enter(new ProjectClasspathFile(List.of(), List.of(jar)))) {
-			assertEquals(List.of(expected), lines(BaseCheckTest.runCheckInline(PreferImportCheck.class, "class T {\n\t" + qualified + " site;\n}\n")));
+			assertEquals(
+					List.of(expected),
+					lines(BaseCheckTest.runCheckInline(
+							PreferImportCheck.class, "class T {\n\t" + qualified + " site;\n}\n"
+					))
+			);
 		}
 	}
 

@@ -39,12 +39,20 @@ public class AnnotationOwnLinePackageInfoTest {
 	@Test
 	public void testFixedFileIsClean() throws Exception {
 		assertTrue(BaseCheckTest.runCheck(AnnotationOwnLineCheck.class, FIXED).isEmpty());
-		StandardFixerCases.assertCleanFixerFixedPoint(new TreeWalkerCheck(AnnotationOwnLineCheck.class), Map.of(), TOPIC, "packageannotationfixed/package-info.java");
+		StandardFixerCases.assertCleanFixerFixedPoint(
+				new TreeWalkerCheck(AnnotationOwnLineCheck.class),
+				Map.of(),
+				TOPIC,
+				"packageannotationfixed/package-info.java"
+		);
 	}
 
 	@Test
 	public void testPackageAnnotationMovesToItsOwnLine() throws Exception {
-		final var fixers = Map.of(AnnotationOwnLineCheck.class.getName(), CheckstyleFixAction.FIXERS.get(AnnotationOwnLineCheck.class.getName()));
+		final var fixers = Map.of(
+				AnnotationOwnLineCheck.class.getName(),
+				CheckstyleFixAction.FIXERS.get(AnnotationOwnLineCheck.class.getName())
+		);
 		final var lines = new ArrayList<>(List.of(read(VIOLATION).split("\n", -1)));
 		for (var pass = 0; pass < MAX_FIX_PASSES; ++pass) {
 			final var violations = BaseCheckTest.runCheckInline(AnnotationOwnLineCheck.class, String.join("\n", lines));

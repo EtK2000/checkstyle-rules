@@ -52,7 +52,9 @@ public class CaseSliceOrderingTest {
 		return shared;
 	}
 
-	static void writeSlices(@Nonnull Path topicDir, @Nonnull String fileName, @Nonnull String... caseNames) throws IOException {
+	static void writeSlices(
+			@Nonnull Path topicDir, @Nonnull String fileName, @Nonnull String... caseNames
+	) throws IOException {
 		final var lines = new ArrayList<String>();
 		for (var caseName : caseNames) {
 			lines.add("// === case: " + caseName + " ===");
@@ -68,8 +70,11 @@ public class CaseSliceOrderingTest {
 			for (var path : paths.filter(p -> isCaseSliceFile(p.getFileName().toString())).sorted().toList()) {
 				final var names = TestResources.caseNamesIn(Files.readAllLines(path));
 				for (var i = 1; i < names.size(); ++i) {
-					if (names.get(i).compareTo(names.get(i - 1)) < 0)
-						violations.add(path + ": case '" + names.get(i) + "' must come before '" + names.get(i - 1) + "'");
+					if (names.get(i).compareTo(names.get(i - 1)) < 0) {
+						violations.add(
+								path + ": case '" + names.get(i) + "' must come before '" + names.get(i - 1) + "'"
+						);
+					}
 				}
 			}
 		}
@@ -84,8 +89,12 @@ public class CaseSliceOrderingTest {
 			for (var path : paths.filter(p -> isCaseSliceFile(p.getFileName().toString())).sorted().toList()) {
 				final var seen = new HashSet<String>();
 				for (var name : TestResources.caseNamesIn(Files.readAllLines(path))) {
-					if (!seen.add(name))
-						violations.add(path + ": duplicate case '" + name + "' (only one body is ever loaded, so the other is never tested)");
+					if (!seen.add(name)) {
+						violations.add(
+								path + ": duplicate case '" + name
+										+ "' (only one body is ever loaded, so the other is never tested)"
+						);
+					}
 				}
 			}
 		}
@@ -135,7 +144,10 @@ public class CaseSliceOrderingTest {
 	public void namesInSeveralInputFiles_flagsANameTwoPartsShare(@TempDir Path topicDir) throws IOException {
 		writeSlices(topicDir, "cases.part-alpha.in.java", "a", "shared");
 		writeSlices(topicDir, "cases.part-beta.in.java", "b", "shared");
-		assertEquals(List.of("shared in cases.part-alpha.in.java, cases.part-beta.in.java"), namesInSeveralInputFiles(topicDir));
+		assertEquals(
+				List.of("shared in cases.part-alpha.in.java, cases.part-beta.in.java"),
+				namesInSeveralInputFiles(topicDir)
+		);
 	}
 
 	@Test

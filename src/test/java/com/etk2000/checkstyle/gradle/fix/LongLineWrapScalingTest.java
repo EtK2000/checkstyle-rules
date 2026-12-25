@@ -57,7 +57,13 @@ public class LongLineWrapScalingTest {
 	 */
 	@Nonnull
 	private static Round constantSum(int size, @Nonnull String term) {
-		final var lines = List.of("class T {", "\tclass G {", "\t\tstatic final long X = " + (term + " + ").repeat(size - 1) + term + ";", "\t}", "}");
+		final var lines = List.of(
+				"class T {",
+				"\tclass G {",
+				"\t\tstatic final long X = " + (term + " + ").repeat(size - 1) + term + ";",
+				"\t}",
+				"}"
+		);
 		return FixerAst.withAstUncached(lines, root -> Round.of(lines, root));
 	}
 
@@ -69,8 +75,12 @@ public class LongLineWrapScalingTest {
 	private static List<String> constantSumBroken(int size, @Nonnull String term, int first, int perLine) {
 		final var expected = new ArrayList<String>();
 		expected.add("\t\tstatic final long X = " + term + (" + " + term).repeat(first - 1));
-		for (var remaining = size - first; remaining > 0; remaining -= perLine)
-			expected.add("\t\t\t\t+ " + term + (" + " + term).repeat(Math.min(remaining, perLine) - 1) + (remaining > perLine ? "" : ";"));
+		for (var remaining = size - first; remaining > 0; remaining -= perLine) {
+			expected.add(
+					"\t\t\t\t+ " + term + (" + " + term).repeat(Math.min(remaining, perLine) - 1)
+							+ (remaining > perLine ? "" : ";")
+			);
+		}
 		return expected;
 	}
 
@@ -81,7 +91,13 @@ public class LongLineWrapScalingTest {
 	 */
 	@Nonnull
 	private static Round deep(int size) {
-		final var lines = List.of("class T {", "\tvoid m() {", "\t\tx = " + "f(".repeat(size) + "\"'\"" + ")".repeat(size) + ";", "\t}", "}");
+		final var lines = List.of(
+				"class T {",
+				"\tvoid m() {",
+				"\t\tx = " + "f(".repeat(size) + "\"'\"" + ")".repeat(size) + ";",
+				"\t}",
+				"}"
+		);
 		return FixerAst.withAstUncached(lines, root -> Round.of(lines, root));
 	}
 
@@ -111,7 +127,10 @@ public class LongLineWrapScalingTest {
 		for (var i = 0; i < size; ++i) {
 			if (i % GROUP == 0)
 				lines.add("\tclass G" + i + " {");
-			lines.add("\t\tObject a" + i + " = outer(inner(" + "x".repeat(60) + ", " + "y".repeat(60) + "), " + "z".repeat(60) + ");");
+			lines.add(
+					"\t\tObject a" + i + " = outer(inner(" + "x".repeat(60) + ", " + "y".repeat(60) + "), "
+							+ "z".repeat(60) + ");"
+			);
 			if (i % GROUP == GROUP - 1)
 				lines.add("\t}");
 		}
@@ -125,7 +144,14 @@ public class LongLineWrapScalingTest {
 	 */
 	@Nonnull
 	private static Round nestedGroups(int size) {
-		final var lines = List.of("class T {", "\tvoid m() {", "\t\tif (!" + "(value && ".repeat(size) + "b" + ")".repeat(size) + ")", "\t\t\tuse();", "\t}", "}");
+		final var lines = List.of(
+				"class T {",
+				"\tvoid m() {",
+				"\t\tif (!" + "(value && ".repeat(size) + "b" + ")".repeat(size) + ")",
+				"\t\t\tuse();",
+				"\t}",
+				"}"
+		);
 		return FixerAst.withAstUncached(lines, root -> Round.of(lines, root));
 	}
 
@@ -135,7 +161,8 @@ public class LongLineWrapScalingTest {
 	 */
 	@Nonnull
 	private static Round operatorChain(int size) {
-		final var lines = List.of("class T {", "\tvoid m() {", "\t\tx = value" + " + value".repeat(size - 1) + ";", "\t}", "}");
+		final var lines =
+				List.of("class T {", "\tvoid m() {", "\t\tx = value" + " + value".repeat(size - 1) + ";", "\t}", "}");
 		return FixerAst.withAstUncached(lines, root -> Round.of(lines, root));
 	}
 
@@ -146,7 +173,9 @@ public class LongLineWrapScalingTest {
 		for (var i = 0; i < size; ++i) {
 			if (i % GROUP == 0)
 				lines.add("\tclass G" + i + " {");
-			lines.add("\t\tlong a" + i + " = " + "x".repeat(60) + " + " + "y".repeat(60) + " + " + "z".repeat(60) + ";");
+			lines.add(
+					"\t\tlong a" + i + " = " + "x".repeat(60) + " + " + "y".repeat(60) + " + " + "z".repeat(60) + ";"
+			);
 			if (i % GROUP == GROUP - 1)
 				lines.add("\t}");
 		}
@@ -171,7 +200,14 @@ public class LongLineWrapScalingTest {
 	 */
 	@Nonnull
 	private static Round wideGroup(int size) {
-		final var lines = List.of("class T {", "\tvoid m() {", "\t\tif (!(value" + " && value".repeat(size - 1) + "))", "\t\t\tuse();", "\t}", "}");
+		final var lines = List.of(
+				"class T {",
+				"\tvoid m() {",
+				"\t\tif (!(value" + " && value".repeat(size - 1) + "))",
+				"\t\t\tuse();",
+				"\t}",
+				"}"
+		);
 		return FixerAst.withAstUncached(lines, root -> Round.of(lines, root));
 	}
 
@@ -239,7 +275,14 @@ public class LongLineWrapScalingTest {
 					final var start = System.nanoTime();
 					final var rewrap = LongLineWrap.rewrap(round, 2);
 					final var elapsed = System.nanoTime() - start;
-					assertEquals(List.of("\t\tx = f(f(", "\t\t\t\t" + "f(".repeat(size - 2) + "\"'\"" + ")".repeat(size - 2), "\t\t));"), rewrap.replacement());
+					assertEquals(
+							List.of(
+									"\t\tx = f(f(",
+									"\t\t\t\t" + "f(".repeat(size - 2) + "\"'\"" + ")".repeat(size - 2),
+									"\t\t));"
+							),
+							rewrap.replacement()
+					);
 					return elapsed;
 				}
 		);
@@ -275,8 +318,12 @@ public class LongLineWrapScalingTest {
 					final var elapsed = System.nanoTime() - start;
 					final var expected = new ArrayList<String>();
 					expected.add("\t\tif (!(value" + " && value".repeat(11));
-					for (var remaining = size - 12; remaining > 0; remaining -= 11)
-						expected.add("\t\t\t\t&& value" + " && value".repeat(Math.min(remaining, 11) - 1) + (remaining > 11 ? "" : "))"));
+					for (var remaining = size - 12; remaining > 0; remaining -= 11) {
+						expected.add(
+								"\t\t\t\t&& value" + " && value".repeat(Math.min(remaining, 11) - 1)
+										+ (remaining > 11 ? "" : "))")
+						);
+					}
 					assertEquals(expected, rewrap.replacement());
 					return elapsed;
 				}
@@ -294,7 +341,10 @@ public class LongLineWrapScalingTest {
 					final var start = System.nanoTime();
 					final var rewrap = LongLineWrap.rewrap(round, 2);
 					final var elapsed = System.nanoTime() - start;
-					assertEquals(List.of("\t\tf(a)" + ".f(a)".repeat(size - 2) + ".f(", "\t\t\t\ta", "\t\t);"), rewrap.replacement());
+					assertEquals(
+							List.of("\t\tf(a)" + ".f(a)".repeat(size - 2) + ".f(", "\t\t\t\ta", "\t\t);"),
+							rewrap.replacement()
+					);
 					return elapsed;
 				}
 		);
@@ -331,7 +381,10 @@ public class LongLineWrapScalingTest {
 					final var rewrap = LongLineWrap.rewrap(round, 2);
 					final var elapsed = System.nanoTime() - start;
 					assertEquals(
-							List.of("\t\tif (!(value", "\t\t\t\t&& " + "(value && ".repeat(size - 1) + "b" + ")".repeat(size) + ")"),
+							List.of(
+									"\t\tif (!(value",
+									"\t\t\t\t&& " + "(value && ".repeat(size - 1) + "b" + ")".repeat(size) + ")"
+							),
 							rewrap.replacement()
 					);
 					return elapsed;
@@ -371,8 +424,12 @@ public class LongLineWrapScalingTest {
 					final var elapsed = System.nanoTime() - start;
 					final var expected = new ArrayList<String>();
 					expected.add("\t\tx = value" + " + value".repeat(12));
-					for (var remaining = size - 13; remaining > 0; remaining -= 13)
-						expected.add("\t\t\t\t+ value" + " + value".repeat(Math.min(remaining, 13) - 1) + (remaining > 13 ? "" : ";"));
+					for (var remaining = size - 13; remaining > 0; remaining -= 13) {
+						expected.add(
+								"\t\t\t\t+ value" + " + value".repeat(Math.min(remaining, 13) - 1)
+										+ (remaining > 13 ? "" : ";")
+						);
+					}
 					assertEquals(expected, rewrap.replacement());
 					return elapsed;
 				}
@@ -395,7 +452,12 @@ public class LongLineWrapScalingTest {
 					final var rewrap = LongLineWrap.rewrap(round, 2);
 					final var elapsed = System.nanoTime() - start;
 					assertEquals(
-							List.of("\t\tx = " + "f(".repeat(size) + "z", "\t\t\t\t? a", "\t\t\t\t: b", "\t\t)" + " ? a : b)".repeat(size - 1) + ";"),
+							List.of(
+									"\t\tx = " + "f(".repeat(size) + "z",
+									"\t\t\t\t? a",
+									"\t\t\t\t: b",
+									"\t\t)" + " ? a : b)".repeat(size - 1) + ";"
+							),
 							rewrap.replacement()
 					);
 					return elapsed / size;

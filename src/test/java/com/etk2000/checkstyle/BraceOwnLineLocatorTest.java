@@ -44,11 +44,15 @@ public class BraceOwnLineLocatorTest {
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static BraceSite locate(@Nonnull String caseName, @Nonnull String lineNeedle, @Nonnull String columnNeedle) throws Exception {
+	private static BraceSite locate(
+			@Nonnull String caseName, @Nonnull String lineNeedle, @Nonnull String columnNeedle
+	) throws Exception {
 		final var lines = sliceLines(caseName);
 		final var line = lineWith(caseName, lineNeedle);
 		final var text = lines.get(line);
-		final var root = JavaParser.parseFileText(new FileText(new File(caseName + ".java"), lines), JavaParser.Options.WITHOUT_COMMENTS);
+		final var root = JavaParser.parseFileText(
+				new FileText(new File(caseName + ".java"), lines), JavaParser.Options.WITHOUT_COMMENTS
+		);
 		return BraceOwnLineCheck.siteAt(root, line, text.codePointCount(0, text.indexOf(columnNeedle)));
 	}
 

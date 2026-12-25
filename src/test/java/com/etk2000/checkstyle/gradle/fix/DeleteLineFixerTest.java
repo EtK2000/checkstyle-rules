@@ -55,7 +55,10 @@ public class DeleteLineFixerTest {
 
 	@Test
 	public void testNonImportLineIsMalformed() {
-		assertEquals(new SkipResult(SkipMessages.REDUNDANT_IMPORT_SKIP_MALFORMED), fixer.fix(List.of("line1", "line2", "line3"), 1, 0));
+		assertEquals(
+				new SkipResult(SkipMessages.REDUNDANT_IMPORT_SKIP_MALFORMED),
+				fixer.fix(List.of("line1", "line2", "line3"), 1, 0)
+		);
 	}
 
 	/** The check reports only the java.lang import; column 0 points at the other one. */

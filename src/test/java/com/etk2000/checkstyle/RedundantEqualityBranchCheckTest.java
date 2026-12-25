@@ -24,7 +24,8 @@ import javax.annotation.Nonnull;
  * and a violation marker cannot sit inside the span of the target it reports.
  */
 public class RedundantEqualityBranchCheckTest {
-	private static final String CLEAN_FIXTURE = "/com/etk2000/checkstyle/inputs/redundantequalitybranch/cases.clean.java";
+	private static final String CLEAN_FIXTURE =
+			"/com/etk2000/checkstyle/inputs/redundantequalitybranch/cases.clean.java";
 
 	/** Classifies the {@code if} written on the 0-based line {@code ifLine} of {@code source}, which must fire. */
 	@Nonnull
@@ -32,7 +33,9 @@ public class RedundantEqualityBranchCheckTest {
 		final var lines = source.lines().toList();
 		final var root = JavaParser.parse(new FileContents(new FileText(new File("A.java"), lines)));
 		try {
-			return requireNonNull(RedundantEqualityBranchCheck.classifyAt(root, lines, ifLine, lines.get(ifLine).indexOf("if (")));
+			return requireNonNull(
+					RedundantEqualityBranchCheck.classifyAt(root, lines, ifLine, lines.get(ifLine).indexOf("if ("))
+			);
 		}
 		finally {
 			ProvenTypes.clearForRoot();

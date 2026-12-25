@@ -62,13 +62,18 @@ public class MultilineCallMovesTest {
 
 	@Test
 	public void closingAndOpeningMovesReturnNullForTheOpenClosePair() throws Exception {
-		final var source = "class T {\n\tvoid m() {\n\t\tmethod(1,\n\t\t\t\t2);\n\t}\n\tvoid method(int a, int b) {\n\t}\n}\n";
+		final var source =
+				"class T {\n\tvoid m() {\n\t\tmethod(1,\n\t\t\t\t2);\n\t}\n\tvoid method(int a, int b) {\n\t}\n}\n";
 		final var root = parse(source);
 		final var call = findFirst(root, TokenTypes.METHOD_CALL);
 		final var rparen = call.findFirstToken(TokenTypes.RPAREN);
-		assertNull(MultilineCallMoves.closingParenMove(root, lines(source), rparen.getLineNo() - 1, rparen.getColumnNo()));
+		assertNull(
+				MultilineCallMoves.closingParenMove(root, lines(source), rparen.getLineNo() - 1, rparen.getColumnNo())
+		);
 		assertNull(MultilineCallMoves.openingParenMove(root, lines(source), call.getLineNo() - 1, call.getColumnNo()));
-		assertNull(MultilineCallMoves.openingParenMove(root, lines(source), rparen.getLineNo() - 1, rparen.getColumnNo()));
+		assertNull(
+				MultilineCallMoves.openingParenMove(root, lines(source), rparen.getLineNo() - 1, rparen.getColumnNo())
+		);
 	}
 
 	@Test
@@ -77,15 +82,20 @@ public class MultilineCallMovesTest {
 		final var root = parse(source);
 		final var putCall = findFirst(root, TokenTypes.METHOD_CALL);
 		final var rparen = putCall.findFirstToken(TokenTypes.RPAREN);
-		assertNull(MultilineCallMoves.closingParenMove(root, lines(source), rparen.getLineNo() - 1, rparen.getColumnNo()));
+		assertNull(
+				MultilineCallMoves.closingParenMove(root, lines(source), rparen.getLineNo() - 1, rparen.getColumnNo())
+		);
 	}
 
 	@Test
 	public void openingParenMoveFiresForTextBlockKeyWithInteriorSlashes() throws Exception {
-		final var source = "class T {\n\tvoid m() {\n\t\tcache.put(\n\t\t\t\t\"\"\"\n\t\t\t\ta // b\n\t\t\t\t\"\"\",\n\t\t\t\tnew JSONObject()\n\t\t\t\t\t\t.put(\"x\", 1)\n\t\t\t\t\t\t.put(\"y\", 2)\n\t\t);\n\t}\n}\n";
+		final var source =
+				"class T {\n\tvoid m() {\n\t\tcache.put(\n\t\t\t\t\"\"\"\n\t\t\t\ta // b\n\t\t\t\t\"\"\",\n\t\t\t\tnew JSONObject()\n\t\t\t\t\t\t.put(\"x\", 1)\n\t\t\t\t\t\t.put(\"y\", 2)\n\t\t);\n\t}\n}\n";
 		final var root = parse(source);
 		final var putCall = findFirst(root, TokenTypes.METHOD_CALL);
-		assertNotNull(MultilineCallMoves.openingParenMove(root, lines(source), putCall.getLineNo() - 1, putCall.getColumnNo()));
+		assertNotNull(
+				MultilineCallMoves.openingParenMove(root, lines(source), putCall.getLineNo() - 1, putCall.getColumnNo())
+		);
 	}
 
 	@Test
@@ -93,36 +103,48 @@ public class MultilineCallMovesTest {
 		final var source = "class T {\n\tvoid m() {\n\t\tnew JSONObject()\n\t\t\t\t.put(\"k\", 1);\n\t}\n}\n";
 		final var root = parse(source);
 		final var putCall = findFirst(root, TokenTypes.METHOD_CALL);
-		assertNull(MultilineCallMoves.openingParenMove(root, lines(source), putCall.getLineNo() - 1, putCall.getColumnNo()));
+		assertNull(
+				MultilineCallMoves.openingParenMove(root, lines(source), putCall.getLineNo() - 1, putCall.getColumnNo())
+		);
 	}
 
 	@Test
 	public void openingParenMoveReturnsNullWhenBlockCommentThenLineCommentInfeasible() throws Exception {
-		final var source = "class T {\n\tvoid m() {\n\t\tcache.put(\n\t\t\t\t\"k\", /* c */ // note\n\t\t\t\tnew JSONObject()\n\t\t\t\t\t\t.put(\"a\", 1)\n\t\t\t\t\t\t.put(\"b\", 2)\n\t\t);\n\t}\n}\n";
+		final var source =
+				"class T {\n\tvoid m() {\n\t\tcache.put(\n\t\t\t\t\"k\", /* c */ // note\n\t\t\t\tnew JSONObject()\n\t\t\t\t\t\t.put(\"a\", 1)\n\t\t\t\t\t\t.put(\"b\", 2)\n\t\t);\n\t}\n}\n";
 		final var root = parse(source);
 		final var putCall = findFirst(root, TokenTypes.METHOD_CALL);
-		assertNull(MultilineCallMoves.openingParenMove(root, lines(source), putCall.getLineNo() - 1, putCall.getColumnNo()));
+		assertNull(
+				MultilineCallMoves.openingParenMove(root, lines(source), putCall.getLineNo() - 1, putCall.getColumnNo())
+		);
 	}
 
 	@Test
 	public void openingParenMoveReturnsNullWhenCommentInfeasible() throws Exception {
-		final var source = "class T {\n\tvoid m() {\n\t\tcache.put(\n\t\t\t\t\"k\", // note\n\t\t\t\tnew JSONObject()\n\t\t\t\t\t\t.put(\"a\", 1)\n\t\t\t\t\t\t.put(\"b\", 2)\n\t\t);\n\t}\n}\n";
+		final var source =
+				"class T {\n\tvoid m() {\n\t\tcache.put(\n\t\t\t\t\"k\", // note\n\t\t\t\tnew JSONObject()\n\t\t\t\t\t\t.put(\"a\", 1)\n\t\t\t\t\t\t.put(\"b\", 2)\n\t\t);\n\t}\n}\n";
 		final var root = parse(source);
 		final var putCall = findFirst(root, TokenTypes.METHOD_CALL);
-		assertNull(MultilineCallMoves.openingParenMove(root, lines(source), putCall.getLineNo() - 1, putCall.getColumnNo()));
+		assertNull(
+				MultilineCallMoves.openingParenMove(root, lines(source), putCall.getLineNo() - 1, putCall.getColumnNo())
+		);
 	}
 
 	@Test
 	public void openingParenMoveReturnsNullWhenLengthInfeasible() throws Exception {
-		final var source = "class T {\n\tvoid m() {\n\t\tcache.put(\n\t\t\t\t\"aKeyNameLongEnoughToPushTheCollapsedFormPastOneHundredTwentyColumnsWithRoom\",\n\t\t\t\tnew JSONObject().put(\"k\", 1)\n\t\t);\n\t}\n}\n";
+		final var source =
+				"class T {\n\tvoid m() {\n\t\tcache.put(\n\t\t\t\t\"aKeyNameLongEnoughToPushTheCollapsedFormPastOneHundredTwentyColumnsWithRoom\",\n\t\t\t\tnew JSONObject().put(\"k\", 1)\n\t\t);\n\t}\n}\n";
 		final var root = parse(source);
 		final var putCall = findFirst(root, TokenTypes.METHOD_CALL);
-		assertNull(MultilineCallMoves.openingParenMove(root, lines(source), putCall.getLineNo() - 1, putCall.getColumnNo()));
+		assertNull(
+				MultilineCallMoves.openingParenMove(root, lines(source), putCall.getLineNo() - 1, putCall.getColumnNo())
+		);
 	}
 
 	@Test
 	public void openingParenMoveReturnsNullWhenOpeningNotSoleViolation() throws Exception {
-		final var source = "class T {\n\tvoid m() {\n\t\tmethod(1,\n\t\t\t\t2, 3);\n\t}\n\tvoid method(int a, int b, int c) {\n\t}\n}\n";
+		final var source =
+				"class T {\n\tvoid m() {\n\t\tmethod(1,\n\t\t\t\t2, 3);\n\t}\n\tvoid method(int a, int b, int c) {\n\t}\n}\n";
 		final var root = parse(source);
 		final var call = findFirst(root, TokenTypes.METHOD_CALL);
 		assertNull(MultilineCallMoves.openingParenMove(root, lines(source), call.getLineNo() - 1, call.getColumnNo()));
@@ -130,33 +152,53 @@ public class MultilineCallMovesTest {
 
 	@Test
 	public void openingSuppressedClosingResolvableWhenCommentInfeasible() throws Exception {
-		final var source = "class T {\n\tvoid m() {\n\t\tcache.put(\n\t\t\t\t\"k\", // note\n\t\t\t\tnew JSONObject()\n\t\t\t\t\t\t.put(\"a\", 1)\n\t\t\t\t\t\t.put(\"b\", 2));\n\t}\n}\n";
+		final var source =
+				"class T {\n\tvoid m() {\n\t\tcache.put(\n\t\t\t\t\"k\", // note\n\t\t\t\tnew JSONObject()\n\t\t\t\t\t\t.put(\"a\", 1)\n\t\t\t\t\t\t.put(\"b\", 2));\n\t}\n}\n";
 		final var root = parse(source);
 		final var putCall = findFirst(root, TokenTypes.METHOD_CALL);
 		final var rparen = putCall.findFirstToken(TokenTypes.RPAREN);
-		assertNull(MultilineCallMoves.openingParenMove(root, lines(source), putCall.getLineNo() - 1, putCall.getColumnNo()));
-		final var move = MultilineCallMoves.closingParenMove(root, lines(source), rparen.getLineNo() - 1, rparen.getColumnNo());
+		assertNull(
+				MultilineCallMoves.openingParenMove(root, lines(source), putCall.getLineNo() - 1, putCall.getColumnNo())
+		);
+		final var move =
+				MultilineCallMoves.closingParenMove(root, lines(source), rparen.getLineNo() - 1, rparen.getColumnNo());
 		assertNotNull(move);
 		assertFalse(move.pullUp());
 	}
 
 	@Test
 	public void resolvableArgListOwnerReturnsNullWhenASharedLineAccompaniesThePair() throws Exception {
-		final var source = "class T {\n\tvoid m() {\n\t\tmethod(1,\n\t\t\t\t2, 3);\n\t}\n\tvoid method(int a, int b, int c) {\n\t}\n}\n";
+		final var source =
+				"class T {\n\tvoid m() {\n\t\tmethod(1,\n\t\t\t\t2, 3);\n\t}\n\tvoid method(int a, int b, int c) {\n\t}\n}\n";
 		final var root = parse(source);
 		final var call = findFirst(root, TokenTypes.METHOD_CALL);
 		final var rparen = call.findFirstToken(TokenTypes.RPAREN);
-		assertNull(MultilineCallMoves.resolvableArgListOwner(root, lines(source), call.getLineNo() - 1, call.getColumnNo()));
-		assertNull(MultilineCallMoves.resolvableArgListOwner(root, lines(source), rparen.getLineNo() - 1, rparen.getColumnNo()));
+		assertNull(
+				MultilineCallMoves.resolvableArgListOwner(root, lines(source), call.getLineNo() - 1, call.getColumnNo())
+		);
+		assertNull(
+				MultilineCallMoves.resolvableArgListOwner(
+						root, lines(source), rparen.getLineNo() - 1, rparen.getColumnNo()
+				)
+		);
 	}
 
 	@Test
 	public void resolvableArgListOwnerReturnsTheOwnerForTheOpenClosePairAtBothCoordinates() throws Exception {
-		final var source = "class T {\n\tvoid m() {\n\t\tmethod(1,\n\t\t\t\t2);\n\t}\n\tvoid method(int a, int b) {\n\t}\n}\n";
+		final var source =
+				"class T {\n\tvoid m() {\n\t\tmethod(1,\n\t\t\t\t2);\n\t}\n\tvoid method(int a, int b) {\n\t}\n}\n";
 		final var root = parse(source);
 		final var call = findFirst(root, TokenTypes.METHOD_CALL);
 		final var rparen = call.findFirstToken(TokenTypes.RPAREN);
-		assertSame(call, MultilineCallMoves.resolvableArgListOwner(root, lines(source), call.getLineNo() - 1, call.getColumnNo()));
-		assertSame(call, MultilineCallMoves.resolvableArgListOwner(root, lines(source), rparen.getLineNo() - 1, rparen.getColumnNo()));
+		assertSame(
+				call,
+				MultilineCallMoves.resolvableArgListOwner(root, lines(source), call.getLineNo() - 1, call.getColumnNo())
+		);
+		assertSame(
+				call,
+				MultilineCallMoves.resolvableArgListOwner(
+						root, lines(source), rparen.getLineNo() - 1, rparen.getColumnNo()
+				)
+		);
 	}
 }

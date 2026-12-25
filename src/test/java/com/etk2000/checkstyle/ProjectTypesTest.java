@@ -302,7 +302,9 @@ public class ProjectTypesTest {
 
 	@Test
 	public void testOneReadableBootEntryKeepsSdkFilter() {
-		final var logged = loggedDuring(() -> install(List.of(dir.resolve("absent-boot.jar").toFile(), androidListing), List.of()));
+		final var logged = loggedDuring(() ->
+				install(List.of(dir.resolve("absent-boot.jar").toFile(), androidListing), List.of())
+		);
 		assertFalse(ReflectionUtil.isResolvableClass("java.awt.Point"));
 		assertTrue(ReflectionUtil.isResolvableClass("java.util.List"));
 		assertEquals("", logged);
@@ -392,7 +394,8 @@ public class ProjectTypesTest {
 	public void testSdkFilterLeavesMinSdkGatingInPlaceAtMinSdk() throws Exception {
 		install(List.of(androidBoot, androidListing), List.of());
 		final var lines = removeFirstSlice();
-		final var events = BaseCheckTest.runCheckInline(PreferSpecificApiCheck.class, String.join("\n", lines), "minSdk", "35");
+		final var events =
+				BaseCheckTest.runCheckInline(PreferSpecificApiCheck.class, String.join("\n", lines), "minSdk", "35");
 		assertEquals(1, events.size());
 		assertTrue(lines.get(events.getFirst().getLine() - 1).contains(".remove(0)"));
 		assertEquals(SeverityLevel.ERROR, events.getFirst().getSeverityLevel());
@@ -402,7 +405,12 @@ public class ProjectTypesTest {
 	@Test
 	public void testSdkFilterLeavesMinSdkGatingInPlaceBelowMinSdk() throws Exception {
 		install(List.of(androidBoot, androidListing), List.of());
-		assertEquals(List.of(), BaseCheckTest.runCheckInline(PreferSpecificApiCheck.class, String.join("\n", removeFirstSlice()), "minSdk", "34"));
+		assertEquals(
+				List.of(),
+				BaseCheckTest.runCheckInline(
+						PreferSpecificApiCheck.class, String.join("\n", removeFirstSlice()), "minSdk", "34"
+				)
+		);
 	}
 
 	@Test

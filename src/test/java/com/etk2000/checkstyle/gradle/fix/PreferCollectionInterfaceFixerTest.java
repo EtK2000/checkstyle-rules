@@ -24,7 +24,9 @@ class PreferCollectionInterfaceFixerTest {
 	 */
 	@Test
 	public void testRecordPairAccessorHalfDefers() throws Exception {
-		final var slice = TestResources.loadCaseSlice(TOPIC, "record_accessor_with_a_split_qualifier_rewrites_with_its_component");
+		final var slice = TestResources.loadCaseSlice(
+				TOPIC, "record_accessor_with_a_split_qualifier_rewrites_with_its_component"
+		);
 		final var source = FullPipelineRunner.stripViolationComments(String.join("\n", slice.inputLines()));
 		final var violations = BaseCheckTest.runCheckInline(PreferCollectionInterfaceCheck.class, source);
 		assertEquals(2, violations.size());

@@ -50,10 +50,14 @@ public class PreferVarCheckTest {
 	 * {@code chained} reports {@code half} converting and then {@code chained} as {@code severity},
 	 * the chain's read reaching the links below {@code a<halfway>} already proven.
 	 */
-	private static void assertChainReadHalfwayReported(int links, int halfway, @Nonnull SeverityLevel severity, @Nonnull String message) throws Exception {
+	private static void assertChainReadHalfwayReported(
+			int links, int halfway, @Nonnull SeverityLevel severity, @Nonnull String message
+	) throws Exception {
 		final var lines = varChain(links);
 		final var link = SupertypeChain.lineContaining(lines, " a" + halfway + " = ");
-		lines.add(link + 1, lines.get(link).replace("var a" + halfway + " = a" + (halfway - 1), "Node half = a" + halfway));
+		lines.add(
+				link + 1, lines.get(link).replace("var a" + halfway + " = a" + (halfway - 1), "Node half = a" + halfway)
+		);
 		final var events = BaseCheckTest.runCheckInline(PreferVarCheck.class, String.join("\n", lines));
 		assertEquals(2, events.size(), "expected the half read and the chain's declaration, got " + events);
 		assertEquals(link + 2, events.getFirst().getLine());
@@ -61,8 +65,12 @@ public class PreferVarCheckTest {
 		assertOnlyChainedReported(events.subList(1, 2), lines, severity, message);
 	}
 
-	private static void assertChainReported(@Nonnull List<String> lines, @Nonnull SeverityLevel severity, @Nonnull String message) throws Exception {
-		final var events = SupertypeChain.onSmallStack(() -> BaseCheckTest.runCheckInline(PreferVarCheck.class, String.join("\n", lines)));
+	private static void assertChainReported(
+			@Nonnull List<String> lines, @Nonnull SeverityLevel severity, @Nonnull String message
+	) throws Exception {
+		final var events = SupertypeChain.onSmallStack(() ->
+				BaseCheckTest.runCheckInline(PreferVarCheck.class, String.join("\n", lines))
+		);
 		assertOnlyChainedReported(events, lines, severity, message);
 	}
 
@@ -179,7 +187,9 @@ public class PreferVarCheckTest {
 
 	@CheckReturnValue
 	@Nonnull
-	private static List<String> supertypeChain(int depth, @Nonnull String declared, @Nonnull String created) throws Exception {
+	private static List<String> supertypeChain(
+			int depth, @Nonnull String declared, @Nonnull String created
+	) throws Exception {
 		return SupertypeChain.build(SUPERTYPE_CHAIN_FIXTURE, depth, declared, created);
 	}
 
@@ -213,12 +223,16 @@ public class PreferVarCheckTest {
 
 	@Test
 	public void testCallThroughALongDoublingChainWarns() throws Exception {
-		assertChainReported(SupertypeChain.build(DOUBLING_CHAIN_FIXTURE, 30, "Label", "Label"), SeverityLevel.WARNING, MSG_WARNING);
+		assertChainReported(
+				SupertypeChain.build(DOUBLING_CHAIN_FIXTURE, 30, "Label", "Label"), SeverityLevel.WARNING, MSG_WARNING
+		);
 	}
 
 	@Test
 	public void testCallThroughAShortDoublingChainConverts() throws Exception {
-		assertChainReported(SupertypeChain.build(DOUBLING_CHAIN_FIXTURE, 3, "Label", "Label"), SeverityLevel.ERROR, MSG_ERROR);
+		assertChainReported(
+				SupertypeChain.build(DOUBLING_CHAIN_FIXTURE, 3, "Label", "Label"), SeverityLevel.ERROR, MSG_ERROR
+		);
 	}
 
 	@Test
@@ -237,8 +251,13 @@ public class PreferVarCheckTest {
 		final var root = parseSlice("diamond_carries_declared_type_arguments");
 		final var nested = locate(root, node -> varDefNamed(node, "nested"));
 		final var at = typePosition(nested);
-		assertTrue(PreferVarCheck.declaredArgumentsMoveToDiamondAt(root, at[0], at[1]), "guard: the declaration itself moves its arguments");
-		final var inside = leafPosition(locate(nested, node -> node.getType() == TokenTypes.IDENT && parentIs(node, TokenTypes.LITERAL_NEW)));
+		assertTrue(
+				PreferVarCheck.declaredArgumentsMoveToDiamondAt(root, at[0], at[1]),
+				"guard: the declaration itself moves its arguments"
+		);
+		final var inside = leafPosition(
+				locate(nested, node -> node.getType() == TokenTypes.IDENT && parentIs(node, TokenTypes.LITERAL_NEW))
+		);
 		assertFalse(PreferVarCheck.declaredArgumentsMoveToDiamondAt(root, inside[0], inside[1]));
 	}
 
@@ -339,7 +358,9 @@ public class PreferVarCheckTest {
 	@Test
 	public void testExplicitArrayInitAtAPositionInsideTheInitializer() throws Exception {
 		final var root = parseSlice("explicit_array_init_typed_matching");
-		final var inside = leafPosition(locate(root, node -> node.getType() == TokenTypes.IDENT && parentIs(node, TokenTypes.LITERAL_NEW)));
+		final var inside = leafPosition(
+				locate(root, node -> node.getType() == TokenTypes.IDENT && parentIs(node, TokenTypes.LITERAL_NEW))
+		);
 		assertFalse(PreferVarCheck.isExplicitArrayInitAt(root, inside[0], inside[1]));
 	}
 
@@ -404,10 +425,14 @@ public class PreferVarCheckTest {
 	 */
 	@Test
 	public void testExplicitImportBeatsSiblingHomonym() throws Exception {
-		final var events = BaseCheckTest.runCheck(PreferVarCheck.class, "prefervar/siblinghomonym/InputExplicitImportBeatsSiblingHomonym.java");
+		final var events = BaseCheckTest.runCheck(
+				PreferVarCheck.class, "prefervar/siblinghomonym/InputExplicitImportBeatsSiblingHomonym.java"
+		);
 		assertEquals(
 				List.of("14:warning:Local variable should use 'var' instead of an explicit type."),
-				events.stream().map(event -> event.getLine() + ":" + event.getSeverityLevel() + ":" + event.getMessage()).toList()
+				events.stream().map(event ->
+						event.getLine() + ":" + event.getSeverityLevel() + ":" + event.getMessage()
+				).toList()
 		);
 	}
 
@@ -442,7 +467,9 @@ public class PreferVarCheckTest {
 					}
 				}
 				""";
-		final var unimported = BaseCheckTest.writeBesideSibling(dir, "Math.java", sibling, source.replace("import java.lang.Math;\n\n", ""));
+		final var unimported = BaseCheckTest.writeBesideSibling(
+				dir, "Math.java", sibling, source.replace("import java.lang.Math;\n\n", "")
+		);
 		assertEquals(List.of(), BaseCheckTest.runCheckOnDiskFile(PreferVarCheck.class, unimported));
 
 		final var file = BaseCheckTest.writeBesideSibling(dir, "Math.java", sibling, source);
@@ -458,8 +485,14 @@ public class PreferVarCheckTest {
 	public void testIsConvertibleDeclarationAtAPositionInsideAnInitializer() throws Exception {
 		final var root = parseSlice("explicit_array_init_typed_matching");
 		final var at = typePosition(locate(root, node -> varDefNamed(node, "a")));
-		assertEquals(Boolean.TRUE, PreferVarCheck.isConvertibleDeclarationAt(root, at[0], at[1]), "guard: the declaration itself converts");
-		final var inside = leafPosition(locate(root, node -> node.getType() == TokenTypes.IDENT && parentIs(node, TokenTypes.LITERAL_NEW)));
+		assertEquals(
+				Boolean.TRUE,
+				PreferVarCheck.isConvertibleDeclarationAt(root, at[0], at[1]),
+				"guard: the declaration itself converts"
+		);
+		final var inside = leafPosition(
+				locate(root, node -> node.getType() == TokenTypes.IDENT && parentIs(node, TokenTypes.LITERAL_NEW))
+		);
 		assertEquals(Boolean.FALSE, PreferVarCheck.isConvertibleDeclarationAt(root, inside[0], inside[1]));
 	}
 
@@ -528,7 +561,11 @@ public class PreferVarCheckTest {
 	public void testIsMultiVarDeclarationAtAPositionInsideAnInitializer() throws Exception {
 		final var root = parseSlice("multi_var_warns");
 		final var at = typePosition(locate(root, node -> varDefNamed(node, "x")));
-		assertEquals(Boolean.TRUE, PreferVarCheck.isMultiVarDeclarationAt(root, at[0], at[1]), "guard: the declaration itself is multi-variable");
+		assertEquals(
+				Boolean.TRUE,
+				PreferVarCheck.isMultiVarDeclarationAt(root, at[0], at[1]),
+				"guard: the declaration itself is multi-variable"
+		);
 		final var inside = leafPosition(locate(root, node -> node.getType() == TokenTypes.NUM_INT));
 		assertNull(PreferVarCheck.isMultiVarDeclarationAt(root, inside[0], inside[1]));
 	}
@@ -593,7 +630,9 @@ public class PreferVarCheckTest {
 		final var root = parseSlice("parse_byte");
 		final var declaration = locate(root, node -> varDefNamed(node, "bd"));
 		final var at = typePosition(declaration);
-		assertTrue(PreferVarCheck.primitiveTypeUnpinnedAt(root, at[0], at[1]), "guard: the declaration itself is unpinned");
+		assertTrue(
+				PreferVarCheck.primitiveTypeUnpinnedAt(root, at[0], at[1]), "guard: the declaration itself is unpinned"
+		);
 		final var inside = leafPosition(locate(declaration, node -> node.getType() == TokenTypes.STRING_LITERAL));
 		assertFalse(PreferVarCheck.primitiveTypeUnpinnedAt(root, inside[0], inside[1]));
 	}
@@ -624,7 +663,9 @@ public class PreferVarCheckTest {
 		final var iface = locate(root, node -> varDefNamed(node, "iface"));
 		final var at = typePosition(iface);
 		assertTrue(PreferVarCheck.referenceTypeUnprovenAt(root, at[0], at[1]), "guard: the declaration itself narrows");
-		final var inside = leafPosition(locate(iface, node -> node.getType() == TokenTypes.IDENT && parentIs(node, TokenTypes.LITERAL_NEW)));
+		final var inside = leafPosition(
+				locate(iface, node -> node.getType() == TokenTypes.IDENT && parentIs(node, TokenTypes.LITERAL_NEW))
+		);
 		assertFalse(PreferVarCheck.referenceTypeUnprovenAt(root, inside[0], inside[1]));
 	}
 
@@ -652,7 +693,9 @@ public class PreferVarCheckTest {
 				"java.lang.String cStyle",
 				"java.util.Date[] dates"
 		);
-		assertReportedAt("for_each_final_qualified_generic_element_type_converts", "java.util.Map.Entry<String, Integer> entry");
+		assertReportedAt(
+				"for_each_final_qualified_generic_element_type_converts", "java.util.Map.Entry<String, Integer> entry"
+		);
 		assertReportedAt(
 				"qualified_types_are_reported_at_their_first_token_warns",
 				"java.lang.AutoCloseable wide",
@@ -671,7 +714,9 @@ public class PreferVarCheckTest {
 	 */
 	@Test
 	public void testSiblingHomonymTakesTheCalleeName() throws Exception {
-		assertEquals(List.of(), BaseCheckTest.runCheck(PreferVarCheck.class, "prefervar/siblinghomonym/cases.clean.java"));
+		assertEquals(
+				List.of(), BaseCheckTest.runCheck(PreferVarCheck.class, "prefervar/siblinghomonym/cases.clean.java")
+		);
 	}
 
 	@Test
@@ -692,80 +737,135 @@ public class PreferVarCheckTest {
 
 	@Test
 	public void testSupertypeWalkFarPastTheCapDoesNotOverflow() throws Exception {
-		assertChainReported(supertypeChain(SupertypeChain.DEEP, "C0<String>", "C" + SupertypeChain.DEEP + "<String>"), SeverityLevel.WARNING, MSG_WARNING);
+		assertChainReported(
+				supertypeChain(SupertypeChain.DEEP, "C0<String>", "C" + SupertypeChain.DEEP + "<String>"),
+				SeverityLevel.WARNING,
+				MSG_WARNING
+		);
 	}
 
 	@Test
 	public void testSupertypeWalkForAFieldDoesNotOverflow() throws Exception {
-		final var lines = SupertypeChain.build("prefervar/InputSupertypeChainField.java", SupertypeChain.DEEP, "C0<String>", "C" + SupertypeChain.DEEP + "<String>");
+		final var lines = SupertypeChain.build(
+				"prefervar/InputSupertypeChainField.java",
+				SupertypeChain.DEEP,
+				"C0<String>",
+				"C" + SupertypeChain.DEEP + "<String>"
+		);
 		assertChainReported(lines, SeverityLevel.WARNING, MSG_WARNING);
 	}
 
 	@Test
 	public void testSupertypeWalkForAnArgumentDoesNotOverflow() throws Exception {
-		final var lines = SupertypeChain.build("prefervar/InputSupertypeChainOverload.java", SupertypeChain.DEEP, "C0<String>", "C" + SupertypeChain.DEEP + "<String>");
+		final var lines = SupertypeChain.build(
+				"prefervar/InputSupertypeChainOverload.java",
+				SupertypeChain.DEEP,
+				"C0<String>",
+				"C" + SupertypeChain.DEEP + "<String>"
+		);
 		assertChainReported(lines, SeverityLevel.WARNING, MSG_WARNING);
 	}
 
 	@Test
 	public void testSupertypeWalkForAnInheritedCallDoesNotOverflow() throws Exception {
-		final var lines = SupertypeChain.build("prefervar/InputSupertypeChainInheritedCall.java", SupertypeChain.DEEP, "String", "String");
+		final var lines = SupertypeChain.build(
+				"prefervar/InputSupertypeChainInheritedCall.java", SupertypeChain.DEEP, "String", "String"
+		);
 		assertChainReported(lines, SeverityLevel.ERROR, MSG_ERROR);
 	}
 
 	@Test
 	public void testSupertypeWalkForAnInheritedFieldDoesNotOverflow() throws Exception {
-		final var lines = SupertypeChain.build("prefervar/InputSupertypeChainInheritedField.java", SupertypeChain.DEEP, "Integer", "Integer");
+		final var lines = SupertypeChain.build(
+				"prefervar/InputSupertypeChainInheritedField.java", SupertypeChain.DEEP, "Integer", "Integer"
+		);
 		assertChainReported(lines, SeverityLevel.ERROR, MSG_FOREACH);
 	}
 
 	@Test
 	public void testSupertypeWalkForAnInheritedOverloadDoesNotOverflow() throws Exception {
-		final var lines = SupertypeChain.build("prefervar/InputSupertypeChainInheritedOverload.java", SupertypeChain.DEEP, "C0<String>", "C" + SupertypeChain.DEEP + "<String>");
+		final var lines = SupertypeChain.build(
+				"prefervar/InputSupertypeChainInheritedOverload.java",
+				SupertypeChain.DEEP,
+				"C0<String>",
+				"C" + SupertypeChain.DEEP + "<String>"
+		);
 		assertChainReported(lines, SeverityLevel.WARNING, MSG_WARNING);
 	}
 
 	@Test
 	public void testVarChainFarPastTheDepthCapDoesNotOverflow() throws Exception {
 		final var lines = varChain(SupertypeChain.DEEP);
-		final var events = SupertypeChain.onSmallStack(() -> BaseCheckTest.runCheckInline(PreferVarCheck.class, String.join("\n", lines)));
+		final var events = SupertypeChain.onSmallStack(() ->
+				BaseCheckTest.runCheckInline(PreferVarCheck.class, String.join("\n", lines))
+		);
 		assertOnlyChainedReported(events, lines, SeverityLevel.WARNING, MSG_WARNING);
 	}
 
 	@Test
 	public void testVarChainJustInsideTheDepthCapConverts() throws Exception {
 		final var lines = varChain(ProvenTypes.MAX_DEPTH - 2);
-		assertOnlyChainedReported(BaseCheckTest.runCheckInline(PreferVarCheck.class, String.join("\n", lines)), lines, SeverityLevel.ERROR, MSG_ERROR);
+		assertOnlyChainedReported(
+				BaseCheckTest.runCheckInline(PreferVarCheck.class, String.join("\n", lines)),
+				lines,
+				SeverityLevel.ERROR,
+				MSG_ERROR
+		);
 	}
 
 	@Test
 	public void testVarChainJustPastTheDepthCapWarns() throws Exception {
 		final var lines = varChain(ProvenTypes.MAX_DEPTH - 1);
-		assertOnlyChainedReported(BaseCheckTest.runCheckInline(PreferVarCheck.class, String.join("\n", lines)), lines, SeverityLevel.WARNING, MSG_WARNING);
+		assertOnlyChainedReported(
+				BaseCheckTest.runCheckInline(PreferVarCheck.class, String.join("\n", lines)),
+				lines,
+				SeverityLevel.WARNING,
+				MSG_WARNING
+		);
 	}
 
 	@Test
 	public void testVarChainOfAThousandLinksWarns() throws Exception {
 		final var lines = varChain(1000);
-		assertOnlyChainedReported(BaseCheckTest.runCheckInline(PreferVarCheck.class, String.join("\n", lines)), lines, SeverityLevel.WARNING, MSG_WARNING);
+		assertOnlyChainedReported(
+				BaseCheckTest.runCheckInline(PreferVarCheck.class, String.join("\n", lines)),
+				lines,
+				SeverityLevel.WARNING,
+				MSG_WARNING
+		);
 	}
 
 	@Test
 	public void testVarChainOfNoLinksConverts() throws Exception {
 		final var lines = varChain(0);
-		assertOnlyChainedReported(BaseCheckTest.runCheckInline(PreferVarCheck.class, String.join("\n", lines)), lines, SeverityLevel.ERROR, MSG_ERROR);
+		assertOnlyChainedReported(
+				BaseCheckTest.runCheckInline(PreferVarCheck.class, String.join("\n", lines)),
+				lines,
+				SeverityLevel.ERROR,
+				MSG_ERROR
+		);
 	}
 
 	@Test
 	public void testVarChainOfOneLinkConverts() throws Exception {
 		final var lines = varChain(1);
-		assertOnlyChainedReported(BaseCheckTest.runCheckInline(PreferVarCheck.class, String.join("\n", lines)), lines, SeverityLevel.ERROR, MSG_ERROR);
+		assertOnlyChainedReported(
+				BaseCheckTest.runCheckInline(PreferVarCheck.class, String.join("\n", lines)),
+				lines,
+				SeverityLevel.ERROR,
+				MSG_ERROR
+		);
 	}
 
 	@Test
 	public void testVarChainOfTenThousandLinksWarns() throws Exception {
 		final var lines = varChain(10_000);
-		assertOnlyChainedReported(BaseCheckTest.runCheckInline(PreferVarCheck.class, String.join("\n", lines)), lines, SeverityLevel.WARNING, MSG_WARNING);
+		assertOnlyChainedReported(
+				BaseCheckTest.runCheckInline(PreferVarCheck.class, String.join("\n", lines)),
+				lines,
+				SeverityLevel.WARNING,
+				MSG_WARNING
+		);
 	}
 
 	@Test

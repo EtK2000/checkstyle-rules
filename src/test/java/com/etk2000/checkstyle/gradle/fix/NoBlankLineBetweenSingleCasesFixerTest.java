@@ -46,6 +46,8 @@ public class NoBlankLineBetweenSingleCasesFixerTest {
 	@Test
 	public void testWhitespaceOnlyLinesInsideCommentAreKept() {
 		final var lines = List.of("\t\t\treturn 1;", "", "\t\t/* note", "\t\t\t", "   ", "\t\tmore */", "\t\tcase B:");
-		assertEquals(new FixResult(1, 5, List.of("\t\t/* note", "\t\t\t", "   ", "\t\tmore */")), fixer.fix(lines, 6, 0));
+		assertEquals(
+				new FixResult(1, 5, List.of("\t\t/* note", "\t\t\t", "   ", "\t\tmore */")), fixer.fix(lines, 6, 0)
+		);
 	}
 }

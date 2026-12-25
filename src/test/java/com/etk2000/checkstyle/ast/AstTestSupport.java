@@ -65,7 +65,9 @@ public final class AstTestSupport {
 	 * behaviour that ships today, so a wrong literal cannot quietly encode the very drift the
 	 * {@code WITH_COMMENTS} half exists to catch.
 	 */
-	static <T> void assertSameWithAndWithoutComments(@Nonnull String source, @Nullable T expected, @Nonnull Function<DetailAST, T> extract) throws Exception {
+	static <T> void assertSameWithAndWithoutComments(
+			@Nonnull String source, @Nullable T expected, @Nonnull Function<DetailAST, T> extract
+	) throws Exception {
 		assertEquals(expected, extract.apply(parseSource(source)), "WITHOUT_COMMENTS");
 		assertEquals(expected, extract.apply(parseSourceWithComments(source)), "WITH_COMMENTS");
 	}

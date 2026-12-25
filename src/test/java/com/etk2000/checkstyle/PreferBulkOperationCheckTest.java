@@ -56,7 +56,9 @@ public class PreferBulkOperationCheckTest {
 						"21:error:Use 'target.addAll(source)' instead of a loop that adds elements one at a time.",
 						"26:error:Use 'Arrays.fill(arr, 0)' instead of a loop that assigns a constant."
 				),
-				events.stream().map(event -> event.getLine() + ":" + event.getSeverityLevel() + ":" + event.getMessage()).toList()
+				events.stream().map(event ->
+						event.getLine() + ":" + event.getSeverityLevel() + ":" + event.getMessage()
+				).toList()
 		);
 	}
 
@@ -90,21 +92,29 @@ public class PreferBulkOperationCheckTest {
 					}
 				}
 				""";
-		final var unimported = BaseCheckTest.writeBesideSibling(dir, "System.java", sibling, source.replace("import java.lang.System;\n\n", ""));
+		final var unimported = BaseCheckTest.writeBesideSibling(
+				dir, "System.java", sibling, source.replace("import java.lang.System;\n\n", "")
+		);
 		assertEquals(List.of(), BaseCheckTest.runCheckOnDiskFile(PreferBulkOperationCheck.class, unimported));
 
 		final var file = BaseCheckTest.writeBesideSibling(dir, "System.java", sibling, source);
 		assertEquals(
-				List.of("7:error:Use 'System.arraycopy(src, 0, dst, 0, src.length)' instead of a loop that copies elements one at a time."),
+				List.of(
+						"7:error:Use 'System.arraycopy(src, 0, dst, 0, src.length)' instead of a loop that copies elements one at a time."
+				),
 				BaseCheckTest.runCheckOnDiskFile(PreferBulkOperationCheck.class, file).stream()
 						.map(event -> event.getLine() + ":" + event.getSeverityLevel() + ":" + event.getMessage())
 						.toList()
 		);
 
-		final var root = JavaParser.parseFileText(new FileText(file, StandardCharsets.UTF_8.name()), JavaParser.Options.WITHOUT_COMMENTS);
+		final var root = JavaParser.parseFileText(
+				new FileText(file, StandardCharsets.UTF_8.name()), JavaParser.Options.WITHOUT_COMMENTS
+		);
 		final var lines = Files.readAllLines(file.toPath(), StandardCharsets.UTF_8);
 		final var line = lines.indexOf("\t\tfor (var i = 0; i < src.length; ++i)");
-		assertNotNull(PreferBulkOperationCheck.classifyAt(root, lines, line, lines.get(line).indexOf("for ("), file.getPath()));
+		assertNotNull(
+				PreferBulkOperationCheck.classifyAt(root, lines, line, lines.get(line).indexOf("for ("), file.getPath())
+		);
 	}
 
 	/**
@@ -119,7 +129,9 @@ public class PreferBulkOperationCheckTest {
 		final var file = siblingFixture("cases.clean.java");
 		assertEquals(List.of(), BaseCheckTest.runCheckOnDiskFile(PreferBulkOperationCheck.class, file));
 
-		final var root = JavaParser.parseFileText(new FileText(file, StandardCharsets.UTF_8.name()), JavaParser.Options.WITHOUT_COMMENTS);
+		final var root = JavaParser.parseFileText(
+				new FileText(file, StandardCharsets.UTF_8.name()), JavaParser.Options.WITHOUT_COMMENTS
+		);
 		final var lines = Files.readAllLines(file.toPath(), StandardCharsets.UTF_8);
 		for (var line = 0; line < lines.size(); ++line) {
 			final var column = lines.get(line).indexOf("for (");
@@ -159,7 +171,9 @@ public class PreferBulkOperationCheckTest {
 		assertEquals(List.of(), BaseCheckTest.runCheckInline(PreferBulkOperationCheck.class, source));
 		assertEquals(
 				List.of("12:error:Use 'out.addAll(extras)' instead of a loop that adds elements one at a time."),
-				BaseCheckTest.runCheckInline(PreferBulkOperationCheck.class, source.replace("out = null;", "out = seed;")).stream()
+				BaseCheckTest.runCheckInline(
+						PreferBulkOperationCheck.class, source.replace("out = null;", "out = seed;")
+				).stream()
 						.map(event -> event.getLine() + ":" + event.getSeverityLevel() + ":" + event.getMessage())
 						.toList()
 		);

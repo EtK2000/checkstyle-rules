@@ -152,10 +152,20 @@ public class FixerAstTest {
 	@Nonnull
 	private static Stream<Arguments> liveBufferEntryPoints() {
 		return Stream.of(
-				Arguments.of("holdsOrFails", (Function<List<String>, Object>) lines -> FixerAst.holdsOrFails(lines, root -> true)),
-				Arguments.of("locate", (Function<List<String>, Object>) lines -> FixerAst.locate(lines, 1, 1, (root, line, column) -> "found")),
+				Arguments.of(
+						"holdsOrFails",
+						(Function<List<String>, Object>) lines -> FixerAst.holdsOrFails(lines, root -> true)
+				),
+				Arguments.of(
+						"locate",
+						(Function<List<String>, Object>) lines -> FixerAst.locate(
+								lines, 1, 1, (root, line, column) -> "found"
+						)
+				),
 				Arguments.of("parseOrNull", (Function<List<String>, Object>) FixerAst::parseOrNull),
-				Arguments.of("withAst", (Function<List<String>, Object>) lines -> FixerAst.withAst(lines, root -> "found"))
+				Arguments.of(
+						"withAst", (Function<List<String>, Object>) lines -> FixerAst.withAst(lines, root -> "found")
+				)
 		);
 	}
 
@@ -419,7 +429,9 @@ public class FixerAstTest {
 
 	@MethodSource("liveBufferEntryPoints")
 	@ParameterizedTest
-	public void testLiveBufferBrokenAfterAFixThrows(@Nonnull String name, @Nonnull Function<List<String>, Object> entryPoint) {
+	public void testLiveBufferBrokenAfterAFixThrows(
+			@Nonnull String name, @Nonnull Function<List<String>, Object> entryPoint
+	) {
 		final var live = new ArrayList<>(VALID);
 		live.set(1, "\tint x = (;");
 		enterPass(live, VALID, 1);
@@ -443,7 +455,9 @@ public class FixerAstTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {"+", "class T {\n\tint x;", "class T {\n\t/* open\n}", "class T {\n\tString s = \"\"\"\n\t\tx\n}"})
+	@ValueSource(
+			strings = {"+", "class T {\n\tint x;", "class T {\n\t/* open\n}", "class T {\n\tString s = \"\"\"\n\t\tx\n}"}
+	)
 	public void testLiveBufferBrokenIntoAnyShapeThrows(@Nonnull String shape) {
 		final var live = new ArrayList<>(List.of(shape.split("\n")));
 		enterPass(live, VALID, 1);
@@ -543,7 +557,12 @@ public class FixerAstTest {
 		final var found = FixerAst.locate(List.of(line), 0, line.indexOf("y;"), namedY);
 		final var root = FixerAst.parseOrNull(List.of(line));
 		assertNotNull(root);
-		assertSame(AstQuery.collectMatching(root, node -> node.getType() == TokenTypes.IDENT && "y".equals(node.getText())).getFirst(), found);
+		assertSame(
+				AstQuery.collectMatching(
+						root, node -> node.getType() == TokenTypes.IDENT && "y".equals(node.getText())
+				).getFirst(),
+				found
+		);
 	}
 
 	@ParameterizedTest
@@ -683,7 +702,9 @@ public class FixerAstTest {
 	/** The shape {@code eventCharIndex} really produces: a violation reported on a blank line. */
 	@Test
 	public void testNoTargetEmptyLineAtColumnZeroIsNoTarget() {
-		assertEquals(new SkipResult(SkipMessages.FIX_NO_TARGET), FixerAst.noTarget(List.of("class T", "{", "", "}"), 2, 0));
+		assertEquals(
+				new SkipResult(SkipMessages.FIX_NO_TARGET), FixerAst.noTarget(List.of("class T", "{", "", "}"), 2, 0)
+		);
 	}
 
 	@ParameterizedTest

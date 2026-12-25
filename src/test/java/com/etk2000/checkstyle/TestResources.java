@@ -85,7 +85,9 @@ public final class TestResources {
 	/** The name of the file {@link #loadCaseSlice(String, String, String)} reads the Fixed slices of {@code inputFileName}'s cases from. */
 	@CheckReturnValue
 	@Nonnull
-	public static String fixedFileName(@Nonnull String topic, @Nonnull String inputFileName, @Nonnull String variantSuffix) throws URISyntaxException {
+	public static String fixedFileName(
+			@Nonnull String topic, @Nonnull String inputFileName, @Nonnull String variantSuffix
+	) throws URISyntaxException {
 		final var topicDir = resolveResource(INPUTS_BASE + topic + "/");
 		return resolveFixedPath(topicDir.resolve(inputFileName), topicDir, variantSuffix).getFileName().toString();
 	}
@@ -97,7 +99,9 @@ public final class TestResources {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	static List<String> fixtureGroup(@Nonnull Path topicDir, @Nonnull String stem, @Nonnull String kind) throws IOException {
+	static List<String> fixtureGroup(
+			@Nonnull Path topicDir, @Nonnull String stem, @Nonnull String kind
+	) throws IOException {
 		final var tail = "." + kind + ".java";
 		final var names = new ArrayList<String>();
 		if (Files.exists(topicDir.resolve(stem + tail)))
@@ -114,7 +118,9 @@ public final class TestResources {
 	/** {@link #fixtureGroup(Path, String, String)} for {@code inputs/<topic>}, empty when the topic does not exist. */
 	@CheckReturnValue
 	@Nonnull
-	public static List<String> fixtureGroup(@Nonnull String topic, @Nonnull String stem, @Nonnull String kind) throws IOException, URISyntaxException {
+	public static List<String> fixtureGroup(
+			@Nonnull String topic, @Nonnull String stem, @Nonnull String kind
+	) throws IOException, URISyntaxException {
 		final var url = TestResources.class.getResource(INPUTS_BASE + topic + "/");
 		return url == null ? List.of() : fixtureGroup(Path.of(url.toURI()), stem, kind);
 	}
@@ -124,7 +130,8 @@ public final class TestResources {
 	@Nonnull
 	public static String inputMiddle(@Nonnull String inputFileName) {
 		final var end = inputFileName.length() - INPUT_SUFFIX.length();
-		if (!inputFileName.startsWith(CASES_PREFIX) || !inputFileName.endsWith(INPUT_SUFFIX) || end <= CASES_PREFIX.length())
+		if (!inputFileName.startsWith(CASES_PREFIX) || !inputFileName.endsWith(INPUT_SUFFIX)
+				|| end <= CASES_PREFIX.length())
 			return "";
 		return inputFileName.substring(CASES_PREFIX.length(), end);
 	}
@@ -161,13 +168,17 @@ public final class TestResources {
 
 	@CheckReturnValue
 	@Nonnull
-	public static CaseSlice loadCaseSlice(@Nonnull String topic, @Nonnull String caseName) throws IOException, URISyntaxException {
+	public static CaseSlice loadCaseSlice(
+			@Nonnull String topic, @Nonnull String caseName
+	) throws IOException, URISyntaxException {
 		return loadCaseSlice(topic, caseName, "");
 	}
 
 	@CheckReturnValue
 	@Nonnull
-	public static CaseSlice loadCaseSlice(@Nonnull String topic, @Nonnull String caseName, @Nonnull String variantSuffix) throws IOException, URISyntaxException {
+	public static CaseSlice loadCaseSlice(
+			@Nonnull String topic, @Nonnull String caseName, @Nonnull String variantSuffix
+	) throws IOException, URISyntaxException {
 		final var cacheKey = topic + '\0' + variantSuffix + '\0' + caseName;
 		final var cached = CASE_SLICE_CACHE.get(cacheKey);
 		if (cached != null)
@@ -220,12 +231,15 @@ public final class TestResources {
 
 	@CheckReturnValue
 	@Nonnull
-	private static Path resolveFixedPath(@Nonnull Path violationPath, @Nonnull Path topicDir, @Nonnull String variantSuffix) {
+	private static Path resolveFixedPath(
+			@Nonnull Path violationPath, @Nonnull Path topicDir, @Nonnull String variantSuffix
+	) {
 		final var inputFileName = violationPath.getFileName().toString();
 		final var propSuffix = stripFixtureKeySuffix(variantSuffix, inputFileName);
 		if (!propSuffix.isEmpty()) {
 			final var variantReplacement = ".out." + propSuffix + ".java";
-			final var variantPath = topicDir.resolve(StringUtil.replaceSuffix(inputFileName, INPUT_SUFFIX, variantReplacement));
+			final var variantPath =
+					topicDir.resolve(StringUtil.replaceSuffix(inputFileName, INPUT_SUFFIX, variantReplacement));
 			if (Files.exists(variantPath))
 				return variantPath;
 		}
@@ -257,7 +271,9 @@ public final class TestResources {
 			if (allLines.get(i).trim().equals(END_MARKER))
 				return translateDirectives(allLines.subList(start, i));
 		}
-		throw new IllegalStateException("Case '" + caseName + "' has open marker but no '" + END_MARKER + "' terminator");
+		throw new IllegalStateException(
+				"Case '" + caseName + "' has open marker but no '" + END_MARKER + "' terminator"
+		);
 	}
 
 	@CheckReturnValue
@@ -379,8 +395,11 @@ public final class TestResources {
 		if (!Files.exists(fixedPath))
 			throw new IllegalStateException("Missing Fixed sibling for case '" + caseName + "': " + fixedPath);
 		final var fixedSlice = sliceCase(readResourceLines(fixedPath), caseName);
-		if (fixedSlice == null)
-			throw new IllegalStateException("Case '" + caseName + "' present in Violation but not in Fixed: " + fixedPath);
+		if (fixedSlice == null) {
+			throw new IllegalStateException(
+					"Case '" + caseName + "' present in Violation but not in Fixed: " + fixedPath
+			);
+		}
 		return new CaseSlice(caseName, List.copyOf(inputSlice), List.copyOf(fixedSlice));
 	}
 
@@ -390,7 +409,9 @@ public final class TestResources {
 	 * survive) at its path inside the scenario. Returns the written files in relative-path order.
 	 */
 	@Nonnull
-	public static List<Path> writeScenario(@Nonnull String topic, @Nonnull String scenario, @Nonnull Path target) throws IOException, URISyntaxException {
+	public static List<Path> writeScenario(
+			@Nonnull String topic, @Nonnull String scenario, @Nonnull Path target
+	) throws IOException, URISyntaxException {
 		final var resource = INPUTS_BASE + topic + "/" + scenario + "/";
 		final var url = TestResources.class.getResource(resource);
 		if (url == null)

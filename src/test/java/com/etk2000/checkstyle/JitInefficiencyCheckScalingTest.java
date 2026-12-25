@@ -51,7 +51,9 @@ public class JitInefficiencyCheckScalingTest {
 			source.append(last).append(" = ").append(last).append(" + 1;\n").append(last).append(" += 1;\n}\n");
 		}
 		source.append("}\n");
-		final var root = JavaParser.parseFileText(new FileText(new File("P.java"), List.of(source.toString().split("\n"))), Options.WITHOUT_COMMENTS);
+		final var root = JavaParser.parseFileText(
+				new FileText(new File("P.java"), List.of(source.toString().split("\n"))), Options.WITHOUT_COMMENTS
+		);
 		return Map.entry(root, visited(root, new JitInefficiencyCheck().getDefaultTokens()));
 	}
 

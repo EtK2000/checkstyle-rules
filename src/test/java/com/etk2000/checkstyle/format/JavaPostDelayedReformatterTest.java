@@ -59,111 +59,174 @@ public class JavaPostDelayedReformatterTest {
 	@Test
 	public void reformatDeclinesEscapedDelimiterInBody() throws Exception {
 		final var escapedBackslash = "\\" + "u005c";
-		final var source = "class C {\n\tvoid m() {\n\t\thandler.postDelayed(() -> {\n\t\t\tlog(\"x" + escapedBackslash.repeat(2) + "y\");\n\t\t},\n\t\t\t\t1000\n\t\t);\n\t}\n}";
+		final var source = "class C {\n\tvoid m() {\n\t\thandler.postDelayed(() -> {\n\t\t\tlog(\"x"
+				+ escapedBackslash.repeat(2) + "y\");\n\t\t},\n\t\t\t\t1000\n\t\t);\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaPostDelayedReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findPostDelayed(root), 120);
-		assertEquals(SpanReformat.Reason.ESCAPED_DELIMITER, assertInstanceOf(SpanReformat.CannotReformat.class, result).reason());
+		final var result = JavaPostDelayedReformatter.reformat(
+				new ArrayList<>(List.of(source.split("\n", -1))), findPostDelayed(root), 120
+		);
+		assertEquals(
+				SpanReformat.Reason.ESCAPED_DELIMITER,
+				assertInstanceOf(SpanReformat.CannotReformat.class, result).reason()
+		);
 	}
 
 	@Test
 	public void reformatDeclinesLineCommentHiddenByABlockCommentOnTheOpeningLine() throws Exception {
-		final var source = "class C {\n\tvoid m() {\n\t\t/* disabled for now:\n\t\t   it's flaky */ handler.postDelayed( // FIXME restore\n\t\t\t\t() -> {\n\t\t\t\t\tdoThing();\n\t\t\t\t},\n\t\t\t\t1000\n\t\t);\n\t}\n}";
+		final var source =
+				"class C {\n\tvoid m() {\n\t\t/* disabled for now:\n\t\t   it's flaky */ handler.postDelayed( // FIXME restore\n\t\t\t\t() -> {\n\t\t\t\t\tdoThing();\n\t\t\t\t},\n\t\t\t\t1000\n\t\t);\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaPostDelayedReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findPostDelayed(root), 120);
-		assertEquals(SpanReformat.Reason.COMMENT_ON_JOINED_LINE, assertInstanceOf(SpanReformat.CannotReformat.class, result).reason());
+		final var result = JavaPostDelayedReformatter.reformat(
+				new ArrayList<>(List.of(source.split("\n", -1))), findPostDelayed(root), 120
+		);
+		assertEquals(
+				SpanReformat.Reason.COMMENT_ON_JOINED_LINE,
+				assertInstanceOf(SpanReformat.CannotReformat.class, result).reason()
+		);
 	}
 
 	@Test
 	public void reformatDeclinesLineCommentInBody() throws Exception {
-		final var source = "class C {\n\tvoid m() {\n\t\thandler.postDelayed(() -> {\n\t\t\tdoThing(); // note\n\t\t},\n\t\t\t\t1000\n\t\t);\n\t}\n}";
+		final var source =
+				"class C {\n\tvoid m() {\n\t\thandler.postDelayed(() -> {\n\t\t\tdoThing(); // note\n\t\t},\n\t\t\t\t1000\n\t\t);\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaPostDelayedReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findPostDelayed(root), 120);
-		assertEquals(SpanReformat.Reason.COMMENT_ON_JOINED_LINE, assertInstanceOf(SpanReformat.CannotReformat.class, result).reason());
+		final var result = JavaPostDelayedReformatter.reformat(
+				new ArrayList<>(List.of(source.split("\n", -1))), findPostDelayed(root), 120
+		);
+		assertEquals(
+				SpanReformat.Reason.COMMENT_ON_JOINED_LINE,
+				assertInstanceOf(SpanReformat.CannotReformat.class, result).reason()
+		);
 	}
 
 	@Test
 	public void reformatDeclinesTextBlockInBody() throws Exception {
-		final var source = "class C {\n\tvoid m() {\n\t\thandler.postDelayed(() -> {\n\t\t\tlog(\"\"\"\n\t\t\ttext\"\"\");\n\t\t},\n\t\t\t\t1000\n\t\t);\n\t}\n}";
+		final var source =
+				"class C {\n\tvoid m() {\n\t\thandler.postDelayed(() -> {\n\t\t\tlog(\"\"\"\n\t\t\ttext\"\"\");\n\t\t},\n\t\t\t\t1000\n\t\t);\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaPostDelayedReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findPostDelayed(root), 120);
-		assertEquals(SpanReformat.Reason.MULTILINE_LITERAL, assertInstanceOf(SpanReformat.CannotReformat.class, result).reason());
+		final var result = JavaPostDelayedReformatter.reformat(
+				new ArrayList<>(List.of(source.split("\n", -1))), findPostDelayed(root), 120
+		);
+		assertEquals(
+				SpanReformat.Reason.MULTILINE_LITERAL,
+				assertInstanceOf(SpanReformat.CannotReformat.class, result).reason()
+		);
 	}
 
 	@Test
 	public void reformatKeepsAnonClassWithStackedClose() throws Exception {
-		final var source = "class C {\n\tvoid m() {\n\t\thandler.postDelayed(\n\t\t\t\tnew Runnable() {\n\t\t\t\t\tpublic void run() {\n\t\t\t\t\t\tdoThing();\n\t\t\t\t\t}\n\t\t\t\t},\n\t\t\t\t1000\n\t\t);\n\t}\n}";
+		final var source =
+				"class C {\n\tvoid m() {\n\t\thandler.postDelayed(\n\t\t\t\tnew Runnable() {\n\t\t\t\t\tpublic void run() {\n\t\t\t\t\t\tdoThing();\n\t\t\t\t\t}\n\t\t\t\t},\n\t\t\t\t1000\n\t\t);\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaPostDelayedReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findPostDelayed(root), 120);
+		final var result = JavaPostDelayedReformatter.reformat(
+				new ArrayList<>(List.of(source.split("\n", -1))), findPostDelayed(root), 120
+		);
 		final var reformatted = assertInstanceOf(SpanReformat.Reformatted.class, result);
 		assertEquals(
-				List.of("\t\thandler.postDelayed(new Runnable() {", "\t\t\tpublic void run() {", "\t\t\t\tdoThing();", "\t\t\t}", "\t\t}, 1000);"),
+				List.of(
+						"\t\thandler.postDelayed(new Runnable() {",
+						"\t\t\tpublic void run() {",
+						"\t\t\t\tdoThing();",
+						"\t\t\t}",
+						"\t\t}, 1000);"
+				),
 				reformatted.lines()
 		);
 	}
 
 	@Test
 	public void reformatKeepsBodyWithEmptyStatementWithStackedClose() throws Exception {
-		final var source = "class C {\n\tvoid m() {\n\t\thandler.postDelayed(() -> {\n\t\t\tdoThing();;\n\t\t},\n\t\t\t\t1000\n\t\t);\n\t}\n}";
+		final var source =
+				"class C {\n\tvoid m() {\n\t\thandler.postDelayed(() -> {\n\t\t\tdoThing();;\n\t\t},\n\t\t\t\t1000\n\t\t);\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaPostDelayedReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findPostDelayed(root), 120);
+		final var result = JavaPostDelayedReformatter.reformat(
+				new ArrayList<>(List.of(source.split("\n", -1))), findPostDelayed(root), 120
+		);
 		final var reformatted = assertInstanceOf(SpanReformat.Reformatted.class, result);
-		assertEquals(List.of("\t\thandler.postDelayed(() -> {", "\t\t\tdoThing();;", "\t\t}, 1000);"), reformatted.lines());
+		assertEquals(
+				List.of("\t\thandler.postDelayed(() -> {", "\t\t\tdoThing();;", "\t\t}, 1000);"), reformatted.lines()
+		);
 	}
 
 	@Test
 	public void reformatKeepsBracelessIfBodyIndentWithStackedClose() throws Exception {
-		final var source = "class C {\n\tvoid m() {\n\t\thandler.postDelayed(() -> {\n\t\t\tif (x)\n\t\t\t\ta();\n\t\t\tb();\n\t\t},\n\t\t\t\t1000\n\t\t);\n\t}\n}";
+		final var source =
+				"class C {\n\tvoid m() {\n\t\thandler.postDelayed(() -> {\n\t\t\tif (x)\n\t\t\t\ta();\n\t\t\tb();\n\t\t},\n\t\t\t\t1000\n\t\t);\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaPostDelayedReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findPostDelayed(root), 120);
+		final var result = JavaPostDelayedReformatter.reformat(
+				new ArrayList<>(List.of(source.split("\n", -1))), findPostDelayed(root), 120
+		);
 		final var reformatted = assertInstanceOf(SpanReformat.Reformatted.class, result);
 		assertEquals(
-				List.of("\t\thandler.postDelayed(() -> {", "\t\t\tif (x)", "\t\t\t\ta();", "\t\t\tb();", "\t\t}, 1000);"),
+				List.of(
+						"\t\thandler.postDelayed(() -> {", "\t\t\tif (x)", "\t\t\t\ta();", "\t\t\tb();", "\t\t}, 1000);"
+				),
 				reformatted.lines()
 		);
 	}
 
 	@Test
 	public void reformatKeepsMultiStatementBodyWithStackedClose() throws Exception {
-		final var source = "class C {\n\tvoid m() {\n\t\thandler.postDelayed(() -> {\n\t\t\tSystem.out.println(\"a\");\n\t\t\tSystem.out.println(\"b\");\n\t\t},\n\t\t\t\t1000\n\t\t);\n\t}\n}";
+		final var source =
+				"class C {\n\tvoid m() {\n\t\thandler.postDelayed(() -> {\n\t\t\tSystem.out.println(\"a\");\n\t\t\tSystem.out.println(\"b\");\n\t\t},\n\t\t\t\t1000\n\t\t);\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaPostDelayedReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findPostDelayed(root), 120);
+		final var result = JavaPostDelayedReformatter.reformat(
+				new ArrayList<>(List.of(source.split("\n", -1))), findPostDelayed(root), 120
+		);
 		final var reformatted = assertInstanceOf(SpanReformat.Reformatted.class, result);
 		assertEquals(
-				List.of("\t\thandler.postDelayed(() -> {", "\t\t\tSystem.out.println(\"a\");", "\t\t\tSystem.out.println(\"b\");", "\t\t}, 1000);"),
+				List.of(
+						"\t\thandler.postDelayed(() -> {",
+						"\t\t\tSystem.out.println(\"a\");",
+						"\t\t\tSystem.out.println(\"b\");",
+						"\t\t}, 1000);"
+				),
 				reformatted.lines()
 		);
 	}
 
 	@Test
 	public void reformatKeepsNonExpressionBodyWithStackedClose() throws Exception {
-		final var source = "class C {\n\tvoid m() {\n\t\thandler.postDelayed(() -> {\n\t\t\treturn;\n\t\t},\n\t\t\t\t1000\n\t\t);\n\t}\n}";
+		final var source =
+				"class C {\n\tvoid m() {\n\t\thandler.postDelayed(() -> {\n\t\t\treturn;\n\t\t},\n\t\t\t\t1000\n\t\t);\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaPostDelayedReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findPostDelayed(root), 120);
+		final var result = JavaPostDelayedReformatter.reformat(
+				new ArrayList<>(List.of(source.split("\n", -1))), findPostDelayed(root), 120
+		);
 		final var reformatted = assertInstanceOf(SpanReformat.Reformatted.class, result);
 		assertEquals(List.of("\t\thandler.postDelayed(() -> {", "\t\t\treturn;", "\t\t}, 1000);"), reformatted.lines());
 	}
 
 	@Test
 	public void reformatUnwrapsSingleStatementBodyKeepingRawIndentInsideBlockComment() throws Exception {
-		final var source = "class C {\n\tvoid m() {\n\t\t/* disabled\n\t\t   it was flaky */ handler.postDelayed(() -> {\n\t\t\tdoThing();\n\t\t},\n\t\t\t\t1000\n\t\t);\n\t}\n}";
+		final var source =
+				"class C {\n\tvoid m() {\n\t\t/* disabled\n\t\t   it was flaky */ handler.postDelayed(() -> {\n\t\t\tdoThing();\n\t\t},\n\t\t\t\t1000\n\t\t);\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaPostDelayedReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findPostDelayed(root), 120);
+		final var result = JavaPostDelayedReformatter.reformat(
+				new ArrayList<>(List.of(source.split("\n", -1))), findPostDelayed(root), 120
+		);
 		final var reformatted = assertInstanceOf(SpanReformat.Reformatted.class, result);
-		assertEquals(List.of("\t\t   it was flaky */ handler.postDelayed(() -> doThing(), 1000);"), reformatted.lines());
+		assertEquals(
+				List.of("\t\t   it was flaky */ handler.postDelayed(() -> doThing(), 1000);"), reformatted.lines()
+		);
 	}
 
 	@Test
 	public void reformatUnwrapsSingleStatementBodyToOneLine() throws Exception {
-		final var source = "class C {\n\tvoid m() {\n\t\thandler.postDelayed(() -> {\n\t\t\tSystem.out.println(\"x\");\n\t\t},\n\t\t\t\t1000\n\t\t);\n\t}\n}";
+		final var source =
+				"class C {\n\tvoid m() {\n\t\thandler.postDelayed(() -> {\n\t\t\tSystem.out.println(\"x\");\n\t\t},\n\t\t\t\t1000\n\t\t);\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaPostDelayedReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findPostDelayed(root), 120);
+		final var result = JavaPostDelayedReformatter.reformat(
+				new ArrayList<>(List.of(source.split("\n", -1))), findPostDelayed(root), 120
+		);
 		final var reformatted = assertInstanceOf(SpanReformat.Reformatted.class, result);
 		assertEquals(List.of("\t\thandler.postDelayed(() -> System.out.println(\"x\"), 1000);"), reformatted.lines());
 	}
 
 	@Test
 	public void resolvablePostDelayedFindsCallFromMethodCallAndRparen() throws Exception {
-		final var source = "class C {\n\tvoid m() {\n\t\thandler.postDelayed(() -> {\n\t\t\tdoThing();\n\t\t},\n\t\t\t\t1000\n\t\t);\n\t}\n}";
+		final var source =
+				"class C {\n\tvoid m() {\n\t\thandler.postDelayed(() -> {\n\t\t\tdoThing();\n\t\t},\n\t\t\t\t1000\n\t\t);\n\t}\n}";
 		final var root = parse(source);
 		final var call = findPostDelayed(root);
 		final var rparen = call.findFirstToken(TokenTypes.RPAREN);

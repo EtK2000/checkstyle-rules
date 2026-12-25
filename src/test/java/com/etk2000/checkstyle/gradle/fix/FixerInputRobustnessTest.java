@@ -26,7 +26,9 @@ public class FixerInputRobustnessTest {
 	private static final String PROBE_LINE = "a benign robustness probe line";
 
 	@Nonnull
-	private static FixAttempt invoke(@Nonnull CheckstyleFixer fixer, @Nonnull List<String> lines, int lineIndex, int column) throws IOException {
+	private static FixAttempt invoke(
+			@Nonnull CheckstyleFixer fixer, @Nonnull List<String> lines, int lineIndex, int column
+	) throws IOException {
 		final var tempFile = File.createTempFile("robustness", ".java");
 		try {
 			FixContext.setFilePath(tempFile.toString());
@@ -168,12 +170,16 @@ public class FixerInputRobustnessTest {
 		// column handling; a parseable class with a run is needed. A column at the end of the line
 		// still resolves to the line's only declarator
 		final var lines = List.of("class Robustness", "{", "\tint alpha;", "\tint beta;", "}");
-		assertEquals(new FixResult(2, 3, List.of("\tint alpha, beta;")), invoke(new FieldConsolidationFixer(), new ArrayList<>(lines), 3, lines.get(3).length()));
+		assertEquals(
+				new FixResult(2, 3, List.of("\tint alpha, beta;")),
+				invoke(new FieldConsolidationFixer(), new ArrayList<>(lines), 3, lines.get(3).length())
+		);
 	}
 
 	@Test
 	public void fieldSortingNoMemberAtPositionIsNoTarget() throws IOException {
-		final var result = invoke(new FieldSortingFixer(), new ArrayList<>(List.of("class Robustness", "{", "}")), 0, 0);
+		final var result =
+				invoke(new FieldSortingFixer(), new ArrayList<>(List.of("class Robustness", "{", "}")), 0, 0);
 		assertEquals(new SkipResult(SkipMessages.FIX_NO_TARGET), result);
 	}
 
@@ -207,7 +213,9 @@ public class FixerInputRobustnessTest {
 					"column " + column
 			);
 		}
-		assertEquals(1, lines.get(1).length(), "the probe's brace line moved, so these columns no longer straddle its end");
+		assertEquals(
+				1, lines.get(1).length(), "the probe's brace line moved, so these columns no longer straddle its end"
+		);
 		for (var column : new int[]{1, 2, 10_000}) {
 			assertEquals(
 					new SkipResult(SkipMessages.FIX_NO_TARGET),
@@ -350,7 +358,9 @@ public class FixerInputRobustnessTest {
 	public void supplementaryLineColumnPastCodePointCountIsInRange(@Nonnull CheckstyleFixer fixer) throws IOException {
 		final var line = "a benign " + Character.toString(0x1D400) + Character.toString(0x1D401) + " probe";
 		final var bounds = new SkipResult(SkipMessages.FIX_POSITION_BOUNDS);
-		assertNotEquals(bounds, invoke(fixer, new ArrayList<>(List.of(line)), 0, line.codePointCount(0, line.length())));
+		assertNotEquals(
+				bounds, invoke(fixer, new ArrayList<>(List.of(line)), 0, line.codePointCount(0, line.length()))
+		);
 		assertNotEquals(bounds, invoke(fixer, new ArrayList<>(List.of(line)), 0, line.length() - 1));
 		assertEquals(bounds, invoke(fixer, new ArrayList<>(List.of(line)), 0, line.length()));
 	}

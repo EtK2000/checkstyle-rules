@@ -64,7 +64,9 @@ public class PreferStaticImportConstantFixerTest {
 	/** The one site PreferStaticImportConstantCheck reports in the {@code T.java} {@link #writeScenario} wrote. */
 	@Nonnull
 	private AuditEvent reportedEvent() throws Exception {
-		final var events = BaseCheckTest.runCheckOnDiskFile(PreferStaticImportConstantCheck.class, tempDir.resolve("T.java").toFile());
+		final var events = BaseCheckTest.runCheckOnDiskFile(
+				PreferStaticImportConstantCheck.class, tempDir.resolve("T.java").toFile()
+		);
 		assertEquals(1, events.size());
 		return events.getFirst();
 	}
@@ -349,7 +351,9 @@ public class PreferStaticImportConstantFixerTest {
 		final var lines = writeScenario("multi_var_alias_qualified_by_same_package_class_in_kept_initializer");
 		Files.delete(tempDir.resolve("Helper.java"));
 		final var result = assertInstanceOf(SkipResult.class, fixAt(lines, reportedEvent()));
-		assertEquals(SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_QUALIFIED_REFERENCE.formatted("A"), result.reason());
+		assertEquals(
+				SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_QUALIFIED_REFERENCE.formatted("A"), result.reason()
+		);
 	}
 
 	@Test

@@ -51,7 +51,10 @@ public class PreferSpecificApiCheckTest {
 						"InputOnDemandImportOfAnotherMapAndSet.java",
 						List.of("14:error:Use 'List.of()' instead of 'Collections.emptyList()'.")
 				),
-				Arguments.of("InputOnDemandImportOfAwt.java", List.of("17:error:Use 'Map.of()' instead of 'Collections.emptyMap()'.")),
+				Arguments.of(
+						"InputOnDemandImportOfAwt.java",
+						List.of("17:error:Use 'Map.of()' instead of 'Collections.emptyMap()'.")
+				),
 				Arguments.of(
 						"InputSingleTypeImportBeatsAwtOnDemand.java",
 						List.of("13:error:Use 'List.of()' instead of 'Collections.emptyList()'.")
@@ -64,7 +67,10 @@ public class PreferSpecificApiCheckTest {
 						"InputSingleTypeImportOfAnotherSet.java",
 						List.of("17:error:Use 'List.of()' instead of 'Collections.emptyList()'.")
 				),
-				Arguments.of("InputSingleTypeImportOfAwtList.java", List.of("18:error:Use 'Map.of()' instead of 'Collections.emptyMap()'.")),
+				Arguments.of(
+						"InputSingleTypeImportOfAwtList.java",
+						List.of("18:error:Use 'Map.of()' instead of 'Collections.emptyMap()'.")
+				),
 				Arguments.of("InputStaticImportBesidePatternOfItsName.java", List.of()),
 				Arguments.of(
 						"InputStaticImportOfAFieldNamedList.java",
@@ -83,7 +89,8 @@ public class PreferSpecificApiCheckTest {
 	/** A list of the last of {@code length} locals, the first holding a literal and each other the one before it. */
 	@Nonnull
 	private static String localChain(int length) {
-		final var source = new StringBuilder("import java.util.Arrays;\n\nclass P {\n\tint m() {\n\t\tfinal var v1 = \"x\";\n");
+		final var source =
+				new StringBuilder("import java.util.Arrays;\n\nclass P {\n\tint m() {\n\t\tfinal var v1 = \"x\";\n");
 		for (var i = 2; i <= length; ++i)
 			source.append("\t\tfinal var v").append(i).append(" = v").append(i - 1).append(";\n");
 		return source.append("\t\treturn Arrays.asList(v").append(length).append(", \"b\").size();\n\t}\n}").toString();
@@ -337,15 +344,45 @@ public class PreferSpecificApiCheckTest {
 								final var kept = names.stream().filter().collect(Collectors.toUnmodifiableList());
 							}
 						}"""),
-				Arguments.of("limit and skip over Stream.of", List.of("6:error:" + toList), steps.formatted(".limit(1).skip(0)")),
-				Arguments.of("sixteen steps over Stream.of", List.of("6:error:" + toList), steps.formatted(".sorted()".repeat(16))),
+				Arguments.of(
+						"limit and skip over Stream.of",
+						List.of("6:error:" + toList),
+						steps.formatted(".limit(1).skip(0)")
+				),
+				Arguments.of(
+						"sixteen steps over Stream.of",
+						List.of("6:error:" + toList),
+						steps.formatted(".sorted()".repeat(16))
+				),
 				Arguments.of("seventeen steps over Stream.of", List.of(), steps.formatted(".sorted()".repeat(17))),
-				Arguments.of("sixteen nested conditionals as an element", List.of("5:error:" + asList), conditionals.formatted("flag ? \"a\" : ".repeat(16))),
-				Arguments.of("seventeen nested conditionals as an element", List.of(), conditionals.formatted("flag ? \"a\" : ".repeat(17))),
-				Arguments.of("fourteen nested conditionals in a constant", List.of("7:error:" + asList), constantChoice.formatted("1 > 0 ? \"a\" : ".repeat(14))),
-				Arguments.of("fifteen nested conditionals in a constant", List.of(), constantChoice.formatted("1 > 0 ? \"a\" : ".repeat(15))),
-				Arguments.of("seventeen maps before a non-null filter", List.of("8:error:" + toList), maps.formatted(".map(x -> x)".repeat(17))),
-				Arguments.of("eighteen maps before a non-null filter", List.of(), maps.formatted(".map(x -> x)".repeat(18))),
+				Arguments.of(
+						"sixteen nested conditionals as an element",
+						List.of("5:error:" + asList),
+						conditionals.formatted("flag ? \"a\" : ".repeat(16))
+				),
+				Arguments.of(
+						"seventeen nested conditionals as an element",
+						List.of(),
+						conditionals.formatted("flag ? \"a\" : ".repeat(17))
+				),
+				Arguments.of(
+						"fourteen nested conditionals in a constant",
+						List.of("7:error:" + asList),
+						constantChoice.formatted("1 > 0 ? \"a\" : ".repeat(14))
+				),
+				Arguments.of(
+						"fifteen nested conditionals in a constant",
+						List.of(),
+						constantChoice.formatted("1 > 0 ? \"a\" : ".repeat(15))
+				),
+				Arguments.of(
+						"seventeen maps before a non-null filter",
+						List.of("8:error:" + toList),
+						maps.formatted(".map(x -> x)".repeat(17))
+				),
+				Arguments.of(
+						"eighteen maps before a non-null filter", List.of(), maps.formatted(".map(x -> x)".repeat(18))
+				),
 				Arguments.of("switch expression of case groups as an element", List.of(), """
 						import java.util.Arrays;
 
@@ -361,10 +398,22 @@ public class PreferSpecificApiCheckTest {
 						}"""),
 				Arguments.of("chain of sixteen locals", List.of("21:error:" + asList), localChain(16)),
 				Arguments.of("chain of seventeen locals", List.of(), localChain(17)),
-				Arguments.of("sixteen casts over an element", List.of("5:error:" + asList), casts.formatted("(Object) ".repeat(16))),
+				Arguments.of(
+						"sixteen casts over an element",
+						List.of("5:error:" + asList),
+						casts.formatted("(Object) ".repeat(16))
+				),
 				Arguments.of("seventeen casts over an element", List.of(), casts.formatted("(Object) ".repeat(17))),
-				Arguments.of("constant of sixteen concatenated parts", List.of("7:error:" + asList), constantSum.formatted(" + \"a\"".repeat(15))),
-				Arguments.of("constant of seventeen concatenated parts", List.of(), constantSum.formatted(" + \"a\"".repeat(16))),
+				Arguments.of(
+						"constant of sixteen concatenated parts",
+						List.of("7:error:" + asList),
+						constantSum.formatted(" + \"a\"".repeat(15))
+				),
+				Arguments.of(
+						"constant of seventeen concatenated parts",
+						List.of(),
+						constantSum.formatted(" + \"a\"".repeat(16))
+				),
 				Arguments.of("post-decremented local element", List.of("7:error:" + asList), postfix.formatted("--")),
 				Arguments.of("post-incremented local element", List.of("7:error:" + asList), postfix.formatted("++")),
 				Arguments.of("parenthesized local assigned null", List.of(), """
@@ -635,7 +684,10 @@ public class PreferSpecificApiCheckTest {
 	})
 	public void constantOperandsProveAConstantElement(@Nonnull String operand) throws Exception {
 		final var line = 9 + (int) operand.chars().filter(character -> character == '\n').count();
-		assertEquals(List.of(line + ":error:Use 'List.of(...)' instead of 'Arrays.asList(...)'."), constantOperandEvents(operand));
+		assertEquals(
+				List.of(line + ":error:Use 'List.of(...)' instead of 'Arrays.asList(...)'."),
+				constantOperandEvents(operand)
+		);
 	}
 
 	/**
@@ -657,7 +709,10 @@ public class PreferSpecificApiCheckTest {
 		final var events = obscuringFirst
 				? BaseCheckTest.runCheckOnFiles(PreferSpecificApiCheck.class, obscuring, reporting)
 				: BaseCheckTest.runCheckOnFiles(PreferSpecificApiCheck.class, reporting, obscuring);
-		assertTrue(events.stream().allMatch(event -> event.getFileName().endsWith("cases.junit5.in.java")), events::toString);
+		assertTrue(
+				events.stream().allMatch(event -> event.getFileName().endsWith("cases.junit5.in.java")),
+				events::toString
+		);
 		assertEquals(expected, events.stream().map(event -> event.getLine() + ":" + event.getMessage()).toList());
 	}
 
@@ -761,15 +816,21 @@ public class PreferSpecificApiCheckTest {
 	 */
 	@MethodSource("importCollisionCases")
 	@ParameterizedTest
-	public void importCollisionsTakeTheReplacementName(@Nonnull String file, @Nonnull List<String> expected) throws Exception {
+	public void importCollisionsTakeTheReplacementName(
+			@Nonnull String file, @Nonnull List<String> expected
+	) throws Exception {
 		assertEquals(expected, eventsOf("preferspecificapi/importcollisions/" + file));
 	}
 
 	@Test
 	public void inheritedMethodWalkDoesNotOverflow() throws Exception {
-		final var lines = SupertypeChain.build("prefervar/InputSupertypeChainInheritedText.java", SupertypeChain.DEEP, "String", "String");
+		final var lines = SupertypeChain.build(
+				"prefervar/InputSupertypeChainInheritedText.java", SupertypeChain.DEEP, "String", "String"
+		);
 		final var content = String.join("\n", lines);
-		final var events = SupertypeChain.onSmallStack(() -> BaseCheckTest.runCheckInline(PreferSpecificApiCheck.class, content, "minSdk", "35"));
+		final var events = SupertypeChain.onSmallStack(() ->
+				BaseCheckTest.runCheckInline(PreferSpecificApiCheck.class, content, "minSdk", "35")
+		);
 		assertEquals(1, events.size(), "expected only the replaceAll call, got " + events);
 		final var event = events.getFirst();
 		assertEquals(SupertypeChain.lineContaining(lines, ".replaceAll(") + 1, event.getLine());
@@ -822,7 +883,9 @@ public class PreferSpecificApiCheckTest {
 		final var events = BaseCheckTest.runCheckInline(PreferSpecificApiCheck.class, source, "minSdk", "35");
 		assertEquals(
 				List.of("30:error:Use '.getFirst()' instead of '.get(0)'."),
-				events.stream().map(event -> event.getLine() + ":" + event.getSeverityLevel() + ":" + event.getMessage()).toList()
+				events.stream().map(event ->
+						event.getLine() + ":" + event.getSeverityLevel() + ":" + event.getMessage()
+				).toList()
 		);
 	}
 
@@ -923,12 +986,16 @@ public class PreferSpecificApiCheckTest {
 	 */
 	@MethodSource("runtimeGateShapes")
 	@ParameterizedTest(name = "{0}")
-	public void runtimeGateOnShapesNoSliceCanHold(@Nonnull String shape, @Nonnull List<String> expected, @Nonnull String source) throws Exception {
+	public void runtimeGateOnShapesNoSliceCanHold(
+			@Nonnull String shape, @Nonnull List<String> expected, @Nonnull String source
+	) throws Exception {
 		assertEquals(expected, inlineEventsOf(source), shape);
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {"siblingshadow/InputSiblingArraysStream.java", "siblingtypes/InputSiblingStreamFilteredByJdkObjects.java"})
+	@ValueSource(
+			strings = {"siblingshadow/InputSiblingArraysStream.java", "siblingtypes/InputSiblingStreamFilteredByJdkObjects.java"}
+	)
 	public void siblingClassesProveNoStream(@Nonnull String file) throws Exception {
 		assertEquals(List.of(), eventsOf("preferspecificapi/" + file));
 	}
@@ -971,9 +1038,14 @@ public class PreferSpecificApiCheckTest {
 				"preferspecificapi/InputOnDemandLinkedListAfterSiblingHomonym.java"
 		);
 		assertEquals(
-				List.of("InputOnDemandLinkedListAfterSiblingHomonym.java:8:error:Use '.getFirst()' instead of '.get(0)'."),
+				List.of(
+						"InputOnDemandLinkedListAfterSiblingHomonym.java:8:error:Use '.getFirst()' instead of '.get(0)'."
+				),
 				events.stream()
-						.map(event -> Path.of(event.getFileName()).getFileName() + ":" + event.getLine() + ":" + event.getSeverityLevel() + ":" + event.getMessage())
+						.map(event ->
+								Path.of(event.getFileName()).getFileName() + ":" + event.getLine() + ":"
+										+ event.getSeverityLevel() + ":" + event.getMessage()
+						)
 						.toList()
 		);
 	}

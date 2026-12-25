@@ -85,7 +85,10 @@ public class ReflectionUtilCacheTest {
 	@Test
 	public void testLoadClassOverflowLeavesNoCacheEntry() {
 		ReflectionUtil.clearCache();
-		assertEquals("javax.swing.text.html.parser.Element", ReflectionUtil.binaryName("javax.swing.text.html.parser.Element"));
+		assertEquals(
+				"javax.swing.text.html.parser.Element",
+				ReflectionUtil.binaryName("javax.swing.text.html.parser.Element")
+		);
 
 		final var name = "javax.swing.text.html.parser.DTD";
 		final var outcomes = new int[2];

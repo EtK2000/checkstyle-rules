@@ -39,14 +39,18 @@ import org.junit.jupiter.params.provider.MethodSource;
  */
 @Isolated
 public class ProvenTypesScalingTest {
-	private static final int CALLS_LARGEST = 1024, CALLS_SMALLEST = 128, DEADLINE_LINKS = 48, LARGEST = 64, NESTING_DEPTH = 24, SMALLEST = 8;
+	private static final int CALLS_LARGEST = 1024, CALLS_SMALLEST = 128, DEADLINE_LINKS = 48, LARGEST = 64,
+			NESTING_DEPTH = 24, SMALLEST = 8;
 	/** The line {@link #assertions} writes its first call on, and how many lines each method after it adds. */
 	private static final int FIRST_CALL_LINE = 10, LINES_PER_METHOD = 3;
 	/** {@link ScalingAssertions} stops after a minute, but only between runs, and one run of an exponential read never ends. */
 	private static final long SCALING_TIMEOUT_SECONDS = 120;
-	private static final String ASSERT_NULL_MESSAGE = "Use 'assertNull' instead of 'assertEquals' with a 'null' literal.";
-	private static final String ASSERT_TRUE_MESSAGE = "Use 'assertTrue' instead of 'assertEquals' with a 'true' literal.";
-	private static final String EMPTY_STRING_CONCAT_MESSAGE = "Use 'String.valueOf(...)' instead of concatenating with the empty string.";
+	private static final String ASSERT_NULL_MESSAGE =
+			"Use 'assertNull' instead of 'assertEquals' with a 'null' literal.";
+	private static final String ASSERT_TRUE_MESSAGE =
+			"Use 'assertTrue' instead of 'assertEquals' with a 'true' literal.";
+	private static final String EMPTY_STRING_CONCAT_MESSAGE =
+			"Use 'String.valueOf(...)' instead of concatenating with the empty string.";
 	private static final String VAR_MESSAGE = "Local variable must use 'var' instead of an explicit type.";
 
 	/** The receiver an assertion call is written with: the imported class, or none through its static import. */
@@ -79,9 +83,14 @@ public class ProvenTypesScalingTest {
 	@CheckReturnValue
 	@Nonnull
 	private static String chain(int links, @Nonnull String link, @Nonnull String tail) {
-		final var source = new StringBuilder("import static org.junit.jupiter.api.Assertions.assertEquals;\n\nclass P {\nboolean m(boolean b0, int k) {\n");
-		for (var i = 1; i <= links; ++i)
-			source.append("final var b").append(i).append(" = ").append(link.replace("%s", "b" + (i - 1))).append(";\n");
+		final var source = new StringBuilder(
+				"import static org.junit.jupiter.api.Assertions.assertEquals;\n\nclass P {\nboolean m(boolean b0, int k) {\n"
+		);
+		for (var i = 1; i <= links; ++i) {
+			source.append("final var b").append(i).append(" = ").append(
+					link.replace("%s", "b" + (i - 1))
+			).append(";\n");
+		}
 		return source.append(tail.replace("%s", "b" + links)).append("\n}\n}\n").toString();
 	}
 
@@ -125,7 +134,9 @@ public class ProvenTypesScalingTest {
 		final var sourceFile = File.createTempFile("proven-scaling", ".java");
 		try {
 			Files.writeString(sourceFile.toPath(), source);
-			return JavaParser.parseFileText(new FileText(sourceFile, StandardCharsets.UTF_8.name()), Options.WITHOUT_COMMENTS);
+			return JavaParser.parseFileText(
+					new FileText(sourceFile, StandardCharsets.UTF_8.name()), Options.WITHOUT_COMMENTS
+			);
 		}
 		finally {
 			sourceFile.delete();
@@ -144,7 +155,12 @@ public class ProvenTypesScalingTest {
 		final var expected = new ArrayList<String>();
 		for (var i = 0; message != null && i < methods; ++i)
 			expected.add(FIRST_CALL_LINE + LINES_PER_METHOD * i + ":" + SeverityLevel.ERROR + ":" + message);
-		assertEquals(expected, events.stream().map(event -> event.getLine() + ":" + event.getSeverityLevel() + ":" + event.getMessage()).toList());
+		assertEquals(
+				expected,
+				events.stream().map(event ->
+						event.getLine() + ":" + event.getSeverityLevel() + ":" + event.getMessage()
+				).toList()
+		);
 		return nanos;
 	}
 
@@ -163,7 +179,9 @@ public class ProvenTypesScalingTest {
 		final var nanos = System.nanoTime() - start;
 		assertEquals(
 				List.of(links + 5 + ":" + severity + ":" + message),
-				events.stream().map(event -> event.getLine() + ":" + event.getSeverityLevel() + ":" + event.getMessage()).toList()
+				events.stream().map(event ->
+						event.getLine() + ":" + event.getSeverityLevel() + ":" + event.getMessage()
+				).toList()
 		);
 		return nanos;
 	}
@@ -183,7 +201,14 @@ public class ProvenTypesScalingTest {
 	@ParameterizedTest
 	@Timeout(threadMode = ThreadMode.SEPARATE_THREAD, value = 10)
 	public void testAssertionRuleOnADeepChainFinishes(@Nonnull String link) throws Exception {
-		reportsTail(PreferSpecificApiCheck.class, DEADLINE_LINKS, link, "assertEquals(true, %s);\nreturn true;", ASSERT_TRUE_MESSAGE, SeverityLevel.ERROR);
+		reportsTail(
+				PreferSpecificApiCheck.class,
+				DEADLINE_LINKS,
+				link,
+				"assertEquals(true, %s);\nreturn true;",
+				ASSERT_TRUE_MESSAGE,
+				SeverityLevel.ERROR
+		);
 	}
 
 	@MethodSource("shapes")
@@ -209,7 +234,12 @@ public class ProvenTypesScalingTest {
 	@ParameterizedTest
 	@Timeout(threadMode = ThreadMode.SEPARATE_THREAD, value = SCALING_TIMEOUT_SECONDS)
 	public void testAssertionRuleScalesLinearlyAcrossLiteralFreeCalls(@Nonnull String receiver) throws Exception {
-		assertScalesLinearly(CALLS_SMALLEST, CALLS_LARGEST, size -> size, (size, methods) -> reportsCalls(methods, receiver + "assertEquals(a(), x);", null));
+		assertScalesLinearly(
+				CALLS_SMALLEST,
+				CALLS_LARGEST,
+				size -> size,
+				(size, methods) -> reportsCalls(methods, receiver + "assertEquals(a(), x);", null)
+		);
 	}
 
 	@MethodSource("assertionReceivers")
@@ -228,10 +258,13 @@ public class ProvenTypesScalingTest {
 	@ParameterizedTest
 	@Timeout(threadMode = ThreadMode.SEPARATE_THREAD, value = 10)
 	public void testJitInefficiencyOnDeeplyNestedClassesFinishes(@Nonnull String supertypes) throws Exception {
-		final var events = BaseCheckTest.runCheckInline(JitInefficiencyCheck.class, deeplyNested(NESTING_DEPTH, supertypes));
+		final var events =
+				BaseCheckTest.runCheckInline(JitInefficiencyCheck.class, deeplyNested(NESTING_DEPTH, supertypes));
 		assertEquals(
 				List.of(NESTING_DEPTH + 4 + ":" + SeverityLevel.ERROR + ":" + EMPTY_STRING_CONCAT_MESSAGE),
-				events.stream().map(event -> event.getLine() + ":" + event.getSeverityLevel() + ":" + event.getMessage()).toList()
+				events.stream().map(event ->
+						event.getLine() + ":" + event.getSeverityLevel() + ":" + event.getMessage()
+				).toList()
 		);
 	}
 
@@ -266,7 +299,14 @@ public class ProvenTypesScalingTest {
 	@ParameterizedTest
 	@Timeout(threadMode = ThreadMode.SEPARATE_THREAD, value = 10)
 	public void testPreferVarOnADeepChainFinishes(@Nonnull String link) throws Exception {
-		reportsTail(PreferVarCheck.class, DEADLINE_LINKS, link, "final boolean last = " + link + ";\nreturn last;", VAR_MESSAGE, SeverityLevel.ERROR);
+		reportsTail(
+				PreferVarCheck.class,
+				DEADLINE_LINKS,
+				link,
+				"final boolean last = " + link + ";\nreturn last;",
+				VAR_MESSAGE,
+				SeverityLevel.ERROR
+		);
 	}
 
 	@MethodSource("shapes")
@@ -277,7 +317,14 @@ public class ProvenTypesScalingTest {
 				SMALLEST,
 				LARGEST,
 				size -> size,
-				(size, links) -> reportsTail(PreferVarCheck.class, links, link, "final boolean last = " + link + ";\nreturn last;", VAR_MESSAGE, SeverityLevel.ERROR)
+				(size, links) -> reportsTail(
+						PreferVarCheck.class,
+						links,
+						link,
+						"final boolean last = " + link + ";\nreturn last;",
+						VAR_MESSAGE,
+						SeverityLevel.ERROR
+				)
 		);
 	}
 

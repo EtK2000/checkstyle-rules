@@ -122,7 +122,9 @@ public class JsonObjectPutCollapseTest {
 
 	@CheckReturnValue
 	private static boolean violates(@Nonnull String source) throws Exception {
-		return JsonObjectPutCollapse.isViolation(putCall(parse(source)), source.split("\n", -1), LineLength.DEFAULT_MAX_LINE_LENGTH);
+		return JsonObjectPutCollapse.isViolation(
+				putCall(parse(source)), source.split("\n", -1), LineLength.DEFAULT_MAX_LINE_LENGTH
+		);
 	}
 
 	@Test

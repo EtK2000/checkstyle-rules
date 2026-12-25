@@ -21,7 +21,9 @@ public class JavaNamingTest {
 			"É, false, true"
 	})
 	@ParameterizedTest
-	public void looksLikePackageAndTypeOfFirstChar(@Nonnull String segment, boolean expectedPackage, boolean expectedType) {
+	public void looksLikePackageAndTypeOfFirstChar(
+			@Nonnull String segment, boolean expectedPackage, boolean expectedType
+	) {
 		assertEquals(expectedPackage, JavaNaming.looksLikePackage(segment));
 		assertEquals(expectedType, JavaNaming.looksLikeType(segment));
 	}

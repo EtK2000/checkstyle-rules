@@ -36,7 +36,9 @@ public class AstIndentTest {
 				Arguments.of("if", "if (c)\nmark();", "if (c) {\nmark();\nmore();\n}", 3),
 				Arguments.of("else", "if (c)\nmore();\nelse\nmark();", "if (c) {\nmore();\n}\nelse {\nmark();\n}", 3),
 				Arguments.of("while", "while (c)\nmark();", "while (c) {\nmark();\nmore();\n}", 3),
-				Arguments.of("for", "for (var i = 0; i < n; ++i)\nmark();", "for (var i = 0; i < n; ++i) {\nmark();\n}", 3),
+				Arguments.of(
+						"for", "for (var i = 0; i < n; ++i)\nmark();", "for (var i = 0; i < n; ++i) {\nmark();\n}", 3
+				),
 				Arguments.of("for-each", "for (var v : list)\nmark();", "for (var v : list) {\nmark();\n}", 3),
 				Arguments.of("do", "do\nmark();\nwhile (c);", "do {\nmark();\nmore();\n}\nwhile (c);", 3),
 				Arguments.of("if on one line", "if (c) mark();", "if (c) { mark(); more(); }", 3),
@@ -49,8 +51,14 @@ public class AstIndentTest {
 	private static Stream<Arguments> bracedCaseShapes() {
 		return Stream.of(
 				Arguments.of("sole statement", "switch (x) {\ncase 1: {\nint v = 1;\nmark(v);\nbreak;\n}\n}", 4),
-				Arguments.of("trailing sibling", "switch (x) {\ncase 1: {\nint v = 1;\nmark(v);\n}\nmore();\nbreak;\n}", 4),
-				Arguments.of("block later in the body", "switch (x) {\ncase 1:\nmore();\n{\nint v = 1;\nmark(v);\n}\nbreak;\n}", 5),
+				Arguments.of(
+						"trailing sibling", "switch (x) {\ncase 1: {\nint v = 1;\nmark(v);\n}\nmore();\nbreak;\n}", 4
+				),
+				Arguments.of(
+						"block later in the body",
+						"switch (x) {\ncase 1:\nmore();\n{\nint v = 1;\nmark(v);\n}\nbreak;\n}",
+						5
+				),
 				Arguments.of("unbraced group", "switch (x) {\ncase 1:\nmark();\nbreak;\n}", 4)
 		);
 	}
@@ -88,7 +96,9 @@ public class AstIndentTest {
 				Arguments.of("anonymous class", "Thread t = new Thread() {\npublic void run() {\nmark();\n}\n};", 4),
 				Arguments.of("if inside while, braceless", "while (c)\nif (d)\nmark();", 4),
 				Arguments.of("if inside while, braced", "while (c) {\nif (d) {\nmark();\nmore();\n}\n}", 4),
-				Arguments.of("try inside try", "try {\ntry {\nmark();\n}\nfinally {\nmore();\n}\n}\nfinally {\nmore();\n}", 4),
+				Arguments.of(
+						"try inside try", "try {\ntry {\nmark();\n}\nfinally {\nmore();\n}\n}\nfinally {\nmore();\n}", 4
+				),
 				Arguments.of("switch inside if", "if (c) {\nswitch (x) {\ncase 1:\nmark();\nbreak;\n}\n}", 5)
 		);
 	}
@@ -107,7 +117,11 @@ public class AstIndentTest {
 				Arguments.of("switch selector", "switch (mark()) {\ncase 1:\nmore();\nbreak;\n}", 2),
 				Arguments.of("synchronized lock", "synchronized (mark()) {\nmore();\n}", 2),
 				Arguments.of("try resource", "try (var r = mark()) {\nmore();\n}", 2),
-				Arguments.of("anonymous class ctor argument", "Thread t = new Thread(mark()) {\npublic void run() {\n}\n};", 2)
+				Arguments.of(
+						"anonymous class ctor argument",
+						"Thread t = new Thread(mark()) {\npublic void run() {\n}\n};",
+						2
+				)
 		);
 	}
 
@@ -115,12 +129,27 @@ public class AstIndentTest {
 	@Nonnull
 	private static Stream<Arguments> sourceTextVariants() {
 		return Stream.of(
-				Arguments.of("canonical tabs", "class T {\n\tvoid m(boolean c) {\n\t\tif (c) {\n\t\t\tmark();\n\t\t\tmore();\n\t\t}\n\t}\n}"),
-				Arguments.of("four-space indent", "class T {\n    void m(boolean c) {\n        if (c) {\n            mark();\n            more();\n        }\n    }\n}"),
+				Arguments.of(
+						"canonical tabs",
+						"class T {\n\tvoid m(boolean c) {\n\t\tif (c) {\n\t\t\tmark();\n\t\t\tmore();\n\t\t}\n\t}\n}"
+				),
+				Arguments.of(
+						"four-space indent",
+						"class T {\n    void m(boolean c) {\n        if (c) {\n            mark();\n            more();\n        }\n    }\n}"
+				),
 				Arguments.of("no indent at all", "class T {\nvoid m(boolean c) {\nif (c) {\nmark();\nmore();\n}\n}\n}"),
-				Arguments.of("over-indented body", "class T {\n\tvoid m(boolean c) {\n\t\tif (c) {\n\t\t\t\t\t\t\tmark();\n\t\t\t\t\t\t\tmore();\n\t\t}\n\t}\n}"),
-				Arguments.of("under-indented body", "class T {\n\t\t\t\t\tvoid m(boolean c) {\n\tif (c) {\nmark();\nmore();\n}\n}\n}"),
-				Arguments.of("CRLF endings", "class T {\r\n\tvoid m(boolean c) {\r\n\t\tif (c) {\r\n\t\t\tmark();\r\n\t\t\tmore();\r\n\t\t}\r\n\t}\r\n}")
+				Arguments.of(
+						"over-indented body",
+						"class T {\n\tvoid m(boolean c) {\n\t\tif (c) {\n\t\t\t\t\t\t\tmark();\n\t\t\t\t\t\t\tmore();\n\t\t}\n\t}\n}"
+				),
+				Arguments.of(
+						"under-indented body",
+						"class T {\n\t\t\t\t\tvoid m(boolean c) {\n\tif (c) {\nmark();\nmore();\n}\n}\n}"
+				),
+				Arguments.of(
+						"CRLF endings",
+						"class T {\r\n\tvoid m(boolean c) {\r\n\t\tif (c) {\r\n\t\t\tmark();\r\n\t\t\tmore();\r\n\t\t}\r\n\t}\r\n}"
+				)
 		);
 	}
 
@@ -136,9 +165,17 @@ public class AstIndentTest {
 				Arguments.of("arrow default", "switch (x) {\ncase 1 -> more();\ndefault -> mark();\n}", 3),
 				Arguments.of("comma labels", "switch (x) {\ncase 1, 2 -> mark();\ndefault -> more();\n}", 3),
 				Arguments.of("pattern label", "switch (o) {\ncase Integer i -> mark();\ndefault -> more();\n}", 3),
-				Arguments.of("guarded pattern", "switch (o) {\ncase String s when s.isEmpty() -> mark();\ndefault -> more();\n}", 3),
+				Arguments.of(
+						"guarded pattern",
+						"switch (o) {\ncase String s when s.isEmpty() -> mark();\ndefault -> more();\n}",
+						3
+				),
 				Arguments.of("switch expression rule", "var y = switch (x) {\ncase 1 -> mark();\ndefault -> 2;\n};", 3),
-				Arguments.of("nested switch", "switch (x) {\ncase 1:\nswitch (n) {\ncase 2:\nmark();\nbreak;\n}\nbreak;\n}", 6)
+				Arguments.of(
+						"nested switch",
+						"switch (x) {\ncase 1:\nswitch (n) {\ncase 2:\nmark();\nbreak;\n}\nbreak;\n}",
+						6
+				)
 		);
 	}
 
@@ -168,7 +205,11 @@ public class AstIndentTest {
 				Arguments.of("label over a block", "lbl:\n{\nmark();\n}", 3),
 				Arguments.of("label over a loop", "lbl:\nwhile (c) {\nmark();\n}", 3),
 				Arguments.of("generic type argument", "List<String> v = mark();", 2),
-				Arguments.of("instanceof pattern in a condition", "if (o instanceof String s && s.equals(mark()))\nmore();", 2),
+				Arguments.of(
+						"instanceof pattern in a condition",
+						"if (o instanceof String s && s.equals(mark()))\nmore();",
+						2
+				),
 				Arguments.of("new expression argument", "var v = new StringBuilder(mark());", 2)
 		);
 	}

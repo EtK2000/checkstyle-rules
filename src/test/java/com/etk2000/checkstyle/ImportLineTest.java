@@ -47,7 +47,9 @@ public class ImportLineTest {
 
 	@MethodSource("parseProvider")
 	@ParameterizedTest
-	void testParse(@Nonnull String line, @Nullable String expectedFqn, boolean expectedStatic, boolean expectedWildcard) {
+	void testParse(
+			@Nonnull String line, @Nullable String expectedFqn, boolean expectedStatic, boolean expectedWildcard
+	) {
 		final var parsed = ImportLine.parse(line);
 		if (expectedFqn == null) {
 			assertNull(parsed);

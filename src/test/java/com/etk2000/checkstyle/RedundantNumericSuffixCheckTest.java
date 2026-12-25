@@ -21,7 +21,10 @@ public class RedundantNumericSuffixCheckTest {
 	public void testExplicitImportBeatsSiblingHomonym() throws Exception {
 		assertEquals(
 				List.of("12:error:Remove the redundant 'L' suffix."),
-				BaseCheckTest.runCheck(RedundantNumericSuffixCheck.class, "redundantnumericsuffix/siblinghomonym/InputExplicitImportBeatsSiblingHomonym.java").stream()
+				BaseCheckTest.runCheck(
+						RedundantNumericSuffixCheck.class,
+						"redundantnumericsuffix/siblinghomonym/InputExplicitImportBeatsSiblingHomonym.java"
+				).stream()
 						.map(event -> event.getLine() + ":" + event.getSeverityLevel() + ":" + event.getMessage())
 						.toList()
 		);
@@ -83,6 +86,11 @@ public class RedundantNumericSuffixCheckTest {
 	 */
 	@Test
 	public void testSiblingHomonymTakesTheFieldOwner() throws Exception {
-		assertEquals(List.of(), BaseCheckTest.runCheck(RedundantNumericSuffixCheck.class, "redundantnumericsuffix/siblinghomonym/cases.clean.java"));
+		assertEquals(
+				List.of(),
+				BaseCheckTest.runCheck(
+						RedundantNumericSuffixCheck.class, "redundantnumericsuffix/siblinghomonym/cases.clean.java"
+				)
+		);
 	}
 }

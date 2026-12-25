@@ -49,7 +49,8 @@ public class AnnotationOwnLineCheckTest {
 
 	@Test
 	public void testBetweenScanClampPreventsAioobeWhenDeclLineExceedsFileLength() throws Exception {
-		final var source = "package com.example;\n@interface V { String[] value(); }\nclass T {\n\t@V({\n\t\t\"a\"\n\t})\n\tint field;\n}";
+		final var source =
+				"package com.example;\n@interface V { String[] value(); }\nclass T {\n\t@V({\n\t\t\"a\"\n\t})\n\tint field;\n}";
 		final var tempFile = File.createTempFile("test", ".java");
 		try {
 			Files.writeString(tempFile.toPath(), source);
@@ -96,7 +97,8 @@ public class AnnotationOwnLineCheckTest {
 
 	@Test
 	public void testInternalScanClampPreventsAioobeWhenAstLineExceedsFileLength() throws Exception {
-		final var source = "package com.example;\n@interface V { String[] value(); }\nclass T {\n\t@V({\n\t\t\"a\"\n\t})\n\tint field;\n}";
+		final var source =
+				"package com.example;\n@interface V { String[] value(); }\nclass T {\n\t@V({\n\t\t\"a\"\n\t})\n\tint field;\n}";
 		final var tempFile = File.createTempFile("test", ".java");
 		try {
 			Files.writeString(tempFile.toPath(), source);
@@ -144,7 +146,8 @@ public class AnnotationOwnLineCheckTest {
 
 	@Test
 	public void testMultiLineAnnotationAtEofBoundary() throws Exception {
-		final var events = BaseCheckTest.runCheck(AnnotationOwnLineCheck.class, DIR + "InputAnnotationOwnLineLastInFile.java");
+		final var events =
+				BaseCheckTest.runCheck(AnnotationOwnLineCheck.class, DIR + "InputAnnotationOwnLineLastInFile.java");
 		assertEquals(1, events.size(), events::toString);
 		assertEquals(8, events.getFirst().getLine());
 		assertEquals(SeverityLevel.WARNING, events.getFirst().getSeverityLevel());

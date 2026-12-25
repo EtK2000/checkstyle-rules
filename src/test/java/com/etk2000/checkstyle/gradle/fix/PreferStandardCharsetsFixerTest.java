@@ -58,7 +58,8 @@ public class PreferStandardCharsetsFixerTest {
 	/** The pipeline clamps a column onto its line, so the line's end is the one column past its chars it can hand over. */
 	@Test
 	public void testForNameKeyColumnAtTheLineEndSkipsUnproven() {
-		final var lines = List.of("class T {", "\tObject m() {", "\t\treturn Charset.forName(", "\"UTF-8\");", "\t}", "}");
+		final var lines =
+				List.of("class T {", "\tObject m() {", "\t\treturn Charset.forName(", "\"UTF-8\");", "\t}", "}");
 		assertSkipsWith(
 				SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_UNPROVEN,
 				fixUnderKey(PreferStandardCharsetsCheck.MSG_FOR_NAME, lines, 3, lines.get(3).length())
@@ -67,7 +68,8 @@ public class PreferStandardCharsetsFixerTest {
 
 	@Test
 	public void testForNameKeyColumnOnTheLinesLastCharIsInRange() {
-		final var lines = List.of("class T {", "\tObject m() {", "\t\treturn Charset.forName(", "\"UTF-8\");", "\t}", "}");
+		final var lines =
+				List.of("class T {", "\tObject m() {", "\t\treturn Charset.forName(", "\"UTF-8\");", "\t}", "}");
 		assertSkipsWith(
 				SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_UNPROVEN,
 				fixUnderKey(PreferStandardCharsetsCheck.MSG_FOR_NAME, lines, 3, 8)
@@ -85,7 +87,8 @@ public class PreferStandardCharsetsFixerTest {
 
 	@Test
 	public void testForNameKeyOnALiteralOpeningItsLineSkipsMultiline() {
-		final var lines = List.of("class T {", "\tObject m() {", "\t\treturn Charset.forName(", "\"UTF-8\");", "\t}", "}");
+		final var lines =
+				List.of("class T {", "\tObject m() {", "\t\treturn Charset.forName(", "\"UTF-8\");", "\t}", "}");
 		assertSkipsWith(
 				SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_FOR_NAME_MULTILINE,
 				fixUnderKey(PreferStandardCharsetsCheck.MSG_FOR_NAME, lines, 3, 0)
@@ -106,7 +109,12 @@ public class PreferStandardCharsetsFixerTest {
 	public void testForNameKeyOnALiteralThatIsNotAWholeArgumentSkipsUnproven(@Nonnull String statement) {
 		assertSkipsWith(
 				SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_UNPROVEN,
-				fixUnderKey(PreferStandardCharsetsCheck.MSG_FOR_NAME, wrapped(statement), 2, statement.lastIndexOf("\"UTF-8\""))
+				fixUnderKey(
+						PreferStandardCharsetsCheck.MSG_FOR_NAME,
+						wrapped(statement),
+						2,
+						statement.lastIndexOf("\"UTF-8\"")
+				)
 		);
 	}
 
@@ -150,7 +158,10 @@ public class PreferStandardCharsetsFixerTest {
 	@Test
 	public void testNoKeyOnAForNameCallSkipsUnproven() {
 		final var statement = "\t\treturn Charset.forName(\"UTF-8\");";
-		assertSkipsWith(SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_UNPROVEN, fixer.fix(wrapped(statement), 2, statement.indexOf('"')));
+		assertSkipsWith(
+				SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_UNPROVEN,
+				fixer.fix(wrapped(statement), 2, statement.indexOf('"'))
+		);
 	}
 
 	/** The pipeline clamps a column onto its line, so the line's end is the one column past its chars it can hand over. */
@@ -167,7 +178,10 @@ public class PreferStandardCharsetsFixerTest {
 	@ValueSource(ints = {0, 28})
 	public void testSpecificKeyColumnOnTheLinesEdgeIsInRange(int column) {
 		final var statement = "\t\treturn s.getBytes(\"UTF-8\");";
-		assertSkipsWith(SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_UNPROVEN, fixUnderKey(PreferStandardCharsetsCheck.MSG_SPECIFIC, wrapped(statement), 2, column));
+		assertSkipsWith(
+				SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_UNPROVEN,
+				fixUnderKey(PreferStandardCharsetsCheck.MSG_SPECIFIC, wrapped(statement), 2, column)
+		);
 	}
 
 	@Test
@@ -183,7 +197,12 @@ public class PreferStandardCharsetsFixerTest {
 	public void testSpecificKeyLiteralFollowedByAnotherLiteralReplacesOnlyItself() {
 		final var statement = "\t\treturn s.getBytes(\"UTF-8\") + \"x\";";
 		assertEquals(
-				new FixResult(2, 2, List.of("\t\treturn s.getBytes(StandardCharsets.UTF_8) + \"x\";"), Set.of("java.nio.charset.StandardCharsets")),
+				new FixResult(
+						2,
+						2,
+						List.of("\t\treturn s.getBytes(StandardCharsets.UTF_8) + \"x\";"),
+						Set.of("java.nio.charset.StandardCharsets")
+				),
 				fixUnderKey(PreferStandardCharsetsCheck.MSG_SPECIFIC, wrapped(statement), 2, statement.indexOf('"'))
 		);
 	}

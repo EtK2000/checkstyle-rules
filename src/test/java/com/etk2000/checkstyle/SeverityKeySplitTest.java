@@ -23,16 +23,36 @@ public class SeverityKeySplitTest {
 	@Nonnull
 	private static Stream<Arguments> sites() {
 		return Stream.of(
-				Arguments.of(PreferCollectionInterfaceCheck.class, "prefercollectioninterface", "array_list_to_list_constructor_param", List.of("error:prefer.replacement")),
+				Arguments.of(
+						PreferCollectionInterfaceCheck.class,
+						"prefercollectioninterface",
+						"array_list_to_list_constructor_param",
+						List.of("error:prefer.replacement")
+				),
 				Arguments.of(
 						PreferCollectionInterfaceCheck.class,
 						"prefercollectioninterface",
 						"final_owner_splits_the_two_tiers",
 						List.of("warning:prefer.replacement.warning", "error:prefer.replacement")
 				),
-				Arguments.of(PreferCollectionInterfaceCheck.class, "prefercollectioninterface", "hash_map_to_map_fqn", List.of("error:prefer.replacement")),
-				Arguments.of(PreferCollectionInterfaceCheck.class, "prefercollectioninterface", "hash_map_to_map_fqn_warns", List.of("warning:prefer.replacement.warning")),
-				Arguments.of(PreferCollectionInterfaceCheck.class, "prefercollectioninterface", "hash_map_to_map_warns", List.of("warning:prefer.replacement.warning")),
+				Arguments.of(
+						PreferCollectionInterfaceCheck.class,
+						"prefercollectioninterface",
+						"hash_map_to_map_fqn",
+						List.of("error:prefer.replacement")
+				),
+				Arguments.of(
+						PreferCollectionInterfaceCheck.class,
+						"prefercollectioninterface",
+						"hash_map_to_map_fqn_warns",
+						List.of("warning:prefer.replacement.warning")
+				),
+				Arguments.of(
+						PreferCollectionInterfaceCheck.class,
+						"prefercollectioninterface",
+						"hash_map_to_map_warns",
+						List.of("warning:prefer.replacement.warning")
+				),
 				Arguments.of(
 						PreferImportCheck.class,
 						"preferimport",
@@ -45,8 +65,18 @@ public class SeverityKeySplitTest {
 						"for_each_closeable_over_input_streams_warns",
 						List.of("warning:prefer.var.foreach.warning")
 				),
-				Arguments.of(PreferVarCheck.class, "prefervar", "for_each_input_stream_over_input_streams_converts", List.of("error:prefer.var.foreach")),
-				Arguments.of(PreferVarCheck.class, "prefervar", "multi_var_warns", List.of("warning:prefer.var.local.warning")),
+				Arguments.of(
+						PreferVarCheck.class,
+						"prefervar",
+						"for_each_input_stream_over_input_streams_converts",
+						List.of("error:prefer.var.foreach")
+				),
+				Arguments.of(
+						PreferVarCheck.class,
+						"prefervar",
+						"multi_var_warns",
+						List.of("warning:prefer.var.local.warning")
+				),
 				Arguments.of(
 						PreferVarCheck.class,
 						"prefervar",
@@ -64,7 +94,12 @@ public class SeverityKeySplitTest {
 						"reassigned_to_a_different_type_over_a_wider_declaration_warns",
 						List.of("warning:prefer.var.local.warning")
 				),
-				Arguments.of(PreferVarCheck.class, "prefervar", "reassigned_to_the_same_type_converts", List.of("error:prefer.var.local")),
+				Arguments.of(
+						PreferVarCheck.class,
+						"prefervar",
+						"reassigned_to_the_same_type_converts",
+						List.of("error:prefer.var.local")
+				),
 				Arguments.of(
 						PreferVarCheck.class,
 						"prefervar",
@@ -101,7 +136,14 @@ public class SeverityKeySplitTest {
 			@Nonnull List<String> expected
 	) throws Exception {
 		final var slice = TestResources.loadCaseSlice(topic, caseName);
-		final var events = BaseCheckTest.runCheckInline(checkClass, BaseCheckTest.stripViolationMarkers(String.join("\n", slice.inputLines())));
-		assertEquals(expected, events.stream().map(event -> event.getSeverityLevel().getName() + ':' + event.getViolation().getKey()).toList());
+		final var events = BaseCheckTest.runCheckInline(
+				checkClass, BaseCheckTest.stripViolationMarkers(String.join("\n", slice.inputLines()))
+		);
+		assertEquals(
+				expected,
+				events.stream().map(event ->
+						event.getSeverityLevel().getName() + ':' + event.getViolation().getKey()
+				).toList()
+		);
 	}
 }

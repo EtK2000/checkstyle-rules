@@ -59,10 +59,14 @@ public class PreferLambdaCheckTest {
 	 */
 	@Test
 	public void explicitImportBeatsSiblingHomonym() throws Exception {
-		final var events = BaseCheckTest.runCheck(PreferLambdaCheck.class, "preferlambda/siblinghomonym/InputExplicitImportBeatsSiblingHomonym.java");
+		final var events = BaseCheckTest.runCheck(
+				PreferLambdaCheck.class, "preferlambda/siblinghomonym/InputExplicitImportBeatsSiblingHomonym.java"
+		);
 		assertEquals(
 				List.of("14:error:Use a lambda expression instead of anonymous 'Supplier'."),
-				events.stream().map(event -> event.getLine() + ":" + event.getSeverityLevel() + ":" + event.getMessage()).toList()
+				events.stream().map(event ->
+						event.getLine() + ":" + event.getSeverityLevel() + ":" + event.getMessage()
+				).toList()
 		);
 	}
 
@@ -97,7 +101,9 @@ public class PreferLambdaCheckTest {
 					}
 				}
 				""";
-		final var unimported = BaseCheckTest.writeBesideSibling(dir, "Runnable.java", sibling, source.replace("import java.lang.Runnable;\n\n", ""));
+		final var unimported = BaseCheckTest.writeBesideSibling(
+				dir, "Runnable.java", sibling, source.replace("import java.lang.Runnable;\n\n", "")
+		);
 		assertEquals(List.of(), BaseCheckTest.runCheckOnDiskFile(PreferLambdaCheck.class, unimported));
 
 		final var file = BaseCheckTest.writeBesideSibling(dir, "Runnable.java", sibling, source);
@@ -116,6 +122,9 @@ public class PreferLambdaCheckTest {
 	 */
 	@Test
 	public void siblingHomonymTakesTheName() throws Exception {
-		assertEquals(List.of(), BaseCheckTest.runCheck(PreferLambdaCheck.class, "preferlambda/siblinghomonym/cases.clean.java"));
+		assertEquals(
+				List.of(),
+				BaseCheckTest.runCheck(PreferLambdaCheck.class, "preferlambda/siblinghomonym/cases.clean.java")
+		);
 	}
 }

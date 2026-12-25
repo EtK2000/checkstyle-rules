@@ -181,6 +181,8 @@ public class CyclicInheritanceTerminationTest {
 			@Nonnull Class<? extends AbstractCheck> checkClass,
 			@Nonnull String source
 	) {
-		assertTimeoutPreemptively(DEADLINE, () -> BaseCheckTest.assertCheckMatchesMarkersInline(checkClass, source), description);
+		assertTimeoutPreemptively(
+				DEADLINE, () -> BaseCheckTest.assertCheckMatchesMarkersInline(checkClass, source), description
+		);
 	}
 }

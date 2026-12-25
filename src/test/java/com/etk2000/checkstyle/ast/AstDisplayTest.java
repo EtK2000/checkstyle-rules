@@ -245,7 +245,9 @@ public class AstDisplayTest {
 
 	@Nonnull
 	private static String fieldTypeOf(@Nonnull String field) throws Exception {
-		return AstDisplay.displayText(requireNonNull(findFirst(parseSource("class T { " + field + "; }"), TokenTypes.TYPE)));
+		return AstDisplay.displayText(
+				requireNonNull(findFirst(parseSource("class T { " + field + "; }"), TokenTypes.TYPE))
+		);
 	}
 
 	@Nonnull
@@ -351,14 +353,20 @@ public class AstDisplayTest {
 		assertSameWithAndWithoutComments(
 				source,
 				expected,
-				root -> AstDisplay.displayText(requireNonNull(findFirst(findFirst(root, TokenTypes.LITERAL_RETURN), TokenTypes.EXPR)))
+				root -> AstDisplay.displayText(
+						requireNonNull(findFirst(findFirst(root, TokenTypes.LITERAL_RETURN), TokenTypes.EXPR))
+				)
 		);
 	}
 
 	@Test
 	public void testDisplayTextCompoundFallback() throws Exception {
 		final var node = parseExprFirstChild("class T { int y; int x = switch (y) { default -> 1; }; }");
-		assertEquals(TokenTypes.LITERAL_SWITCH, node.getType(), "expected a compound node no arm formats for this test to be meaningful");
+		assertEquals(
+				TokenTypes.LITERAL_SWITCH,
+				node.getType(),
+				"expected a compound node no arm formats for this test to be meaningful"
+		);
 		assertEquals(AstText.exprText(node), AstDisplay.displayText(node));
 		assertEquals("(y){default->1;}", AstDisplay.displayText(node));
 	}
@@ -366,7 +374,11 @@ public class AstDisplayTest {
 	@Test
 	public void testDisplayTextCompoundFallbackInstanceOf() throws Exception {
 		final var node = parseExprFirstChild("class T { Object o; boolean x = o instanceof String; }");
-		assertEquals(TokenTypes.LITERAL_INSTANCEOF, node.getType(), "expected a non-switch compound node for this test to be meaningful");
+		assertEquals(
+				TokenTypes.LITERAL_INSTANCEOF,
+				node.getType(),
+				"expected a non-switch compound node for this test to be meaningful"
+		);
 		assertEquals(AstText.exprText(node), AstDisplay.displayText(node));
 		assertEquals("oString", AstDisplay.displayText(node));
 	}
@@ -374,7 +386,9 @@ public class AstDisplayTest {
 	@Test
 	public void testDisplayTextCompoundFallbackLambda() throws Exception {
 		final var node = parseExprFirstChild("class T { Runnable x = () -> {}; }");
-		assertEquals(TokenTypes.LAMBDA, node.getType(), "expected a non-switch compound node for this test to be meaningful");
+		assertEquals(
+				TokenTypes.LAMBDA, node.getType(), "expected a non-switch compound node for this test to be meaningful"
+		);
 		assertEquals(AstText.exprText(node), AstDisplay.displayText(node));
 		assertEquals("(PARAMETERS)}", AstDisplay.displayText(node));
 	}
@@ -382,7 +396,11 @@ public class AstDisplayTest {
 	@Test
 	public void testDisplayTextCompoundFallbackMethodRef() throws Exception {
 		final var node = parseExprFirstChild("class T { Object x = String::valueOf; }");
-		assertEquals(TokenTypes.METHOD_REF, node.getType(), "expected a non-switch compound node for this test to be meaningful");
+		assertEquals(
+				TokenTypes.METHOD_REF,
+				node.getType(),
+				"expected a non-switch compound node for this test to be meaningful"
+		);
 		assertEquals(AstText.exprText(node), AstDisplay.displayText(node));
 		assertEquals("StringvalueOf", AstDisplay.displayText(node));
 	}
@@ -460,13 +478,21 @@ public class AstDisplayTest {
 		// an array creation falls back to exprText, which drops `new` and ARRAY_DECLARATOR's own `[`
 		assertEquals("int2]", AstDisplay.displayText(parseExprFirstChild("class T { Object x = new int[2]; }")));
 		assertEquals("Foo2]", AstDisplay.displayText(parseExprFirstChild("class T { Object x = new Foo[2]; }")));
-		assertEquals("int]1,2}", AstDisplay.displayText(parseExprFirstChild("class T { Object x = new int[]{1, 2}; }")));
+		assertEquals(
+				"int]1,2}", AstDisplay.displayText(parseExprFirstChild("class T { Object x = new int[]{1, 2}; }"))
+		);
 		// the class name is read bare, so its type arguments and an anonymous body are dropped
-		assertEquals("new Foo(a)", AstDisplay.displayText(parseExprFirstChild("class T { Object x = new Foo<String>(a); }")));
+		assertEquals(
+				"new Foo(a)", AstDisplay.displayText(parseExprFirstChild("class T { Object x = new Foo<String>(a); }"))
+		);
 		assertEquals("new Foo(a)", AstDisplay.displayText(parseExprFirstChild("class T { Object x = new Foo<>(a); }")));
-		assertEquals("new Foo(a)", AstDisplay.displayText(parseExprFirstChild("class T { Object x = new Foo(a) {}; }")));
+		assertEquals(
+				"new Foo(a)", AstDisplay.displayText(parseExprFirstChild("class T { Object x = new Foo(a) {}; }"))
+		);
 		// a lambda argument is a direct ELIST child, not an EXPR, so the argument walk skips it
-		assertEquals("new Foo()", AstDisplay.displayText(parseExprFirstChild("class T { Object x = new Foo(y -> y); }")));
+		assertEquals(
+				"new Foo()", AstDisplay.displayText(parseExprFirstChild("class T { Object x = new Foo(y -> y); }"))
+		);
 	}
 
 	@MethodSource("displayTextMethodCallProvider")
@@ -483,8 +509,14 @@ public class AstDisplayTest {
 		assertEquals("foo(a)", AstDisplay.displayText(parseExprFirstChild("class T { Object x = foo(a, y -> y); }")));
 		// explicit type arguments make the DOT's operands three, and its arm reads only the first two,
 		// so the type arguments stand where the method name belongs
-		assertEquals("this.<String>()", AstDisplay.displayText(parseExprFirstChild("class T { Object x = this.<String>foo(); }")));
-		assertEquals("Outer.<String>(a)", AstDisplay.displayText(parseExprFirstChild("class T { Object x = Outer.<String>foo(a); }")));
+		assertEquals(
+				"this.<String>()",
+				AstDisplay.displayText(parseExprFirstChild("class T { Object x = this.<String>foo(); }"))
+		);
+		assertEquals(
+				"Outer.<String>(a)",
+				AstDisplay.displayText(parseExprFirstChild("class T { Object x = Outer.<String>foo(a); }"))
+		);
 	}
 
 	/**
@@ -508,7 +540,9 @@ public class AstDisplayTest {
 				"class T { Object f(int i, int j, boolean p, Object o, int[] arr, Object a, Object b) { return "
 						+ expression + "; } }",
 				expected,
-				root -> AstDisplay.displayText(requireNonNull(findFirst(findFirst(root, TokenTypes.LITERAL_RETURN), TokenTypes.EXPR)))
+				root -> AstDisplay.displayText(
+						requireNonNull(findFirst(findFirst(root, TokenTypes.LITERAL_RETURN), TokenTypes.EXPR))
+				)
 		);
 	}
 
@@ -543,7 +577,9 @@ public class AstDisplayTest {
 
 	@Test
 	public void testDisplayTextQuestionNested() throws Exception {
-		final var ast = parseSource("class T { int f(boolean c, boolean d, int a, int b, int e) { return c ? a : d ? b : e; } }");
+		final var ast = parseSource(
+				"class T { int f(boolean c, boolean d, int a, int b, int e) { return c ? a : d ? b : e; } }"
+		);
 		final var node = findFirst(ast, TokenTypes.QUESTION);
 		assertEquals("c ? a : d ? b : e", AstDisplay.displayText(node));
 	}
@@ -576,13 +612,17 @@ public class AstDisplayTest {
 	public void testDisplayTextTypecast() throws Exception {
 		final var ast = parseSource("class T { void f(Object o) { var x = (String) o; } }");
 		final var node = findFirst(ast, TokenTypes.TYPECAST);
-		assertNull(requireNonNull(findFirst(node, TokenTypes.TYPE)).findFirstToken(TokenTypes.ANNOTATIONS), "an unannotated cast type has no ANNOTATIONS node at all");
+		assertNull(
+				requireNonNull(findFirst(node, TokenTypes.TYPE)).findFirstToken(TokenTypes.ANNOTATIONS),
+				"an unannotated cast type has no ANNOTATIONS node at all"
+		);
 		assertEquals("(String) o", AstDisplay.displayText(node));
 	}
 
 	@Test
 	public void testDisplayTextTypecastGeneric() throws Exception {
-		final var ast = parseSource("import java.util.List; class T { void f(Object o) { var x = (List<String>) o; } }");
+		final var ast =
+				parseSource("import java.util.List; class T { void f(Object o) { var x = (List<String>) o; } }");
 		final var node = findFirst(ast, TokenTypes.TYPECAST);
 		assertEquals("(List<String>) o", AstDisplay.displayText(node));
 	}
@@ -613,7 +653,9 @@ public class AstDisplayTest {
 		final var ast = parseSource("class T { int f(int i) { return " + expression + "; } }");
 		assertEquals(
 				expected,
-				AstDisplay.displayText(requireNonNull(findFirst(findFirst(ast, TokenTypes.LITERAL_RETURN), TokenTypes.EXPR)))
+				AstDisplay.displayText(
+						requireNonNull(findFirst(findFirst(ast, TokenTypes.LITERAL_RETURN), TokenTypes.EXPR))
+				)
 		);
 	}
 

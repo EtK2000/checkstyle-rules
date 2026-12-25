@@ -87,8 +87,11 @@ public class JavaSourceUtil {
 			for (var path : paths.filter(p -> p.toString().endsWith(".java")).toList())
 				sources.add(Files.readString(path, StandardCharsets.UTF_8));
 		}
-		if (sources.isEmpty())
-			throw new IllegalStateException("no Java sources found under " + root + " - check the test's working directory");
+		if (sources.isEmpty()) {
+			throw new IllegalStateException(
+					"no Java sources found under " + root + " - check the test's working directory"
+			);
+		}
 		return sources;
 	}
 
