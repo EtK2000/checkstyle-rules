@@ -173,6 +173,7 @@ public class LongLineWrapTest {
 				Arguments.of("default", "default -> " + x + " + " + y + ";", 0, "default -> " + x + "\n\t\t+ " + y + ";"),
 				Arguments.of("several labels", "case 1, 2 -> " + x + " + " + y + ";", 0, "case 1, 2 -> " + x + "\n\t\t+ " + y + ";"),
 				Arguments.of("after a guard", "case Long n when first && second -> " + x + " + " + y + ";", 0, "case Long n when first && second -> " + x + "\n\t\t+ " + y + ";"),
+				Arguments.of("on the guard's operand line", "case Long n when first\n\t\t&& second -> " + x + " + " + y + ";", 1, "\t\t&& second -> " + x + "\n\t\t\t\t+ " + y + ";"),
 				Arguments.of("guard first", "case Long n when " + x + " && " + y + " -> first + second;", 0, "case Long n when " + x + "\n\t\t&& " + y + " -> first + second;"),
 				Arguments.of("body on a line of its own", "case 1 ->\n\t\t" + x + " + " + y + ";", 1, "\t\t" + x + "\n\t\t\t\t+ " + y + ";"),
 				Arguments.of("conjunction going on", "case 1 -> " + x + " && " + y + "\n\t\t&& last;", 0, "case 1 -> " + x + "\n\t\t&& " + y),
@@ -1150,6 +1151,13 @@ public class LongLineWrapTest {
 						List.of("\t\t\taccumulate(", "\t\t\t\t\tfirst, second", "\t\t\t);")
 				),
 				Arguments.of(
+						"field of an anonymous class in a for header",
+						body("for (var h = new Holder() {\n\tint count = go(" + x + ", " + y + ");\n}; h.next(); )\n\tuse(h);"),
+						3,
+						3,
+						atIndent("\t\t\t", "int count = go(\n\t\t" + x + ",\n\t\t" + y + "\n);")
+				),
+				Arguments.of(
 						"call in a returned ternary's condition that goes on past it",
 						inMethod("\t\treturn check(first, second, others) == null ? a : b;"),
 						2,
@@ -1206,6 +1214,8 @@ public class LongLineWrapTest {
 						5
 				),
 				Arguments.of("operator in a block opened on the line", inMethod("\t\tuse(() -> { return " + x + " + " + y + ";", "\t\t});"), 2),
+				Arguments.of("conjunction going on in a block opened on the line", body("use(() -> { return " + x + " && " + y + "\n\t\t&& last;\n});"), 2),
+				Arguments.of("group in a try resource", body("try (var r = !(" + x + " && " + y + ")) {\n\tuse(r);\n}"), 2),
 				Arguments.of("sum spelling a delimiter as a Unicode escape", inMethod("\t\treturn \"can" + ESCAPED_APOSTROPHE + "t\" + " + x + " + " + y + ";"), 2),
 				Arguments.of("operator expression continuing on the next line", inMethod("\t\ttotal = " + x + " + " + y, "\t\t\t\t+ last;"), 2),
 				Arguments.of("arrow body whose first line is one over the limit", body("return switch (k) {\n\tcase 1 -> " + "a".repeat(99) + " + b;\n\tdefault -> last;\n};"), 3),
@@ -1387,11 +1397,13 @@ public class LongLineWrapTest {
 
 	/**
 	 * A ternary goes before the calls of a condition holding {@code &&} or {@code ||}, or whose last
-	 * call chain has only short arguments, and after any other condition holding a call.
+	 * call chain has only short arguments, and after any other condition holding a call. A ternary
+	 * argument also goes before a condition that is itself a chain with an earlier call to split.
 	 */
 	private static Stream<Arguments> rewrapTernaryConditionProvider() {
 		final var x = "x".repeat(60);
 		final var call = "check(" + x + ", " + "y".repeat(28) + ")";
+		final var wide = "x".repeat(21);
 		return Stream.of(
 				Arguments.of("group", "return (first || " + call + ") ? a : b;", "return (first || " + call + ")\n\t\t? a\n\t\t: b;"),
 				Arguments.of("no parentheses", "return first && " + call + " ? a : b;", "return first && " + call + "\n\t\t? a\n\t\t: b;"),
@@ -1426,7 +1438,16 @@ public class LongLineWrapTest {
 				Arguments.of("call with a conjunction for its argument", "return check(first && second && last) ? a : b;", "return check(\n\t\tfirst && second && last\n) ? a : b;"),
 				Arguments.of("call with a short conjunction for its argument", "return check(first && second) ? a : b;", "return check(first && second)\n\t\t? a\n\t\t: b;"),
 				Arguments.of("conjunction in a branch only", "return check(first, second, others) ? a && b : c;", "return check(\n\t\tfirst, second, others\n) ? a && b : c;"),
-				Arguments.of("conjunction in a branch, call with short arguments", "return check(first, second) ? a && b : c;", "return check(first, second)\n\t\t? a && b\n\t\t: c;")
+				Arguments.of("conjunction in a branch, call with short arguments", "return check(first, second) ? a && b : c;", "return check(first, second)\n\t\t? a && b\n\t\t: c;"),
+				Arguments.of("sole argument, conjunction before a call", "use(flag && check(first, second, others) ? a : b);", "use(flag && check(first, second, others)\n\t\t? a\n\t\t: b\n);"),
+				Arguments.of("sole argument, chain whose last call has short arguments", "take(check(" + wide + ").strip(first) ? a : b);", "take(check(" + wide + ").strip(first)\n\t\t? a\n\t\t: b\n);"),
+				Arguments.of("argument after this, chain whose last call has short arguments", "take(this, check(" + wide + ").strip(first) ? a : b);", "take(this, check(" + wide + ").strip(first)\n\t\t? a\n\t\t: b\n);"),
+				Arguments.of("argument of new, chain whose last call has short arguments", "new Holder(check(" + wide + ").strip(first) ? a : b);", "new Holder(check(" + wide + ").strip(first)\n\t\t? a\n\t\t: b\n);"),
+				Arguments.of("sole argument, chain whose widest call is in the middle", "take(check(a).trim(" + wide + ").strip(first) ? a : b);", "take(check(a).trim(" + wide + ").strip(first)\n\t\t? a\n\t\t: b\n);"),
+				Arguments.of("sole argument, chain of calls with short arguments", "take(pick(first, second).strip(x) ? " + x + " : b);", "take(pick(first, second).strip(x)\n\t\t? " + x + "\n\t\t: b\n);"),
+				Arguments.of("sole argument, chain whose last call has wide arguments", "take(check(a).strip(" + wide + ") ? a : b);", "take(check(a).strip(\n\t\t" + wide + "\n) ? a : b);"),
+				Arguments.of("sole argument, negated chain", "take(!check(" + wide + ").strip(first) ? a : b);", "take(!check(\n\t\t" + wide + "\n).strip(first) ? a : b);"),
+				Arguments.of("sole argument, chain in parentheses", "take((check(" + wide + ").strip(first)) ? a : b);", "take((check(\n\t\t" + wide + "\n).strip(first)) ? a : b);")
 		);
 	}
 

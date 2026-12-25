@@ -229,6 +229,14 @@ class InputBraceOwnLineClean {
 		while (x > 0);
 	}
 
+	void singleStatementMultilineHeaderUnwrapWins(boolean a, boolean b, int x) {
+		if (a
+				&& b)
+		{
+			--x;
+		}
+	}
+
 	void singleStatementUnwrapWins(int x, List<String> list) {
 		if (x > 0)
 		{

@@ -95,6 +95,18 @@ class InputControlFlowBracesBraceOnOwnLineIfCommentOnBraceLineSliceViolation {
 }
 // === end ===
 
+// === case: brace_on_own_line_multiline_header_close_brace_cuddled ===
+class InputControlFlowBracesBraceOnOwnLineMultilineHeaderCloseBraceCuddledSliceViolation {
+	void m(boolean a, boolean b, int x) {
+		if (a
+				&& b) {
+			do --x;
+			while (x > 0);
+		}
+	}
+}
+// === end ===
+
 // === case: brace_on_own_line_with_block_comment_on_brace ===
 // skip-reason: cannot remove the braces: other content shares the brace line
 class InputControlFlowBracesBraceOnOwnLineWithBlockCommentOnBraceSliceViolation {

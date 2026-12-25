@@ -346,6 +346,42 @@ class InputControlFlowClean {
 		}
 	}
 
+	void multiLineHeaderBodies(int[] values, boolean a, boolean b, boolean c, int x) {
+		if (a
+				&& b) {
+			--x;
+			++x;
+		}
+
+		if (a
+				&& b) {
+			final var trace = x + 1;
+		}
+
+		if (a)
+			--x;
+		else if (b
+				&& c) {
+			if (x > 0 && c);
+		}
+		else
+			++x;
+
+		if (a
+				&& b) { --x; }
+
+		while (a
+				&& x > 0) ;
+
+		for (var i = 0;
+				i < x; ++i)
+			System.out.println(i);
+
+		for (var value
+				: values)
+			System.out.println(value);
+	}
+
 	void nestedIndependent(int x) {
 		for (int i = 0; i < x; ++i) {
 			if (i > 0)

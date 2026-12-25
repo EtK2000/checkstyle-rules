@@ -31,12 +31,15 @@ public class PreferDirectBooleanReturnCheckTest {
 				PreferDirectBooleanReturnCheck.class,
 				"controlflowbraces/cases.part-dowhile.in.java",
 				"controlflowbraces/cases.part-else.in.java",
+				"controlflowbraces/cases.part-header.in.java",
+				"controlflowbraces/cases.part-header.out.java",
 				"controlflowbraces/cases.part-hidden.in.java",
 				"controlflowbraces/cases.part-misc.clean.java",
 				"controlflowbraces/cases.part-misc.in.java",
 				"controlflowbraces/cases.part-missing.in.java",
 				"controlflowbraces/cases.part-oneliner.in.java",
-				"controlflowbraces/cases.part-unnecessary.in.java"
+				"controlflowbraces/cases.part-unnecessary.in.java",
+				"controlflowbraces/cases.part-while.in.java"
 		);
 	}
 

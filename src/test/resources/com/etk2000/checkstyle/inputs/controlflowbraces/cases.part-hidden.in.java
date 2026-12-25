@@ -116,6 +116,18 @@ class InputControlFlowBracesHiddenCodeAfterIfHeaderClosingACommentSliceViolation
 }
 // === end ===
 
+// === case: hidden_code_after_multiline_if_header ===
+// skip-reason: cannot fix: a Unicode escape in the file ends a comment or a literal early or keeps one open, so javac reads other code there than the fixers do, and no fixer runs on the file
+class InputControlFlowBracesHiddenCodeAfterMultilineIfHeaderSliceViolation {
+	void m(boolean a, boolean b, int x) {
+		if (a // violation: Multi-line control flow body must have braces.
+				&& b) /* first \u002a\u002f x += 7; /* second */
+			x = x
+					+ 1;
+	}
+}
+// === end ===
+
 // === case: hidden_code_after_one_liner_body ===
 // skip-reason: cannot fix: a Unicode escape in the file ends a comment or a literal early or keeps one open, so javac reads other code there than the fixers do, and no fixer runs on the file
 class InputControlFlowBracesHiddenCodeAfterOneLinerBodySliceViolation {

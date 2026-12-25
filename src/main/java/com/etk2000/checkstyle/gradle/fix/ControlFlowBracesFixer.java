@@ -177,6 +177,25 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 	}
 
 	/**
+	 * The indents a statement whose body moves or gets braces is re-emitted with.
+	 *
+	 * @param own    that of the statement itself and of its {@code &#125;}
+	 * @param after  that of the code sharing the body's last line, which goes below the body
+	 */
+	private record StatementIndents(@Nonnull String own, @Nonnull String after) {
+		/**
+		 * The indents of {@code keyword}'s statement, {@code own} being {@code ownTabs} levels deep. The
+		 * code after the body belongs as many levels further out as the tree puts it.
+		 */
+		@CheckReturnValue
+		@Nonnull
+		static StatementIndents of(@Nonnull String own, int ownTabs, @Nonnull DetailAST keyword) {
+			final var nextTabs = AstIndent.tabsFor(ControlFlowBracesCheck.nextAfterBody(keyword));
+			return new StatementIndents(own, outdent(own, ownTabs - nextTabs));
+		}
+	}
+
+	/**
 	 * A do-while's terminator as the reshaped statement re-emits it.
 	 *
 	 * @param line    line the closing {@code while} sits on
@@ -191,7 +210,7 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 	record Terminator(int line, int index, @Nonnull String before, @Nonnull String clause) {}
 
 	/**
-	 * Where the one-liner body stops on the keyword line: at the {@code else}
+	 * Where the one-liner body stops on the header's last line: at the {@code else}
 	 * that continues the statement, else where the body's span ends, else at the
 	 * end of the line (nothing follows the body there).
 	 */
@@ -244,48 +263,50 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 	}
 
 	/**
-	 * Appends {@code &#123;} to the keyword line and closes the block after the body
-	 * lines {@code bodyStart..bodyEnd}. {@code endIndex} is where the body stops on
-	 * its last line: code past it is a sibling of the keyword and is re-emitted
-	 * after the closing brace, while a comment there annotates the body and rides
-	 * along inside the braces.
+	 * Adds {@code &#123;} to the header's last line, ahead of a {@code //} comment there or of a block
+	 * comment that runs on below, and closes the block after the body lines {@code bodyStart..bodyEnd}.
+	 * {@code endIndex} is where the body stops on its last line: code past it is re-emitted after the
+	 * closing brace, while a comment ahead of that code stays inside the braces.
 	 */
 	@CheckReturnValue
 	@Nonnull
 	private static FixAttempt braceBody(
 			@Nonnull List<String> lines,
-			int lineIndex,
-			@Nonnull String indent,
+			int headerLine,
+			@Nonnull StatementIndents indents,
 			int bodyStart,
 			int bodyEnd,
 			int endIndex
 	) {
 		// a literal can open after the body's terminating `;`, which would put the
 		// emitted `}` inside it
-		if (leavesLiteralOpen(lines, lineIndex, bodyEnd))
+		if (leavesLiteralOpen(lines, headerLine, bodyEnd))
 			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_UNTERMINATED_LITERAL);
 
 		final var lastLine = lines.get(bodyEnd);
-		final var trailing = endIndex <= lastLine.length() ? lastLine.substring(endIndex) : "";
-		final var trailingIsCode = !trailing.isBlank() && !isCommentOnly(trailing);
+		final var codeStart = codeAfter(lastLine, endIndex);
 
-		final var keywordLine = lines.get(lineIndex);
-		final var commentIdx = findTrailingComment(keywordLine, FixerAst.entryState(lines, lineIndex));
+		final var headerText = lines.get(headerLine);
+		// the body starts below, so only a comment can still be open after the header's code
+		final var commentIdx = leavesLiteralOpen(lines, headerLine, headerLine)
+				? FixerAst.maskAll(lines).get(headerLine).stripTrailing().length()
+				: findTrailingComment(headerText, FixerAst.entryState(lines, headerLine));
 		final var result = new ArrayList<String>();
 		if (commentIdx >= 0) {
 			result.add(
-					keywordLine.substring(0, commentIdx).stripTrailing() + " { " + keywordLine.substring(commentIdx)
+					headerText.substring(0, commentIdx).stripTrailing() + " { "
+							+ headerText.substring(commentIdx).stripLeading()
 			);
 		}
 		else
-			result.add(keywordLine + " {");
+			result.add(headerText + " {");
 		for (var i = bodyStart; i < bodyEnd; ++i)
 			result.add(lines.get(i));
-		result.add(trailingIsCode ? lastLine.substring(0, endIndex).stripTrailing() : lastLine);
-		result.add(indent + "}");
-		if (trailingIsCode)
-			result.add(indent + trailing.strip());
-		return new FixResult(lineIndex, bodyEnd, result);
+		result.add(codeStart < 0 ? lastLine : lastLine.substring(0, codeStart).stripTrailing());
+		result.add(indents.own() + "}");
+		if (codeStart >= 0)
+			result.add(indents.after() + lastLine.substring(codeStart).stripTrailing());
+		return new FixResult(headerLine, bodyEnd, result);
 	}
 
 	@CheckReturnValue
@@ -326,6 +347,24 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		return new FixResult(startLine, endLine, result);
 	}
 
+	/**
+	 * Where the code after a body ending at {@code bodyEnd} starts on {@code line}, or -1 when nothing
+	 * but comments follows the body there. Comments ahead of that code annotate the body.
+	 */
+	@CheckReturnValue
+	private static int codeAfter(@Nonnull String line, int bodyEnd) {
+		if (isCommentOnly(line.substring(bodyEnd)))
+			return -1;
+		var start = bodyEnd;
+		while (true) {
+			while (Character.isWhitespace(line.charAt(start)))
+				++start;
+			if (!line.startsWith("/*", start))
+				return start;
+			start = line.indexOf("*/", start + 2) + 2;
+		}
+	}
+
 	@CheckReturnValue
 	private static int findTrailingComment(@Nonnull String line) {
 		return JavaLineScanner.firstLineComment(line, JavaLineScanner.LexerState.NONE);
@@ -342,14 +381,14 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 	}
 
 	/**
-	 * First line after the keyword that carries anything. Scanned rather than taken
-	 * from the AST so a comment sitting between the header and the statement is
-	 * wrapped with the body instead of stranded.
+	 * First line after the header that carries anything, a blank line inside a comment included.
+	 * Scanned rather than taken from the AST so a comment sitting between the header and the
+	 * statement is wrapped with the body instead of stranded.
 	 */
 	@CheckReturnValue
-	private static int firstBodyLine(@Nonnull List<String> lines, int lineIndex) {
-		var bodyStart = lineIndex + 1;
-		while (bodyStart < lines.size() && lines.get(bodyStart).isBlank())
+	private static int firstBodyLine(@Nonnull List<String> lines, int headerLine) {
+		var bodyStart = headerLine + 1;
+		while (bodyStart < lines.size() && lines.get(bodyStart).isBlank() && !opensInsideLiteral(lines, bodyStart))
 			++bodyStart;
 		return bodyStart < lines.size() ? bodyStart : -1;
 	}
@@ -379,17 +418,18 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 			if (split != null)
 				return fixElseIfSplit(lines, split);
 
+			final var keyword = requireNonNull(site.keyword());
+			final var indentedAt = indentedStatement(keyword);
+			final var indents = StatementIndents.of(
+					LineText.extractIndent(lines.get(indentedAt.getLineNo() - 1)), lineTabs(indentedAt), keyword
+			);
 			final var oneLiner = site.oneLiner();
-			// the reshape splits the keyword line, so a body on a later header line is refused
-			// as the other handlers refuse it
-			if (oneLiner != null && oneLiner.line() != lineIndex)
-				return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_MULTILINE_HEADER);
 			if (oneLiner == null)
-				return fixNonDoWhileFromAst(lines, lineIndex, indent, site, requireNonNull(site.body()));
-			final var statement = statementAfterCode(lines, lineIndex, site.keyword());
+				return fixNonDoWhileFromAst(lines, indents, site, requireNonNull(site.body()));
+			final var statement = statementAfterCode(lines, lineIndex, keyword);
 			return statement == null
-					? fixNonDoWhileOneLiner(lines, lineIndex, indent, oneLiner)
-					: fixOneLinerAfterCode(lines, lineIndex, statement, oneLiner);
+					? fixNonDoWhileOneLiner(lines, indents, oneLiner)
+					: fixOneLinerAfterCode(lines, keyword, statement, oneLiner);
 		}
 
 		// every reshape rebuilds the `do` line from its indent, so a do-while ahead of the keyword would
@@ -560,7 +600,7 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		final var previous = inList ? statement.getPreviousSibling() : null;
 		// a statement's `;` is a sibling of the expression or declaration ahead of it
 		var indentLine = previous == null
-				? lineIndex
+				? indentedStatement(doKeyword).getLineNo() - 1
 				: AstQuery.firstLine(previous.getType() == TokenTypes.SEMI ? previous.getPreviousSibling() : previous)
 						- 1;
 		while (opensInsideLiteral(lines, indentLine))
@@ -705,7 +745,7 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 	@Nonnull
 	private static FixAttempt fixNonDoWhileBraceOnOwnLine(
 			@Nonnull List<String> lines,
-			int lineIndex,
+			int headerLine,
 			int braceLine,
 			@Nonnull String indent
 	) {
@@ -737,10 +777,10 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_CLOSE_BRACE);
 
 		final var result = new ArrayList<String>();
-		result.add(lines.get(lineIndex));
+		result.add(lines.get(headerLine));
 		// the replaced range covers the lines around the body, and the masked scan
 		// steps over comment-only ones, so they have to be re-emitted
-		result.addAll(keptLines(lines, lineIndex, braceLine));
+		result.addAll(keptLines(lines, headerLine, braceLine));
 		result.addAll(keptLines(lines, braceLine, bodyLine));
 		result.add(lines.get(bodyLine));
 		result.addAll(keptLines(lines, bodyLine, closeBrace));
@@ -749,34 +789,36 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		if (!afterBrace.isEmpty())
 			result.add(indent + afterBrace);
 
-		return new FixResult(lineIndex, closeBrace, result);
+		return new FixResult(headerLine, closeBrace, result);
 	}
 
+	/**
+	 * Adds or removes the braces of a body that is no one-liner. Only the header's last line is
+	 * rewritten, so the lines of a header above it stay as written.
+	 */
 	@CheckReturnValue
 	@Nonnull
 	private static FixAttempt fixNonDoWhileFromAst(
 			@Nonnull List<String> lines,
-			int lineIndex,
-			@Nonnull String indent,
+			@Nonnull StatementIndents indents,
 			@Nonnull Site site,
 			@Nonnull ControlBody body
 	) {
-		// every handler below rewrites the keyword line and takes the body from the
-		// lines after it, so a header that has not closed by then would be spliced
-		// mid-condition
-		if (body.headerLine() != lineIndex)
-			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_MULTILINE_HEADER);
 		if (!body.block())
-			return fixNonDoWhileMissingBracesFromAst(lines, lineIndex, indent, body);
+			return fixNonDoWhileMissingBracesFromAst(lines, indents, body);
 		// both brace-removal routes below drop the block's two brace lines without
 		// looking at what surrounds it, so the re-binding has to be refused here
 		if (site.rebindsElse())
 			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_ELSE_REBIND);
-		return body.line() == lineIndex
+		final var headerLine = body.headerLine();
+		return body.line() == headerLine
 				? fixNonDoWhileUnnecessaryBraces(
-						lines, lineIndex, LineText.charIndexOfColumn(lines.get(lineIndex), body.column()), indent
+						lines,
+						headerLine,
+						LineText.charIndexOfColumn(lines.get(headerLine), body.column()),
+						indents.own()
 				)
-				: fixNonDoWhileBraceOnOwnLine(lines, lineIndex, body.line(), indent);
+				: fixNonDoWhileBraceOnOwnLine(lines, headerLine, body.line(), indents.own());
 	}
 
 	/**
@@ -788,16 +830,10 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 	@Nonnull
 	private static FixAttempt fixNonDoWhileMissingBracesFromAst(
 			@Nonnull List<String> lines,
-			int lineIndex,
-			@Nonnull String indent,
+			@Nonnull StatementIndents indents,
 			@Nonnull ControlBody body
 	) {
-		// the appended `{` would land inside a block comment or text block still open
-		// after the keyword line, leaving the emitted `}` unmatched
-		if (leavesLiteralOpen(lines, lineIndex, lineIndex))
-			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_UNTERMINATED_LITERAL);
-
-		final var bodyStart = firstBodyLine(lines, lineIndex);
+		final var bodyStart = firstBodyLine(lines, body.headerLine());
 		final var bodyEnd = body.lastLine();
 		// a one-line braceless body is never reported missing its braces, so an earlier fix in
 		// this pass joined it onto one line
@@ -810,80 +846,75 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		final var endIndex = body.endLine() == bodyEnd
 				? LineText.charIndexOfColumn(lastLine, body.endColumn())
 				: lastLine.length();
-		return braceBody(lines, lineIndex, indent, bodyStart, bodyEnd, endIndex);
+		return braceBody(lines, body.headerLine(), indents, bodyStart, bodyEnd, endIndex);
 	}
 
 	@CheckReturnValue
 	@Nonnull
 	private static FixAttempt fixNonDoWhileOneLiner(
 			@Nonnull List<String> lines,
-			int lineIndex,
-			@Nonnull String indent,
+			@Nonnull StatementIndents indents,
 			@Nonnull OneLinerBody body
 	) {
-		final var line = lines.get(lineIndex);
+		final var headerLine = body.line();
+		final var line = lines.get(headerLine);
 		final var bodyStart = LineText.charIndexOfColumn(line, body.column());
-		final var lastLine = Math.max(body.lastLine(), lineIndex);
-		final var multiLine = lastLine > lineIndex;
+		final var lastLine = Math.max(body.lastLine(), headerLine);
+		final var multiLine = lastLine > headerLine;
 		// only the multi-line shape emits a closing brace, which a literal still open
 		// after the body's last line would swallow
-		if (multiLine && leavesLiteralOpen(lines, lineIndex, lastLine))
+		if (multiLine && leavesLiteralOpen(lines, headerLine, lastLine))
 			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_UNTERMINATED_LITERAL);
 
-		final var endLine = multiLine ? lastLine : lineIndex;
-		final var endText = lines.get(endLine);
+		final var endText = lines.get(lastLine);
 		final var bodyEnd = multiLine ? bodyEndOnLastLine(endText, body, lastLine) : bodyEnd(line, bodyStart, body);
 
-		final var trailing = endText.substring(bodyEnd);
-		// a comment after the body annotates it, so it travels with the body; real
-		// code after it (a second statement, or the `else` of an if written on one
-		// line) is a sibling of the keyword and belongs at the keyword's indent
-		final var trailingIsCode = !trailing.isBlank() && !isCommentOnly(trailing);
-		final var bodyText = (!multiLine && trailingIsCode
-				? line.substring(bodyStart, bodyEnd)
-				: line.substring(bodyStart)).stripTrailing();
+		final var codeStart = codeAfter(endText, bodyEnd);
+		final var bodyText = (multiLine || codeStart < 0
+				? line.substring(bodyStart)
+				: line.substring(bodyStart, codeStart)).stripTrailing();
 		final var head = line.substring(0, bodyStart).stripTrailing();
 		final var result = new ArrayList<String>();
 		result.add(multiLine ? head + " {" : head);
-		result.add(indent + '\t' + bodyText);
-		for (var i = lineIndex + 1; i <= lastLine; ++i) {
+		result.add(indents.own() + '\t' + bodyText);
+		for (var i = headerLine + 1; i <= lastLine; ++i) {
 			// indenting a blank line would leave whitespace-only content behind
-			final var continuation = i == lastLine && trailingIsCode
-					? endText.substring(0, bodyEnd).stripTrailing()
+			final var continuation = i == lastLine && codeStart >= 0
+					? endText.substring(0, codeStart).stripTrailing()
 					: lines.get(i);
 			result.add(continuation.isBlank() ? continuation : '\t' + continuation);
 		}
 		if (multiLine)
-			result.add(indent + '}');
-		if (trailingIsCode)
-			result.add(indent + trailing.strip());
+			result.add(indents.own() + '}');
+		if (codeStart >= 0)
+			result.add(indents.after() + endText.substring(codeStart).stripTrailing());
 
-		return new FixResult(lineIndex, lastLine, result);
+		return new FixResult(headerLine, lastLine, result);
 	}
 
 	@CheckReturnValue
 	@Nonnull
 	private static FixAttempt fixNonDoWhileUnnecessaryBraces(
 			@Nonnull List<String> lines,
-			int lineIndex,
+			int headerLine,
 			int braceIdx,
 			@Nonnull String indent
 	) {
-		final var line = lines.get(lineIndex);
+		final var line = lines.get(headerLine);
 		// a line comment after the `{` documents the statement, not the block, so it
-		// stays on the keyword line rather than being dropped with the brace
-		final var commentIdx = findTrailingComment(line, FixerAst.entryState(lines, lineIndex));
+		// stays on the header's line rather than being dropped with the brace
+		final var commentIdx = findTrailingComment(line, FixerAst.entryState(lines, headerLine));
 		// anything else after the `{` is code (or a block comment the line-comment
-		// scan does not see), and rebuilding the keyword line would drop it
+		// scan does not see), and rebuilding the header's line would drop it
 		if (!(commentIdx > braceIdx ? line.substring(braceIdx + 1, commentIdx) : line.substring(braceIdx + 1)).isBlank())
 			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_BRACE_LINE_CONTENT);
 
-		final var keywordLine = commentIdx > braceIdx
+		final var bracelessHeader = commentIdx > braceIdx
 				? line.substring(0, braceIdx).stripTrailing() + " " + line.substring(commentIdx).stripTrailing()
 				: line.substring(0, braceIdx).stripTrailing();
 
 		final var masked = FixerAst.maskAll(lines);
-		final var bodyLine = JavaLineScanner.nextCodeLine(masked, lineIndex + 1);
+		final var bodyLine = JavaLineScanner.nextCodeLine(masked, headerLine + 1);
 		if (isVariableDeclaration(lines.get(bodyLine).stripLeading()))
 			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_DECLARATION_BODY);
 
@@ -902,10 +933,10 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_CLOSE_BRACE);
 
 		final var result = new ArrayList<String>();
-		result.add(keywordLine);
+		result.add(bracelessHeader);
 		// the brace lines go away but anything between them does not: the masked scan
 		// steps over comment-only lines, and the replacement range covers them
-		result.addAll(keptLines(lines, lineIndex, bodyLine));
+		result.addAll(keptLines(lines, headerLine, bodyLine));
 		result.add(lines.get(bodyLine));
 		result.addAll(keptLines(lines, bodyLine, closeBrace));
 
@@ -913,7 +944,7 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		if (!afterBrace.isEmpty())
 			result.add(indent + afterBrace);
 
-		return new FixResult(lineIndex, closeBrace, result);
+		return new FixResult(headerLine, closeBrace, result);
 	}
 
 	@CheckReturnValue
@@ -1009,29 +1040,33 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 	}
 
 	/**
-	 * Moves the code ahead of {@code statement}, a one-liner, to a line of its own and the body below
-	 * the statement, which takes the indent the tree gives it.
+	 * Moves the code ahead of {@code statement}, the one-liner {@code keyword} starts, to a line of its
+	 * own and the body below the statement, which takes the indent the tree gives it.
 	 */
 	@CheckReturnValue
 	@Nonnull
 	private static FixAttempt fixOneLinerAfterCode(
 			@Nonnull List<String> lines,
-			int lineIndex,
+			@Nonnull DetailAST keyword,
 			@Nonnull DetailAST statement,
 			@Nonnull OneLinerBody body
 	) {
-		final var indent = "\t".repeat(AstIndent.tabsFor(statement));
-		final var attempt = fixNonDoWhileOneLiner(lines, lineIndex, indent, body);
+		final var lineIndex = keyword.getLineNo() - 1;
+		final var tabs = AstIndent.tabsFor(statement);
+		final var indent = "\t".repeat(tabs);
+		final var attempt = fixNonDoWhileOneLiner(lines, StatementIndents.of(indent, tabs, keyword), body);
 		if (!(attempt instanceof FixResult moved))
 			return attempt;
 
+		final var rewritten = new ArrayList<>(lines.subList(lineIndex, moved.startLine()));
+		rewritten.addAll(moved.replacement());
 		final var start = requireNonNull(AstSpan.tokenStart(lines, AstSpan.startToken(statement))).index();
-		final var head = moved.replacement().getFirst();
+		final var head = rewritten.getFirst();
 		final var replacement = new ArrayList<String>();
 		replacement.add(head.substring(0, start).stripTrailing());
 		replacement.add(indent + head.substring(start));
-		replacement.addAll(moved.replacement().subList(1, moved.replacement().size()));
-		return new FixResult(moved.startLine(), moved.endLine(), replacement);
+		replacement.addAll(rewritten.subList(1, rewritten.size()));
+		return new FixResult(lineIndex, moved.endLine(), replacement);
 	}
 
 	@CheckReturnValue
@@ -1084,6 +1119,26 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 	}
 
 	/**
+	 * The statement whose line has the indent {@code keyword}'s statement is written at: its own, or,
+	 * for a keyword sharing the line another control statement's header ends on
+	 * ({@code if (a\n&& b) if (c)}), that statement, since a continued header's last line has the
+	 * continuation's indent.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static DetailAST indentedStatement(@Nonnull DetailAST keyword) {
+		var outermost = keyword;
+		var parent = keyword.getParent();
+		while (parent.getType() == TokenTypes.LABELED_STAT || isControlKeyword(parent)
+				&& ControlFlowBracesCheck.headerEndLine(parent) == outermost.getLineNo()) {
+			if (parent.getType() != TokenTypes.LABELED_STAT)
+				outermost = parent;
+			parent = parent.getParent();
+		}
+		return outermost;
+	}
+
+	/**
 	 * Returns whether the body has no real statement: comment-only, possibly with a
 	 * trailing empty {@code ;}. An unterminated block comment blanks the rest of the
 	 * text, so it reads as comment-only too.
@@ -1094,10 +1149,6 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		return code.isEmpty() || code.equals(";");
 	}
 
-	/**
-	 * Whether the whitespace at {@code i} sits inside a qualified name, i.e. a
-	 * {@code .} follows or precedes it across the run of spaces.
-	 */
 	@CheckReturnValue
 	private static boolean isControlKeyword(@Nonnull DetailAST node) {
 		return switch (node.getType()) {
@@ -1106,6 +1157,10 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		};
 	}
 
+	/**
+	 * Whether the whitespace at {@code i} sits inside a qualified name, i.e. a
+	 * {@code .} follows or precedes it across the run of spaces.
+	 */
 	@CheckReturnValue
 	private static boolean isDotSpacing(@Nonnull String s, int i) {
 		if (s.charAt(i) != ' ' && s.charAt(i) != '\t')
@@ -1208,6 +1263,22 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		if (to >= lines.size())
 			throw new IndexOutOfBoundsException(to);
 		return FixerAst.entryState(lines, to < from ? from : to + 1).inMultilineLiteral();
+	}
+
+	/**
+	 * How many levels deep the line {@code statement} is on belongs, going by the outermost construct
+	 * that starts there: the method's level for {@code void m() { if (a) b(); }}.
+	 */
+	@CheckReturnValue
+	private static int lineTabs(@Nonnull DetailAST statement) {
+		var outermost = statement;
+		for (var node = statement.getParent(); node.getParent() != null
+				&& AstQuery.firstLine(node) == statement.getLineNo(); node = node.getParent()) {
+			// a `case`'s statement list has no `{` of its own and sits a level below its label
+			if (node.getParent().getType() != TokenTypes.CASE_GROUP)
+				outermost = node;
+		}
+		return AstIndent.tabsFor(outermost);
 	}
 
 	/**
@@ -1325,6 +1396,24 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 	}
 
 	/**
+	 * {@code indent} less {@code levels} levels, each a tab or as many spaces as a tab is wide.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static String outdent(@Nonnull String indent, int levels) {
+		var end = indent.length();
+		for (var i = 0; i < levels && end > 0; ++i) {
+			if (indent.charAt(end - 1) == '\t')
+				--end;
+			else {
+				for (var j = 0; j < LineLength.TAB_WIDTH && end > 0 && indent.charAt(end - 1) == ' '; ++j)
+					--end;
+			}
+		}
+		return indent.substring(0, end);
+	}
+
+	/**
 	 * Index just past the group {@code open} opens at {@code start}, or {@code start}
 	 * itself when the character there is not {@code open}. A group left unclosed runs
 	 * to the end of {@code s}, so a truncated annotation or type argument list
@@ -1423,10 +1512,8 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 	@CheckReturnValue
 	@Nullable
 	private static DetailAST statementAfterCode(
-			@Nonnull List<String> lines, int lineIndex, @Nullable DetailAST keyword
+			@Nonnull List<String> lines, int lineIndex, @Nonnull DetailAST keyword
 	) {
-		if (keyword == null)
-			return null;
 		var statement = keyword;
 		while (statement.getParent().getType() == TokenTypes.LABELED_STAT
 				&& statement.getParent().getFirstChild().getLineNo() == keyword.getLineNo())
@@ -1497,15 +1584,16 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		final var lineIndex = keyword.getLineNo() - 1;
 		// called from a check, outside the pipeline's firewall, so a keyword the lines do not hold,
 		// or one other than `do` with no body to unwrap, answers rather than throws
-		if (lineIndex < 0 || lineIndex >= lines.size()
+		final var headerLine = ControlFlowBracesCheck.headerEndLine(keyword) - 1;
+		if (lineIndex < 0 || headerLine >= lines.size()
 				|| keyword.getType() != TokenTypes.LITERAL_DO && ControlFlowBracesCheck.bodyOf(keyword) == null)
 			return false;
 		final var charColumn = LineText.charIndexOfColumn(lines.get(lineIndex), keyword.getColumnNo());
-		// a fix starting below the keyword only splits a cuddled `}` off the body and keeps both braces
+		// a fix starting below the header only splits a cuddled `}` off the body and keeps both braces
 		return charColumn >= 0
 				&& unlessHidingCode(lines, fixAt(lines, lineIndex, charColumn, new KeywordSite(keyword)))
 						instanceof FixResult result
-				&& result.startLine() == lineIndex;
+				&& result.startLine() == headerLine;
 	}
 
 	@CheckReturnValue

@@ -162,8 +162,7 @@ class InputBraceOwnLineFallbackMultilineHeaderSliceViolation {
 	void m(boolean a, boolean b, int x) {
 		if (a // violation: Opening brace must be on the same line as its header.
 				&& b)
-		{
-			--x;
+		{ --x;
 		}
 	}
 }

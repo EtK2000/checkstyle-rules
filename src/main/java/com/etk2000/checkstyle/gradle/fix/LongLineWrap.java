@@ -1858,7 +1858,8 @@ final class LongLineWrap {
 	 * Line {@code lineIndex} with {@code owner}'s list split, or failing that one of the lists inside
 	 * it that may split on its own ({@link #opensInward}) and nothing keeps whole ({@link #isExcluded}),
 	 * the last first; {@code inner} maps each of the line's list owners to the ones nearest inside it,
-	 * in column order. Null when none splits.
+	 * in column order. Null when none splits, or when something keeps the call {@code owner}'s chain
+	 * would split ({@link #widestOfChain}) whole: a ternary argument then wraps instead.
 	 */
 	@CheckReturnValue
 	@Nullable
@@ -1869,6 +1870,9 @@ final class LongLineWrap {
 			@Nonnull Map<DetailAST, List<DetailAST>> inner
 	) {
 		final var preferred = widestOfChain(round, lineIndex, owner);
+		if (preferred != owner
+				&& isExcluded(preferred, position(ArgLayoutClassifier.openParen(preferred)), lineIndex + 1))
+			return null;
 		final var preferredSplit = splitOwner(round, lineIndex, preferred);
 		final var split =
 				preferredSplit != null || preferred == owner ? preferredSplit : splitOwner(round, lineIndex, owner);

@@ -75,13 +75,20 @@ public class CheckstyleFixHintAccuracyTest {
 
 	private static Stream<Arguments> topicSliceHintScenarios() {
 		return Stream.of(
-				Arguments.of("preferdirectbooleanreturn", "multiline_cond_text_block", 0, 1, null),
+				Arguments.of(
+						"preferdirectbooleanreturn",
+						"multiline_cond_text_block",
+						1,
+						2,
+						"Run ./gradlew checkstyleFix to auto-fix 1 of 2 violations."
+				),
+				Arguments.of("preferdirectbooleanreturn", "multiline_cond_text_block_combine", 0, 1, null),
 				Arguments.of(
 						"preferdirectbooleanreturn",
 						"multiline_cond_block_comment_spans",
-						1,
-						1,
-						"Run ./gradlew checkstyleFix to auto-fix all 1 violations."
+						2,
+						2,
+						"Run ./gradlew checkstyleFix to auto-fix all 2 violations."
 				),
 				Arguments.of("controlflowbraces", "text_block_body_refused", 0, 1, null),
 				Arguments.of(

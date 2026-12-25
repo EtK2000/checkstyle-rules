@@ -344,3 +344,16 @@ class InputJitInefficiencyStringConcatWhileHeaderWrapsUnsafeMethodBailsSliceViol
 	}
 }
 // === end ===
+
+// === case: string_concat_wrapped_for_header_braced ===
+class InputJitInefficiencyStringConcatWrappedForHeaderBracedSliceViolation {
+	void m(int n) {
+		final var sb = new StringBuilder();
+		for (var i = 0;
+				i < n; ++i)
+			sb.append("x");
+		final var s = sb.toString();
+		System.out.println(s);
+	}
+}
+// === end ===

@@ -283,7 +283,7 @@ public class CheckstyleFixNoFixTest {
 	@Test
 	public void doExecuteDryRunFixableButAllSkipped() throws Exception {
 		final var file = tempDir.resolve("DrySkip.java").toFile();
-		Files.writeString(file.toPath(), topicSliceSource("controlflowbraces", "multiline_header_unnecessary_braces"));
+		Files.writeString(file.toPath(), topicSliceSource("controlflowbraces", "text_block_body_refused"));
 
 		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
 		final var result = CheckstyleFixAction.doExecute(config, true, List.of(file));
@@ -769,7 +769,7 @@ public class CheckstyleFixNoFixTest {
 	public void fixUntilSettledRechecksOnlyRewrittenFiles() throws Exception {
 		final var fixed = tempDir.resolve("Fixed.java").toFile();
 		final var skipped = tempDir.resolve("Skipped.java").toFile();
-		final var skippedSource = topicSliceSource("controlflowbraces", "multiline_header_unnecessary_braces");
+		final var skippedSource = topicSliceSource("controlflowbraces", "text_block_body_refused");
 		Files.writeString(fixed.toPath(), pipelineSource("do_execute_dry_run_returns_correct_count"));
 		Files.writeString(skipped.toPath(), skippedSource);
 
@@ -1432,9 +1432,9 @@ public class CheckstyleFixNoFixTest {
 	public void testAllSkippedHasReasons() throws Exception {
 		assertSliceUnchangedWithSkips(
 				"controlflowbraces",
-				"multiline_header_unnecessary_braces",
+				"text_block_body_refused",
 				"AllSkipped.java",
-				Map.of("ControlFlowBracesCheck", List.of(SkipMessages.CONTROL_FLOW_SKIP_MULTILINE_HEADER))
+				Map.of("ControlFlowBracesCheck", List.of(SkipMessages.CONTROL_FLOW_SKIP_TEXT_BLOCK))
 		);
 	}
 

@@ -43,6 +43,7 @@ public class BraceOwnLineCheckTest {
 			"brace_on_own_line_if_comment_before_close_brace",
 			"brace_on_own_line_if_comment_on_brace_line",
 			"brace_on_own_line_if_hidden_code_after_body",
+			"brace_on_own_line_multiline_header_close_brace_cuddled",
 			"brace_on_own_line_with_block_comment_on_brace"
 	);
 	// split so NoInlineJavaSourceTest does not read the marker as inline fixture source
@@ -235,8 +236,23 @@ public class BraceOwnLineCheckTest {
 		final var expected = new TreeSet<Integer>();
 		expected.addAll(ownLineBraceHeaders(path, "singleStatementCommentBeforeBraceUnwrapWins"));
 		expected.addAll(ownLineBraceHeaders(path, "singleStatementDoUnwrapWins"));
+		// reported at the `if`, the line after the declaration, not where its header ends
+		final var lines = resourceLines(path);
+		var declaration = 0;
+		while (!lines.get(declaration).contains(" singleStatementMultilineHeaderUnwrapWins("))
+			++declaration;
+		expected.add(declaration + 2);
 		expected.addAll(ownLineBraceHeaders(path, "singleStatementUnwrapWins"));
 		assertEquals(expected, firedLines(ControlFlowBracesCheck.class, path));
+	}
+
+	@Test
+	public void testControlFlowBracesMultilineHeaderResourcesProduceNoBraceOwnLine() throws Exception {
+		BaseCheckTest.assertNoViolations(
+				BraceOwnLineCheck.class,
+				"controlflowbraces/cases.part-header.in.java",
+				"controlflowbraces/cases.part-header.out.java"
+		);
 	}
 
 	@Test

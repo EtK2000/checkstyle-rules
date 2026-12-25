@@ -307,6 +307,32 @@ class InputControlFlowBracesElseIfSplitInnerMultilineConditionSliceViolation {
 }
 // === end ===
 
+// === case: else_if_split_inner_multiline_condition_missing_braces ===
+class InputControlFlowBracesElseIfSplitInnerMultilineConditionMissingBracesSliceViolation {
+	void m(boolean a, boolean b, boolean c, int x) {
+		if (a)
+			--x;
+		else if (b
+				&& c) {
+			x = x
+					+ 1;
+		}
+	}
+}
+// === end ===
+
+// === case: else_if_split_inner_multiline_condition_unnecessary_braces ===
+class InputControlFlowBracesElseIfSplitInnerMultilineConditionUnnecessaryBracesSliceViolation {
+	void m(boolean a, boolean b, boolean c, int x) {
+		if (a)
+			--x;
+		else if (b
+				&& c)
+			++x;
+	}
+}
+// === end ===
+
 // === case: else_if_split_inner_not_indented ===
 class InputControlFlowBracesElseIfSplitInnerNotIndentedSliceViolation {
 	void m(boolean a, boolean b) {

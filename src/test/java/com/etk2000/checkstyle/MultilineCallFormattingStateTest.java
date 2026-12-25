@@ -21,7 +21,8 @@ import javax.annotation.Nonnull;
 /**
  * Multi-file runs proving {@link MultilineCallFormattingCheck#beginTree} resets the two pieces of
  * per-file state the check carries. Every other harness entry point runs one file per checker, so
- * these are the only tests that can observe a leak.
+ * these are the only tests that can observe a leak. Also the check's sweep over the
+ * {@code ControlFlowBraces} fixtures whose headers, calls among them, span lines.
  */
 public class MultilineCallFormattingStateTest {
 	private static final int LINES_LEAK_VIOLATION_LINE = 19;
@@ -45,6 +46,15 @@ public class MultilineCallFormattingStateTest {
 		);
 
 		assertEquals(0, events.size(), "expected no violations, got " + events);
+	}
+
+	@Test
+	public void controlFlowBracesMultilineHeaderResourcesAreClean() throws Exception {
+		BaseCheckTest.assertNoViolations(
+				MultilineCallFormattingCheck.class,
+				"controlflowbraces/cases.part-header.in.java",
+				"controlflowbraces/cases.part-header.out.java"
+		);
 	}
 
 	@Test

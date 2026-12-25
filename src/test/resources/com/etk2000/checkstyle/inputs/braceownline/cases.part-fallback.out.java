@@ -151,8 +151,7 @@ class InputBraceOwnLineFallbackLineCommentAfterBraceSliceViolation {
 class InputBraceOwnLineFallbackMultilineHeaderSliceViolation {
 	void m(boolean a, boolean b, int x) {
 		if (a
-				&& b) {
-			--x;
+				&& b) { --x;
 		}
 	}
 }

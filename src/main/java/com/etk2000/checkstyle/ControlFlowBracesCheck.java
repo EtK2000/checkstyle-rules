@@ -39,8 +39,9 @@ public class ControlFlowBracesCheck extends AbstractAstCheck {
 	 * @param endLine     line the body stops on, or {@code -1} when nothing
 	 *                    follows it there
 	 * @param endColumn   where the body stops on that line: just past its
-	 *                    terminating {@code ;}, or where the next construct
-	 *                    starts when the body has no such token
+	 *                    terminating {@code ;}, or where
+	 *                    {@linkplain #nextAfterBody what comes next} starts when the
+	 *                    body has no such token
 	 * @param lastLine    last line the body statement occupies
 	 */
 	public record ControlBody(
@@ -84,10 +85,11 @@ public class ControlFlowBracesCheck extends AbstractAstCheck {
 	 * @param endLine     line the body stops on, or {@code -1} when nothing
 	 *                    follows it there
 	 * @param endColumn   where the body stops on that line: just past its
-	 *                    terminating {@code ;}, or where the next construct
-	 *                    starts when the body has no such token
+	 *                    terminating {@code ;}, or where
+	 *                    {@linkplain #nextAfterBody what comes next} starts when the
+	 *                    body has no such token
 	 * @param elseColumn  where the statement's {@code else} continues on the
-	 *                    keyword line, or {@code -1} when it does not
+	 *                    header's last line, or {@code -1} when it does not
 	 * @param lastLine    last line the body statement occupies
 	 */
 	public record OneLinerBody(int line, int column, int endLine, int endColumn, int elseColumn, int lastLine) {}
@@ -130,8 +132,12 @@ public class ControlFlowBracesCheck extends AbstractAstCheck {
 	private static BodyEnd bodyEnd(@Nonnull DetailAST keyword, @Nonnull DetailAST body) {
 		final var semi = terminatingSemi(body);
 		final var lastLine = statementLastLine(body);
-		final var trailer = semi == null ? trailingConstruct(keyword, elseOf(keyword), lastLine) : null;
-		return new BodyEnd(endLineOf(semi, trailer, lastLine), endColumnOf(semi, trailer), lastLine - 1);
+		if (semi != null)
+			return new BodyEnd(semi.getLineNo() - 1, semi.getColumnNo() + 1, lastLine - 1);
+		final var next = nextAfterBody(keyword);
+		return AstQuery.firstLine(next) == lastLine
+				? new BodyEnd(lastLine - 1, AstQuery.firstColumn(next), lastLine - 1)
+				: new BodyEnd(-1, -1, lastLine - 1);
 	}
 
 	@CheckReturnValue
@@ -172,13 +178,12 @@ public class ControlFlowBracesCheck extends AbstractAstCheck {
 		if (bodyKeyword(keyword) == null)
 			return null;
 		final var body = getBody(keyword);
-		final var closeParen = keyword.findFirstToken(TokenTypes.RPAREN);
 		final var end = bodyEnd(keyword, body);
 		return new ControlBody(
 				body.getType() == TokenTypes.SLIST,
 				AstQuery.firstLine(body) - 1,
 				AstQuery.firstColumn(body),
-				(closeParen == null ? keyword.getLineNo() : closeParen.getLineNo()) - 1,
+				headerEndLine(keyword) - 1,
 				end.endLine(),
 				end.endColumn(),
 				end.lastLine()
@@ -233,30 +238,6 @@ public class ControlFlowBracesCheck extends AbstractAstCheck {
 	@Nullable
 	public static DetailAST elseIfSplitAt(@Nonnull DetailAST root, int line, int column) {
 		return AstQuery.findNodeAt(root, line, column, n -> n.getType() == TokenTypes.LITERAL_ELSE && isElseIfSplit(n));
-	}
-
-	/**
-	 * The statement's own {@code else}, which continues it rather than following
-	 * it. Only an {@code if} has one.
-	 */
-	@CheckReturnValue
-	@Nullable
-	private static DetailAST elseOf(@Nonnull DetailAST keyword) {
-		return keyword.getType() == TokenTypes.LITERAL_IF ? keyword.findFirstToken(TokenTypes.LITERAL_ELSE) : null;
-	}
-
-	@CheckReturnValue
-	private static int endColumnOf(@Nullable DetailAST semi, @Nullable DetailAST trailer) {
-		if (semi != null)
-			return semi.getColumnNo() + 1;
-		return trailer == null ? -1 : AstQuery.firstColumn(trailer);
-	}
-
-	@CheckReturnValue
-	private static int endLineOf(@Nullable DetailAST semi, @Nullable DetailAST trailer, int lastLine) {
-		if (semi != null)
-			return semi.getLineNo() - 1;
-		return trailer == null ? -1 : lastLine - 1;
 	}
 
 	@CheckReturnValue
@@ -322,8 +303,12 @@ public class ControlFlowBracesCheck extends AbstractAstCheck {
 		return lines == 1 && statementCount(slist) == 1;
 	}
 
+	/**
+	 * The one-based line {@code keyword}'s header ends on: that of its {@code )}, or the keyword's own
+	 * for {@code do} and {@code else}.
+	 */
 	@CheckReturnValue
-	private static int headerEndLine(@Nonnull DetailAST keyword) {
+	public static int headerEndLine(@Nonnull DetailAST keyword) {
 		final var closeParen =
 				keyword.getType() == TokenTypes.LITERAL_DO ? null : keyword.findFirstToken(TokenTypes.RPAREN);
 		return closeParen == null ? keyword.getLineNo() : closeParen.getLineNo();
@@ -441,6 +426,21 @@ public class ControlFlowBracesCheck extends AbstractAstCheck {
 	}
 
 	/**
+	 * What comes after {@code keyword}'s body: its statement's {@code else}, the {@code while} of an
+	 * enclosing do-while, the next statement or {@code case}, or an enclosing block's {@code &#125;}.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	public static DetailAST nextAfterBody(@Nonnull DetailAST keyword) {
+		final var body = getBody(keyword);
+		final var semi = terminatingSemi(body);
+		var node = semi == null ? body : semi;
+		while (node.getNextSibling() == null)
+			node = node.getParent();
+		return node.getNextSibling();
+	}
+
+	/**
 	 * Locates the non-do-while control keyword reported at {@code (line, column)}
 	 * and returns the span of its one-liner body, or {@code null} when the
 	 * position holds no such keyword or its body is not a one-liner.
@@ -465,14 +465,14 @@ public class ControlFlowBracesCheck extends AbstractAstCheck {
 		if (!isOneLiner(keyword, body))
 			return null;
 
-		final var elseKeyword = elseOf(keyword);
+		final var elseKeyword = keyword.findFirstToken(TokenTypes.LITERAL_ELSE);
 		final var end = bodyEnd(keyword, body);
 		return new OneLinerBody(
 				AstQuery.firstLine(body) - 1,
 				AstQuery.firstColumn(body),
 				end.endLine(),
 				end.endColumn(),
-				elseKeyword != null && elseKeyword.getLineNo() == keyword.getLineNo()
+				elseKeyword != null && elseKeyword.getLineNo() == headerEndLine(keyword)
 						? elseKeyword.getColumnNo()
 						: -1,
 				end.lastLine()
@@ -549,32 +549,6 @@ public class ControlFlowBracesCheck extends AbstractAstCheck {
 	private static DetailAST terminatingSemi(@Nonnull DetailAST body) {
 		final var sibling = body.getNextSibling();
 		return sibling != null && sibling.getType() == TokenTypes.SEMI ? sibling : null;
-	}
-
-	/**
-	 * The construct that resumes after a body with no terminating {@code ;} (one
-	 * that is itself a control statement), when it starts on the body's own last
-	 * line: the statement's {@code else}, or the next statement in the enclosing
-	 * block. Without it the body would be taken to own the rest of that line, and
-	 * a sibling statement sharing it would be swallowed by the added braces.
-	 *
-	 * <p>An {@code else} keyword is a child of its {@code if} rather than a
-	 * statement in the enclosing block, so what follows it is the {@code if}'s
-	 * own sibling.
-	 */
-	@CheckReturnValue
-	@Nullable
-	private static DetailAST trailingConstruct(
-			@Nonnull DetailAST keyword,
-			@Nullable DetailAST elseKeyword,
-			int lastLine
-	) {
-		final var statement = keyword.getType() == TokenTypes.LITERAL_ELSE ? keyword.getParent() : keyword;
-		final var trailer = elseKeyword != null ? elseKeyword : statement.getNextSibling();
-		// the enclosing block's own `}` is not something that resumes after the body
-		return trailer != null && trailer.getType() != TokenTypes.RCURLY && AstQuery.firstLine(trailer) == lastLine
-				? trailer
-				: null;
 	}
 
 	/**

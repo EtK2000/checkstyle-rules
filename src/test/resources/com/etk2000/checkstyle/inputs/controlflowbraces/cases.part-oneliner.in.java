@@ -130,6 +130,39 @@ class InputControlFlowBracesOneLinerDottedContinuationBodySliceViolation {
 }
 // === end ===
 
+// === case: one_liner_else_if_multi_line_body_then_statement ===
+class InputControlFlowBracesOneLinerElseIfMultiLineBodyThenStatementSliceViolation {
+	void m(boolean a, boolean b, int[] values) {
+		if (a)
+			log();
+		else if (b) for (var value : values) // violation: Control flow body must be on its own line.
+			use(value); done();
+	}
+}
+// === end ===
+
+// === case: one_liner_else_if_return_spanning_lines_then_statement ===
+class InputControlFlowBracesOneLinerElseIfReturnSpanningLinesThenStatementSliceViolation {
+	void m(boolean a, boolean b) {
+		if (a)
+			log();
+		else if (b) return f( // violation: Control flow body must be on its own line.
+				1
+		); g();
+	}
+}
+// === end ===
+
+// === case: one_liner_else_if_return_then_statement ===
+class InputControlFlowBracesOneLinerElseIfReturnThenStatementSliceViolation {
+	void m(boolean a, boolean b) {
+		if (a)
+			log();
+		else if (b) return; done(); // violation: Control flow body must be on its own line.
+	}
+}
+// === end ===
+
 // === case: one_liner_else_text_block_blank_line ===
 class InputControlFlowBracesOneLinerElseTextBlockBlankLineSliceViolation {
 	private boolean a;
@@ -164,6 +197,14 @@ class InputControlFlowBracesOneLinerElseWithTrailingStatementSliceViolation {
 class InputControlFlowBracesOneLinerForLoopSliceViolation {
 	void m() {
 		for (int i = 0; i < 10; ++i) System.out.println(i); // violation: Control flow body must be on its own line.
+	}
+}
+// === end ===
+
+// === case: one_liner_if_comment_before_else ===
+class InputControlFlowBracesOneLinerIfCommentBeforeElseSliceViolation {
+	void m(int x) {
+		if (x > 0) --x; /* why */ else ++x; // violation: Control flow body must be on its own line. // violation: Control flow body must be on its own line.
 	}
 }
 // === end ===
@@ -218,6 +259,30 @@ class InputControlFlowBracesOneLinerLambdaBlockBodySliceViolation {
 }
 // === end ===
 
+// === case: one_liner_last_else_multi_line_body_then_statement ===
+class InputControlFlowBracesOneLinerLastElseMultiLineBodyThenStatementSliceViolation {
+	void m(boolean a, boolean b, int[] values) {
+		if (a)
+			log();
+		else if (b)
+			done();
+		else for (var value : values) // violation: Control flow body must be on its own line.
+			use(value); done();
+	}
+}
+// === end ===
+
+// === case: one_liner_multi_line_body_then_block_close ===
+class InputControlFlowBracesOneLinerMultiLineBodyThenBlockCloseSliceViolation {
+	void m(boolean a, boolean b, int[] values) {
+		if (a) {
+			log();
+			if (b) for (var value : values) // violation: Control flow body must be on its own line.
+				use(value); }
+	}
+}
+// === end ===
+
 // === case: one_liner_multi_line_body_then_else ===
 class InputControlFlowBracesOneLinerMultiLineBodyThenElseSliceViolation {
 	void m(int x) {
@@ -260,8 +325,107 @@ class InputControlFlowBracesOneLinerMultiLineBodyUnterminatedBlockCommentSliceVi
 }
 // === end ===
 
+// === case: one_liner_multiline_header_after_statement ===
+class InputControlFlowBracesOneLinerMultilineHeaderAfterStatementSliceViolation {
+	void m(boolean a, boolean b, int x) {
+		use(x); if (a // violation: Control flow body must be on its own line.
+				&& b) --x;
+	}
+}
+// === end ===
+
+// === case: one_liner_multiline_header_block_comment_before_body ===
+class InputControlFlowBracesOneLinerMultilineHeaderBlockCommentBeforeBodySliceViolation {
+	void m(boolean a, boolean b, int x) {
+		if (a // violation: Control flow body must be on its own line.
+				&& b) /* pre */ --x;
+	}
+}
+// === end ===
+
+// === case: one_liner_multiline_header_body_spanning_lines ===
+class InputControlFlowBracesOneLinerMultilineHeaderBodySpanningLinesSliceViolation {
+	void m(boolean a, boolean b, int x) {
+		if (a // violation: Control flow body must be on its own line.
+				&& b) check(
+				x
+		);
+	}
+}
+// === end ===
+
+// === case: one_liner_multiline_header_close_paren_on_own_line ===
+class InputControlFlowBracesOneLinerMultilineHeaderCloseParenOnOwnLineSliceViolation {
+	void m(boolean a, boolean b, int x) {
+		if (a // violation: Control flow body must be on its own line.
+				&& b
+		) --x;
+	}
+}
+// === end ===
+
+// === case: one_liner_multiline_header_comment_before_else ===
+class InputControlFlowBracesOneLinerMultilineHeaderCommentBeforeElseSliceViolation {
+	void m(boolean a, boolean b, int x) {
+		if (a // violation: Control flow body must be on its own line.
+				&& b) --x; /* why */ else ++x; // violation: Control flow body must be on its own line.
+	}
+}
+// === end ===
+
+// === case: one_liner_multiline_header_comment_open_after_body ===
+// skip-reason: cannot reshape the body: a block comment or text block does not close on the line it opens
+class InputControlFlowBracesOneLinerMultilineHeaderCommentOpenAfterBodySliceViolation {
+	void m(boolean a, boolean b, int x) {
+		if (a // violation: Control flow body must be on its own line.
+				&& b) x = x
+				+ 1; /* multi
+				       line */
+	}
+}
+// === end ===
+
+// === case: one_liner_multiline_header_do_while ===
+class InputControlFlowBracesOneLinerMultilineHeaderDoWhileSliceViolation {
+	void m(boolean a, boolean b, int x) {
+		if (a // violation: Control flow body must be on its own line.
+				&& b) do --x; while (x > 0); // violation: Do-while 'while' clause must be on its own line.
+	}
+}
+// === end ===
+
+// === case: one_liner_multiline_header_else_if ===
+class InputControlFlowBracesOneLinerMultilineHeaderElseIfSliceViolation {
+	void m(boolean a, boolean b, boolean c, int x) {
+		if (a)
+			--x;
+		else if (b // violation: Control flow body must be on its own line.
+				&& c) ++x;
+	}
+}
+// === end ===
+
+// === case: one_liner_multiline_header_else_next_line ===
+class InputControlFlowBracesOneLinerMultilineHeaderElseNextLineSliceViolation {
+	void m(boolean a, boolean b, int x) {
+		if (a // violation: Control flow body must be on its own line.
+				&& b) --x;
+		else
+			++x;
+	}
+}
+// === end ===
+
+// === case: one_liner_multiline_header_else_same_line ===
+class InputControlFlowBracesOneLinerMultilineHeaderElseSameLineSliceViolation {
+	void m(boolean a, boolean b, int x) {
+		if (a // violation: Control flow body must be on its own line.
+				&& b) --x; else ++x; // violation: Control flow body must be on its own line.
+	}
+}
+// === end ===
+
 // === case: one_liner_multiline_header_for ===
-// skip-reason: cannot reshape the body: the control flow header spans multiple lines
 class InputControlFlowBracesOneLinerMultilineHeaderForSliceViolation {
 	void m(int[] values, int x) {
 		for (var i = 0; // violation: Control flow body must be on its own line.
@@ -270,8 +434,16 @@ class InputControlFlowBracesOneLinerMultilineHeaderForSliceViolation {
 }
 // === end ===
 
+// === case: one_liner_multiline_header_for_each ===
+class InputControlFlowBracesOneLinerMultilineHeaderForEachSliceViolation {
+	void m(int[] values, int x) {
+		for (var value // violation: Control flow body must be on its own line.
+				: values) x += value;
+	}
+}
+// === end ===
+
 // === case: one_liner_multiline_header_if ===
-// skip-reason: cannot reshape the body: the control flow header spans multiple lines
 class InputControlFlowBracesOneLinerMultilineHeaderIfSliceViolation {
 	void m(boolean a, boolean b, int x) {
 		if (a // violation: Control flow body must be on its own line.
@@ -280,8 +452,75 @@ class InputControlFlowBracesOneLinerMultilineHeaderIfSliceViolation {
 }
 // === end ===
 
+// === case: one_liner_multiline_header_nested_body_then_statement ===
+class InputControlFlowBracesOneLinerMultilineHeaderNestedBodyThenStatementSliceViolation {
+	void m(boolean a, boolean b, boolean c, int[] values) {
+		if (a)
+			log();
+		else if (b // violation: Control flow body must be on its own line.
+				&& c) for (var value : values)
+			use(value); done();
+	}
+}
+// === end ===
+
+// === case: one_liner_multiline_header_nested_if ===
+class InputControlFlowBracesOneLinerMultilineHeaderNestedIfSliceViolation {
+	void m(boolean a, boolean b, boolean c, int x) {
+		if (a // violation: Control flow body must be on its own line.
+				&& b) if (c) --x; // violation: Control flow body must be on its own line.
+	}
+}
+// === end ===
+
+// === case: one_liner_multiline_header_nested_labeled_while ===
+class InputControlFlowBracesOneLinerMultilineHeaderNestedLabeledWhileSliceViolation {
+	void m(boolean a, boolean b, int x) {
+		if (a // violation: Control flow body must be on its own line.
+				&& b) outer: while (x > 0) --x; // violation: Control flow body must be on its own line.
+	}
+}
+// === end ===
+
+// === case: one_liner_multiline_header_second_statement ===
+class InputControlFlowBracesOneLinerMultilineHeaderSecondStatementSliceViolation {
+	void m(boolean a, boolean b, int x) {
+		if (a // violation: Control flow body must be on its own line.
+				&& b) --x; ++x;
+	}
+}
+// === end ===
+
+// === case: one_liner_multiline_header_supplementary_char ===
+class InputControlFlowBracesOneLinerMultilineHeaderSupplementaryCharSliceViolation {
+	void m(boolean a, int 𝐀) {
+		if (a // violation: Control flow body must be on its own line.
+				&& 𝐀 > 0) --𝐀;
+	}
+}
+// === end ===
+
+// === case: one_liner_multiline_header_text_block_condition ===
+class InputControlFlowBracesOneLinerMultilineHeaderTextBlockConditionSliceViolation {
+	void m(boolean a, String s, int x) {
+		if (a // violation: Control flow body must be on its own line.
+				&& s.equals("""
+						text
+						""")) --x;
+	}
+}
+// === end ===
+
+// === case: one_liner_multiline_header_trailing_comment ===
+class InputControlFlowBracesOneLinerMultilineHeaderTrailingCommentSliceViolation {
+	void m(boolean a, boolean b, int x) {
+		if (a // violation: Control flow body must be on its own line.
+				&& b) --x; // note
+	}
+}
+// === end ===
+
 // === case: one_liner_multiline_header_while ===
-// skip-reason: cannot reshape the body: the control flow header spans multiple lines
 class InputControlFlowBracesOneLinerMultilineHeaderWhileSliceViolation {
 	void m(boolean a, int x) {
 		while (a // violation: Control flow body must be on its own line.
@@ -310,6 +549,17 @@ class InputControlFlowBracesOneLinerNestedIfSliceViolation {
 class InputControlFlowBracesOneLinerNestedIfWithElseSliceViolation {
 	void m(int x) {
 		if (x > 0) if (x > 5) --x; else ++x; // violation: Control flow body must be on its own line. // violation: Control flow body must be on its own line. // violation: Control flow body must be on its own line.
+	}
+}
+// === end ===
+
+// === case: one_liner_return_then_block_close ===
+class InputControlFlowBracesOneLinerReturnThenBlockCloseSliceViolation {
+	void m(boolean a, boolean b) {
+		if (a) {
+			log();
+			if (b) return; } // violation: Control flow body must be on its own line.
+		done();
 	}
 }
 // === end ===
@@ -395,6 +645,16 @@ class InputControlFlowBracesOneLinerTryBodySliceViolation {
 		finally {
 			System.out.println(-x);
 		}
+	}
+}
+// === end ===
+
+// === case: one_liner_under_while_multi_line_body_then_statement ===
+class InputControlFlowBracesOneLinerUnderWhileMultiLineBodyThenStatementSliceViolation {
+	void m(boolean b, boolean c, int[] values) {
+		while (c) // violation: Multi-line control flow body must have braces.
+			if (b) for (var value : values) // violation: Control flow body must be on its own line.
+				use(value); done();
 	}
 }
 // === end ===

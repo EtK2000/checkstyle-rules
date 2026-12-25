@@ -231,6 +231,18 @@ public class MultilineCallFormattingCheck extends AbstractLineLimitCheck {
 		return last;
 	}
 
+	/** The last node of the operand {@code first} starts, the parentheses around it included. */
+	@CheckReturnValue
+	@Nonnull
+	private static DetailAST lastNodeOfOperand(@Nonnull DetailAST first) {
+		var last = first;
+		while (last.getType() == TokenTypes.LPAREN)
+			last = last.getNextSibling();
+		while (last.getNextSibling().getType() == TokenTypes.RPAREN)
+			last = last.getNextSibling();
+		return last;
+	}
+
 	@CheckReturnValue
 	@Nullable
 	private static DetailAST lastNonCommaChild(@Nonnull DetailAST parent) {
@@ -320,12 +332,12 @@ public class MultilineCallFormattingCheck extends AbstractLineLimitCheck {
 
 			if (condition != null) {
 				final var colon = question.findFirstToken(TokenTypes.COLON);
-				if (question.getLineNo() != AstQuery.lastLine(condition)
+				final var conditionEndLine = AstQuery.lastLine(lastNodeOfOperand(condition));
+				if (question.getLineNo() != conditionEndLine
 						|| (colon != null && colon.getLineNo() != question.getLineNo())) {
-					if (question.getLineNo() != AstQuery.lastLine(condition) + 1)
+					if (question.getLineNo() != conditionEndLine + 1)
 						out.add(new LayoutViolation(question, MSG_TERNARY_QUESTION_LINE));
-					final var trueExpr = condition.getNextSibling();
-					if (colon != null && trueExpr != null && colon.getLineNo() != AstQuery.lastLine(trueExpr) + 1)
+					if (colon != null && colon.getLineNo() != AstQuery.lastLine(colon.getPreviousSibling()) + 1)
 						out.add(new LayoutViolation(colon, MSG_TERNARY_COLON_LINE));
 
 					if (AstQuery.lastLine(ternaryArg) == closeLine)

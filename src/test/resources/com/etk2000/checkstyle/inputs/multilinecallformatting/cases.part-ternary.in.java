@@ -385,6 +385,131 @@ class InputMultilineCallTernaryOver120SliceViolation {
 }
 // === end ===
 
+// === case: ternary_parenthesized_condition_blank_line_before_colon ===
+class InputMultilineCallTernaryParenthesizedConditionBlankLineBeforeColonSliceViolation {
+	void m(boolean a, boolean b, int x, int y) {
+		take((a && b)
+				? x
+
+				: y // violation: Ternary ':' must be on the line immediately after the true branch.
+		);
+	}
+
+	void take(int value) {
+	}
+}
+// === end ===
+
+// === case: ternary_parenthesized_condition_blank_line_before_question ===
+class InputMultilineCallTernaryParenthesizedConditionBlankLineBeforeQuestionSliceViolation {
+	void m(boolean a, boolean b, int x, int y) {
+		take((a && b)
+
+				? x // violation: Ternary '?' must be on the line immediately after the condition.
+				: y
+		);
+	}
+
+	void take(int value) {
+	}
+}
+// === end ===
+
+// === case: ternary_parenthesized_condition_closing ===
+class InputMultilineCallTernaryParenthesizedConditionClosingSliceViolation {
+	void m(boolean a, boolean b, int x, int y) {
+		take((a && b)
+				? x
+				: y); // violation: Multi-line call/signature must not have arguments on the closing paren line.
+	}
+
+	void take(int value) {
+	}
+}
+// === end ===
+
+// === case: ternary_parenthesized_condition_colon_on_question_line ===
+class InputMultilineCallTernaryParenthesizedConditionColonOnQuestionLineSliceViolation {
+	void m(boolean a, boolean b, int x, int y) {
+		take((a && b)
+				? x : y // violation: Ternary ':' must be on the line immediately after the true branch.
+		);
+	}
+
+	void take(int value) {
+	}
+}
+// === end ===
+
+// === case: ternary_parenthesized_condition_not_on_opening ===
+class InputMultilineCallTernaryParenthesizedConditionNotOnOpeningSliceViolation {
+	void m(boolean a, boolean b, int x, int y) {
+		take( // violation: Ternary argument's condition must be on the opening paren line.
+				(a && b)
+						? x
+						: y
+		);
+	}
+
+	void take(int value) {
+	}
+}
+// === end ===
+
+// === case: ternary_parenthesized_condition_over_lines_question_on_last ===
+class InputMultilineCallTernaryParenthesizedConditionOverLinesQuestionOnLastSliceViolation {
+	void m(boolean a, boolean b, int x, int y) {
+		take((a
+				&& b) ? x // violation: Ternary '?' must be on the line immediately after the condition.
+				: y
+		);
+	}
+
+	void take(int value) {
+	}
+}
+// === end ===
+
+// === case: ternary_parenthesized_condition_question_on_condition_line ===
+class InputMultilineCallTernaryParenthesizedConditionQuestionOnConditionLineSliceViolation {
+	void m(boolean a, boolean b, int x, int y) {
+		take((a && b) ? // violation: Ternary '?' must be on the line immediately after the condition.
+				x
+				: y
+		);
+	}
+
+	void take(int value) {
+	}
+}
+// === end ===
+
+// === case: ternary_parenthesized_condition_wrong_close ===
+class InputMultilineCallTernaryParenthesizedConditionWrongCloseSliceViolation {
+	void m(boolean a, boolean b, int x, int y) {
+		take((a && b) ? x : y
+		); // violation: Single-line ternary argument's closing paren must be on the same line.
+	}
+
+	void take(int value) {
+	}
+}
+// === end ===
+
+// === case: ternary_parenthesized_true_branch_colon_on_last_line ===
+class InputMultilineCallTernaryParenthesizedTrueBranchColonOnLastLineSliceViolation {
+	void m(boolean a, int x, int y, int z) {
+		take(a
+				? (x
+						+ z) : y // violation: Ternary ':' must be on the line immediately after the true branch.
+		);
+	}
+
+	void take(int value) {
+	}
+}
+// === end ===
+
 // === case: ternary_single_line_fits ===
 class InputMultilineCallTernarySingleLineFitsSliceViolation {
 	void m() {

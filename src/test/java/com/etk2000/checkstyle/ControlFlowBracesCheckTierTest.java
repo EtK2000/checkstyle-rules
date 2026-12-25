@@ -244,11 +244,21 @@ public class ControlFlowBracesCheckTierTest {
 
 	@Test
 	public void testBodyAtNestedControlBodyReportsNoEnd() throws Exception {
-		final var ifAst = findKeyword("if (x > 0)\n\t\tif (y > 0)\n\t\t\t--x;", TokenTypes.LITERAL_IF);
+		final var ifAst = findKeyword("if (x > 0)\n\t\tif (y > 0)\n\t\t\t--x;\n", TokenTypes.LITERAL_IF);
 		final var found = ControlFlowBracesCheck.bodyAt(ifAst, ifAst.getLineNo() - 1, ifAst.getColumnNo());
 		assertNotNull(found);
 		assertEquals(-1, found.endLine());
 		assertEquals(-1, found.endColumn());
+		assertEquals(ifAst.getLineNo() + 1, found.lastLine());
+	}
+
+	@Test
+	public void testBodyAtNestedControlBodyStopsAtEnclosingCloseBrace() throws Exception {
+		final var ifAst = findKeyword("if (x > 0)\n\t\tif (y > 0)\n\t\t\t--x;", TokenTypes.LITERAL_IF);
+		final var found = ControlFlowBracesCheck.bodyAt(ifAst, ifAst.getLineNo() - 1, ifAst.getColumnNo());
+		assertNotNull(found);
+		assertEquals(ifAst.getLineNo() + 1, found.endLine());
+		assertEquals("\t\t\t--x; ".length(), found.endColumn());
 		assertEquals(ifAst.getLineNo() + 1, found.lastLine());
 	}
 
@@ -366,13 +376,25 @@ public class ControlFlowBracesCheckTierTest {
 
 	@Test
 	public void testOneLinerBodyAtNestedControlBodyReportsNoEndColumn() throws Exception {
-		final var body = "if (x > 0) if (y > 0) --x;";
+		final var body = "if (x > 0) if (y > 0) --x;\n";
 		final var ifAst = findKeyword(body, TokenTypes.LITERAL_IF);
 		final var found = ControlFlowBracesCheck.oneLinerBodyAt(ifAst, ifAst.getLineNo() - 1, ifAst.getColumnNo());
 		assertNotNull(found);
 		assertEquals(wrap(body).indexOf("if (y"), found.column());
 		assertEquals(-1, found.endLine());
 		assertEquals(-1, found.endColumn());
+		assertEquals(-1, found.elseColumn());
+		assertEquals(ifAst.getLineNo() - 1, found.lastLine());
+	}
+
+	@Test
+	public void testOneLinerBodyAtNestedControlBodyStopsAtEnclosingCloseBrace() throws Exception {
+		final var body = "if (x > 0) if (y > 0) --x;";
+		final var ifAst = findKeyword(body, TokenTypes.LITERAL_IF);
+		final var found = ControlFlowBracesCheck.oneLinerBodyAt(ifAst, ifAst.getLineNo() - 1, ifAst.getColumnNo());
+		assertNotNull(found);
+		assertEquals(ifAst.getLineNo() - 1, found.endLine());
+		assertEquals(wrap(body).indexOf('}'), found.endColumn());
 		assertEquals(-1, found.elseColumn());
 		assertEquals(ifAst.getLineNo() - 1, found.lastLine());
 	}

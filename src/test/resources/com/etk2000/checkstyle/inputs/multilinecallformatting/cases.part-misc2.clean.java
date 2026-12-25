@@ -148,6 +148,122 @@ class InputMultilineCallTextBlockSuperOwner extends Exception {
 	}
 }
 
+class InputMultilineCallTernaryOperandInParentheses {
+	static class InSuper extends Taker {
+		InSuper(boolean a, boolean b, int x, int y) {
+			super((a && b)
+					? x
+					: y
+			);
+		}
+	}
+
+	static class Taker {
+		Taker(int value) {
+		}
+	}
+
+	void parenthesizedCondition(boolean a, boolean b, int x, int y) {
+		take((a && b)
+				? x
+				: y
+		);
+	}
+
+	void parenthesizedConditionAfterResourceId(boolean a, boolean b, int x, int y) {
+		take(R.string.ok, (a && b)
+				? x
+				: y
+		);
+	}
+
+	void parenthesizedConditionAfterThis(boolean a, boolean b, int x, int y) {
+		take(this, (a && b)
+				? x
+				: y
+		);
+	}
+
+	void parenthesizedConditionCloseOnOwnLine(boolean a, boolean b, int x, int y) {
+		take((a
+						&& b
+				)
+				? x
+				: y
+		);
+	}
+
+	void parenthesizedConditionInNew(boolean a, boolean b, int x, int y) {
+		new Taker((a && b)
+				? x
+				: y
+		);
+	}
+
+	void parenthesizedConditionNested(boolean a, boolean b, int x, int y) {
+		take(((a && b))
+				? x
+				: y
+		);
+	}
+
+	void parenthesizedConditionOverLines(boolean a, boolean b, int x, int y) {
+		take((a
+						&& b)
+				? x
+				: y
+		);
+	}
+
+	void parenthesizedConditionOverLinesRestOnLine(boolean a, boolean b, int x, int y) {
+		take((a
+				&& b) ? x : y);
+	}
+
+	void parenthesizedFalseBranchOverLines(boolean a, int x, int y, int z) {
+		take(a
+				? x
+				: (y
+						+ z)
+		);
+	}
+
+	void parenthesizedTrueBranchOverLines(boolean a, int x, int y, int z) {
+		take(a
+				? (x
+						+ z)
+				: y
+		);
+	}
+
+	void partlyParenthesizedConditionFirstOperand(boolean a, boolean b, int x, int y) {
+		take((a) && b
+				? x
+				: y
+		);
+	}
+
+	void partlyParenthesizedConditionGroupFirst(boolean a, boolean b, boolean c, int x, int y) {
+		take((a && b) || c
+				? x
+				: y
+		);
+	}
+
+	void partlyParenthesizedConditionNegated(boolean a, boolean b, int x, int y) {
+		take(!(a && b)
+				? x
+				: y
+		);
+	}
+
+	void take(int value) {
+	}
+
+	void take(Object first, int value) {
+	}
+}
+
 class InputMultilineCallCleanSuper {
 	static class Base {
 		Base(int a, int b, int c) {}

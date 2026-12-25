@@ -189,6 +189,59 @@ class T {
 }
 // === end ===
 
+// === case: rewrap_multiline_header_else_if_call ===
+class T {
+	long m(int k) {
+		if (flag)
+			return 1;
+		else if (first
+				&& other)
+			return transform(3000000000l, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb);
+		return 2;
+	}
+}
+// === end ===
+
+// === case: rewrap_multiline_header_for ===
+class T {
+	void m(int k) {
+		for (var i = 0;
+				i < k; ++i)
+			accumulated = 3000000000l + bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb;
+	}
+}
+// === end ===
+
+// === case: rewrap_multiline_header_if ===
+class T {
+	void m(int k) {
+		if (flag
+				&& other)
+			accumulated = 3000000000l + bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb;
+	}
+}
+// === end ===
+
+// === case: rewrap_multiline_header_rewrapped_too ===
+class T {
+	void m(int k) {
+		if (check(3000000000l) || bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb || check(second, third)
+				|| last)
+			accumulated = 3000000000l + bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb;
+	}
+}
+// === end ===
+
+// === case: rewrap_multiline_header_while ===
+class T {
+	void m(int k) {
+		while (flag
+				&& other)
+			accumulated = 3000000000l + bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb;
+	}
+}
+// === end ===
+
 // === case: rewrap_ternary_logical_condition_first ===
 class T {
 	long m(int k) {
@@ -202,6 +255,22 @@ class T {
 	long m(int k) {
 		total = check(3000000000l) == first ? bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb : cccccccccccccccccccccccccccccccc;
 		return check(3000000000l) == first ? bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb : cccccccccccccccccccccccccccccccc;
+	}
+}
+// === end ===
+
+// === case: rewrap_ternary_sole_argument_chain_condition ===
+class T {
+	void m() {
+		take(pick(3000000000l, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb, first).equals(first) ? first : second);
+	}
+}
+// === end ===
+
+// === case: rewrap_ternary_sole_argument_parenthesized_condition ===
+class T {
+	void m() {
+		take((check(3000000000l) && bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb) ? first : second);
 	}
 }
 // === end ===

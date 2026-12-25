@@ -264,6 +264,72 @@ class InputControlFlowBracesBraceOnOwnLineIfWithElseSliceViolation {
 }
 // === end ===
 
+// === case: brace_on_own_line_multiline_header_close_brace_cuddled ===
+class InputControlFlowBracesBraceOnOwnLineMultilineHeaderCloseBraceCuddledSliceViolation {
+	void m(boolean a, boolean b, int x) {
+		if (a
+				&& b)
+		{
+			do --x;
+			while (x > 0);
+		}
+	}
+}
+// === end ===
+
+// === case: brace_on_own_line_multiline_header_else_if ===
+class InputControlFlowBracesBraceOnOwnLineMultilineHeaderElseIfSliceViolation {
+	void m(boolean a, boolean b, boolean c, int x) {
+		if (a)
+			--x;
+		else if (b
+				&& c)
+			++x;
+	}
+}
+// === end ===
+
+// === case: brace_on_own_line_multiline_header_for ===
+class InputControlFlowBracesBraceOnOwnLineMultilineHeaderForSliceViolation {
+	void m(int x) {
+		for (var i = 0;
+				i < x; ++i)
+			use(i);
+	}
+}
+// === end ===
+
+// === case: brace_on_own_line_multiline_header_for_each ===
+class InputControlFlowBracesBraceOnOwnLineMultilineHeaderForEachSliceViolation {
+	void m(int[] values) {
+		for (var value
+				: values)
+			use(value);
+	}
+}
+// === end ===
+
+// === case: brace_on_own_line_multiline_header_if ===
+class InputControlFlowBracesBraceOnOwnLineMultilineHeaderIfSliceViolation {
+	void m(boolean a, boolean b, int x) {
+		if (a
+				&& b)
+			--x;
+	}
+}
+// === end ===
+
+// === case: brace_on_own_line_multiline_header_while_comment_before_brace ===
+class InputControlFlowBracesBraceOnOwnLineMultilineHeaderWhileCommentBeforeBraceSliceViolation {
+	void m(boolean a, int x) {
+		while (a
+				&& x > 0)
+			// why
+			--x;
+	}
+}
+// === end ===
+
 // === case: brace_on_own_line_while ===
 class InputControlFlowBracesBraceOnOwnLineWhileSliceViolation {
 	void m(int x) {
@@ -609,25 +675,23 @@ class InputControlFlowBracesDeepIndentSliceViolation {
 // === end ===
 
 // === case: multiline_header_missing_braces ===
-// skip-reason: cannot reshape the body: the control flow header spans multiple lines
 class InputControlFlowBracesMultilineHeaderMissingBracesSliceViolation {
 	void m(boolean a, boolean b, int x) {
 		if (a
-				&& b)
+				&& b) {
 			if (x > 0)
 				--x;
+		}
 	}
 }
 // === end ===
 
 // === case: multiline_header_unnecessary_braces ===
-// skip-reason: cannot reshape the body: the control flow header spans multiple lines
 class InputControlFlowBracesMultilineHeaderUnnecessaryBracesSliceViolation {
 	void m(boolean a, boolean b) {
 		if (a
-				&& b) {
+				&& b)
 			System.out.println(a);
-		}
 	}
 }
 // === end ===

@@ -808,6 +808,12 @@ public class CheckstyleFixIntegrationTest {
 			"rewrap_inner_logical_conditions, 3",
 			"rewrap_inner_logical_nested, 3",
 			"rewrap_line_from_first_of_several_passes, 4",
+			"rewrap_multiline_header_brace_at_limit, 3",
+			"rewrap_multiline_header_else_if_call, 4",
+			"rewrap_multiline_header_for, 4",
+			"rewrap_multiline_header_if, 4",
+			"rewrap_multiline_header_rewrapped_too, 4",
+			"rewrap_multiline_header_while, 4",
 			"rewrap_operator_additive, 3",
 			"rewrap_operator_annotated_field_initializer, 4",
 			"rewrap_operator_annotation_nested_left, 2",
@@ -929,11 +935,13 @@ public class CheckstyleFixIntegrationTest {
 			"rewrap_ternary_sole_argument, 3",
 			"rewrap_ternary_sole_argument_after_text_block_end, 3",
 			"rewrap_ternary_sole_argument_after_text_block_end_deeper_content, 3",
+			"rewrap_ternary_sole_argument_chain_condition, 3",
 			"rewrap_ternary_sole_argument_ctor_call, 3",
 			"rewrap_ternary_sole_argument_enum_constant, 3",
 			"rewrap_ternary_sole_argument_in_lambda_body_left, 2",
 			"rewrap_ternary_sole_argument_in_non_last_argument_left, 2",
 			"rewrap_ternary_sole_argument_new, 3",
+			"rewrap_ternary_sole_argument_parenthesized_condition, 3",
 			"rewrap_ternary_sole_argument_super, 3",
 			"rewrap_ternary_spread_argument_shared_line_left, 2",
 			"rewrap_ternary_this, 3",
@@ -1230,6 +1238,27 @@ public class CheckstyleFixIntegrationTest {
 		assertEquals(List.of(SkipMessages.FIX_SUPPRESSED), output.result().skippedReasons().get("FieldSortingCheck"));
 	}
 
+	/** The literal fixes on both header lines land before the braces on the second one go. */
+	@Test
+	public void testMultilineHeaderConditionFixesSettle() throws Exception {
+		final var slice = TestResources.loadCaseSlice(PIPELINE_TOPIC, "multiline_header_condition_fixes");
+		assertSettles("multiline_header_condition_fixes", slice.inputLines(), slice.fixedLines(), 3);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {
+			"rewrap_multiline_header_brace_at_limit",
+			"rewrap_multiline_header_else_if_call",
+			"rewrap_multiline_header_for",
+			"rewrap_multiline_header_if",
+			"rewrap_multiline_header_rewrapped_too",
+			"rewrap_multiline_header_while"
+	})
+	public void testMultilineHeaderRewrapSecondRunChangesNothing(@Nonnull String caseName) throws Exception {
+		final var fixed = TestResources.loadCaseSlice(PIPELINE_TOPIC, caseName).fixedLines();
+		assertSettles(caseName, fixed, fixed, 1);
+	}
+
 	/**
 	 * The closing event re-lays-out the whole call, so the opening event sits on a line that fix changed and
 	 * is held back to the next pass, which finds the call clean.
@@ -1241,11 +1270,17 @@ public class CheckstyleFixIntegrationTest {
 	}
 
 	@Test
+	public void testMultipleChecksMultilineHeaderUnwrapped() throws Exception {
+		final var output = assertPipelineFix("multiple_checks_multiline_header_unwrapped", 2, false);
+		assertTrue(output.result().skippedReasons().isEmpty());
+	}
+
+	@Test
 	public void testMultipleChecksSkipReasons() throws Exception {
 		final var output = assertPipelineFix("multiple_checks_skip_reasons", 1, false);
 		assertTrue(output.result().skippedReasons().containsKey("ControlFlowBracesCheck"));
 		assertEquals(
-				SkipMessages.CONTROL_FLOW_SKIP_MULTILINE_HEADER,
+				SkipMessages.CONTROL_FLOW_SKIP_BRACE_LINE_CONTENT,
 				output.result().skippedReasons().get("ControlFlowBracesCheck").getFirst()
 		);
 	}

@@ -52,7 +52,6 @@ final class SkipMessages {
 	static final String CONTROL_FLOW_SKIP_EMPTY_BODY = get("control.flow.skip.empty.body");
 	static final String CONTROL_FLOW_SKIP_ESCAPED_DELIMITER = get("control.flow.skip.escaped.delimiter");
 	static final String CONTROL_FLOW_SKIP_MULTILINE_BRACED = get("control.flow.skip.multiline.braced");
-	static final String CONTROL_FLOW_SKIP_MULTILINE_HEADER = get("control.flow.skip.multiline.header");
 	static final String CONTROL_FLOW_SKIP_NESTED_DO = get("control.flow.skip.nested.do");
 	static final String CONTROL_FLOW_SKIP_ON_DO_LINE = get("control.flow.skip.on.do.line");
 	static final String CONTROL_FLOW_SKIP_TEXT_BLOCK = get("control.flow.skip.text.block");

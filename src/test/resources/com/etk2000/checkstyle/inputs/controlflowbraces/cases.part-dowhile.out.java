@@ -181,6 +181,82 @@ class InputControlFlowBracesBracedBodyLabeledDoKeepsLabelSliceViolation {
 }
 // === end ===
 
+// === case: condition_spans_lines_braced_complex_body ===
+class InputControlFlowBracesConditionSpansLinesBracedComplexBodySliceViolation {
+	void m(boolean a, int x, int y) {
+		do
+			x = x + y;
+		while (a
+				&& x > 0);
+	}
+}
+// === end ===
+
+// === case: condition_spans_lines_braced_simple_body ===
+class InputControlFlowBracesConditionSpansLinesBracedSimpleBodySliceViolation {
+	void m(boolean a, int x) {
+		do --x;
+		while (a
+				&& x > 0);
+	}
+}
+// === end ===
+
+// === case: condition_spans_lines_missing_braces ===
+class InputControlFlowBracesConditionSpansLinesMissingBracesSliceViolation {
+	void m(boolean a, int x) {
+		do {
+			x = x
+					+ 1;
+		} while (a
+				&& x > 0);
+	}
+}
+// === end ===
+
+// === case: condition_spans_lines_one_liner ===
+class InputControlFlowBracesConditionSpansLinesOneLinerSliceViolation {
+	void m(boolean a, int x, int y) {
+		do
+			x = x + y;
+		while (a
+				&& x > 0);
+	}
+}
+// === end ===
+
+// === case: condition_spans_lines_own_line_brace ===
+class InputControlFlowBracesConditionSpansLinesOwnLineBraceSliceViolation {
+	void m(boolean a, int x) {
+		do --x;
+		while (a
+				&& x > 0);
+	}
+}
+// === end ===
+
+// === case: condition_spans_lines_text_block ===
+class InputControlFlowBracesConditionSpansLinesTextBlockSliceViolation {
+	void m(boolean a, String s, int x) {
+		do --x;
+		while (a
+				&& s.equals("""
+						text
+						"""));
+	}
+}
+// === end ===
+
+// === case: condition_spans_lines_while_on_do_line ===
+class InputControlFlowBracesConditionSpansLinesWhileOnDoLineSliceViolation {
+	void m(boolean a, int x) {
+		do --x;
+		while (a
+				&& x > 0);
+	}
+}
+// === end ===
+
 // === case: do_while_tier2_assign_unary_minus_rhs ===
 class InputControlFlowBracesDoWhileTier2AssignUnaryMinusRhsSliceViolation {
 	void m(int x) {

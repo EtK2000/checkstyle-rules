@@ -1,5 +1,52 @@
 package com.etk2000.checkstyle.inputs.controlflowbraces;
 
+// === case: missing_braces_break_after_body_in_case_group ===
+class InputControlFlowBracesMissingBracesBreakAfterBodyInCaseGroupSliceViolation {
+	void m(boolean b, int x, int[] values) {
+		switch (x) {
+			case 1:
+				log();
+			case 2:
+				if (b) {
+					for (var value : values)
+						use(value);
+				}
+				break;
+
+			default:
+				done();
+		}
+	}
+}
+// === end ===
+
+// === case: missing_braces_comment_then_statement_after_body ===
+class InputControlFlowBracesMissingBracesCommentThenStatementAfterBodySliceViolation {
+	void m(boolean a, boolean b, int[] values) {
+		if (a)
+			log();
+		else if (b) {
+			for (var value : values)
+				use(value); /* why */
+		}
+		done();
+	}
+}
+// === end ===
+
+// === case: missing_braces_comment_then_statement_after_call_body ===
+class InputControlFlowBracesMissingBracesCommentThenStatementAfterCallBodySliceViolation {
+	void m(boolean b) {
+		if (b) {
+			f(
+					1
+			); /* why */
+		}
+		g();
+	}
+}
+// === end ===
+
 // === case: missing_braces_control_body_then_catch_prefixed_identifier ===
 class InputControlFlowBracesMissingBracesControlBodyThenCatchPrefixedIdentifierSliceViolation {
 	int catchCount;
@@ -378,13 +425,26 @@ class InputControlFlowBracesMissingBracesIfKeywordLineClosesBlockCommentWithApos
 // === end ===
 
 // === case: missing_braces_if_keyword_line_unterminated_block_comment ===
-// skip-reason: cannot reshape the body: a block comment or text block does not close on the line it opens
 class InputControlFlowBracesMissingBracesIfKeywordLineUnterminatedBlockCommentSliceViolation {
 	void m(int x) {
-		if (x > 0) /* multi
+		if (x > 0) { /* multi
 		   line */
 			if (x > 5)
 				--x;
+		}
+	}
+}
+// === end ===
+
+// === case: missing_braces_if_keyword_line_unterminated_block_comment_blank_line ===
+class InputControlFlowBracesMissingBracesIfKeywordLineUnterminatedBlockCommentBlankLineSliceViolation {
+	void m(int x) {
+		if (x > 0) { /* first */ /* multi
+
+		   line */
+			if (x > 5)
+				--x;
+		}
 	}
 }
 // === end ===
@@ -705,6 +765,165 @@ class InputControlFlowBracesMissingBracesIfWithTrailingCommentSliceViolation {
 }
 // === end ===
 
+// === case: missing_braces_multiline_header_statement_after_body ===
+class InputControlFlowBracesMissingBracesMultilineHeaderStatementAfterBodySliceViolation {
+	void m(boolean a, boolean b, int x) {
+		if (a
+				&& b) {
+			check(
+					x
+			);
+		}
+		use(x);
+	}
+}
+// === end ===
+
+// === case: missing_braces_nested_body_then_do_terminator ===
+class InputControlFlowBracesMissingBracesNestedBodyThenDoTerminatorSliceViolation {
+	void m(boolean a, boolean b, int x, int[] values) {
+		do {
+			while (a) {
+				if (b) {
+					for (var value : values)
+						use(value);
+				}
+			}
+		} while (x > 0);
+	}
+}
+// === end ===
+
+// === case: missing_braces_statement_after_do_while_body ===
+class InputControlFlowBracesMissingBracesStatementAfterDoWhileBodySliceViolation {
+	void m(boolean a, boolean b, int x) {
+		if (a)
+			log();
+		else if (b) {
+			do use(x);
+			while (x > 0);
+		}
+		done();
+	}
+}
+// === end ===
+
+// === case: missing_braces_statement_after_else_if_body ===
+class InputControlFlowBracesMissingBracesStatementAfterElseIfBodySliceViolation {
+	void m(boolean a, boolean b, int[] values) {
+		if (a)
+			log();
+		else if (b) {
+			for (var value : values)
+				use(value);
+		}
+		done();
+	}
+}
+// === end ===
+
+// === case: missing_braces_statement_after_for_under_for_each ===
+class InputControlFlowBracesMissingBracesStatementAfterForUnderForEachSliceViolation {
+	void m(boolean b, int[] values) {
+		for (var value : values) {
+			for (var i = 0; i < value; ++i) {
+				if (b)
+					use(i);
+				else
+					log();
+			}
+		}
+		done();
+	}
+}
+// === end ===
+
+// === case: missing_braces_statement_after_if_under_while ===
+class InputControlFlowBracesMissingBracesStatementAfterIfUnderWhileSliceViolation {
+	void m(boolean b, boolean c, int[] values) {
+		while (c) {
+			if (b) {
+				for (var value : values)
+					use(value);
+			}
+		}
+		done();
+	}
+}
+// === end ===
+
+// === case: missing_braces_statement_after_labeled_for_each ===
+class InputControlFlowBracesMissingBracesStatementAfterLabeledForEachSliceViolation {
+	void m(boolean b, int[] values) {
+		outer:
+		for (var value : values) {
+			if (b)
+				use(value);
+		}
+		done();
+	}
+}
+// === end ===
+
+// === case: missing_braces_statement_after_last_else_body ===
+class InputControlFlowBracesMissingBracesStatementAfterLastElseBodySliceViolation {
+	void m(boolean a, boolean b, int x) {
+		if (a)
+			log();
+		else if (b)
+			done();
+		else {
+			while (more())
+				use(x);
+		}
+		done();
+	}
+}
+// === end ===
+
+// === case: missing_braces_statement_after_nested_body_in_block ===
+class InputControlFlowBracesMissingBracesStatementAfterNestedBodyInBlockSliceViolation {
+	void m(boolean b, int[] values) {
+		if (b) {
+			for (var value : values)
+				use(value);
+		}
+		done();
+	}
+}
+// === end ===
+
+// === case: missing_braces_statement_after_return_body ===
+class InputControlFlowBracesMissingBracesStatementAfterReturnBodySliceViolation {
+	void m(boolean a, boolean b) {
+		if (a)
+			log();
+		else if (b) {
+			return f(
+					1
+			);
+		}
+		g();
+	}
+}
+// === end ===
+
+// === case: missing_braces_statement_after_while_under_else ===
+class InputControlFlowBracesMissingBracesStatementAfterWhileUnderElseSliceViolation {
+	void m(boolean a, boolean b, int x) {
+		if (a)
+			log();
+		else {
+			while (more()) {
+				if (b)
+					use(x);
+			}
+		}
+		done();
+	}
+}
+// === end ===
+
 // === case: missing_braces_text_block_body ===
 class InputControlFlowBracesMissingBracesTextBlockBodySliceViolation {
 	void m(int x) {
@@ -729,207 +948,6 @@ class InputControlFlowBracesMissingBracesTextBlockBodyWithQuoteInContentSliceVio
 					""";
 		}
 		System.out.println(s);
-	}
-}
-// === end ===
-
-// === case: missing_braces_while_with_braced_do_while ===
-class InputControlFlowBracesMissingBracesWhileWithBracedDoWhileSliceViolation {
-	void m(boolean cond, int x) {
-		while (cond) {
-			do {
-				System.out.println(x);
-				System.out.println(-x);
-			}
-			while (x > 0);
-		}
-		System.out.println("after");
-	}
-}
-// === end ===
-
-// === case: missing_braces_while_with_braced_if_else ===
-class InputControlFlowBracesMissingBracesWhileWithBracedIfElseSliceViolation {
-	void m(boolean cond, int x) {
-		while (cond) {
-			if (x > 0) {
-				System.out.println(x);
-				System.out.println(-x);
-			}
-			else {
-				System.out.println(0);
-				System.out.println(1);
-			}
-		}
-		System.out.println("after");
-	}
-}
-// === end ===
-
-// === case: missing_braces_while_with_braced_if_else_block_comment ===
-class InputControlFlowBracesMissingBracesWhileWithBracedIfElseBlockCommentSliceViolation {
-	void m(boolean cond, int x) {
-		while (cond) {
-			if (x > 0) {
-				System.out.println(x);
-				System.out.println(-x);
-			} /* trailing note */
-			else {
-				System.out.println(0);
-				System.out.println(1);
-			}
-		}
-		System.out.println("after");
-	}
-}
-// === end ===
-
-// === case: missing_braces_while_with_braced_synchronized ===
-class InputControlFlowBracesMissingBracesWhileWithBracedSynchronizedSliceViolation {
-	void m(boolean cond, int x, Object lock) {
-		while (cond) {
-			synchronized (lock) {
-				System.out.println(x);
-				System.out.println(-x);
-			}
-		}
-		System.out.println("after");
-	}
-}
-// === end ===
-
-// === case: missing_braces_while_with_braced_try_catch ===
-class InputControlFlowBracesMissingBracesWhileWithBracedTryCatchSliceViolation {
-	void m(boolean cond, int x) {
-		while (cond) {
-			try {
-				System.out.println(x);
-				System.out.println(-x);
-			}
-			catch (RuntimeException e) {
-				System.out.println(e);
-				System.out.println(x);
-			}
-		}
-		System.out.println("after");
-	}
-}
-// === end ===
-
-// === case: missing_braces_while_with_if ===
-class InputControlFlowBracesMissingBracesWhileWithIfSliceViolation {
-	void m(int x) {
-		while (x > 0) {
-			if (x > 5)
-				--x;
-		}
-	}
-}
-// === end ===
-
-// === case: missing_braces_while_with_if_else ===
-class InputControlFlowBracesMissingBracesWhileWithIfElseSliceViolation {
-	void m(int x) {
-		while (x > 0) {
-			if (x > 5)
-				--x;
-			else
-				x = 0;
-		}
-	}
-}
-// === end ===
-
-// === case: missing_braces_while_with_if_else_word_in_string ===
-class InputControlFlowBracesMissingBracesWhileWithIfElseWordInStringSliceViolation {
-	void m(int x, String s) {
-		while (x > 0) {
-			if (x > 5)
-				s = "a; else b";
-			else
-				s = "c";
-		}
-	}
-}
-// === end ===
-
-// === case: missing_braces_while_with_if_then_else_prefixed_identifier ===
-class InputControlFlowBracesMissingBracesWhileWithIfThenElsePrefixedIdentifierSliceViolation {
-	void m(int x, boolean elseFlag) {
-		while (x > 0) {
-			if (x > 5)
-				--x;
-		}
-		elseFlag = false;
-	}
-}
-// === end ===
-
-// === case: missing_braces_while_with_if_then_else_supplementary_identifier ===
-class InputControlFlowBracesMissingBracesWhileWithIfThenElseSupplementaryIdentifierSliceViolation {
-	void m(int x, boolean else𝐀) {
-		while (x > 0) {
-			if (x > 5)
-				--x;
-		}
-		else𝐀 = false;
-	}
-}
-// === end ===
-
-// === case: missing_braces_while_with_label_on_own_line ===
-class InputControlFlowBracesMissingBracesWhileWithLabelOnOwnLineSliceViolation {
-	void m(boolean c, int x) {
-		while (c) {
-			loop:
-			for (var i = 0; i < 2; ++i) {
-				System.out.println(i);
-				break loop;
-			}
-		}
-		System.out.println(x);
-	}
-}
-// === end ===
-
-// === case: missing_braces_while_with_labeled_for_then_trailing_stmt ===
-class InputControlFlowBracesMissingBracesWhileWithLabeledForThenTrailingStmtSliceViolation {
-	void m(boolean c, int x) {
-		while (c) {
-			loop: for (var i = 0; i < 2; ++i) {
-				System.out.println(i);
-				break loop;
-			}
-		}
-		System.out.println(x);
-	}
-}
-// === end ===
-
-// === case: missing_braces_while_with_stacked_labels ===
-class InputControlFlowBracesMissingBracesWhileWithStackedLabelsSliceViolation {
-	void m(boolean c, int x) {
-		while (c) {
-			outer: inner: for (var i = 0; i < 2; ++i) {
-				System.out.println(i);
-				break outer;
-			}
-		}
-		System.out.println(x);
-	}
-}
-// === end ===
-
-// === case: missing_braces_while_with_supplementary_label ===
-class InputControlFlowBracesMissingBracesWhileWithSupplementaryLabelSliceViolation {
-	void m(boolean c, int x) {
-		while (c) {
-			loop𝐀: for (var i = 0; i < 2; ++i) {
-				System.out.println(i);
-				break loop𝐀;
-			}
-		}
-		System.out.println(x);
 	}
 }
 // === end ===

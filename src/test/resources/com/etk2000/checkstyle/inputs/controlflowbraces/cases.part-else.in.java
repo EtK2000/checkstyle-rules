@@ -325,6 +325,34 @@ class InputControlFlowBracesElseIfSplitInnerMultilineConditionSliceViolation {
 }
 // === end ===
 
+// === case: else_if_split_inner_multiline_condition_missing_braces ===
+class InputControlFlowBracesElseIfSplitInnerMultilineConditionMissingBracesSliceViolation {
+	void m(boolean a, boolean b, boolean c, int x) {
+		if (a)
+			--x;
+		else // violation: 'else' whose body is an 'if' on the next line must be written as 'else if'.
+			if (b // violation: Multi-line control flow body must have braces.
+					&& c)
+				x = x
+						+ 1;
+	}
+}
+// === end ===
+
+// === case: else_if_split_inner_multiline_condition_unnecessary_braces ===
+class InputControlFlowBracesElseIfSplitInnerMultilineConditionUnnecessaryBracesSliceViolation {
+	void m(boolean a, boolean b, boolean c, int x) {
+		if (a)
+			--x;
+		else // violation: 'else' whose body is an 'if' on the next line must be written as 'else if'.
+			if (b // violation: Remove the unnecessary braces from the single-line control flow body.
+					&& c) {
+				++x;
+			}
+	}
+}
+// === end ===
+
 // === case: else_if_split_inner_not_indented ===
 class InputControlFlowBracesElseIfSplitInnerNotIndentedSliceViolation {
 	void m(boolean a, boolean b) {

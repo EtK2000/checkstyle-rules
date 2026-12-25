@@ -429,11 +429,35 @@ class T {
 }
 // === end ===
 
+// === case: multiline_header_condition_fixes ===
+class T {
+	void m(int k) {
+		if (check(3000000000l)
+				&& check(3000000001l)) {
+			use(k);
+		}
+	}
+}
+// === end ===
+
 // === case: multiline_open_close_third_party_same_line ===
 class T {
 	void m() {
 		foo(3000000000l,
 				2L);
+	}
+}
+// === end ===
+
+// === case: multiple_checks_multiline_header_unwrapped ===
+class T {
+	int x = 0;
+
+	void f(boolean a, boolean b) {
+		if (a
+				&& b) {
+			System.out.println(a);
+		}
 	}
 }
 // === end ===
@@ -444,8 +468,7 @@ class T {
 
 	void f(boolean a, boolean b) {
 		if (a
-				&& b) {
-			System.out.println(a);
+				&& b) { System.out.println(a);
 		}
 	}
 }
@@ -676,6 +699,21 @@ class T {
 		{
 			use(2);
 		}
+	}
+}
+// === end ===
+
+// === case: rewrap_multiline_header_brace_at_limit ===
+class T {
+	void m(int k) {
+		if (flag
+				&& check(first, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb))
+			k = k
+					+ 1;
+		if (flag
+				&& check(first, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb))
+			k = k
+					+ 1;
 	}
 }
 // === end ===
