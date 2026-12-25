@@ -557,20 +557,8 @@ public class JitInefficiencyCheck extends AbstractMinSdkCheck {
 	@CheckReturnValue
 	@Nullable
 	private static Detection detectReusableFactoryCall(@Nonnull DetailAST methodCall) {
-		final var dot = methodCall.findFirstToken(TokenTypes.DOT);
-		if (dot == null)
-			return null;
-		final var receiver = dot.getFirstChild();
-		if (receiver == null || receiver.getType() != TokenTypes.IDENT)
-			return null;
-		final var method = receiver.getNextSibling();
-		if (method == null || method.getType() != TokenTypes.IDENT)
-			return null;
-		final var receiverName = receiver.getText();
-		final var methodName = method.getText();
-		final var matches = ("Pattern".equals(receiverName) && "compile".equals(methodName))
-				|| ("DateTimeFormatter".equals(receiverName) && "ofPattern".equals(methodName));
-		if (!matches || ProvenTypes.shadowedAt(methodCall, receiverName))
+		final var factory = reusableFactory(methodCall);
+		if (factory == null)
 			return null;
 		final var elist = methodCall.findFirstToken(TokenTypes.ELIST);
 		if (elist == null || AstQuery.countArguments(elist) == 0)
@@ -580,9 +568,7 @@ public class JitInefficiencyCheck extends AbstractMinSdkCheck {
 			return null;
 		if (!ancestorIsMethodBody(methodCall))
 			return null;
-		return new Detection(
-				JitInefficiencyCategory.REUSABLE_OBJECT, null, null, receiverName + "." + methodName + "(...)"
-		);
+		return new Detection(JitInefficiencyCategory.REUSABLE_OBJECT, null, null, factory + "(...)");
 	}
 
 	@CheckReturnValue
@@ -629,7 +615,8 @@ public class JitInefficiencyCheck extends AbstractMinSdkCheck {
 			if (receiverName.isEmpty() || JavaNaming.looksLikeType(receiverName))
 				return null;
 			final var receiverType = AstResolve.resolveVariableType(methodCall, receiverName);
-			if (receiverType != null && !isStringTypeName(receiverType, () -> typeSite(methodCall, receiverName)))
+			if (receiverType != null && !isStringTypeName(receiverType, () -> typeSite(methodCall, receiverName))
+					&& ProvenTypes.forFileOf(receiver).hidingFieldKey(receiver) == null)
 				return null;
 		}
 		else if (receiver.getType() != TokenTypes.STRING_LITERAL)
@@ -637,6 +624,8 @@ public class JitInefficiencyCheck extends AbstractMinSdkCheck {
 		if (!stringDeclaresRegexOverload(methodCall, method.getText()) || !ancestorIsLoop(methodCall))
 			return null;
 		if ("split".equals(method.getText()) && splitArgumentTakesFastPath(methodCall))
+			return null;
+		if (receiver.getType() == TokenTypes.IDENT && provenNotString(receiver))
 			return null;
 		return new Detection(JitInefficiencyCategory.STRING_REGEX_IN_LOOP, null, null, method.getText());
 	}
@@ -657,7 +646,6 @@ public class JitInefficiencyCheck extends AbstractMinSdkCheck {
 		final var arg = findArgInner(elist, 0);
 		if (arg == null || arg.getType() != TokenTypes.LITERAL_NEW)
 			return null;
-		// skip multi-dimensional arrays
 		var arrayDeclCount = 0;
 		for (var c = arg.getFirstChild(); c != null; c = c.getNextSibling()) {
 			if (c.getType() == TokenTypes.ARRAY_DECLARATOR)
@@ -1045,6 +1033,30 @@ public class JitInefficiencyCheck extends AbstractMinSdkCheck {
 	}
 
 	/**
+	 * Whether the variable {@code receiver} names is proven to hold something other than a
+	 * {@code String}. A type variable proves nothing, since its bound may be {@code String}.
+	 *
+	 * <p>A variable a {@link #reusableFactory} call initializes counts even where {@link ProvenTypes}
+	 * proves no type, as when the call's argument has none or an enclosing class's supertype cannot
+	 * be loaded. A field that binds the name instead ({@link ProvenTypes#hidingFieldKey}) is judged
+	 * by its own type.
+	 */
+	@CheckReturnValue
+	private static boolean provenNotString(@Nonnull DetailAST receiver) {
+		final var types = ProvenTypes.forFileOf(receiver);
+		final var read = types.keyOf(receiver);
+		final var key = read == null ? types.hidingFieldKey(receiver) : read;
+		if (key != null) {
+			final var type = ProvenTypes.base(key);
+			return !ProvenTypes.STRING_FQCN.equals(type) && !ReflectionUtil.UNKNOWN_TYPE_KEY.equals(type) && !type.startsWith("'");
+		}
+
+		final var assign = typeSite(receiver, receiver.getText()).findFirstToken(TokenTypes.ASSIGN);
+		final var initializer = assign == null ? null : AstQuery.unwrapParensAndExpr(assign.getFirstChild());
+		return initializer != null && initializer.getType() == TokenTypes.METHOD_CALL && reusableFactory(initializer) != null;
+	}
+
+	/**
 	 * Resolve the static type of an LHS node (IDENT, DOT chain, or INDEX_OP,
 	 * possibly chained for multi-dim arrays). For each INDEX_OP nesting
 	 * level, one `[]` is stripped from the receiver's type.
@@ -1140,6 +1152,31 @@ public class JitInefficiencyCheck extends AbstractMinSdkCheck {
 			first = false;
 		}
 		return new WrittenType(currentType, site);
+	}
+
+	/**
+	 * The JDK factory {@code methodCall} calls, {@code Pattern.compile} or
+	 * {@code DateTimeFormatter.ofPattern}, or null when it calls neither.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static String reusableFactory(@Nonnull DetailAST methodCall) {
+		final var dot = methodCall.findFirstToken(TokenTypes.DOT);
+		if (dot == null)
+			return null;
+		final var receiver = dot.getFirstChild();
+		if (receiver == null || receiver.getType() != TokenTypes.IDENT)
+			return null;
+		final var method = receiver.getNextSibling();
+		if (method == null || method.getType() != TokenTypes.IDENT)
+			return null;
+		final var receiverName = receiver.getText();
+		final var methodName = method.getText();
+		final var matches = ("Pattern".equals(receiverName) && "compile".equals(methodName))
+				|| ("DateTimeFormatter".equals(receiverName) && "ofPattern".equals(methodName));
+		return matches && !AstResolve.variableIsBound(methodCall, receiverName) && !ProvenTypes.shadowedAt(methodCall, receiverName)
+				? receiverName + "." + methodName
+				: null;
 	}
 
 	@CheckReturnValue
@@ -1269,7 +1306,7 @@ public class JitInefficiencyCheck extends AbstractMinSdkCheck {
 		return site == null ? use : site;
 	}
 
-	/** Drops the resolver {@link ProvenTypes#shadowedAt} built for this file, which would otherwise pin its tree on this thread. */
+	/** Drops the resolver {@link ProvenTypes#forFileOf} built for this file, which would otherwise pin its tree on this thread. */
 	@Override
 	public void finishTree(@Nullable DetailAST rootAST) {
 		ProvenTypes.clearForRoot();

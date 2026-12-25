@@ -1,8 +1,13 @@
 package com.etk2000.checkstyle.inputs.jitinefficiency;
 
+import java.nio.file.FileSystems;
+import java.nio.file.Path;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -13,9 +18,22 @@ class InputJitInefficiencyClean {
 		RED
 	}
 
+	record Rule(Pattern separator, String label) {}
+
 	static class Log {
 		void append(String s) {
 			System.out.println(s);
+		}
+	}
+
+	static class Splitter<T> {
+		static <T> Splitter<T> on(T separator) {
+			System.out.println(separator);
+			return new Splitter<>();
+		}
+
+		String[] split(String row) {
+			return new String[]{row};
 		}
 	}
 
@@ -356,10 +374,144 @@ class InputJitInefficiencyClean {
 		}
 	}
 
+	void matchesAndReplaceAllArityProvesANonStringReceiver() throws Exception {
+		try (var tokenizer = InputJitInefficiencyTokenizerFactory.make()) {
+			for (var i = 0; i < 3; ++i) {
+				tokenizer.matches();
+				tokenizer.replaceAll("\\s+");
+			}
+		}
+	}
+
+	void matcherFromPatternInLoopIsClean(List<String> rows) {
+		for (var row : rows) {
+			final var matcher = P.matcher(row);
+			if (matcher.matches())
+				System.out.println(matcher.replaceAll(""));
+		}
+	}
+
+	void otherPatternFactoriesAreClean() {
+		System.out.println(DateTimeFormatter.ofLocalizedPattern("yMMM"));
+		System.out.println(Pattern.quote("a.b"));
+	}
+
+	void regexInLoopOnCompiledUnprovenArgumentIsClean(com.nonexistent.Config config, List<String> rows) {
+		final var pattern = Pattern.compile(config.regex());
+		for (var row : rows)
+			System.out.println(pattern.split(row).length);
+	}
+
+	void regexInLoopOnForEachReceiverIsClean(List<Pattern> patterns, Pattern[] others, String row) {
+		for (var pattern : patterns)
+			System.out.println(pattern.split(row).length);
+		for (var other : others)
+			System.out.println(other.split(row).length);
+	}
+
+	void regexInLoopOnGenericReceiverWithAnUnprovenArgumentIsClean(List<String> rows) {
+		final var splitter = Splitter.on("x");
+		for (var row : rows)
+			System.out.println(splitter.split(row).length);
+	}
+
+	void regexInLoopOnPathMatcherReceiverIsClean(List<Path> paths) {
+		final var matcher = FileSystems.getDefault().getPathMatcher("glob:*.java");
+		for (var path : paths)
+			System.out.println(matcher.matches(path));
+	}
+
+	void regexInLoopOnPatternVariableReceiverIsClean(Object o, List<String> rows) {
+		if (o instanceof Pattern pattern) {
+			for (var row : rows)
+				System.out.println(pattern.split(row).length);
+		}
+		if (o instanceof Rule(var separator, var label)) {
+			for (var row : rows)
+				System.out.println(label + separator.split(row).length);
+		}
+	}
+
+	void regexInLoopOnReceiverReusingAPatternVariablesNameIsClean(Object o, String separator, List<String> rows) {
+		if (o instanceof String text)
+			System.out.println(text);
+		final var text = Pattern.compile(separator);
+		for (var row : rows)
+			System.out.println(text.split(row).length);
+	}
+
+	void regexInLoopOnReceiverFromAnExpressionIsClean(Object o, Pattern[] patterns, boolean first, List<String> rows) {
+		final var cast = (Pattern) o;
+		final var element = patterns[0];
+		final var chosen = first ? cast : element;
+		for (var row : rows) {
+			System.out.println(cast.split(row).length);
+			System.out.println(element.split(row).length);
+			System.out.println(chosen.split(row).length);
+		}
+	}
+
 	void regexInLoopOnResolvedResourceReceiverIsClean() throws Exception {
 		try (var tokenizer = new InputJitInefficiencyTokenizer()) {
 			for (var i = 0; i < 3; ++i)
 				tokenizer.split("\\s+");
+		}
+	}
+
+	void regexInLoopOnSameFileMethodReceiverIsClean(List<String> rows, String separator) {
+		final var bare = compiled(separator);
+		final var qualified = this.compiled(separator);
+		for (var row : rows) {
+			System.out.println(bare.split(row).length);
+			System.out.println(qualified.split(row).length);
+		}
+	}
+
+	void regexInLoopOnSameFileResourceReceiverIsClean(List<String> rows) {
+		try (var tokenizer = InputJitInefficiencyTokenizer.open()) {
+			for (var row : rows) {
+				tokenizer.split(row);
+				System.out.println(tokenizer.replaceAll("\\s+", row));
+			}
+		}
+	}
+
+	void regexInLoopOnStaticFactoryReceiverIsClean(List<String> rows, String separator) {
+		final var pattern = Pattern.compile(separator);
+		final var copy = pattern;
+		for (var row : rows) {
+			System.out.println(pattern.split(row).length);
+			System.out.println(pattern.split(row, 2).length);
+			System.out.println(copy.split(row).length);
+		}
+	}
+
+	void regexInLoopOnTypedLambdaParameterIsClean(List<String> rows) {
+		final var byParts = Comparator.comparing((Pattern pattern) -> {
+			var parts = 0;
+			for (var row : rows)
+				parts += pattern.split(row).length;
+			return parts;
+		});
+		System.out.println(byParts);
+	}
+
+	void regexInLoopOnUntypedLambdaParameterIsClean(List<String> rows) {
+		final Consumer<Pattern> naked = pattern -> {
+			for (var row : rows)
+				System.out.println(pattern.split(row).length);
+		};
+		final Consumer<Pattern> annotated = (@Deprecated var pattern) -> {
+			for (var row : rows)
+				System.out.println(pattern.split(row).length);
+		};
+		System.out.println(naked.andThen(annotated));
+	}
+
+	void regexInLoopOnWrittenTypeReceiverIsClean(com.nonexistent.Tokenizer tokenizer, List<String> rows) {
+		for (var row : rows) {
+			tokenizer.split(row);
+			System.out.println(instancePattern.split(row).length);
 		}
 	}
 
@@ -482,6 +634,10 @@ class InputJitInefficiencyClean {
 		return new StringBuilder();
 	}
 
+	private Pattern compiled(String separator) {
+		return Pattern.compile(separator);
+	}
+
 	private Long compute() {
 		return 0L;
 	}
@@ -596,8 +752,16 @@ class InputJitInefficiencySuperReceiverClean extends InputJitInefficiencySuperRe
 }
 
 class InputJitInefficiencyTokenizer implements AutoCloseable {
+	static InputJitInefficiencyTokenizer open() {
+		return new InputJitInefficiencyTokenizer();
+	}
+
 	@Override
 	public void close() {
+	}
+
+	String replaceAll(String regex, String replacement) {
+		return regex + replacement;
 	}
 
 	void split(String separator) {

@@ -64,7 +64,7 @@ exactly as written.
 | a violation whose position no longer resolves, because an earlier fix in the same pass left the buffer unparseable | `cannot fix: the file does not parse` |
 | String `+=` / `s = s + ...` inside a loop, in one of the bail shapes listed under the string-concat-in-loop detail below | `cannot rewrite the string concatenation in a loop: this shape is not supported` |
 | A loop that may append nothing, with a field or array-element accumulator (`for (var x : list) this.f = this.f + x;`, `for (var x : list) arr[0] = arr[0] + x;`) or a local one whose initializer may be null (`String s = compute(); for (...) s = s + x;`, `String s = otherVar;`, `String names = list.get(0);`) | `cannot rewrite the string concatenation in a loop: it may never run, but the rewrite reads the target up front, which can throw or turn null into "null"`. The builder is seeded from the accumulator above the loop and a field or array element is written back below it, so a loop that runs zero times still reads a null array or receiver, and a null seed comes back as the text `null`. It is rewritten when the concatenation is the first statement of a `do` body (`do {` / `this.f = this.f + "x";` / `log();` / `} while (more());`, not after another statement), when the statement right before the loop stores a value that cannot be null into the same target (`obj.f = ""; for (...) obj.f = obj.f + x;`, not with a statement between, not a value that may be null like `this.f = compute();`, and not one spelled differently from the loop's target like `f = "";` before `this.f = this.f + x;`), or for a local whose initializer is a string literal, a text block, a concatenation, a `new`, or a conditional of those (`String s = open ? "<" + tag : tag + ">";`) |
-| `.matches(...)` / `.replaceAll(...)` in loop, and `.split(...)` in loop with any regex the fast-path row under Not flagged does not cover (a constant, a parenthesized or concatenated literal, a text block, `""`, `"\\d"`, `"ab"`) | Manual: hoist `Pattern.compile` |
+| `.matches(...)` / `.replaceAll(...)` in loop, and `.split(...)` in loop with any regex the fast-path row under Not flagged does not cover (a constant, a parenthesized or concatenated literal, a text block, `""`, `"\\d"`, `"ab"`), on a string literal or on a variable that is a `String` or whose type is not proven | Manual: hoist `Pattern.compile` |
 | `Map.keySet()` for-each + `map.get(key)` body | Manual: iterate `.entrySet()` |
 | `Enum.values()` in loop | Manual: cache to static final |
 | Double-brace initialization | Manual: use `List.of(...)`/constructor |
@@ -94,6 +94,8 @@ exactly as written.
 | A boxed field of a local or anonymous class (`new Object() { Integer total = 0; }`, `class Local { Integer total = 0; }`, `Integer count = 0, total = 0;`), or a boxed for-each variable (`for (Integer total : values)`), beside a `total += i` loop in the method | Only a local declared in a block is an accumulator candidate. The loop scan matches by name across the whole method, so it would pair the field with an unrelated local of the same name |
 | `"" + value` where `String` is a classpath member type a single static import brings in (`import static com.example.Members.StringHolder.String;`) | `String.valueOf` there would bind to the member type rather than `java.lang.String`, JLS 6.4.1 |
 | A regex method call in a loop whose arguments fit no `String` overload: `tokenizer.split(',')`, `tokenizer.split()`, `tokenizer.split(",", 2, 3)`, `matches` without exactly one argument, `replaceAll` without exactly two | `String` declares `matches(regex)`, `replaceAll(regex, replacement)` and `split(regex)` / `split(regex, limit)`, none taking a `char`, so the receiver is not a `String` |
+| A regex method call in a loop on a variable whose type is proven not to be `String`: `pattern.split(row)` or `matcher.matches(path)` on a written type, on a `var` from `Pattern.compile(regex)`, `getPathMatcher(...)`, a same-file factory, a cast, an array element or a ternary, on a copy of one, on a for-each variable over `List<Pattern>` or `Pattern[]`, on a `Consumer<Pattern>` lambda's parameter, or on a record pattern's component. A `var` from `Pattern.compile(regex)` counts in a class whose supertype cannot be loaded too, and so does one from an imported `Pattern` that cannot be loaded itself. A field a JDK or library supertype passes down is read ahead of an outer variable of its name (JLS 6.4.1), so inside `new StreamTokenizer(reader) {...}` the name `sval` is that class's `String` field and is reported | The method called is not one of `String`'s, and compiles no regex on each call |
+| `Pattern.compile("a+")` where `Pattern` is a variable (`Object m(Compiler Pattern)`) | The variable takes the name ahead of the class (JLS 6.4.2) |
 | `new Gson()` / `new ObjectMapper()` | The detector requires a constructor whose first argument is a string literal, and neither library offers one, so these two set members only fire for a same-named user class taking a literal |
 
 Known limitation: a class named `String` that this file's package declares in another file shadows
@@ -101,7 +103,18 @@ Known limitation: a class named `String` that this file's package declares in an
 `new String(...)` and a `String`-typed operand are still read as `java.lang.String` there. Likewise a
 supertype declared in another file of the same package, which the classpath does not carry, is read as
 declaring no member types, so a nested `String` (or `StringBuilder`, `Pattern`, ...) it passes down
-does not stop the report, and the rewrite can name the wrong class.
+does not stop the report, and the rewrite can name the wrong class. A class of the package named like
+any other JDK class is read as that JDK class too: `var info = process.info();` on a same-package
+`Process` whose `info()` returns a `String` takes the type of `java.lang.Process.info()`, so
+`info.matches(regex)` in a loop is not reported (a false negative).
+
+Known limitation: a regex method call in a loop on a variable whose type is not proven is reported
+even when it is no `String`: the parameter of `patterns.forEach(pattern -> {...})`, a `var` from
+`Objects.requireNonNull(pattern)` or from a class the classpath lacks (other than a `Pattern` with a
+`compile` factory), and one from a static factory other than `Pattern.compile` in a class whose
+supertype cannot be loaded (`var matcher = FileSystems.getDefault().getPathMatcher(glob);`). So is a
+`var` typed by a type variable, whatever its bound (`for (var matcher : matchers)` over a `List<T>`
+with `<T extends PathMatcher>`), since the bound may be `String`.
 
 ## String-concat-in-loop fixer detail
 

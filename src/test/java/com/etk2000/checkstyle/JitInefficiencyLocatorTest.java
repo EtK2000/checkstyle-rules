@@ -140,11 +140,7 @@ public class JitInefficiencyLocatorTest {
 		);
 	}
 
-	/**
-	 * Mirrors {@code CheckstyleFixAction.tabColumnToCodePointColumn}, which
-	 * {@code CheckstyleFixAction.eventCharIndex} applies to a reported column before turning it into
-	 * the char index a fixer receives.
-	 */
+	/** Mirrors {@code CheckstyleFixAction.tabColumnToCodePointColumn}. */
 	@CheckReturnValue
 	private static int tabColumnToCodePointColumn(@Nonnull String line, int tabExpandedColumn) {
 		var visualColumn = 0;
@@ -206,7 +202,6 @@ public class JitInefficiencyLocatorTest {
 	public void aPositionNoNodeStartsAtResolvesToNothing() throws Exception {
 		final var line = bodyLineOf("emptyConcatLeft");
 		final var text = fixtureLines().get(line);
-		// the second character of the call's name: inside a token, so no node begins there at all
 		final var inside = codePointColumnOf(text, columnOf(text, "System") + 1);
 		assertNull(JitInefficiencyCheck.locateAt(parseFixture(), line, inside));
 	}
@@ -234,10 +229,9 @@ public class JitInefficiencyLocatorTest {
 				seen,
 				"categories the corpus never drives, which would leave a dispatch arm unreachable"
 		);
-		assertEquals(568, targets.size(), "reported positions resolved; update when the corpus grows");
+		assertEquals(597, targets.size(), "reported positions resolved; update when the corpus grows");
 	}
 
-	/** Resolving to the right <em>category</em> is not enough: the fixer splices the node it is handed. */
 	@Test
 	public void everyReportedPositionResolvesToItsOwnTokenType() throws Exception {
 		final var wrong = new ArrayList<String>();
@@ -300,11 +294,6 @@ public class JitInefficiencyLocatorTest {
 		assertEquals("x", reversed.argument().getText(), "and on the other side, the left operand");
 	}
 
-	/**
-	 * {@code "" + null} and {@code "" + someCharArray} both compile as a {@code String.valueOf}
-	 * call and neither produces what the concatenation did, so the check answers for the rewrite
-	 * rather than leaving each fixer to rediscover it.
-	 */
 	@Test
 	public void theTwoOperandsValueOfWouldChangeAreReportedAsSuch() throws Exception {
 		final var nullOperand = requireNonNull(locate("nullOperand", "+ null")).argument();

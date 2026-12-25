@@ -46,7 +46,7 @@ public final class AstResolve {
 	/** The bare name a {@code var} declarator is initialized from, or null for any other declarator. */
 	@CheckReturnValue
 	@Nullable
-	private static DetailAST aliasSource(@Nullable DetailAST declarator) {
+	public static DetailAST aliasSource(@Nullable DetailAST declarator) {
 		if (declarator == null || declarator.getType() != TokenTypes.RESOURCE && declarator.getType() != TokenTypes.VARIABLE_DEF)
 			return null;
 

@@ -189,6 +189,129 @@ class InputJitInefficiencyTypeShadowingRegexInLoopInAClassWithAnUnreadableSupert
 }
 // === end ===
 
+// === case: type_shadowing_regex_in_loop_inherited_classpath_string_field ===
+// skip-reason: cannot hoist the regex method out of the loop: this shape is not supported
+// imports: java.io.Reader
+// imports: java.io.StreamTokenizer
+class InputJitInefficiencyTypeShadowingRegexInLoopInheritedClasspathStringFieldSliceViolation extends StreamTokenizer {
+	InputJitInefficiencyTypeShadowingRegexInLoopInheritedClasspathStringFieldSliceViolation(Reader reader) {
+		super(reader);
+	}
+
+	void m(int n) {
+		for (var i = 0; i < n; ++i)
+			System.out.println(sval.matches("a+")); // violation: Hoist a 'Pattern.compile(...)' outside the loop instead of calling '.matches(...)' (it compiles the regex on every call).
+	}
+}
+// === end ===
+
+// === case: type_shadowing_regex_in_loop_inherited_string_field_hiding_an_outer_pattern ===
+// skip-reason: cannot hoist the regex method out of the loop: this shape is not supported
+// imports: java.io.Reader
+// imports: java.util.regex.Pattern
+class InputJitInefficiencyTypeShadowingRegexInLoopInheritedStringFieldHidingAnOuterPatternSliceViolation {
+	void inferred(Reader reader, String separator, int n) {
+		final var sval = Pattern.compile(separator);
+		System.out.println(sval);
+		new java.io.StreamTokenizer(reader) {
+			void go() {
+				final var copy = sval;
+				for (var i = 0; i < n; ++i) {
+					System.out.println(copy.matches("a+")); // violation: Hoist a 'Pattern.compile(...)' outside the loop instead of calling '.matches(...)' (it compiles the regex on every call).
+					System.out.println(sval.matches("a+")); // violation: Hoist a 'Pattern.compile(...)' outside the loop instead of calling '.matches(...)' (it compiles the regex on every call).
+				}
+			}
+		}.go();
+	}
+
+	void written(Pattern sval, Reader reader, int n) {
+		System.out.println(sval);
+		new java.io.StreamTokenizer(reader) {
+			void go() {
+				final var copy = sval;
+				for (var i = 0; i < n; ++i) {
+					System.out.println(copy.matches("a+")); // violation: Hoist a 'Pattern.compile(...)' outside the loop instead of calling '.matches(...)' (it compiles the regex on every call).
+					System.out.println(sval.matches("a+")); // violation: Hoist a 'Pattern.compile(...)' outside the loop instead of calling '.matches(...)' (it compiles the regex on every call).
+				}
+			}
+		}.go();
+	}
+}
+// === end ===
+
+// === case: type_shadowing_regex_in_loop_jdk_string_var_beside_a_nested_string ===
+// skip-reason: cannot hoist the regex method out of the loop: this shape is not supported
+class InputJitInefficiencyTypeShadowingRegexInLoopJdkStringVarBesideANestedStringSliceViolation {
+	static class String {
+	}
+
+	void m(int n) {
+		final var text = "a b".trim();
+		for (var i = 0; i < n; ++i)
+			System.out.println(text.matches("a+")); // violation: Hoist a 'Pattern.compile(...)' outside the loop instead of calling '.matches(...)' (it compiles the regex on every call).
+	}
+}
+// === end ===
+
+// === case: type_shadowing_regex_in_loop_local_pattern_class_under_an_unreadable_supertype ===
+// skip-reason: cannot hoist the regex method out of the loop: this shape is not supported
+// imports: com.nonexistent.Base
+class InputJitInefficiencyTypeShadowingRegexInLoopLocalPatternClassUnderAnUnreadableSupertypeSliceViolation extends Base {
+	void m(int n) {
+		class Pattern {
+			static String compile(String regex) {
+				return regex;
+			}
+		}
+
+		final var text = Pattern.compile("a+");
+		for (var i = 0; i < n; ++i)
+			System.out.println(text.matches("a+")); // violation: Hoist a 'Pattern.compile(...)' outside the loop instead of calling '.matches(...)' (it compiles the regex on every call).
+	}
+}
+// === end ===
+
+// === case: type_shadowing_regex_in_loop_nested_pattern_class_under_an_unreadable_supertype ===
+// skip-reason: cannot hoist the regex method out of the loop: this shape is not supported
+// imports: com.nonexistent.Base
+class InputJitInefficiencyTypeShadowingRegexInLoopNestedPatternClassUnderAnUnreadableSupertypeSliceViolation extends Base {
+	static class Pattern {
+		static String compile(String regex) {
+			return regex;
+		}
+	}
+
+	void m(int n) {
+		final var text = Pattern.compile("a+");
+		for (var i = 0; i < n; ++i)
+			System.out.println(text.matches("a+")); // violation: Hoist a 'Pattern.compile(...)' outside the loop instead of calling '.matches(...)' (it compiles the regex on every call).
+	}
+}
+// === end ===
+
+// === case: type_shadowing_regex_in_loop_not_reported_inherited_classpath_field_of_another_type ===
+// imports: com.etk2000.checkstyle.testhelpers.ClasspathDocField
+// imports: java.util.regex.Pattern
+class InputJitInefficiencyTypeShadowingRegexInLoopNotReportedInheritedClasspathFieldOfAnotherTypeSliceViolation {
+	static class Sub extends ClasspathDocField {
+		void m(int n) {
+			for (var i = 0; i < n; ++i)
+				System.out.println(text.replaceAll("a+", "b"));
+		}
+	}
+
+	void hidingAnOuterPattern(Pattern text, int n) {
+		System.out.println(text);
+		new ClasspathDocField() {
+			void go() {
+				for (var i = 0; i < n; ++i)
+					System.out.println(text.replaceAll("a+", "b"));
+			}
+		}.go();
+	}
+}
+// === end ===
+
 // === case: type_shadowing_regex_in_loop_not_reported_inherited_field_typed_in_an_outer_class_declaring_string ===
 class InputJitInefficiencyTypeShadowingRegexInLoopNotReportedInheritedFieldTypedInAnOuterClassDeclaringStringSliceViolation {
 	static class Outer {
@@ -231,6 +354,25 @@ class InputJitInefficiencyTypeShadowingRegexInLoopNotReportedNestedStringClassSl
 }
 // === end ===
 
+// === case: type_shadowing_regex_in_loop_not_reported_outer_pattern_read_in_an_anonymous_class_of_an_unreadable_type ===
+// imports: com.nonexistent.Task
+// imports: java.util.List
+// imports: java.util.regex.Pattern
+class InputJitInefficiencyTypeShadowingRegexInLoopNotReportedOuterPatternReadInAnAnonymousClassOfAnUnreadableTypeSliceViolation {
+	void m(Pattern written, String separator, List<String> rows) {
+		final var inferred = Pattern.compile(separator);
+		new Task() {
+			void go() {
+				for (var row : rows) {
+					System.out.println(inferred.split(row).length);
+					System.out.println(written.split(row).length);
+				}
+			}
+		}.go();
+	}
+}
+// === end ===
+
 // === case: type_shadowing_regex_in_loop_not_reported_record_component_typed_by_a_nested_string ===
 record InputJitInefficiencyTypeShadowingRegexInLoopNotReportedRecordComponentTypedByANestedStringSliceViolation(String text) {
 	static class String {
@@ -244,6 +386,59 @@ record InputJitInefficiencyTypeShadowingRegexInLoopNotReportedRecordComponentTyp
 		for (var i = 0; i < n; ++i)
 			total += text.matches("a+") ? 1 : 0;
 		return total;
+	}
+}
+// === end ===
+
+// === case: type_shadowing_regex_in_loop_not_reported_var_from_a_nested_pattern_class ===
+class InputJitInefficiencyTypeShadowingRegexInLoopNotReportedVarFromANestedPatternClassSliceViolation {
+	static class Pattern {
+		static Pattern compile(String regex) {
+			System.out.println(regex);
+			return new Pattern();
+		}
+
+		String[] split(String row) {
+			return new String[]{row};
+		}
+	}
+
+	void m(String row, int n) {
+		final var pattern = Pattern.compile(",+");
+		for (var i = 0; i < n; ++i)
+			System.out.println(pattern.split(row).length);
+	}
+}
+// === end ===
+
+// === case: type_shadowing_regex_in_loop_not_reported_var_from_a_nested_string_class ===
+class InputJitInefficiencyTypeShadowingRegexInLoopNotReportedVarFromANestedStringClassSliceViolation {
+	static class String {
+		static String of() {
+			return new String();
+		}
+
+		boolean matches(CharSequence regex) {
+			return false;
+		}
+	}
+
+	void m(int n) {
+		final var text = String.of();
+		for (var i = 0; i < n; ++i)
+			System.out.println(text.matches("a+"));
+	}
+}
+// === end ===
+
+// === case: type_shadowing_regex_in_loop_not_reported_var_from_an_unloadable_pattern_class ===
+// imports: com.nonexistent.Pattern
+// imports: java.util.List
+class InputJitInefficiencyTypeShadowingRegexInLoopNotReportedVarFromAnUnloadablePatternClassSliceViolation {
+	void m(List<String> rows, String separator) {
+		final var pattern = Pattern.compile(separator);
+		for (var row : rows)
+			System.out.println(pattern.split(row).length);
 	}
 }
 // === end ===
@@ -300,6 +495,18 @@ class InputJitInefficiencyTypeShadowingRegexInLoopStringDeclaredInASiblingClassS
 	static class Other {
 		static class String {
 		}
+	}
+}
+// === end ===
+
+// === case: type_shadowing_regex_in_loop_var_from_a_variable_named_pattern ===
+// skip-reason: cannot hoist the regex method out of the loop: this shape is not supported
+// imports: com.nonexistent.Compiler
+class InputJitInefficiencyTypeShadowingRegexInLoopVarFromAVariableNamedPatternSliceViolation {
+	void m(Compiler Pattern, String regex, int n) {
+		final var text = Pattern.compile(regex);
+		for (var i = 0; i < n; ++i)
+			System.out.println(text.matches("a+")); // violation: Hoist a 'Pattern.compile(...)' outside the loop instead of calling '.matches(...)' (it compiles the regex on every call).
 	}
 }
 // === end ===
@@ -426,6 +633,15 @@ class InputJitInefficiencyTypeShadowingReusableFactoryNotReportedParameterizedIn
 		Object m() {
 			return Pattern.compile("a+");
 		}
+	}
+}
+// === end ===
+
+// === case: type_shadowing_reusable_factory_not_reported_variable_named_pattern ===
+// imports: com.nonexistent.Compiler
+class InputJitInefficiencyTypeShadowingReusableFactoryNotReportedVariableNamedPatternSliceViolation {
+	Object m(Compiler Pattern) {
+		return Pattern.compile("a+");
 	}
 }
 // === end ===

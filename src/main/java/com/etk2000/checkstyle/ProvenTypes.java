@@ -1810,6 +1810,31 @@ public final class ProvenTypes {
 	}
 
 	/**
+	 * The type of the classpath field that binds the bare name {@code ident}, or a name its
+	 * {@code var} copies lead back to ({@link AstResolve#aliasSource}), ahead of the outer variable
+	 * this file shows for it (JLS 6.4.1), unknown when that type cannot be read. Null when no such
+	 * field does. A supertype that cannot be read is taken to pass down none.
+	 */
+	@CheckReturnValue
+	@Nullable
+	String hidingFieldKey(@Nonnull DetailAST ident) {
+		final var seen = new HashSet<DetailAST>();
+		for (var source = ident; source != null; ) {
+			final var name = source.getText();
+			final var pattern = AstResolve.patternVariableInScope(source, name);
+			final var declarator = pattern == null ? AstResolve.variableDeclarator(source, name) : pattern;
+			if (declarator == null || !seen.add(declarator))
+				return null;
+			if (classpathFieldMayBind(source, name, declarator, true)) {
+				final var read = classpathFieldRead(source, name);
+				return read == null || read.key() == null ? UNKNOWN_TYPE_KEY : read.key();
+			}
+			source = AstResolve.aliasSource(declarator);
+		}
+		return null;
+	}
+
+	/**
 	 * The type a bare name reads as: a pattern governing it ({@link #patternKey}), the declarator
 	 * binding it ({@link #bareFieldStep}), or, for a lambda's sole parameter written without parentheses
 	 * and so without a declarator of its own, what the target type gives it

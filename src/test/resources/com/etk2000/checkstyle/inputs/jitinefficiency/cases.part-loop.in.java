@@ -351,6 +351,39 @@ class InputJitInefficiencyLoopRegexInForIteratorSliceViolation {
 }
 // === end ===
 
+// === case: loop_regex_lambda_parameter_receivers ===
+// skip-reason: cannot hoist the regex method out of the loop: this shape is not supported
+// imports: java.util.List
+// imports: java.util.function.Consumer
+class InputJitInefficiencyLoopRegexLambdaParameterReceiversSliceViolation {
+	void m(List<String> rows, int n) {
+		final Consumer<String> printer = text -> {
+			for (var i = 0; i < n; ++i)
+				System.out.println(text.matches("a+")); // violation: Hoist a 'Pattern.compile(...)' outside the loop instead of calling '.matches(...)' (it compiles the regex on every call).
+		};
+		rows.forEach(printer);
+		rows.forEach(row -> {
+			for (var i = 0; i < n; ++i)
+				System.out.println(row.matches("a+")); // violation: Hoist a 'Pattern.compile(...)' outside the loop instead of calling '.matches(...)' (it compiles the regex on every call).
+		});
+	}
+}
+// === end ===
+
+// === case: loop_regex_local_string_hiding_a_pattern_field ===
+// skip-reason: cannot hoist the regex method out of the loop: this shape is not supported
+// imports: java.util.regex.Pattern
+class InputJitInefficiencyLoopRegexLocalStringHidingAPatternFieldSliceViolation {
+	private final Pattern text = Pattern.compile("a+");
+
+	void m(String line, int n) {
+		final var text = line.trim();
+		for (var i = 0; i < n; ++i)
+			System.out.println(text.matches("a+")); // violation: Hoist a 'Pattern.compile(...)' outside the loop instead of calling '.matches(...)' (it compiles the regex on every call).
+	}
+}
+// === end ===
+
 // === case: loop_regex_matches_comma_literal ===
 // skip-reason: cannot hoist the regex method out of the loop: this shape is not supported
 class InputJitInefficiencyLoopRegexMatchesCommaLiteralSliceViolation {
@@ -369,6 +402,56 @@ class InputJitInefficiencyLoopRegexMatchesInForEachSliceViolation {
 		for (var line : lines) {
 			if (line.matches("\\d+")) // violation: Hoist a 'Pattern.compile(...)' outside the loop instead of calling '.matches(...)' (it compiles the regex on every call).
 				System.out.println(line);
+		}
+	}
+}
+// === end ===
+
+// === case: loop_regex_not_reported_local_hiding_a_string_field ===
+// imports: java.util.List
+// imports: java.util.regex.Pattern
+class InputJitInefficiencyLoopRegexNotReportedLocalHidingAStringFieldSliceViolation {
+	private final String pattern = "a";
+
+	void m(List<String> rows, String separator) {
+		final var pattern = Pattern.compile(separator);
+		for (var row : rows)
+			System.out.println(pattern.split(row).length);
+	}
+}
+// === end ===
+
+// === case: loop_regex_not_reported_pattern_compile_receiver_under_an_unreadable_supertype ===
+// imports: com.nonexistent.Base
+// imports: java.util.List
+// imports: java.util.regex.Pattern
+class InputJitInefficiencyLoopRegexNotReportedPatternCompileReceiverUnderAnUnreadableSupertypeSliceViolation extends Base {
+	void m(List<String> rows, String separator) {
+		final var pattern = Pattern.compile(separator);
+		final var copy = pattern;
+		final var parenthesized = (Pattern.compile(separator));
+		for (var row : rows) {
+			System.out.println(pattern.split(row).length);
+			System.out.println(copy.split(row).length);
+			System.out.println(parenthesized.split(row).length);
+		}
+	}
+}
+// === end ===
+
+// === case: loop_regex_pattern_variable_string_receivers ===
+// skip-reason: cannot hoist the regex method out of the loop: this shape is not supported
+class InputJitInefficiencyLoopRegexPatternVariableStringReceiversSliceViolation {
+	record Rule(String label, int count) {}
+
+	void m(Object o, int n) {
+		if (o instanceof String text) {
+			for (var i = 0; i < n; ++i)
+				System.out.println(text.matches("a+")); // violation: Hoist a 'Pattern.compile(...)' outside the loop instead of calling '.matches(...)' (it compiles the regex on every call).
+		}
+		if (o instanceof Rule(var label, var count)) {
+			for (var i = 0; i < count; ++i)
+				System.out.println(label.matches("a+")); // violation: Hoist a 'Pattern.compile(...)' outside the loop instead of calling '.matches(...)' (it compiles the regex on every call).
 		}
 	}
 }
@@ -719,6 +802,81 @@ class InputJitInefficiencyLoopRegexStringLiteralReceiverSliceViolation {
 }
 // === end ===
 
+// === case: loop_regex_type_variable_receiver ===
+// skip-reason: cannot hoist the regex method out of the loop: this shape is not supported
+// imports: java.util.List
+class InputJitInefficiencyLoopRegexTypeVariableReceiverSliceViolation {
+	<T extends String> void m(List<T> rows) {
+		for (var row : rows)
+			System.out.println(row.split("\\s+").length); // violation: Hoist a 'Pattern.compile(...)' outside the loop instead of calling '.split(...)' (it compiles the regex on every call).
+	}
+}
+// === end ===
+
+// === case: loop_regex_unproven_field_read_receiver ===
+// skip-reason: cannot hoist the regex method out of the loop: this shape is not supported
+// imports: com.nonexistent.Config
+class InputJitInefficiencyLoopRegexUnprovenFieldReadReceiverSliceViolation {
+	void m(Config config, int n) {
+		final var text = config.label;
+		for (var i = 0; i < n; ++i)
+			System.out.println(text.matches("a+")); // violation: Hoist a 'Pattern.compile(...)' outside the loop instead of calling '.matches(...)' (it compiles the regex on every call).
+	}
+}
+// === end ===
+
+// === case: loop_regex_unproven_receivers ===
+// skip-reason: cannot hoist the regex method out of the loop: this shape is not supported
+// imports: com.nonexistent.Rows
+// imports: java.util.List
+// imports: java.util.Objects
+class InputJitInefficiencyLoopRegexUnprovenReceiversSliceViolation {
+	void m(String line, List<? extends String> texts, Rows rows, int n) {
+		final var text = Objects.requireNonNull(line);
+		for (var i = 0; i < n; ++i) {
+			System.out.println(text.replaceAll("a+", "b")); // violation: Hoist a 'Pattern.compile(...)' outside the loop instead of calling '.replaceAll(...)' (it compiles the regex on every call).
+			System.out.println(text.split("\\s+").length); // violation: Hoist a 'Pattern.compile(...)' outside the loop instead of calling '.split(...)' (it compiles the regex on every call).
+		}
+		for (var element : texts)
+			System.out.println(element.split("\\s+").length); // violation: Hoist a 'Pattern.compile(...)' outside the loop instead of calling '.split(...)' (it compiles the regex on every call).
+		for (var row : rows)
+			System.out.println(row.split("\\s+").length); // violation: Hoist a 'Pattern.compile(...)' outside the loop instead of calling '.split(...)' (it compiles the regex on every call).
+		rows.each(cell -> {
+			for (var i = 0; i < n; ++i)
+				System.out.println(cell.split("\\s+").length); // violation: Hoist a 'Pattern.compile(...)' outside the loop instead of calling '.split(...)' (it compiles the regex on every call).
+		});
+	}
+}
+// === end ===
+
+// === case: loop_regex_unreadable_supertype_other_factory_receiver ===
+// skip-reason: cannot hoist the regex method out of the loop: this shape is not supported
+// imports: com.nonexistent.Base
+// imports: java.nio.file.FileSystems
+// imports: java.nio.file.Path
+// imports: java.util.List
+class InputJitInefficiencyLoopRegexUnreadableSupertypeOtherFactoryReceiverSliceViolation extends Base {
+	void m(List<Path> paths) {
+		final var matcher = FileSystems.getDefault().getPathMatcher("glob:*.java");
+		for (var path : paths)
+			System.out.println(matcher.matches(path)); // violation: Hoist a 'Pattern.compile(...)' outside the loop instead of calling '.matches(...)' (it compiles the regex on every call).
+	}
+}
+// === end ===
+
+// === case: loop_regex_unreadable_supertype_pattern_quote_receiver ===
+// skip-reason: cannot hoist the regex method out of the loop: this shape is not supported
+// imports: com.nonexistent.Base
+// imports: java.util.regex.Pattern
+class InputJitInefficiencyLoopRegexUnreadableSupertypePatternQuoteReceiverSliceViolation extends Base {
+	void m(String label, int n) {
+		final var text = Pattern.quote(label);
+		for (var i = 0; i < n; ++i)
+			System.out.println(text.matches("a+")); // violation: Hoist a 'Pattern.compile(...)' outside the loop instead of calling '.matches(...)' (it compiles the regex on every call).
+	}
+}
+// === end ===
+
 // === case: loop_regex_unresolvable_resource_receiver ===
 // skip-reason: cannot hoist the regex method out of the loop: this shape is not supported
 class InputJitInefficiencyLoopRegexUnresolvableResourceReceiverSliceViolation {
@@ -726,6 +884,32 @@ class InputJitInefficiencyLoopRegexUnresolvableResourceReceiverSliceViolation {
 		try (var tokenizer = InputJitInefficiencyTokenizerFactory.make()) {
 			for (var i = 0; i < 3; ++i)
 				tokenizer.split("\\s+"); // violation: Hoist a 'Pattern.compile(...)' outside the loop instead of calling '.split(...)' (it compiles the regex on every call).
+		}
+	}
+}
+// === end ===
+
+// === case: loop_regex_var_string_receivers ===
+// skip-reason: cannot hoist the regex method out of the loop: this shape is not supported
+class InputJitInefficiencyLoopRegexVarStringReceiversSliceViolation {
+	String label() {
+		return "a";
+	}
+
+	void m(String line, int n) {
+		final var concatenated = line + n;
+		final var converted = String.valueOf(n);
+		final var literal = "a b";
+		final var returned = label();
+		final var trimmed = line.trim();
+		final var copy = trimmed;
+		for (var i = 0; i < n; ++i) {
+			System.out.println(concatenated.matches("a+")); // violation: Hoist a 'Pattern.compile(...)' outside the loop instead of calling '.matches(...)' (it compiles the regex on every call).
+			System.out.println(converted.replaceAll("a+", "b")); // violation: Hoist a 'Pattern.compile(...)' outside the loop instead of calling '.replaceAll(...)' (it compiles the regex on every call).
+			System.out.println(literal.split("\\s+").length); // violation: Hoist a 'Pattern.compile(...)' outside the loop instead of calling '.split(...)' (it compiles the regex on every call).
+			System.out.println(returned.matches("a+")); // violation: Hoist a 'Pattern.compile(...)' outside the loop instead of calling '.matches(...)' (it compiles the regex on every call).
+			System.out.println(trimmed.matches("a+")); // violation: Hoist a 'Pattern.compile(...)' outside the loop instead of calling '.matches(...)' (it compiles the regex on every call).
+			System.out.println(copy.matches("a+")); // violation: Hoist a 'Pattern.compile(...)' outside the loop instead of calling '.matches(...)' (it compiles the regex on every call).
 		}
 	}
 }
