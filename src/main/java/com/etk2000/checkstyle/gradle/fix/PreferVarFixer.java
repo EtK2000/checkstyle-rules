@@ -14,8 +14,10 @@ import javax.annotation.Nullable;
 class PreferVarFixer implements CheckstyleFixer {
 	private record VarConversion(@Nullable String line, @Nullable String skipReason) {}
 
-	private static final VarConversion SPLIT_ARRAY_INITIALIZER = new VarConversion(null, SkipMessages.PREFER_VAR_SKIP_SPLIT_ARRAY_INITIALIZER);
-	private static final VarConversion UNREADABLE_ARRAY_INITIALIZER = new VarConversion(null, SkipMessages.PREFER_VAR_SKIP_UNREADABLE_ARRAY_INITIALIZER);
+	private static final VarConversion SPLIT_ARRAY_INITIALIZER =
+			new VarConversion(null, SkipMessages.PREFER_VAR_SKIP_SPLIT_ARRAY_INITIALIZER);
+	private static final VarConversion UNREADABLE_ARRAY_INITIALIZER =
+			new VarConversion(null, SkipMessages.PREFER_VAR_SKIP_UNREADABLE_ARRAY_INITIALIZER);
 	private static final VarConversion UNRECOGNIZED = new VarConversion(null, null);
 
 	/**
@@ -160,7 +162,8 @@ class PreferVarFixer implements CheckstyleFixer {
 		final var declStart = skipModifiers(masked, column);
 		if (declaresVarAt(masked, declStart)) {
 			return new VarConversion(
-					line.substring(0, declStart) + arrayType + line.substring(declStart + 3, eqIdx + 1) + " " + line.substring(braceIdx),
+					line.substring(0, declStart) + arrayType + line.substring(declStart + 3, eqIdx + 1) + " "
+							+ line.substring(braceIdx),
 					null
 			);
 		}
@@ -308,7 +311,8 @@ class PreferVarFixer implements CheckstyleFixer {
 				final var ch = line.charAt(afterName);
 				// no '[': a C-style declarator (`String x[] = ...`) is a real declaration, but
 				// `var x[]` is not legal Java, so it cannot be converted at all
-				final var assignment = ch == '=' && (afterName + 1 >= line.length() || line.charAt(afterName + 1) != '=');
+				final var assignment = ch == '='
+						&& (afterName + 1 >= line.length() || line.charAt(afterName + 1) != '=');
 				if (!assignment && ch != ':')
 					return UNRECOGNIZED;
 			}
@@ -538,8 +542,12 @@ class PreferVarFixer implements CheckstyleFixer {
 		// an explicit-array event whose shorthand the current text no longer proves (a stale column,
 		// a buffer that stopped parsing, an initializer a sibling rewrote) has nothing else to apply:
 		// the type-to-`var` paths answer a different violation, and would leave this one standing
-		if (PreferVarCheck.MSG_VAR_EXPLICIT_ARRAY.equals(FixContext.getViolationKey()))
-			return new SkipResult(array != null ? array.skipReason() : SkipMessages.PREFER_VAR_SKIP_ARRAY_INITIALIZER_UNPROVEN);
+		if (PreferVarCheck.MSG_VAR_EXPLICIT_ARRAY.equals(FixContext.getViolationKey())) {
+			return new SkipResult(array != null
+					? array.skipReason()
+					: SkipMessages.PREFER_VAR_SKIP_ARRAY_INITIALIZER_UNPROVEN
+			);
+		}
 
 		final var diamondResult = fixRedundantObjectTypeArgs(line, maskedLine, charColumn);
 		if (diamondResult != null)
@@ -552,15 +560,17 @@ class PreferVarFixer implements CheckstyleFixer {
 
 		// a "must" rested on the check's type decision, so it is re-read on the current text, and a
 		// re-read that fails on a buffer that parses is no proof either
-		if (FixContext.getViolationSeverity() == SeverityLevel.ERROR && FixerAst.holdsOrFails(
-				lines, root -> PreferVarCheck.primitiveTypeUnpinnedAt(root, lineIndex, column)
-		))
+		if (FixContext.getViolationSeverity() == SeverityLevel.ERROR
+				&& FixerAst.holdsOrFails(
+						lines, root -> PreferVarCheck.primitiveTypeUnpinnedAt(root, lineIndex, column)
+				))
 			return new SkipResult(SkipMessages.PREFER_VAR_SKIP_TYPE_UNPINNED);
 		// a sibling fix in the same pass can take away the proof, as dropping `(List)` from
 		// `final List raw = (List) typed` leaves an initializer that binds `List<String>`
-		if (FixContext.getViolationSeverity() == SeverityLevel.ERROR && FixerAst.holdsOrFails(
-				lines, root -> PreferVarCheck.referenceTypeUnprovenAt(root, lineIndex, column)
-		))
+		if (FixContext.getViolationSeverity() == SeverityLevel.ERROR
+				&& FixerAst.holdsOrFails(
+						lines, root -> PreferVarCheck.referenceTypeUnprovenAt(root, lineIndex, column)
+				))
 			return new SkipResult(SkipMessages.PREFER_VAR_SKIP_TYPE_UNPROVEN);
 
 		final var spliceIntoDiamonds = !Boolean.FALSE.equals(FixerAst.withAst(

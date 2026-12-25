@@ -65,11 +65,19 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 	 * ({@code mid}: comments, a C-style array suffix) and its initializer, which starts at {@code rhsStart} in the
 	 * stitched declaration.
 	 */
-	private record VarSegment(@Nonnull String lead, @Nonnull String name, @Nonnull String mid, @Nonnull String rhs, int rhsStart) {}
+	private record VarSegment(
+			@Nonnull String lead,
+			@Nonnull String name,
+			@Nonnull String mid,
+			@Nonnull String rhs,
+			int rhsStart
+	) {}
 
-	private static final List<String> PAIRED_DIRECTIVE_MARKERS = List.of("<editor-fold", "</editor-fold", "@formatter:", "CHECKSTYLE:");
+	private static final List<String> PAIRED_DIRECTIVE_MARKERS =
+			List.of("<editor-fold", "</editor-fold", "@formatter:", "CHECKSTYLE:");
 	private static final Set<String> PAIRED_DIRECTIVE_WORDS = Set.of("#endregion", "#region", "endregion", "region");
-	private static final Set<String> PRIMITIVE_OR_STRING_TYPES = Set.of("String", "boolean", "byte", "char", "double", "float", "int", "java.lang.String", "long", "short");
+	private static final Set<String> PRIMITIVE_OR_STRING_TYPES =
+			Set.of("String", "boolean", "byte", "char", "double", "float", "int", "java.lang.String", "long", "short");
 	private static final Set<Integer> SWITCH_LITERALS = Set.of(
 			TokenTypes.CHAR_LITERAL,
 			TokenTypes.NUM_DOUBLE,
@@ -96,7 +104,8 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 	private static int attachedCommentTop(@Nonnull List<String> lines, int top, @Nonnull boolean[] inBlockCommentMask) {
 		final var runTop = commentRunTop(lines, top, inBlockCommentMask);
 		var ownedTop = javadocTop(lines, runTop, top, inBlockCommentMask);
-		while (ownedTop > runTop && !inBlockCommentMask[ownedTop - 1] && NOINSPECTION.equals(commentWord(lines.get(ownedTop - 1))))
+		while (ownedTop > runTop && !inBlockCommentMask[ownedTop - 1]
+				&& NOINSPECTION.equals(commentWord(lines.get(ownedTop - 1))))
 			--ownedTop;
 		return ownedTop;
 	}
@@ -104,7 +113,9 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 	/** {@code fixed} as a fix of {@code lines}, over the smallest range covering every line that differs. */
 	@CheckReturnValue
 	@Nonnull
-	private static FixResult changedLines(@Nonnull List<String> lines, @Nonnull List<String> fixed, @Nonnull Set<String> importsToAdd) {
+	private static FixResult changedLines(
+			@Nonnull List<String> lines, @Nonnull List<String> fixed, @Nonnull Set<String> importsToAdd
+	) {
 		var prefix = 0;
 		while (prefix < lines.size() && prefix < fixed.size() && lines.get(prefix).equals(fixed.get(prefix)))
 			++prefix;
@@ -112,7 +123,12 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 		while (suffix < lines.size() - prefix && suffix < fixed.size() - prefix
 				&& lines.get(lines.size() - 1 - suffix).equals(fixed.get(fixed.size() - 1 - suffix)))
 			++suffix;
-		return new FixResult(prefix, lines.size() - 1 - suffix, List.copyOf(fixed.subList(prefix, fixed.size() - suffix)), importsToAdd);
+		return new FixResult(
+				prefix,
+				lines.size() - 1 - suffix,
+				List.copyOf(fixed.subList(prefix, fixed.size() - suffix)),
+				importsToAdd
+		);
 	}
 
 	/**
@@ -138,7 +154,8 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 			final var above = i - 1;
 			final var aboveBlank = above >= 0 && edited[above].isBlank();
 			final var belowBlank = below < edited.length && edited[below].isBlank();
-			if (aboveBlank && (below == edited.length || belowBlank || masked.get(keptIndex[below]).strip().startsWith("}")))
+			if (aboveBlank
+					&& (below == edited.length || belowBlank || masked.get(keptIndex[below]).strip().startsWith("}")))
 				edited[above] = null;
 			else if (belowBlank && (above < 0 || masked.get(keptIndex[above]).stripTrailing().endsWith("{")))
 				edited[below] = null;
@@ -178,7 +195,11 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 	@Nonnull
 	private static List<String> commentsIn(@Nonnull String text) {
 		final var pieces = List.of(text.split("\n", -1));
-		return SpanComments.inside(pieces, new TextSpan(new TextPos(0, 0), new TextPos(pieces.size() - 1, pieces.getLast().length())), List.of());
+		return SpanComments.inside(
+				pieces,
+				new TextSpan(new TextPos(0, 0), new TextPos(pieces.size() - 1, pieces.getLast().length())),
+				List.of()
+		);
 	}
 
 	/** The first word of the comment on {@code line}, past its {@code //}, {@code /*} or {@code *} lead. */
@@ -259,7 +280,9 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 		final var scope = switch (declaration.getType()) {
 			case TokenTypes.PARAMETER_DEF -> parent.getType() == TokenTypes.PARAMETERS ? parent.getParent() : parent;
 			case TokenTypes.VARIABLE_DEF ->
-					parent.getType() == TokenTypes.FOR_EACH_CLAUSE || parent.getType() == TokenTypes.FOR_INIT ? parent.getParent() : parent;
+					parent.getType() == TokenTypes.FOR_EACH_CLAUSE || parent.getType() == TokenTypes.FOR_INIT
+							? parent.getParent()
+							: parent;
 			default -> null;
 		};
 		for (var node = use; node != null && scope != null; node = node.getParent()) {
@@ -289,13 +312,19 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 		final var leading = masked.get(start.line()).substring(0, start.index()).stripTrailing();
 		final var semi = requireNonNull(FieldConsolidationCheck.semi(FieldConsolidationCheck.declarationGroup(first)));
 		final var semiLine = semi.getLineNo() - 1;
-		final var codeAfterSemi = !masked.get(semiLine).substring(LineText.charIndexOfColumn(lines.get(semiLine), semi.getColumnNo()) + 1).isBlank();
+		final var codeAfterSemi = !masked.get(semiLine).substring(
+				LineText.charIndexOfColumn(lines.get(semiLine), semi.getColumnNo()) + 1
+		).isBlank();
 		if (!leading.isBlank() && (!leading.endsWith("{") || !codeAfterSemi))
 			splits.add(new TextPos(start.line(), leading.length()));
 		var afterAnnotations = first.findFirstToken(TokenTypes.MODIFIERS).getFirstChild();
 		while (afterAnnotations != null && afterAnnotations.getType() == TokenTypes.ANNOTATION)
 			afterAnnotations = afterAnnotations.getNextSibling();
-		final var body = requireNonNull(AstSpan.spanStart(lines, afterAnnotations != null ? afterAnnotations : first.findFirstToken(TokenTypes.TYPE)));
+		final var body = requireNonNull(
+				AstSpan.spanStart(
+						lines, afterAnnotations != null ? afterAnnotations : first.findFirstToken(TokenTypes.TYPE)
+				)
+		);
 		if (body.line() > start.line() && !masked.get(body.line()).substring(0, body.index()).isBlank())
 			splits.add(body);
 		return splits;
@@ -390,8 +419,11 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 		if (hasOtherRemaining)
 			return defaultResult;
 
-		if (parentType == TokenTypes.ENUM_DEF && !remainingEnumConsts.isEmpty())
-			return finalizeEnumTrailingSemi(lines, objBlock, remainingEnumConsts, baseStart, baseEnd, stripped, importsToAdd, defaultResult);
+		if (parentType == TokenTypes.ENUM_DEF && !remainingEnumConsts.isEmpty()) {
+			return finalizeEnumTrailingSemi(
+					lines, objBlock, remainingEnumConsts, baseStart, baseEnd, stripped, importsToAdd, defaultResult
+			);
+		}
 
 		if (!remainingEnumConsts.isEmpty())
 			return defaultResult;
@@ -749,7 +781,8 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 		final var removed = List.of(fieldDef);
 		final var qualifiedUse = new Rewrite(classChain + "." + constName, constName);
 		// only a blank final declared beside others has its `Cls.MEMBER` uses rewritten when it keeps its name
-		final var shadowKind = renameNeeded || group.size() > 1 && rewritesQualifiedUse(lines, cinitLine, cinitLine, qualifiedUse)
+		final var shadowKind = renameNeeded
+				|| group.size() > 1 && rewritesQualifiedUse(lines, cinitLine, cinitLine, qualifiedUse)
 				? localNameClash(lines, fieldName, removed, renameNeeded)
 				: null;
 		if (shadowKind != null) {
@@ -757,7 +790,8 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 					SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_SHADOW.formatted(shadowKind)
 			);
 		}
-		if (renameNeeded && (findShadowKind(lines, constName, removed) != null || hasBareUse(lines, constName, removed))) {
+		if (renameNeeded
+				&& (findShadowKind(lines, constName, removed) != null || hasBareUse(lines, constName, removed))) {
 			return new SkipResult(
 					SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_RENAME_TARGET.formatted(constName)
 			);
@@ -772,23 +806,33 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 		if (lineIndex == cinitLine) {
 			if (fieldDef.getLineNo() - 1 != lineIndex)
 				return new SkipResult(SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_CINIT);
-			final var assignmentStart = commentLeadStart(cinitLineText, FixerAst.maskAll(lines).get(cinitLine), lhsLeftmostColumn);
-			final var removeBlock = staticInit != null && !staticBlockHasComments(
-					lines,
-					staticInit.getLineNo() - 1,
-					staticInitRcurly.getLineNo() - 1,
-					SpanReformat.charColumn(lines, staticInit),
-					SpanReformat.charColumn(lines, staticInitRcurly),
-					cinitLine,
-					assignmentStart,
-					rhsSemiPos
-			);
-			if (removeBlock && (staticInit.getLineNo() - 1 != cinitLine || staticInitRcurly.getLineNo() - 1 != cinitLine))
+			final var assignmentStart =
+					commentLeadStart(cinitLineText, FixerAst.maskAll(lines).get(cinitLine), lhsLeftmostColumn);
+			final var removeBlock = staticInit != null
+					&& !staticBlockHasComments(
+							lines,
+							staticInit.getLineNo() - 1,
+							staticInitRcurly.getLineNo() - 1,
+							SpanReformat.charColumn(lines, staticInit),
+							SpanReformat.charColumn(lines, staticInitRcurly),
+							cinitLine,
+							assignmentStart,
+							rhsSemiPos
+					);
+			if (removeBlock
+					&& (staticInit.getLineNo() - 1 != cinitLine || staticInitRcurly.getLineNo() - 1 != cinitLine))
 				return new SkipResult(SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_CINIT);
-			final var removedFrom = removeBlock ? requireNonNull(AstSpan.tokenStart(lines, staticInit)) : new TextPos(cinitLine, assignmentStart);
-			final var removedTo = removeBlock ? requireNonNull(AstSpan.tokenEnd(lines, staticInitRcurly)) : new TextPos(cinitLine, rhsSemiPos + 1);
-			if (group.size() > 1)
-				return fixCinitDeclarator(lines, group, fieldDef, removedFrom, removedTo, targets, constName, importsToAdd);
+			final var removedFrom = removeBlock
+					? requireNonNull(AstSpan.tokenStart(lines, staticInit))
+					: new TextPos(cinitLine, assignmentStart);
+			final var removedTo = removeBlock
+					? requireNonNull(AstSpan.tokenEnd(lines, staticInitRcurly))
+					: new TextPos(cinitLine, rhsSemiPos + 1);
+			if (group.size() > 1) {
+				return fixCinitDeclarator(
+						lines, group, fieldDef, removedFrom, removedTo, targets, constName, importsToAdd
+				);
+			}
 			final var fieldDeclStart = SpanReformat.charColumn(lines, fieldDef);
 			final var lineText = lines.get(lineIndex);
 			if (fieldDeclStart < 0 || fieldDeclStart > endCol
@@ -797,8 +841,10 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 					|| removedTo.index() < removedFrom.index()
 					|| removedTo.index() > lineText.length())
 				return new SkipResult(SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_CINIT);
-			final var rest = lineText.substring(endCol + 1, removedFrom.index()) + lineText.substring(removedTo.index());
-			final var rawNewLine = requireNonNullElse(joinAround(lineText.substring(0, fieldDeclStart), rest), "").stripTrailing();
+			final var rest = lineText.substring(endCol + 1, removedFrom.index())
+					+ lineText.substring(removedTo.index());
+			final var rawNewLine =
+					requireNonNullElse(joinAround(lineText.substring(0, fieldDeclStart), rest), "").stripTrailing();
 			var newLine = rawNewLine;
 			if (renameNeeded) {
 				final var editedLines = new ArrayList<>(lines);
@@ -811,24 +857,38 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 					if (pos.line() == lineIndex)
 						keepOnLine.add(new TextPos(0, pos.index()));
 				}
-				newLine = rewriteOutsideLiterals(List.of(rawNewLine), -1, -1, targets, constName, keepOnLine).getOrDefault(0, rawNewLine);
+				newLine = rewriteOutsideLiterals(
+						List.of(rawNewLine), -1, -1, targets, constName, keepOnLine
+				).getOrDefault(0, rawNewLine);
 			}
 			// a line left holding nothing but a comment goes, comment and all, unless the comment runs on below
 			// it or is a paired directive, whose pair deleting it would unbalance
 			final var emptied = JavaLineScanner.stripCommentsAndStrings(newLine, LexerState.NONE).isBlank();
-			if (emptied && (lineIndex + 1 < lines.size() && inBlockCommentMask[lineIndex + 1] || isPairedDirective(newLine)))
+			if (emptied
+					&& (lineIndex + 1 < lines.size() && inBlockCommentMask[lineIndex + 1]
+							|| isPairedDirective(newLine)))
 				return new SkipResult(SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_CINIT);
 			final var deleteTop = emptied
 					? attachedCommentTop(lines, lineIndex, inBlockCommentMask)
 					: lineIndex;
 			final var modifiedLines = renameNeeded
-					? rewriteOutsideLiterals(lines, deleteTop, lineIndex, targets, constName, requireNonNull(unrenamableNames(lines)))
+					? rewriteOutsideLiterals(
+							lines, deleteTop, lineIndex, targets, constName, requireNonNull(unrenamableNames(lines))
+					)
 					: new TreeMap<Integer, String>();
 			if (modifiedLines.isEmpty()) {
 				if (!emptied)
 					return new FixResult(lineIndex, lineIndex, List.of(newLine), importsToAdd);
 				final var deletion = LineDeletion.deleteRange(lines, deleteTop, lineIndex, importsToAdd);
-				return finalizeBodyFix(lines, fieldDef, removeBlock ? staticInit : null, deletion.startLine(), deletion.endLine(), deletion.replacement(), importsToAdd);
+				return finalizeBodyFix(
+						lines,
+						fieldDef,
+						removeBlock ? staticInit : null,
+						deletion.startLine(),
+						deletion.endLine(),
+						deletion.replacement(),
+						importsToAdd
+				);
 			}
 			final var rangeStart = Math.min(deleteTop, modifiedLines.firstKey());
 			final var rangeEnd = Math.max(lineIndex, modifiedLines.lastKey());
@@ -849,10 +909,12 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 		// comments, which are kept, move out to where it was. A paired directive among them stays in the block,
 		// whose span it may mark
 		final var runTop = commentRunTop(lines, cinitTop, inBlockCommentMask);
-		final var commentTop = group.size() > 1 || IntStream.range(runTop, cinitTop).anyMatch(i -> isPairedDirective(lines.get(i)))
+		final var commentTop = group.size() > 1
+				|| IntStream.range(runTop, cinitTop).anyMatch(i -> isPairedDirective(lines.get(i)))
 				? cinitTop
 				: runTop;
-		final var removeBlock = staticInit != null && staticBlockEmptiedBy(lines, staticInit, staticInitRcurly, commentTop, cinitLine);
+		final var removeBlock = staticInit != null
+				&& staticBlockEmptiedBy(lines, staticInit, staticInitRcurly, commentTop, cinitLine);
 		// a block comment closing ahead of the assignment on its line, and not a Javadoc going with it, stays whole
 		final var commentTail = inBlockCommentMask[cinitLine] && cinitTop == cinitLine
 				? cinitLineText.substring(0, cinitLineText.indexOf("*/") + 2)
@@ -864,7 +926,9 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 				carriedOut.add(commentTail);
 		}
 		// code sharing the assignment's line stays on it, and only the assignment is cut out
-		final var leadsWithCode = !stripCommentsForClassification(cinitLineText.substring(commentTail.length(), lhsLeftmostColumn)).isEmpty();
+		final var leadsWithCode = !stripCommentsForClassification(
+				cinitLineText.substring(commentTail.length(), lhsLeftmostColumn)
+		).isEmpty();
 		final var trailingCode = stripCommentsForClassification(cinitLineText.substring(rhsSemiPos + 1));
 		final var spliced = !removeBlock && (leadsWithCode || !trailingCode.isEmpty() || !commentTail.isEmpty());
 		// the brace of a block the assignment ended would be left at the assignment's indent
@@ -873,7 +937,10 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 		// deleting the assignment's line alone would strand the opener of a block comment running on below it
 		if (!removeBlock && !spliced && cinitLine + 1 < lines.size() && inBlockCommentMask[cinitLine + 1])
 			return new SkipResult(SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_CINIT);
-		final var assignmentStart = Math.max(commentTail.length(), commentLeadStart(cinitLineText, FixerAst.maskAll(lines).get(cinitLine), lhsLeftmostColumn));
+		final var assignmentStart = Math.max(
+				commentTail.length(),
+				commentLeadStart(cinitLineText, FixerAst.maskAll(lines).get(cinitLine), lhsLeftmostColumn)
+		);
 		var removedFrom = removeBlock
 				? requireNonNull(AstSpan.tokenStart(lines, staticInit))
 				: new TextPos(spliced ? cinitLine : cinitTop, spliced ? assignmentStart : 0);
@@ -901,10 +968,16 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 		if (spliced) {
 			final var head = cinitLineText.substring(0, removedFrom.index()).stripTrailing();
 			final var tail = cinitLineText.substring(removedTo.index()).strip();
-			remainder = head.isBlank() ? LineText.extractIndent(cinitLineText) + tail : tail.isEmpty() ? head : head + " " + tail;
+			remainder = head.isBlank()
+					? LineText.extractIndent(cinitLineText) + tail
+					: tail.isEmpty() ? head : head + " " + tail;
 		}
-		else if (removeBlock)
-			remainder = joinAround(lines.get(removedFrom.line()).substring(0, removedFrom.index()), lines.get(removedTo.line()).substring(removedTo.index()));
+		else if (removeBlock) {
+			remainder = joinAround(
+					lines.get(removedFrom.line()).substring(0, removedFrom.index()),
+					lines.get(removedTo.line()).substring(removedTo.index())
+			);
+		}
 		else
 			remainder = null;
 		final var deleteTop = attachedCommentTop(lines, declTop, inBlockCommentMask);
@@ -912,9 +985,12 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 		var rangeStart = Math.min(deleteTop, removedFrom.line());
 		var rangeEnd = Math.max(endLine, removedTo.line());
 		final var modifiedLines = renameNeeded
-				? rewriteOutsideLiterals(lines, deleteTop, endLine, targets, constName, requireNonNull(unrenamableNames(lines)))
+				? rewriteOutsideLiterals(
+						lines, deleteTop, endLine, targets, constName, requireNonNull(unrenamableNames(lines))
+				)
 				: new TreeMap<Integer, String>();
-		if (remainder != null && (modifiedLines.containsKey(removedFrom.line()) || modifiedLines.containsKey(removedTo.line())))
+		if (remainder != null
+				&& (modifiedLines.containsKey(removedFrom.line()) || modifiedLines.containsKey(removedTo.line())))
 			return new SkipResult(SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_CINIT);
 		if (!modifiedLines.isEmpty()) {
 			rangeStart = Math.min(rangeStart, modifiedLines.firstKey());
@@ -929,7 +1005,8 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 					final var indent = LineText.extractIndent(lines.get(removedFrom.line()));
 					final var innerIndent = LineText.extractIndent(carriedOut.getFirst()).length();
 					for (var comment : carriedOut) {
-						final var outdented = comment.length() >= innerIndent && comment.substring(0, innerIndent).isBlank()
+						final var outdented = comment.length() >= innerIndent
+								&& comment.substring(0, innerIndent).isBlank()
 								? comment.substring(innerIndent)
 								: comment.stripLeading();
 						replacement.add(indent + outdented.stripTrailing());
@@ -941,7 +1018,9 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 			}
 			replacement.add(modifiedLines.getOrDefault(i, lines.get(i)));
 		}
-		return finalizeBodyFix(lines, fieldDef, removeBlock ? staticInit : null, rangeStart, rangeEnd, replacement, importsToAdd);
+		return finalizeBodyFix(
+				lines, fieldDef, removeBlock ? staticInit : null, rangeStart, rangeEnd, replacement, importsToAdd
+		);
 	}
 
 	/**
@@ -964,10 +1043,16 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 		final var index = group.indexOf(fieldDef);
 		final var last = index == group.size() - 1;
 		// a later name goes with the comma ahead of it, any other with the comma after it
-		final var declFrom = requireNonNull(AstSpan.tokenStart(lines, last ? fieldDef.getPreviousSibling() : fieldDef.findFirstToken(TokenTypes.IDENT)));
+		final var declFrom = requireNonNull(
+				AstSpan.tokenStart(
+						lines, last ? fieldDef.getPreviousSibling() : fieldDef.findFirstToken(TokenTypes.IDENT)
+				)
+		);
 		final var declTo = requireNonNull(AstSpan.tokenStart(
 				lines,
-				last ? requireNonNull(FieldConsolidationCheck.semi(group)) : group.get(index + 1).findFirstToken(TokenTypes.IDENT)
+				last
+						? requireNonNull(FieldConsolidationCheck.semi(group))
+						: group.get(index + 1).findFirstToken(TokenTypes.IDENT)
 		));
 		// a comment written with the name that leaves has no declarator left to sit by, so its text goes
 		// on a line of its own above the declaration, as fixMultiVar's rebuild puts it
@@ -981,7 +1066,8 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 		);
 		final var edited = lines.toArray(String[]::new);
 		// the later span goes first, so the positions of the earlier one still hold
-		if (assignmentFrom.line() < declFrom.line() || assignmentFrom.line() == declFrom.line() && assignmentFrom.index() < declFrom.index()) {
+		if (assignmentFrom.line() < declFrom.line()
+				|| assignmentFrom.line() == declFrom.line() && assignmentFrom.index() < declFrom.index()) {
 			removeSpan(edited, declFrom, declTo);
 			removeSpan(edited, assignmentFrom, assignmentTo);
 		}
@@ -1116,8 +1202,11 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 			}
 			// the rebuild rewrites a converted name a kept initializer writes bare, but `Cls.A` would lose its field
 			final var qualified = qualifiedReference(lines, inTextBlockMask, declarator, convertedNames, aliasClasses);
-			if (qualified != null)
-				return new SkipResult(SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_QUALIFIED_REFERENCE.formatted(qualified));
+			if (qualified != null) {
+				return new SkipResult(
+						SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_QUALIFIED_REFERENCE.formatted(qualified)
+				);
+			}
 		}
 		// every converted alias hands its `Cls.MEMBER` uses, and when renamed its local name, to the bare member, so
 		// each has to clear the same shadow checks, not just the reported variable
@@ -1135,7 +1224,8 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 		// a converted sibling named like the member is the one use of that bare name the static import takes over rightly
 		for (var rename : renames) {
 			if (findShadowKind(lines, rename.replacement(), removed) != null
-					|| !convertedNames.contains(rename.replacement()) && hasBareUse(lines, rename.replacement(), removed)) {
+					|| !convertedNames.contains(rename.replacement())
+							&& hasBareUse(lines, rename.replacement(), removed)) {
 				return new SkipResult(
 						SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_RENAME_TARGET.formatted(rename.replacement())
 				);
@@ -1204,7 +1294,10 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 		final var carried = new ArrayList<String>();
 		if (convertible.contains(0))
 			carried.addAll(commentsIn(prefix.substring(typeEnd)));
-		sb.append(convertible.contains(0) && !prefix.substring(typeEnd).isBlank() ? prefix.substring(0, typeEnd) + ' ' : prefix);
+		sb.append(convertible.contains(0) && !prefix.substring(typeEnd).isBlank()
+				? prefix.substring(0, typeEnd) + ' '
+				: prefix
+		);
 		var first = true;
 		for (var i = 0; i < parse.segments().size(); ++i) {
 			if (convertible.contains(i)) {
@@ -1225,7 +1318,11 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 			final var mid = segment.mid().strip();
 			if (!mid.isEmpty())
 				sb.append(mid.startsWith("[") ? "" : " ").append(mid);
-			sb.append(" = ").append(rewriteOutsideLiterals(segment.rhs(), renames, keepWithin(keep, stitched, declStart, segment.rhsStart())));
+			sb.append(" = ").append(
+					rewriteOutsideLiterals(
+							segment.rhs(), renames, keepWithin(keep, stitched, declStart, segment.rhsStart())
+					)
+			);
 		}
 		if (!SpanComments.mergeable(carried))
 			return new SkipResult(SkipMessages.FIX_UNMERGEABLE_COMMENT);
@@ -1261,7 +1358,9 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 	 * provides, and a single static import of {@code name} would silently take it over.
 	 */
 	@CheckReturnValue
-	private static boolean hasBareUse(@Nonnull List<String> lines, @Nonnull String name, @Nonnull Collection<DetailAST> removed) {
+	private static boolean hasBareUse(
+			@Nonnull List<String> lines, @Nonnull String name, @Nonnull Collection<DetailAST> removed
+	) {
 		final var stack = new ArrayDeque<DetailAST>();
 		stack.push(requireNonNull(FixerAst.parseOrNull(lines)));
 		while (!stack.isEmpty()) {
@@ -1359,7 +1458,9 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static TextPos headedBlockStart(@Nonnull List<String> lines, int staticLine, @Nonnull boolean[] inBlockCommentMask) {
+	private static TextPos headedBlockStart(
+			@Nonnull List<String> lines, int staticLine, @Nonnull boolean[] inBlockCommentMask
+	) {
 		final var top = attachedCommentTop(lines, staticLine, inBlockCommentMask);
 		final var text = lines.get(top);
 		return new TextPos(top, text.length() - text.stripLeading().length());
@@ -1532,7 +1633,8 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 	/** Whether the declaration {@code fieldDef} belongs to is {@code private}, wherever its modifiers are written. */
 	@CheckReturnValue
 	private static boolean isPrivate(@Nonnull DetailAST fieldDef) {
-		return firstDeclarator(fieldDef).findFirstToken(TokenTypes.MODIFIERS).findFirstToken(TokenTypes.LITERAL_PRIVATE) != null;
+		return firstDeclarator(fieldDef).findFirstToken(TokenTypes.MODIFIERS)
+				.findFirstToken(TokenTypes.LITERAL_PRIVATE) != null;
 	}
 
 	/**
@@ -1570,7 +1672,9 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 	 * there is none, or when a paired directive sits between its end and {@code top}.
 	 */
 	@CheckReturnValue
-	private static int javadocTop(@Nonnull List<String> lines, int runTop, int top, @Nonnull boolean[] inBlockCommentMask) {
+	private static int javadocTop(
+			@Nonnull List<String> lines, int runTop, int top, @Nonnull boolean[] inBlockCommentMask
+	) {
 		for (var start = top - 1; start >= runTop; --start) {
 			final var opener = lines.get(start).strip();
 			if (inBlockCommentMask[start] || !opener.startsWith("/**") || opener.startsWith("/**/"))
@@ -1602,7 +1706,9 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static Set<TextPos> keepWithin(@Nonnull Set<TextPos> keep, @Nonnull String stitched, int firstLine, int offset) {
+	private static Set<TextPos> keepWithin(
+			@Nonnull Set<TextPos> keep, @Nonnull String stitched, int firstLine, int offset
+	) {
 		final var lineStart = stitched.lastIndexOf('\n', offset - 1) + 1;
 		final var line = firstLine + (int) stitched.substring(0, lineStart).chars().filter(c -> c == '\n').count();
 		final var index = offset - lineStart;
@@ -1785,7 +1891,9 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 			if (i >= len)
 				return null;
 			final var rhs = stitched.substring(rhsStart, i);
-			segments.add(new VarSegment(lead, name, mid, rhs.strip(), rhsStart + rhs.length() - rhs.stripLeading().length()));
+			segments.add(new VarSegment(
+					lead, name, mid, rhs.strip(), rhsStart + rhs.length() - rhs.stripLeading().length()
+			));
 			if (masked.charAt(i) == ';')
 				return new MultiVarParse(firstNameStart, segments);
 			final var comma = i;
@@ -1823,7 +1931,9 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 			return false;
 		if (aliasClasses.contains(qualifier) || enclosingTypeNames(objBlock).contains(qualifier))
 			return true;
-		return switch (FqnResolver.resolve(lines, inTextBlockMask, qualifier.split("\\.", 2)[0], FixContext.getFilePath()).source()) {
+		return switch (FqnResolver.resolve(
+				lines, inTextBlockMask, qualifier.split("\\.", 2)[0], FixContext.getFilePath()
+		).source()) {
 			case EXPLICIT_IMPORT, JAVA_LANG, SAME_PACKAGE_SIBLING -> true;
 			case NONE, WILDCARD -> false;
 		};
@@ -1853,11 +1963,15 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 		while (!stack.isEmpty()) {
 			final var node = stack.pop();
 			final var parentType = node.getParent().getType();
-			if (node.getType() == TokenTypes.IDENT && names.contains(node.getText()) && node.getPreviousSibling() != null
+			if (node.getType() == TokenTypes.IDENT && names.contains(node.getText())
+					&& node.getPreviousSibling() != null
 					&& (parentType == TokenTypes.DOT || parentType == TokenTypes.METHOD_REF)) {
 				final var qualifier = qualifierName(node.getParent().getFirstChild());
 				if (qualifier == null
-						|| parentType == TokenTypes.DOT && !provablyOtherType(lines, inTextBlockMask, declarator.getParent(), qualifier, aliasClasses))
+						|| parentType == TokenTypes.DOT
+								&& !provablyOtherType(
+										lines, inTextBlockMask, declarator.getParent(), qualifier, aliasClasses
+								))
 					return node.getText();
 			}
 			for (var child = node.getFirstChild(); child != null; child = child.getNextSibling())
@@ -1897,7 +2011,9 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static String rewriteOutsideLiterals(@Nonnull String text, @Nonnull List<Rewrite> rewrites, @Nonnull Set<TextPos> keep) {
+	private static String rewriteOutsideLiterals(
+			@Nonnull String text, @Nonnull List<Rewrite> rewrites, @Nonnull Set<TextPos> keep
+	) {
 		final var lines = List.of(text.split("\n", -1));
 		final var rewritten = new ArrayList<>(lines);
 		rewriteOutsideLiterals(lines, -1, -1, rewrites, keep).forEach(rewritten::set);
@@ -1978,7 +2094,9 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 	 * rewrites to the bare member, which a declaration of the same name in scope there would capture.
 	 */
 	@CheckReturnValue
-	private static boolean rewritesQualifiedUse(@Nonnull List<String> lines, int skipStart, int skipEnd, @Nonnull Rewrite qualifiedUse) {
+	private static boolean rewritesQualifiedUse(
+			@Nonnull List<String> lines, int skipStart, int skipEnd, @Nonnull Rewrite qualifiedUse
+	) {
 		return !rewriteOutsideLiterals(lines, skipStart, skipEnd, List.of(qualifiedUse), Set.of()).isEmpty();
 	}
 
@@ -2219,7 +2337,8 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 		final var line = lines.get(lineIndex);
 		if (charColumn == line.length())
 			return new SkipResult(SkipMessages.FIX_POSITION_BOUNDS);
-		final var fieldDef = requireNonNull(findFieldDefForInline(lines, lineIndex, LineText.columnOfCharIndex(line, charColumn)));
+		final var fieldDef =
+				requireNonNull(findFieldDefForInline(lines, lineIndex, LineText.columnOfCharIndex(line, charColumn)));
 		final var splits = declarationSplits(lines, fieldDef);
 		if (splits.isEmpty())
 			return fixDeclaration(lines, lineIndex, fieldDef);
@@ -2240,7 +2359,9 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 			if (at.line() <= splitLineIndex)
 				++splitLineIndex;
 		}
-		final var splitFieldDef = findFieldDefForInline(split, splitLineIndex, LineText.columnOfCharIndex(split.get(splitLineIndex), splitColumn));
+		final var splitFieldDef = findFieldDefForInline(
+				split, splitLineIndex, LineText.columnOfCharIndex(split.get(splitLineIndex), splitColumn)
+		);
 		final var attempt = fixDeclaration(split, splitLineIndex, requireNonNull(splitFieldDef));
 		if (!(attempt instanceof FixResult result))
 			return attempt;
@@ -2256,14 +2377,18 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 		final var masks = FqnResolver.computeLineMasks(lines);
 		final var inBlockCommentMask = masks.inBlockComment();
 		final var inTextBlockMask = masks.inTextBlock();
-		final var semi = requireNonNull(FieldConsolidationCheck.semi(FieldConsolidationCheck.declarationGroup(firstDeclarator(fieldDef))));
+		final var semi = requireNonNull(
+				FieldConsolidationCheck.semi(FieldConsolidationCheck.declarationGroup(firstDeclarator(fieldDef)))
+		);
 		final var endLine = semi.getLineNo() - 1;
 		final var endCol = LineText.charIndexOfColumn(lines.get(endLine), semi.getColumnNo());
 
 		final var stitched = stitchDeclaration(lines, lineIndex, endLine);
 		final var fieldDeclEndInStitched = stitched.length() - lines.get(endLine).length() + endCol + 1;
 		final var fieldDeclOnly = stitched.substring(0, fieldDeclEndInStitched);
-		if (stripAnnotations(stripCommentsForClassification(fieldDeclOnly, inTextBlockMask[lineIndex])).indexOf('=') < 0) {
+		if (stripAnnotations(
+				stripCommentsForClassification(fieldDeclOnly, inTextBlockMask[lineIndex])
+		).indexOf('=') < 0) {
 			// If the violation line starts inside a multi-line block comment
 			// (the closing `*/` appears on this line), deleting the field would
 			// strand the opening `/*` on a prior line.
@@ -2325,7 +2450,8 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 					SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_SHADOW.formatted(shadowKind)
 			);
 		}
-		if (renameNeeded && (findShadowKind(lines, constName, removed) != null || hasBareUse(lines, constName, removed))) {
+		if (renameNeeded
+				&& (findShadowKind(lines, constName, removed) != null || hasBareUse(lines, constName, removed))) {
 			return new SkipResult(
 					SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP_RENAME_TARGET.formatted(constName)
 			);
@@ -2335,7 +2461,9 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 		final var targets = renameNeeded
 				? List.of(qualifiedUse.target(), localFieldName)
 				: List.of(qualifiedUse.target());
-		final var modifiedLines = rewriteOutsideLiterals(lines, deleteTop, endLine, targets, constName, requireNonNull(unrenamableNames(lines)));
+		final var modifiedLines = rewriteOutsideLiterals(
+				lines, deleteTop, endLine, targets, constName, requireNonNull(unrenamableNames(lines))
+		);
 
 		if (modifiedLines.isEmpty()) {
 			final var baseDeletion = LineDeletion.deleteRange(lines, deleteTop, endLine, importsToAdd);

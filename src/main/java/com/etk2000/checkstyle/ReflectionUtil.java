@@ -55,7 +55,8 @@ public final class ReflectionUtil {
 	 * marks a tag with no fixed size: {@code CONSTANT_Utf8} (1), which spells its own length, and
 	 * any tag the JVMS does not define.
 	 */
-	private static final int[] CONSTANT_POOL_ENTRY_SIZES = {0, 0, 0, 4, 4, 8, 8, 2, 2, 4, 4, 4, 4, 0, 0, 3, 2, 4, 4, 2, 2};
+	private static final int[] CONSTANT_POOL_ENTRY_SIZES =
+			{0, 0, 0, 4, 4, 8, 8, 2, 2, 4, 4, 4, 4, 0, 0, 3, 2, 4, 4, 2, 2};
 
 	/**
 	 * Atomic because the same daemon runs several checkstyle tasks against one
@@ -101,7 +102,9 @@ public final class ReflectionUtil {
 	 * (JLS 15.12.2.2-3). A reference parameter takes an argument of a class assignable to it.
 	 */
 	@CheckReturnValue
-	private static boolean acceptsArguments(@Nonnull Class<?>[] params, int skippedIndex, @Nonnull List<String> argumentTypes) {
+	private static boolean acceptsArguments(
+			@Nonnull Class<?>[] params, int skippedIndex, @Nonnull List<String> argumentTypes
+	) {
 		for (var i = 0; i < params.length; ++i) {
 			final var argumentType = argumentTypes.get(i);
 			if (i == skippedIndex || argumentType == null)
@@ -165,7 +168,8 @@ public final class ReflectionUtil {
 			// selectSam refused every candidate whose declaredSignature was null, but declaredSignature
 			// skips this walk for a candidate reachedRaw answers true for, so bytecode whose Signature
 			// hides the way above a raw use still reaches here. Refusing is the safe answer
-			final var bindings = supertypeBindings(clazz, candidate.getDeclaringClass(), Map.of(), ReflectionUtil::samReturn);
+			final var bindings =
+					supertypeBindings(clazz, candidate.getDeclaringClass(), Map.of(), ReflectionUtil::samReturn);
 			if (bindings == null)
 				return false;
 
@@ -280,7 +284,8 @@ public final class ReflectionUtil {
 		}
 		final var callable = new ArrayList<Method>();
 		for (var method : methods) {
-			final var interfaceStatic = Modifier.isStatic(method.getModifiers()) && method.getDeclaringClass().isInterface()
+			final var interfaceStatic = Modifier.isStatic(method.getModifiers())
+					&& method.getDeclaringClass().isInterface()
 					&& (inherited || method.getDeclaringClass() != clazz);
 			if (!method.isBridge() && !method.isSynthetic() && !interfaceStatic)
 				callable.add(method);
@@ -296,7 +301,9 @@ public final class ReflectionUtil {
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static Executable charsetOverload(@Nonnull Executable[] methods, @Nonnull Executable method, int stringIndex) {
+	private static Executable charsetOverload(
+			@Nonnull Executable[] methods, @Nonnull Executable method, int stringIndex
+	) {
 		final var params = method.getParameterTypes();
 		for (var candidate : methods) {
 			if (candidate == method)
@@ -360,7 +367,10 @@ public final class ReflectionUtil {
 			if (overload == null || !acceptsArguments(params, charsetIndex, argumentTypes))
 				continue;
 			for (var thrown : overload.getExceptionTypes()) {
-				if (isChecked(thrown) && Arrays.stream(method.getExceptionTypes()).noneMatch(covered -> covered.isAssignableFrom(thrown)))
+				if (isChecked(thrown)
+						&& Arrays.stream(method.getExceptionTypes()).noneMatch(covered ->
+								covered.isAssignableFrom(thrown)
+						))
 					return true;
 			}
 		}
@@ -745,12 +755,15 @@ public final class ReflectionUtil {
 	/** The exact type of {@code field} read through {@code clazz}, as {@link #exactInheritedFieldType} reads it. */
 	@CheckReturnValue
 	@Nonnull
-	private static String exactFieldKey(@Nonnull Class<?> clazz, @Nonnull Field field, @Nullable List<String> typeArguments) {
+	private static String exactFieldKey(
+			@Nonnull Class<?> clazz, @Nonnull Field field, @Nullable List<String> typeArguments
+	) {
 		if (Modifier.isStatic(field.getModifiers()))
 			return exactKey(field.getGenericType(), Map.of());
 
 		final var declaring = field.getDeclaringClass();
-		final var erased = typeArguments == null && readsRaw(clazz) ? readsRaw(declaring) : reachedRaw(clazz, declaring);
+		final var erased =
+				typeArguments == null && readsRaw(clazz) ? readsRaw(declaring) : reachedRaw(clazz, declaring);
 		return erased
 				? exactKey(field.getType(), Map.of())
 				: exactKey(field.getGenericType(), memberBindings(clazz, declaring, typeArguments));
@@ -797,7 +810,10 @@ public final class ReflectionUtil {
 	@Nonnull
 	private static String exactKey(@Nonnull Type type, @Nonnull Map<TypeVariable<?>, String> bindings) {
 		return switch (type) {
-			case Class<?> clazz -> withinKeyCap(clazz.isArray() ? exactKey(clazz.getComponentType(), bindings) + "[]" : keyName(clazz));
+			case Class<?> clazz -> withinKeyCap(clazz.isArray()
+					? exactKey(clazz.getComponentType(), bindings) + "[]"
+					: keyName(clazz)
+			);
 			case GenericArrayType array -> withinKeyCap(exactKey(array.getGenericComponentType(), bindings) + "[]");
 			case ParameterizedType parameterized -> {
 				if (parameterized.getOwnerType() instanceof ParameterizedType)
@@ -861,12 +877,16 @@ public final class ReflectionUtil {
 					return null;
 
 				final var declaring = method.getDeclaringClass();
-				final var erased = !Modifier.isStatic(method.getModifiers()) && (raw ? readsRaw(declaring) : reachedRaw(clazz, declaring));
-				final Map<TypeVariable<?>, String> bindings = erased ? Map.of() : memberBindings(clazz, declaring, typeArguments);
+				final var erased = !Modifier.isStatic(method.getModifiers())
+						&& (raw ? readsRaw(declaring) : reachedRaw(clazz, declaring));
+				final Map<TypeVariable<?>, String> bindings =
+						erased ? Map.of() : memberBindings(clazz, declaring, typeArguments);
 				final var parameters = new ArrayList<String>();
 				for (var parameter : erased ? signatureErasures(method) : method.getGenericParameterTypes())
 					parameters.add(exactKey(parameter, bindings));
-				final var returnType = exactKey(erased ? erasureOf(method.getGenericReturnType()) : method.getGenericReturnType(), bindings);
+				final var returnType = exactKey(
+						erased ? erasureOf(method.getGenericReturnType()) : method.getGenericReturnType(), bindings
+				);
 				methods.add(new ExactMethod(parameters, returnType, method.isVarArgs()));
 			}
 			return methods;
@@ -928,7 +948,9 @@ public final class ReflectionUtil {
 		if (reachedRaw(clazz, method.getDeclaringClass())) {
 			for (var erasure : signatureErasures(method))
 				parameters.add(exactKey(erasure, Map.of()));
-			return new ExactMethod(parameters, exactKey(erasureOf(method.getGenericReturnType()), Map.of()), readsAsVarargs(method));
+			return new ExactMethod(
+					parameters, exactKey(erasureOf(method.getGenericReturnType()), Map.of()), readsAsVarargs(method)
+			);
 		}
 
 		final var bindings = memberBindings(clazz, method.getDeclaringClass(), typeArguments);
@@ -1297,7 +1319,8 @@ public final class ReflectionUtil {
 				return null;
 
 			for (var method : callableMethods(clazz, false, inherited)) {
-				if (method.getName().equals(methodName) && !ignoredDeclarers.contains(method.getDeclaringClass().getName()))
+				if (method.getName().equals(methodName)
+						&& !ignoredDeclarers.contains(method.getDeclaringClass().getName()))
 					return true;
 			}
 			return false;
@@ -1338,7 +1361,9 @@ public final class ReflectionUtil {
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static Field inheritedField(@Nonnull Class<?> clazz, @Nonnull String fieldName, @Nullable String fromPackage) {
+	private static Field inheritedField(
+			@Nonnull Class<?> clazz, @Nonnull String fieldName, @Nullable String fromPackage
+	) {
 		final var packageName = fromPackage == null ? "" : fromPackage;
 		var inPackage = true;
 		for (var owner = clazz; owner != null; owner = owner.getSuperclass()) {
@@ -1347,7 +1372,8 @@ public final class ReflectionUtil {
 				if (!field.getName().equals(fieldName))
 					continue;
 				final var modifiers = field.getModifiers();
-				return Modifier.isPublic(modifiers) || Modifier.isProtected(modifiers) || inPackage && !Modifier.isPrivate(modifiers)
+				return Modifier.isPublic(modifiers) || Modifier.isProtected(modifiers)
+						|| inPackage && !Modifier.isPrivate(modifiers)
 						? field
 						: null;
 			}
@@ -1410,7 +1436,9 @@ public final class ReflectionUtil {
 	 */
 	@CheckReturnValue
 	@Nullable
-	static String inheritedMemberClass(@Nonnull String fqcn, @Nonnull String simpleName, boolean staticOnly, @Nullable String fromPackage) {
+	static String inheritedMemberClass(
+			@Nonnull String fqcn, @Nonnull String simpleName, boolean staticOnly, @Nullable String fromPackage
+	) {
 		final var clazz = loadClass(fqcn);
 		if (clazz == null)
 			return UNKNOWN_TYPE_KEY;
@@ -1434,7 +1462,8 @@ public final class ReflectionUtil {
 					final var modifiers = member.getModifiers();
 					if (Modifier.isPrivate(modifiers) || staticOnly && !Modifier.isStatic(modifiers))
 						continue;
-					if (Modifier.isPublic(modifiers) || owner.getPackageName().equals(packageName) || !staticOnly && Modifier.isProtected(modifiers))
+					if (Modifier.isPublic(modifiers) || owner.getPackageName().equals(packageName)
+							|| !staticOnly && Modifier.isProtected(modifiers))
 						found.add(member.getName());
 				}
 				if (hides)
@@ -1461,7 +1490,9 @@ public final class ReflectionUtil {
 	 */
 	@CheckReturnValue
 	@Nullable
-	static Boolean inheritsMethodNamed(@Nonnull String fqcn, @Nonnull String methodName, @Nonnull Set<String> ignoredDeclarers) {
+	static Boolean inheritsMethodNamed(
+			@Nonnull String fqcn, @Nonnull String methodName, @Nonnull Set<String> ignoredDeclarers
+	) {
 		final var clazz = loadClass(fqcn);
 		return clazz == null ? null : hasMethodNamed(fqcn, clazz, methodName, true, ignoredDeclarers);
 	}
@@ -1552,7 +1583,9 @@ public final class ReflectionUtil {
 			final var field = inheritedField(clazz, fieldName, fromPackage);
 			if (field == null)
 				return false;
-			return Modifier.isStatic(field.getModifiers()) ? isConstantField(field) : !Modifier.isVolatile(field.getModifiers());
+			return Modifier.isStatic(field.getModifiers())
+					? isConstantField(field)
+					: !Modifier.isVolatile(field.getModifiers());
 		}
 		catch (LinkageError | SecurityException e) {
 			return false;
@@ -1577,7 +1610,9 @@ public final class ReflectionUtil {
 			if (candidates.isEmpty())
 				return false;
 
-			return candidates.size() == 1 ? candidates.getFirst().getTypeParameters().length == 0 : selectSam(clazz, candidates, null) != null;
+			return candidates.size() == 1
+					? candidates.getFirst().getTypeParameters().length == 0
+					: selectSam(clazz, candidates, null) != null;
 		}
 		catch (IllegalArgumentException | LinkageError | MalformedParameterizedTypeException | OversizedKeyException
 				| StackOverflowError | TypeNotPresentException | UnsupportedOperationException e) {
@@ -1813,7 +1848,8 @@ public final class ReflectionUtil {
 		if (UNKNOWN_TYPE_KEY.equals(first))
 			return second;
 		if (first.endsWith("[]") && second.endsWith("[]")) {
-			final var component = mergedKey(first.substring(0, first.length() - 2), second.substring(0, second.length() - 2));
+			final var component =
+					mergedKey(first.substring(0, first.length() - 2), second.substring(0, second.length() - 2));
 			return component == null ? null : component + "[]";
 		}
 
@@ -1867,7 +1903,9 @@ public final class ReflectionUtil {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static Collection<Method> nearestOverloads(@Nonnull List<Method> candidates, @Nonnull String methodName, int argCount) {
+	private static Collection<Method> nearestOverloads(
+			@Nonnull List<Method> candidates, @Nonnull String methodName, int argCount
+	) {
 		final var nearest = new LinkedHashMap<List<Class<?>>, Method>();
 		for (var method : candidates) {
 			if (!method.isBridge() && !method.isSynthetic() && method.getName().equals(methodName)
@@ -2077,8 +2115,11 @@ public final class ReflectionUtil {
 
 			returnType = withinKeyCap(returnType);
 		}
-		if (returnType != null)
-			return admitsNarrowest(clazz, candidates, erasures, narrowest, memberBindings(clazz, clazz, typeArguments)) ? returnType : null;
+		if (returnType != null) {
+			return admitsNarrowest(clazz, candidates, erasures, narrowest, memberBindings(clazz, clazz, typeArguments))
+					? returnType
+					: null;
+		}
 
 		final var only = signatures.getFirst().returnType();
 		for (var signature : signatures) {
@@ -2104,15 +2145,19 @@ public final class ReflectionUtil {
 			supertypes.add(current.getGenericSuperclass());
 		for (var supertype : supertypes) {
 			final var raw = erasureOf(supertype);
-			if (target.isAssignableFrom(raw) && isDescriptorSupertype(raw, current))
-				return supertype instanceof Class<?> clazz && clazz.getTypeParameters().length > 0 || reachedRaw(raw, target);
+			if (target.isAssignableFrom(raw) && isDescriptorSupertype(raw, current)) {
+				return supertype instanceof Class<?> clazz && clazz.getTypeParameters().length > 0
+						|| reachedRaw(raw, target);
+			}
 		}
 		return false;
 	}
 
 	/** Whether {@code from} is {@code to} or bounded by it through a chain of type variable bounds, {@code visited} cutting a cycle a forged Signature can spell. */
 	@CheckReturnValue
-	private static boolean reaches(@Nonnull TypeVariable<?> from, @Nonnull TypeVariable<?> to, @Nonnull Set<TypeVariable<?>> visited) {
+	private static boolean reaches(
+			@Nonnull TypeVariable<?> from, @Nonnull TypeVariable<?> to, @Nonnull Set<TypeVariable<?>> visited
+	) {
 		if (from.equals(to))
 			return true;
 		if (!visited.add(from))
@@ -2202,7 +2247,9 @@ public final class ReflectionUtil {
 	 */
 	@CheckReturnValue
 	@Nullable
-	public static String resolveClassName(@Nonnull String simpleName, @Nullable String packageName, @Nonnull Set<String> imports) {
+	public static String resolveClassName(
+			@Nonnull String simpleName, @Nullable String packageName, @Nonnull Set<String> imports
+	) {
 		if (simpleName.isEmpty())
 			return null;
 
@@ -2260,7 +2307,8 @@ public final class ReflectionUtil {
 
 		var found = false;
 		for (var method : methodsOf(clazz)) {
-			if (method.isBridge() || method.isSynthetic() || !method.getName().equals(methodName) || !acceptsArgCount(method, argCount))
+			if (method.isBridge() || method.isSynthetic() || !method.getName().equals(methodName)
+					|| !acceptsArgCount(method, argCount))
 				continue;
 			if (!(method.getGenericReturnType() instanceof Class<?>))
 				return false;
@@ -2394,7 +2442,9 @@ public final class ReflectionUtil {
 			final var inner = samReturn(array.getGenericComponentType(), bindings);
 			return new SamReturn(inner.component(), inner.dimensions() + 1);
 		}
-		return type instanceof TypeVariable<?> variable && bindings.containsKey(variable) ? bindings.get(variable) : new SamReturn(type, 0);
+		return type instanceof TypeVariable<?> variable && bindings.containsKey(variable)
+				? bindings.get(variable)
+				: new SamReturn(type, 0);
 	}
 
 	/**
@@ -2470,7 +2520,9 @@ public final class ReflectionUtil {
 	 */
 	@CheckReturnValue
 	@Nullable
-	static Boolean seesField(@Nonnull String fqcn, @Nonnull String fieldName, @Nullable String fromPackage, boolean staticImport) {
+	static Boolean seesField(
+			@Nonnull String fqcn, @Nonnull String fieldName, @Nullable String fromPackage, boolean staticImport
+	) {
 		final var clazz = loadClass(fqcn);
 		if (clazz == null)
 			return null;
@@ -2484,7 +2536,8 @@ public final class ReflectionUtil {
 			for (var owner = clazz; owner != null; owner = owner.getSuperclass()) {
 				for (var field : owner.getDeclaredFields()) {
 					final var modifiers = field.getModifiers();
-					if (!field.getName().equals(fieldName) || Modifier.isPrivate(modifiers) || staticImport && !Modifier.isStatic(modifiers))
+					if (!field.getName().equals(fieldName) || Modifier.isPrivate(modifiers)
+							|| staticImport && !Modifier.isStatic(modifiers))
 						continue;
 					if (owner.getPackageName().equals(packageName) || !staticImport && Modifier.isProtected(modifiers))
 						return true;
@@ -2516,7 +2569,8 @@ public final class ReflectionUtil {
 		final var packageName = fromPackage == null ? "" : fromPackage;
 		for (var method : callableMethods(clazz, true, false)) {
 			if (method.getName().equals(methodName)
-					&& (Modifier.isPublic(method.getModifiers()) || method.getDeclaringClass().getPackageName().equals(packageName)))
+					&& (Modifier.isPublic(method.getModifiers())
+							|| method.getDeclaringClass().getPackageName().equals(packageName)))
 				return true;
 		}
 		return false;
@@ -2671,7 +2725,9 @@ public final class ReflectionUtil {
 	 */
 	@CheckReturnValue
 	@Nullable
-	static List<String> supertypeArguments(@Nonnull String fqcn, @Nullable List<String> typeArguments, @Nonnull String targetFqcn) {
+	static List<String> supertypeArguments(
+			@Nonnull String fqcn, @Nullable List<String> typeArguments, @Nonnull String targetFqcn
+	) {
 		final var clazz = loadClass(fqcn);
 		final var target = loadClass(targetFqcn);
 		try {

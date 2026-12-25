@@ -52,7 +52,11 @@ public class FieldSortingCheck extends AbstractAstCheck {
 	 * whose {@code enclosing} is null, or an anonymous class body in it, whose own member names are
 	 * dropped from what it reads before they join the {@code enclosing} body's.
 	 */
-	private record InitializerBody(@Nonnull Set<String> reads, @Nonnull Set<String> members, @Nullable InitializerBody enclosing) {}
+	private record InitializerBody(
+			@Nonnull Set<String> reads,
+			@Nonnull Set<String> members,
+			@Nullable InitializerBody enclosing
+	) {}
 
 	// tokens that keep a primitive or String initializer from being a constant expression of
 	// literals alone: any name (a call, a field, a type), a switch expression, `this`, a created
@@ -257,7 +261,8 @@ public class FieldSortingCheck extends AbstractAstCheck {
 				assign,
 				result,
 				(ident, body) -> {
-					if (nonReads.contains(ident) || FieldInitializers.isCaseLabel(ident) && !constants.contains(ident.getText()))
+					if (nonReads.contains(ident)
+							|| FieldInitializers.isCaseLabel(ident) && !constants.contains(ident.getText()))
 						return;
 					final var parent = ident.getParent();
 					final var selected = parent.getType() == TokenTypes.DOT && parent.getLastChild() == ident;
@@ -283,7 +288,12 @@ public class FieldSortingCheck extends AbstractAstCheck {
 	 * methods are skipped: what an initializer runs through a call is not traced, it makes the
 	 * field {@link FieldInitializers.Kind#RUNS_CODE} instead.
 	 */
-	private static void collectInitTimeReads(@Nonnull DetailAST assign, @Nonnull Set<String> result, @Nonnull Set<String> outerResult, @Nonnull DetailAST ownBody) {
+	private static void collectInitTimeReads(
+			@Nonnull DetailAST assign,
+			@Nonnull Set<String> result,
+			@Nonnull Set<String> outerResult,
+			@Nonnull DetailAST ownBody
+	) {
 		final var nonReads = FieldInitializers.nonReads(assign);
 		walkInitializer(
 				assign,
@@ -294,7 +304,8 @@ public class FieldSortingCheck extends AbstractAstCheck {
 					final var parent = ident.getParent();
 					if (isQualifiedThisMember(ident, ownBody))
 						outerResult.add(ident.getText());
-					else if (body.enclosing() != null || isSelfQualifiedField(parent, ident, ownBody) || isWrittenTo(parent, ident))
+					else if (body.enclosing() != null || isSelfQualifiedField(parent, ident, ownBody)
+							|| isWrittenTo(parent, ident))
 						body.reads().add(ident.getText());
 				}
 		);
@@ -379,7 +390,9 @@ public class FieldSortingCheck extends AbstractAstCheck {
 
 	/** True when a name of {@code first} reads one of {@code second}, or the other way round. */
 	@CheckReturnValue
-	private static boolean dependsAcross(@Nonnull Map<String, Set<String>> deps, @Nonnull Set<String> first, @Nonnull Set<String> second) {
+	private static boolean dependsAcross(
+			@Nonnull Map<String, Set<String>> deps, @Nonnull Set<String> first, @Nonnull Set<String> second
+	) {
 		for (var name : first) {
 			for (var read : deps.getOrDefault(name, Set.of())) {
 				if (second.contains(read))
@@ -459,7 +472,8 @@ public class FieldSortingCheck extends AbstractAstCheck {
 			collectInitTimeReads(assign, idents, idents, field.getParent());
 			for (var ident : idents) {
 				final var at = positions.get(ident);
-				if (at != null && at > i && isStatic(fields.get(at)) == isStatic(field) && isInitializedAtRuntime(fields.get(at)))
+				if (at != null && at > i && isStatic(fields.get(at)) == isStatic(field)
+						&& isInitializedAtRuntime(fields.get(at)))
 					reads.computeIfAbsent(fieldName(field), name -> new HashSet<>()).add(ident);
 			}
 		}
@@ -479,10 +493,13 @@ public class FieldSortingCheck extends AbstractAstCheck {
 		if (assign == null)
 			return false;
 		final var type = varDef.findFirstToken(TokenTypes.TYPE);
-		if (!AstQuery.hasModifier(varDef, TokenTypes.FINAL) && !isInterfaceMember(varDef) || type.findFirstToken(TokenTypes.ARRAY_DECLARATOR) != null)
+		if (!AstQuery.hasModifier(varDef, TokenTypes.FINAL) && !isInterfaceMember(varDef)
+				|| type.findFirstToken(TokenTypes.ARRAY_DECLARATOR) != null)
 			return true;
 		final var typeNode = type.getFirstChild();
-		final var typeName = typeNode.getType() == TokenTypes.DOT ? FullIdent.createFullIdent(typeNode).getText() : typeNode.getText();
+		final var typeName = typeNode.getType() == TokenTypes.DOT
+				? FullIdent.createFullIdent(typeNode).getText()
+				: typeNode.getText();
 		final var isString = "String".equals(typeName) || "java.lang.String".equals(typeName);
 		return !PRIMITIVES.contains(typeName) && !isString || !isLiteralOnly(assign);
 	}
@@ -492,7 +509,8 @@ public class FieldSortingCheck extends AbstractAstCheck {
 	public static boolean isInterfaceMember(@Nonnull DetailAST varDef) {
 		final var body = varDef.getParent();
 		final var type = body == null ? null : body.getParent();
-		return type != null && (type.getType() == TokenTypes.INTERFACE_DEF || type.getType() == TokenTypes.ANNOTATION_DEF);
+		return type != null
+				&& (type.getType() == TokenTypes.INTERFACE_DEF || type.getType() == TokenTypes.ANNOTATION_DEF);
 	}
 
 	/** True when {@code varDef} is a declaration's second name or later ({@code b} in {@code int a, b;}). */
@@ -544,7 +562,9 @@ public class FieldSortingCheck extends AbstractAstCheck {
 	 * other object or type ({@code other.count}, {@code super.count}, {@code Other.count}).
 	 */
 	@CheckReturnValue
-	private static boolean isSelfQualifiedField(@Nonnull DetailAST dot, @Nonnull DetailAST ident, @Nonnull DetailAST ownBody) {
+	private static boolean isSelfQualifiedField(
+			@Nonnull DetailAST dot, @Nonnull DetailAST ident, @Nonnull DetailAST ownBody
+	) {
 		final var qualifier = ident.getPreviousSibling();
 		final var parent = dot.getParent();
 		if (dot.getType() != TokenTypes.DOT || qualifier == null
@@ -556,7 +576,8 @@ public class FieldSortingCheck extends AbstractAstCheck {
 	@CheckReturnValue
 	private static boolean isStatic(@Nonnull DetailAST varDef) {
 		final var modifiers = varDef.findFirstToken(TokenTypes.MODIFIERS);
-		return modifiers != null && modifiers.findFirstToken(TokenTypes.LITERAL_STATIC) != null || isInterfaceMember(varDef);
+		return modifiers != null && modifiers.findFirstToken(TokenTypes.LITERAL_STATIC) != null
+				|| isInterfaceMember(varDef);
 	}
 
 	/**
@@ -609,7 +630,9 @@ public class FieldSortingCheck extends AbstractAstCheck {
 	 * {@linkplain FieldInitializers#pinned pinned}, given their {@code kinds}.
 	 */
 	@CheckReturnValue
-	private static boolean pinnedAcross(@Nonnull Map<String, Kind> kinds, @Nonnull Set<String> first, @Nonnull Set<String> second) {
+	private static boolean pinnedAcross(
+			@Nonnull Map<String, Kind> kinds, @Nonnull Set<String> first, @Nonnull Set<String> second
+	) {
 		for (var a : first) {
 			for (var b : second) {
 				if (FieldInitializers.pinned(kinds.get(a), kinds.get(b)))
@@ -720,7 +743,11 @@ public class FieldSortingCheck extends AbstractAstCheck {
 	 * initializers and initializer blocks are walked. Each body's reads, less its own member names,
 	 * then join the body around it.
 	 */
-	private static void walkInitializer(@Nonnull DetailAST assign, @Nonnull Set<String> result, @Nonnull BiConsumer<DetailAST, InitializerBody> visitor) {
+	private static void walkInitializer(
+			@Nonnull DetailAST assign,
+			@Nonnull Set<String> result,
+			@Nonnull BiConsumer<DetailAST, InitializerBody> visitor
+	) {
 		final var bodies = new ArrayList<InitializerBody>();
 		final var nodes = new ArrayDeque<DetailAST>();
 		final var owners = new ArrayDeque<InitializerBody>();
@@ -736,7 +763,8 @@ public class FieldSortingCheck extends AbstractAstCheck {
 					final var assigned = member.findFirstToken(TokenTypes.ASSIGN);
 					if (member.getType() == TokenTypes.VARIABLE_DEF)
 						body.members().add(fieldName(member));
-					final var walked = member.getType() == TokenTypes.INSTANCE_INIT || member.getType() == TokenTypes.STATIC_INIT
+					final var walked = member.getType() == TokenTypes.INSTANCE_INIT
+							|| member.getType() == TokenTypes.STATIC_INIT
 							? member
 							: member.getType() == TokenTypes.VARIABLE_DEF ? assigned : null;
 					if (walked != null) {
@@ -770,7 +798,9 @@ public class FieldSortingCheck extends AbstractAstCheck {
 	 * {@linkplain FieldInitializers#pinned pinned} to the anonymous-class one ({@code kinds})
 	 * keeps its place after it.
 	 */
-	private void checkAnonClassOrder(@Nonnull List<DetailAST> fields, @Nonnull Map<String, Set<String>> deps, @Nonnull Map<String, Kind> kinds) {
+	private void checkAnonClassOrder(
+			@Nonnull List<DetailAST> fields, @Nonnull Map<String, Set<String>> deps, @Nonnull Map<String, Kind> kinds
+	) {
 		final var anonNamesByChunk = new HashMap<Integer, Set<String>>();
 		final var chunks = new int[fields.size()];
 		final var isAnon = new boolean[fields.size()];
@@ -868,8 +898,16 @@ public class FieldSortingCheck extends AbstractAstCheck {
 			}
 			if (currChunk > prevChunk) {
 				// a declaration whose names are already in chunk order still crosses the final split
-				if (isLaterDeclarator(curr) && currChunk == 1)
-					log(curr, MSG_MIXED_FINAL, fieldName(curr), chunkName(currChunk), fieldName(prev), chunkName(prevChunk));
+				if (isLaterDeclarator(curr) && currChunk == 1) {
+					log(
+							curr,
+							MSG_MIXED_FINAL,
+							fieldName(curr),
+							chunkName(currChunk),
+							fieldName(prev),
+							chunkName(prevChunk)
+					);
+				}
 				continue;
 			}
 

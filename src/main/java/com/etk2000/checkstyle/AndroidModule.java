@@ -34,7 +34,8 @@ record AndroidModule(boolean android, @Nonnull Set<String> importedRClasses) {
 		final var root = SourceRootImports.rootOf(path);
 		final var set = root == null ? null : root.getParent();
 		final var src = set == null ? null : set.getParent();
-		if (src == null || src.getParent() == null || src.getFileName() == null || !SourceRootImports.SRC.equals(src.getFileName().toString()))
+		if (src == null || src.getParent() == null || src.getFileName() == null
+				|| !SourceRootImports.SRC.equals(src.getFileName().toString()))
 			return NONE;
 
 		final var module = src.getParent();
@@ -60,7 +61,9 @@ record AndroidModule(boolean android, @Nonnull Set<String> importedRClasses) {
 
 		final var rClasses = new HashSet<String>();
 		try (var sets = Files.list(src)) {
-			sets.map(set -> set.resolve(JAVA)).filter(Files::isDirectory).forEach(root -> rClasses.addAll(SourceRootImports.ofRoot(root).rClasses()));
+			sets.map(set -> set.resolve(JAVA)).filter(Files::isDirectory).forEach(root ->
+					rClasses.addAll(SourceRootImports.ofRoot(root).rClasses())
+			);
 		}
 		catch (IOException | UncheckedIOException ignored) {
 		}

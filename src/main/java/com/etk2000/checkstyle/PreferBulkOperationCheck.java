@@ -88,7 +88,8 @@ public class PreferBulkOperationCheck extends AbstractResolvingCheck {
 	 * The boxes an {@code int} constant narrows into on assignment (JLS 5.2), which no method
 	 * argument does: {@code Arrays.fill(Byte[], 0)} boxes an {@code Integer} instead.
 	 */
-	private static final Set<String> NARROWING_BOXES = Set.of("java.lang.Byte", "java.lang.Character", "java.lang.Short");
+	private static final Set<String> NARROWING_BOXES =
+			Set.of("java.lang.Byte", "java.lang.Character", "java.lang.Short");
 	private static final Set<Integer> UNARY_OPERATORS = Set.of(TokenTypes.UNARY_MINUS, TokenTypes.UNARY_PLUS);
 	private static final String ARRAYS_FQCN = "java.util.Arrays";
 	private static final String COLLECTION_FQCN = "java.util.Collection";
@@ -116,7 +117,9 @@ public class PreferBulkOperationCheck extends AbstractResolvingCheck {
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static KindArgs applyTypeGate(@Nonnull KindArgs kindArgs, @Nonnull ResolutionScope scope, @Nullable String filePath) {
+	private static KindArgs applyTypeGate(
+			@Nonnull KindArgs kindArgs, @Nonnull ResolutionScope scope, @Nullable String filePath
+	) {
 		if (kindArgs.sourceExpr() == null || kindArgs.targetExpr() == null)
 			return null;
 
@@ -252,7 +255,8 @@ public class PreferBulkOperationCheck extends AbstractResolvingCheck {
 		final var target = sliceReceiver(lines, bodyStmt);
 		final var source = sliceReceiver(lines, ast);
 		final var sourceExpr = getReceiver(ast);
-		if (targetExpr == null || target == null || source == null || sourceExpr == null || referencesVar(targetExpr, paramName))
+		if (targetExpr == null || target == null || source == null || sourceExpr == null
+				|| referencesVar(targetExpr, paramName))
 			return null;
 		if (!rewriteKeepsTarget(targetExpr, sourceExpr))
 			return null;
@@ -262,7 +266,9 @@ public class PreferBulkOperationCheck extends AbstractResolvingCheck {
 
 	@CheckReturnValue
 	@Nullable
-	private static KindArgs checkForEachLambdaBody(@Nonnull DetailAST ast, @Nonnull List<String> lines, @Nonnull DetailAST lambda) {
+	private static KindArgs checkForEachLambdaBody(
+			@Nonnull DetailAST ast, @Nonnull List<String> lines, @Nonnull DetailAST lambda
+	) {
 		final var paramNames = new String[2];
 		var paramCount = 0;
 		final var params = lambda.findFirstToken(TokenTypes.PARAMETERS);
@@ -368,7 +374,8 @@ public class PreferBulkOperationCheck extends AbstractResolvingCheck {
 		if ("add".equals(methodName) && getArgCount(bodyStmt) == 1) {
 			final var arg = getNthArg(bodyStmt, 0);
 			final var source = AstSpan.sliceNode(lines, sourceExpr);
-			if (arg != null && source != null && isIdent(arg.getFirstChild(), iterVarName) && rewriteKeepsTarget(targetExpr, sourceExpr))
+			if (arg != null && source != null && isIdent(arg.getFirstChild(), iterVarName)
+					&& rewriteKeepsTarget(targetExpr, sourceExpr))
 				return new KindArgs(BulkKind.ADD_ALL, target, source, sourceExpr, targetExpr);
 		}
 		else if ("put".equals(methodName) && getArgCount(bodyStmt) == 2) {
@@ -402,7 +409,9 @@ public class PreferBulkOperationCheck extends AbstractResolvingCheck {
 
 	@CheckReturnValue
 	@Nullable
-	private static KindArgs checkForEachMethodRef(@Nonnull DetailAST ast, @Nonnull List<String> lines, @Nonnull DetailAST methodRef) {
+	private static KindArgs checkForEachMethodRef(
+			@Nonnull DetailAST ast, @Nonnull List<String> lines, @Nonnull DetailAST methodRef
+	) {
 		final var method = methodRef.getLastChild();
 		if (method == null || method.getType() != TokenTypes.IDENT || method == methodRef.getFirstChild())
 			return null;
@@ -417,7 +426,8 @@ public class PreferBulkOperationCheck extends AbstractResolvingCheck {
 		// reference is (JLS 15.12.4, 15.13.3); the bulk call evaluates the qualifier first
 		final var sourceExpr = getReceiver(ast);
 		final var targetExpr = AstQuery.unwrapParensAndExpr(methodRef.getFirstChild());
-		if (sourceExpr == null || targetExpr == null || isSameExpression(targetExpr, sourceExpr) || !swapKeepsValues(sourceExpr, targetExpr))
+		if (sourceExpr == null || targetExpr == null || isSameExpression(targetExpr, sourceExpr)
+				|| !swapKeepsValues(sourceExpr, targetExpr))
 			return null;
 		if ("put".equals(methodName))
 			return new KindArgs(BulkKind.PUT_ALL, target, source, sourceExpr, targetExpr);
@@ -711,7 +721,8 @@ public class PreferBulkOperationCheck extends AbstractResolvingCheck {
 		final var valueKey = valueKey(types, value);
 		if (BOXES.containsKey(component)) {
 			final var primitive = valueKey == null ? null : unboxed(valueKey);
-			return primitive != null && (primitive.equals(component) || RedundantCastCheck.isWideningPrimitive(primitive, component));
+			return primitive != null
+					&& (primitive.equals(component) || RedundantCastCheck.isWideningPrimitive(primitive, component));
 		}
 		return valueKey != null && BOXES.containsKey(valueKey)
 				? ReflectionUtil.acceptsValueOfType(component, BOXES.get(valueKey))
@@ -753,7 +764,9 @@ public class PreferBulkOperationCheck extends AbstractResolvingCheck {
 
 			final var arity = lambdaParamCount(scopeNode);
 			final var arguments = arity == 1 || arity == 2
-					? ProvenTypes.forFileOf(receiver).supertypeArgumentsOf(receiver, arity == 1 ? ITERABLE_FQCN : MAP_FQCN)
+					? ProvenTypes.forFileOf(receiver).supertypeArgumentsOf(
+							receiver, arity == 1 ? ITERABLE_FQCN : MAP_FQCN
+					)
 					: null;
 			final var argument = arguments == null || index >= arguments.size() ? null : arguments.get(index);
 			final var base = ProvenTypes.isExact(argument) ? ProvenTypes.base(argument) : null;
@@ -1099,7 +1112,9 @@ public class PreferBulkOperationCheck extends AbstractResolvingCheck {
 
 	@CheckReturnValue
 	@Nullable
-	private static String resolvedTypeOf(@Nonnull DetailAST expr, @Nonnull ResolutionScope scope, @Nullable String filePath) {
+	private static String resolvedTypeOf(
+			@Nonnull DetailAST expr, @Nonnull ResolutionScope scope, @Nullable String filePath
+	) {
 		var name = AstResolve.expressionTypeName(expr, scope.packageName(), scope.imports());
 		if (name == null && expr.getType() == TokenTypes.IDENT)
 			name = forEachLambdaParamType(expr);

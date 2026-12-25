@@ -27,7 +27,11 @@ public class ArrayTypeStyleCheck extends AbstractAstCheck {
 	 * One declarator of a multi-variable declaration: its type (the base type followed by the
 	 * dimensions, which the AST keeps side by side), its name, and the dimensions written after it.
 	 */
-	public record CStyleDeclarator(@Nonnull DetailAST type, @Nonnull DetailAST ident, @Nonnull List<DetailAST> dimensions) {}
+	public record CStyleDeclarator(
+			@Nonnull DetailAST type,
+			@Nonnull DetailAST ident,
+			@Nonnull List<DetailAST> dimensions
+	) {}
 
 	/**
 	 * The declaration a reported dimension belongs to: its name, the dimensions written after the name
@@ -74,7 +78,8 @@ public class ArrayTypeStyleCheck extends AbstractAstCheck {
 	@CheckReturnValue
 	@Nullable
 	private static DetailAST declarationOfDimensionAt(@Nonnull DetailAST root, int line, int column) {
-		final var dimension = AstQuery.findNodeAt(root, line, column, node -> node.getType() == TokenTypes.ARRAY_DECLARATOR);
+		final var dimension =
+				AstQuery.findNodeAt(root, line, column, node -> node.getType() == TokenTypes.ARRAY_DECLARATOR);
 		if (dimension == null || dimension.getParent().getType() != TokenTypes.TYPE)
 			return null;
 		final var decl = dimension.getParent().getParent();
@@ -121,7 +126,8 @@ public class ArrayTypeStyleCheck extends AbstractAstCheck {
 	@CheckReturnValue
 	private static boolean isCommaSeparatedDeclarator(@Nullable DetailAST comma) {
 		return comma != null && comma.getType() == TokenTypes.COMMA
-				&& comma.getPreviousSibling() != null && comma.getPreviousSibling().getType() == TokenTypes.VARIABLE_DEF;
+				&& comma.getPreviousSibling() != null
+				&& comma.getPreviousSibling().getType() == TokenTypes.VARIABLE_DEF;
 	}
 
 	@CheckReturnValue
@@ -143,11 +149,13 @@ public class ArrayTypeStyleCheck extends AbstractAstCheck {
 	@CheckReturnValue
 	@Nullable
 	public static ReportedDeclarator reportedDeclaratorAt(@Nonnull DetailAST root, int line, int column) {
-		final var dimension = AstQuery.findNodeAt(root, line, column, node -> node.getType() == TokenTypes.ARRAY_DECLARATOR);
+		final var dimension =
+				AstQuery.findNodeAt(root, line, column, node -> node.getType() == TokenTypes.ARRAY_DECLARATOR);
 		if (dimension == null || dimension.getParent().getType() != TokenTypes.TYPE)
 			return null;
 		final var owner = dimension.getParent().getParent();
-		if (Arrays.stream(DECLARATION_TOKENS).noneMatch(token -> token == owner.getType()) || findCStyleDeclarator(owner) != dimension)
+		if (Arrays.stream(DECLARATION_TOKENS).noneMatch(token -> token == owner.getType())
+				|| findCStyleDeclarator(owner) != dimension)
 			return null;
 
 		final var name = owner.findFirstToken(TokenTypes.IDENT);

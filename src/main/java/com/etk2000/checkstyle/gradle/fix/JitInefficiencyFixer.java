@@ -138,8 +138,10 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 	@Nonnull
 	private static String buildAppendBody(@Nonnull String indent, @Nonnull AssignInfo assign, @Nonnull String builder) {
 		final var sb = new StringBuilder(indent);
-		final var prepends = assign.prepends().stream().map(op -> rewriteSafeMethodCalls(op, assign.lhsText(), builder)).toList();
-		final var appends = assign.appends().stream().map(op -> rewriteSafeMethodCalls(op, assign.lhsText(), builder)).toList();
+		final var prepends =
+				assign.prepends().stream().map(op -> rewriteSafeMethodCalls(op, assign.lhsText(), builder)).toList();
+		final var appends =
+				assign.appends().stream().map(op -> rewriteSafeMethodCalls(op, assign.lhsText(), builder)).toList();
 		if (prepends.isEmpty()) {
 			sb.append(builder);
 			for (var op : appends)
@@ -200,7 +202,9 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 			@Nonnull AssignInfo assign,
 			int bodyLineIdx
 	) {
-		final var declIndent = decl.isField() ? LineText.extractIndent(lines.get(loop.topLineIdx())) : LineText.extractIndent(lines.get(decl.lineIdx()));
+		final var declIndent = decl.isField()
+				? LineText.extractIndent(lines.get(loop.topLineIdx()))
+				: LineText.extractIndent(lines.get(decl.lineIdx()));
 		final var builder = builderName(lines);
 		final var newBody = buildAppendBody(assign.indent(), assign, builder);
 
@@ -227,12 +231,24 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 			lineState = JavaLineScanner.stateAfter(lines.get(i), lineState);
 		}
 
-		replacement.add(rewriteSafeMethodCalls(lines.get(loop.topLineIdx()), assign.lhsText(), builder, entryStates.getFirst()));
-		for (var i = loop.topLineIdx() + 1; i < bodyLineIdx; ++i)
-			replacement.add(rewriteSafeMethodCalls(lines.get(i), assign.lhsText(), builder, entryStates.get(i - loop.topLineIdx())));
+		replacement.add(
+				rewriteSafeMethodCalls(lines.get(loop.topLineIdx()), assign.lhsText(), builder, entryStates.getFirst())
+		);
+		for (var i = loop.topLineIdx() + 1; i < bodyLineIdx; ++i) {
+			replacement.add(
+					rewriteSafeMethodCalls(
+							lines.get(i), assign.lhsText(), builder, entryStates.get(i - loop.topLineIdx())
+					)
+			);
+		}
 		replacement.add(newBody);
-		for (var i = bodyLineIdx + 1; i <= loop.endLineIdx(); ++i)
-			replacement.add(rewriteSafeMethodCalls(lines.get(i), assign.lhsText(), builder, entryStates.get(i - loop.topLineIdx())));
+		for (var i = bodyLineIdx + 1; i <= loop.endLineIdx(); ++i) {
+			replacement.add(
+					rewriteSafeMethodCalls(
+							lines.get(i), assign.lhsText(), builder, entryStates.get(i - loop.topLineIdx())
+					)
+			);
+		}
 
 		final String postLine;
 		if (decl.isField())
@@ -254,7 +270,9 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 	 * hoist a read of the stale field, so both forms are checked.
 	 */
 	@CheckReturnValue
-	private static boolean chainOrThisFormAssigned(@Nonnull String line, @Nonnull String chain, @Nonnull LexerState entryState) {
+	private static boolean chainOrThisFormAssigned(
+			@Nonnull String line, @Nonnull String chain, @Nonnull LexerState entryState
+	) {
 		return containsChainAssignment(line, chain, entryState)
 				|| (!chain.startsWith("this.") && containsChainAssignment(line, "this." + chain, entryState));
 	}
@@ -268,7 +286,9 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 	 * assignment write.
 	 */
 	@CheckReturnValue
-	static boolean containsChainAssignment(@Nonnull String line, @Nonnull String chain, @Nonnull LexerState entryState) {
+	static boolean containsChainAssignment(
+			@Nonnull String line, @Nonnull String chain, @Nonnull LexerState entryState
+	) {
 		if (chain.isEmpty())
 			return false;
 		final var scan = JavaLineScanner.stripCommentsAndStrings(line, entryState);
@@ -285,7 +305,8 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 					var j = afterChain;
 					while (j < scan.length() && Character.isWhitespace(scan.charAt(j)))
 						++j;
-					if (j < scan.length() && scan.charAt(j) == '=' && (j + 1 >= scan.length() || scan.charAt(j + 1) != '='))
+					if (j < scan.length() && scan.charAt(j) == '='
+							&& (j + 1 >= scan.length() || scan.charAt(j + 1) != '='))
 						return true;
 					i = afterChain;
 					continue;
@@ -306,7 +327,9 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 	 * identifier-style boundaries. Skips strings, char literals, and comments.
 	 */
 	@CheckReturnValue
-	private static boolean containsReceiverChain(@Nonnull String line, @Nonnull String chain, @Nonnull LexerState entryState) {
+	private static boolean containsReceiverChain(
+			@Nonnull String line, @Nonnull String chain, @Nonnull LexerState entryState
+	) {
 		if (chain.isEmpty())
 			return false;
 		final var scan = JavaLineScanner.stripCommentsAndStrings(line, entryState);
@@ -455,7 +478,9 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 
 	@CheckReturnValue
 	@Nullable
-	private static DeclInfo findDeclarationAbove(@Nonnull List<String> lines, int searchFromIdx, @Nonnull String varName) {
+	private static DeclInfo findDeclarationAbove(
+			@Nonnull List<String> lines, int searchFromIdx, @Nonnull String varName
+	) {
 		// a line whose text continues a block comment or text block opened above is that
 		// literal's content however much it reads like a declaration, and anchoring the
 		// rewrite there splices live code into the comment and drops its opener, since
@@ -483,7 +508,9 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 
 	@CheckReturnValue
 	@Nullable
-	private static DeclInfo findDeclarationLine(@Nonnull List<String> lines, int searchFromIdx, @Nonnull String varName) {
+	private static DeclInfo findDeclarationLine(
+			@Nonnull List<String> lines, int searchFromIdx, @Nonnull String varName
+	) {
 		if (searchFromIdx < 0 || searchFromIdx >= lines.size())
 			return null;
 		final var stripped = lines.get(searchFromIdx).strip();
@@ -1166,7 +1193,8 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 		return switch (value.getType()) {
 			case TokenTypes.LITERAL_NEW, TokenTypes.PLUS, TokenTypes.STRING_LITERAL,
 			     TokenTypes.TEXT_BLOCK_LITERAL_BEGIN -> true;
-			case TokenTypes.QUESTION -> isNonNull(value.getFirstChild().getNextSibling()) && isNonNull(value.getLastChild());
+			case TokenTypes.QUESTION -> isNonNull(value.getFirstChild().getNextSibling())
+					&& isNonNull(value.getLastChild());
 			default -> false;
 		};
 	}
@@ -1261,7 +1289,9 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 	}
 
 	@CheckReturnValue
-	private static boolean mentionsIdentifier(@Nonnull String line, @Nonnull String name, @Nonnull LexerState entryState) {
+	private static boolean mentionsIdentifier(
+			@Nonnull String line, @Nonnull String name, @Nonnull LexerState entryState
+	) {
 		final var scan = JavaLineScanner.stripCommentsAndStrings(line, entryState);
 		var i = 0;
 		while (i < scan.length()) {
@@ -1650,14 +1680,18 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 	}
 
 	@CheckReturnValue
-	private static boolean referencesChainOrThisForm(@Nonnull String line, @Nonnull String chain, @Nonnull LexerState entryState) {
+	private static boolean referencesChainOrThisForm(
+			@Nonnull String line, @Nonnull String chain, @Nonnull LexerState entryState
+	) {
 		return containsReceiverChain(line, chain, entryState)
 				|| containsReceiverChain(line, aliasSpellingOf(chain), entryState);
 	}
 
 	@CheckReturnValue
 	@Nonnull
-	private static String rewriteSafeMethodCalls(@Nonnull String line, @Nonnull String lhsText, @Nonnull String builder) {
+	private static String rewriteSafeMethodCalls(
+			@Nonnull String line, @Nonnull String lhsText, @Nonnull String builder
+	) {
 		return rewriteSafeMethodCalls(line, lhsText, builder, LexerState.NONE);
 	}
 
@@ -1930,7 +1964,8 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 			loop = loop.getParent();
 		final var semi = loop == null ? null : loop.getPreviousSibling();
 		final var statement = semi == null || semi.getType() != TokenTypes.SEMI ? null : semi.getPreviousSibling();
-		final var store = statement == null || statement.getType() != TokenTypes.EXPR ? null : statement.getFirstChild();
+		final var store =
+				statement == null || statement.getType() != TokenTypes.EXPR ? null : statement.getFirstChild();
 		if (store == null || store.getType() != TokenTypes.ASSIGN)
 			return false;
 		final var target = store.getFirstChild();
@@ -2116,7 +2151,9 @@ class JitInefficiencyFixer implements CheckstyleFixer {
 	}
 
 	@CheckReturnValue
-	private static boolean verifyNoOtherVarUseInLoop(@Nonnull List<String> lines, @Nonnull LoopInfo loop, int bodyLineIdx, @Nonnull String lhsText) {
+	private static boolean verifyNoOtherVarUseInLoop(
+			@Nonnull List<String> lines, @Nonnull LoopInfo loop, int bodyLineIdx, @Nonnull String lhsText
+	) {
 		// the scan starts at the header line, not after it: a pre-test `while`/`for`
 		// condition is evaluated every iteration, so a reference there is as live as
 		// one in the body

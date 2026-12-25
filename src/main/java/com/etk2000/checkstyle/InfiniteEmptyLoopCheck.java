@@ -92,7 +92,8 @@ public class InfiniteEmptyLoopCheck extends AbstractAstCheck {
 	private static boolean isInfiniteFor(@Nonnull DetailAST forAst) {
 		final var cond = forAst.findFirstToken(TokenTypes.FOR_CONDITION);
 		final var iter = forAst.findFirstToken(TokenTypes.FOR_ITERATOR);
-		if (iter == null || !AstQuery.collectMatching(iter, node -> !ITERATOR_TOKENS.contains(node.getType())).isEmpty())
+		if (iter == null
+				|| !AstQuery.collectMatching(iter, node -> !ITERATOR_TOKENS.contains(node.getType())).isEmpty())
 			return false;
 		if (cond == null)
 			return false;

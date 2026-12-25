@@ -234,7 +234,9 @@ public class PreferCollectionInterfaceCheck extends AbstractResolvingCheck {
 	 */
 	@CheckReturnValue
 	@Nullable
-	public static RecordTypePair recordTypePairAt(@Nonnull DetailAST root, @Nonnull List<String> lines, int line, int column) {
+	public static RecordTypePair recordTypePairAt(
+			@Nonnull DetailAST root, @Nonnull List<String> lines, int line, int column
+	) {
 		final var found = AstQuery.findNodeAt(
 				root,
 				line,
@@ -623,9 +625,10 @@ public class PreferCollectionInterfaceCheck extends AbstractResolvingCheck {
 			return false;
 
 		final var fqcn = written == null ? null : resolve(written);
-		return fqcn != null && called != null && ReflectionUtil.parameterAcceptsType(
-				fqcn, called, count, index, concrete, COLLECTION_PACKAGE + iface
-		);
+		return fqcn != null && called != null
+				&& ReflectionUtil.parameterAcceptsType(
+						fqcn, called, count, index, concrete, COLLECTION_PACKAGE + iface
+				);
 	}
 
 	@Override
@@ -1132,7 +1135,8 @@ public class PreferCollectionInterfaceCheck extends AbstractResolvingCheck {
 		// binds that name, or sits beside a same-package class of it, would have every other use of
 		// it silently rebound, or stop compiling
 		final var bound = resolve(iface);
-		final var free = bound == null ? !siblingSourceFileExists(filePath(), iface) : bound.equals(COLLECTION_PACKAGE + iface);
+		final var free =
+				bound == null ? !siblingSourceFileExists(filePath(), iface) : bound.equals(COLLECTION_PACKAGE + iface);
 		return free ? iface : null;
 	}
 
@@ -1227,9 +1231,10 @@ public class PreferCollectionInterfaceCheck extends AbstractResolvingCheck {
 			// the arity says the call still binds; the return type says what it binds to still fits
 			// whatever consumes it, which a covariant override on the concrete type would change
 			final var arguments = call.findFirstToken(TokenTypes.ELIST);
-			final var stillBinds = arguments != null && ReflectionUtil.returnsTheSameType(
-					concrete, COLLECTION_PACKAGE + iface, called.getText(), AstQuery.countArguments(arguments)
-			);
+			final var stillBinds = arguments != null
+					&& ReflectionUtil.returnsTheSameType(
+							concrete, COLLECTION_PACKAGE + iface, called.getText(), AstQuery.countArguments(arguments)
+					);
 			return UseOutcome.of(stillBinds);
 		}
 		// a method reference names no arguments, so its arity comes from a target functional
@@ -1306,7 +1311,8 @@ public class PreferCollectionInterfaceCheck extends AbstractResolvingCheck {
 					&& type != TokenTypes.METHOD_DEF)
 				continue;
 
-			final var use = bodyNeedsTheConcreteType(member.findFirstToken(TokenTypes.SLIST), name, iface, concrete, array);
+			final var use =
+					bodyNeedsTheConcreteType(member.findFirstToken(TokenTypes.SLIST), name, iface, concrete, array);
 			if (use.verdict() == UseVerdict.REFUSED)
 				return use;
 
@@ -1447,7 +1453,9 @@ public class PreferCollectionInterfaceCheck extends AbstractResolvingCheck {
 
 		final var field = receiver.getLastChild();
 		final var fqcn = owner == null ? null : resolve(owner);
-		return fqcn == null || field == null ? null : ReflectionUtil.fieldTypeName(fqcn, field.getText(), AstText.getPackageName(call));
+		return fqcn == null || field == null
+				? null
+				: ReflectionUtil.fieldTypeName(fqcn, field.getText(), AstText.getPackageName(call));
 	}
 
 	/**
@@ -1530,8 +1538,11 @@ public class PreferCollectionInterfaceCheck extends AbstractResolvingCheck {
 				// an initializer's ASSIGN holds only the value, so the target has to be read off
 				// the declaration rather than from the left of the assignment
 				final var declaration = parent.getParent();
-				if (declaration != null && declaration.getType() == TokenTypes.VARIABLE_DEF)
-					yield UseOutcome.of(acceptsType(declaration.findFirstToken(TokenTypes.TYPE), COLLECTION_PACKAGE + iface));
+				if (declaration != null && declaration.getType() == TokenTypes.VARIABLE_DEF) {
+					yield UseOutcome.of(
+							acceptsType(declaration.findFirstToken(TokenTypes.TYPE), COLLECTION_PACKAGE + iface)
+					);
+				}
 
 				// writing through the name rather than reading it: the target is the very
 				// declaration being widened, so whatever the value is, it still fits

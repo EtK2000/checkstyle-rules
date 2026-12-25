@@ -142,7 +142,9 @@ class RedundantEqualityBranchFixer implements CheckstyleFixer {
 				&& !SpanEdges.appendableAfter(comments.moved().getFirst(), tail).isEmpty();
 		final var collapsed = statement + tail + (trailing ? " " + comments.moved().getFirst() : "");
 		// a lead holding nothing but a comment belongs to no statement of its own
-		final var leadCode = JavaLineScanner.stripCommentsAndStrings(firstLine, FixerAst.entryState(lines, start)).substring(0, from);
+		final var leadCode = JavaLineScanner.stripCommentsAndStrings(
+				firstLine, FixerAst.entryState(lines, start)
+		).substring(0, from);
 		final var indent = leadCode.isBlank()
 				? LineText.extractIndent(firstLine)
 				: LineText.extractIndent(lines.get(redundancy.leadLine())) + (opensBody(lead) ? "\t" : "");

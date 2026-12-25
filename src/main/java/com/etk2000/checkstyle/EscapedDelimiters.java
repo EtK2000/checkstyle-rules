@@ -17,7 +17,8 @@ public final class EscapedDelimiters {
 	/** The offsets one comment or literal takes up in the source. */
 	private record Extent(int start, int end) {}
 
-	private static final String BLOCK_COMMENT_CLOSER = "*/", BLOCK_COMMENT_OPENER = "/*", LINE_COMMENT_OPENER = "//", TEXT_BLOCK_DELIMITER = "\"\"\"";
+	private static final String BLOCK_COMMENT_CLOSER = "*/", BLOCK_COMMENT_OPENER = "/*", LINE_COMMENT_OPENER = "//",
+			TEXT_BLOCK_DELIMITER = "\"\"\"";
 
 	/**
 	 * The index past the comment or literal {@code units} open at {@code from}, or {@code from} when

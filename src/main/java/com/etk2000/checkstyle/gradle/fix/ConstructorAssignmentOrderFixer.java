@@ -173,7 +173,8 @@ class ConstructorAssignmentOrderFixer implements CheckstyleFixer {
 			final var entry = ordered.get(a);
 			if (!replacement.isEmpty()
 					&& (entry.group() != prevGroup
-					|| (entry.group() == ConstructorAssignmentOrderCheck.GROUP_VAR && entry.subGroup() != prevSubGroup)))
+					|| (entry.group() == ConstructorAssignmentOrderCheck.GROUP_VAR
+							&& entry.subGroup() != prevSubGroup)))
 				replacement.add("");
 
 			for (var i = 0; i < regionVars.size(); ++i) {
@@ -217,7 +218,9 @@ class ConstructorAssignmentOrderFixer implements CheckstyleFixer {
 				charColumn,
 				(root, line, column) -> {
 					final var found = ConstructorAssignmentOrderCheck.bodyAt(root, line, column);
-					return found == null ? null : new ClassifiedBody(found, ConstructorAssignmentOrderCheck.classify(found));
+					return found == null
+							? null
+							: new ClassifiedBody(found, ConstructorAssignmentOrderCheck.classify(found));
 				}
 		);
 		if (classified == null)
@@ -304,7 +307,8 @@ class ConstructorAssignmentOrderFixer implements CheckstyleFixer {
 			final var lv = regionVars.get(i);
 			for (var w = 0; w < ordered.size(); ++w) {
 				final var write = ordered.get(w);
-				if (lv.fieldRefs().contains(write.fieldName()) && (lv.startLine() < write.startLine()) != (slots[i] <= w))
+				if (lv.fieldRefs().contains(write.fieldName())
+						&& (lv.startLine() < write.startLine()) != (slots[i] <= w))
 					return new SkipResult(SkipMessages.CONSTRUCTOR_ASSIGN_SKIP_VAR_READS_FIELD);
 			}
 		}

@@ -41,6 +41,7 @@ final class LineDeletion {
 	@CheckReturnValue
 	static boolean isDroppableBlank(@Nonnull List<String> lines, int index) {
 		return lines.get(index).isEmpty()
-				&& (index == 0 || lines.get(index - 1).isBlank() || index + 1 < lines.size() && lines.get(index + 1).isBlank());
+				&& (index == 0 || lines.get(index - 1).isBlank()
+						|| index + 1 < lines.size() && lines.get(index + 1).isBlank());
 	}
 }

@@ -41,7 +41,9 @@ final class BraceOwnLineFixer implements CheckstyleFixer {
 	@Override
 	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int column) {
 		final var root = requireNonNull(FixerAst.parseOrNull(lines));
-		final var site = requireNonNull(BraceOwnLineCheck.siteAt(root, lineIndex, LineText.columnOfCharIndex(lines.get(lineIndex), column)));
+		final var site = requireNonNull(
+				BraceOwnLineCheck.siteAt(root, lineIndex, LineText.columnOfCharIndex(lines.get(lineIndex), column))
+		);
 
 		final var headerLine = site.headerEndLine() - 1;
 		final var braceLine = site.brace().getLineNo() - 1;

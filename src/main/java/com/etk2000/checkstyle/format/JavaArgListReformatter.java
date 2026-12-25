@@ -60,7 +60,9 @@ public final class JavaArgListReformatter {
 	public static DetailAST firstListChild(@Nonnull DetailAST owner) {
 		return switch (owner.getType()) {
 			case TokenTypes.ANNOTATION -> owner.findFirstToken(TokenTypes.LPAREN).getNextSibling();
-			case TokenTypes.CTOR_DEF, TokenTypes.METHOD_DEF -> owner.findFirstToken(TokenTypes.PARAMETERS).getFirstChild();
+			case TokenTypes.CTOR_DEF, TokenTypes.METHOD_DEF -> owner.findFirstToken(
+					TokenTypes.PARAMETERS
+			).getFirstChild();
 			case TokenTypes.RECORD_DEF -> owner.findFirstToken(TokenTypes.RECORD_COMPONENTS).getFirstChild();
 			case TokenTypes.RESOURCE_SPECIFICATION -> owner.findFirstToken(TokenTypes.RESOURCES).getFirstChild();
 			default -> owner.findFirstToken(TokenTypes.ELIST).getFirstChild();
@@ -113,7 +115,8 @@ public final class JavaArgListReformatter {
 		if (ArgLayoutClassifier.isSpecialLayoutConfiguration(owner, node -> false))
 			return new CannotReformat(Reason.SPECIAL_ARG);
 
-		final var separatorType = owner.getType() == TokenTypes.RESOURCE_SPECIFICATION ? TokenTypes.SEMI : TokenTypes.COMMA;
+		final var separatorType =
+				owner.getType() == TokenTypes.RESOURCE_SPECIFICATION ? TokenTypes.SEMI : TokenTypes.COMMA;
 		final var separator = separatorType == TokenTypes.SEMI ? ";" : ",";
 		final var lparen = ArgLayoutClassifier.openParen(owner);
 		final var openIdx = lparen.getLineNo() - 1;
@@ -148,7 +151,8 @@ public final class JavaArgListReformatter {
 					break;
 				}
 			}
-			if (!verbatim[i] && i < argNodes.size() && ArgLayoutClassifier.containsMultilineBracedBlock(argNodes.get(i))) {
+			if (!verbatim[i] && i < argNodes.size()
+					&& ArgLayoutClassifier.containsMultilineBracedBlock(argNodes.get(i))) {
 				verbatim[i] = true;
 				anyVerbatim = true;
 			}
@@ -210,7 +214,8 @@ public final class JavaArgListReformatter {
 		if (!anyVerbatim && !anyTrailingComment && !anyLeadingComment) {
 			final var joined = String.join(separator + " ", arguments);
 			if (layout == Layout.WHOLE_LINE) {
-				final var oneLine = SpanReformat.firstLineIndent(lines, openIdx, openState) + head.strip() + joined + suffix;
+				final var oneLine = SpanReformat.firstLineIndent(lines, openIdx, openState) + head.strip() + joined
+						+ suffix;
 				if (LineLength.tabExpandedLength(oneLine) <= maxLineWidth)
 					return new Reformatted(openIdx, closeIdx, List.of(oneLine));
 			}
@@ -279,11 +284,16 @@ public final class JavaArgListReformatter {
 				final var lastLineIdx = segLineIdx.getLast();
 				if ((!comma.isEmpty() || !trailing.isEmpty()) && lastLineIdx >= 0
 						&& JavaLineScanner.firstLineComment(segLines.getLast(), LexerState.NONE)
-								!= JavaLineScanner.firstLineComment(segLines.getLast(), SpanReformat.lexerStateAt(lines, lastLineIdx)))
+								!= JavaLineScanner.firstLineComment(
+										segLines.getLast(), SpanReformat.lexerStateAt(lines, lastLineIdx)
+								))
 					return new CannotReformat(Reason.MULTILINE_LITERAL);
 				// the separator goes on the code, not after a trailing `//`: a verbatim argument's last kept
 				// line can itself be an own-line comment sitting between the argument and its `,`
-				segLines.set(segLines.size() - 1, SpanReformat.insertBeforeTrailingComment(segLines.getLast(), comma) + trailing);
+				segLines.set(
+						segLines.size() - 1,
+						SpanReformat.insertBeforeTrailingComment(segLines.getLast(), comma) + trailing
+				);
 				broken.addAll(segLines);
 			}
 			else

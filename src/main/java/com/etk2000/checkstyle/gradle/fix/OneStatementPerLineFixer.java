@@ -235,7 +235,8 @@ class OneStatementPerLineFixer implements CheckstyleFixer {
 		for (var node = root; node != null; node = nextInPreorder(node)) {
 			if (node.getType() != TokenTypes.SEMI)
 				continue;
-			if (previous != null && node != target.reported() && previous.getLineNo() == target.previous().getLineNo()) {
+			if (previous != null && node != target.reported()
+					&& previous.getLineNo() == target.previous().getLineNo()) {
 				final var at = AstSpan.tokenStart(lines, node);
 				if (at != null && FixContext.isReportedPosition(at.line(), at.index()))
 					group.add(new Statements(previous, node));
@@ -316,7 +317,8 @@ class OneStatementPerLineFixer implements CheckstyleFixer {
 		for (var other : reportedOnSameLine(lines, target))
 			addBreaks(lines, breaks, other);
 		// a do-while's `while` stays cuddled with the brace closing its body
-		final var cuddled = breaks.stream().filter(lineBreak -> cuddlesWithBrokenBrace(lineBreak.token(), breaks)).toList();
+		final var cuddled =
+				breaks.stream().filter(lineBreak -> cuddlesWithBrokenBrace(lineBreak.token(), breaks)).toList();
 		breaks.removeAll(cuddled);
 		return split(lines, breaks);
 	}

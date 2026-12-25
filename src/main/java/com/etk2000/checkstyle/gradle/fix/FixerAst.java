@@ -72,7 +72,8 @@ final class FixerAst {
 	 * the same reference. Collected through {@code Set.copyOf} because a JDK may share one class
 	 * between sizes.
 	 */
-	private static final Set<Class<?>> UNMODIFIABLE_LISTS = Set.copyOf(List.of(List.of().getClass(), List.of("").getClass(), List.of("", "", "").getClass()));
+	private static final Set<Class<?>> UNMODIFIABLE_LISTS =
+			Set.copyOf(List.of(List.of().getClass(), List.of("").getClass(), List.of("", "", "").getClass()));
 	/**
 	 * The buffer the cached root was parsed from, held as an immutable copy so a
 	 * later in-place edit to the caller's list cannot make it silently match.
@@ -206,7 +207,8 @@ final class FixerAst {
 
 		final var version = FixContext.getBufferVersion();
 		if (CACHED_MASK_SOURCE.get() == lines
-				&& (UNMODIFIABLE_LISTS.contains(lines.getClass()) || version != null && version.equals(CACHED_MASK_VERSION.get())))
+				&& (UNMODIFIABLE_LISTS.contains(lines.getClass())
+						|| version != null && version.equals(CACHED_MASK_VERSION.get())))
 			return true;
 		if (!cachedLines.equals(lines))
 			return false;
@@ -404,7 +406,11 @@ final class FixerAst {
 
 	@CheckReturnValue
 	@Nullable
-	private static <T> T withParse(@Nonnull List<String> lines, @Nonnull AstFunction<T> action, @Nonnull Function<List<String>, DetailAST> parse) {
+	private static <T> T withParse(
+			@Nonnull List<String> lines,
+			@Nonnull AstFunction<T> action,
+			@Nonnull Function<List<String>, DetailAST> parse
+	) {
 		try {
 			final var root = parse.apply(lines);
 			return root == null ? null : action.apply(root);

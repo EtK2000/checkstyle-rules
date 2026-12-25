@@ -207,7 +207,9 @@ public class LambdaParameterTypeCheck extends AbstractLineLimitCheck {
 	 * comments. The mask blanks comments and literals alike, so whatever else differs is a literal.
 	 */
 	@CheckReturnValue
-	private static boolean literalFreeOutsideComments(@Nonnull String text, @Nonnull String masked, @Nonnull LexerState state) {
+	private static boolean literalFreeOutsideComments(
+			@Nonnull String text, @Nonnull String masked, @Nonnull LexerState state
+	) {
 		var pos = 0;
 		var scanState = state;
 		while (pos < text.length()) {
@@ -327,7 +329,8 @@ public class LambdaParameterTypeCheck extends AbstractLineLimitCheck {
 		final var typeName = qualifier == null ? null
 				: qualifier.getType() == TokenTypes.DOT ? qualifier.getLastChild() : qualifier;
 		if (callee.getType() != TokenTypes.IDENT
-				&& (typeName == null || typeName.getType() != TokenTypes.IDENT || !JavaNaming.looksLikeType(typeName.getText())))
+				&& (typeName == null || typeName.getType() != TokenTypes.IDENT
+						|| !JavaNaming.looksLikeType(typeName.getText())))
 			return false;
 
 		final var holder = call.getParent();

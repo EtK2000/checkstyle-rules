@@ -63,7 +63,8 @@ public final class JavaNumericLiterals {
 			radix = HEX;
 			digits = digits.substring(2);
 		}
-		else if (digits.length() > 2 && digits.charAt(0) == '0' && (digits.charAt(1) == 'B' || digits.charAt(1) == 'b')) {
+		else if (digits.length() > 2 && digits.charAt(0) == '0'
+				&& (digits.charAt(1) == 'B' || digits.charAt(1) == 'b')) {
 			radix = BINARY;
 			digits = digits.substring(2);
 		}

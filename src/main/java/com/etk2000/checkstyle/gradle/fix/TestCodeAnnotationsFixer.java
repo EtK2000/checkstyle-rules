@@ -55,8 +55,14 @@ class TestCodeAnnotationsFixer implements CheckstyleFixer {
 		final var index = LineText.charIndexOfColumn(line, AstQuery.firstColumn(anchor));
 		final var imports = annotation.importToAdd() == null ? Set.<String>of() : Set.of(annotation.importToAdd());
 		final var before = line.substring(0, index);
-		if (!missing.ownLine())
-			return new FixResult(lineIndex, lineIndex, List.of(before + '@' + annotation.name() + ' ' + line.substring(index)), imports);
+		if (!missing.ownLine()) {
+			return new FixResult(
+					lineIndex,
+					lineIndex,
+					List.of(before + '@' + annotation.name() + ' ' + line.substring(index)),
+					imports
+			);
+		}
 		if (!before.isBlank())
 			return new SkipResult(SkipMessages.TEST_CODE_ANNOTATIONS_SKIP_PLACEMENT);
 		return new FixResult(lineIndex, lineIndex, List.of(before + '@' + annotation.name(), line), imports);
@@ -66,7 +72,12 @@ class TestCodeAnnotationsFixer implements CheckstyleFixer {
 	@Override
 	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int column) {
 		final var path = FixContext.getFilePath();
-		final var missing = FixerAst.locate(lines, lineIndex, column, (root, line, charColumn) -> TestCodeAnnotationsCheck.missingAt(root, line, charColumn, path));
+		final var missing = FixerAst.locate(
+				lines,
+				lineIndex,
+				column,
+				(root, line, charColumn) -> TestCodeAnnotationsCheck.missingAt(root, line, charColumn, path)
+		);
 		return missing == null ? FixerAst.noTarget(lines, lineIndex, column) : insert(lines, missing);
 	}
 }

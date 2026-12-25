@@ -47,7 +47,8 @@ public final class AstResolve {
 	@CheckReturnValue
 	@Nullable
 	public static DetailAST aliasSource(@Nullable DetailAST declarator) {
-		if (declarator == null || declarator.getType() != TokenTypes.RESOURCE && declarator.getType() != TokenTypes.VARIABLE_DEF)
+		if (declarator == null
+				|| declarator.getType() != TokenTypes.RESOURCE && declarator.getType() != TokenTypes.VARIABLE_DEF)
 			return null;
 
 		final var type = declarator.findFirstToken(TokenTypes.TYPE);
@@ -79,13 +80,17 @@ public final class AstResolve {
 				return patternTypeName(pattern);
 
 			final var binding = variableBinding(source, name);
-			if (binding == null || patternMayBindAcrossClassBody(source, name, binding) || !seen.add(binding.declarator()))
+			if (binding == null || patternMayBindAcrossClassBody(source, name, binding)
+					|| !seen.add(binding.declarator()))
 				return null;
 
 			final var declared = valueTypeName(binding);
 			final var next = declared == null ? aliasSource(binding.declarator()) : null;
-			if (next == null)
-				return declared != null || binding.declarator() == null ? declared : varargsTypeName(binding.declarator());
+			if (next == null) {
+				return declared != null || binding.declarator() == null
+						? declared
+						: varargsTypeName(binding.declarator());
+			}
 			source = next;
 		}
 	}
@@ -197,7 +202,8 @@ public final class AstResolve {
 	private static boolean breaksNestedTarget(@Nonnull DetailAST breakStatement, @Nonnull DetailAST body) {
 		for (var node = breakStatement; ; node = node.getParent()) {
 			final var type = node.getType();
-			if (type == TokenTypes.LITERAL_DO || type == TokenTypes.LITERAL_FOR || type == TokenTypes.LITERAL_SWITCH || type == TokenTypes.LITERAL_WHILE)
+			if (type == TokenTypes.LITERAL_DO || type == TokenTypes.LITERAL_FOR || type == TokenTypes.LITERAL_SWITCH
+					|| type == TokenTypes.LITERAL_WHILE)
 				return true;
 			if (node == body)
 				return false;
@@ -303,7 +309,8 @@ public final class AstResolve {
 				}
 				case TokenTypes.SLIST -> {
 					final var last = node.getLastChild();
-					final var lastStatement = last != null && last.getType() == TokenTypes.RCURLY ? last.getPreviousSibling() : last;
+					final var lastStatement =
+							last != null && last.getType() == TokenTypes.RCURLY ? last.getPreviousSibling() : last;
 					if (lastStatement == null)
 						return false;
 					pending.push(lastStatement);
@@ -325,7 +332,8 @@ public final class AstResolve {
 	@Nullable
 	private static DetailAST caseLabelPattern(@Nonnull DetailAST literalCase, @Nonnull String varName) {
 		for (var label = literalCase.getFirstChild(); label != null; label = label.getNextSibling()) {
-			final var guard = label.getType() == TokenTypes.PATTERN_DEF ? label.findFirstToken(TokenTypes.LITERAL_WHEN) : null;
+			final var guard =
+					label.getType() == TokenTypes.PATTERN_DEF ? label.findFirstToken(TokenTypes.LITERAL_WHEN) : null;
 			final var found = patternDeclaring(guard == null ? label : guard.getFirstChild(), varName);
 			if (found != null)
 				return found;
@@ -353,7 +361,9 @@ public final class AstResolve {
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static String declaredMethodReturnTypeIn(@Nonnull DetailAST objBlock, @Nonnull String methodName, int arity) {
+	private static String declaredMethodReturnTypeIn(
+			@Nonnull DetailAST objBlock, @Nonnull String methodName, int arity
+	) {
 		String matched = null;
 		for (var child = objBlock.getFirstChild(); child != null; child = child.getNextSibling()) {
 			if (child.getType() != TokenTypes.METHOD_DEF)
@@ -482,7 +492,9 @@ public final class AstResolve {
 		for (var scope = node; scope != null; scope = scope.getParent()) {
 			final var parameters = scope.findFirstToken(TokenTypes.TYPE_PARAMETERS);
 			for (var parameter = parameters == null ? null : parameters.getFirstChild(); parameter != null; parameter = parameter.getNextSibling()) {
-				final var ident = parameter.getType() == TokenTypes.TYPE_PARAMETER ? parameter.findFirstToken(TokenTypes.IDENT) : null;
+				final var ident = parameter.getType() == TokenTypes.TYPE_PARAMETER
+						? parameter.findFirstToken(TokenTypes.IDENT)
+						: null;
 				if (ident != null && name.equals(ident.getText()))
 					return ident;
 			}
@@ -831,7 +843,9 @@ public final class AstResolve {
 	 */
 	@CheckReturnValue
 	@Nullable
-	public static String getReceiverTypeName(@Nonnull DetailAST methodCall, @Nonnull Function<String, String> resolver) {
+	public static String getReceiverTypeName(
+			@Nonnull DetailAST methodCall, @Nonnull Function<String, String> resolver
+	) {
 		// iterative rather than recursive, so a very long chain cannot overflow the stack
 		final var methodNames = new ArrayDeque<String>();
 		final var argCounts = new ArrayDeque<Integer>();
@@ -954,13 +968,15 @@ public final class AstResolve {
 				yield found;
 			}
 			// a parenthesized right operand is not the last child; the RPAREN is
-			case TokenTypes.LAND, TokenTypes.LOR -> previous == AstQuery.unwrapParensAndExprFromEnd(scope.getLastChild())
-					? patternVariableWhen(scope.getFirstChild(), scope.getType() == TokenTypes.LAND, varName)
-					: null;
+			case TokenTypes.LAND, TokenTypes.LOR ->
+					previous == AstQuery.unwrapParensAndExprFromEnd(scope.getLastChild())
+							? patternVariableWhen(scope.getFirstChild(), scope.getType() == TokenTypes.LAND, varName)
+							: null;
 
 			case TokenTypes.LITERAL_FOR -> {
 				final var condition = loopCondition(scope);
-				yield condition == null || previous.getType() == TokenTypes.FOR_INIT || previous.getType() == TokenTypes.FOR_CONDITION
+				yield condition == null || previous.getType() == TokenTypes.FOR_INIT
+						|| previous.getType() == TokenTypes.FOR_CONDITION
 						? null
 						: patternVariableWhen(condition, true, varName);
 			}
@@ -1118,8 +1134,11 @@ public final class AstResolve {
 	@CheckReturnValue
 	@Nullable
 	private static DetailAST inheritedMemberType(@Nonnull DetailAST objBlock, @Nonnull String name) {
-		final Function<DetailAST, List<DetailAST>> supertypes = body -> supertypeBodies(body, AstResolve::declaredTypeBody);
-		return firstInHierarchy(supertypes.apply(objBlock), supertypes, new HashSet<>(), superBody -> memberTypeBody(superBody, name));
+		final Function<DetailAST, List<DetailAST>> supertypes =
+				body -> supertypeBodies(body, AstResolve::declaredTypeBody);
+		return firstInHierarchy(
+				supertypes.apply(objBlock), supertypes, new HashSet<>(), superBody -> memberTypeBody(superBody, name)
+		);
 	}
 
 	/**
@@ -1128,7 +1147,9 @@ public final class AstResolve {
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static String inheritedMethodReturnType(@Nonnull DetailAST objBlock, @Nonnull String methodName, int arity) {
+	private static String inheritedMethodReturnType(
+			@Nonnull DetailAST objBlock, @Nonnull String methodName, int arity
+	) {
 		return firstInHierarchy(
 				inheritedBodies(objBlock),
 				AstResolve::inheritedBodies,
@@ -1255,7 +1276,8 @@ public final class AstResolve {
 	private static DetailAST memberTypeBody(@Nonnull DetailAST objBlock, @Nonnull String name) {
 		for (var member = objBlock.getFirstChild(); member != null; member = member.getNextSibling()) {
 			final var ident = member.findFirstToken(TokenTypes.IDENT);
-			final var body = ident != null && name.equals(ident.getText()) ? member.findFirstToken(TokenTypes.OBJBLOCK) : null;
+			final var body =
+					ident != null && name.equals(ident.getText()) ? member.findFirstToken(TokenTypes.OBJBLOCK) : null;
 			if (body != null)
 				return body;
 		}
@@ -1305,7 +1327,8 @@ public final class AstResolve {
 				if (ident != null && varName.equals(ident.getText()) && node.findFirstToken(TokenTypes.TYPE) != null)
 					return node;
 			}
-			else if (node.getType() == TokenTypes.RECORD_PATTERN_DEF || node.getType() == TokenTypes.RECORD_PATTERN_COMPONENTS
+			else if (node.getType() == TokenTypes.RECORD_PATTERN_DEF
+					|| node.getType() == TokenTypes.RECORD_PATTERN_COMPONENTS
 					|| node.getType() == TokenTypes.PATTERN_DEF) {
 				for (var child = node.getFirstChild(); child != null; child = child.getNextSibling())
 					stack.push(child);
@@ -1406,7 +1429,9 @@ public final class AstResolve {
 	 * or a field declared there or in a body nested in it is nearer than the pattern.
 	 */
 	@CheckReturnValue
-	private static boolean patternMayBindAcrossClassBody(@Nonnull DetailAST from, @Nonnull String varName, @Nullable Binding binding) {
+	private static boolean patternMayBindAcrossClassBody(
+			@Nonnull DetailAST from, @Nonnull String varName, @Nullable Binding binding
+	) {
 		if (!patternVariableIsBound(from, varName))
 			return false;
 
@@ -1517,7 +1542,9 @@ public final class AstResolve {
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static DetailAST patternVariableWhen(@Nonnull DetailAST condition, boolean whenTrue, @Nonnull String varName) {
+	private static DetailAST patternVariableWhen(
+			@Nonnull DetailAST condition, boolean whenTrue, @Nonnull String varName
+	) {
 		final var stack = new ArrayDeque<Condition>();
 		stack.push(new Condition(condition, whenTrue));
 		while (!stack.isEmpty()) {
@@ -1569,8 +1596,11 @@ public final class AstResolve {
 		final DetailAST site;
 		if (receiver == null)
 			site = null;
-		else if (receiver.getType() == TokenTypes.IDENT)
-			site = resolveVariableType(methodCall, receiver.getText()) == null ? null : variableTypeSite(methodCall, receiver.getText());
+		else if (receiver.getType() == TokenTypes.IDENT) {
+			site = resolveVariableType(methodCall, receiver.getText()) == null
+					? null
+					: variableTypeSite(methodCall, receiver.getText());
+		}
 		else if (receiver.getType() == TokenTypes.DOT
 				&& receiver.getFirstChild().getType() == TokenTypes.LITERAL_THIS
 				&& receiver.getLastChild().getType() == TokenTypes.IDENT)
@@ -1646,7 +1676,9 @@ public final class AstResolve {
 	 */
 	@CheckReturnValue
 	@Nullable
-	public static String resolveSameFileFieldType(@Nonnull DetailAST scope, @Nullable String className, @Nonnull String fieldName) {
+	public static String resolveSameFileFieldType(
+			@Nonnull DetailAST scope, @Nullable String className, @Nonnull String fieldName
+	) {
 		final var binding = sameFileFieldBinding(scope, className, fieldName);
 		return binding == null ? null : binding.typeName();
 	}
@@ -1664,7 +1696,9 @@ public final class AstResolve {
 	 */
 	@CheckReturnValue
 	@Nullable
-	public static String resolveSameFileMethodReturnType(@Nonnull DetailAST scope, @Nonnull String methodName, int arity) {
+	public static String resolveSameFileMethodReturnType(
+			@Nonnull DetailAST scope, @Nonnull String methodName, int arity
+	) {
 		for (var body = enclosingBody(scope); body != null; body = enclosingBody(body)) {
 			final var found = methodReturnTypeIn(body, methodName, arity);
 			if (found != null)
@@ -1720,7 +1754,9 @@ public final class AstResolve {
 
 	@CheckReturnValue
 	@Nullable
-	private static Binding sameFileFieldBinding(@Nonnull DetailAST scope, @Nullable String className, @Nonnull String fieldName) {
+	private static Binding sameFileFieldBinding(
+			@Nonnull DetailAST scope, @Nullable String className, @Nonnull String fieldName
+	) {
 		final DetailAST body;
 		if (className == null)
 			body = enclosingBody(scope);
@@ -1737,7 +1773,9 @@ public final class AstResolve {
 	 */
 	@CheckReturnValue
 	@Nullable
-	public static DetailAST sameFileFieldDeclarator(@Nonnull DetailAST scope, @Nullable String className, @Nonnull String fieldName) {
+	public static DetailAST sameFileFieldDeclarator(
+			@Nonnull DetailAST scope, @Nullable String className, @Nonnull String fieldName
+	) {
 		final var binding = sameFileFieldBinding(scope, className, fieldName);
 		return binding == null ? null : binding.declarator();
 	}
@@ -1801,12 +1839,15 @@ public final class AstResolve {
 			return null;
 
 		for (var owner : staticImportOwners(root, name)) {
-			final var enumDef = owner.startsWith(packageName + '.') ? sameFileClassDef(root, owner.substring(packageName.length() + 1)) : null;
+			final var enumDef = owner.startsWith(packageName + '.')
+					? sameFileClassDef(root, owner.substring(packageName.length() + 1))
+					: null;
 			if (enumDef == null || enumDef.getType() != TokenTypes.ENUM_DEF)
 				continue;
 
 			for (var member = enumDef.findFirstToken(TokenTypes.OBJBLOCK).getFirstChild(); member != null; member = member.getNextSibling()) {
-				if (member.getType() == TokenTypes.ENUM_CONSTANT_DEF && name.equals(member.findFirstToken(TokenTypes.IDENT).getText()))
+				if (member.getType() == TokenTypes.ENUM_CONSTANT_DEF
+						&& name.equals(member.findFirstToken(TokenTypes.IDENT).getText()))
 					return member;
 			}
 		}
@@ -2005,7 +2046,9 @@ public final class AstResolve {
 				case TokenTypes.LITERAL_CATCH -> bindingAmong(scope, varName, null);
 
 				case TokenTypes.LITERAL_FOR -> {
-					final var each = inForEachIterable(previous, from) ? null : bindingAmong(scope.findFirstToken(TokenTypes.FOR_EACH_CLAUSE), varName, from);
+					final var each = inForEachIterable(previous, from)
+							? null
+							: bindingAmong(scope.findFirstToken(TokenTypes.FOR_EACH_CLAUSE), varName, from);
 					yield each != null ? each : bindingAmong(scope.findFirstToken(TokenTypes.FOR_INIT), varName, from);
 				}
 				case TokenTypes.LITERAL_TRY -> {

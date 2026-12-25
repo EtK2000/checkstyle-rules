@@ -160,7 +160,12 @@ class FieldSortingFixer implements CheckstyleFixer {
 
 	@CheckReturnValue
 	@Nonnull
-	private static List<String> buildDeclLines(@Nonnull String prefix, @Nonnull List<String> declarators, @Nonnull String suffix, @Nonnull String baseIndent) {
+	private static List<String> buildDeclLines(
+			@Nonnull String prefix,
+			@Nonnull List<String> declarators,
+			@Nonnull String suffix,
+			@Nonnull String baseIndent
+	) {
 		return LineLength.wrapFieldList(prefix, declarators, suffix, baseIndent + "\t\t");
 	}
 
@@ -201,7 +206,9 @@ class FieldSortingFixer implements CheckstyleFixer {
 		}
 		return !entry.cStyleArray && entry.lines.size() <= 2
 				&& entry.declLineOffset == entry.lines.size() - 1
-				&& JavaLineScanner.firstCommentMarker(declLine.substring(entry.declPrefix.length()), JavaLineScanner.LexerState.NONE) < 0;
+				&& JavaLineScanner.firstCommentMarker(
+						declLine.substring(entry.declPrefix.length()), JavaLineScanner.LexerState.NONE
+				) < 0;
 	}
 
 	/**
@@ -252,7 +259,9 @@ class FieldSortingFixer implements CheckstyleFixer {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static String constantIndent(@Nonnull List<String> lines, @Nonnull List<DetailAST> consts, @Nonnull String enumIndent) {
+	private static String constantIndent(
+			@Nonnull List<String> lines, @Nonnull List<DetailAST> consts, @Nonnull String enumIndent
+	) {
 		for (var cd : consts) {
 			final var raw = lines.get(cd.getLineNo() - 1);
 			final var head = raw.substring(0, Math.min(charIndexOf(raw, cd.getColumnNo()), raw.length()));
@@ -266,7 +275,8 @@ class FieldSortingFixer implements CheckstyleFixer {
 	@CheckReturnValue
 	private static boolean constantsShareALine(@Nonnull List<DetailAST> consts) {
 		for (var k = 1; k < consts.size(); ++k) {
-			if (consts.get(k).findFirstToken(TokenTypes.IDENT).getLineNo() == consts.get(k - 1).findFirstToken(TokenTypes.IDENT).getLineNo())
+			if (consts.get(k).findFirstToken(TokenTypes.IDENT).getLineNo()
+					== consts.get(k - 1).findFirstToken(TokenTypes.IDENT).getLineNo())
 				return true;
 		}
 		return false;
@@ -418,7 +428,9 @@ class FieldSortingFixer implements CheckstyleFixer {
 				continue;
 			if (f.packedLine >= 0)
 				return new SkipResult(SkipMessages.FIELD_SORTING_SKIP_SHARED_LINE);
-			return holdsInitTimeRead(List.of(f), readAtInit) ? new SkipResult(SkipMessages.FIELD_SORTING_SKIP_INIT_FORWARD_READ) : sortSingleEntry(lines, f, stripped);
+			return holdsInitTimeRead(List.of(f), readAtInit)
+					? new SkipResult(SkipMessages.FIELD_SORTING_SKIP_INIT_FORWARD_READ)
+					: sortSingleEntry(lines, f, stripped);
 		}
 
 		if (violationStatic) {
@@ -462,9 +474,16 @@ class FieldSortingFixer implements CheckstyleFixer {
 		if (sorted == null || !chunksInOrder(sorted)) {
 			// the pins only keep source order, so when the group sorts without them they are the obstacle
 			final var unpinned = orderGroup(group, freePlainNames, false);
-			if (unpinned != null && chunksInOrder(unpinned))
-				return new SkipResult(holdsInitTimeRead(group, readAtInit) ? SkipMessages.FIELD_SORTING_SKIP_INIT_FORWARD_READ : SkipMessages.FIELD_SORTING_SKIP_PINNED);
-			return new SkipResult(unpinned == null ? unorderableReason(group, nameDeps) : SkipMessages.FIELD_SORTING_SKIP_DEPENDENCY_LATER_CHUNK);
+			if (unpinned != null && chunksInOrder(unpinned)) {
+				return new SkipResult(holdsInitTimeRead(group, readAtInit)
+						? SkipMessages.FIELD_SORTING_SKIP_INIT_FORWARD_READ
+						: SkipMessages.FIELD_SORTING_SKIP_PINNED
+				);
+			}
+			return new SkipResult(unpinned == null
+					? unorderableReason(group, nameDeps)
+					: SkipMessages.FIELD_SORTING_SKIP_DEPENDENCY_LATER_CHUNK
+			);
 		}
 		if (holdsInitTimeRead(group, readAtInit))
 			return new SkipResult(SkipMessages.FIELD_SORTING_SKIP_INIT_FORWARD_READ);
@@ -478,17 +497,25 @@ class FieldSortingFixer implements CheckstyleFixer {
 			packed |= f.packedLine >= 0;
 		for (var member : otherMembers(objBlock)) {
 			final var memberLine = nodeFirstLine(member) - 1;
-			if (memberLine > firstGroupLine && memberLine < lastGroupLine)
-				return packed ? new SkipResult(SkipMessages.FIELD_SORTING_SKIP_SHARED_LINE) : gatherGroup(lines, objBlock, group, sorted);
+			if (memberLine > firstGroupLine && memberLine < lastGroupLine) {
+				return packed
+						? new SkipResult(SkipMessages.FIELD_SORTING_SKIP_SHARED_LINE)
+						: gatherGroup(lines, objBlock, group, sorted);
+			}
 		}
 		for (var f : fields) {
 			if (f.isStatic != violationStatic
 					&& f.startLineIndex > firstGroupLine
-					&& f.startLineIndex < lastGroupLine)
-				return packed ? new SkipResult(SkipMessages.FIELD_SORTING_SKIP_SHARED_LINE) : reorderInterleavedGroup(lines, group, sorted);
+					&& f.startLineIndex < lastGroupLine) {
+				return packed
+						? new SkipResult(SkipMessages.FIELD_SORTING_SKIP_SHARED_LINE)
+						: reorderInterleavedGroup(lines, group, sorted);
+			}
 		}
 
-		return rebuildContiguousGroup(lines, group, packed ? withPackedLeads(group, sorted) : sorted, multiVarSecondaryNames);
+		return rebuildContiguousGroup(
+				lines, group, packed ? withPackedLeads(group, sorted) : sorted, multiVarSecondaryNames
+		);
 	}
 
 	/**
@@ -498,7 +525,9 @@ class FieldSortingFixer implements CheckstyleFixer {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static Set<String> freePlainNames(@Nonnull List<FieldEntry> group, @Nonnull Map<String, Set<String>> nameDeps) {
+	private static Set<String> freePlainNames(
+			@Nonnull List<FieldEntry> group, @Nonnull Map<String, Set<String>> nameDeps
+	) {
 		final var anonNamesByChunk = new HashMap<Integer, Set<String>>();
 		for (var entry : group) {
 			if (entry.anonInit())
@@ -539,7 +568,12 @@ class FieldSortingFixer implements CheckstyleFixer {
 	 * method, a constructor or a nested type runs nothing when the class body is initialized.
 	 */
 	@Nonnull
-	private static FixAttempt gatherGroup(@Nonnull List<String> lines, @Nonnull DetailAST objBlock, @Nonnull List<FieldEntry> group, @Nonnull List<FieldEntry> sorted) {
+	private static FixAttempt gatherGroup(
+			@Nonnull List<String> lines,
+			@Nonnull DetailAST objBlock,
+			@Nonnull List<FieldEntry> group,
+			@Nonnull List<FieldEntry> sorted
+	) {
 		final var startIdx = group.getFirst().startLineIndex;
 		final var endIdx = group.getLast().startLineIndex + group.getLast().lines.size() - 1;
 		final var blockType = group.getFirst().isStatic ? TokenTypes.STATIC_INIT : TokenTypes.INSTANCE_INIT;
@@ -737,7 +771,9 @@ class FieldSortingFixer implements CheckstyleFixer {
 	 * reader, which would then see its value instead of its default.
 	 */
 	@CheckReturnValue
-	private static boolean holdsInitTimeRead(@Nonnull List<FieldEntry> entries, @Nonnull Map<String, Set<String>> readAtInit) {
+	private static boolean holdsInitTimeRead(
+			@Nonnull List<FieldEntry> entries, @Nonnull Map<String, Set<String>> readAtInit
+	) {
 		for (var entry : entries) {
 			for (var name : entry.names) {
 				if (readAtInit.containsKey(name))
@@ -777,7 +813,8 @@ class FieldSortingFixer implements CheckstyleFixer {
 	@CheckReturnValue
 	private static boolean isSourceToken(@Nonnull DetailAST node) {
 		return node.getFirstChild() == null
-				&& (node.getType() == TokenTypes.IDENT || !node.getText().equals(TokenUtil.getTokenName(node.getType())));
+				&& (node.getType() == TokenTypes.IDENT
+						|| !node.getText().equals(TokenUtil.getTokenName(node.getType())));
 	}
 
 	private static boolean isSubsumedByConsolidation(@Nonnull String stripped, @Nonnull List<String> replacement) {
@@ -925,7 +962,9 @@ class FieldSortingFixer implements CheckstyleFixer {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static String listTailTrivia(@Nonnull List<String> lines, @Nonnull EnumSpan span, @Nonnull List<DetailAST> consts) {
+	private static String listTailTrivia(
+			@Nonnull List<String> lines, @Nonnull EnumSpan span, @Nonnull List<DetailAST> consts
+	) {
 		if (span.terminal().isEmpty())
 			return "";
 		final var last = consts.size() - 1;
@@ -968,7 +1007,8 @@ class FieldSortingFixer implements CheckstyleFixer {
 	@CheckReturnValue
 	private static boolean movesDetachedDirective(@Nonnull List<FieldEntry> group, @Nonnull List<FieldEntry> sorted) {
 		for (var i = 0; i < group.size(); ++i) {
-			if (group.get(i).detachedDirective && (i >= sorted.size() || !sorted.subList(0, i + 1).equals(group.subList(0, i + 1))))
+			if (group.get(i).detachedDirective
+					&& (i >= sorted.size() || !sorted.subList(0, i + 1).equals(group.subList(0, i + 1))))
 				return true;
 		}
 		return false;
@@ -1152,7 +1192,8 @@ class FieldSortingFixer implements CheckstyleFixer {
 		final var members = new ArrayList<DetailAST>();
 		for (var child = objBlock.getFirstChild(); child != null; child = child.getNextSibling()) {
 			final var type = child.getType();
-			if (type != TokenTypes.COMMA && type != TokenTypes.LCURLY && type != TokenTypes.RCURLY && type != TokenTypes.SEMI && type != TokenTypes.VARIABLE_DEF)
+			if (type != TokenTypes.COMMA && type != TokenTypes.LCURLY && type != TokenTypes.RCURLY
+					&& type != TokenTypes.SEMI && type != TokenTypes.VARIABLE_DEF)
 				members.add(child);
 		}
 		return members;
@@ -1167,7 +1208,9 @@ class FieldSortingFixer implements CheckstyleFixer {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static Set<Integer> packedLines(@Nonnull List<String> lines, @Nonnull LexerState[] entryState, @Nonnull List<List<DetailAST>> groups) {
+	private static Set<Integer> packedLines(
+			@Nonnull List<String> lines, @Nonnull LexerState[] entryState, @Nonnull List<List<DetailAST>> groups
+	) {
 		final var spans = new HashMap<Integer, List<int[]>>();
 		final var statics = new HashMap<Integer, Set<Boolean>>();
 		final var spread = new HashSet<Integer>();
@@ -1186,13 +1229,17 @@ class FieldSortingFixer implements CheckstyleFixer {
 			}
 			final var line = start[0] - 1;
 			final var text = lines.get(line);
-			spans.computeIfAbsent(line, key -> new ArrayList<>()).add(new int[] {charIndexOf(text, start[1]), charIndexOf(text, end[1])});
-			statics.computeIfAbsent(line, key -> new HashSet<>()).add(FieldSortingCheck.classifyField(g.getFirst()).isStatic());
+			spans.computeIfAbsent(line, key -> new ArrayList<>())
+					.add(new int[] {charIndexOf(text, start[1]), charIndexOf(text, end[1])});
+			statics.computeIfAbsent(line, key -> new HashSet<>()).add(
+					FieldSortingCheck.classifyField(g.getFirst()).isStatic()
+			);
 		}
 		final var packed = new HashSet<Integer>();
 		for (var entry : spans.entrySet()) {
 			final var line = entry.getKey();
-			if (entry.getValue().size() < 2 || spread.contains(line) || statics.get(line).size() != 1 || !LexerState.NONE.equals(entryState[line]))
+			if (entry.getValue().size() < 2 || spread.contains(line) || statics.get(line).size() != 1
+					|| !LexerState.NONE.equals(entryState[line]))
 				continue;
 			final var text = lines.get(line);
 			var at = 0;
@@ -1318,11 +1365,12 @@ class FieldSortingFixer implements CheckstyleFixer {
 			// comment is masked to blanks, so one that the field's first line closes or its
 			// last line leaves open is caught through the lexer state instead: the rebuild
 			// would move the field away from the rest of that comment
-			final var sharesLine = !packed && (!stripped[startLine].substring(0, charIndexOf(lines.get(startLine), declStart[1])).isBlank()
-					|| !stripped[endLine].substring(charIndexOf(lines.get(endLine), declEnd[1])).isBlank()
-					|| entryState[startLine].inBlockComment()
-							&& blockCommentOpener(lines, stripped, entryState, startLine) < startLineIndex
-					|| endLine + 1 < entryState.length && entryState[endLine + 1].inBlockComment());
+			final var sharesLine = !packed
+					&& (!stripped[startLine].substring(0, charIndexOf(lines.get(startLine), declStart[1])).isBlank()
+							|| !stripped[endLine].substring(charIndexOf(lines.get(endLine), declEnd[1])).isBlank()
+							|| entryState[startLine].inBlockComment()
+									&& blockCommentOpener(lines, stripped, entryState, startLine) < startLineIndex
+							|| endLine + 1 < entryState.length && entryState[endLine + 1].inBlockComment());
 			var entryLines = new ArrayList<>(lines.subList(startLineIndex, declLastLine + 1));
 			if (packed) {
 				final var lineText = lines.get(startLine);
@@ -1444,7 +1492,12 @@ class FieldSortingFixer implements CheckstyleFixer {
 	 * when {@link FieldRewriteVerifier} rejects it, or for a known conflict reordering cannot resolve.
 	 */
 	@Nonnull
-	private static FixAttempt rebuildContiguousGroup(@Nonnull List<String> lines, @Nonnull List<FieldEntry> group, @Nonnull List<FieldEntry> sorted, @Nonnull Set<String> multiVarSecondaryNames) {
+	private static FixAttempt rebuildContiguousGroup(
+			@Nonnull List<String> lines,
+			@Nonnull List<FieldEntry> group,
+			@Nonnull List<FieldEntry> sorted,
+			@Nonnull Set<String> multiVarSecondaryNames
+	) {
 		final var startIdx = group.getFirst().startLineIndex;
 		final var endIdx = group.getLast().startLineIndex + group.getLast().lines.size() - 1;
 		final var replacement = rebuiltLines(sorted);
@@ -1729,7 +1782,9 @@ class FieldSortingFixer implements CheckstyleFixer {
 	 * {@link SkipResult}.
 	 */
 	@Nonnull
-	private static FixAttempt reorderInterleavedGroup(@Nonnull List<String> lines, @Nonnull List<FieldEntry> group, @Nonnull List<FieldEntry> sorted) {
+	private static FixAttempt reorderInterleavedGroup(
+			@Nonnull List<String> lines, @Nonnull List<FieldEntry> group, @Nonnull List<FieldEntry> sorted
+	) {
 		final var chunk = group.getFirst().chunk;
 		for (var f : group) {
 			if (f.chunk != chunk || !f.dependencies.isEmpty())
@@ -1800,7 +1855,9 @@ class FieldSortingFixer implements CheckstyleFixer {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static FixResult sortNamesWithin(@Nonnull FieldEntry entry, @Nonnull List<String> sortedDeclarators, @Nonnull String[] stripped) {
+	private static FixResult sortNamesWithin(
+			@Nonnull FieldEntry entry, @Nonnull List<String> sortedDeclarators, @Nonnull String[] stripped
+	) {
 		final var fieldLines = entry.lines;
 		final var declStart = entry.declLineOffset;
 		final var lastIdx = fieldLines.size() - 1;
@@ -1826,14 +1883,18 @@ class FieldSortingFixer implements CheckstyleFixer {
 			headLines.add(entry.declPrefix);
 			final var bareHead = withoutComments(headLines);
 			final var barePrefixLine = bareHead.removeLast();
-			final var bare = barePrefixLine.isBlank() ? LineText.extractIndent(entry.declPrefix) : barePrefixLine.stripTrailing() + ' ';
+			final var bare = barePrefixLine.isBlank()
+					? LineText.extractIndent(entry.declPrefix)
+					: barePrefixLine.stripTrailing() + ' ';
 			var valuedPrefix = entry.declPrefix;
 			var unvaluedPrefix = bare;
 			// a comment past the type binds to the first name, so it stays in that name's half
 			final var nameComments = nameCommentsStart(entry.declPrefix);
 			if (nameComments < entry.declPrefix.length() && !valued.contains(entry.declarators.getFirst())) {
 				final var ahead = entry.declPrefix.substring(0, nameComments);
-				valuedPrefix = ahead.isBlank() || Character.isWhitespace(ahead.charAt(ahead.length() - 1)) ? ahead : ahead + ' ';
+				valuedPrefix = ahead.isBlank() || Character.isWhitespace(ahead.charAt(ahead.length() - 1))
+						? ahead
+						: ahead + ' ';
 				unvaluedPrefix = bare + entry.declPrefix.substring(nameComments);
 			}
 			rebuilt.addAll(buildDeclLines(valuedPrefix, withValue, trailsValued ? suffix : ";", indent));
@@ -1861,7 +1922,9 @@ class FieldSortingFixer implements CheckstyleFixer {
 	 * {@link FieldRewriteVerifier} rejects the rebuild, or when there is nothing to reorder.
 	 */
 	@Nonnull
-	private static FixAttempt sortSingleEntry(@Nonnull List<String> lines, @Nonnull FieldEntry entry, @Nonnull String[] stripped) {
+	private static FixAttempt sortSingleEntry(
+			@Nonnull List<String> lines, @Nonnull FieldEntry entry, @Nonnull String[] stripped
+	) {
 		if (entry.names.size() < 2)
 			return new SkipResult(SkipMessages.FIX_NO_TARGET);
 		// the unsafe-form guards run before the already-sorted test: a declaration the
@@ -1876,7 +1939,12 @@ class FieldSortingFixer implements CheckstyleFixer {
 			return new SkipResult(SkipMessages.FIELD_SORTING_SKIP_MULTI_VAR_COMMENT);
 		if (entry.cStyleArray)
 			return new SkipResult(SkipMessages.FIELD_SORTING_SKIP_C_STYLE_ARRAY);
-		final var ordered = orderDeclarators(entry.names, entry.declarators, withPins(entry.declaratorDependencies, entry.declaratorPins), entry.chunk < NON_FINAL_CHUNK);
+		final var ordered = orderDeclarators(
+				entry.names,
+				entry.declarators,
+				withPins(entry.declaratorDependencies, entry.declaratorPins),
+				entry.chunk < NON_FINAL_CHUNK
+		);
 		if (ordered == null)
 			return new SkipResult(SkipMessages.FIELD_SORTING_SKIP_DEPENDENCY_CYCLE);
 		if (ordered.equals(entry.declarators) && !spansFinalSplit(entry))
@@ -1888,7 +1956,8 @@ class FieldSortingFixer implements CheckstyleFixer {
 		// names re-wrapped across lines move into or out of the lines such a comment switches
 		final var declarationLines = entry.lines.size() - entry.declLineOffset;
 		final var rewrittenLines = rewrite.replacement().size() - entry.declLineOffset;
-		if ((declarationLines > 1 || rewrittenLines > 1) && holdsRangeDirective(lines, entry.startLineIndex, entry.startLineIndex + entry.lines.size() - 1))
+		if ((declarationLines > 1 || rewrittenLines > 1)
+				&& holdsRangeDirective(lines, entry.startLineIndex, entry.startLineIndex + entry.lines.size() - 1))
 			return new SkipResult(SkipMessages.FIELD_SORTING_SKIP_RANGE_DIRECTIVE);
 		return verified(lines, rewrite, false);
 	}
@@ -1962,7 +2031,8 @@ class FieldSortingFixer implements CheckstyleFixer {
 		stack.push(root);
 		while (!stack.isEmpty()) {
 			final var node = stack.pop();
-			if (isSourceToken(node) && (node.getLineNo() < line || node.getLineNo() == line && node.getColumnNo() < col)) {
+			if (isSourceToken(node)
+					&& (node.getLineNo() < line || node.getLineNo() == line && node.getColumnNo() < col)) {
 				line = node.getLineNo();
 				col = node.getColumnNo();
 			}
@@ -1981,7 +2051,9 @@ class FieldSortingFixer implements CheckstyleFixer {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static String trailingTrivia(@Nonnull List<String> lines, @Nonnull EnumSpan span, @Nonnull List<DetailAST> consts, int index) {
+	private static String trailingTrivia(
+			@Nonnull List<String> lines, @Nonnull EnumSpan span, @Nonnull List<DetailAST> consts, int index
+	) {
 		final var end = endPos(consts.get(index));
 		final var hasComma = span.commaLine(index) > 0;
 		final var ownLine = lines.get(end[0] - 1);
@@ -2023,7 +2095,9 @@ class FieldSortingFixer implements CheckstyleFixer {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static String unorderableReason(@Nonnull List<FieldEntry> group, @Nonnull Map<String, Set<String>> nameDeps) {
+	private static String unorderableReason(
+			@Nonnull List<FieldEntry> group, @Nonnull Map<String, Set<String>> nameDeps
+	) {
 		final var chunkByName = new HashMap<String, Integer>();
 		for (var f : group) {
 			for (var name : f.names) {
@@ -2052,7 +2126,9 @@ class FieldSortingFixer implements CheckstyleFixer {
 	private static FixAttempt verified(@Nonnull List<String> lines, @Nonnull FixResult result, boolean acrossMembers) {
 		if (!(acrossMembers ? FieldRewriteVerifier.preservesAcrossMembers(lines, result) : FieldRewriteVerifier.preserves(lines, result)))
 			return new SkipResult(SkipMessages.FIELD_SORTING_SKIP_UNVERIFIED);
-		return FieldRewriteVerifier.keepsInitializationOrder(lines, result) ? result : new SkipResult(SkipMessages.FIELD_SORTING_SKIP_PINNED);
+		return FieldRewriteVerifier.keepsInitializationOrder(lines, result)
+				? result
+				: new SkipResult(SkipMessages.FIELD_SORTING_SKIP_PINNED);
 	}
 
 	@CheckReturnValue
@@ -2115,10 +2191,18 @@ class FieldSortingFixer implements CheckstyleFixer {
 			final var endLine = DocComments.line(comment.end()) - 1;
 			final var opener = kept.get(startLine);
 			final var closer = kept.get(endLine);
-			final var head = opener.substring(0, LineText.charIndexOfColumn(opener, DocComments.column(comment.start())));
-			final var tail = closer.substring(LineText.charIndexOfColumn(closer, DocComments.column(comment.end()))).stripLeading();
+			final var head =
+					opener.substring(0, LineText.charIndexOfColumn(opener, DocComments.column(comment.start())));
+			final var tail = closer.substring(
+					LineText.charIndexOfColumn(closer, DocComments.column(comment.end()))
+			).stripLeading();
 			kept.subList(startLine, endLine + 1).clear();
-			kept.add(startLine, head.isEmpty() || tail.isEmpty() || Character.isWhitespace(head.charAt(head.length() - 1)) ? head + tail : head + ' ' + tail);
+			kept.add(
+					startLine,
+					head.isEmpty() || tail.isEmpty() || Character.isWhitespace(head.charAt(head.length() - 1))
+							? head + tail
+							: head + ' ' + tail
+			);
 		}
 		return kept;
 	}
@@ -2157,7 +2241,9 @@ class FieldSortingFixer implements CheckstyleFixer {
 	/** {@code dependencies} with each name's {@code pins} added, as one map of what each name waits for. */
 	@CheckReturnValue
 	@Nonnull
-	private static Map<String, Set<String>> withPins(@Nonnull Map<String, Set<String>> dependencies, @Nonnull Map<String, Set<String>> pins) {
+	private static Map<String, Set<String>> withPins(
+			@Nonnull Map<String, Set<String>> dependencies, @Nonnull Map<String, Set<String>> pins
+	) {
 		final var waitsFor = new HashMap<String, Set<String>>();
 		for (var entry : dependencies.entrySet())
 			waitsFor.put(entry.getKey(), new HashSet<>(entry.getValue()));

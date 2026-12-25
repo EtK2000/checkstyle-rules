@@ -150,10 +150,14 @@ public class RedundantArrayCreationCheck extends AbstractResolvingCheck {
 
 	@CheckReturnValue
 	@Nullable
-	private static String receiverClassName(@Nonnull DetailAST methodCall, @Nonnull ResolutionScope scope, @Nullable String filePath) {
-		final Function<String, String> resolver = name -> resolveBeside(name, scope.packageName(), scope.imports(), filePath);
+	private static String receiverClassName(
+			@Nonnull DetailAST methodCall, @Nonnull ResolutionScope scope, @Nullable String filePath
+	) {
+		final Function<String, String> resolver =
+				name -> resolveBeside(name, scope.packageName(), scope.imports(), filePath);
 		final var receiverTypeName = AstResolve.getReceiverTypeName(methodCall, resolver);
-		return receiverTypeName == null || ProvenTypes.shadowedAt(AstResolve.receiverTypeSite(methodCall), receiverTypeName)
+		return receiverTypeName == null
+				|| ProvenTypes.shadowedAt(AstResolve.receiverTypeSite(methodCall), receiverTypeName)
 				? null
 				: resolver.apply(receiverTypeName);
 	}
@@ -169,7 +173,9 @@ public class RedundantArrayCreationCheck extends AbstractResolvingCheck {
 	 */
 	@CheckReturnValue
 	@Nullable
-	public static ArrayArgTarget redundantArrayAt(@Nonnull DetailAST root, int line, int column, @Nullable String filePath) {
+	public static ArrayArgTarget redundantArrayAt(
+			@Nonnull DetailAST root, int line, int column, @Nullable String filePath
+	) {
 		final var arrayNew = AstQuery.findNodeAt(
 				root,
 				line,
@@ -191,7 +197,9 @@ public class RedundantArrayCreationCheck extends AbstractResolvingCheck {
 
 	@CheckReturnValue
 	@Nullable
-	private static ArrayArgTarget targetFor(@Nonnull DetailAST owner, @Nonnull ResolutionScope scope, @Nullable String filePath) {
+	private static ArrayArgTarget targetFor(
+			@Nonnull DetailAST owner, @Nonnull ResolutionScope scope, @Nullable String filePath
+	) {
 		final var elist = owner.findFirstToken(TokenTypes.ELIST);
 		if (elist == null)
 			return null;

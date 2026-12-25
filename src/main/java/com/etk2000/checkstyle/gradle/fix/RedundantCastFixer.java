@@ -79,7 +79,8 @@ class RedundantCastFixer implements CheckstyleFixer {
 		// stands on either side of the subject are being replaced. A comment written in any of that
 		// has to come back, including one past the subject, which the region also swallows
 		final var span = new TextSpan(start, end);
-		final var emitted = SpanCarry.carried(lines, span, List.of(new TextSpan(subjectStart, subjectEnd))) + subjectText;
+		final var emitted = SpanCarry.carried(lines, span, List.of(new TextSpan(subjectStart, subjectEnd)))
+				+ subjectText;
 		return SpanRewrite.replacing(lines, span, SpanCarry.separated(lines, span, emitted));
 	}
 

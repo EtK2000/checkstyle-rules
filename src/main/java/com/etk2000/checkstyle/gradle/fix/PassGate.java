@@ -63,7 +63,12 @@ final class PassGate {
 
 	/** Whether {@code event}, which {@code checkName} reported and {@code fixer} would fix, waits for the next pass. */
 	@CheckReturnValue
-	boolean holdsBack(@Nonnull List<String> lines, @Nonnull AuditEvent event, @Nonnull String checkName, @Nonnull CheckstyleFixer fixer) {
+	boolean holdsBack(
+			@Nonnull List<String> lines,
+			@Nonnull AuditEvent event,
+			@Nonnull String checkName,
+			@Nonnull CheckstyleFixer fixer
+	) {
 		final var lineIndex = event.getLine() - 1;
 		if (lineIndex == suppressedLine) {
 			// after a prior delete, a blank line may shift into this position
@@ -81,7 +86,8 @@ final class PassGate {
 		else
 			passedThrough = false;
 		if (staleLine >= 0 && lineIndex == staleLine
-				&& (!checkName.equals(openCheck) || CheckstyleFixAction.eventCharIndex(lines.get(lineIndex), event) >= staleFrom)
+				&& (!checkName.equals(openCheck)
+						|| CheckstyleFixAction.eventCharIndex(lines.get(lineIndex), event) >= staleFrom)
 				|| insideAny(rewritten, lineIndex)) {
 			deferred = true;
 			return true;
@@ -104,7 +110,8 @@ final class PassGate {
 				continue;
 			final var simpleName = AstText.simpleName(fqn);
 			for (var queued : passImports) {
-				if (!queued.startsWith(CheckstyleFixAction.STATIC_IMPORT_PREFIX) && !queued.equals(fqn) && AstText.simpleName(queued).equals(simpleName)) {
+				if (!queued.startsWith(CheckstyleFixAction.STATIC_IMPORT_PREFIX) && !queued.equals(fqn)
+						&& AstText.simpleName(queued).equals(simpleName)) {
 					deferred = true;
 					return true;
 				}
@@ -144,7 +151,8 @@ final class PassGate {
 		if (suppressedLine == lineIndex)
 			staleLine = -1;
 		else if (result.startLine() <= lineIndex) {
-			final var inPlace = result.startLine() == lineIndex && result.endLine() == lineIndex && result.replacement().size() == 1;
+			final var inPlace = result.startLine() == lineIndex && result.endLine() == lineIndex
+					&& result.replacement().size() == 1;
 			// a later fix on the line only ever comes from openCheck at a column ahead of
 			// staleFrom, and the events after it are further left still, so its own change
 			// point is the only one they can reach

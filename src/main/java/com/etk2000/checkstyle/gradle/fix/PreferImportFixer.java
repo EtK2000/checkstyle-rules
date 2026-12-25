@@ -52,8 +52,12 @@ final class PreferImportFixer implements CheckstyleFixer {
 	private static boolean foldMovesUnderDirective(@Nonnull List<String> lines, @Nonnull TextSpan span) {
 		final var startLine = span.start().line() + 1;
 		final var endLine = span.end().line() + 1;
-		final var nameStart = DocComments.position(startLine, LineText.columnOfCharIndex(lines.get(span.start().line()), span.start().index()));
-		final var nameEnd = DocComments.position(endLine, LineText.columnOfCharIndex(lines.get(span.end().line()), span.end().index()));
+		final var nameStart = DocComments.position(
+				startLine, LineText.columnOfCharIndex(lines.get(span.start().line()), span.start().index())
+		);
+		final var nameEnd = DocComments.position(
+				endLine, LineText.columnOfCharIndex(lines.get(span.end().line()), span.end().index())
+		);
 		for (var comment : SourceComments.scan(lines)) {
 			final var beside = comment.start() < nameStart && comment.end() > DocComments.position(startLine, 0)
 					|| comment.start() >= nameEnd && DocComments.line(comment.start()) == endLine;
@@ -91,7 +95,8 @@ final class PreferImportFixer implements CheckstyleFixer {
 		for (var i = SourceComments.commentsFrom(comments, to) - 1; i >= 0; --i) {
 			final var comment = comments.get(i);
 			final var startLine = DocComments.line(comment.start());
-			if (!SourceComments.isBlank(columns, comment.end(), to) || !SourceComments.isBlank(columns, DocComments.position(startLine, 0), comment.start()))
+			if (!SourceComments.isBlank(columns, comment.end(), to)
+					|| !SourceComments.isBlank(columns, DocComments.position(startLine, 0), comment.start()))
 				break;
 			if (leadsStatement(comment))
 				line = startLine - 1;
@@ -110,7 +115,8 @@ final class PreferImportFixer implements CheckstyleFixer {
 	private static boolean startsDocumentedDeclaration(@Nonnull DetailAST name) {
 		final var first = AstText.firstSegment(name);
 		final var statement = AstQuery.enclosingStatement(name);
-		return statement.getParent().getType() != TokenTypes.SLIST && DocComments.firstToken(statement) == DocComments.position(first);
+		return statement.getParent().getType() != TokenTypes.SLIST
+				&& DocComments.firstToken(statement) == DocComments.position(first);
 	}
 
 	/**
@@ -142,21 +148,26 @@ final class PreferImportFixer implements CheckstyleFixer {
 		}
 
 		final var annotations = name.findFirstToken(TokenTypes.ANNOTATIONS);
-		final var replaced = annotations == null ? span : new TextSpan(span.start(), requireNonNull(AstSpan.spanStart(lines, annotations)));
+		final var replaced = annotations == null
+				? span
+				: new TextSpan(span.start(), requireNonNull(AstSpan.spanStart(lines, annotations)));
 		final var blockComments = new ArrayList<String>();
 		final var lineComments = new ArrayList<String>();
 		for (var comment : SpanComments.insideOnOneLine(lines, replaced)) {
 			// a directive acts on the line it is written on, which a fold joins to others, and a column
 			// directive on what follows it on that line too, which moving it in front of the name changes
 			if (SourceComments.isColumnDirective(comment)
-					|| replaced.start().line() != replaced.end().line() && (SourceComments.isDirective(comment) || SourceComments.isRangeDirective(comment)))
+					|| replaced.start().line() != replaced.end().line()
+							&& (SourceComments.isDirective(comment) || SourceComments.isRangeDirective(comment)))
 				return new SkipResult(SkipMessages.IMPORT_SKIP_UNMOVABLE_COMMENT);
 			(comment.startsWith("//") ? lineComments : blockComments).add(comment);
 		}
 		if (!SpanComments.mergeable(lineComments))
 			return new SkipResult(SkipMessages.FIX_UNMERGEABLE_COMMENT);
 
-		final var edges = SpanEdges.of(lines, replaced.start().line(), replaced.start().index(), replaced.end().line(), replaced.end().index());
+		final var edges = SpanEdges.of(
+				lines, replaced.start().line(), replaced.start().index(), replaced.end().line(), replaced.end().index()
+		);
 		final var carried = blockComments.isEmpty() ? "" : String.join(" ", blockComments) + ' ';
 		final var kept = annotations == null ? simpleName : "";
 		var body = carried + kept;
@@ -182,7 +193,8 @@ final class PreferImportFixer implements CheckstyleFixer {
 		final var trailing = SpanComments.merge(lineComments);
 		final var replacement = new ArrayList<String>();
 		var from = replaced.start().line();
-		if (replaced.start().line() != replaced.end().line() && !edges.prefix().isBlank() && foldMovesUnderDirective(lines, replaced)) {
+		if (replaced.start().line() != replaced.end().line() && !edges.prefix().isBlank()
+				&& foldMovesUnderDirective(lines, replaced)) {
 			replacement.add(edges.prefix().stripTrailing() + (trailing.isEmpty() ? "" : ' ' + trailing));
 			replacement.add(LineText.extractIndent(lines.get(replaced.end().line())) + body + suffix);
 		}
@@ -213,6 +225,12 @@ final class PreferImportFixer implements CheckstyleFixer {
 		final var span = requireNonNull(AstSpan.nameSpan(lines, name));
 		final var fqn = AstText.dottedName(name);
 		final var simpleName = fqn.substring(fqn.lastIndexOf('.') + 1);
-		return strip(lines, name, span, simpleName, PreferImportCheck.importNeeded(name, fqn, FixContext.getFilePath()) ? Set.of(fqn) : Set.of());
+		return strip(
+				lines,
+				name,
+				span,
+				simpleName,
+				PreferImportCheck.importNeeded(name, fqn, FixContext.getFilePath()) ? Set.of(fqn) : Set.of()
+		);
 	}
 }

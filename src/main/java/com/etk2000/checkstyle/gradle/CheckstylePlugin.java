@@ -45,7 +45,9 @@ import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
 
 public class CheckstylePlugin implements Plugin<Project> {
-	@DisableCachingByDefault(because = "Extracts a static resource from the plugin JAR; no trackable inputs to cache against")
+	@DisableCachingByDefault(
+			because = "Extracts a static resource from the plugin JAR; no trackable inputs to cache against"
+	)
 	public abstract static class ExtractCheckstyleConfig extends DefaultTask {
 		@TaskAction
 		public void extract() {
@@ -113,8 +115,11 @@ public class CheckstylePlugin implements Plugin<Project> {
 		}
 		catch (Exception ignored) {
 		}
-		if (pluginJar != null)
-			checkstyleConfig.getDependencies().add(project.getDependencies().create(project.files(new File(pluginJar))));
+		if (pluginJar != null) {
+			checkstyleConfig.getDependencies().add(
+					project.getDependencies().create(project.files(new File(pluginJar)))
+			);
+		}
 	}
 
 	/**
@@ -135,9 +140,12 @@ public class CheckstylePlugin implements Plugin<Project> {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static Map<String, Object> configProperties(@Nonnull CheckstyleExtension extension, @Nonnull Provider<String> resolvedMinSdk) {
+	private static Map<String, Object> configProperties(
+			@Nonnull CheckstyleExtension extension, @Nonnull Provider<String> resolvedMinSdk
+	) {
 		final var configured = extension.getConfigProperties();
-		final var properties = configured == null ? new LinkedHashMap<String, Object>() : new LinkedHashMap<>(configured);
+		final var properties =
+				configured == null ? new LinkedHashMap<String, Object>() : new LinkedHashMap<>(configured);
 		if (resolvedMinSdk.isPresent())
 			properties.putIfAbsent(MIN_SDK, resolvedMinSdk.get());
 		return properties;
@@ -146,7 +154,9 @@ public class CheckstylePlugin implements Plugin<Project> {
 	/** The value of {@code name} in {@code properties} when the provider is queried, absent when it holds none. */
 	@CheckReturnValue
 	@Nonnull
-	private static Provider<String> configProperty(@Nonnull Provider<Map<String, Object>> properties, @Nonnull String name) {
+	private static Provider<String> configProperty(
+			@Nonnull Provider<Map<String, Object>> properties, @Nonnull String name
+	) {
 		return properties.map(values -> {
 			final var value = values.get(name);
 			return value == null ? null : String.valueOf(value);
@@ -208,7 +218,8 @@ public class CheckstylePlugin implements Plugin<Project> {
 	private static void failOnTaskClash(@Nonnull Project project, @Nonnull String taskName) {
 		if (project.getTasks().getNames().contains(taskName)) {
 			throw new GradleException(
-					"Apply the java plugin before looking up " + taskName + ": the lookup came first, so com.etk2000.checkstyle registered its own for a module without it"
+					"Apply the java plugin before looking up " + taskName
+							+ ": the lookup came first, so com.etk2000.checkstyle registered its own for a module without it"
 			);
 		}
 	}
@@ -269,21 +280,27 @@ public class CheckstylePlugin implements Plugin<Project> {
 		// read when queried rather than now, since a build assigning configProperties replaces the map
 		final var properties = project.getProviders().provider(() -> configProperties(extension, resolvedMinSdk));
 		final var boot = new AtomicReference<BootClasspath>();
-		final Supplier<BootClasspath> bootLookup = () -> boot.updateAndGet(looked -> looked != null ? looked : ProjectClasspaths.bootClasspath(project));
+		final Supplier<BootClasspath> bootLookup =
+				() -> boot.updateAndGet(looked -> looked != null ? looked : ProjectClasspaths.bootClasspath(project));
 		final var bootClasspath = project.files((Callable<List<File>>) () -> bootLookup.get().files());
 		// AGP's boot classpath is only final once every project is evaluated, and a failed lookup must not outlive this build
 		project.getGradle().projectsEvaluated(gradle -> {
 			if (bootLookup.get().unavailable()) {
 				project.getTasks().withType(Checkstyle.class).configureEach(CheckstylePlugin::bootClasspathUnavailable);
-				project.getTasks().withType(CheckstyleFixTask.class).configureEach(CheckstylePlugin::bootClasspathUnavailable);
+				project.getTasks().withType(CheckstyleFixTask.class).configureEach(
+						CheckstylePlugin::bootClasspathUnavailable
+				);
 			}
 		});
 		final var classpaths = new HashMap<String, FileCollection>();
-		final Function<String, FileCollection> classpathOf = sourceSet -> classpaths.computeIfAbsent(sourceSet, name -> ProjectClasspaths.of(project, name));
+		final Function<String, FileCollection> classpathOf =
+				sourceSet -> classpaths.computeIfAbsent(sourceSet, name -> ProjectClasspaths.of(project, name));
 		final var mainClasspath = classpathOf.apply(SourceSet.MAIN_SOURCE_SET_NAME);
 		final var testClasspath = classpathOf.apply(SourceSet.TEST_SOURCE_SET_NAME);
 		final var sourceSetOfTask = new HashMap<String, String>();
-		final Action<AppliedPlugin> mapSourceSetTasks = java -> project.getExtensions().getByType(SourceSetContainer.class).all(sourceSet ->
+		final Action<AppliedPlugin> mapSourceSetTasks = java -> project.getExtensions().getByType(
+				SourceSetContainer.class
+		).all(sourceSet ->
 				sourceSetOfTask.put(sourceSet.getTaskName(CHECKSTYLE_TASK_VERB, null), sourceSet.getName())
 		);
 		project.getPluginManager().withPlugin("java", mapSourceSetTasks);
@@ -292,8 +309,12 @@ public class CheckstylePlugin implements Plugin<Project> {
 			final var sourceSet = sourceSetOfTask.getOrDefault(task.getName(), SourceSet.MAIN_SOURCE_SET_NAME);
 			final var projectClasspath = classpathOf.apply(sourceSet);
 			task.dependsOn(extractTaskName);
-			task.doFirst(new HandProjectClasspath(properties, bootClasspath, projectClasspath, ProjectClasspaths.sourceRoots(project, sourceSet)));
-			task.getInputs().files(bootClasspath, projectClasspath).withPropertyName("projectClasspath").withNormalizer(ClasspathNormalizer.class);
+			task.doFirst(new HandProjectClasspath(
+					properties, bootClasspath, projectClasspath, ProjectClasspaths.sourceRoots(project, sourceSet)
+			));
+			task.getInputs().files(bootClasspath, projectClasspath).withPropertyName("projectClasspath").withNormalizer(
+					ClasspathNormalizer.class
+			);
 			// the task's own config properties, already an input, lack it once a script drops it from the extension's
 			task.getInputs().property(MIN_SDK, configProperty(properties, MIN_SDK)).optional(true);
 			if (CHECKSTYLE_MAIN.equals(task.getName()) || CHECKSTYLE_TEST.equals(task.getName()))
@@ -305,7 +326,11 @@ public class CheckstylePlugin implements Plugin<Project> {
 			task.getBootClasspath().from(bootClasspath);
 			task.getCheckstyleClasspath().from(checkstyleConfig);
 			task.getConfigDirectory().set(configDirectory);
-			task.getMaxLineLength().set(configProperty(properties, LineLength.MAX_LINE_LENGTH_PROPERTY).orElse(String.valueOf(LineLength.DEFAULT_MAX_LINE_LENGTH)));
+			task.getMaxLineLength().set(
+					configProperty(properties, LineLength.MAX_LINE_LENGTH_PROPERTY).orElse(
+							String.valueOf(LineLength.DEFAULT_MAX_LINE_LENGTH)
+					)
+			);
 			task.getMinSdk().set(configProperty(properties, MIN_SDK));
 		});
 		project.getTasks().register(
@@ -342,7 +367,8 @@ public class CheckstylePlugin implements Plugin<Project> {
 				}
 		);
 
-		final var reportsDir = new File(project.getLayout().getBuildDirectory().getAsFile().get(), "reports/checkstyle");
+		final var reportsDir =
+				new File(project.getLayout().getBuildDirectory().getAsFile().get(), "reports/checkstyle");
 		project.getTasks().register(
 				FIX_HINT,
 				CheckstyleFixTask.class,
@@ -359,8 +385,10 @@ public class CheckstylePlugin implements Plugin<Project> {
 					task.doFirst(t -> {
 						final var fixableMessages = FixableCheckNames.FIXABLE_MESSAGES;
 						final var fixableNames = FixableCheckNames.all();
-						final var mainCounts = countViolations(new File(reportsDir, "main.xml"), fixableNames, fixableMessages);
-						final var testCounts = countViolations(new File(reportsDir, "test.xml"), fixableNames, fixableMessages);
+						final var mainCounts =
+								countViolations(new File(reportsDir, "main.xml"), fixableNames, fixableMessages);
+						final var testCounts =
+								countViolations(new File(reportsDir, "test.xml"), fixableNames, fixableMessages);
 						final var total = mainCounts[0] + testCounts[0];
 						final var mainFixable = mainCounts[1];
 						final var testFixable = testCounts[1];
@@ -376,7 +404,8 @@ public class CheckstylePlugin implements Plugin<Project> {
 		// It must create the task, not just register it, as findByName misses a task a rule only registered
 		sourceSetOfTask.put(CHECKSTYLE_TEST, SourceSet.TEST_SOURCE_SET_NAME);
 		project.getTasks().addRule(
-				CHECKSTYLE_MAIN + ", " + CHECKSTYLE_TEST + ": check src/main/java, src/test/java in a module without the java plugin",
+				CHECKSTYLE_MAIN + ", " + CHECKSTYLE_TEST
+						+ ": check src/main/java, src/test/java in a module without the java plugin",
 				name -> {
 					if (CHECKSTYLE_MAIN.equals(name)) {
 						project.getTasks().register(
@@ -465,13 +494,16 @@ public class CheckstylePlugin implements Plugin<Project> {
 	@Override
 	public void apply(@Nonnull Project project) {
 		// ahead of the checkstyle plugin's own hook, so this fails first when java comes after the plugin's own tasks
-		final Action<JavaBasePlugin> guardTaskNames = javaBase -> project.getExtensions().getByType(SourceSetContainer.class).all(sourceSet ->
+		final Action<JavaBasePlugin> guardTaskNames = javaBase -> project.getExtensions().getByType(
+				SourceSetContainer.class
+		).all(sourceSet ->
 				failOnTaskClash(project, sourceSet.getTaskName(CHECKSTYLE_TASK_VERB, null))
 		);
 		project.getPlugins().withType(JavaBasePlugin.class, guardTaskNames);
 		project.getPluginManager().apply("checkstyle");
 
-		final var configFile = new File(project.getLayout().getBuildDirectory().getAsFile().get(), "checkstyle/checkstyle.xml");
+		final var configFile =
+				new File(project.getLayout().getBuildDirectory().getAsFile().get(), "checkstyle/checkstyle.xml");
 
 		final var extractTask = project.getTasks().register(
 				"extractCheckstyleConfig",

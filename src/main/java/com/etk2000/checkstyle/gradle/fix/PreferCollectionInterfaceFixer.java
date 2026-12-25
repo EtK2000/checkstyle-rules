@@ -55,7 +55,9 @@ class PreferCollectionInterfaceFixer implements CheckstyleFixer {
 		if (charColumn == line.length())
 			return new SkipResult(SkipMessages.FIX_POSITION_BOUNDS);
 		final var column = LineText.columnOfCharIndex(line, charColumn);
-		final var pair = PreferCollectionInterfaceCheck.recordTypePairAt(requireNonNull(FixerAst.parseOrNull(lines)), lines, lineIndex, column);
+		final var pair = PreferCollectionInterfaceCheck.recordTypePairAt(
+				requireNonNull(FixerAst.parseOrNull(lines)), lines, lineIndex, column
+		);
 		if (pair != null)
 			return fixRecordPair(lines, pair);
 
@@ -73,7 +75,9 @@ class PreferCollectionInterfaceFixer implements CheckstyleFixer {
 
 		final var replaceStart = end - fullName.length();
 		final var fixed = line.substring(0, replaceStart) + iface + line.substring(end);
-		return new FixResult(lineIndex, lineIndex, List.of(fixed), Set.of(PreferCollectionInterfaceCheck.COLLECTION_PACKAGE + iface));
+		return new FixResult(
+				lineIndex, lineIndex, List.of(fixed), Set.of(PreferCollectionInterfaceCheck.COLLECTION_PACKAGE + iface)
+		);
 	}
 
 	/**
@@ -110,7 +114,8 @@ class PreferCollectionInterfaceFixer implements CheckstyleFixer {
 			return new SkipResult(SkipMessages.RECORD_PAIR_DEFERRED);
 
 		final var spanStart = pair.component().startLine();
-		final var spanEnd = spans.stream().mapToInt(PreferCollectionInterfaceCheck.TypeNameSpan::endLine).max().orElse(spanStart);
+		final var spanEnd =
+				spans.stream().mapToInt(PreferCollectionInterfaceCheck.TypeNameSpan::endLine).max().orElse(spanStart);
 		final var replacement = new ArrayList<>(lines.subList(spanStart, spanEnd + 1));
 		// later span first, so the earlier one's offsets are still valid when it is spliced
 		for (var i = spans.size() - 1; i >= 0; --i) {
@@ -134,11 +139,14 @@ class PreferCollectionInterfaceFixer implements CheckstyleFixer {
 	 */
 	@CheckReturnValue
 	@Nullable
-	private String resolvedInterface(@Nonnull List<String> lines, @Nonnull PreferCollectionInterfaceCheck.TypeNameSpan span) {
+	private String resolvedInterface(
+			@Nonnull List<String> lines, @Nonnull PreferCollectionInterfaceCheck.TypeNameSpan span
+	) {
 		if (span.spelling().indexOf('.') >= 0)
 			return ReflectionUtil.findCollectionInterface(span.spelling());
 
-		final var fqcn = ReflectionUtil.resolveClassName(span.spelling(), findPackageName(lines), collectImports(lines));
+		final var fqcn =
+				ReflectionUtil.resolveClassName(span.spelling(), findPackageName(lines), collectImports(lines));
 		return fqcn == null ? null : ReflectionUtil.findCollectionInterface(fqcn);
 	}
 
@@ -148,7 +156,9 @@ class PreferCollectionInterfaceFixer implements CheckstyleFixer {
 	 * splice that assumes otherwise.
 	 */
 	@CheckReturnValue
-	private boolean spanIsIntact(@Nonnull List<String> lines, @Nonnull PreferCollectionInterfaceCheck.TypeNameSpan span) {
+	private boolean spanIsIntact(
+			@Nonnull List<String> lines, @Nonnull PreferCollectionInterfaceCheck.TypeNameSpan span
+	) {
 		final var text = new StringBuilder();
 		for (var i = span.startLine(); i <= span.endLine(); ++i) {
 			final var line = lines.get(i);

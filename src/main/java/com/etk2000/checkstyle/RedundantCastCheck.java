@@ -45,7 +45,8 @@ public class RedundantCastCheck extends AbstractAstCheck {
 	// without this a file costs O(casts x member size): measured at 3.9x per doubling of method
 	// length. Entries are per member; CACHED_UNIT is the generation that drops them all when a new
 	// compilation unit arrives, so a finished file's tree is not held
-	private static final ThreadLocal<Map<DetailAST, Map<String, DetailAST>>> CACHED_DECLARATIONS = ThreadLocal.withInitial(HashMap::new);
+	private static final ThreadLocal<Map<DetailAST, Map<String, DetailAST>>> CACHED_DECLARATIONS =
+			ThreadLocal.withInitial(HashMap::new);
 	private static final ThreadLocal<DetailAST> CACHED_UNIT = new ThreadLocal<>();
 
 	/**
@@ -536,7 +537,8 @@ public class RedundantCastCheck extends AbstractAstCheck {
 				yield tryBlock != null && isOrDescendant(use, tryBlock);
 			}
 			case TokenTypes.VARIABLE_DEF -> switch (parent.getType()) {
-				case TokenTypes.FOR_EACH_CLAUSE -> isOrDescendant(use, parent.getParent()) && !isOrDescendant(use, parent);
+				case TokenTypes.FOR_EACH_CLAUSE -> isOrDescendant(use, parent.getParent())
+						&& !isOrDescendant(use, parent);
 				case TokenTypes.FOR_INIT -> isOrDescendant(use, parent.getParent()) && follows(use, declaration);
 				case TokenTypes.OBJBLOCK -> isOrDescendant(use, parent);
 				case TokenTypes.SLIST -> isOrDescendant(use, parent) && follows(use, declaration);
@@ -618,7 +620,9 @@ public class RedundantCastCheck extends AbstractAstCheck {
 			return targeting(typecast, subject, castType, subjectType);
 
 		return isWideningPrimitive(subjectType, castType)
-				&& (isCompoundAssignment(typecast, castType) || isWideningRedundantInContext(typecast, castType) || isSiblingAlreadyWiderOrEqual(typecast, castType) || isTernarySiblingAlreadyWiderOrEqual(typecast, castType))
+				&& (isCompoundAssignment(typecast, castType) || isWideningRedundantInContext(typecast, castType)
+						|| isSiblingAlreadyWiderOrEqual(typecast, castType)
+						|| isTernarySiblingAlreadyWiderOrEqual(typecast, castType))
 				? targeting(typecast, subject, castType, subjectType)
 				: null;
 	}

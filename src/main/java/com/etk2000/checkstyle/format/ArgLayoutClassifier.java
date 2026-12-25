@@ -59,7 +59,9 @@ public final class ArgLayoutClassifier {
 	 * lambda/constructor/special call inside another call's arguments is that inner call's concern.
 	 */
 	@CheckReturnValue
-	public static boolean containsInlineBlockArg(@Nonnull DetailAST ast, boolean matchStaticSpecial, @Nonnull Predicate<DetailAST> contextSpecial) {
+	public static boolean containsInlineBlockArg(
+			@Nonnull DetailAST ast, boolean matchStaticSpecial, @Nonnull Predicate<DetailAST> contextSpecial
+	) {
 		final var stack = new ArrayDeque<DetailAST>();
 		stack.push(ast);
 		while (!stack.isEmpty()) {
@@ -134,7 +136,8 @@ public final class ArgLayoutClassifier {
 		if (lambda != null)
 			return lambda;
 		final var node = arg.getType() == TokenTypes.EXPR ? AstText.firstRealChild(arg) : arg;
-		return node != null && node.getType() == TokenTypes.LITERAL_NEW && node.findFirstToken(TokenTypes.OBJBLOCK) != null
+		return node != null && node.getType() == TokenTypes.LITERAL_NEW
+				&& node.findFirstToken(TokenTypes.OBJBLOCK) != null
 				? node : null;
 	}
 
@@ -201,7 +204,9 @@ public final class ArgLayoutClassifier {
 	 * block. Mirrors the multiline-call check's inline-block classification condition.
 	 */
 	@CheckReturnValue
-	public static boolean isInlineBlockConfiguration(@Nonnull DetailAST owner, @Nonnull Predicate<DetailAST> contextSpecial) {
+	public static boolean isInlineBlockConfiguration(
+			@Nonnull DetailAST owner, @Nonnull Predicate<DetailAST> contextSpecial
+	) {
 		return isSingleInlineBlockArg(owner, contextSpecial) || isThisAndInlineBlockArgs(owner, contextSpecial)
 				|| isPostDelayedWithInlineBlock(owner) || isComputeIfAbsentWithBracedLambda(owner)
 				|| isPutWithInlineBlockValue(owner, contextSpecial);
@@ -251,7 +256,9 @@ public final class ArgLayoutClassifier {
 	}
 
 	@CheckReturnValue
-	public static boolean isPutWithInlineBlockValue(@Nonnull DetailAST ast, @Nonnull Predicate<DetailAST> contextSpecial) {
+	public static boolean isPutWithInlineBlockValue(
+			@Nonnull DetailAST ast, @Nonnull Predicate<DetailAST> contextSpecial
+	) {
 		if (ast.getType() != TokenTypes.METHOD_CALL || !isMethodCallNamed(ast, "put"))
 			return false;
 		final var elist = ast.findFirstToken(TokenTypes.ELIST);
@@ -293,7 +300,9 @@ public final class ArgLayoutClassifier {
 	 * {@link #isTernaryConfiguration}).
 	 */
 	@CheckReturnValue
-	public static boolean isSpecialLayoutConfiguration(@Nonnull DetailAST owner, @Nonnull Predicate<DetailAST> contextSpecial) {
+	public static boolean isSpecialLayoutConfiguration(
+			@Nonnull DetailAST owner, @Nonnull Predicate<DetailAST> contextSpecial
+	) {
 		return isInlineBlockConfiguration(owner, contextSpecial) || isTernaryConfiguration(owner);
 	}
 
@@ -356,7 +365,9 @@ public final class ArgLayoutClassifier {
 	}
 
 	@CheckReturnValue
-	public static boolean isThisAndInlineBlockArgs(@Nonnull DetailAST ast, @Nonnull Predicate<DetailAST> contextSpecial) {
+	public static boolean isThisAndInlineBlockArgs(
+			@Nonnull DetailAST ast, @Nonnull Predicate<DetailAST> contextSpecial
+	) {
 		final var elist = ast.findFirstToken(TokenTypes.ELIST);
 		if (elist == null)
 			return false;

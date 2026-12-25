@@ -39,7 +39,9 @@ class AvoidNoArgumentSuperCallFixer implements CheckstyleFixer {
 	 * the comment with it.
 	 */
 	@CheckReturnValue
-	private static boolean onlyWhitespaceBetween(@Nonnull List<String> lines, @Nonnull DetailAST left, @Nonnull DetailAST right) {
+	private static boolean onlyWhitespaceBetween(
+			@Nonnull List<String> lines, @Nonnull DetailAST left, @Nonnull DetailAST right
+	) {
 		return AstSpan.sliceVerbatim(
 				lines,
 				requireNonNull(AstSpan.tokenEnd(lines, left)),

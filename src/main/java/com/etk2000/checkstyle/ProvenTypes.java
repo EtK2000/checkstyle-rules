@@ -103,7 +103,12 @@ public final class ProvenTypes {
 	 * A body a walk of a hierarchy ({@link #candidates}, {@link #fieldKeyFrom}) still has to read,
 	 * with what its type parameters are bound to and how its instance members read there.
 	 */
-	private record Level(@Nonnull DetailAST body, @Nonnull Map<String, String> bindings, int depth, @Nonnull Reading reading) {}
+	private record Level(
+			@Nonnull DetailAST body,
+			@Nonnull Map<String, String> bindings,
+			int depth,
+			@Nonnull Reading reading
+	) {}
 
 	/**
 	 * A {@link #keyOf} answer, and how many levels below its node the read that gave it went: read
@@ -282,7 +287,9 @@ public final class ProvenTypes {
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static List<String> classpathArguments(@Nullable String bound, @Nonnull String base, @Nonnull Reading reading) {
+	private static List<String> classpathArguments(
+			@Nullable String bound, @Nonnull String base, @Nonnull Reading reading
+	) {
 		if (reading == Reading.RAW)
 			return null;
 		return bound == null || reading == Reading.EITHER
@@ -373,11 +380,13 @@ public final class ProvenTypes {
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static DetailAST declaredMemberType(@Nonnull DetailAST frame, @Nonnull String name, @Nullable DetailAST upTo) {
+	private static DetailAST declaredMemberType(
+			@Nonnull DetailAST frame, @Nonnull String name, @Nullable DetailAST upTo
+	) {
 		for (var child = frame.getFirstChild(); child != null; child = child.getNextSibling()) {
 			final var type = child.getType();
-			final var isTypeDef = type == TokenTypes.ANNOTATION_DEF || type == TokenTypes.CLASS_DEF || type == TokenTypes.ENUM_DEF
-					|| type == TokenTypes.INTERFACE_DEF || type == TokenTypes.RECORD_DEF;
+			final var isTypeDef = type == TokenTypes.ANNOTATION_DEF || type == TokenTypes.CLASS_DEF
+					|| type == TokenTypes.ENUM_DEF || type == TokenTypes.INTERFACE_DEF || type == TokenTypes.RECORD_DEF;
 			final var ident = isTypeDef ? child.findFirstToken(TokenTypes.IDENT) : null;
 			if (ident != null && name.equals(ident.getText()))
 				return child.findFirstToken(TokenTypes.OBJBLOCK);
@@ -572,7 +581,9 @@ public final class ProvenTypes {
 
 		final var imports = new HashSet<String>();
 		final var scope = readScope(root, imports);
-		final var types = new ProvenTypes(name -> AbstractResolvingCheck.resolveBeside(name, scope, imports, siblingTypes::contains), scope);
+		final var types = new ProvenTypes(
+				name -> AbstractResolvingCheck.resolveBeside(name, scope, imports, siblingTypes::contains), scope
+		);
 		LAST_ROOT_BESIDE.set(new RootBeside(root, siblingTypes, types));
 		return types;
 	}
@@ -593,7 +604,9 @@ public final class ProvenTypes {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	public static Map<DetailAST, Optional<DetailAST>> introducedPatterns(@Nonnull DetailAST root, @Nonnull String name) {
+	public static Map<DetailAST, Optional<DetailAST>> introducedPatterns(
+			@Nonnull DetailAST root, @Nonnull String name
+	) {
 		return forRoot(root).introducedPatternsByName.computeIfAbsent(name, ignored -> new HashMap<>());
 	}
 
@@ -770,7 +783,8 @@ public final class ProvenTypes {
 		pending.push(scope);
 		while (!pending.isEmpty()) {
 			final var node = pending.pop();
-			final var ident = node.getType() == TokenTypes.PATTERN_VARIABLE_DEF ? node.findFirstToken(TokenTypes.IDENT) : null;
+			final var ident =
+					node.getType() == TokenTypes.PATTERN_VARIABLE_DEF ? node.findFirstToken(TokenTypes.IDENT) : null;
 			if (ident != null)
 				names.add(ident.getText());
 			for (var child = node.getFirstChild(); child != null; child = child.getNextSibling())
@@ -835,7 +849,9 @@ public final class ProvenTypes {
 		for (var scope = body.getParent().getParent(); scope != null; scope = scope.getParent()) {
 			final var parameters = scope.findFirstToken(TokenTypes.TYPE_PARAMETERS);
 			for (var parameter = parameters == null ? null : parameters.getFirstChild(); parameter != null; parameter = parameter.getNextSibling()) {
-				final var ident = parameter.getType() == TokenTypes.TYPE_PARAMETER ? parameter.findFirstToken(TokenTypes.IDENT) : null;
+				final var ident = parameter.getType() == TokenTypes.TYPE_PARAMETER
+						? parameter.findFirstToken(TokenTypes.IDENT)
+						: null;
 				if (ident != null)
 					names.add(ident.getText());
 			}
@@ -1183,13 +1199,16 @@ public final class ProvenTypes {
 		for (var scope = body.getParent().getParent(); scope != null; scope = scope.getParent()) {
 			final var enclosing = scope.findFirstToken(TokenTypes.TYPE_PARAMETERS);
 			for (var parameter = enclosing == null ? null : enclosing.getFirstChild(); parameter != null; parameter = parameter.getNextSibling()) {
-				final var ident = parameter.getType() == TokenTypes.TYPE_PARAMETER ? parameter.findFirstToken(TokenTypes.IDENT) : null;
+				final var ident = parameter.getType() == TokenTypes.TYPE_PARAMETER
+						? parameter.findFirstToken(TokenTypes.IDENT)
+						: null;
 				if (ident != null)
 					bindings.putIfAbsent(position("'", ident), position("'", ident));
 			}
 		}
 		for (var i = 0; i < parameters.size(); ++i) {
-			final var bound = arguments != null && arguments.size() == parameters.size() ? arguments.get(i) : UNKNOWN_TYPE_KEY;
+			final var bound =
+					arguments != null && arguments.size() == parameters.size() ? arguments.get(i) : UNKNOWN_TYPE_KEY;
 			bindings.put(parameters.get(i), bound);
 		}
 		return bindings;
@@ -1206,7 +1225,9 @@ public final class ProvenTypes {
 	private String bitwiseOperatorKey(@Nonnull DetailAST operator) {
 		final var left = keyOf(operator.getFirstChild());
 		final var right = keyOf(AstQuery.unwrapParensAndExprFromEnd(operator.getLastChild()));
-		return isBooleanOrBoxed(left) && isBooleanOrBoxed(right) ? BOOLEAN : binaryPromoted(unboxed(left), unboxed(right));
+		return isBooleanOrBoxed(left) && isBooleanOrBoxed(right)
+				? BOOLEAN
+				: binaryPromoted(unboxed(left), unboxed(right));
 	}
 
 	/** {@link #callCandidates(DetailAST, boolean)}, refusing a call with a poly argument. */
@@ -1323,13 +1344,18 @@ public final class ProvenTypes {
 				}
 
 				final var reading = readingOf(level, supertype, base);
-				final var methods = ReflectionUtil.exactMethods(base, methodName, arity, classpathArguments(bound, base, reading), statics, true);
+				final var methods = ReflectionUtil.exactMethods(
+						base, methodName, arity, classpathArguments(bound, base, reading), statics, true
+				);
 				final var declares = ReflectionUtil.inheritsMethodNamed(base, methodName, ignoredDeclarers);
 				if (methods == null || declares == null)
 					return new Candidates(List.of(), named, true);
 				named |= declares;
-				for (var method : methods)
-					found.add(new Found(reading == Reading.EITHER ? readAs(method, reading) : method, level.depth() + 1));
+				for (var method : methods) {
+					found.add(new Found(
+							reading == Reading.EITHER ? readAs(method, reading) : method, level.depth() + 1
+					));
+				}
 			}
 		}
 
@@ -1390,7 +1416,8 @@ public final class ProvenTypes {
 			boolean unreadPassesNothing
 	) {
 		for (var body = enclosingBody(at); body != null; body = enclosingBody(body)) {
-			if (declarator != null && (encloses(body, declarator) || AstResolve.fieldDeclaratorIn(body, name) == declarator))
+			if (declarator != null
+					&& (encloses(body, declarator) || AstResolve.fieldDeclaratorIn(body, name) == declarator))
 				return false;
 
 			final var visited = new HashSet<DetailAST>();
@@ -1406,7 +1433,9 @@ public final class ProvenTypes {
 					final var superBody = base.startsWith("#") ? declarations.get(base) : null;
 					if (superBody != null)
 						pending.add(superBody);
-					else if (UNKNOWN_TYPE_KEY.equals(base) ? !unreadPassesNothing : classpathDeclaresField(base, name, unreadPassesNothing))
+					else if (UNKNOWN_TYPE_KEY.equals(base)
+							? !unreadPassesNothing
+							: classpathDeclaresField(base, name, unreadPassesNothing))
 						return true;
 				}
 			}
@@ -1436,12 +1465,15 @@ public final class ProvenTypes {
 			final var qualifier = read.getFirstChild();
 			final var member = read.getLastChild();
 			final var keyword = qualifier.getType() == TokenTypes.DOT ? qualifier.getLastChild() : qualifier;
-			final var receiver = keyword.getType() == TokenTypes.LITERAL_SUPER || keyword.getType() == TokenTypes.LITERAL_THIS
+			final var receiver = keyword.getType() == TokenTypes.LITERAL_SUPER
+					|| keyword.getType() == TokenTypes.LITERAL_THIS
 					? receiverBody(qualifier, read)
 					: null;
 			found = receiver == null || member.getType() != TokenTypes.IDENT
 					? null
-					: fieldReadFrom(ownLevel(receiver), member.getText(), keyword.getType() == TokenTypes.LITERAL_SUPER);
+					: fieldReadFrom(
+							ownLevel(receiver), member.getText(), keyword.getType() == TokenTypes.LITERAL_SUPER
+					);
 		}
 		return found == null || !isExact(found.key()) ? null : found.classpathOwner();
 	}
@@ -1465,7 +1497,9 @@ public final class ProvenTypes {
 		}
 
 		final var owner = staticImportsOf(ident).staticImportedFieldOwner(name);
-		return owner == null ? null : new FieldRead(ReflectionUtil.exactInheritedFieldType(owner, name, null, packageName), owner);
+		return owner == null
+				? null
+				: new FieldRead(ReflectionUtil.exactInheritedFieldType(owner, name, null, packageName), owner);
 	}
 
 	/**
@@ -1541,7 +1575,9 @@ public final class ProvenTypes {
 		}
 
 		final var assign = declarator.findFirstToken(TokenTypes.ASSIGN);
-		return assign == null || assign.getFirstChild() == null ? Step.of(null) : new Step(null, assign.getFirstChild());
+		return assign == null || assign.getFirstChild() == null
+				? Step.of(null)
+				: new Step(null, assign.getFirstChild());
 	}
 
 	@CheckReturnValue
@@ -1654,7 +1690,9 @@ public final class ProvenTypes {
 
 		final var type = methodDef.findFirstToken(TokenTypes.TYPE);
 		final var returnType = type == null ? null : typeKey(type);
-		return new ExactMethod(parameters, returnType == null ? UNKNOWN_TYPE_KEY : readThrough(returnType, bindings), varargs);
+		return new ExactMethod(
+				parameters, returnType == null ? UNKNOWN_TYPE_KEY : readThrough(returnType, bindings), varargs
+		);
 	}
 
 	@CheckReturnValue
@@ -1708,11 +1746,14 @@ public final class ProvenTypes {
 			if (!visited.add(level.body()))
 				continue;
 
-			final var declarator = level.depth() > 0 || !superRead ? AstResolve.fieldDeclaratorIn(level.body(), fieldName) : null;
+			final var declarator =
+					level.depth() > 0 || !superRead ? AstResolve.fieldDeclaratorIn(level.body(), fieldName) : null;
 			if (declarator != null && declaresField(level.body(), declarator)) {
 				final var declared = declaredKey(declarator);
 				return new FieldRead(
-						declared == null || isStaticField(declarator) ? declared : readAs(readThrough(declared, level.bindings()), level.reading()),
+						declared == null || isStaticField(declarator)
+								? declared
+								: readAs(readThrough(declared, level.bindings()), level.reading()),
 						null
 				);
 			}
@@ -1730,7 +1771,9 @@ public final class ProvenTypes {
 					return new FieldRead(UNKNOWN_TYPE_KEY, null);
 
 				final var reading = readingOf(level, supertype, base);
-				final var field = ReflectionUtil.exactInheritedFieldType(base, fieldName, classpathArguments(bound, base, reading), packageName);
+				final var field = ReflectionUtil.exactInheritedFieldType(
+						base, fieldName, classpathArguments(bound, base, reading), packageName
+				);
 				if (field != null)
 					return new FieldRead(reading == Reading.EITHER ? readAs(field, reading) : field, base);
 				// it may declare the field and only be unreadable at this one, so an answer here would guess
@@ -1856,8 +1899,11 @@ public final class ProvenTypes {
 			return Step.of(null);
 
 		final var declarator = AstResolve.variableDeclarator(ident, name);
-		if (declarator != null)
-			return classpathFieldMayBind(ident, name, declarator) ? Step.of(null) : bareFieldStep(ident, name, declarator);
+		if (declarator != null) {
+			return classpathFieldMayBind(ident, name, declarator)
+					? Step.of(null)
+					: bareFieldStep(ident, name, declarator);
+		}
 
 		final var lambda = nakedParameterLambda(ident, name);
 		if (lambda != null)
@@ -1936,8 +1982,11 @@ public final class ProvenTypes {
 					}
 
 					final var cacheKey = base + '#' + name;
-					if (!memberClasses.containsKey(cacheKey))
-						memberClasses.put(cacheKey, ReflectionUtil.inheritedMemberClass(base, name, false, packageName));
+					if (!memberClasses.containsKey(cacheKey)) {
+						memberClasses.put(
+								cacheKey, ReflectionUtil.inheritedMemberClass(base, name, false, packageName)
+						);
+					}
 					final var member = memberClasses.get(cacheKey);
 					if (member != null && !(unreadPassesNothing && UNKNOWN_TYPE_KEY.equals(member)))
 						return AMBIGUOUS_TYPE_KEY.equals(member) ? UNKNOWN_TYPE_KEY : member;
@@ -1990,7 +2039,8 @@ public final class ProvenTypes {
 				for (var supertype : supertypes(level)) {
 					final var key = supertype.key();
 					final var base = key == null ? UNKNOWN_TYPE_KEY : base(key);
-					if (UNKNOWN_TYPE_KEY.equals(base) || base.equals(declaringKey) && (level != body || !key.equals(self))) {
+					if (UNKNOWN_TYPE_KEY.equals(base)
+							|| base.equals(declaringKey) && (level != body || !key.equals(self))) {
 						otherwise = true;
 						break;
 					}
@@ -2019,7 +2069,8 @@ public final class ProvenTypes {
 			final var body = declarations.get(key);
 			return body != null && !typeParameterTokens(body).isEmpty();
 		}
-		return !key.startsWith("'") && !UNKNOWN_TYPE_KEY.equals(key) && ReflectionUtil.declaredTypeParameterCount(key) > 0;
+		return !key.startsWith("'") && !UNKNOWN_TYPE_KEY.equals(key)
+				&& ReflectionUtil.declaredTypeParameterCount(key) > 0;
 	}
 
 	/**
@@ -2172,7 +2223,9 @@ public final class ProvenTypes {
 	 */
 	@CheckReturnValue
 	@Nullable
-	private String memberTypeOf(@Nonnull DetailAST body, @Nonnull String name, boolean declaredInFile, boolean unreadPassesNothing) {
+	private String memberTypeOf(
+			@Nonnull DetailAST body, @Nonnull String name, boolean declaredInFile, boolean unreadPassesNothing
+	) {
 		final var declared = declaredInFile ? declaredMemberType(body, name, null) : null;
 		return declared == null ? inheritedMemberType(body, name, unreadPassesNothing) : position("#", declared);
 	}
@@ -2189,7 +2242,8 @@ public final class ProvenTypes {
 	@CheckReturnValue
 	@Nullable
 	private String nameKey(@Nonnull DetailAST name, @Nullable DetailAST typeArguments, boolean spelled) {
-		if (PRIMITIVES.contains(name.getText()) && name.getType() != TokenTypes.IDENT && name.getType() != TokenTypes.DOT)
+		if (PRIMITIVES.contains(name.getText()) && name.getType() != TokenTypes.IDENT
+				&& name.getType() != TokenTypes.DOT)
 			return name.getText();
 
 		var arguments = typeArguments;
@@ -2279,7 +2333,9 @@ public final class ProvenTypes {
 	}
 
 	@CheckReturnValue
-	private boolean namesImportedType(@Nonnull DetailAST qualifier, @Nonnull DetailAST at, boolean unreadPassesNothing) {
+	private boolean namesImportedType(
+			@Nonnull DetailAST qualifier, @Nonnull DetailAST at, boolean unreadPassesNothing
+	) {
 		return namesImportedType(qualifier.getText(), qualifier, at, unreadPassesNothing);
 	}
 
@@ -2288,7 +2344,9 @@ public final class ProvenTypes {
 	 * written at {@code site}, which is {@code at} itself or sits inside it.
 	 */
 	@CheckReturnValue
-	private boolean namesImportedType(@Nonnull String name, @Nonnull DetailAST site, @Nonnull DetailAST at, boolean unreadPassesNothing) {
+	private boolean namesImportedType(
+			@Nonnull String name, @Nonnull DetailAST site, @Nonnull DetailAST at, boolean unreadPassesNothing
+	) {
 		if (fileDeclares(at, name) && (AstResolve.variableIsBound(at, name) || mayBindPattern(site, name)))
 			return false;
 
@@ -2350,7 +2408,8 @@ public final class ProvenTypes {
 		if (name == null)
 			return null;
 
-		final var arguments = name.getType() == TokenTypes.IDENT ? AstQuery.findNewClassTypeArguments(literalNew) : null;
+		final var arguments =
+				name.getType() == TokenTypes.IDENT ? AstQuery.findNewClassTypeArguments(literalNew) : null;
 		final var key = nameKey(name, arguments, spelled);
 		return key == null ? null : key + "[]".repeat(dimensions);
 	}
@@ -2365,7 +2424,8 @@ public final class ProvenTypes {
 			case TokenTypes.BNOT, TokenTypes.BSR, TokenTypes.SL, TokenTypes.SR, TokenTypes.UNARY_MINUS, TokenTypes.UNARY_PLUS ->
 					unaryPromoted(unboxed(keyOf(node.getFirstChild())));
 			case TokenTypes.CHAR_LITERAL -> "char";
-			case TokenTypes.DIV, TokenTypes.MINUS, TokenTypes.MOD, TokenTypes.PLUS, TokenTypes.STAR -> arithmeticKey(node);
+			case TokenTypes.DIV, TokenTypes.MINUS, TokenTypes.MOD, TokenTypes.PLUS, TokenTypes.STAR ->
+					arithmeticKey(node);
 			case TokenTypes.DOT -> fieldKey(node);
 			case TokenTypes.EQUAL, TokenTypes.GE, TokenTypes.GT, TokenTypes.LAND, TokenTypes.LE,
 			     TokenTypes.LITERAL_FALSE, TokenTypes.LITERAL_INSTANCEOF, TokenTypes.LITERAL_TRUE,
@@ -2418,8 +2478,11 @@ public final class ProvenTypes {
 		final var byName = methodsByName.computeIfAbsent(body, ignored -> {
 			final var methods = new HashMap<String, List<DetailAST>>();
 			for (var member = body.getFirstChild(); member != null; member = member.getNextSibling()) {
-				if (member.getType() == TokenTypes.METHOD_DEF)
-					methods.computeIfAbsent(member.findFirstToken(TokenTypes.IDENT).getText(), name -> new ArrayList<>()).add(member);
+				if (member.getType() == TokenTypes.METHOD_DEF) {
+					methods.computeIfAbsent(
+							member.findFirstToken(TokenTypes.IDENT).getText(), name -> new ArrayList<>()
+					).add(member);
+				}
 			}
 			return methods;
 		});
@@ -2431,7 +2494,8 @@ public final class ProvenTypes {
 				continue;
 			named = true;
 
-			final var method = readAs(exactMethod(member, level.bindings()), isStatic ? Reading.WRITTEN : level.reading());
+			final var method =
+					readAs(exactMethod(member, level.bindings()), isStatic ? Reading.WRITTEN : level.reading());
 			if (method.parameters().isEmpty() && !method.varargs())
 				accessor = false;
 			if (takesArity(member, arity) && (!statics || isStatic))
@@ -2440,10 +2504,15 @@ public final class ProvenTypes {
 
 		if (accessor && arity == 0 && !statics) {
 			final var component = AstResolve.fieldDeclaratorIn(body, methodName);
-			final var key = component == null || component.getType() != TokenTypes.RECORD_COMPONENT_DEF ? null : declaredKey(component);
+			final var key = component == null || component.getType() != TokenTypes.RECORD_COMPONENT_DEF
+					? null
+					: declaredKey(component);
 			if (key != null) {
 				named = true;
-				found.add(new Found(new ExactMethod(List.of(), readAs(readThrough(key, level.bindings()), level.reading()), false), level.depth()));
+				found.add(new Found(
+						new ExactMethod(List.of(), readAs(readThrough(key, level.bindings()), level.reading()), false),
+						level.depth()
+				));
 			}
 		}
 
@@ -2550,7 +2619,8 @@ public final class ProvenTypes {
 			var head = qualifier;
 			while (head.getType() == TokenTypes.DOT)
 				head = head.getFirstChild();
-			if (!AstResolve.variableIsBound(at, head.getText()) && AstResolve.staticImportedEnumConstant(head, head.getText()) == null) {
+			if (!AstResolve.variableIsBound(at, head.getText())
+					&& AstResolve.staticImportedEnumConstant(head, head.getText()) == null) {
 				// a variable obscures the type, and one the file does not show may still be in scope
 				if (mayBindPattern(head, head.getText()) || classpathFieldMayBind(head, head.getText(), null)
 						|| staticImportsOf(at).staticImportMayBindVariable(head.getText(), false))
@@ -2657,7 +2727,9 @@ public final class ProvenTypes {
 		for (var scope = body.getParent().getParent(); scope != null; scope = scope.getParent()) {
 			final var parameters = scope.findFirstToken(TokenTypes.TYPE_PARAMETERS);
 			for (var parameter = parameters == null ? null : parameters.getFirstChild(); parameter != null; parameter = parameter.getNextSibling()) {
-				final var ident = parameter.getType() == TokenTypes.TYPE_PARAMETER ? parameter.findFirstToken(TokenTypes.IDENT) : null;
+				final var ident = parameter.getType() == TokenTypes.TYPE_PARAMETER
+						? parameter.findFirstToken(TokenTypes.IDENT)
+						: null;
 				final var token = ident == null ? null : position("'", ident);
 				if (token != null && !token.equals(bindings.get(token)))
 					return true;
@@ -2764,7 +2836,8 @@ public final class ProvenTypes {
 		final var base = base(key);
 		final var body = base.startsWith("#") ? declarations.get(base) : null;
 		if (body == null) {
-			if (base.startsWith("#") || base.startsWith("'") || UNKNOWN_TYPE_KEY.equals(base) || PRIMITIVES.contains(base))
+			if (base.startsWith("#") || base.startsWith("'") || UNKNOWN_TYPE_KEY.equals(base)
+					|| PRIMITIVES.contains(base))
 				return null;
 
 			final var sam = ReflectionUtil.exactSam(base, arguments(key));
@@ -2814,15 +2887,20 @@ public final class ProvenTypes {
 		final var declaredInFile = fileDeclares(scope, name);
 		for (DetailAST frame = scope, inner = null; frame != null; inner = frame, frame = frame.getParent()) {
 			// a record's member types are in scope in its header too (JLS 6.3), ahead of its type parameters
-			if (frame.getType() == TokenTypes.RECORD_DEF && inner == frame.findFirstToken(TokenTypes.RECORD_COMPONENTS)) {
-				final var member = memberTypeOf(frame.findFirstToken(TokenTypes.OBJBLOCK), name, declaredInFile, unreadPassesNothing);
+			if (frame.getType() == TokenTypes.RECORD_DEF
+					&& inner == frame.findFirstToken(TokenTypes.RECORD_COMPONENTS)) {
+				final var member = memberTypeOf(
+						frame.findFirstToken(TokenTypes.OBJBLOCK), name, declaredInFile, unreadPassesNothing
+				);
 				if (member != null)
 					return member;
 			}
 
 			final var parameters = declaredInFile ? frame.findFirstToken(TokenTypes.TYPE_PARAMETERS) : null;
 			for (var parameter = parameters == null ? null : parameters.getFirstChild(); parameter != null; parameter = parameter.getNextSibling()) {
-				final var ident = parameter.getType() == TokenTypes.TYPE_PARAMETER ? parameter.findFirstToken(TokenTypes.IDENT) : null;
+				final var ident = parameter.getType() == TokenTypes.TYPE_PARAMETER
+						? parameter.findFirstToken(TokenTypes.IDENT)
+						: null;
 				if (ident != null && name.equals(ident.getText()))
 					return position("'", ident);
 			}
@@ -2830,7 +2908,9 @@ public final class ProvenTypes {
 			final var type = frame.getType();
 			final var found = switch (type) {
 				case TokenTypes.COMPILATION_UNIT, TokenTypes.SLIST -> {
-					final var declared = declaredInFile ? declaredMemberType(frame, name, type == TokenTypes.SLIST ? inner : null) : null;
+					final var declared = declaredInFile
+							? declaredMemberType(frame, name, type == TokenTypes.SLIST ? inner : null)
+							: null;
 					yield declared == null ? null : position("#", declared);
 				}
 				case TokenTypes.OBJBLOCK -> memberTypeOf(frame, name, declaredInFile, unreadPassesNothing);
@@ -2890,9 +2970,13 @@ public final class ProvenTypes {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private Level superLevel(@Nonnull Level level, @Nonnull Supertype supertype, @Nullable String bound, @Nonnull DetailAST superBody) {
+	private Level superLevel(
+			@Nonnull Level level, @Nonnull Supertype supertype, @Nullable String bound, @Nonnull DetailAST superBody
+	) {
 		final var reading = readingOf(level, supertype, position("#", superBody));
-		final var bindings = reading == Reading.WRITTEN && bound != null ? bindings(superBody, arguments(bound)) : erasedBindings(superBody);
+		final var bindings = reading == Reading.WRITTEN && bound != null
+				? bindings(superBody, arguments(bound))
+				: erasedBindings(superBody);
 		return new Level(superBody, bindings, level.depth() + 1, reading);
 	}
 
@@ -2933,7 +3017,9 @@ public final class ProvenTypes {
 					pending.add(superLevel(level, supertype, bound, superBody));
 				else if (ReflectionUtil.acceptsValueOfType(supertypeFqcn, superBase)) {
 					return readingOf(level, supertype, superBase) == Reading.WRITTEN
-							? ReflectionUtil.supertypeArguments(superBase, classpathArguments(bound, superBase, Reading.WRITTEN), supertypeFqcn)
+							? ReflectionUtil.supertypeArguments(
+									superBase, classpathArguments(bound, superBase, Reading.WRITTEN), supertypeFqcn
+							)
 							: null;
 				}
 			}
@@ -2991,14 +3077,18 @@ public final class ProvenTypes {
 					name = name.getNextSibling();
 				supertypes.add(name == null
 						? Supertype.of(null)
-						: writtenSupertype(name, name.getType() == TokenTypes.IDENT ? AstQuery.findNewClassTypeArguments(owner) : null)
+						: writtenSupertype(
+								name,
+								name.getType() == TokenTypes.IDENT ? AstQuery.findNewClassTypeArguments(owner) : null
+						)
 				);
 				supertypes.add(Supertype.of(OBJECT_FQCN));
 				return supertypes;
 			}
 			case TokenTypes.RECORD_DEF -> supertypes.add(Supertype.of("java.lang.Record"));
 			default -> {
-				if (owner.getType() == TokenTypes.INTERFACE_DEF || owner.findFirstToken(TokenTypes.EXTENDS_CLAUSE) == null)
+				if (owner.getType() == TokenTypes.INTERFACE_DEF
+						|| owner.findFirstToken(TokenTypes.EXTENDS_CLAUSE) == null)
 					supertypes.add(Supertype.of(OBJECT_FQCN));
 			}
 		}
@@ -3011,7 +3101,12 @@ public final class ProvenTypes {
 				if (name.getType() != TokenTypes.IDENT && name.getType() != TokenTypes.DOT)
 					continue;
 				final var arguments = name.getNextSibling();
-				supertypes.add(writtenSupertype(name, arguments != null && arguments.getType() == TokenTypes.TYPE_ARGUMENTS ? arguments : null));
+				supertypes.add(
+						writtenSupertype(
+								name,
+								arguments != null && arguments.getType() == TokenTypes.TYPE_ARGUMENTS ? arguments : null
+						)
+				);
 			}
 		}
 		return supertypes;
@@ -3144,7 +3239,9 @@ public final class ProvenTypes {
 		final var parameters = body.getParent().findFirstToken(TokenTypes.TYPE_PARAMETERS);
 		final var tokens = new ArrayList<String>();
 		for (var parameter = parameters == null ? null : parameters.getFirstChild(); parameter != null; parameter = parameter.getNextSibling()) {
-			final var ident = parameter.getType() == TokenTypes.TYPE_PARAMETER ? parameter.findFirstToken(TokenTypes.IDENT) : null;
+			final var ident = parameter.getType() == TokenTypes.TYPE_PARAMETER
+					? parameter.findFirstToken(TokenTypes.IDENT)
+					: null;
 			if (ident != null)
 				tokens.add(position("'", ident));
 		}
@@ -3172,7 +3269,9 @@ public final class ProvenTypes {
 			return null;
 
 		final var arguments = name.getNextSibling();
-		return nameKey(name, arguments != null && arguments.getType() == TokenTypes.TYPE_ARGUMENTS ? arguments : null, false);
+		return nameKey(
+				name, arguments != null && arguments.getType() == TokenTypes.TYPE_ARGUMENTS ? arguments : null, false
+		);
 	}
 
 	/**
@@ -3236,8 +3335,11 @@ public final class ProvenTypes {
 	@Nonnull
 	private Supertype writtenSupertype(@Nonnull DetailAST name, @Nullable DetailAST typeArguments) {
 		final var key = nameKey(name, typeArguments, false);
-		if (key != null && !UNKNOWN_TYPE_KEY.equals(base(key)))
-			return new Supertype(key, base(key), arguments(key) == null && isGeneric(base(key)) ? Reading.RAW : Reading.WRITTEN);
+		if (key != null && !UNKNOWN_TYPE_KEY.equals(base(key))) {
+			return new Supertype(
+					key, base(key), arguments(key) == null && isGeneric(base(key)) ? Reading.RAW : Reading.WRITTEN
+			);
+		}
 
 		final var erased = resolvedName(AstText.typeName(name), name);
 		if (erased == null)

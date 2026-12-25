@@ -183,7 +183,9 @@ class AnnotationOwnLineFixer implements CheckstyleFixer {
 					: gaps.get(i).leading();
 			var trailing = gaps.get(i + 1).trailing();
 			if (child.getType() == TokenTypes.ANNOTATION) {
-				annotations.add(new Piece(gaps.get(i).above(), AstText.annotationName(child), lead + written + trailing));
+				annotations.add(new Piece(
+						gaps.get(i).above(), AstText.annotationName(child), lead + written + trailing
+				));
 				continue;
 			}
 

@@ -38,7 +38,17 @@ public final class JavaTernaryReformatter {
 	 * (which cannot be joined onto one line). The segment is {@code lines[startIdx..endIdx]} bounded by
 	 * {@code startCol} (exclusive on {@code startIdx}) and {@code endCol} (exclusive on {@code endIdx}).
 	 */
-	private static void emitSegment(@Nonnull List<String> out, @Nonnull List<String> lines, int startIdx, int startCol, int endIdx, int endCol, @Nonnull String prefix, boolean verbatim, @Nonnull List<String> fragments) {
+	private static void emitSegment(
+			@Nonnull List<String> out,
+			@Nonnull List<String> lines,
+			int startIdx,
+			int startCol,
+			int endIdx,
+			int endCol,
+			@Nonnull String prefix,
+			boolean verbatim,
+			@Nonnull List<String> fragments
+	) {
 		if (!verbatim) {
 			out.add(prefix + SpanReformat.collapse(fragments));
 			return;
@@ -81,7 +91,9 @@ public final class JavaTernaryReformatter {
 	@Nonnull
 	public static Result reformat(@Nonnull List<String> lines, @Nonnull DetailAST question) {
 		final var openIdx = ArgLayoutClassifier.openParen(enclosingCall(question)).getLineNo() - 1;
-		return reformat(lines, question, SpanReformat.lexerStateAt(lines, openIdx), SpanReformat.leadingTabs(lines.get(openIdx)));
+		return reformat(
+				lines, question, SpanReformat.lexerStateAt(lines, openIdx), SpanReformat.leadingTabs(lines.get(openIdx))
+		);
 	}
 
 	/**
@@ -91,7 +103,9 @@ public final class JavaTernaryReformatter {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	public static Result reformat(@Nonnull List<String> lines, @Nonnull DetailAST question, @Nonnull LexerState openState, int baseTabs) {
+	public static Result reformat(
+			@Nonnull List<String> lines, @Nonnull DetailAST question, @Nonnull LexerState openState, int baseTabs
+	) {
 		final var colon = question.findFirstToken(TokenTypes.COLON);
 		final var call = enclosingCall(question);
 		final var rparen = call.findFirstToken(TokenTypes.RPAREN);

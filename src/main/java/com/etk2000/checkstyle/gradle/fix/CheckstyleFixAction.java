@@ -148,7 +148,8 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 	// file that never settles without cutting a slow one short
 	static final int MAX_FIX_PASSES = 6;
 	private static final List<String> LAST_IMPORT_GROUPS = List.of("java", "javax");
-	private static final String ALLOWED_METHODS = "findViewById,findViewWithTag,getArgument,getSystemService,requireViewById";
+	private static final String ALLOWED_METHODS =
+			"findViewById,findViewWithTag,getArgument,getSystemService,requireViewById";
 	private static final String BLANK_LINE_AFTER_BREAK_ID = "BlankLineAfterBreak";
 	private static final String BLANK_LINE_AFTER_CLASS_BRACE_ID = "NoBlankLineAfterClassBrace";
 	private static final String BLANK_LINE_BEFORE_CLOSING_BRACE_ID = "NoBlankLineBeforeClosingBrace";
@@ -181,7 +182,9 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 				Map.entry(AnnotationOwnLineCheck.class.getName(), new AnnotationOwnLineFixer()),
 				Map.entry(AnnotationSameLineCheck.class.getName(), new AnnotationSameLineFixer()),
 				Map.entry(ArrayTypeStyleCheck.class.getName(), new ArrayTypeStyleFixer()),
-				Map.entry(AvoidNoArgumentSuperConstructorCallCheck.class.getName(), new AvoidNoArgumentSuperCallFixer()),
+				Map.entry(
+						AvoidNoArgumentSuperConstructorCallCheck.class.getName(), new AvoidNoArgumentSuperCallFixer()
+				),
 				Map.entry(BraceOwnLineCheck.class.getName(), new BraceOwnLineFixer()),
 				Map.entry(ConstructorAssignmentOrderCheck.class.getName(), new ConstructorAssignmentOrderFixer()),
 				Map.entry(ControlFlowBracesCheck.class.getName(), new ControlFlowBracesFixer()),
@@ -266,7 +269,9 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 		// layout (a collapse keeping its comment above a tail opening a text block) must see it unsplit,
 		// so splits come after every other event of the pass
 		violations.sort(
-				Comparator.comparing((AuditEvent event) -> OneStatementPerLineCheck.class.getName().equals(event.getSourceName()))
+				Comparator.comparing((AuditEvent event) ->
+						OneStatementPerLineCheck.class.getName().equals(event.getSourceName())
+				)
 						.thenComparing(Comparator.comparingInt(AuditEvent::getLine).reversed())
 						.thenComparing(Comparator.comparingInt(AuditEvent::getColumn).reversed())
 		);
@@ -310,7 +315,8 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 					trackSkip(skippedReasons, checkName, fileSkip);
 					continue;
 				}
-				if (OneStatementPerLineCheck.class.getName().equals(event.getSourceName()) && gate.holdsBackSplit(event.getLine() - 1)
+				if (OneStatementPerLineCheck.class.getName().equals(event.getSourceName())
+						&& gate.holdsBackSplit(event.getLine() - 1)
 						|| gate.holdsBack(lines, event, checkName, fixer)) {
 					trackSkip(skippedReasons, checkName, SkipMessages.FIX_SUPPRESSED);
 					continue;
@@ -395,11 +401,19 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 		if (fixed > 0) {
 			final var parseError = parseBreak(source, lines);
 			if (parseError != null) {
-				if (beforeImports != null && parseError(beforeImports) == null)
-					throw new FixBrokeParseError("Inserting imports " + importsToAdd + " into " + namedFile + " left it unparseable: " + parseError);
+				if (beforeImports != null && parseError(beforeImports) == null) {
+					throw new FixBrokeParseError(
+							"Inserting imports " + importsToAdd + " into " + namedFile + " left it unparseable: "
+									+ parseError
+					);
+				}
 				throw requireNonNullElseGet(
 						blameFix(source, landed, namedFile),
-						() -> new FixBrokeParseError("The fixes in " + namedFile + " left it unparseable, though every prefix of them replays parseable: " + parseError)
+						() -> new FixBrokeParseError(
+								"The fixes in " + namedFile
+										+ " left it unparseable, though every prefix of them replays parseable: "
+										+ parseError
+						)
 				);
 			}
 		}
@@ -456,7 +470,10 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 			}
 		}
 		final var culprit = landed.get(fails - 1);
-		return new FixBrokeParseError(culprit.checkName() + " fix at " + fileName + ":" + culprit.line() + " left the file unparseable: " + error);
+		return new FixBrokeParseError(
+				culprit.checkName() + " fix at " + fileName + ":" + culprit.line() + " left the file unparseable: "
+						+ error
+		);
 	}
 
 	/**
@@ -500,7 +517,9 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 	@CheckReturnValue
 	@Nonnull
 	private static PackageObjectFactory checkerModuleFactory() {
-		return new PackageObjectFactory(Checker.class.getPackage().getName(), NoArrayTrailingCommaCheck.class.getClassLoader());
+		return new PackageObjectFactory(
+				Checker.class.getPackage().getName(), NoArrayTrailingCommaCheck.class.getClassLoader()
+		);
 	}
 
 	@CheckReturnValue
@@ -730,7 +749,9 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 				// type is Error, so catching StackOverflowError here would never match
 				catch (CheckstyleException | Error e) {
 					final var cause = e.getCause();
-					if (e instanceof Error && !(cause instanceof StackOverflowError || cause instanceof LinkageError || cause instanceof AssertionError))
+					if (e instanceof Error
+							&& !(cause instanceof StackOverflowError || cause instanceof LinkageError
+									|| cause instanceof AssertionError))
 						throw e;
 					unprocessable.add(file);
 					System.err.println("Skipping " + file + ": " + innermostMessage(e));
@@ -742,7 +763,8 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 		}
 		for (var file : files) {
 			final var violations = listener.getViolationsByFile().getOrDefault(file.getAbsolutePath(), List.of());
-			if (!unprocessable.contains(file) && violations.stream().noneMatch(event -> event.getSeverityLevel() == SeverityLevel.ERROR))
+			if (!unprocessable.contains(file)
+					&& violations.stream().noneMatch(event -> event.getSeverityLevel() == SeverityLevel.ERROR))
 				unsettled.remove(file);
 		}
 		final var maxLineLength = maxLineLengthOf(checkerConfig);
@@ -777,7 +799,11 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 			// an event the check would report there, or one it did report there that a filter matching
 			// more than the check and line (a message) dropped
 			FixContext.setSuppressed((check, line) ->
-					!filters.accept(new AuditEvent(checker, fileName, new Violation(line, 0, null, "", null, SeverityLevel.ERROR, null, check, "")))
+					!filters.accept(new AuditEvent(
+							checker,
+							fileName,
+							new Violation(line, 0, null, "", null, SeverityLevel.ERROR, null, check, "")
+					))
 							|| listener.dropped(fileName, check, line)
 			);
 			final ApplyFixesResult result;
@@ -808,7 +834,9 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 					}
 				}
 				changed.add(filePath.toFile());
-				originals.computeIfAbsent(filePath.toFile(), file -> longLines(splitPreservingTrailingNewline(source), maxLineLength));
+				originals.computeIfAbsent(
+						filePath.toFile(), file -> longLines(splitPreservingTrailingNewline(source), maxLineLength)
+				);
 				++filesFixed;
 				totalFixed += result.fixCount();
 			}
@@ -817,12 +845,17 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 			if (result.needsAnotherPass())
 				needsAnotherPass = true;
 			totalSkipped += totalViolations - result.fixCount();
-			for (var skipEntry : result.skippedReasons().entrySet())
-				allSkippedReasons.computeIfAbsent(skipEntry.getKey(), k -> new ArrayList<>()).addAll(skipEntry.getValue());
+			for (var skipEntry : result.skippedReasons().entrySet()) {
+				allSkippedReasons.computeIfAbsent(
+						skipEntry.getKey(), k -> new ArrayList<>()
+				).addAll(skipEntry.getValue());
+			}
 		}
 
 		if (!dryRun && (totalFixed > 0 || totalSkipped > 0)) {
-			System.out.println("Fixed " + totalFixed + " violations in " + filesFixed + " files (" + totalSkipped + " skipped)");
+			System.out.println(
+					"Fixed " + totalFixed + " violations in " + filesFixed + " files (" + totalSkipped + " skipped)"
+			);
 			printSkipSummary(allSkippedReasons);
 		}
 		// a dry run acts on none of this and finalizes a check task that already reported the file,
@@ -972,7 +1005,17 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 			final var wrapped = new ArrayList<File>();
 			var wrapping = false;
 			try {
-				doExecute(checkerConfig, false, pending, changed, originals, unprocessed, unsettled, fixers, moduleIdFixers);
+				doExecute(
+						checkerConfig,
+						false,
+						pending,
+						changed,
+						originals,
+						unprocessed,
+						unsettled,
+						fixers,
+						moduleIdFixers
+				);
 				// the long lines are only wrapped once the fixes settle, so a later fix still shortening
 				// one (an annotation moving onto its own line) does not leave it wrapped for nothing. The
 				// wrapped files are checked again, since a wrap can owe another fix (braces round a body).
@@ -981,7 +1024,15 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 				final var allSettled = changed.isEmpty();
 				if (allSettled || passes + 1 >= limit) {
 					wrapping = true;
-					rewrapSettled(without(originals.keySet(), changed), originals, wrapped, rewrapped, unprocessed, wrapChecked, checkerConfig);
+					rewrapSettled(
+							without(originals.keySet(), changed),
+							originals,
+							wrapped,
+							rewrapped,
+							unprocessed,
+							wrapChecked,
+							checkerConfig
+					);
 					if (allSettled && !wrapped.isEmpty())
 						++limit;
 					changed.addAll(wrapped);
@@ -1009,12 +1060,19 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 		}
 		while (!pending.isEmpty() && passes < limit);
 		printRewrapSummary(rewrapped);
-		if (!pending.isEmpty())
-			System.err.println("Stopped after " + passes + " fix passes with files still changing, run the task again to finish them: " + pending);
+		if (!pending.isEmpty()) {
+			System.err.println(
+					"Stopped after " + passes
+							+ " fix passes with files still changing, run the task again to finish them: " + pending
+			);
+		}
 		if (!unprocessed.isEmpty()) {
 			if (!originals.isEmpty())
 				System.err.println("Rewritten and left on disk: " + originals.keySet());
-			throw new IOException("Fixed and wrote every readable file; could not process " + unprocessed.size() + " of them, listed above");
+			throw new IOException(
+					"Fixed and wrote every readable file; could not process " + unprocessed.size()
+							+ " of them, listed above"
+			);
 		}
 		return passes;
 	}
@@ -1055,7 +1113,8 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 					|| !Character.isWhitespace(maskedLine.charAt(start + IMPORT.length())))
 				return cuts;
 			var splitAt = semicolon + 1;
-			while (splitAt < line.length() && (line.charAt(splitAt) == ';' || Character.isWhitespace(line.charAt(splitAt))))
+			while (splitAt < line.length()
+					&& (line.charAt(splitAt) == ';' || Character.isWhitespace(line.charAt(splitAt))))
 				++splitAt;
 			if (splitAt > lastCode && anchorable)
 				return cuts;
@@ -1222,7 +1281,11 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 			final var declared = end == i ? null : ImportLine.parse(String.join("\n", maskedLines.subList(i, end + 1)));
 			if (declared == null)
 				continue;
-			maskedLines.set(i, "import " + (declared.staticImport() ? "static " : "") + declared.fqn() + (declared.wildcard() ? ".*;" : ";"));
+			maskedLines.set(
+					i,
+					"import " + (declared.staticImport() ? "static " : "") + declared.fqn()
+							+ (declared.wildcard() ? ".*;" : ";")
+			);
 			for (var j = i + 1; j <= end; ++j) {
 				maskedLines.set(j, "");
 				masked.set(j, true);
@@ -1378,8 +1441,12 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 
 	/** Prints how many lines the run wrapped, {@code rewrapped} holding the count for each file with any. */
 	private static void printRewrapSummary(@Nonnull Map<File, Integer> rewrapped) {
-		if (!rewrapped.isEmpty())
-			System.out.println("Rewrapped " + rewrapped.values().stream().mapToInt(Integer::intValue).sum() + " long lines in " + rewrapped.size() + " files");
+		if (!rewrapped.isEmpty()) {
+			System.out.println(
+					"Rewrapped " + rewrapped.values().stream().mapToInt(Integer::intValue).sum() + " long lines in "
+							+ rewrapped.size() + " files"
+			);
+		}
 	}
 
 	private static void printSkipSummary(@Nonnull Map<String, List<String>> allSkippedReasons) {
@@ -1658,7 +1725,8 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 			if (semicolon < 0)
 				return -1;
 			final var masks = FqnResolver.computeLineMasks(lines);
-			final var leftOpen = end + 1 < lines.size() && (masks.inBlockComment()[end + 1] || masks.inTextBlock()[end + 1]);
+			final var leftOpen = end + 1 < lines.size()
+					&& (masks.inBlockComment()[end + 1] || masks.inTextBlock()[end + 1]);
 			if (!leftOpen && maskedLines.get(end).substring(semicolon + 1).isBlank())
 				return -1;
 			final var line = lines.get(end);
@@ -1758,7 +1826,9 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static DefaultConfiguration withoutFilters(@Nonnull DefaultConfiguration checkerConfig) throws CheckstyleException {
+	private static DefaultConfiguration withoutFilters(
+			@Nonnull DefaultConfiguration checkerConfig
+	) throws CheckstyleException {
 		final var factory = checkerModuleFactory();
 		final var config = new DefaultConfiguration(checkerConfig.getName(), checkerConfig.getThreadModeSettings());
 		for (var name : checkerConfig.getPropertyNames())
@@ -1822,7 +1892,11 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 		sourceRoots.add(params.getSource().get().getAsFile());
 		if (params.getTestSource().isPresent())
 			sourceRoots.add(params.getTestSource().get().getAsFile());
-		final var classpath = new ProjectClasspathFile(List.copyOf(params.getBootClasspath().getFiles()), List.copyOf(params.getProjectClasspath().getFiles()), sourceRoots);
+		final var classpath = new ProjectClasspathFile(
+				List.copyOf(params.getBootClasspath().getFiles()),
+				List.copyOf(params.getProjectClasspath().getFiles()),
+				sourceRoots
+		);
 		// the fixers run after Checker.process has destroyed its ProjectClasspath module, whose scope
 		// nests inside this one and hands the same loader back when it closes
 		final var scope = ProjectTypes.enter(classpath);

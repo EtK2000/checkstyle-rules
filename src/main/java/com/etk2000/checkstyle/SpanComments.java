@@ -19,7 +19,8 @@ import javax.annotation.Nullable;
  */
 public final class SpanComments {
 	/** The end of a block comment with its star, its slash or both spelled as a unicode escape. */
-	private static final Pattern ESCAPED_END = Pattern.compile("(?<!\\\\)(?:\\\\\\\\)*+\\\\u+002[Aa](?:/|\\\\u+002[Ff])|\\*\\\\u+002[Ff]");
+	private static final Pattern ESCAPED_END =
+			Pattern.compile("(?<!\\\\)(?:\\\\\\\\)*+\\\\u+002[Aa](?:/|\\\\u+002[Ff])|\\*\\\\u+002[Ff]");
 
 	/**
 	 * The index just past the comment starting at {@code at} in {@code text}, or {@code text.length()}
@@ -102,7 +103,8 @@ public final class SpanComments {
 	) {
 		final var found = new ArrayList<String>();
 		for (var piece : pieces(lines, span)) {
-			if (!piece.continuesBlock() && piece.text().startsWith("//") || !insideAny(kept, piece.line(), piece.index()))
+			if (!piece.continuesBlock() && piece.text().startsWith("//")
+					|| !insideAny(kept, piece.line(), piece.index()))
 				found.add(piece.text());
 		}
 		return found;
@@ -219,7 +221,9 @@ public final class SpanComments {
 				final var at = scan + marker;
 				final var close = commentEnd(text, at, scanState);
 				final var runsOn = close >= text.length() && lineEnd.inBlockComment();
-				found.add(new CommentPiece(i, from + at, text.substring(at, close), scanState.inBlockComment(), runsOn));
+				found.add(new CommentPiece(
+						i, from + at, text.substring(at, close), scanState.inBlockComment(), runsOn
+				));
 				if (close >= text.length())
 					break;
 				// a closed comment leaves the lexer where it started, and `scan` never lands in a literal

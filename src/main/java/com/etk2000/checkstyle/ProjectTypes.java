@@ -35,7 +35,8 @@ import javax.annotation.Nonnull;
 public final class ProjectTypes {
 	private static final Logger LOGGER = System.getLogger(ProjectTypes.class.getName());
 	private static final Map<ProjectClasspathFile, ProjectTypes> SHARED = new HashMap<>();
-	private static final ProjectTypes PLUGIN = new ProjectTypes(new ProjectClasspathFile(List.of(), List.of()), ProjectTypes.class.getClassLoader());
+	private static final ProjectTypes PLUGIN =
+			new ProjectTypes(new ProjectClasspathFile(List.of(), List.of()), ProjectTypes.class.getClassLoader());
 	private static final Set<List<File>> UNREADABLE_BOOT_WARNED = ConcurrentHashMap.newKeySet();
 	private static final ThreadLocal<ProjectTypesScope> INSTALLED = new ThreadLocal<>();
 
@@ -112,7 +113,9 @@ public final class ProjectTypes {
 	@CheckReturnValue
 	@Nonnull
 	private static ProjectTypes open(@Nonnull ProjectClasspathFile classpath) {
-		final var urls = Stream.concat(classpath.bootClasspath().stream(), classpath.projectClasspath().stream()).map(ProjectTypes::toUrl).toArray(URL[]::new);
+		final var urls = Stream.concat(
+				classpath.bootClasspath().stream(), classpath.projectClasspath().stream()
+		).map(ProjectTypes::toUrl).toArray(URL[]::new);
 		return new ProjectTypes(classpath, new URLClassLoader(urls, parentFor(classpath.bootClasspath())));
 	}
 
@@ -130,8 +133,12 @@ public final class ProjectTypes {
 		final var packages = SdkPlatformLoader.packagesOf(bootClasspath);
 		if (!packages.isEmpty())
 			return new SdkPlatformLoader(packages);
-		if (UNREADABLE_BOOT_WARNED.add(bootClasspath))
-			LOGGER.log(Level.WARNING, "No boot classpath entry of this Android project can be read, so its classes resolve against the whole JDK: " + bootClasspath);
+		if (UNREADABLE_BOOT_WARNED.add(bootClasspath)) {
+			LOGGER.log(
+					Level.WARNING,
+					"No boot classpath entry of this Android project can be read, so its classes resolve against the whole JDK: " + bootClasspath
+			);
+		}
 		return ClassLoader.getPlatformClassLoader();
 	}
 

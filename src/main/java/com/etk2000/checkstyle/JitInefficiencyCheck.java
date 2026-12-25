@@ -299,7 +299,8 @@ public class JitInefficiencyCheck extends AbstractMinSdkCheck {
 		if (modifiers != null && modifiers.findFirstToken(TokenTypes.FINAL) != null)
 			return null;
 		final var typeName = typeNameForVariableDef(variableDef);
-		if (typeName == null || !BOXED_NUMERIC_TYPES.contains(typeName) || ProvenTypes.shadowedAt(variableDef, typeName))
+		if (typeName == null || !BOXED_NUMERIC_TYPES.contains(typeName)
+				|| ProvenTypes.shadowedAt(variableDef, typeName))
 			return null;
 		final var ident = variableDef.findFirstToken(TokenTypes.IDENT);
 		if (ident == null)
@@ -489,7 +490,9 @@ public class JitInefficiencyCheck extends AbstractMinSdkCheck {
 
 	@CheckReturnValue
 	@Nullable
-	private static Detection detectNewLiteralForReusableFactory(@Nonnull DetailAST literalNew, @Nonnull String className) {
+	private static Detection detectNewLiteralForReusableFactory(
+			@Nonnull DetailAST literalNew, @Nonnull String className
+	) {
 		if (!REUSABLE_FACTORY_NEW_TYPES.contains(className))
 			return null;
 		final var elist = literalNew.findFirstToken(TokenTypes.ELIST);
@@ -791,7 +794,9 @@ public class JitInefficiencyCheck extends AbstractMinSdkCheck {
 				final var chainType = resolveReceiverChainType(node);
 				yield isBuilderTypeName(chainType.name(), chainType.site());
 			}
-			case TokenTypes.IDENT -> isBuilderTypeName(AstResolve.resolveVariableType(node, node.getText()), () -> typeSite(node, node.getText()));
+			case TokenTypes.IDENT -> isBuilderTypeName(
+					AstResolve.resolveVariableType(node, node.getText()), () -> typeSite(node, node.getText())
+			);
 			case TokenTypes.LITERAL_NEW -> isBuilderTypeName(literalNewClassName(node), () -> node);
 			case TokenTypes.METHOD_CALL -> {
 				final var chained = node.findFirstToken(TokenTypes.DOT);
@@ -799,7 +804,9 @@ public class JitInefficiencyCheck extends AbstractMinSdkCheck {
 				yield name != null && "append".equals(name.getText())
 						&& isBuilderReceiver(chained.getFirstChild());
 			}
-			case TokenTypes.TYPECAST -> isBuilderTypeName(AstText.typeText(node.findFirstToken(TokenTypes.TYPE)), () -> node);
+			case TokenTypes.TYPECAST -> isBuilderTypeName(
+					AstText.typeText(node.findFirstToken(TokenTypes.TYPE)), () -> node
+			);
 			default -> false;
 		};
 	}
@@ -810,7 +817,8 @@ public class JitInefficiencyCheck extends AbstractMinSdkCheck {
 	 */
 	@CheckReturnValue
 	private static boolean isBuilderTypeName(@Nullable String typeName, @Nonnull Supplier<DetailAST> site) {
-		return ("StringBuffer".equals(typeName) || "StringBuilder".equals(typeName)) && !ProvenTypes.shadowedAt(site.get(), typeName);
+		return ("StringBuffer".equals(typeName) || "StringBuilder".equals(typeName))
+				&& !ProvenTypes.shadowedAt(site.get(), typeName);
 	}
 
 	@CheckReturnValue
@@ -823,7 +831,9 @@ public class JitInefficiencyCheck extends AbstractMinSdkCheck {
 	}
 
 	@CheckReturnValue
-	private static boolean isMapGetOfLoopVar(@Nonnull DetailAST methodCall, @Nonnull String mapVar, @Nonnull String loopVar) {
+	private static boolean isMapGetOfLoopVar(
+			@Nonnull DetailAST methodCall, @Nonnull String mapVar, @Nonnull String loopVar
+	) {
 		final var dot = methodCall.findFirstToken(TokenTypes.DOT);
 		final var receiver = dot == null ? null : dot.getFirstChild();
 		if (receiver == null || receiver.getType() != TokenTypes.IDENT || !mapVar.equals(receiver.getText()))
@@ -876,7 +886,8 @@ public class JitInefficiencyCheck extends AbstractMinSdkCheck {
 	 */
 	@CheckReturnValue
 	private static boolean isStringTypeName(@Nullable String typeName, @Nonnull Supplier<DetailAST> site) {
-		return "java.lang.String".equals(typeName) || "String".equals(typeName) && !ProvenTypes.shadowedAt(site.get(), "String");
+		return "java.lang.String".equals(typeName)
+				|| "String".equals(typeName) && !ProvenTypes.shadowedAt(site.get(), "String");
 	}
 
 	@CheckReturnValue
@@ -1007,7 +1018,9 @@ public class JitInefficiencyCheck extends AbstractMinSdkCheck {
 		if (node.getType() == TokenTypes.PLUS)
 			return isStringConcat(node);
 		return node.getType() == TokenTypes.IDENT
-				&& isStringTypeName(AstResolve.resolveVariableType(node, node.getText()), () -> typeSite(node, node.getText()));
+				&& isStringTypeName(
+						AstResolve.resolveVariableType(node, node.getText()), () -> typeSite(node, node.getText())
+				);
 	}
 
 	/** The type of a concatenation operand, or null when this file's scope cannot name it. */
@@ -1048,12 +1061,14 @@ public class JitInefficiencyCheck extends AbstractMinSdkCheck {
 		final var key = read == null ? types.hidingFieldKey(receiver) : read;
 		if (key != null) {
 			final var type = ProvenTypes.base(key);
-			return !ProvenTypes.STRING_FQCN.equals(type) && !ReflectionUtil.UNKNOWN_TYPE_KEY.equals(type) && !type.startsWith("'");
+			return !ProvenTypes.STRING_FQCN.equals(type) && !ReflectionUtil.UNKNOWN_TYPE_KEY.equals(type)
+					&& !type.startsWith("'");
 		}
 
 		final var assign = typeSite(receiver, receiver.getText()).findFirstToken(TokenTypes.ASSIGN);
 		final var initializer = assign == null ? null : AstQuery.unwrapParensAndExpr(assign.getFirstChild());
-		return initializer != null && initializer.getType() == TokenTypes.METHOD_CALL && reusableFactory(initializer) != null;
+		return initializer != null && initializer.getType() == TokenTypes.METHOD_CALL
+				&& reusableFactory(initializer) != null;
 	}
 
 	/**
@@ -1174,7 +1189,8 @@ public class JitInefficiencyCheck extends AbstractMinSdkCheck {
 		final var methodName = method.getText();
 		final var matches = ("Pattern".equals(receiverName) && "compile".equals(methodName))
 				|| ("DateTimeFormatter".equals(receiverName) && "ofPattern".equals(methodName));
-		return matches && !AstResolve.variableIsBound(methodCall, receiverName) && !ProvenTypes.shadowedAt(methodCall, receiverName)
+		return matches && !AstResolve.variableIsBound(methodCall, receiverName)
+				&& !ProvenTypes.shadowedAt(methodCall, receiverName)
 				? receiverName + "." + methodName
 				: null;
 	}
@@ -1202,7 +1218,8 @@ public class JitInefficiencyCheck extends AbstractMinSdkCheck {
 		if (count != 1 && count != 2)
 			return false;
 		final var regex = findArgInner(elist, 0);
-		return regex != null && regex.getType() == TokenTypes.STRING_LITERAL && splitLiteralTakesFastPath(regex.getText());
+		return regex != null && regex.getType() == TokenTypes.STRING_LITERAL
+				&& splitLiteralTakesFastPath(regex.getText());
 	}
 
 	/**

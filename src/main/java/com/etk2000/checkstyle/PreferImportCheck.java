@@ -122,7 +122,12 @@ public class PreferImportCheck extends AbstractAstCheck {
 	 * homonym holds it back ({@link #finishTree}). {@code bindsItself} when its simple name names it
 	 * where it is written.
 	 */
-	private record PendingReport(@Nonnull DetailAST anchor, boolean bindsItself, @Nonnull String msgKey, @Nonnull String qualifiedName) {}
+	private record PendingReport(
+			@Nonnull DetailAST anchor,
+			boolean bindsItself,
+			@Nonnull String msgKey,
+			@Nonnull String qualifiedName
+	) {}
 
 	/**
 	 * A name the check may report: logged at {@code anchor}, naming the dotted name {@code name}
@@ -287,14 +292,22 @@ public class PreferImportCheck extends AbstractAstCheck {
 	 * binds it even where it cannot be loaded ({@link #inFilePackage}). Shared with the fixer.
 	 */
 	@CheckReturnValue
-	public static boolean importNeeded(@Nonnull DetailAST name, @Nonnull String qualifiedName, @Nullable String filePath) {
+	public static boolean importNeeded(
+			@Nonnull DetailAST name, @Nonnull String qualifiedName, @Nullable String filePath
+	) {
 		final var root = AstQuery.fileRoot(name);
 		final var packageName = AstText.getPackageName(root);
 		if (inFilePackage(packageName, qualifiedName))
 			return false;
 		final var imports = importsOf(root);
-		final var scope = new VariableScope(root, packageName, simpleName -> ReflectionUtil.resolveClassName(simpleName, packageName, imports));
-		return scope.lookupType(name, qualifiedName, simpleName -> !isNamedAfter(filePath, simpleName) && siblingSourceFileExists(filePath, simpleName)) != TypeBinding.ITSELF;
+		final var scope = new VariableScope(
+				root, packageName, simpleName -> ReflectionUtil.resolveClassName(simpleName, packageName, imports)
+		);
+		return scope.lookupType(
+				name,
+				qualifiedName,
+				simpleName -> !isNamedAfter(filePath, simpleName) && siblingSourceFileExists(filePath, simpleName)
+		) != TypeBinding.ITSELF;
 	}
 
 	/** The names the single-type and on-demand imports of the file {@code root} heads import. */
@@ -557,7 +570,10 @@ public class PreferImportCheck extends AbstractAstCheck {
 			}
 			case TokenTypes.METHOD_REF -> {
 				final var qualifier = ast.getFirstChild();
-				sites = addSite(sites, carriesTypeArguments(qualifier) ? typeSite(qualifier, qualifier) : expressionSite(qualifier));
+				sites = addSite(
+						sites,
+						carriesTypeArguments(qualifier) ? typeSite(qualifier, qualifier) : expressionSite(qualifier)
+				);
 			}
 			case TokenTypes.TYPE_ARGUMENTS -> {
 				for (var arg = ast.getFirstChild(); arg != null; arg = arg.getNextSibling()) {
@@ -671,7 +687,9 @@ public class PreferImportCheck extends AbstractAstCheck {
 		packageName = AstText.getPackageName(rootAST);
 		imports.addAll(importsOf(rootAST));
 		collectFileTypeNames(rootAST, fileTypeNames);
-		variableScope = new VariableScope(rootAST, packageName, name -> ReflectionUtil.resolveClassName(name, packageName, imports));
+		variableScope = new VariableScope(
+				rootAST, packageName, name -> ReflectionUtil.resolveClassName(name, packageName, imports)
+		);
 	}
 
 	/**
@@ -684,8 +702,10 @@ public class PreferImportCheck extends AbstractAstCheck {
 	public void finishTree(@Nullable DetailAST rootAST) {
 		final var namesBySimpleName = new HashMap<String, Set<String>>();
 		for (var report : pendingReports) {
-			if (!MSG_KEY_R_WARNING.equals(report.msgKey()))
-				namesBySimpleName.computeIfAbsent(AstText.simpleName(report.qualifiedName()), name -> new HashSet<>()).add(typeKey(report.qualifiedName()));
+			if (!MSG_KEY_R_WARNING.equals(report.msgKey())) {
+				namesBySimpleName.computeIfAbsent(AstText.simpleName(report.qualifiedName()), name -> new HashSet<>())
+						.add(typeKey(report.qualifiedName()));
+			}
 		}
 		for (var report : pendingReports) {
 			final var heldBack = !report.bindsItself()
@@ -788,7 +808,9 @@ public class PreferImportCheck extends AbstractAstCheck {
 			return;
 		if (isNestedThroughType(qualifiedName)) {
 			final var lastDot = qualifiedName.lastIndexOf('.');
-			logWarning(anchor, MSG_KEY_NESTED, qualifiedName.substring(0, lastDot), qualifiedName.substring(lastDot + 1));
+			logWarning(
+					anchor, MSG_KEY_NESTED, qualifiedName.substring(0, lastDot), qualifiedName.substring(lastDot + 1)
+			);
 			return;
 		}
 		final var binding = variableScope.lookupType(anchor, qualifiedName, this::siblingSource);
@@ -819,8 +841,12 @@ public class PreferImportCheck extends AbstractAstCheck {
 				return;
 			}
 		}
-		final var taken = binding == TypeBinding.NONE ? shortNameUses.computeIfAbsent(qualifiedName, name -> shortNameTaken(anchor, name)) : ScopeLookup.ABSENT;
-		final var canonical = taken == ScopeLookup.ABSENT && binding == TypeBinding.NONE ? ReflectionUtil.inheritedMemberCanonicalName(qualifiedName, packageName) : null;
+		final var taken = binding == TypeBinding.NONE
+				? shortNameUses.computeIfAbsent(qualifiedName, name -> shortNameTaken(anchor, name))
+				: ScopeLookup.ABSENT;
+		final var canonical = taken == ScopeLookup.ABSENT && binding == TypeBinding.NONE
+				? ReflectionUtil.inheritedMemberCanonicalName(qualifiedName, packageName)
+				: null;
 		if (ReflectionUtil.UNKNOWN_TYPE_KEY.equals(canonical) || taken == ScopeLookup.UNKNOWN)
 			report(anchor, binding, MSG_KEY_WARNING, qualifiedName);
 		else if (canonical != null)
@@ -845,7 +871,8 @@ public class PreferImportCheck extends AbstractAstCheck {
 			if (!AstText.simpleName(listed).equals(name))
 				continue;
 			final var listedPackage = NullnessFamily.packageOf(listed);
-			final var brought = imports.contains(listed) || imports.contains(listedPackage + ".*") || listedPackage.equals(filePackage);
+			final var brought = imports.contains(listed) || imports.contains(listedPackage + ".*")
+					|| listedPackage.equals(filePackage);
 			if (brought && variableScope.lookupType(annotation, listed, this::siblingSource) != TypeBinding.OTHER)
 				return true;
 		}
@@ -853,7 +880,12 @@ public class PreferImportCheck extends AbstractAstCheck {
 	}
 
 	/** Holds back reporting {@code qualifiedName} at {@code anchor} with {@code msgKey} until the file ends ({@link #finishTree}). */
-	private void report(@Nonnull DetailAST anchor, @Nonnull TypeBinding binding, @Nonnull String msgKey, @Nonnull String qualifiedName) {
+	private void report(
+			@Nonnull DetailAST anchor,
+			@Nonnull TypeBinding binding,
+			@Nonnull String msgKey,
+			@Nonnull String qualifiedName
+	) {
 		pendingReports.add(new PendingReport(anchor, binding == TypeBinding.ITSELF, msgKey, qualifiedName));
 	}
 
@@ -900,13 +932,16 @@ public class PreferImportCheck extends AbstractAstCheck {
 		final var simpleName = AstText.simpleName(qualifiedName);
 		var taken = ScopeLookup.ABSENT;
 		for (var use : bareNames.getOrDefault(simpleName, List.of())) {
-			final var variable = nameRole(use) == NameRole.AMBIGUOUS ? variableScope.lookupVariable(use, simpleName) : ScopeLookup.ABSENT;
+			final var variable = nameRole(use) == NameRole.AMBIGUOUS
+					? variableScope.lookupVariable(use, simpleName)
+					: ScopeLookup.ABSENT;
 			if (variable == ScopeLookup.FOUND)
 				continue;
 			final var binding = variableScope.lookupType(use, qualifiedName, this::siblingSource);
 			if (binding == TypeBinding.ITSELF || binding == TypeBinding.OTHER)
 				continue;
-			final var onDemand = binding == TypeBinding.NONE ? variableScope.onDemandTypeLookup(simpleName) : ScopeLookup.UNKNOWN;
+			final var onDemand =
+					binding == TypeBinding.NONE ? variableScope.onDemandTypeLookup(simpleName) : ScopeLookup.UNKNOWN;
 			if (onDemand == ScopeLookup.FOUND && variable == ScopeLookup.ABSENT)
 				return ScopeLookup.FOUND;
 			taken = ScopeLookup.UNKNOWN;
@@ -920,7 +955,9 @@ public class PreferImportCheck extends AbstractAstCheck {
 	 */
 	@CheckReturnValue
 	private boolean siblingSource(@Nonnull String simpleName) {
-		return siblingSources.computeIfAbsent(simpleName, name -> !isNamedAfter(getFilePath(), name) && siblingSourceFileExists(name));
+		return siblingSources.computeIfAbsent(
+				simpleName, name -> !isNamedAfter(getFilePath(), name) && siblingSourceFileExists(name)
+		);
 	}
 
 	/**
@@ -930,7 +967,8 @@ public class PreferImportCheck extends AbstractAstCheck {
 	 */
 	@CheckReturnValue
 	private boolean throughUnnamedPackageType(@Nonnull String qualifiedName) {
-		return packageName == null && ReflectionUtil.isResolvableClass(qualifiedName.substring(0, qualifiedName.indexOf('.')));
+		return packageName == null
+				&& ReflectionUtil.isResolvableClass(qualifiedName.substring(0, qualifiedName.indexOf('.')));
 	}
 
 	/**
@@ -961,8 +999,10 @@ public class PreferImportCheck extends AbstractAstCheck {
 	 */
 	@CheckReturnValue
 	private boolean writesUnimportedR(@Nonnull DetailAST node) {
-		if (writesUnimportedR == null)
-			writesUnimportedR = !variableScope.importsSingleType(SourceRootImports.R) && writesBareR(AstQuery.fileRoot(node), variableScope);
+		if (writesUnimportedR == null) {
+			writesUnimportedR = !variableScope.importsSingleType(SourceRootImports.R)
+					&& writesBareR(AstQuery.fileRoot(node), variableScope);
+		}
 		return writesUnimportedR;
 	}
 }

@@ -162,7 +162,9 @@ final class LongLineWrap {
 		final var close = owner.findFirstToken(TokenTypes.RPAREN);
 		if (close == null || open.getLineNo() != lineIndex + 1 || close.getLineNo() != lineIndex + 1)
 			return "";
-		return round.lines().get(lineIndex).substring(round.columns().charIndex(open) + 1, round.columns().charIndex(close)).strip();
+		return round.lines().get(lineIndex).substring(
+				round.columns().charIndex(open) + 1, round.columns().charIndex(close)
+		).strip();
 	}
 
 	@CheckReturnValue
@@ -174,7 +176,9 @@ final class LongLineWrap {
 			return null;
 		final var operatorEnd = LineText.charIndexOfColumn(line, operator.getColumnNo()) + operator.getText().length();
 		final var left = head(round, lineIndex, operatorEnd).stripTrailing();
-		return shorter(round, lineIndex, List.of(left, continuation(round, lineIndex) + line.substring(operatorEnd).strip()));
+		return shorter(
+				round, lineIndex, List.of(left, continuation(round, lineIndex) + line.substring(operatorEnd).strip())
+		);
 	}
 
 	/**
@@ -188,7 +192,8 @@ final class LongLineWrap {
 		for (var node : nodes) {
 			if (node.getType() == TokenTypes.ASSIGN && node.getParent().getType() == TokenTypes.VARIABLE_DEF) {
 				final var declarator = node.getParent();
-				if (isStatementLevel(declarator) && AstQuery.isSoleDeclarator(declarator) && endsLine(line, semicolonOf(declarator, declarator), lineNo))
+				if (isStatementLevel(declarator) && AstQuery.isSoleDeclarator(declarator)
+						&& endsLine(line, semicolonOf(declarator, declarator), lineNo))
 					return node;
 			}
 			else if (node.getType() == TokenTypes.EXPR && isExpressionStatement(node)
@@ -240,11 +245,17 @@ final class LongLineWrap {
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static Rewrap breakAfterArrow(@Nonnull Round round, int lineIndex, @Nonnull DetailAST owner, @Nonnull DetailAST lambda) {
+	private static Rewrap breakAfterArrow(
+			@Nonnull Round round, int lineIndex, @Nonnull DetailAST owner, @Nonnull DetailAST lambda
+	) {
 		final var line = round.lines().get(lineIndex);
 		final var arrowEnd = LineText.charIndexOfColumn(line, lambda.getColumnNo()) + lambda.getText().length();
 		final var close = closeIndex(line, owner);
-		return reindented(round, lineIndex, List.of(line.substring(0, arrowEnd), line.substring(arrowEnd, close).strip(), line.substring(close)));
+		return reindented(
+				round,
+				lineIndex,
+				List.of(line.substring(0, arrowEnd), line.substring(arrowEnd, close).strip(), line.substring(close))
+		);
 	}
 
 	/** Line {@code lineIndex} broken before the operators of {@code root}'s own level, two tabs deeper. */
@@ -291,7 +302,8 @@ final class LongLineWrap {
 				current = joined;
 		}
 		wrapped.add(current);
-		return wrapped.size() < 2 || overBudget(wrapped.getFirst()) || isShortComparison(round, operators.get(leading), root)
+		return wrapped.size() < 2 || overBudget(wrapped.getFirst())
+				|| isShortComparison(round, operators.get(leading), root)
 				? null
 				: shorter(round, lineIndex, wrapped);
 	}
@@ -303,7 +315,9 @@ final class LongLineWrap {
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static Rewrap breakBeforeChain(@Nonnull Round round, int lineIndex, @Nonnull DetailAST owner, @Nonnull DetailAST argument) {
+	private static Rewrap breakBeforeChain(
+			@Nonnull Round round, int lineIndex, @Nonnull DetailAST owner, @Nonnull DetailAST argument
+	) {
 		var node = argument.getType() == TokenTypes.EXPR ? argument.getFirstChild() : argument;
 		while (node.getType() == TokenTypes.DOT || node.getType() == TokenTypes.METHOD_CALL)
 			node = node.getFirstChild();
@@ -312,7 +326,15 @@ final class LongLineWrap {
 		final var line = round.lines().get(lineIndex);
 		final var dot = LineText.charIndexOfColumn(line, node.getParent().getColumnNo());
 		final var close = closeIndex(line, owner);
-		return reindented(round, lineIndex, List.of(line.substring(0, dot).stripTrailing(), line.substring(dot, close).strip(), line.substring(close)));
+		return reindented(
+				round,
+				lineIndex,
+				List.of(
+						line.substring(0, dot).stripTrailing(),
+						line.substring(dot, close).strip(),
+						line.substring(close)
+				)
+		);
 	}
 
 	/** The index into {@code line} of the {@code )} closing {@code owner}'s list. */
@@ -343,7 +365,8 @@ final class LongLineWrap {
 			if (!SpanComments.mergeable(List.of(comment.text())))
 				return null;
 			// moved above the statement, a doc comment trailing its code would document it, not the next declaration
-			if (DocComments.isDocComment(comment.text()) && !leadsLine(round, lineNo, DocComments.column(comment.start())))
+			if (DocComments.isDocComment(comment.text())
+					&& !leadsLine(round, lineNo, DocComments.column(comment.start())))
 				return null;
 			moved.add(comment);
 		}
@@ -490,12 +513,18 @@ final class LongLineWrap {
 				final var end = isLast ? semicolonOf(node, declarator) : comma;
 				if (isLast ? !endsLine(line, end, lineIndex + 1) : end.getLineNo() != lineIndex + 1)
 					return null;
-				names.add(line.substring(nameIndex(line, declarator), LineText.charIndexOfColumn(line, end.getColumnNo())).strip());
+				names.add(
+						line.substring(
+								nameIndex(line, declarator), LineText.charIndexOfColumn(line, end.getColumnNo())
+						).strip()
+				);
 				if (isLast)
 					break;
 				declarator = comma.getNextSibling();
 			}
-			final var wrapped = LineLength.wrapFieldList(head(round, lineIndex, nameIndex(line, node)), names, ";", continuation(round, lineIndex));
+			final var wrapped = LineLength.wrapFieldList(
+					head(round, lineIndex, nameIndex(line, node)), names, ";", continuation(round, lineIndex)
+			);
 			return wrapped.size() < 2 ? null : shorter(round, lineIndex, wrapped);
 		}
 		return null;
@@ -512,7 +541,8 @@ final class LongLineWrap {
 		final var statement = AstQuery.enclosingStatement(node);
 		for (var ancestor = node; ancestor != statement; ancestor = ancestor.getParent()) {
 			final var type = ancestor.getType();
-			if (type == TokenTypes.LITERAL_CATCH || type == TokenTypes.LITERAL_ELSE || type == TokenTypes.LITERAL_FINALLY)
+			if (type == TokenTypes.LITERAL_CATCH || type == TokenTypes.LITERAL_ELSE
+					|| type == TokenTypes.LITERAL_FINALLY)
 				return ancestor;
 		}
 		return statement;
@@ -651,8 +681,10 @@ final class LongLineWrap {
 					if (!AstQuery.isAssignmentOperator(parent.getType()))
 						return false;
 					final var target = parent.getParent();
-					if (target.getType() == TokenTypes.VARIABLE_DEF)
-						return isStatementLevel(target) && (!endsHere || endsLine(line, declaratorEnd(target), lastLine));
+					if (target.getType() == TokenTypes.VARIABLE_DEF) {
+						return isStatementLevel(target)
+								&& (!endsHere || endsLine(line, declaratorEnd(target), lastLine));
+					}
 					if (target.getType() != TokenTypes.EXPR && !AstQuery.isAssignmentOperator(target.getType()))
 						return false;
 					assigned = true;
@@ -774,13 +806,16 @@ final class LongLineWrap {
 	@Nullable
 	private static Rewrap inlineBlock(@Nonnull Round round, int lineIndex, @Nonnull DetailAST owner) {
 		final var elist = owner.findFirstToken(TokenTypes.ELIST);
-		final var block = ArgLayoutClassifier.isPostDelayedWithInlineBlock(owner) ? elist.getFirstChild() : elist.getLastChild();
+		final var block =
+				ArgLayoutClassifier.isPostDelayedWithInlineBlock(owner) ? elist.getFirstChild() : elist.getLastChild();
 		if (MultilineCallFormattingCheck.isDirectBracelessLambda(block))
 			return breakAfterArrow(round, lineIndex, owner, block);
 		final var lambda = ArgLayoutClassifier.directBracedLambda(block);
 		if (lambda != null)
 			return expandLambdaBody(round, lineIndex, lambda.findFirstToken(TokenTypes.SLIST));
-		return MultilineCallFormattingCheck.containsChainedConstructor(block) ? breakBeforeChain(round, lineIndex, owner, block) : null;
+		return MultilineCallFormattingCheck.containsChainedConstructor(block)
+				? breakBeforeChain(round, lineIndex, owner, block)
+				: null;
 	}
 
 	/**
@@ -832,7 +867,8 @@ final class LongLineWrap {
 		for (var parent = node.getParent(); parent != null; parent = parent.getParent()) {
 			if (wrapsFirst(parent, start, lineNo))
 				return true;
-			if (parent.getType() == TokenTypes.QUESTION && start < position(parent) && position(parent.getFirstChild()) > start
+			if (parent.getType() == TokenTypes.QUESTION && start < position(parent)
+					&& position(parent.getFirstChild()) > start
 					&& ternaryArgumentOwner(parent) != null)
 				return true;
 			if (!spreadChecked && parent.getType() == TokenTypes.ELIST && isSpreadList(parent.getParent(), lineNo)) {
@@ -905,7 +941,8 @@ final class LongLineWrap {
 					// an annotation's single value, while its @ and name lead the annotation itself
 					if (parent == TokenTypes.ANNOTATION && node.getType() == TokenTypes.EXPR)
 						return true;
-					if (parent == TokenTypes.COMPILATION_UNIT || parent == TokenTypes.OBJBLOCK || parent == TokenTypes.SLIST)
+					if (parent == TokenTypes.COMPILATION_UNIT || parent == TokenTypes.OBJBLOCK
+							|| parent == TokenTypes.SLIST)
 						return false;
 				}
 			}
@@ -971,7 +1008,9 @@ final class LongLineWrap {
 	private static boolean isOperandLine(@Nonnull Round round, @Nonnull DetailAST operand, int lineNo, long lead) {
 		final var root = operandLineRoot(operand, lineNo, lead);
 		return root != null
-				&& fillsContext(round, root, leadPosition(round, DocComments.line(startOf(root))), AstQuery.lastLine(root));
+				&& fillsContext(
+						round, root, leadPosition(round, DocComments.line(startOf(root))), AstQuery.lastLine(root)
+				);
 	}
 
 	/**
@@ -992,7 +1031,8 @@ final class LongLineWrap {
 				removed = false;
 				break;
 			}
-			final var elseAst = node.getType() == TokenTypes.LITERAL_IF ? node.findFirstToken(TokenTypes.LITERAL_ELSE) : null;
+			final var elseAst =
+					node.getType() == TokenTypes.LITERAL_IF ? node.findFirstToken(TokenTypes.LITERAL_ELSE) : null;
 			if (elseAst == null) {
 				removed = true;
 				break;
@@ -1017,7 +1057,9 @@ final class LongLineWrap {
 	 * operator, without what closes the expression.
 	 */
 	@CheckReturnValue
-	private static boolean isShortComparison(@Nonnull Round round, @Nonnull DetailAST operator, @Nonnull DetailAST root) {
+	private static boolean isShortComparison(
+			@Nonnull Round round, @Nonnull DetailAST operator, @Nonnull DetailAST root
+	) {
 		final var level = binaryLevel(operator.getType());
 		if (level != EQUALITY_LEVEL && level != RELATIONAL_LEVEL)
 			return false;
@@ -1034,7 +1076,8 @@ final class LongLineWrap {
 	private static boolean isSpreadList(@Nonnull DetailAST owner, int lineNo) {
 		return switch (owner.getType()) {
 			case TokenTypes.LITERAL_NEW, TokenTypes.METHOD_CALL, TokenTypes.SUPER_CTOR_CALL ->
-					ArgLayoutClassifier.openParen(owner).getLineNo() != lineNo || owner.findFirstToken(TokenTypes.RPAREN).getLineNo() != lineNo;
+					ArgLayoutClassifier.openParen(owner).getLineNo() != lineNo
+							|| owner.findFirstToken(TokenTypes.RPAREN).getLineNo() != lineNo;
 			default -> false;
 		};
 	}
@@ -1063,11 +1106,13 @@ final class LongLineWrap {
 				return true;
 			for (var ancestor = node; ancestor != null && seen.add(ancestor); ancestor = ancestor.getParent()) {
 				// an empty `else if` goes from its `else` on, whose line need not hold the `if`
-				final var elseIf = ancestor.getType() == TokenTypes.LITERAL_ELSE && ancestor.getFirstChild().getType() == TokenTypes.LITERAL_IF;
+				final var elseIf = ancestor.getType() == TokenTypes.LITERAL_ELSE
+						&& ancestor.getFirstChild().getType() == TokenTypes.LITERAL_IF;
 				final var construct = elseIf ? ancestor.getFirstChild() : ancestor;
 				if (!isRemovedOnceUncommented(comments, construct, removed))
 					continue;
-				final var start = construct.getParent().getType() == TokenTypes.LITERAL_ELSE ? construct.getParent() : construct;
+				final var start =
+						construct.getParent().getType() == TokenTypes.LITERAL_ELSE ? construct.getParent() : construct;
 				if (top >= start.getLineNo())
 					continue;
 				// what leads the construct's line keeps the fixer off it too
@@ -1076,8 +1121,11 @@ final class LongLineWrap {
 						leadsLine(round, start.getLineNo(), start.getColumnNo()) ? 0 : start.getColumnNo()
 				);
 				final var to = position(EmptyBodyFixer.bodyEnd(EmptyBodyFixer.emptyBodyOf(construct)));
-				final var inside = comments.subList(SourceComments.commentsFrom(comments, from), SourceComments.commentsFrom(comments, to));
-				if (!Collections.disjoint(inside, moved) && inside.stream().noneMatch(comment -> standsAlone(round.lines(), comment)))
+				final var inside = comments.subList(
+						SourceComments.commentsFrom(comments, from), SourceComments.commentsFrom(comments, to)
+				);
+				if (!Collections.disjoint(inside, moved)
+						&& inside.stream().noneMatch(comment -> standsAlone(round.lines(), comment)))
 					return true;
 			}
 		}
@@ -1090,7 +1138,9 @@ final class LongLineWrap {
 	 * {@code nodes} are the line's nodes, sorted by column.
 	 */
 	@CheckReturnValue
-	private static boolean labelsArgument(@Nonnull String line, @Nonnull List<DetailAST> nodes, @Nonnull Comment comment) {
+	private static boolean labelsArgument(
+			@Nonnull String line, @Nonnull List<DetailAST> nodes, @Nonnull Comment comment
+	) {
 		var next = LineText.charIndexOfColumn(line, DocComments.column(comment.end()));
 		while (next < line.length() && Character.isWhitespace(line.charAt(next)))
 			++next;
@@ -1198,7 +1248,8 @@ final class LongLineWrap {
 		}
 		final var inner = nestedIn(owners);
 		for (var owner : inner.getOrDefault(null, List.of()).reversed()) {
-			if (!isInForHeader(owner) && !isExcluded(owner, position(ArgLayoutClassifier.openParen(owner)), lineIndex + 1)) {
+			if (!isInForHeader(owner)
+					&& !isExcluded(owner, position(ArgLayoutClassifier.openParen(owner)), lineIndex + 1)) {
 				final var split = tryOwner(round, lineIndex, owner, inner);
 				if (split != null)
 					return split;
@@ -1267,7 +1318,8 @@ final class LongLineWrap {
 	 */
 	@CheckReturnValue
 	private static boolean opensInward(@Nonnull Round round, @Nonnull DetailAST owner, @Nonnull DetailAST inner) {
-		if (!ArgLayoutClassifier.isCallLike(owner) || position(ArgLayoutClassifier.openParen(inner)) < position(ArgLayoutClassifier.openParen(owner)))
+		if (!ArgLayoutClassifier.isCallLike(owner)
+				|| position(ArgLayoutClassifier.openParen(inner)) < position(ArgLayoutClassifier.openParen(owner)))
 			return true;
 
 		var argument = inner;
@@ -1292,7 +1344,8 @@ final class LongLineWrap {
 	@CheckReturnValue
 	private static boolean opensInwardOfAll(@Nonnull Round round, @Nonnull DetailAST owner, int lineNo) {
 		for (var node = owner.getParent(); node != null; node = node.getParent()) {
-			if (node.getType() == TokenTypes.ELIST && ArgLayoutClassifier.isCallLike(node.getParent()) && ArgLayoutClassifier.openParen(node.getParent()).getLineNo() == lineNo
+			if (node.getType() == TokenTypes.ELIST && ArgLayoutClassifier.isCallLike(node.getParent())
+					&& ArgLayoutClassifier.openParen(node.getParent()).getLineNo() == lineNo
 					&& !opensInward(round, node.getParent(), owner))
 				return false;
 		}
@@ -1362,7 +1415,8 @@ final class LongLineWrap {
 				: isOperandLine(round, node, lineNo, lead);
 		if (takes) {
 			final var start = startOf(node);
-			if (DocComments.line(start) == lineNo && AstQuery.lastLine(node) == lineNo && !isExcluded(node, start, lineNo))
+			if (DocComments.line(start) == lineNo && AstQuery.lastLine(node) == lineNo
+					&& !isExcluded(node, start, lineNo))
 				return breakAtOperators(round, lineIndex, node);
 		}
 		final var isLastOfLevel = parent.getType() != node.getType() || parent.getLineNo() != lineNo
@@ -1377,7 +1431,9 @@ final class LongLineWrap {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static DetailAST outermostStatement(@Nonnull DetailAST node, int lineNo, @Nonnull Map<DetailAST, DetailAST> known) {
+	private static DetailAST outermostStatement(
+			@Nonnull DetailAST node, int lineNo, @Nonnull Map<DetailAST, DetailAST> known
+	) {
 		final var passed = new ArrayList<DetailAST>();
 		var current = node;
 		var statement = known.get(current);
@@ -1410,7 +1466,9 @@ final class LongLineWrap {
 		var receiver = call.getFirstChild();
 		while (receiver.getType() == TokenTypes.DOT)
 			receiver = receiver.getFirstChild();
-		return receiver.getType() == TokenTypes.LITERAL_NEW || receiver.getType() == TokenTypes.METHOD_CALL ? receiver : null;
+		return receiver.getType() == TokenTypes.LITERAL_NEW || receiver.getType() == TokenTypes.METHOD_CALL
+				? receiver
+				: null;
 	}
 
 	/**
@@ -1425,7 +1483,11 @@ final class LongLineWrap {
 		final var lines = round.lines();
 		if (SpanReformat.hasEscapedDelimiter(lines, lineIndex, lineIndex))
 			return null;
-		return shorter(round, lineIndex, JavaSpanReindenter.reindent(parts, baseTabs(round, lineIndex), round.states().get(lineIndex)));
+		return shorter(
+				round,
+				lineIndex,
+				JavaSpanReindenter.reindent(parts, baseTabs(round, lineIndex), round.states().get(lineIndex))
+		);
 	}
 
 	/**
@@ -1447,7 +1509,8 @@ final class LongLineWrap {
 		final var first = nodes.isEmpty() ? null : firstToken(nodes);
 		final var doWhileTail = first != null && first.getType() == TokenTypes.RCURLY
 				&& first.getParent().getParent().getType() == TokenTypes.LITERAL_DO;
-		final var refused = first == null || first.getType() == TokenTypes.RCURLY && !doWhileTail || spansStatements(nodes, lineIndex + 1);
+		final var refused = first == null || first.getType() == TokenTypes.RCURLY && !doWhileTail
+				|| spansStatements(nodes, lineIndex + 1);
 		final var operators = refused ? null : operatorBreak(round, lineIndex);
 		if (operators != null)
 			return operators;
@@ -1463,7 +1526,9 @@ final class LongLineWrap {
 						() -> ternaryWrap(round, lineIndex, false)
 				)
 				.map(Supplier::get)
-				.filter(direct -> direct != null && (assignment == null || !overBudget(direct.replacement().getFirst())))
+				.filter(direct ->
+						direct != null && (assignment == null || !overBudget(direct.replacement().getFirst()))
+				)
 				.findFirst()
 				.orElse(assignment);
 	}
@@ -1488,7 +1553,9 @@ final class LongLineWrap {
 		final var produced = Collections.<String>newSetFromMap(new IdentityHashMap<>());
 		final var rewritten = Collections.<String>newSetFromMap(new IdentityHashMap<>());
 		while (true) {
-			final var applied = FixerAst.withAstUncached(lines, root -> rewrapRound(lines, sourceLines, suppressed, produced, rewritten, root));
+			final var applied = FixerAst.withAstUncached(
+					lines, root -> rewrapRound(lines, sourceLines, suppressed, produced, rewritten, root)
+			);
 			if (applied == null && !rewritten.isEmpty())
 				throw new FixBrokeParseError("Wrapping the long lines of " + fileName + " left it unparseable");
 			if (!Boolean.TRUE.equals(applied))
@@ -1519,7 +1586,9 @@ final class LongLineWrap {
 		var i = lines.size() - 1;
 		while (i >= 0) {
 			final var line = lines.get(i);
-			final var rewrap = overBudget(line) && !sourceLines.contains(line) && !suppressed.test(i + 1) ? rewrap(round, i) : null;
+			final var rewrap = overBudget(line) && !sourceLines.contains(line) && !suppressed.test(i + 1)
+					? rewrap(round, i)
+					: null;
 			if (rewrap == null) {
 				--i;
 				continue;
@@ -1564,7 +1633,8 @@ final class LongLineWrap {
 			return true;
 		final var line = round.lines().get(lineIndex);
 		final var assignment = assignmentOn(round.nodesByLine().get(lineIndex + 1), line, lineIndex + 1);
-		final var value = assignment.getType() == TokenTypes.ASSIGN && assignment.getParent().getType() == TokenTypes.VARIABLE_DEF
+		final var value = assignment.getType() == TokenTypes.ASSIGN
+				&& assignment.getParent().getType() == TokenTypes.VARIABLE_DEF
 				? assignment.getFirstChild().getFirstChild()
 				: assignment.getLastChild();
 		if (binaryLevel(value.getType()) == 0)
@@ -1581,7 +1651,8 @@ final class LongLineWrap {
 	private static boolean sharesLine(@Nonnull DetailAST item, int lineNo) {
 		final var previous = item.getPreviousSibling() != null ? item.getPreviousSibling().getPreviousSibling() : null;
 		final var next = item.getNextSibling() != null ? item.getNextSibling().getNextSibling() : null;
-		return previous != null && AstQuery.lastLine(previous) == lineNo || next != null && AstQuery.firstLine(next) == lineNo;
+		return previous != null && AstQuery.lastLine(previous) == lineNo
+				|| next != null && AstQuery.firstLine(next) == lineNo;
 	}
 
 	/**
@@ -1611,7 +1682,8 @@ final class LongLineWrap {
 			final var type = node.getType();
 			if (type == TokenTypes.LABELED_STAT)
 				return true;
-			if (type != TokenTypes.COMMA && type != TokenTypes.COMPILATION_UNIT && type != TokenTypes.RCURLY && type != TokenTypes.SEMI)
+			if (type != TokenTypes.COMMA && type != TokenTypes.COMPILATION_UNIT && type != TokenTypes.RCURLY
+					&& type != TokenTypes.SEMI)
 				statements.add(outermostStatement(node, lineNo, known));
 		}
 		return statements.size() > 1;
@@ -1640,7 +1712,9 @@ final class LongLineWrap {
 		}
 		final var layout = owner.getType() == TokenTypes.RECORD_DEF ? Layout.PER_ITEM : Layout.SHARED_CONTINUATION;
 		final var lines = round.lines();
-		final var result = JavaArgListReformatter.reformat(lines, owner, LineLength.max(), layout, round.states().get(lineIndex), baseTabs(round, lineIndex));
+		final var result = JavaArgListReformatter.reformat(
+				lines, owner, LineLength.max(), layout, round.states().get(lineIndex), baseTabs(round, lineIndex)
+		);
 		return result instanceof Reformatted reformatted ? shorter(round, lineIndex, reformatted.lines()) : null;
 	}
 
@@ -1649,7 +1723,9 @@ final class LongLineWrap {
 	private static boolean standsAlone(@Nonnull List<String> lines, @Nonnull Comment comment) {
 		final var startLine = lines.get(DocComments.line(comment.start()) - 1);
 		final var endLine = lines.get(DocComments.line(comment.end()) - 1);
-		return startLine.substring(0, LineText.charIndexOfColumn(startLine, DocComments.column(comment.start()))).isBlank()
+		return startLine.substring(
+				0, LineText.charIndexOfColumn(startLine, DocComments.column(comment.start()))
+		).isBlank()
 				&& endLine.substring(LineText.charIndexOfColumn(endLine, DocComments.column(comment.end()))).isBlank();
 	}
 
@@ -1704,20 +1780,26 @@ final class LongLineWrap {
 			if (node.getType() != TokenTypes.QUESTION || node.findFirstToken(TokenTypes.COLON).getLineNo() != lineNo)
 				continue;
 			final var owner = ternaryArgumentOwner(node);
-			if (beforeCalls && !hasLogicalCondition(node) && (owner != null || !hasShortCallCondition(round, lineIndex, node))
+			if (beforeCalls && !hasLogicalCondition(node)
+					&& (owner != null || !hasShortCallCondition(round, lineIndex, node))
 					|| isExcluded(node, position(node), lineNo))
 				continue;
 			if (owner != null) {
-				if (ArgLayoutClassifier.openParen(owner).getLineNo() != lineNo || owner.findFirstToken(TokenTypes.RPAREN).getLineNo() != lineNo
+				if (ArgLayoutClassifier.openParen(owner).getLineNo() != lineNo
+						|| owner.findFirstToken(TokenTypes.RPAREN).getLineNo() != lineNo
 						|| !opensInwardOfAll(round, owner, lineNo))
 					continue;
-				return JavaTernaryReformatter.reformat(lines, node, round.states().get(lineIndex), baseTabs(round, lineIndex)) instanceof Reformatted reformatted
+				return JavaTernaryReformatter.reformat(
+						lines, node, round.states().get(lineIndex), baseTabs(round, lineIndex)
+				) instanceof Reformatted reformatted
 						? shorter(round, lineIndex, reformatted.lines())
 						: null;
 			}
 			final var start = startOf(node);
 			if (DocComments.line(start) != lineNo
-					|| !wrapsAfter(node, line.substring(0, LineText.charIndexOfColumn(line, DocComments.column(start))).strip()))
+					|| !wrapsAfter(
+							node, line.substring(0, LineText.charIndexOfColumn(line, DocComments.column(start))).strip()
+					))
 				continue;
 			final var question = LineText.charIndexOfColumn(line, node.getColumnNo());
 			final var colon = LineText.charIndexOfColumn(line, node.findFirstToken(TokenTypes.COLON).getColumnNo());
@@ -1750,7 +1832,12 @@ final class LongLineWrap {
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static Rewrap tryLogical(@Nonnull Round round, int lineIndex, @Nullable DetailAST outer, @Nonnull Map<DetailAST, List<DetailAST>> nested) {
+	private static Rewrap tryLogical(
+			@Nonnull Round round,
+			int lineIndex,
+			@Nullable DetailAST outer,
+			@Nonnull Map<DetailAST, List<DetailAST>> nested
+	) {
 		final var lineNo = lineIndex + 1;
 		for (var logical : nested.getOrDefault(outer, List.of()).reversed()) {
 			final var start = startOf(logical);
@@ -1775,16 +1862,23 @@ final class LongLineWrap {
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static Rewrap tryOwner(@Nonnull Round round, int lineIndex, @Nonnull DetailAST owner, @Nonnull Map<DetailAST, List<DetailAST>> inner) {
+	private static Rewrap tryOwner(
+			@Nonnull Round round,
+			int lineIndex,
+			@Nonnull DetailAST owner,
+			@Nonnull Map<DetailAST, List<DetailAST>> inner
+	) {
 		final var preferred = widestOfChain(round, lineIndex, owner);
 		final var preferredSplit = splitOwner(round, lineIndex, preferred);
-		final var split = preferredSplit != null || preferred == owner ? preferredSplit : splitOwner(round, lineIndex, owner);
+		final var split =
+				preferredSplit != null || preferred == owner ? preferredSplit : splitOwner(round, lineIndex, owner);
 		if (split != null)
 			return split;
 		final var nested = inner.getOrDefault(owner, List.of());
 		for (var i = nested.size() - 1; i >= 0; --i) {
 			final var candidate = nested.get(i);
-			if (!isExcluded(candidate, position(ArgLayoutClassifier.openParen(candidate)), lineIndex + 1) && opensInward(round, owner, candidate)) {
+			if (!isExcluded(candidate, position(ArgLayoutClassifier.openParen(candidate)), lineIndex + 1)
+					&& opensInward(round, owner, candidate)) {
 				final var innerSplit = tryOwner(round, lineIndex, candidate, inner);
 				if (innerSplit != null)
 					return innerSplit;
@@ -1834,7 +1928,8 @@ final class LongLineWrap {
 		if (before.isBlank())
 			return before + rest;
 		final var left = before.stripTrailing();
-		final var glued = NO_SPACE_AFTER.indexOf(left.charAt(left.length() - 1)) >= 0 || NO_SPACE_BEFORE.indexOf(rest.charAt(0)) >= 0;
+		final var glued = NO_SPACE_AFTER.indexOf(left.charAt(left.length() - 1)) >= 0
+				|| NO_SPACE_BEFORE.indexOf(rest.charAt(0)) >= 0;
 		return left + (glued ? "" : " ") + rest;
 	}
 
@@ -1851,7 +1946,8 @@ final class LongLineWrap {
 			case "", ":", "?", "return" -> true;
 			default -> AstQuery.isAssignmentOperator(parent.getType()) && isExpressionStatement(parent.getParent())
 					|| parent.getType() == TokenTypes.EXPR && parent.getParent().getType() == TokenTypes.ASSIGN
-							&& parent.getParent().getParent().getType() == TokenTypes.VARIABLE_DEF && isStatementLevel(parent.getParent().getParent());
+							&& parent.getParent().getParent().getType() == TokenTypes.VARIABLE_DEF
+							&& isStatementLevel(parent.getParent().getParent());
 		};
 	}
 
@@ -1865,7 +1961,8 @@ final class LongLineWrap {
 		return switch (node.getType()) {
 			case TokenTypes.OBJBLOCK -> node.findFirstToken(TokenTypes.LCURLY).getLineNo() == lineNo;
 			case TokenTypes.QUESTION ->
-					node.getLineNo() == lineNo && node.findFirstToken(TokenTypes.COLON).getLineNo() == lineNo && start > position(node);
+					node.getLineNo() == lineNo && node.findFirstToken(TokenTypes.COLON).getLineNo() == lineNo
+							&& start > position(node);
 			case TokenTypes.SLIST -> node.getLineNo() == lineNo && node.findFirstToken(TokenTypes.RCURLY) != null;
 			default -> false;
 		};

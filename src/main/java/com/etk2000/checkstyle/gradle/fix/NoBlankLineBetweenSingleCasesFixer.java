@@ -25,7 +25,9 @@ class NoBlankLineBetweenSingleCasesFixer implements CheckstyleFixer {
 		++start;
 
 		final var kept = new ArrayList<String>();
-		final var separators = NoBlankLineBetweenSingleCasesCheck.separatorBlankLines(lines, start, lineIndex, FixerAst.entryState(lines, start));
+		final var separators = NoBlankLineBetweenSingleCasesCheck.separatorBlankLines(
+				lines, start, lineIndex, FixerAst.entryState(lines, start)
+		);
 		var sawBlank = false;
 		for (var i = start; i < lineIndex; ++i) {
 			if (separators.get(i))

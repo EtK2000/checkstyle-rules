@@ -165,7 +165,8 @@ public final class JavaStringLiterals {
 	@CheckReturnValue
 	@Nullable
 	static String value(@Nonnull String literalText) {
-		if (literalText.length() < 2 || literalText.charAt(0) != '"' || literalText.charAt(literalText.length() - 1) != '"')
+		if (literalText.length() < 2 || literalText.charAt(0) != '"'
+				|| literalText.charAt(literalText.length() - 1) != '"')
 			return null;
 
 		final var units = decode(literalText.substring(1, literalText.length() - 1));

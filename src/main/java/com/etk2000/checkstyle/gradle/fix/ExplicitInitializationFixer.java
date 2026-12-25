@@ -111,7 +111,9 @@ class ExplicitInitializationFixer implements CheckstyleFixer {
 		final var eq = requireNonNull(AstSpan.tokenStart(lines, assign));
 		final var valueStart = requireNonNull(AstSpan.tokenStart(lines, value));
 		final var valueEnd = requireNonNull(AstSpan.tokenEnd(lines, value));
-		final var terminator = requireNonNull(AstSpan.tokenStart(lines, requireNonNull(FieldConsolidationCheck.declaratorBound(declarator))));
+		final var terminator = requireNonNull(
+				AstSpan.tokenStart(lines, requireNonNull(FieldConsolidationCheck.declaratorBound(declarator)))
+		);
 		final var head = codeEndBefore(FixerAst.maskAll(lines), eq);
 
 		final var blockComments = new ArrayList<String>();
@@ -153,7 +155,8 @@ class ExplicitInitializationFixer implements CheckstyleFixer {
 			final var existing = JavaLineScanner.firstLineComment(terminatorLine, entryState);
 			tail = existing < 0
 					? tail.stripTrailing() + " " + moved
-					: tail.substring(0, existing - terminator.index()).stripTrailing() + " " + moved + " " + terminatorLine.substring(existing);
+					: tail.substring(0, existing - terminator.index()).stripTrailing() + " " + moved + " "
+							+ terminatorLine.substring(existing);
 		}
 		final var kept = blockComments.isEmpty() ? "" : " " + String.join(" ", blockComments);
 		final var rebuilt = lines.get(head.line()).substring(0, head.index()) + kept + tail;

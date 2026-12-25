@@ -57,7 +57,8 @@ class UnusedImportsFixer implements CheckstyleFixer, LineDeleter {
 			return new SkipResult(SkipMessages.UNUSED_IMPORTS_MALFORMED);
 		final var fqn = parsed.fqn();
 		final var dotIdx = fqn.lastIndexOf('.');
-		if (fqn.startsWith(JavaLangClasses.PACKAGE_PREFIX) && fqn.indexOf('.', JavaLangClasses.PACKAGE_PREFIX.length()) < 0)
+		if (fqn.startsWith(JavaLangClasses.PACKAGE_PREFIX)
+				&& fqn.indexOf('.', JavaLangClasses.PACKAGE_PREFIX.length()) < 0)
 			return LineDeletion.deleteRange(lines, lineIndex, lineIndex);
 		final var simpleName = fqn.substring(dotIdx + 1);
 		// Scan ALL non-violation lines; the scanner's unqualified-only check

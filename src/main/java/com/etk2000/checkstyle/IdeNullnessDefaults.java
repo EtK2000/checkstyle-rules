@@ -57,7 +57,9 @@ record IdeNullnessDefaults(@Nonnull String notNull, @Nonnull String nullable) {
 				}
 			}
 		}
-		return notNull == null || nullable == null || notNull.isBlank() || nullable.isBlank() ? null : new IdeNullnessDefaults(notNull, nullable);
+		return notNull == null || nullable == null || notNull.isBlank() || nullable.isBlank()
+				? null
+				: new IdeNullnessDefaults(notNull, nullable);
 	}
 
 	/**

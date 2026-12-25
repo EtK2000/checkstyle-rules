@@ -132,7 +132,9 @@ class PreferSpecificApiFixer implements CheckstyleFixer {
 		final var rparen = rparenOf(lines, call);
 		if (arguments.size() == 1) {
 			final var list = textBetween(lines, afterLparen, rparen);
-			return list == null ? null : spliceNode(lines, call, asReceiver(arguments.getFirst(), list.strip()) + ".sort(null)");
+			return list == null
+					? null
+					: spliceNode(lines, call, asReceiver(arguments.getFirst(), list.strip()) + ".sort(null)");
 		}
 
 		final var comma = firstCommaOf(lines, call);
@@ -142,7 +144,9 @@ class PreferSpecificApiFixer implements CheckstyleFixer {
 		final var comparator = textBetween(lines, new TextPos(comma.line(), comma.index() + 1), rparen);
 		if (list == null || comparator == null)
 			return null;
-		return spliceNode(lines, call, asReceiver(arguments.getFirst(), list.strip()) + ".sort(" + comparator.strip() + ")");
+		return spliceNode(
+				lines, call, asReceiver(arguments.getFirst(), list.strip()) + ".sort(" + comparator.strip() + ")"
+		);
 	}
 
 	/** A size/length or strip-length comparison against zero, collapsed to the boolean-returning call. */
@@ -347,7 +351,9 @@ class PreferSpecificApiFixer implements CheckstyleFixer {
 				lines,
 				lineIndex,
 				charColumn,
-				(root, line, column) -> PreferSpecificApiCheck.locateAt(root, line, column, PreferSpecificApiCheck.siblingTypesBeside(filePath, root))
+				(root, line, column) -> PreferSpecificApiCheck.locateAt(
+						root, line, column, PreferSpecificApiCheck.siblingTypesBeside(filePath, root)
+				)
 		);
 		if (target == null)
 			return FixerAst.noTarget(lines, lineIndex, charColumn);

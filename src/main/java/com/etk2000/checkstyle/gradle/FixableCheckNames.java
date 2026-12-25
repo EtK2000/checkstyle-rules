@@ -12,9 +12,12 @@ import javax.annotation.Nonnull;
  * loaded on the buildscript classpath without requiring checkstyle.
  */
 public final class FixableCheckNames {
-	public static final String BLANK_LINE_AFTER_BREAK_MESSAGE = "Add a blank line after break; before the next case/default.";
-	public static final String BLANK_LINE_AFTER_CLASS_BRACE_MESSAGE = "Class/interface/enum/record body must not start with a blank line.";
-	public static final String BLANK_LINE_BEFORE_CLOSING_BRACE_MESSAGE = "Closing brace must not be preceded by a blank line.";
+	public static final String BLANK_LINE_AFTER_BREAK_MESSAGE =
+			"Add a blank line after break; before the next case/default.";
+	public static final String BLANK_LINE_AFTER_CLASS_BRACE_MESSAGE =
+			"Class/interface/enum/record body must not start with a blank line.";
+	public static final String BLANK_LINE_BEFORE_CLOSING_BRACE_MESSAGE =
+			"Closing brace must not be preceded by a blank line.";
 	public static final String DOUBLE_BLANK_LINES_MESSAGE = "File must not contain consecutive blank lines.";
 	public static final String TRAILING_NEWLINE_MESSAGE = "File must not end with a trailing newline.";
 	public static final String TRAILING_WHITESPACE_MESSAGE = "Line must not end with whitespace.";

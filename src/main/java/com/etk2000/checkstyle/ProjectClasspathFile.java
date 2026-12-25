@@ -18,7 +18,11 @@ import javax.annotation.Nonnull;
  * config property can only carry a string known while the build is configured, before any
  * classpath resolves.
  */
-public record ProjectClasspathFile(@Nonnull List<File> bootClasspath, @Nonnull List<File> projectClasspath, @Nonnull List<File> sourceRoots) {
+public record ProjectClasspathFile(
+		@Nonnull List<File> bootClasspath,
+		@Nonnull List<File> projectClasspath,
+		@Nonnull List<File> sourceRoots
+) {
 	private static final char SEPARATOR = '\t';
 	static final String BOOT = "boot";
 	static final String PROJECT = "project";

@@ -70,7 +70,13 @@ public final class JavaSpanReindenter {
 	 * says whether closing it ends the enclosing statement (a control/declaration block, not a lambda,
 	 * anonymous class or initializer); {@code frame} is non-null exactly for a {@code &#123;}.
 	 */
-	private record OpenBracket(int anchor, boolean completes, @Nullable Frame frame, int openerLine, int openerColumn) {}
+	private record OpenBracket(
+			int anchor,
+			boolean completes,
+			@Nullable Frame frame,
+			int openerLine,
+			int openerColumn
+	) {}
 
 	/** Statement state of one {@code &#123;} block, or of the span's top level. */
 	private static final class Frame {
@@ -116,7 +122,8 @@ public final class JavaSpanReindenter {
 	private static final Set<String> DO_OWNERS = Set.of("do");
 	private static final Set<String> IF_OWNERS = Set.of("if");
 	private static final Set<String> KEYWORD_HEADERS = Set.of("do", "else", "finally", "try");
-	private static final Set<String> PAREN_HEADERS = Set.of("catch", "for", "if", "switch", "synchronized", "try", "while");
+	private static final Set<String> PAREN_HEADERS =
+			Set.of("catch", "for", "if", "switch", "synchronized", "try", "while");
 	private static final Set<String> TRY_OWNERS = Set.of("catch", "try");
 
 	/**
@@ -144,7 +151,8 @@ public final class JavaSpanReindenter {
 		final var keyword = word.find() ? word.group() : "";
 		frame.annotation = text.startsWith("@");
 		frame.completed = List.of();
-		frame.headerParen = PAREN_HEADERS.contains(keyword) && headerText.substring(keyword.length()).strip().startsWith("(")
+		frame.headerParen = PAREN_HEADERS.contains(keyword)
+				&& headerText.substring(keyword.length()).strip().startsWith("(")
 				|| ANNOTATION_CALL.matcher(text).find()
 				? HeaderParen.WAITING
 				: HeaderParen.NONE;
@@ -164,7 +172,9 @@ public final class JavaSpanReindenter {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static BraceKind braceKind(@Nonnull String prefix, @Nonnull String parenOwner, @Nullable Frame frame, int line) {
+	private static BraceKind braceKind(
+			@Nonnull String prefix, @Nonnull String parenOwner, @Nullable Frame frame, int line
+	) {
 		if (prefix.endsWith("->"))
 			return CASE_LABEL.matcher(prefix).find() ? BraceKind.BLOCK : BraceKind.EXPRESSION;
 		if (endsWithNewType(parenOwner))
@@ -174,12 +184,15 @@ public final class JavaSpanReindenter {
 				return BraceKind.LIST;
 			if (frame.segmentLine == line)
 				return BraceKind.BLOCK;
-			return frame.lastText.isEmpty() ? BraceKind.LIST : braceKind(frame.lastText, parenOwnerOf(frame.lastText), frame, line);
+			return frame.lastText.isEmpty()
+					? BraceKind.LIST
+					: braceKind(frame.lastText, parenOwnerOf(frame.lastText), frame, line);
 		}
 		final var last = prefix.charAt(prefix.length() - 1);
 		if (last == '=' || last == ',' || last == '(' || last == '{' || last == ']')
 			return BraceKind.LIST;
-		final var declarationStart = Math.max(prefix.lastIndexOf(';'), Math.max(prefix.lastIndexOf('{'), prefix.lastIndexOf('}'))) + 1;
+		final var declarationStart =
+				Math.max(prefix.lastIndexOf(';'), Math.max(prefix.lastIndexOf('{'), prefix.lastIndexOf('}'))) + 1;
 		return ENUM_PREFIX.matcher(prefix.substring(declarationStart)).find() ? BraceKind.ENUM : BraceKind.BLOCK;
 	}
 
@@ -348,8 +361,11 @@ public final class JavaSpanReindenter {
 	@CheckReturnValue
 	@Nonnull
 	public static List<String> reindent(@Nonnull List<String> lines, int baseTabs, @Nonnull LexerState initial) {
-		if (SpanReformat.hasEscapedDelimiter(lines, 0, lines.size() - 1))
-			throw new IllegalArgumentException("span hides a literal behind a Unicode-escaped delimiter; the caller must decline it");
+		if (SpanReformat.hasEscapedDelimiter(lines, 0, lines.size() - 1)) {
+			throw new IllegalArgumentException(
+					"span hides a literal behind a Unicode-escaped delimiter; the caller must decline it"
+			);
+		}
 		if (lines.size() <= 1)
 			return lines;
 
@@ -472,7 +488,9 @@ public final class JavaSpanReindenter {
 				}
 			}
 
-			final var leadEnd = beganInBlock || leadingClosers == 0 ? -1 : masked.length() - masked.stripLeading().length() + leadingClosers;
+			final var leadEnd = beganInBlock || leadingClosers == 0
+					? -1
+					: masked.length() - masked.stripLeading().length() + leadingClosers;
 			var closedBlock = false;
 			var closedParenColumn = -1;
 			var closedParenLine = -1;
@@ -495,7 +513,9 @@ public final class JavaSpanReindenter {
 							parenOwner = maskedByLine[closedParenLine].substring(0, closedParenColumn);
 						final var kind = braceKind(prefix, parenOwner, enclosing, i);
 						final var completes = kind == BraceKind.BLOCK || kind == BraceKind.ENUM;
-						final var anchor = completes && enclosing != null && enclosing.inStatement ? enclosing.statementIndent : indentByLine[i];
+						final var anchor = completes && enclosing != null && enclosing.inStatement
+								? enclosing.statementIndent
+								: indentByLine[i];
 						open.push(new OpenBracket(anchor, completes, new Frame(anchor + 1, kind), i, c));
 					}
 					else {
@@ -518,7 +538,8 @@ public final class JavaSpanReindenter {
 						closedParenColumn = closed.openerColumn();
 						closedParenLine = closed.openerLine();
 					}
-					if (closed.frame() == null && enclosing != null && enclosing.headerParen == HeaderParen.OPEN && open.size() == enclosing.headerParenDepth - 1) {
+					if (closed.frame() == null && enclosing != null && enclosing.headerParen == HeaderParen.OPEN
+							&& open.size() == enclosing.headerParenDepth - 1) {
 						enclosing.headerParen = HeaderParen.CLOSED;
 						enclosing.headerCloseColumn = c;
 						enclosing.headerCloseLine = i;
@@ -555,7 +576,9 @@ public final class JavaSpanReindenter {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static List<String> splitTrailingClosersAfterLiteral(@Nonnull List<String> lines, @Nonnull LexerState initial) {
+	private static List<String> splitTrailingClosersAfterLiteral(
+			@Nonnull List<String> lines, @Nonnull LexerState initial
+	) {
 		final var expanded = new ArrayList<String>(lines.size());
 		var state = initial;
 		for (var line : lines) {

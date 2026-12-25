@@ -177,12 +177,14 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 			"Throwable"
 	);
 	/** The catch types that take what {@code getFirst()} and its kin throw on an empty list ({@link #catchesIndexErrorApart}). */
-	private static final Set<String> NO_SUCH_ELEMENT_CATCHERS = Set.of("Exception", "NoSuchElementException", "RuntimeException", "Throwable");
+	private static final Set<String> NO_SUCH_ELEMENT_CATCHERS =
+			Set.of("Exception", "NoSuchElementException", "RuntimeException", "Throwable");
 	/**
 	 * The catch types that take an {@link IndexOutOfBoundsException} that is no
 	 * {@link ArrayIndexOutOfBoundsException} ({@link #catchesArrayIndexErrorApart}).
 	 */
-	private static final Set<String> PLAIN_INDEX_ERROR_CATCHERS = Set.of("Exception", "IndexOutOfBoundsException", "RuntimeException", "Throwable");
+	private static final Set<String> PLAIN_INDEX_ERROR_CATCHERS =
+			Set.of("Exception", "IndexOutOfBoundsException", "RuntimeException", "Throwable");
 	/** The {@code java.util} interfaces a rewrite calls through ({@link #replacementWhereNameFree}). */
 	private static final Set<String> REPLACEMENT_TYPE_NAMES = Set.of("List", "Map", "Set");
 	private static final String ARRAYS_FQCN = "java.util.Arrays";
@@ -298,7 +300,9 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static AssertSimplification assertionSimplification(@Nonnull DetailAST methodCall, @Nonnull ProvenTypes types) {
+	private static AssertSimplification assertionSimplification(
+			@Nonnull DetailAST methodCall, @Nonnull ProvenTypes types
+	) {
 		final var methodName = AstQuery.getMethodName(methodCall);
 		if (methodName == null)
 			return null;
@@ -376,7 +380,9 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 		final var exactly = "assertThrowsExactly".equals(AstQuery.getMethodName(elist.getParent()));
 		for (var sibling = elist.getFirstChild(); sibling != null; sibling = sibling.getNextSibling()) {
 			final var name = sibling.getType() == TokenTypes.EXPR ? classLiteralName(sibling.getFirstChild()) : null;
-			if (name != null && (oneCatchers.contains(name) != otherCatchers.contains(name) || exactly && oneCatchers.contains(name)))
+			if (name != null
+					&& (oneCatchers.contains(name) != otherCatchers.contains(name)
+							|| exactly && oneCatchers.contains(name)))
 				return true;
 		}
 		return false;
@@ -390,7 +396,9 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	 * import to be shadowed.
 	 */
 	@CheckReturnValue
-	static boolean bindsToImports(@Nonnull DetailAST methodCall, @Nonnull String methodName, @Nonnull ProvenTypes types) {
+	static boolean bindsToImports(
+			@Nonnull DetailAST methodCall, @Nonnull String methodName, @Nonnull ProvenTypes types
+	) {
 		final var first = methodCall.getFirstChild();
 		if (first.getType() == TokenTypes.IDENT)
 			return !types.enclosingClassMayDeclare(methodCall, methodName);
@@ -410,7 +418,9 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static ApiTarget callRuleFor(@Nonnull DetailAST call, @Nonnull ProvenTypes types, @Nonnull Set<String> siblingTypes) {
+	private static ApiTarget callRuleFor(
+			@Nonnull DetailAST call, @Nonnull ProvenTypes types, @Nonnull Set<String> siblingTypes
+	) {
 		final var assertion = assertionSimplification(call, types);
 		if (assertion != null)
 			return new ApiTarget(ApiRule.ASSERT, call, assertion.replacement(), assertion.argument());
@@ -482,17 +492,21 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	 * simple name.
 	 */
 	@CheckReturnValue
-	private static boolean catchesApart(@Nonnull DetailAST call, @Nonnull Set<String> oneCatchers, @Nonnull Set<String> otherCatchers) {
+	private static boolean catchesApart(
+			@Nonnull DetailAST call, @Nonnull Set<String> oneCatchers, @Nonnull Set<String> otherCatchers
+	) {
 		var previous = call;
 		for (var scope = call.getParent(); scope != null && (scope.getType() != TokenTypes.OBJBLOCK || runsInEnclosingCode(scope));
 				previous = scope, scope = scope.getParent()) {
 			if (scope.getType() == TokenTypes.METHOD_DEF && expectsApart(scope, oneCatchers, otherCatchers)
-					|| scope.getType() == TokenTypes.LAMBDA && besideClassLiteralTakingOne(scope, oneCatchers, otherCatchers)
+					|| scope.getType() == TokenTypes.LAMBDA
+							&& besideClassLiteralTakingOne(scope, oneCatchers, otherCatchers)
 					|| scope.getType() == TokenTypes.OBJBLOCK && scope.getParent().getType() == TokenTypes.LITERAL_NEW
 					&& besideClassLiteralTakingOne(scope.getParent().getParent(), oneCatchers, otherCatchers))
 				return true;
 			if (scope.getType() != TokenTypes.LITERAL_TRY
-					|| previous.getType() != TokenTypes.SLIST && previous.getType() != TokenTypes.RESOURCE_SPECIFICATION)
+					|| previous.getType() != TokenTypes.SLIST
+							&& previous.getType() != TokenTypes.RESOURCE_SPECIFICATION)
 				continue;
 
 			DetailAST oneHandler = null;
@@ -567,7 +581,9 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static String collectionsCopyOfReplacement(@Nonnull DetailAST methodCall, @Nonnull Set<String> siblingTypes) {
+	private static String collectionsCopyOfReplacement(
+			@Nonnull DetailAST methodCall, @Nonnull Set<String> siblingTypes
+	) {
 		final var dot = methodCall.findFirstToken(TokenTypes.DOT);
 		if (dot == null)
 			return null;
@@ -607,7 +623,9 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static String collectionsFactoryReplacement(@Nonnull DetailAST methodCall, @Nonnull Set<String> siblingTypes) {
+	private static String collectionsFactoryReplacement(
+			@Nonnull DetailAST methodCall, @Nonnull Set<String> siblingTypes
+	) {
 		final var dot = methodCall.findFirstToken(TokenTypes.DOT);
 		if (dot == null)
 			return null;
@@ -675,7 +693,9 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	 * around ({@link #catchesApart}): JUnit 4's {@code expected} or TestNG's {@code expectedExceptions}.
 	 */
 	@CheckReturnValue
-	private static boolean expectsApart(@Nonnull DetailAST methodDef, @Nonnull Set<String> oneCatchers, @Nonnull Set<String> otherCatchers) {
+	private static boolean expectsApart(
+			@Nonnull DetailAST methodDef, @Nonnull Set<String> oneCatchers, @Nonnull Set<String> otherCatchers
+	) {
 		final var expected = new HashSet<String>();
 		for (var member : AstQuery.collectMatching(
 				methodDef.findFirstToken(TokenTypes.MODIFIERS),
@@ -839,7 +859,12 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	 * single-type import names it (JLS 7.5.1).
 	 */
 	@CheckReturnValue
-	static boolean isClassReceiver(@Nonnull DetailAST receiver, @Nonnull String fqcn, @Nonnull DetailAST call, @Nonnull Set<String> siblingTypes) {
+	static boolean isClassReceiver(
+			@Nonnull DetailAST receiver,
+			@Nonnull String fqcn,
+			@Nonnull DetailAST call,
+			@Nonnull Set<String> siblingTypes
+	) {
 		final var className = fqcn.substring(fqcn.lastIndexOf('.') + 1);
 		if (receiver.getType() != TokenTypes.IDENT || !className.equals(receiver.getText()))
 			return false;
@@ -869,7 +894,9 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 		return argCount == 1 || argCount == 2;
 	}
 
-	private static boolean isCollectToUnmodifiableListCall(@Nonnull DetailAST methodCall, @Nonnull Set<String> siblingTypes) {
+	private static boolean isCollectToUnmodifiableListCall(
+			@Nonnull DetailAST methodCall, @Nonnull Set<String> siblingTypes
+	) {
 		final var dot = methodCall.findFirstToken(TokenTypes.DOT);
 		if (dot == null)
 			return false;
@@ -1221,7 +1248,9 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	 * {@code java.util.List} there ({@link #replacementWhereNameFree}).
 	 */
 	@CheckReturnValue
-	private static boolean isStandaloneArraysAsListCall(@Nonnull DetailAST methodCall, @Nonnull Set<String> siblingTypes) {
+	private static boolean isStandaloneArraysAsListCall(
+			@Nonnull DetailAST methodCall, @Nonnull Set<String> siblingTypes
+	) {
 		final var dot = methodCall.findFirstToken(TokenTypes.DOT);
 		if (dot == null)
 			return false;
@@ -1438,7 +1467,8 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	 */
 	@CheckReturnValue
 	static boolean isVarLocal(@Nullable DetailAST declarator) {
-		if (declarator == null || declarator.getType() != TokenTypes.VARIABLE_DEF && declarator.getType() != TokenTypes.RESOURCE)
+		if (declarator == null
+				|| declarator.getType() != TokenTypes.VARIABLE_DEF && declarator.getType() != TokenTypes.RESOURCE)
 			return false;
 
 		final var type = declarator.findFirstToken(TokenTypes.TYPE);
@@ -1525,7 +1555,8 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	@Nullable
 	public static ApiTarget locateAt(@Nonnull DetailAST root, int line, int column, @Nonnull Set<String> siblingTypes) {
 		final var types = ProvenTypes.forRoot(root);
-		final var node = AstQuery.findNodeAt(root, line, column, candidate -> ruleFor(candidate, types, siblingTypes) != null);
+		final var node =
+				AstQuery.findNodeAt(root, line, column, candidate -> ruleFor(candidate, types, siblingTypes) != null);
 		return node == null ? null : ruleFor(node, types, siblingTypes);
 	}
 
@@ -1692,7 +1723,9 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static String replacementWhereNameFree(@Nonnull DetailAST call, @Nullable String prefix, @Nonnull Set<String> siblingTypes) {
+	private static String replacementWhereNameFree(
+			@Nonnull DetailAST call, @Nullable String prefix, @Nonnull Set<String> siblingTypes
+	) {
 		if (prefix == null)
 			return null;
 
@@ -1711,7 +1744,9 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static ApiTarget ruleFor(@Nonnull DetailAST node, @Nonnull ProvenTypes types, @Nonnull Set<String> siblingTypes) {
+	private static ApiTarget ruleFor(
+			@Nonnull DetailAST node, @Nonnull ProvenTypes types, @Nonnull Set<String> siblingTypes
+	) {
 		return switch (node.getType()) {
 			case TokenTypes.EQUAL, TokenTypes.GE, TokenTypes.GT,
 					TokenTypes.LE, TokenTypes.LT, TokenTypes.NOT_EQUAL -> comparisonRuleFor(node);
@@ -2058,7 +2093,8 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 				break;
 			receiver = dot.getFirstChild();
 		}
-		if (receiver.getType() == TokenTypes.IDENT && AstResolve.patternVariableInScope(receiver, receiver.getText()) == null
+		if (receiver.getType() == TokenTypes.IDENT
+				&& AstResolve.patternVariableInScope(receiver, receiver.getText()) == null
 				&& types.mayBindPattern(methodCall, receiver.getText()))
 			return null;
 
@@ -2189,7 +2225,9 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	}
 
 	private void visitArraysAsList(@Nonnull DetailAST ast) {
-		final var calls = AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && isStandaloneArraysAsListCall(n, siblingTypes));
+		final var calls = AstQuery.collectMatching(
+				ast, n -> n.getType() == TokenTypes.METHOD_CALL && isStandaloneArraysAsListCall(n, siblingTypes)
+		);
 		for (var call : calls) {
 			if (!CollectionRewriteSafety.preservesBehavior(ApiRule.ARRAYS_AS_LIST, call, siblingTypes))
 				continue;
@@ -2204,13 +2242,22 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	private void visitAssertions(@Nonnull DetailAST ast) {
 		for (var call : AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL)) {
 			final var simplification = assertionSimplification(call, types);
-			if (simplification != null)
-				log(call, MSG_ASSERT, simplification.replacement(), AstQuery.getMethodName(call), simplification.literal());
+			if (simplification != null) {
+				log(
+						call,
+						MSG_ASSERT,
+						simplification.replacement(),
+						AstQuery.getMethodName(call),
+						simplification.literal()
+				);
+			}
 		}
 	}
 
 	private void visitCollectionsCopyOf(@Nonnull DetailAST ast) {
-		final var calls = AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && collectionsCopyOfReplacement(n, siblingTypes) != null);
+		final var calls = AstQuery.collectMatching(
+				ast, n -> n.getType() == TokenTypes.METHOD_CALL && collectionsCopyOfReplacement(n, siblingTypes) != null
+		);
 		for (var call : calls) {
 			final var prefix = collectionsCopyOfReplacement(call, siblingTypes);
 			if (!CollectionRewriteSafety.preservesBehavior(copyOfRule(prefix), call, siblingTypes))
@@ -2223,7 +2270,10 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	}
 
 	private void visitCollectionsFactory(@Nonnull DetailAST ast) {
-		final var calls = AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && collectionsFactoryReplacement(n, siblingTypes) != null);
+		final var calls = AstQuery.collectMatching(
+				ast,
+				n -> n.getType() == TokenTypes.METHOD_CALL && collectionsFactoryReplacement(n, siblingTypes) != null
+		);
 		for (var call : calls) {
 			if (!CollectionRewriteSafety.preservesBehavior(ApiRule.COLLECTIONS_FACTORY, call, siblingTypes))
 				continue;
@@ -2239,13 +2289,17 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	}
 
 	private void visitCollectionsSort(@Nonnull DetailAST ast) {
-		final var calls = AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && isCollectionsSortCall(n, siblingTypes));
+		final var calls = AstQuery.collectMatching(
+				ast, n -> n.getType() == TokenTypes.METHOD_CALL && isCollectionsSortCall(n, siblingTypes)
+		);
 		for (var call : calls)
 			log(call, MSG_METHOD, ".sort(...)", "Collections.sort(...)");
 	}
 
 	private void visitCollectToList(@Nonnull DetailAST ast) {
-		final var calls = AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && isCollectToUnmodifiableListCall(n, siblingTypes));
+		final var calls = AstQuery.collectMatching(
+				ast, n -> n.getType() == TokenTypes.METHOD_CALL && isCollectToUnmodifiableListCall(n, siblingTypes)
+		);
 		for (var call : calls) {
 			if (!CollectionRewriteSafety.preservesBehavior(ApiRule.COLLECT_TO_LIST, call, siblingTypes))
 				continue;
@@ -2260,7 +2314,8 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	}
 
 	private void visitEqualsEmptyString(@Nonnull DetailAST ast) {
-		final var calls = AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && isEqualsEmptyString(n));
+		final var calls =
+				AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && isEqualsEmptyString(n));
 		for (var call : calls) {
 			if (receiverIsProvenString(call))
 				log(call, MSG_METHOD, ".isEmpty()", ".equals(\"\")");
@@ -2268,7 +2323,9 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	}
 
 	private void visitIndexOfChar(@Nonnull DetailAST ast) {
-		final var calls = AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && isIndexOfSingleCharStringCall(n));
+		final var calls = AstQuery.collectMatching(
+				ast, n -> n.getType() == TokenTypes.METHOD_CALL && isIndexOfSingleCharStringCall(n)
+		);
 		for (var call : calls) {
 			final var dot = call.findFirstToken(TokenTypes.DOT);
 			var methodIdent = dot.getFirstChild();
@@ -2278,7 +2335,8 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 			final var elist = call.findFirstToken(TokenTypes.ELIST);
 
 			final var argCount = argumentCount(elist);
-			if (argCount > 2 || !receiverDeclaresMethod(call, methodName, argCount == 1 ? INT_PARAMETER : INT_INT_PARAMETERS))
+			if (argCount > 2
+					|| !receiverDeclaresMethod(call, methodName, argCount == 1 ? INT_PARAMETER : INT_INT_PARAMETERS))
 				continue;
 
 			final var firstArg = elist.getFirstChild();
@@ -2322,7 +2380,9 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	}
 
 	private void visitMapChain(@Nonnull DetailAST ast) {
-		final var calls = AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && mapChainReplacement(n) != null);
+		final var calls = AstQuery.collectMatching(
+				ast, n -> n.getType() == TokenTypes.METHOD_CALL && mapChainReplacement(n) != null
+		);
 		for (var call : calls) {
 			final var replacement = mapChainReplacement(call);
 			final var dot = call.findFirstToken(TokenTypes.DOT);
@@ -2402,21 +2462,24 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 		for (var call : zeroGets) {
 			final var dot = call.findFirstToken(TokenTypes.DOT);
 			final var receiver = receiverText(dot);
-			if (!receiversWithOtherIndices.containsKey(receiver) && !catchesIndexErrorApart(call) && receiverMayHaveMethod(call, "getFirst"))
+			if (!receiversWithOtherIndices.containsKey(receiver) && !catchesIndexErrorApart(call)
+					&& receiverMayHaveMethod(call, "getFirst"))
 				log(call, MSG_METHOD, ".getFirst()", ".get(0)");
 		}
 
 		for (var call : lastGets) {
 			final var dot = call.findFirstToken(TokenTypes.DOT);
 			final var receiver = receiverText(dot);
-			if (!receiversWithOtherIndices.containsKey(receiver) && !catchesIndexErrorApart(call) && receiverMayHaveMethod(call, "getLast"))
+			if (!receiversWithOtherIndices.containsKey(receiver) && !catchesIndexErrorApart(call)
+					&& receiverMayHaveMethod(call, "getLast"))
 				log(call, MSG_METHOD, ".getLast()", ".get(size() - 1)");
 		}
 
 		// unlike get, remove is gated on the receiver being a List rather than on the method name:
 		// removeFirst() on a Deque silently takes a different element where getFirst() on a
 		// non-List would not have compiled
-		final var removeCalls = AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && isRemoveCall(n));
+		final var removeCalls =
+				AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && isRemoveCall(n));
 		if (removeCalls.isEmpty())
 			return;
 
@@ -2446,20 +2509,23 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 		for (var call : zeroRemoves) {
 			final var dot = call.findFirstToken(TokenTypes.DOT);
 			final var receiver = receiverText(dot);
-			if (!removeReceiversWithOtherIndices.containsKey(receiver) && !catchesIndexErrorApart(call) && receiverIsList(call))
+			if (!removeReceiversWithOtherIndices.containsKey(receiver) && !catchesIndexErrorApart(call)
+					&& receiverIsList(call))
 				log(call, MSG_METHOD, ".removeFirst()", ".remove(0)");
 		}
 
 		for (var call : lastRemoves) {
 			final var dot = call.findFirstToken(TokenTypes.DOT);
 			final var receiver = receiverText(dot);
-			if (!removeReceiversWithOtherIndices.containsKey(receiver) && !catchesIndexErrorApart(call) && receiverIsList(call))
+			if (!removeReceiversWithOtherIndices.containsKey(receiver) && !catchesIndexErrorApart(call)
+					&& receiverIsList(call))
 				log(call, MSG_METHOD, ".removeLast()", ".remove(size() - 1)");
 		}
 	}
 
 	private void visitReplaceAllLiteral(@Nonnull DetailAST ast) {
-		final var calls = AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && isReplaceAllWithLiteral(n));
+		final var calls =
+				AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && isReplaceAllWithLiteral(n));
 		for (var call : calls) {
 			if (receiverIsProvenString(call))
 				log(call, MSG_METHOD, ".replace(...)", ".replaceAll(...)");
@@ -2509,25 +2575,32 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	}
 
 	private void visitStreamCount(@Nonnull DetailAST ast) {
-		final var calls = AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && isStreamTerminalCall(n, "count"));
+		final var calls = AstQuery.collectMatching(
+				ast, n -> n.getType() == TokenTypes.METHOD_CALL && isStreamTerminalCall(n, "count")
+		);
 		for (var call : calls)
 			log(call, MSG_METHOD, ".size()", ".stream().count()");
 	}
 
 	private void visitStreamFindFirstIsPresent(@Nonnull DetailAST ast) {
-		final var calls = AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && isStreamFindFirstIsPresentCall(n));
+		final var calls = AstQuery.collectMatching(
+				ast, n -> n.getType() == TokenTypes.METHOD_CALL && isStreamFindFirstIsPresentCall(n)
+		);
 		for (var call : calls)
 			log(call, MSG_METHOD, "!.isEmpty()", ".stream().findFirst().isPresent()");
 	}
 
 	private void visitStreamForEach(@Nonnull DetailAST ast) {
-		final var calls = AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && isStreamForEachCall(n));
+		final var calls =
+				AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && isStreamForEachCall(n));
 		for (var call : calls)
 			log(call, MSG_METHOD, ".forEach(...)", ".stream().forEach(...)");
 	}
 
 	private void visitStringFormat(@Nonnull DetailAST ast) {
-		final var calls = AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && isStringFormatCall(n, siblingTypes));
+		final var calls = AstQuery.collectMatching(
+				ast, n -> n.getType() == TokenTypes.METHOD_CALL && isStringFormatCall(n, siblingTypes)
+		);
 		for (var call : calls) {
 			if (argumentCount(call.findFirstToken(TokenTypes.ELIST)) == 1)
 				log(call, MSG_METHOD, "the value directly", "String.format(value)");
@@ -2537,7 +2610,11 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	}
 
 	private void visitStripIsBlank(@Nonnull DetailAST ast) {
-		final var calls = AstQuery.collectMatching(ast, n -> (n.getType() == TokenTypes.METHOD_CALL && isStripIsEmptyCall(n)) || stripLengthZeroReplacement(n) != null);
+		final var calls = AstQuery.collectMatching(
+				ast,
+				n -> (n.getType() == TokenTypes.METHOD_CALL && isStripIsEmptyCall(n))
+						|| stripLengthZeroReplacement(n) != null
+		);
 		for (var node : calls) {
 			if (!receiverIsProvenString(stripCall(node)))
 				continue;
@@ -2569,7 +2646,9 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	}
 
 	private void visitToArrayNewZero(@Nonnull DetailAST ast) {
-		final var calls = AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && toArrayNewZeroType(n) != null);
+		final var calls = AstQuery.collectMatching(
+				ast, n -> n.getType() == TokenTypes.METHOD_CALL && toArrayNewZeroType(n) != null
+		);
 		for (var call : calls) {
 			final var typeName = toArrayNewZeroType(call);
 			log(call, MSG_METHOD, typeName + "[]::new", "new " + typeName + "[0]");

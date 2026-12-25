@@ -60,7 +60,9 @@ class PreferDoWhileFixer implements CheckstyleFixer {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static List<String> keptLines(@Nonnull List<String> lines, @Nonnull TextSpan body, int tabs, int reference) {
+	private static List<String> keptLines(
+			@Nonnull List<String> lines, @Nonnull TextSpan body, int tabs, int reference
+	) {
 		final var start = body.start();
 		final var end = body.end();
 		final var first = lines.get(start.line()).substring(start.index());
@@ -114,11 +116,16 @@ class PreferDoWhileFixer implements CheckstyleFixer {
 		final var whileLine = lines.get(whileIndex);
 		final var whileColumn = LineText.charIndexOfColumn(whileLine, whileAst.getColumnNo());
 		var state = LexerState.NONE;
-		for (var i = whileIndex; i < body.start().line(); ++i)
-			state = JavaLineScanner.stateAfter(i == whileIndex ? whileLine.substring(whileColumn) : lines.get(i), state);
+		for (var i = whileIndex; i < body.start().line(); ++i) {
+			state = JavaLineScanner.stateAfter(
+					i == whileIndex ? whileLine.substring(whileColumn) : lines.get(i), state
+			);
+		}
 		final var first = lines.get(body.start().line());
 		if (!state.inMultilineLiteral()
-				&& JavaLineScanner.stripCommentsAndStrings(first.substring(0, body.start().index()), LexerState.NONE).isBlank())
+				&& JavaLineScanner.stripCommentsAndStrings(
+						first.substring(0, body.start().index()), LexerState.NONE
+				).isBlank())
 			return LineLength.tabExpandedLength(LineText.extractIndent(first));
 		return whileLine.substring(0, whileColumn).isBlank()
 				? LineLength.tabExpandedLength(LineText.extractIndent(whileLine))
@@ -212,7 +219,9 @@ class PreferDoWhileFixer implements CheckstyleFixer {
 				statement.add(indent + "do");
 				statement.add(indent + '\t' + body);
 			}
-			statement.add(indent + "while (" + condition + ");" + edges.suffix() + (comment.isEmpty() ? "" : ' ' + comment));
+			statement.add(
+					indent + "while (" + condition + ");" + edges.suffix() + (comment.isEmpty() ? "" : ' ' + comment)
+			);
 		}
 
 		return new FixResult(span.start().line(), span.end().line(), emitted(edges, indent, statement));

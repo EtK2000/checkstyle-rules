@@ -86,7 +86,9 @@ public final class MultilineCallMoves {
 	 */
 	@CheckReturnValue
 	@Nullable
-	public static ClosingParenMove closingParenMove(@Nonnull DetailAST root, @Nonnull List<String> lines, int line, int column) {
+	public static ClosingParenMove closingParenMove(
+			@Nonnull DetailAST root, @Nonnull List<String> lines, int line, int column
+	) {
 		final var rparen = AstQuery.findNodeAt(root, line, column, node -> node.getType() == TokenTypes.RPAREN);
 		if (rparen == null)
 			return null;
@@ -159,7 +161,8 @@ public final class MultilineCallMoves {
 	@CheckReturnValue
 	private static boolean isFqnSpecialInlineCall(@Nonnull DetailAST arg) {
 		final var node = arg.getType() == TokenTypes.EXPR ? arg.getFirstChild() : arg;
-		if (node == null || node.getType() != TokenTypes.METHOD_CALL || !ArgLayoutClassifier.isStaticSpecialInlineMethodCall(node))
+		if (node == null || node.getType() != TokenTypes.METHOD_CALL
+				|| !ArgLayoutClassifier.isStaticSpecialInlineMethodCall(node))
 			return false;
 		final var dot = node.getFirstChild();
 		return dot != null && dot.getType() == TokenTypes.DOT
@@ -191,7 +194,9 @@ public final class MultilineCallMoves {
 	 */
 	@CheckReturnValue
 	@Nullable
-	public static OpeningParenMove openingParenMove(@Nonnull DetailAST root, @Nonnull List<String> lines, int line, int column) {
+	public static OpeningParenMove openingParenMove(
+			@Nonnull DetailAST root, @Nonnull List<String> lines, int line, int column
+	) {
 		final var node = AstQuery.findNodeAt(root, line, column, MultilineCallMoves::isCallOrParen);
 		if (node == null)
 			return null;
@@ -208,7 +213,8 @@ public final class MultilineCallMoves {
 		String openKey = null;
 		for (var violation : violations) {
 			switch (violation.messageKey()) {
-				case MSG_LAMBDA_NOT_ON_OPENING, MSG_OPENING, MSG_TERNARY_NOT_ON_OPENING -> openKey = violation.messageKey();
+				case MSG_LAMBDA_NOT_ON_OPENING, MSG_OPENING, MSG_TERNARY_NOT_ON_OPENING -> openKey =
+						violation.messageKey();
 				default -> {}
 			}
 		}
@@ -250,7 +256,8 @@ public final class MultilineCallMoves {
 
 		// the argument that must land on the ( line is the inline block / ternary: for postDelayed the
 		// braced lambda is the FIRST arg (delay follows it), everywhere else it is the last arg
-		final var blockArg = ArgLayoutClassifier.isPostDelayedWithInlineBlock(call) ? findFirstArg(call) : findLastArg(call);
+		final var blockArg =
+				ArgLayoutClassifier.isPostDelayedWithInlineBlock(call) ? findFirstArg(call) : findLastArg(call);
 		if (blockArg == null || isFqnSpecialInlineCall(blockArg))
 			return null;
 		final var argFirstLine = AstQuery.firstLine(blockArg);
@@ -262,7 +269,8 @@ public final class MultilineCallMoves {
 		final var ternaryArg = openKey.equals(MSG_TERNARY_NOT_ON_OPENING)
 				? (blockArg.getType() == TokenTypes.EXPR ? blockArg.getFirstChild() : blockArg)
 				: null;
-		final var ternaryQuestion = ternaryArg != null && ternaryArg.getType() == TokenTypes.QUESTION ? ternaryArg : null;
+		final var ternaryQuestion =
+				ternaryArg != null && ternaryArg.getType() == TokenTypes.QUESTION ? ternaryArg : null;
 		return new OpeningParenMove(
 				false,
 				valueSingleLine,
@@ -295,7 +303,9 @@ public final class MultilineCallMoves {
 	 */
 	@CheckReturnValue
 	@Nullable
-	public static DetailAST resolvableArgListOwner(@Nonnull DetailAST root, @Nonnull List<String> lines, int line, int column) {
+	public static DetailAST resolvableArgListOwner(
+			@Nonnull DetailAST root, @Nonnull List<String> lines, int line, int column
+	) {
 		final var node = AstQuery.findNodeAt(root, line, column, MultilineCallMoves::isArgListChildOrOwnerToken);
 		if (node == null)
 			return null;
@@ -353,7 +363,9 @@ public final class MultilineCallMoves {
 	 */
 	@CheckReturnValue
 	@Nullable
-	public static DetailAST resolvableSharedLineArgs(@Nonnull DetailAST root, @Nonnull List<String> lines, int line, int column) {
+	public static DetailAST resolvableSharedLineArgs(
+			@Nonnull DetailAST root, @Nonnull List<String> lines, int line, int column
+	) {
 		final var arg = AstQuery.findNodeAt(root, line, column, MultilineCallMoves::isArgListChild);
 		if (arg == null)
 			return null;
@@ -386,7 +398,9 @@ public final class MultilineCallMoves {
 	 */
 	@CheckReturnValue
 	@Nullable
-	public static DetailAST resolvableTernaryLayoutQuestion(@Nonnull DetailAST root, @Nonnull List<String> lines, int line, int column) {
+	public static DetailAST resolvableTernaryLayoutQuestion(
+			@Nonnull DetailAST root, @Nonnull List<String> lines, int line, int column
+	) {
 		final var node = AstQuery.findNodeAt(root, line, column, MultilineCallMoves::isTernaryOperator);
 		if (node == null)
 			return null;

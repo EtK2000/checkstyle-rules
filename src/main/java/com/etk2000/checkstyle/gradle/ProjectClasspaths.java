@@ -58,7 +58,11 @@ final class ProjectClasspaths {
 			entries = provider.getOrNull();
 		}
 		catch (RuntimeException e) {
-			project.getLogger().warn("The Android SDK of {} gave no boot classpath, so its checks resolve no Android type: {}", project, e.toString());
+			project.getLogger().warn(
+					"The Android SDK of {} gave no boot classpath, so its checks resolve no Android type: {}",
+					project,
+					e.toString()
+			);
 			return new BootClasspath(List.of(), true);
 		}
 		if (!(entries instanceof List<?> list))
@@ -97,7 +101,8 @@ final class ProjectClasspaths {
 
 	@CheckReturnValue
 	private static boolean isAndroid(@Nonnull Project project) {
-		return project.getExtensions().findByName("androidComponents") != null || project.getExtensions().findByName("android") != null;
+		return project.getExtensions().findByName("androidComponents") != null
+				|| project.getExtensions().findByName("android") != null;
 	}
 
 	/**
@@ -149,7 +154,10 @@ final class ProjectClasspaths {
 		else
 			owner = main ? "" : sourceSet;
 		// Gradle names a configuration after its owner, which the main source set's leaves out
-		final var configuration = project.getConfigurations().findByName(owner.isEmpty() ? "compileClasspath" : owner + "CompileClasspath");
+		final var configuration = project.getConfigurations().findByName(owner.isEmpty()
+				? "compileClasspath"
+				: owner + "CompileClasspath"
+		);
 		if (!android)
 			return configuration == null ? List.of() : configuration;
 		final var classpath = new ArrayList<>();
@@ -157,7 +165,10 @@ final class ProjectClasspaths {
 			final var buildTreePath = project.getBuildTreePath();
 			classpath.add(configuration.getIncoming().artifactView(view -> {
 				view.attributes(attributes -> attributes.attribute(ARTIFACT_TYPE, CLASSES_JAR));
-				view.componentFilter(id -> !(id instanceof ProjectComponentIdentifier component && component.getBuildTreePath().equals(buildTreePath)));
+				view.componentFilter(id ->
+						!(id instanceof ProjectComponentIdentifier component
+								&& component.getBuildTreePath().equals(buildTreePath))
+				);
 			}).getFiles());
 		}
 		if (test)
@@ -175,7 +186,9 @@ final class ProjectClasspaths {
 		return project.files((Callable<Object>) () -> {
 			final var sourceSets = project.getExtensions().findByType(SourceSetContainer.class);
 			final var javaSourceSet = sourceSets == null ? null : sourceSets.findByName(sourceSet);
-			return javaSourceSet == null ? "src/" + sourceSet + "/java" : javaSourceSet.getAllJava().getSourceDirectories();
+			return javaSourceSet == null
+					? "src/" + sourceSet + "/java"
+					: javaSourceSet.getAllJava().getSourceDirectories();
 		});
 	}
 

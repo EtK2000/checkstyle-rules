@@ -89,7 +89,9 @@ public class NoUnnecessaryThisCheck extends AbstractAstCheck {
 	 * later one. JLS 8.3.3 rejects such a read as a simple name, so {@code this.} keeps it legal.
 	 */
 	@CheckReturnValue
-	private static boolean isForwardFieldRead(@Nonnull DetailAST dot, @Nonnull DetailAST member, @Nonnull String memberName) {
+	private static boolean isForwardFieldRead(
+			@Nonnull DetailAST dot, @Nonnull DetailAST member, @Nonnull String memberName
+	) {
 		if (dot.getParent().getType() == TokenTypes.METHOD_CALL
 				|| member.getType() != TokenTypes.INSTANCE_INIT && member.getType() != TokenTypes.VARIABLE_DEF)
 			return false;

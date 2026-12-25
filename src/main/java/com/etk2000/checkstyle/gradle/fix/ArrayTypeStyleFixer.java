@@ -142,12 +142,16 @@ class ArrayTypeStyleFixer implements CheckstyleFixer {
 	/** Lines {@code startLine} to {@code endLine} of {@code lines} with {@code edits} applied, each at its own position. */
 	@CheckReturnValue
 	@Nonnull
-	private static List<String> applyEdits(@Nonnull List<String> lines, int startLine, int endLine, @Nonnull List<LineEdit> edits) {
+	private static List<String> applyEdits(
+			@Nonnull List<String> lines, int startLine, int endLine, @Nonnull List<LineEdit> edits
+	) {
 		final var replacement = new ArrayList<>(lines.subList(startLine, endLine + 1));
 		edits.sort(Comparator.comparingInt(LineEdit::line).thenComparingInt(LineEdit::start).reversed());
 		for (var edit : edits) {
 			final var text = replacement.get(edit.line() - startLine);
-			replacement.set(edit.line() - startLine, text.substring(0, edit.start()) + edit.text() + text.substring(edit.end()));
+			replacement.set(
+					edit.line() - startLine, text.substring(0, edit.start()) + edit.text() + text.substring(edit.end())
+			);
 		}
 		return replacement;
 	}
@@ -168,7 +172,8 @@ class ArrayTypeStyleFixer implements CheckstyleFixer {
 			final var childEnd = AstSpan.spanEnd(lines, child);
 			if (childEnd == null)
 				return null;
-			if (end == null || childEnd.line() > end.line() || (childEnd.line() == end.line() && childEnd.index() > end.index()))
+			if (end == null || childEnd.line() > end.line()
+					|| (childEnd.line() == end.line() && childEnd.index() > end.index()))
 				end = childEnd;
 		}
 		return end;
@@ -257,7 +262,9 @@ class ArrayTypeStyleFixer implements CheckstyleFixer {
 			final var gapStart = skipWhitespaceBackward(text, dimension.start().index() - 1) + 1;
 			if (gapStart == 0)
 				bracketLedLines.add(line);
-			edits.add(new LineEdit(line, gapStart == 0 ? dimension.start().index() : gapStart, dimension.end().index(), ""));
+			edits.add(new LineEdit(
+					line, gapStart == 0 ? dimension.start().index() : gapStart, dimension.end().index(), ""
+			));
 		}
 		final var typeEnd = move.typeEnd();
 		edits.add(new LineEdit(typeEnd.line(), typeEnd.index(), typeEnd.index(), brackets.toString()));
@@ -321,11 +328,13 @@ class ArrayTypeStyleFixer implements CheckstyleFixer {
 			// the brackets were all that kept the body's brace off the signature line, so it joins the
 			// signature rather than being left on a line of its own
 			final var braceLine = leftover.isBlank() ? lineIndex + 1 : lineIndex;
-			final var braceText = braceLine == lineIndex ? leftover : braceLine < lines.size() ? lines.get(braceLine) : "";
+			final var braceText =
+					braceLine == lineIndex ? leftover : braceLine < lines.size() ? lines.get(braceLine) : "";
 			if (braceText.strip().startsWith("{")) {
 				final var codeEnd = blankComments(fixedPrev).stripTrailing().length();
 				final var comment = fixedPrev.substring(codeEnd).strip();
-				final var joined = fixedPrev.substring(0, codeEnd) + ' ' + braceText.strip() + (comment.isEmpty() ? "" : ' ' + comment);
+				final var joined = fixedPrev.substring(0, codeEnd) + ' ' + braceText.strip()
+						+ (comment.isEmpty() ? "" : ' ' + comment);
 				return new FixResult(lineIndex - 1, braceLine, List.of(joined));
 			}
 		}
@@ -491,8 +500,11 @@ class ArrayTypeStyleFixer implements CheckstyleFixer {
 			final var identEnd = SpanReformat.charColumn(lines, ident) + ident.getText().length();
 			if (!isBracketsAndWhitespace(line, identEnd, closeIndex + 1))
 				return null;
-			if (brackets == null)
-				brackets = line.substring(SpanReformat.charColumn(lines, declarator.dimensions().getFirst()), closeIndex + 1);
+			if (brackets == null) {
+				brackets = line.substring(
+						SpanReformat.charColumn(lines, declarator.dimensions().getFirst()), closeIndex + 1
+				);
+			}
 			edits.add(new LineEdit(ident.getLineNo() - 1, identEnd, closeIndex + 1, ""));
 		}
 		edits.add(new LineEdit(typeEnd.line(), typeEnd.index(), typeEnd.index(), brackets));
@@ -770,14 +782,17 @@ class ArrayTypeStyleFixer implements CheckstyleFixer {
 		// the text path cannot tell a parameter list from the declarators of one statement, so a
 		// parameter list wrapped one parameter per line reads as declarators
 		final var misreadParameterList = reported.name().getParent().getType() != TokenTypes.VARIABLE_DEF
-				&& attempt instanceof SkipResult skip && skip.reason().equals(SkipMessages.ARRAY_TYPE_STYLE_SKIP_MULTI_VARIABLE);
+				&& attempt instanceof SkipResult skip
+				&& skip.reason().equals(SkipMessages.ARRAY_TYPE_STYLE_SKIP_MULTI_VARIABLE);
 		if (attempt instanceof SkipResult && !misreadParameterList)
 			return attempt;
 		if (reported.annotatedBaseDimension())
 			return new SkipResult(SkipMessages.ARRAY_TYPE_STYLE_SKIP_ANNOTATED_BRACKETS);
 		if (isEscapedName(lines, reported.name()))
 			return new SkipResult(SkipMessages.ARRAY_TYPE_STYLE_SKIP_UNICODE_ESCAPE);
-		if (Boolean.TRUE.equals(FixerAst.locate(lines, lineIndex, column, ArrayTypeStyleCheck::inMultiVariableDeclarationAt)))
+		if (Boolean.TRUE.equals(
+				FixerAst.locate(lines, lineIndex, column, ArrayTypeStyleCheck::inMultiVariableDeclarationAt)
+		))
 			return new SkipResult(SkipMessages.ARRAY_TYPE_STYLE_SKIP_MULTI_VARIABLE);
 		if (reported.annotatedDimension())
 			return new SkipResult(SkipMessages.ARRAY_TYPE_STYLE_SKIP_ANNOTATED_BRACKETS);

@@ -155,7 +155,9 @@ class RedundantArrayCreationFixer implements CheckstyleFixer {
 				lines,
 				lineIndex,
 				column,
-				(root, line, nodeColumn) -> RedundantArrayCreationCheck.redundantArrayAt(root, line, nodeColumn, FixContext.getFilePath())
+				(root, line, nodeColumn) -> RedundantArrayCreationCheck.redundantArrayAt(
+						root, line, nodeColumn, FixContext.getFilePath()
+				)
 		);
 		return target == null ? FixerAst.noTarget(lines, lineIndex, column) : rewrite(lines, target);
 	}

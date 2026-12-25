@@ -363,7 +363,8 @@ public class MultilineCallFormattingCheck extends AbstractLineLimitCheck {
 				out.add(new LayoutViolation(openToken, MSG_LAMBDA_NOT_ON_OPENING));
 
 			if (lastArg != null) {
-				if ((isDirectBracelessLambda(lastArg) || containsChainedConstructor(lastArg)) && AstQuery.lastLine(lastArg) != openLine) {
+				if ((isDirectBracelessLambda(lastArg) || containsChainedConstructor(lastArg))
+						&& AstQuery.lastLine(lastArg) != openLine) {
 					if (AstQuery.lastLine(lastArg) == closeLine)
 						out.add(new LayoutViolation(rparen, MSG_CLOSING));
 				}

@@ -28,7 +28,9 @@ public final class AstDisplay {
 	 * the first as a sibling {@code IDENT}, with that segment's annotations just ahead of it, so
 	 * {@code dotted} writes the {@code .} the parser keeps as the parent instead.
 	 */
-	private static void addTypeParts(@Nonnull List<Object> parts, @Nonnull DetailAST node, boolean dotted, boolean annotated) {
+	private static void addTypeParts(
+			@Nonnull List<Object> parts, @Nonnull DetailAST node, boolean dotted, boolean annotated
+	) {
 		var afterAnnotations = false;
 		var first = true;
 		for (var child = AstText.firstRealChild(node); child != null; child = AstText.nextRealSibling(child)) {

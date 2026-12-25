@@ -20,7 +20,13 @@ public class PreferPrefixIncrementCheck extends AbstractAstCheck {
 	 * the operator sits, and which operator it is. Lines and columns are
 	 * zero-based.
 	 */
-	public record PostfixSpan(int operandLine, int operandColumn, int operatorLine, int operatorColumn, boolean increment) {}
+	public record PostfixSpan(
+			int operandLine,
+			int operandColumn,
+			int operatorLine,
+			int operatorColumn,
+			boolean increment
+	) {}
 
 	private static final String MSG_DEC = "prefer.prefix.decrement";
 	private static final String MSG_INC = "prefer.prefix.increment";
@@ -87,8 +93,16 @@ public class PreferPrefixIncrementCheck extends AbstractAstCheck {
 			top = top.getParent();
 		for (var node : AstQuery.collectMatching(top, PreferPrefixIncrementCheck::isPostfix)) {
 			final var operand = node.getFirstChild();
-			if (operand != null && node.getLineNo() == line + 1 && node.getColumnNo() == column && isValueDiscarded(node))
-				return new PostfixSpan(AstQuery.firstLine(operand) - 1, AstQuery.firstColumn(operand), line, column, node.getType() == TokenTypes.POST_INC);
+			if (operand != null && node.getLineNo() == line + 1 && node.getColumnNo() == column
+					&& isValueDiscarded(node)) {
+				return new PostfixSpan(
+						AstQuery.firstLine(operand) - 1,
+						AstQuery.firstColumn(operand),
+						line,
+						column,
+						node.getType() == TokenTypes.POST_INC
+				);
+			}
 		}
 		return null;
 	}

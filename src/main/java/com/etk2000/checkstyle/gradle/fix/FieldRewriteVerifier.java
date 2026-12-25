@@ -63,7 +63,13 @@ final class FieldRewriteVerifier {
 	 * Javadoc of that member's declaration, and {@code leading} when the code it binds by sits ahead
 	 * of its declaration's first name. {@code position} is where it starts.
 	 */
-	private record Binding(@Nonnull String text, boolean javadoc, boolean leading, @Nonnull String member, long position) {}
+	private record Binding(
+			@Nonnull String text,
+			boolean javadoc,
+			boolean leading,
+			@Nonnull String member,
+			long position
+	) {}
 
 	/**
 	 * A doc comment outside every run; {@code attached} when it documents a declaration, rather
@@ -89,7 +95,11 @@ final class FieldRewriteVerifier {
 	 * its class bodies' field orders ({@link FieldInitializers#bodyOrders}), each null when it
 	 * does not parse.
 	 */
-	private record Memo(@Nonnull List<String> lines, @Nullable List<Object> skeleton, @Nullable List<BodyOrder> orders) {}
+	private record Memo(
+			@Nonnull List<String> lines,
+			@Nullable List<Object> skeleton,
+			@Nullable List<BodyOrder> orders
+	) {}
 
 	private record Positioned(int line, int column, @Nonnull Object value) {}
 
@@ -120,7 +130,11 @@ final class FieldRewriteVerifier {
 	 * comments outside every run. {@code mergeRuns} when each class body's runs were
 	 * {@linkplain #partition merged into one}.
 	 */
-	private record Attachment(@Nonnull Map<DetailAST, List<Binding>> bound, @Nonnull List<Positioned> loose, boolean mergeRuns) {}
+	private record Attachment(
+			@Nonnull Map<DetailAST, List<Binding>> bound,
+			@Nonnull List<Positioned> loose,
+			boolean mergeRuns
+	) {}
 
 	private static final char BOM = 0xFEFF;
 	/** A rewrite's buffer before it, and after it with and without the runs folded into it. */
@@ -220,11 +234,16 @@ final class FieldRewriteVerifier {
 				}
 				final var owner = documented == null ? null : owners.get(documented);
 				if (owner == null || owner < 0) {
-					loose.add(new Positioned(DocComments.line(at), (int) at, new LooseDoc(text, documented != null && declarationStarts.contains(documented))));
+					loose.add(new Positioned(
+							DocComments.line(at),
+							(int) at,
+							new LooseDoc(text, documented != null && declarationStarts.contains(documented))
+					));
 					continue;
 				}
 			}
-			final var codeFollows = after != null && DocComments.line(after.getKey()) == DocComments.line(comment.end());
+			final var codeFollows = after != null
+					&& DocComments.line(after.getKey()) == DocComments.line(comment.end());
 			final var codePrecedes = before != null && DocComments.line(before.getKey()) == DocComments.line(at);
 			Entry<Long, Integer> code = null;
 			if (codeFollows && after.getValue() >= 0 || !codePrecedes && after != null && after.getValue() >= 0)
@@ -238,7 +257,9 @@ final class FieldRewriteVerifier {
 			final var declaration = declarations.get(code.getValue());
 			final var member = memberAt(declaration, code.getKey());
 			final var leading = code.getKey() < position(declaration.getFirst().findFirstToken(TokenTypes.IDENT));
-			bound.computeIfAbsent(member, k -> new ArrayList<>()).add(new Binding(text, false, leading, member.findFirstToken(TokenTypes.IDENT).getText(), at));
+			bound.computeIfAbsent(member, k -> new ArrayList<>()).add(new Binding(
+					text, false, leading, member.findFirstToken(TokenTypes.IDENT).getText(), at
+			));
 		}
 		return new Attachment(bound, loose, mergeRuns);
 	}
@@ -454,7 +475,8 @@ final class FieldRewriteVerifier {
 		final var skeleton = skeletonOf(root, parsed, false);
 		if (memos.size() == MEMO_SIZE)
 			memos.removeFirst();
-		final var memo = new Memo(List.copyOf(lines), skeleton, root == null ? null : FieldInitializers.bodyOrders(root));
+		final var memo =
+				new Memo(List.copyOf(lines), skeleton, root == null ? null : FieldInitializers.bodyOrders(root));
 		memos.add(memo);
 		return memo;
 	}
@@ -483,7 +505,9 @@ final class FieldRewriteVerifier {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static List<RunShape> partition(@Nonnull DetailAST objBlock, @Nonnull List<DetailAST> others, boolean mergeRuns) {
+	private static List<RunShape> partition(
+			@Nonnull DetailAST objBlock, @Nonnull List<DetailAST> others, boolean mergeRuns
+	) {
 		final var runs = new ArrayList<RunShape>();
 		RunShape interrupted = null;
 		RunShape run = null;
@@ -495,7 +519,8 @@ final class FieldRewriteVerifier {
 			if (run != null && memberType && enumRun != (type == TokenTypes.ENUM_CONSTANT_DEF))
 				run = null;
 			if (memberType) {
-				if (run == null && mergeRuns && interrupted != null && enumRun == (type == TokenTypes.ENUM_CONSTANT_DEF))
+				if (run == null && mergeRuns && interrupted != null
+						&& enumRun == (type == TokenTypes.ENUM_CONSTANT_DEF))
 					run = interrupted;
 				if (run == null) {
 					run = new RunShape(new ArrayList<>(), new HashMap<>());
@@ -619,21 +644,32 @@ final class FieldRewriteVerifier {
 		final var beforeComments = new IdentityHashMap<Set<String>, List<Binding>>();
 		final var afterComments = new IdentityHashMap<Set<String>, List<String>>();
 		for (var binding : before.bindings()) {
-			if (binding.javadoc())
-				beforeJavadocs.merge(List.of(binding.text(), before.declarations().get(binding.member())), 1, Integer::sum);
+			if (binding.javadoc()) {
+				beforeJavadocs.merge(
+						List.of(binding.text(), before.declarations().get(binding.member())), 1, Integer::sum
+				);
+			}
 			else {
 				final var leadsLine = binding.position() < before.lineStarts().get(binding.member());
 				final var landing = binding.leading()
-						? firstLanding((leadsLine ? before.lineMates() : before.declarations()).get(binding.member()), after)
+						? firstLanding(
+								(leadsLine ? before.lineMates() : before.declarations()).get(binding.member()), after
+						)
 						: binding.member();
 				beforeComments.computeIfAbsent(after.declarations().get(landing), k -> new ArrayList<>()).add(binding);
 			}
 		}
 		for (var binding : after.bindings()) {
-			if (binding.javadoc())
-				afterJavadocs.merge(List.of(binding.text(), after.declarations().get(binding.member())), 1, Integer::sum);
-			else
-				afterComments.computeIfAbsent(after.declarations().get(binding.member()), k -> new ArrayList<>()).add(binding.text());
+			if (binding.javadoc()) {
+				afterJavadocs.merge(
+						List.of(binding.text(), after.declarations().get(binding.member())), 1, Integer::sum
+				);
+			}
+			else {
+				afterComments.computeIfAbsent(
+						after.declarations().get(binding.member()), k -> new ArrayList<>()
+				).add(binding.text());
+			}
 		}
 		if (!beforeJavadocs.equals(afterJavadocs) || !beforeComments.keySet().equals(afterComments.keySet()))
 			return false;
@@ -656,7 +692,9 @@ final class FieldRewriteVerifier {
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static List<Object> skeleton(@Nonnull DetailAST node, @Nonnull Attachment attachment, @Nonnull List<Positioned> loose) {
+	private static List<Object> skeleton(
+			@Nonnull DetailAST node, @Nonnull Attachment attachment, @Nonnull List<Positioned> loose
+	) {
 		final var entries = new ArrayList<>(loose);
 		final var stack = new ArrayDeque<DetailAST>();
 		stack.push(node);

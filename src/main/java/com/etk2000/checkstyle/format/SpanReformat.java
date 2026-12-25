@@ -36,7 +36,8 @@ public final class SpanReformat {
 	}
 
 	// an odd backslash run before the `u` makes it an escape; `\\u0022` in a regex string is two characters, not a quote
-	private static final Pattern ESCAPED_DELIMITER = Pattern.compile("(?<!\\\\)(?:\\\\\\\\)*+\\\\u+00(?:0[AaDd]|2[27AaFf]|5[Cc])");
+	private static final Pattern ESCAPED_DELIMITER =
+			Pattern.compile("(?<!\\\\)(?:\\\\\\\\)*+\\\\u+00(?:0[AaDd]|2[27AaFf]|5[Cc])");
 
 	/**
 	 * Whether any of {@code lines[fromIdx + 1 .. toIdx]} begins inside a text block or multi-line block
@@ -68,7 +69,9 @@ public final class SpanReformat {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	static boolean[] beginsInMultilineLiteralByLine(@Nonnull List<String> lines, int fromIdx, int toIdx, @Nonnull LexerState start) {
+	static boolean[] beginsInMultilineLiteralByLine(
+			@Nonnull List<String> lines, int fromIdx, int toIdx, @Nonnull LexerState start
+	) {
 		final var flags = new boolean[toIdx - fromIdx + 1];
 		final var escaped = hasEscapedDelimiter(lines, fromIdx, toIdx);
 		var lexer = start;

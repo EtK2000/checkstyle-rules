@@ -21,7 +21,8 @@ public final class SourceComments {
 	 */
 	public record Comment(long start, long end, @Nonnull String text) {}
 
-	private static final List<String> COLUMN_DIRECTIVES = List.of("CHECKSTYLE.OFF", "CHECKSTYLE.ON", "CHECKSTYLE:OFF", "CHECKSTYLE:ON");
+	private static final List<String> COLUMN_DIRECTIVES =
+			List.of("CHECKSTYLE.OFF", "CHECKSTYLE.ON", "CHECKSTYLE:OFF", "CHECKSTYLE:ON");
 	private static final List<String> DIRECTIVES = List.of(
 			"$NON-NLS-",
 			"@formatter:",
@@ -45,7 +46,8 @@ public final class SourceComments {
 			"spotless:off",
 			"spotless:on"
 	);
-	private static final List<String> REGION_MARKERS = List.of("#endregion", "#region", "</editor-fold>", "<editor-fold", "endregion", "region");
+	private static final List<String> REGION_MARKERS =
+			List.of("#endregion", "#region", "</editor-fold>", "<editor-fold", "endregion", "region");
 	private static final Pattern DIRECTIVE_WORDS = Pattern.compile("(?i)falls?[ -]?thr(?:u|ough)|\\bnosem(?:grep)?\\b");
 	private static final Pattern LINE_COUNT = Pattern.compile("\\b(?i:next|for)\\s+[+-]?\\d+\\s+(?i:lines?)\\b");
 	private static final String LINE_COUNT_MARKER = "CHECKSTYLE";
@@ -169,7 +171,9 @@ public final class SourceComments {
 		}
 		final var body = body(comment);
 		for (var marker : REGION_MARKERS) {
-			if (body.startsWith(marker) && (marker.startsWith("<") || body.length() == marker.length() || Character.isWhitespace(body.charAt(marker.length()))))
+			if (body.startsWith(marker)
+					&& (marker.startsWith("<") || body.length() == marker.length()
+							|| Character.isWhitespace(body.charAt(marker.length()))))
 				return true;
 		}
 		return false;
@@ -199,7 +203,9 @@ public final class SourceComments {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	public static List<Comment> leadingDirectives(@Nonnull LineColumns lines, @Nonnull List<Comment> comments, @Nonnull DetailAST declarator) {
+	public static List<Comment> leadingDirectives(
+			@Nonnull LineColumns lines, @Nonnull List<Comment> comments, @Nonnull DetailAST declarator
+	) {
 		final var directives = new ArrayList<Comment>();
 		final var start = DocComments.firstToken(declarator);
 		final var name = declarator.findFirstToken(TokenTypes.IDENT);
@@ -235,7 +241,12 @@ public final class SourceComments {
 		final var lastLine = lines.lines().get(endLine - 1);
 		return startLine < nameLine
 				&& isBlank(lines, DocComments.position(startLine, 0), comment.start())
-				&& (endLine > startLine || isBlank(lines, comment.end(), DocComments.position(endLine, lastLine.codePointCount(0, lastLine.length()))))
+				&& (endLine > startLine
+						|| isBlank(
+								lines,
+								comment.end(),
+								DocComments.position(endLine, lastLine.codePointCount(0, lastLine.length()))
+						))
 				&& isDirective(comment.text());
 	}
 
@@ -275,7 +286,11 @@ public final class SourceComments {
 					if (line.startsWith("*/", i)) {
 						block.append("*/");
 						i += 2;
-						comments.add(new Comment(blockStart, DocComments.position(lineIndex + 1, line.codePointCount(0, i)), block.toString()));
+						comments.add(new Comment(
+								blockStart,
+								DocComments.position(lineIndex + 1, line.codePointCount(0, i)),
+								block.toString()
+						));
 						block = null;
 					}
 					else
@@ -291,7 +306,11 @@ public final class SourceComments {
 				}
 				else if (line.startsWith("//", i)) {
 					final var start = DocComments.position(lineIndex + 1, line.codePointCount(0, i));
-					comments.add(new Comment(start, DocComments.position(lineIndex + 1, line.codePointCount(0, line.length())), line.substring(i)));
+					comments.add(new Comment(
+							start,
+							DocComments.position(lineIndex + 1, line.codePointCount(0, line.length())),
+							line.substring(i)
+					));
 					break;
 				}
 				else if (line.startsWith("/*", i)) {

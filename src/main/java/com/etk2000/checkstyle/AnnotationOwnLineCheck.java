@@ -345,7 +345,8 @@ public class AnnotationOwnLineCheck extends AbstractAstCheck {
 		// so OWN_LINE never sees it. It is only a warning: the fixer leaves it to the user
 		final var declLine = declarationAnchor(ast).getLineNo();
 		for (var annotation : AstQuery.collectAnnotations(ast)) {
-			if (!ownLine.contains(annotation) && annotation.getLineNo() < declLine && AstQuery.lastLine(annotation) == declLine)
+			if (!ownLine.contains(annotation) && annotation.getLineNo() < declLine
+					&& AstQuery.lastLine(annotation) == declLine)
 				logWarning(annotation, AnnotationLayout.OWN_LINE.messageKey(), AstText.annotationName(annotation));
 		}
 	}

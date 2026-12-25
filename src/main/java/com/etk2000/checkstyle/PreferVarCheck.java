@@ -180,7 +180,8 @@ public class PreferVarCheck extends AbstractResolvingCheck {
 	 */
 	@CheckReturnValue
 	private static boolean createsRawArrayOfDeclaredGeneric(@Nonnull DetailAST type, @Nullable DetailAST value) {
-		if (value == null || value.getType() != TokenTypes.LITERAL_NEW || value.findFirstToken(TokenTypes.ARRAY_DECLARATOR) == null
+		if (value == null || value.getType() != TokenTypes.LITERAL_NEW
+				|| value.findFirstToken(TokenTypes.ARRAY_DECLARATOR) == null
 				|| AstQuery.findNewClassTypeArguments(value) != null)
 			return false;
 
@@ -238,7 +239,9 @@ public class PreferVarCheck extends AbstractResolvingCheck {
 			@Nonnull Set<DetailAST> visited
 	) {
 		final Function<DetailAST, DetailAST> declaring =
-				body -> methodsNamed(body, methodName).stream().anyMatch(PreferVarCheck::isTargetTypedMethod) ? body : null;
+				body -> methodsNamed(body, methodName).stream().anyMatch(PreferVarCheck::isTargetTypedMethod)
+						? body
+						: null;
 		return AstResolve.firstInHierarchy(List.of(objBlock), AstResolve::inheritedBodies, visited, declaring) != null;
 	}
 
@@ -543,7 +546,9 @@ public class PreferVarCheck extends AbstractResolvingCheck {
 		}
 		final var arms = value == null ? null : ProvenTypes.conditionalArms(value);
 		return arms != null && arms.stream().anyMatch(arm -> arm.getType() == TokenTypes.LITERAL_NULL)
-				&& arms.stream().allMatch(arm -> arm.getType() == TokenTypes.LITERAL_NULL || arm.getType() == TokenTypes.LITERAL_THROW);
+				&& arms.stream().allMatch(arm ->
+						arm.getType() == TokenTypes.LITERAL_NULL || arm.getType() == TokenTypes.LITERAL_THROW
+				);
 	}
 
 	/**
@@ -858,7 +863,8 @@ public class PreferVarCheck extends AbstractResolvingCheck {
 				final var assign = node.findFirstToken(TokenTypes.ASSIGN);
 				if (assign == null)
 					return false;
-				final var action = primitiveAction(node.findFirstToken(TokenTypes.TYPE), assign, ProvenTypes.forRoot(root));
+				final var action =
+						primitiveAction(node.findFirstToken(TokenTypes.TYPE), assign, ProvenTypes.forRoot(root));
 				return action != null && action != PrimitiveVarAction.ERROR;
 			}
 		}
@@ -994,12 +1000,16 @@ public class PreferVarCheck extends AbstractResolvingCheck {
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static String typeVariableErasure(@Nonnull DetailAST typeParameters, @Nonnull String name, @Nonnull Set<String> visited) {
+	private static String typeVariableErasure(
+			@Nonnull DetailAST typeParameters, @Nonnull String name, @Nonnull Set<String> visited
+	) {
 		if (!visited.add(name))
 			return null;
 
 		for (var parameter = typeParameters.getFirstChild(); parameter != null; parameter = parameter.getNextSibling()) {
-			final var ident = parameter.getType() == TokenTypes.TYPE_PARAMETER ? parameter.findFirstToken(TokenTypes.IDENT) : null;
+			final var ident = parameter.getType() == TokenTypes.TYPE_PARAMETER
+					? parameter.findFirstToken(TokenTypes.IDENT)
+					: null;
 			if (ident == null || !name.equals(ident.getText()))
 				continue;
 
@@ -1061,7 +1071,8 @@ public class PreferVarCheck extends AbstractResolvingCheck {
 		final var methodName = AstQuery.getMethodName(methodCall);
 		final var fqcn = methodName == null ? null : reflectionOwner(methodCall, methodName);
 		final var args = methodCall.findFirstToken(TokenTypes.ELIST);
-		return fqcn != null && ReflectionUtil.returnsPlainType(fqcn, methodName, args == null ? 0 : AstQuery.countArguments(args));
+		return fqcn != null
+				&& ReflectionUtil.returnsPlainType(fqcn, methodName, args == null ? 0 : AstQuery.countArguments(args));
 	}
 
 	/**
@@ -1120,7 +1131,9 @@ public class PreferVarCheck extends AbstractResolvingCheck {
 	 * diamond infers arguments the declaration does not have.
 	 */
 	@CheckReturnValue
-	private boolean constructsDeclaredType(@Nonnull DetailAST type, @Nullable String declared, @Nonnull DetailAST literalNew) {
+	private boolean constructsDeclaredType(
+			@Nonnull DetailAST type, @Nullable String declared, @Nonnull DetailAST literalNew
+	) {
 		final var created = types.newKey(literalNew, false);
 		final var createdSpelling = types.newKey(literalNew, true);
 		final var declaredSpelling = types.spelling(type);
@@ -1427,14 +1440,16 @@ public class PreferVarCheck extends AbstractResolvingCheck {
 			for (var arm : arms == null ? List.of(next) : arms) {
 				if (arm.getType() == TokenTypes.LAMBDA || arm.getType() == TokenTypes.METHOD_REF)
 					return true;
-				if (arm.getType() != TokenTypes.METHOD_CALL || ProvenTypes.isExact(types.keyOf(arm)) || callReturnsPlainType(arm))
+				if (arm.getType() != TokenTypes.METHOD_CALL || ProvenTypes.isExact(types.keyOf(arm))
+						|| callReturnsPlainType(arm))
 					continue;
 				if (isTargetTypedCall(arm) || callsSameFileTargetTypedMethod(arm) || !callTargetResolvable(arm))
 					return true;
 
 				final var arguments = arm.findFirstToken(TokenTypes.ELIST);
 				for (var argument = arguments == null ? null : arguments.getFirstChild(); argument != null; argument = argument.getNextSibling()) {
-					final var unwrapped = argument.getType() == TokenTypes.COMMA ? null : AstQuery.unwrapParensAndExpr(argument);
+					final var unwrapped =
+							argument.getType() == TokenTypes.COMMA ? null : AstQuery.unwrapParensAndExpr(argument);
 					if (unwrapped != null)
 						pending.push(unwrapped);
 				}

@@ -41,7 +41,11 @@ public class FieldConsolidationCheck extends AbstractAstCheck {
 	 * {@link AstText#annotationIdentities}, {@code type} is the full type with C-style brackets
 	 * folded in.
 	 */
-	public record DeclarationKey(@Nonnull Set<Integer> modifiers, @Nonnull List<String> annotations, @Nonnull String type) {}
+	public record DeclarationKey(
+			@Nonnull Set<Integer> modifiers,
+			@Nonnull List<String> annotations,
+			@Nonnull String type
+	) {}
 
 	/**
 	 * What {@link #crossesPin} reads off one stretch of fields: per position, whether its
@@ -95,7 +99,9 @@ public class FieldConsolidationCheck extends AbstractAstCheck {
 	 * any other only to one running code, so counting those is enough.
 	 */
 	@CheckReturnValue
-	private static boolean crossesPin(@Nonnull PinScope scope, int from, int end, @Nonnull int[] ownLive, @Nonnull int[] ownRunners) {
+	private static boolean crossesPin(
+			@Nonnull PinScope scope, int from, int end, @Nonnull int[] ownLive, @Nonnull int[] ownRunners
+	) {
 		if (!scope.live()[end])
 			return false;
 		final var group = scope.statics()[end] ? 1 : 0;
@@ -131,9 +137,13 @@ public class FieldConsolidationCheck extends AbstractAstCheck {
 	@Nullable
 	public static DeclarationKey declarationKey(@Nonnull DetailAST varDef) {
 		final var modifiers = varDef.findFirstToken(TokenTypes.MODIFIERS);
-		final var annotations = modifiers == null ? List.<String>of() : AstText.annotationIdentities(modifiers, AstText.MAX_ANNOTATION_DEPTH);
+		final var annotations = modifiers == null
+				? List.<String>of()
+				: AstText.annotationIdentities(modifiers, AstText.MAX_ANNOTATION_DEPTH);
 		final var type = typeName(varDef);
-		return annotations == null || type == null ? null : new DeclarationKey(modifierKeywords(varDef), annotations, type);
+		return annotations == null || type == null
+				? null
+				: new DeclarationKey(modifierKeywords(varDef), annotations, type);
 	}
 
 	/** The {@code ,} or {@code ;} ending {@code declarator}, or null when it has none. */
@@ -188,7 +198,9 @@ public class FieldConsolidationCheck extends AbstractAstCheck {
 	 * {@code Supplier} field) could never happen.
 	 */
 	@CheckReturnValue
-	private static boolean freezesBelowPin(@Nonnull List<List<DetailAST>> segment, @Nonnull PinScope scope, int start, int end) {
+	private static boolean freezesBelowPin(
+			@Nonnull List<List<DetailAST>> segment, @Nonnull PinScope scope, int start, int end
+	) {
 		if (scope.live()[end] || !scope.live()[start])
 			return false;
 		final var joining = FieldSortingCheck.classifyField(segment.get(end).getFirst());
@@ -213,7 +225,9 @@ public class FieldConsolidationCheck extends AbstractAstCheck {
 			return true;
 		final var value = oneLineInitializer(lines, declarator);
 		final var name = fieldName(declarator);
-		return value != null && name.codePointCount(0, name.length()) + value.codePointCount(0, value.length()) <= MAX_SHORT_DECLARATOR_LENGTH;
+		return value != null
+				&& name.codePointCount(0, name.length()) + value.codePointCount(0, value.length())
+						<= MAX_SHORT_DECLARATOR_LENGTH;
 	}
 
 	/**
@@ -222,7 +236,8 @@ public class FieldConsolidationCheck extends AbstractAstCheck {
 	 */
 	@CheckReturnValue
 	private static boolean joinsTight(@Nonnull StringBuilder joined, @Nonnull String continuation) {
-		return SpanReformat.joinsTight(joined, continuation) || joined.charAt(joined.length() - 1) == '{' || continuation.charAt(0) == '}';
+		return SpanReformat.joinsTight(joined, continuation) || joined.charAt(joined.length() - 1) == '{'
+				|| continuation.charAt(0) == '}';
 	}
 
 	@CheckReturnValue
@@ -312,7 +327,8 @@ public class FieldConsolidationCheck extends AbstractAstCheck {
 					|| anonymousClassBound.contains(fieldName(declarator)) != bound
 					|| !isShort(lines, declarator))
 				return null;
-			if (key.modifiers().contains(TokenTypes.FINAL) && declarator.findFirstToken(TokenTypes.ASSIGN) != null != initialized)
+			if (key.modifiers().contains(TokenTypes.FINAL)
+					&& declarator.findFirstToken(TokenTypes.ASSIGN) != null != initialized)
 				return null;
 		}
 		return List.of(key, key.modifiers().contains(TokenTypes.FINAL) && initialized, bound);
@@ -471,7 +487,9 @@ public class FieldConsolidationCheck extends AbstractAstCheck {
 			final var run = open.get(identity);
 			if (run != null
 					&& (!inOrder || runOf[i - 1] == run)
-					&& !crossesDependency(group, linked, position, at -> at > starts.get(run) && at < end && runOf[at] != run)
+					&& !crossesDependency(
+							group, linked, position, at -> at > starts.get(run) && at < end && runOf[at] != run
+					)
 					&& !crossesPin(pinScope, starts.get(run) + 1, end, ownLive.get(run), ownRunners.get(run))
 					&& !freezesBelowPin(segment, pinScope, starts.get(run), end)
 					&& !crossesDependency(group, readAtInitBy, position, at -> at >= starts.get(run))) {
@@ -518,7 +536,9 @@ public class FieldConsolidationCheck extends AbstractAstCheck {
 
 	/** True when a line holding only a comment sits between the declarations {@code prev} and {@code curr}. */
 	@CheckReturnValue
-	private static boolean separatedByComment(@Nonnull List<DetailAST> prev, @Nonnull List<DetailAST> curr, @Nonnull List<String> lines) {
+	private static boolean separatedByComment(
+			@Nonnull List<DetailAST> prev, @Nonnull List<DetailAST> curr, @Nonnull List<String> lines
+	) {
 		final var currLine = DocComments.line(DocComments.firstToken(curr.getFirst()));
 		for (var line = semiLine(prev) + 1; line < currLine; ++line) {
 			if (!lines.get(line - 1).isBlank())
@@ -572,7 +592,8 @@ public class FieldConsolidationCheck extends AbstractAstCheck {
 			};
 			if (open != null) {
 				final var content = open == current ? current.getFirstChild() : open.getNextSibling();
-				if (content != null && content.getType() != TokenTypes.RCURLY && current.getLastChild().getLineNo() != open.getLineNo())
+				if (content != null && content.getType() != TokenTypes.RCURLY
+						&& current.getLastChild().getLineNo() != open.getLineNo())
 					return true;
 			}
 			for (var child = current.getFirstChild(); child != null; child = child.getNextSibling())
@@ -710,7 +731,13 @@ public class FieldConsolidationCheck extends AbstractAstCheck {
 		for (var run : runs(ast, lines(), this::docComments, this::comments)) {
 			for (var i = 1; i < run.size(); ++i) {
 				final var curr = run.get(i).getFirst();
-				log(curr.findFirstToken(TokenTypes.IDENT), MSG_KEY, fieldName(curr), fieldName(run.get(i - 1).getLast()), typeName(curr));
+				log(
+						curr.findFirstToken(TokenTypes.IDENT),
+						MSG_KEY,
+						fieldName(curr),
+						fieldName(run.get(i - 1).getLast()),
+						typeName(curr)
+				);
 			}
 		}
 	}

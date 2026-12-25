@@ -128,7 +128,9 @@ public class PreferStandardCharsetsCheck extends AbstractResolvingCheck {
 	private static boolean catchesEncodingFailure(@Nonnull DetailAST tryAst) {
 		for (var clause = tryAst.getFirstChild(); clause != null; clause = clause.getNextSibling()) {
 			if (clause.getType() == TokenTypes.LITERAL_CATCH
-					&& namesEncodingFailure(clause.findFirstToken(TokenTypes.PARAMETER_DEF).findFirstToken(TokenTypes.TYPE)))
+					&& namesEncodingFailure(
+							clause.findFirstToken(TokenTypes.PARAMETER_DEF).findFirstToken(TokenTypes.TYPE)
+					))
 				return true;
 		}
 		return false;
@@ -146,7 +148,8 @@ public class PreferStandardCharsetsCheck extends AbstractResolvingCheck {
 			@Nonnull String name
 	) {
 		for (var member = body.getFirstChild(); member != null && member != stop; member = member.getNextSibling()) {
-			if (declarationTypes.contains(member.getType()) && name.equals(member.findFirstToken(TokenTypes.IDENT).getText()))
+			if (declarationTypes.contains(member.getType())
+					&& name.equals(member.findFirstToken(TokenTypes.IDENT).getText()))
 				return true;
 		}
 		return false;
@@ -155,7 +158,8 @@ public class PreferStandardCharsetsCheck extends AbstractResolvingCheck {
 	/** Whether {@code scope}, a type or method declaration, declares a type parameter named {@code name}. */
 	@CheckReturnValue
 	private static boolean declaresTypeParameter(@Nonnull DetailAST scope, @Nonnull String name) {
-		return (TYPE_DEFS.contains(scope.getType()) || scope.getType() == TokenTypes.METHOD_DEF || scope.getType() == TokenTypes.CTOR_DEF)
+		return (TYPE_DEFS.contains(scope.getType()) || scope.getType() == TokenTypes.METHOD_DEF
+				|| scope.getType() == TokenTypes.CTOR_DEF)
 				&& VariableScope.typeParameter(scope, name) != null;
 	}
 
@@ -168,7 +172,8 @@ public class PreferStandardCharsetsCheck extends AbstractResolvingCheck {
 	@CheckReturnValue
 	@Nullable
 	public static DetailAST forNameCallAt(@Nonnull DetailAST root, int line, int column) {
-		final var literal = AstQuery.findNodeAt(root, line, column, node -> node.getType() == TokenTypes.STRING_LITERAL);
+		final var literal =
+				AstQuery.findNodeAt(root, line, column, node -> node.getType() == TokenTypes.STRING_LITERAL);
 		return literal == null ? null : forNameCallOf(literal);
 	}
 
@@ -225,7 +230,8 @@ public class PreferStandardCharsetsCheck extends AbstractResolvingCheck {
 	) {
 		for (var superBody : AstResolve.supertypeBodies(body)) {
 			if (seen.add(superBody)
-					&& (declaresBefore(superBody, null, declarationTypes, name) || inheritsMember(superBody, declarationTypes, name, seen)))
+					&& (declaresBefore(superBody, null, declarationTypes, name)
+							|| inheritsMember(superBody, declarationTypes, name, seen)))
 				return true;
 		}
 		return false;
@@ -347,11 +353,15 @@ public class PreferStandardCharsetsCheck extends AbstractResolvingCheck {
 			return null;
 		final var types = ProvenTypes.forFileOf(call);
 		final var key = switch (unwrapped.getType()) {
-			case TokenTypes.DOT -> AstQuery.isPureDotChainOrIdent(unwrapped) ? types.typeNamedBy(unwrapped, call) : null;
+			case TokenTypes.DOT -> AstQuery.isPureDotChainOrIdent(unwrapped)
+					? types.typeNamedBy(unwrapped, call)
+					: null;
 			case TokenTypes.TYPECAST -> types.keyOf(unwrapped);
 			default -> null;
 		};
-		return key == null || !ProvenTypes.isExact(key) || key.startsWith("#") || key.endsWith("]") ? null : ProvenTypes.base(key);
+		return key == null || !ProvenTypes.isExact(key) || key.startsWith("#") || key.endsWith("]")
+				? null
+				: ProvenTypes.base(key);
 	}
 
 	/**
@@ -369,7 +379,8 @@ public class PreferStandardCharsetsCheck extends AbstractResolvingCheck {
 		return CHARSET_MAP.get(charsetName.toLowerCase(Locale.ROOT));
 	}
 
-	private boolean charsetSingleTypeImported, forNameStaticallyImported, hasPackage, standardCharsetsDeclaredTopLevel, standardCharsetsSingleTypeImported;
+	private boolean charsetSingleTypeImported, forNameStaticallyImported, hasPackage, standardCharsetsDeclaredTopLevel,
+			standardCharsetsSingleTypeImported;
 	@Nullable
 	private VariableScope variableScope;
 
@@ -388,7 +399,9 @@ public class PreferStandardCharsetsCheck extends AbstractResolvingCheck {
 			}
 			case TokenTypes.LITERAL_FALSE, TokenTypes.LITERAL_TRUE -> "boolean";
 			case TokenTypes.LITERAL_NEW -> {
-				final var className = expr.findFirstToken(TokenTypes.ARRAY_DECLARATOR) == null ? AstText.findNewClassName(expr) : null;
+				final var className = expr.findFirstToken(TokenTypes.ARRAY_DECLARATOR) == null
+						? AstText.findNewClassName(expr)
+						: null;
 				yield className == null ? null : resolve(className);
 			}
 			case TokenTypes.LITERAL_NULL -> "null";
@@ -429,7 +442,9 @@ public class PreferStandardCharsetsCheck extends AbstractResolvingCheck {
 				}
 				case TokenTypes.PACKAGE_DEF -> hasPackage = true;
 				case TokenTypes.STATIC_IMPORT -> {
-					if ((CHARSET_FQCN + '.' + FOR_NAME).equals(FullIdent.createFullIdent(child.getFirstChild().getNextSibling()).getText()))
+					if ((CHARSET_FQCN + '.' + FOR_NAME).equals(
+							FullIdent.createFullIdent(child.getFirstChild().getNextSibling()).getText()
+					))
 						forNameStaticallyImported = true;
 				}
 				default -> {
@@ -514,13 +529,15 @@ public class PreferStandardCharsetsCheck extends AbstractResolvingCheck {
 			if (lookup == ScopeLookup.FOUND
 					|| !proven
 							&& lookup == ScopeLookup.UNKNOWN
-							&& (variableScope.singleStaticImportLookup(name) == ScopeLookup.UNKNOWN || variableScope.staticImportMayBindVariable(name, false)))
+							&& (variableScope.singleStaticImportLookup(name) == ScopeLookup.UNKNOWN
+									|| variableScope.staticImportMayBindVariable(name, false)))
 				return true;
 		}
 		final var declarationTypes = typeName ? TYPE_DEFS : METHOD_DEFS;
 		var child = node;
 		for (var scope = node.getParent(); scope != null; child = scope, scope = scope.getParent()) {
-			if (typeName && TYPE_DEFS.contains(scope.getType()) && name.equals(scope.findFirstToken(TokenTypes.IDENT).getText()))
+			if (typeName && TYPE_DEFS.contains(scope.getType())
+					&& name.equals(scope.findFirstToken(TokenTypes.IDENT).getText()))
 				return true;
 			if (typeName && declaresTypeParameter(scope, name))
 				return true;
@@ -615,7 +632,8 @@ public class PreferStandardCharsetsCheck extends AbstractResolvingCheck {
 		final var argCount = AstQuery.countArguments(elist);
 		final var fqcn = callTargetFqcn(ast);
 		final var callName = callName(ast);
-		final var parameter = fqcn == null || callName == null ? null : ReflectionUtil.findCharsetParameter(fqcn, callName, argCount);
+		final var parameter =
+				fqcn == null || callName == null ? null : ReflectionUtil.findCharsetParameter(fqcn, callName, argCount);
 		final var charsetArgIndex = parameter == null ? -1 : parameter.index();
 
 		if (parameter != null && isOverloadAvailable(parameter, ast)) {
@@ -625,7 +643,9 @@ public class PreferStandardCharsetsCheck extends AbstractResolvingCheck {
 				if (constant != null) {
 					final var name = arg.getText().substring(1, arg.getText().length() - 1);
 					if (isStandardCharsetsNameTaken(arg)
-							|| ReflectionUtil.charsetOverloadWidensCheckedExceptions(fqcn, callName, charsetArgIndex, argumentTypes(elist))
+							|| ReflectionUtil.charsetOverloadWidensCheckedExceptions(
+									fqcn, callName, charsetArgIndex, argumentTypes(elist)
+							)
 							|| isCaughtAsEncodingFailure(arg))
 						logWarning(arg, MSG_LITERAL, name, constant);
 					else

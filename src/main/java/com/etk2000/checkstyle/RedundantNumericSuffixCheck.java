@@ -33,7 +33,8 @@ public class RedundantNumericSuffixCheck extends AbstractResolvingCheck {
 			"byte", "char", "double", "int", "long", "short", "java.lang.Byte", "java.lang.Character",
 			"java.lang.Double", "java.lang.Integer", "java.lang.Long", "java.lang.Short"
 	);
-	private static final Set<String> NUMERIC_PRIMITIVES = Set.of("byte", "char", "double", "float", "int", "long", "short");
+	private static final Set<String> NUMERIC_PRIMITIVES =
+			Set.of("byte", "char", "double", "float", "int", "long", "short");
 	private static final String DOUBLE = "double";
 	private static final String FLOAT = "float";
 	private static final String MSG_KEY = "redundant.numeric.suffix";
@@ -336,7 +337,8 @@ public class RedundantNumericSuffixCheck extends AbstractResolvingCheck {
 		final var suffix = text.substring(text.length() - 1);
 		switch (ast.getType()) {
 			case TokenTypes.NUM_DOUBLE -> {
-				if (!isIntegerValue(text) || keepsValueAsInt(text, false) && hasProvenPrimitiveTarget(ast, isZero(text)))
+				if (!isIntegerValue(text)
+						|| keepsValueAsInt(text, false) && hasProvenPrimitiveTarget(ast, isZero(text)))
 					log(ast, MSG_KEY, suffix);
 			}
 			case TokenTypes.NUM_FLOAT -> {

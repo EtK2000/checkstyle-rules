@@ -38,7 +38,8 @@ class PreferStandardCharsetsFixer implements CheckstyleFixer {
 		if (argument.getType() != TokenTypes.STRING_LITERAL)
 			return new SkipResult(SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_UNPROVEN);
 		final var literalText = argument.getText();
-		final var constant = PreferStandardCharsetsCheck.standardCharsetConstant(literalText.substring(1, literalText.length() - 1));
+		final var constant =
+				PreferStandardCharsetsCheck.standardCharsetConstant(literalText.substring(1, literalText.length() - 1));
 		if (constant == null)
 			return new SkipResult(SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_UNPROVEN);
 		if (PreferStandardCharsetsCheck.isStatementExpression(call))
@@ -50,7 +51,8 @@ class PreferStandardCharsetsFixer implements CheckstyleFixer {
 		final var line = lines.get(lineIndex);
 		final var start = LineText.charIndexOfColumn(line, AstQuery.firstColumn(call));
 		final var end = LineText.charIndexOfColumn(line, rparen.getColumnNo()) + 1;
-		final var withoutLiteral = line.substring(start, charColumn) + line.substring(charColumn + literalText.length(), end);
+		final var withoutLiteral = line.substring(start, charColumn)
+				+ line.substring(charColumn + literalText.length(), end);
 		if (withoutLiteral.contains("/*") || withoutLiteral.contains("//"))
 			return new SkipResult(SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_FOR_NAME_COMMENT);
 		return new FixResult(
@@ -76,12 +78,15 @@ class PreferStandardCharsetsFixer implements CheckstyleFixer {
 				lines,
 				lineIndex,
 				charColumn,
-				(root, row, column) -> AstQuery.findNodeAt(root, row, column, node -> node.getType() == TokenTypes.STRING_LITERAL)
+				(root, row, column) -> AstQuery.findNodeAt(
+						root, row, column, node -> node.getType() == TokenTypes.STRING_LITERAL
+				)
 		);
 		if (literal == null || PreferStandardCharsetsCheck.isForNameArgument(literal))
 			return new SkipResult(SkipMessages.PREFER_STANDARD_CHARSETS_SKIP_UNPROVEN);
 		final var literalText = literal.getText();
-		final var constant = PreferStandardCharsetsCheck.standardCharsetConstant(literalText.substring(1, literalText.length() - 1));
+		final var constant =
+				PreferStandardCharsetsCheck.standardCharsetConstant(literalText.substring(1, literalText.length() - 1));
 		if (constant == null)
 			return new SkipResult(SkipMessages.PREFER_STANDARD_CHARSETS_SKIP);
 

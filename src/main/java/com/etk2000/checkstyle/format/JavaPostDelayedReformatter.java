@@ -49,7 +49,8 @@ public final class JavaPostDelayedReformatter {
 		final var block = ArgLayoutClassifier.directInlineBlock(elist.getFirstChild());
 		final var braceBody = block.getType() == TokenTypes.LAMBDA
 				? block.findFirstToken(TokenTypes.SLIST) : block.findFirstToken(TokenTypes.OBJBLOCK);
-		final var lcurly = braceBody.getType() == TokenTypes.SLIST ? braceBody : braceBody.findFirstToken(TokenTypes.LCURLY);
+		final var lcurly =
+				braceBody.getType() == TokenTypes.SLIST ? braceBody : braceBody.findFirstToken(TokenTypes.LCURLY);
 		final var rcurly = braceBody.findFirstToken(TokenTypes.RCURLY);
 
 		final var openIdx = call.getLineNo() - 1;
@@ -86,14 +87,17 @@ public final class JavaPostDelayedReformatter {
 			final var bodyFragments = SpanReformat.slice(lines, lcurlyIdx, lcurlyCol + 1, semiIdx, semiCol);
 			bodyFragments.addAll(SpanReformat.slice(lines, semiIdx, semiCol + 1, rcurlyIdx, rcurlyCol));
 			final var body = SpanReformat.collapse(bodyFragments);
-			final var afterBrace = SpanReformat.collapse(SpanReformat.slice(lines, rcurlyIdx, rcurlyCol + 1, closeIdx, rparenCol));
+			final var afterBrace =
+					SpanReformat.collapse(SpanReformat.slice(lines, rcurlyIdx, rcurlyCol + 1, closeIdx, rparenCol));
 			final var oneLine = firstLineIndent + head + " " + body + afterBrace + suffix;
 			if (LineLength.tabExpandedLength(oneLine) <= maxLineWidth)
 				return new Reformatted(openIdx, closeIdx, List.of(oneLine));
 		}
 
 		final var broken = new ArrayList<String>();
-		broken.add(firstLineIndent + SpanReformat.collapse(SpanReformat.slice(lines, openIdx, 0, lcurlyIdx, lcurlyCol + 1)));
+		broken.add(
+				firstLineIndent + SpanReformat.collapse(SpanReformat.slice(lines, openIdx, 0, lcurlyIdx, lcurlyCol + 1))
+		);
 		// code sharing a line with the `{` or the `}` moves onto its own body line
 		if (lcurlyIdx == rcurlyIdx)
 			addCode(broken, lines.get(lcurlyIdx).substring(lcurlyCol + 1, rcurlyCol));
@@ -103,8 +107,15 @@ public final class JavaPostDelayedReformatter {
 				broken.add(lines.get(i));
 			addCode(broken, lines.get(rcurlyIdx).substring(0, rcurlyCol));
 		}
-		broken.add(SpanReformat.collapse(SpanReformat.slice(lines, rcurlyIdx, rcurlyCol, closeIdx, rparenCol + 1)) + suffix.substring(1));
-		return new Reformatted(openIdx, closeIdx, JavaSpanReindenter.reindent(broken, baseTabs, SpanReformat.lexerStateAt(lines, openIdx)));
+		broken.add(
+				SpanReformat.collapse(SpanReformat.slice(lines, rcurlyIdx, rcurlyCol, closeIdx, rparenCol + 1))
+						+ suffix.substring(1)
+		);
+		return new Reformatted(
+				openIdx,
+				closeIdx,
+				JavaSpanReindenter.reindent(broken, baseTabs, SpanReformat.lexerStateAt(lines, openIdx))
+		);
 	}
 
 	private JavaPostDelayedReformatter() {

@@ -414,7 +414,8 @@ public class PreferExactAssertionCheck extends AbstractLineLimitCheck {
 						targets.add(target);
 				}
 			}
-			if (!instanceofEmitted && exprType == TokenTypes.LNOT && canSwapAssertMethod(methodCall, scope, inherited)) {
+			if (!instanceofEmitted && exprType == TokenTypes.LNOT
+					&& canSwapAssertMethod(methodCall, scope, inherited)) {
 				final var replacement = assertsTrue ? "assertTrue" : "assertFalse";
 				final var target = new AssertionTarget(
 						AssertionRule.NEGATION,
@@ -919,7 +920,9 @@ public class PreferExactAssertionCheck extends AbstractLineLimitCheck {
 		final var call = receiver.stripTrailing() + target.replacementMethod()
 				+ '(' + String.join(", ", pieces) + ')' + (semi == null ? "" : ";");
 		final var relocated = SpanComments.relocate(lines, span, kept, call);
-		return relocated == null ? new CannotRewrite(AssertionRefusal.UNMERGEABLE_COMMENT) : new Rewritten(call, relocated);
+		return relocated == null
+				? new CannotRewrite(AssertionRefusal.UNMERGEABLE_COMMENT)
+				: new Rewritten(call, relocated);
 	}
 
 	/**

@@ -141,7 +141,8 @@ public class ControlFlowBracesCheck extends AbstractAstCheck {
 			return null;
 		final var body = getBody(keyword);
 		// an `else` whose body is an `if` is the chain's next link, not a body
-		final var elseIf = keyword.getType() == TokenTypes.LITERAL_ELSE && body != null && body.getType() == TokenTypes.LITERAL_IF;
+		final var elseIf = keyword.getType() == TokenTypes.LITERAL_ELSE && body != null
+				&& body.getType() == TokenTypes.LITERAL_IF;
 		return body == null || body.getType() == TokenTypes.EMPTY_STAT || elseIf ? null : keyword;
 	}
 
@@ -323,7 +324,8 @@ public class ControlFlowBracesCheck extends AbstractAstCheck {
 
 	@CheckReturnValue
 	private static int headerEndLine(@Nonnull DetailAST keyword) {
-		final var closeParen = keyword.getType() == TokenTypes.LITERAL_DO ? null : keyword.findFirstToken(TokenTypes.RPAREN);
+		final var closeParen =
+				keyword.getType() == TokenTypes.LITERAL_DO ? null : keyword.findFirstToken(TokenTypes.RPAREN);
 		return closeParen == null ? keyword.getLineNo() : closeParen.getLineNo();
 	}
 

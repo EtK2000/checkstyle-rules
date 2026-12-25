@@ -110,7 +110,9 @@ final class EarlierFieldWrites {
 	private static List<DetailAST> constantBodies(@Nonnull DetailAST enumDef) {
 		final var bodies = new ArrayList<DetailAST>();
 		for (var member = enumDef.findFirstToken(TokenTypes.OBJBLOCK).getFirstChild(); member != null; member = member.getNextSibling()) {
-			final var constantBody = member.getType() == TokenTypes.ENUM_CONSTANT_DEF ? member.findFirstToken(TokenTypes.OBJBLOCK) : null;
+			final var constantBody = member.getType() == TokenTypes.ENUM_CONSTANT_DEF
+					? member.findFirstToken(TokenTypes.OBJBLOCK)
+					: null;
 			if (constantBody != null)
 				bodies.add(constantBody);
 		}
@@ -137,7 +139,8 @@ final class EarlierFieldWrites {
 	 */
 	@CheckReturnValue
 	private static boolean escapes(@Nonnull DetailAST thisNode) {
-		final var qualified = thisNode.getParent().getType() == TokenTypes.DOT && thisNode.getParent().getLastChild() == thisNode;
+		final var qualified = thisNode.getParent().getType() == TokenTypes.DOT
+				&& thisNode.getParent().getLastChild() == thisNode;
 		final var parent = (qualified ? thisNode.getParent() : thisNode).getParent();
 		return parent.getType() != TokenTypes.DOT && parent.getType() != TokenTypes.METHOD_REF;
 	}
@@ -161,7 +164,8 @@ final class EarlierFieldWrites {
 
 	@CheckReturnValue
 	private static boolean isOverridable(@Nonnull DetailAST method) {
-		if (AstQuery.hasModifier(method, TokenTypes.LITERAL_PRIVATE) || AstQuery.hasModifier(method, TokenTypes.LITERAL_STATIC)
+		if (AstQuery.hasModifier(method, TokenTypes.LITERAL_PRIVATE)
+				|| AstQuery.hasModifier(method, TokenTypes.LITERAL_STATIC)
 				|| AstQuery.hasModifier(method, TokenTypes.FINAL))
 			return false;
 		final var type = method.getParent().getParent();
@@ -199,7 +203,9 @@ final class EarlierFieldWrites {
 	 * {@code lines} parses to {@code root}) may write the field.
 	 */
 	@CheckReturnValue
-	static boolean mayBeWrittenEarlier(@Nonnull List<String> lines, @Nonnull DetailAST root, @Nonnull DetailAST declarator) {
+	static boolean mayBeWrittenEarlier(
+			@Nonnull List<String> lines, @Nonnull DetailAST root, @Nonnull DetailAST declarator
+	) {
 		final var scan = new EarlierFieldWrites(lines, root, declarator);
 		return scan.escapeSplitsName || scan.earlierCodeMayWrite() || scan.overriderMayWrite();
 	}
@@ -360,7 +366,8 @@ final class EarlierFieldWrites {
 	@CheckReturnValue
 	private boolean declares(@Nonnull DetailAST type, @Nonnull String method) {
 		for (var member = type.findFirstToken(TokenTypes.OBJBLOCK).getFirstChild(); member != null; member = member.getNextSibling()) {
-			if (member.getType() == TokenTypes.METHOD_DEF && method.equals(nameOf(member.findFirstToken(TokenTypes.IDENT))))
+			if (member.getType() == TokenTypes.METHOD_DEF
+					&& method.equals(nameOf(member.findFirstToken(TokenTypes.IDENT))))
 				return true;
 		}
 		final var supertypes = directSupertypes(type);
@@ -377,11 +384,14 @@ final class EarlierFieldWrites {
 	private List<DetailAST> directSupertypes(@Nonnull DetailAST type) {
 		final var names = new ArrayList<DetailAST>();
 		switch (type.getType()) {
-			case TokenTypes.ENUM_CONSTANT_DEF -> names.add(type.getParent().getParent().findFirstToken(TokenTypes.IDENT));
+			case TokenTypes.ENUM_CONSTANT_DEF -> names.add(
+					type.getParent().getParent().findFirstToken(TokenTypes.IDENT)
+			);
 			case TokenTypes.LITERAL_NEW -> names.add(typeName(type));
 			default -> {
 				for (var clause = type.getFirstChild(); clause != null; clause = clause.getNextSibling()) {
-					if (clause.getType() != TokenTypes.EXTENDS_CLAUSE && clause.getType() != TokenTypes.IMPLEMENTS_CLAUSE)
+					if (clause.getType() != TokenTypes.EXTENDS_CLAUSE
+							&& clause.getType() != TokenTypes.IMPLEMENTS_CLAUSE)
 						continue;
 					for (var supertype = clause.getFirstChild(); supertype != null; supertype = supertype.getNextSibling()) {
 						if (supertype.getType() == TokenTypes.IDENT || supertype.getType() == TokenTypes.DOT)
@@ -481,10 +491,12 @@ final class EarlierFieldWrites {
 				var constructors = 0;
 				var openConstructors = 0;
 				for (var member = type.findFirstToken(TokenTypes.OBJBLOCK).getFirstChild(); member != null; member = member.getNextSibling()) {
-					final var isConstructor = member.getType() == TokenTypes.COMPACT_CTOR_DEF || member.getType() == TokenTypes.CTOR_DEF;
+					final var isConstructor = member.getType() == TokenTypes.COMPACT_CTOR_DEF
+							|| member.getType() == TokenTypes.CTOR_DEF;
 					if (isConstructor)
 						++constructors;
-					if (!isConstructor && member.getType() != TokenTypes.METHOD_DEF || AstQuery.hasModifier(member, TokenTypes.LITERAL_PRIVATE))
+					if (!isConstructor && member.getType() != TokenTypes.METHOD_DEF
+							|| AstQuery.hasModifier(member, TokenTypes.LITERAL_PRIVATE))
 						continue;
 					if (isConstructor)
 						++openConstructors;
@@ -506,7 +518,8 @@ final class EarlierFieldWrites {
 		for (var member = type.findFirstToken(TokenTypes.OBJBLOCK).getFirstChild(); member != null; member = member.getNextSibling()) {
 			if (member.getType() == TokenTypes.INSTANCE_INIT)
 				enqueue(member);
-			else if (member.getType() == TokenTypes.VARIABLE_DEF && !AstQuery.hasModifier(member, TokenTypes.LITERAL_STATIC))
+			else if (member.getType() == TokenTypes.VARIABLE_DEF
+					&& !AstQuery.hasModifier(member, TokenTypes.LITERAL_STATIC))
 				enqueueInitializer(member);
 		}
 	}
@@ -567,7 +580,9 @@ final class EarlierFieldWrites {
 					if (ident != null)
 						variables.add(nameOf(ident));
 				}
-				case TokenTypes.METHOD_DEF -> methods.computeIfAbsent(nameOf(ident), key -> new ArrayList<>()).add(node);
+				case TokenTypes.METHOD_DEF -> methods.computeIfAbsent(
+						nameOf(ident), key -> new ArrayList<>()
+				).add(node);
 				default -> {
 				}
 			}
@@ -593,7 +608,8 @@ final class EarlierFieldWrites {
 		}
 		if (type == owner)
 			return;
-		final var isInterface = type.getType() == TokenTypes.INTERFACE_DEF || type.getType() == TokenTypes.ANNOTATION_DEF;
+		final var isInterface = type.getType() == TokenTypes.INTERFACE_DEF
+				|| type.getType() == TokenTypes.ANNOTATION_DEF;
 		for (var member = type.findFirstToken(TokenTypes.OBJBLOCK).getFirstChild(); member != null; member = member.getNextSibling()) {
 			switch (member.getType()) {
 				case TokenTypes.ENUM_CONSTANT_DEF -> {
@@ -624,7 +640,8 @@ final class EarlierFieldWrites {
 			}
 			case TokenTypes.LITERAL_NEW -> {
 				// a constructor reference's `new` is a bare token, followed with its METHOD_REF
-				if (node.getParent().getType() != TokenTypes.METHOD_REF && node.findFirstToken(TokenTypes.ARRAY_DECLARATOR) == null)
+				if (node.getParent().getType() != TokenTypes.METHOD_REF
+						&& node.findFirstToken(TokenTypes.ARRAY_DECLARATOR) == null)
 					instantiate(typeName(node), null);
 			}
 			case TokenTypes.LITERAL_THIS -> thisEscapes |= escapes(node);
@@ -646,7 +663,8 @@ final class EarlierFieldWrites {
 			case TokenTypes.RESOURCE -> implicitCall(CLOSE);
 			default -> {
 				final var parent = node.getParent().getType();
-				if (AstQuery.isAssignmentOperator(node.getType()) && parent != TokenTypes.RESOURCE && parent != TokenTypes.VARIABLE_DEF)
+				if (AstQuery.isAssignmentOperator(node.getType()) && parent != TokenTypes.RESOURCE
+						&& parent != TokenTypes.VARIABLE_DEF)
 					writes |= isFieldTarget(AstQuery.unwrapParensAndExpr(node.getFirstChild()), shadowed);
 				if (node.getType() == TokenTypes.PLUS_ASSIGN && mayCallToString(node.getLastChild()))
 					implicitCall(TO_STRING);
@@ -674,9 +692,12 @@ final class EarlierFieldWrites {
 		if (target == null)
 			return false;
 		// a local's raw text is undecoded, so an escaped name may match a local it does not name
-		if (target.getType() == TokenTypes.IDENT)
-			return name.equals(nameOf(target)) && (ArrayTypeStyleFixer.isEscapedName(lines, target) || !shadowed.contains(target));
-		if (target.getType() != TokenTypes.DOT || target.getLastChild().getType() != TokenTypes.IDENT || !name.equals(nameOf(target.getLastChild())))
+		if (target.getType() == TokenTypes.IDENT) {
+			return name.equals(nameOf(target))
+					&& (ArrayTypeStyleFixer.isEscapedName(lines, target) || !shadowed.contains(target));
+		}
+		if (target.getType() != TokenTypes.DOT || target.getLastChild().getType() != TokenTypes.IDENT
+				|| !name.equals(nameOf(target.getLastChild())))
 			return false;
 		final var qualifier = target.getFirstChild();
 		if (qualifier.getType() == TokenTypes.LITERAL_SUPER)
@@ -723,7 +744,10 @@ final class EarlierFieldWrites {
 	@CheckReturnValue
 	private boolean namesOtherType(@Nonnull DetailAST qualifier) {
 		final var declared = namedTypes(qualifier);
-		return declared != null && declared.stream().noneMatch(type -> type == owner || type.findFirstToken(TokenTypes.EXTENDS_CLAUSE) != null);
+		return declared != null
+				&& declared.stream().noneMatch(type ->
+						type == owner || type.findFirstToken(TokenTypes.EXTENDS_CLAUSE) != null
+				);
 	}
 
 	/** True when {@code name} names the field's class and no other type of the file. */
@@ -748,7 +772,8 @@ final class EarlierFieldWrites {
 			bodies.addAll(constantBodies(owner));
 		for (var classBody : bodies) {
 			for (var member = classBody.getFirstChild(); member != null; member = member.getNextSibling()) {
-				if (member.getType() == TokenTypes.METHOD_DEF && !AstQuery.hasModifier(member, TokenTypes.LITERAL_PRIVATE)
+				if (member.getType() == TokenTypes.METHOD_DEF
+						&& !AstQuery.hasModifier(member, TokenTypes.LITERAL_PRIVATE)
 						&& !AstQuery.hasModifier(member, TokenTypes.LITERAL_STATIC))
 					enqueue(member);
 			}

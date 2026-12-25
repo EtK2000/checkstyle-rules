@@ -45,7 +45,8 @@ final class ContextReceiverIndex {
 		final var dot = type.findFirstToken(TokenTypes.DOT);
 		if (dot != null) {
 			for (var child = dot.getFirstChild(); child != null; child = child.getNextSibling()) {
-				if (child.getType() == TokenTypes.IDENT && "Context".equals(child.getText()) && child.getNextSibling() == null)
+				if (child.getType() == TokenTypes.IDENT && "Context".equals(child.getText())
+						&& child.getNextSibling() == null)
 					return true;
 			}
 		}

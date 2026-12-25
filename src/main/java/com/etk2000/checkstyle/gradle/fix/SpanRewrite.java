@@ -30,7 +30,9 @@ final class SpanRewrite {
 		var state = LexerState.NONE;
 		for (var i = span.start().line(); i < span.end().line(); ++i) {
 			final var line = lines.get(i);
-			state = JavaLineScanner.stateAfter(line.substring(i == span.start().line() ? span.start().index() : 0), state);
+			state = JavaLineScanner.stateAfter(
+					line.substring(i == span.start().line() ? span.start().index() : 0), state
+			);
 			if (state.inTextBlock())
 				return true;
 		}
@@ -44,7 +46,9 @@ final class SpanRewrite {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static List<String> droppedComments(@Nonnull List<String> lines, @Nonnull TextSpan span, @Nonnull String emitted) {
+	private static List<String> droppedComments(
+			@Nonnull List<String> lines, @Nonnull TextSpan span, @Nonnull String emitted
+	) {
 		final var carried = SpanComments.inside(
 				List.of(emitted),
 				new TextSpan(new TextPos(0, 0), new TextPos(0, emitted.length())),
@@ -76,7 +80,9 @@ final class SpanRewrite {
 		for (var i = start.line(); i <= end.line(); ++i) {
 			final var line = lines.get(i);
 			state = JavaLineScanner.stateAfter(
-					line.substring(i == start.line() ? start.index() : 0, i == end.line() ? end.index() : line.length()),
+					line.substring(
+							i == start.line() ? start.index() : 0, i == end.line() ? end.index() : line.length()
+					),
 					state
 			);
 		}
@@ -89,7 +95,9 @@ final class SpanRewrite {
 	 * can tell that refusal from the others.
 	 */
 	@CheckReturnValue
-	static boolean mergesAnUnmergeableComment(@Nonnull List<String> lines, @Nonnull TextSpan span, @Nonnull String emitted) {
+	static boolean mergesAnUnmergeableComment(
+			@Nonnull List<String> lines, @Nonnull TextSpan span, @Nonnull String emitted
+	) {
 		if (AstSpan.outOfBounds(lines, span.start(), span.end()))
 			return false;
 		final var dropped = droppedComments(lines, span, emitted);
@@ -163,7 +171,9 @@ final class SpanRewrite {
 	 */
 	@CheckReturnValue
 	@Nullable
-	static FixResult replacingKeepingComments(@Nonnull List<String> lines, @Nonnull TextSpan span, @Nonnull String emitted) {
+	static FixResult replacingKeepingComments(
+			@Nonnull List<String> lines, @Nonnull TextSpan span, @Nonnull String emitted
+	) {
 		final var start = span.start();
 		final var end = span.end();
 		if (AstSpan.outOfBounds(lines, start, end))
@@ -173,7 +183,8 @@ final class SpanRewrite {
 			return replacing(lines, span, emitted);
 		if (!mergesComments(span, dropped))
 			return replacing(lines, span, emitted + ' ' + String.join(" ", dropped));
-		if (!SpanComments.mergeable(dropped) || emitted.indexOf('\n') >= 0 || emitted.indexOf('\r') >= 0 || leavesALiteralOpen(lines, start, end)
+		if (!SpanComments.mergeable(dropped) || emitted.indexOf('\n') >= 0 || emitted.indexOf('\r') >= 0
+				|| leavesALiteralOpen(lines, start, end)
 				|| crossesATextBlock(lines, span))
 			return null;
 

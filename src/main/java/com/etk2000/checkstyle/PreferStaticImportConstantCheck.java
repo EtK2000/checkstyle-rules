@@ -219,7 +219,8 @@ public class PreferStaticImportConstantCheck extends AbstractAstCheck {
 	 * member, so they are ignored (they can never create a same-member conflict).
 	 */
 	private void collectStaticImport(@Nonnull DetailAST staticImport) {
-		final var nameNode = staticImport.getFirstChild() == null ? null : staticImport.getFirstChild().getNextSibling();
+		final var nameNode =
+				staticImport.getFirstChild() == null ? null : staticImport.getFirstChild().getNextSibling();
 		if (nameNode == null)
 			return;
 		final var fqn = FullIdent.createFullIdent(nameNode).getText();
@@ -228,7 +229,9 @@ public class PreferStaticImportConstantCheck extends AbstractAstCheck {
 		final var lastDot = fqn.lastIndexOf('.');
 		if (lastDot <= 0 || lastDot == fqn.length() - 1)
 			return;
-		staticImportsByMember.computeIfAbsent(fqn.substring(lastDot + 1), k -> new HashSet<>()).add(fqn.substring(0, lastDot));
+		staticImportsByMember.computeIfAbsent(fqn.substring(lastDot + 1), k -> new HashSet<>()).add(
+				fqn.substring(0, lastDot)
+		);
 	}
 
 	/**

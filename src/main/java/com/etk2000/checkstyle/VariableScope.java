@@ -84,9 +84,11 @@ public final class VariableScope {
 		final var body = declaration.findFirstToken(TokenTypes.OBJBLOCK);
 		if (body == null)
 			return false;
-		final var implicitlyStatic = declaration.getType() == TokenTypes.INTERFACE_DEF || declaration.getType() == TokenTypes.ANNOTATION_DEF;
+		final var implicitlyStatic = declaration.getType() == TokenTypes.INTERFACE_DEF
+				|| declaration.getType() == TokenTypes.ANNOTATION_DEF;
 		for (var member = body.getFirstChild(); member != null; member = member.getNextSibling()) {
-			if (member.getType() == TokenTypes.VARIABLE_DEF && name.equals(member.findFirstToken(TokenTypes.IDENT).getText())
+			if (member.getType() == TokenTypes.VARIABLE_DEF
+					&& name.equals(member.findFirstToken(TokenTypes.IDENT).getText())
 					&& (implicitlyStatic || AstQuery.hasModifier(member, TokenTypes.LITERAL_STATIC))
 					&& !AstQuery.hasModifier(member, TokenTypes.LITERAL_PRIVATE))
 				return true;
@@ -106,7 +108,8 @@ public final class VariableScope {
 				if (earlier.getType() != TokenTypes.CASE_GROUP)
 					continue;
 				for (var statement = earlier.findFirstToken(TokenTypes.SLIST).getFirstChild(); statement != null; statement = statement.getNextSibling()) {
-					if (statement.getType() == TokenTypes.VARIABLE_DEF && name.equals(statement.findFirstToken(TokenTypes.IDENT).getText()))
+					if (statement.getType() == TokenTypes.VARIABLE_DEF
+							&& name.equals(statement.findFirstToken(TokenTypes.IDENT).getText()))
 						return true;
 				}
 			}
@@ -134,7 +137,9 @@ public final class VariableScope {
 	@CheckReturnValue
 	private static boolean insideDeclarationOf(@Nonnull DetailAST site, @Nonnull String name) {
 		for (var node = site.getParent(); node != null; node = node.getParent()) {
-			final var ident = node.getType() == TokenTypes.VARIABLE_DEF || node.getType() == TokenTypes.RESOURCE ? node.findFirstToken(TokenTypes.IDENT) : null;
+			final var ident = node.getType() == TokenTypes.VARIABLE_DEF || node.getType() == TokenTypes.RESOURCE
+					? node.findFirstToken(TokenTypes.IDENT)
+					: null;
 			if (ident != null && name.equals(ident.getText()))
 				return true;
 		}
@@ -160,7 +165,8 @@ public final class VariableScope {
 	@CheckReturnValue
 	private static boolean isStaticMember(@Nonnull DetailAST declaration) {
 		final var modifiers = declaration.findFirstToken(TokenTypes.MODIFIERS);
-		if (declaration.getType() != TokenTypes.CLASS_DEF || modifiers != null && modifiers.findFirstToken(TokenTypes.LITERAL_STATIC) != null)
+		if (declaration.getType() != TokenTypes.CLASS_DEF
+				|| modifiers != null && modifiers.findFirstToken(TokenTypes.LITERAL_STATIC) != null)
 			return true;
 		final var enclosing = declaration.getParent().getParent().getType();
 		return enclosing == TokenTypes.INTERFACE_DEF || enclosing == TokenTypes.ANNOTATION_DEF;
@@ -229,7 +235,8 @@ public final class VariableScope {
 	static DetailAST typeParameter(@Nonnull DetailAST owner, @Nonnull String name) {
 		final var parameters = owner.findFirstToken(TokenTypes.TYPE_PARAMETERS);
 		for (var parameter = parameters == null ? null : parameters.getFirstChild(); parameter != null; parameter = parameter.getNextSibling()) {
-			if (parameter.getType() == TokenTypes.TYPE_PARAMETER && name.equals(parameter.findFirstToken(TokenTypes.IDENT).getText()))
+			if (parameter.getType() == TokenTypes.TYPE_PARAMETER
+					&& name.equals(parameter.findFirstToken(TokenTypes.IDENT).getText()))
 				return parameter;
 		}
 		return null;
@@ -254,7 +261,9 @@ public final class VariableScope {
 	 * The scope of the file {@code root} heads, in {@code packageName}, with {@code resolver} giving
 	 * the class a type name written in the file resolves to (null when it does not).
 	 */
-	public VariableScope(@Nullable DetailAST root, @Nullable String packageName, @Nonnull Function<String, String> resolver) {
+	public VariableScope(
+			@Nullable DetailAST root, @Nullable String packageName, @Nonnull Function<String, String> resolver
+	) {
 		this.packageName = packageName;
 		this.resolver = resolver;
 		this.root = root;
@@ -272,8 +281,11 @@ public final class VariableScope {
 			final var imported = child.findFirstToken(TokenTypes.DOT);
 			if (imported.getLastChild().getType() == TokenTypes.STAR)
 				onDemandOwners.add(FullIdent.createFullIdent(imported.getFirstChild()).getText());
-			else
-				staticImports.computeIfAbsent(imported.getLastChild().getText(), name -> new ArrayList<>()).add(FullIdent.createFullIdent(imported).getText());
+			else {
+				staticImports.computeIfAbsent(imported.getLastChild().getText(), name -> new ArrayList<>()).add(
+						FullIdent.createFullIdent(imported).getText()
+				);
+			}
 		}
 	}
 
@@ -315,7 +327,9 @@ public final class VariableScope {
 			switch (frame.getType()) {
 				case TokenTypes.CLASS_DEF, TokenTypes.CTOR_DEF, TokenTypes.INTERFACE_DEF,
 				     TokenTypes.METHOD_DEF, TokenTypes.RECORD_DEF -> {
-					final var member = child.getType() == TokenTypes.RECORD_COMPONENTS ? memberType(frame, simpleName, false) : null;
+					final var member = child.getType() == TokenTypes.RECORD_COMPONENTS
+							? memberType(frame, simpleName, false)
+							: null;
 					if (member != null)
 						return member;
 					final var parameter = typeParameter(frame, simpleName);
@@ -328,7 +342,8 @@ public final class VariableScope {
 						return member;
 				}
 				case TokenTypes.SLIST -> {
-					final var local = isTypeDeclaration(child.getType()) && simpleName.equals(child.findFirstToken(TokenTypes.IDENT).getText())
+					final var local = isTypeDeclaration(child.getType())
+							&& simpleName.equals(child.findFirstToken(TokenTypes.IDENT).getText())
 							? child
 							: declaredType(frame, simpleName, child);
 					if (local != null)
@@ -401,7 +416,9 @@ public final class VariableScope {
 				if (supertype.declaration() != null)
 					pending.add(supertype.declaration());
 				else {
-					final var member = supertype.fqcn() == null ? ReflectionUtil.UNKNOWN_TYPE_KEY : memberTypeProbe(supertype.fqcn(), name, staticOnly);
+					final var member = supertype.fqcn() == null
+							? ReflectionUtil.UNKNOWN_TYPE_KEY
+							: memberTypeProbe(supertype.fqcn(), name, staticOnly);
 					if (ReflectionUtil.UNKNOWN_TYPE_KEY.equals(member))
 						unknown = true;
 					else if (member != null)
@@ -483,7 +500,9 @@ public final class VariableScope {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	public TypeBinding lookupType(@Nonnull DetailAST site, @Nonnull String qualifiedName, @Nonnull Predicate<String> siblingSource) {
+	public TypeBinding lookupType(
+			@Nonnull DetailAST site, @Nonnull String qualifiedName, @Nonnull Predicate<String> siblingSource
+	) {
 		final var simpleName = qualifiedName.substring(qualifiedName.lastIndexOf('.') + 1);
 		final var nearest = nearestType(
 				site,
@@ -541,7 +560,9 @@ public final class VariableScope {
 		if (AstResolve.variableIsDeclaredInScope(site, name)
 				|| earlierCaseGroupDeclares(site, name)
 				|| insideDeclarationOf(site, name)
-				|| ProvenTypes.mayBindPattern(site, name, member -> memberPatterns.computeIfAbsent(member, ProvenTypes::patternNames)))
+				|| ProvenTypes.mayBindPattern(
+						site, name, member -> memberPatterns.computeIfAbsent(member, ProvenTypes::patternNames)
+				))
 			return ScopeLookup.FOUND;
 		final var single = singleStaticImportLookup(name);
 		if (single == ScopeLookup.FOUND)
@@ -549,7 +570,13 @@ public final class VariableScope {
 		final var onDemand = onDemandLookup(name);
 		if (onDemand == ScopeLookup.FOUND)
 			return onDemand;
-		final var inherited = lookupOf(walkSupertypes(enclosingOwners(site), owner -> declaresField(owner, name), fqcn -> fieldProbe(fqcn, name, false)));
+		final var inherited = lookupOf(
+				walkSupertypes(
+						enclosingOwners(site),
+						owner -> declaresField(owner, name),
+						fqcn -> fieldProbe(fqcn, name, false)
+				)
+		);
 		if (inherited != ScopeLookup.ABSENT)
 			return inherited;
 		return single == ScopeLookup.UNKNOWN ? single : onDemand;
@@ -583,7 +610,10 @@ public final class VariableScope {
 	@CheckReturnValue
 	@Nullable
 	private String memberTypeProbe(@Nonnull String fqcn, @Nonnull String simpleName, boolean staticOnly) {
-		return probe(fqcn + (staticOnly ? "#static-member#" : "#member#") + simpleName, () -> ReflectionUtil.inheritedMemberClass(fqcn, simpleName, staticOnly, packageName));
+		return probe(
+				fqcn + (staticOnly ? "#static-member#" : "#member#") + simpleName,
+				() -> ReflectionUtil.inheritedMemberClass(fqcn, simpleName, staticOnly, packageName)
+		);
 	}
 
 	/**
@@ -595,7 +625,12 @@ public final class VariableScope {
 	 */
 	@CheckReturnValue
 	@Nullable
-	private <T> T nearestType(@Nonnull DetailAST node, @Nonnull String simpleName, @Nonnull Function<TypeRef, T> bound, @Nonnull Function<String, T> imported) {
+	private <T> T nearestType(
+			@Nonnull DetailAST node,
+			@Nonnull String simpleName,
+			@Nonnull Function<TypeRef, T> bound,
+			@Nonnull Function<String, T> imported
+	) {
 		final var scoped = enclosingScopeType(node, simpleName);
 		if (scoped != null)
 			return bound.apply(scoped);
@@ -750,8 +785,11 @@ public final class VariableScope {
 		if (segments.length > 1 && !isReadable(current))
 			return new TypeRef(null, written);
 		for (var i = 1; i < segments.length && isReadable(current); ++i) {
-			if (current.declaration() == null)
-				return new TypeRef(null, current.fqcn() + '.' + String.join(".", List.of(segments).subList(i, segments.length)));
+			if (current.declaration() == null) {
+				return new TypeRef(
+						null, current.fqcn() + '.' + String.join(".", List.of(segments).subList(i, segments.length))
+				);
+			}
 			current = memberType(current.declaration(), segments[i], false);
 		}
 		return isReadable(current) ? current : UNKNOWN_TYPE;
@@ -798,7 +836,13 @@ public final class VariableScope {
 		final var sameFile = sameFileOwner(owner);
 		return sameFile == null
 				? lookupOf(fieldProbe(owner, name, true))
-				: lookupOf(walkSupertypes(List.of(sameFile), declaration -> declaresStaticField(declaration, name), fqcn -> fieldProbe(fqcn, name, true)));
+				: lookupOf(
+						walkSupertypes(
+								List.of(sameFile),
+								declaration -> declaresStaticField(declaration, name),
+								fqcn -> fieldProbe(fqcn, name, true)
+						)
+				);
 	}
 
 	/**
@@ -938,7 +982,11 @@ public final class VariableScope {
 	 */
 	@CheckReturnValue
 	@Nullable
-	private String walkSupertypes(@Nonnull List<DetailAST> start, @Nonnull Predicate<DetailAST> declares, @Nonnull Function<String, String> probe) {
+	private String walkSupertypes(
+			@Nonnull List<DetailAST> start,
+			@Nonnull Predicate<DetailAST> declares,
+			@Nonnull Function<String, String> probe
+	) {
 		final var pending = new ArrayDeque<>(start);
 		final var seen = new HashSet<DetailAST>();
 		var unknown = false;
@@ -953,7 +1001,8 @@ public final class VariableScope {
 					pending.add(supertype.declaration());
 					continue;
 				}
-				final var answer = supertype.fqcn() == null ? ReflectionUtil.UNKNOWN_TYPE_KEY : probe.apply(supertype.fqcn());
+				final var answer =
+						supertype.fqcn() == null ? ReflectionUtil.UNKNOWN_TYPE_KEY : probe.apply(supertype.fqcn());
 				if (lookupOf(answer) == ScopeLookup.FOUND)
 					return answer;
 				unknown |= answer != null;

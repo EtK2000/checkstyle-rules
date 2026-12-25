@@ -139,7 +139,9 @@ public class EmptyBodyCheck extends AbstractAstCheck {
 			final var right = kindOf(AstQuery.unwrapParensAndExprFromEnd(value.getLastChild()), types);
 			if (left == OperandKind.STRING || right == OperandKind.STRING)
 				return OperandKind.STRING;
-			return left == OperandKind.UNPROVEN || right == OperandKind.UNPROVEN ? OperandKind.UNPROVEN : OperandKind.PRIMITIVE;
+			return left == OperandKind.UNPROVEN || right == OperandKind.UNPROVEN
+					? OperandKind.UNPROVEN
+					: OperandKind.PRIMITIVE;
 		}
 		final var written = AstQuery.isAssignmentOperator(type) || type == TokenTypes.DEC || type == TokenTypes.INC
 				|| type == TokenTypes.POST_DEC || type == TokenTypes.POST_INC;

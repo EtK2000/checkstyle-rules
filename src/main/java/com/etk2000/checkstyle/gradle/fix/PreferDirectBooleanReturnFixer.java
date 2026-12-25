@@ -51,11 +51,14 @@ class PreferDirectBooleanReturnFixer implements CheckstyleFixer {
 				lines,
 				lineIndex,
 				charColumn,
-				(root, line, column) -> PreferDirectBooleanReturnCheck.locateAt(root, lines, line, column, maxLineLength)
+				(root, line, column) -> PreferDirectBooleanReturnCheck.locateAt(
+						root, lines, line, column, maxLineLength
+				)
 		);
 		if (target == null)
 			return FixerAst.noTarget(lines, lineIndex, charColumn);
-		if (target.rule() == DirectBooleanRule.OPPOSITE && PreferDirectBooleanReturnCheck.returnsMaybeNullBoolean(target))
+		if (target.rule() == DirectBooleanRule.OPPOSITE
+				&& PreferDirectBooleanReturnCheck.returnsMaybeNullBoolean(target))
 			return new SkipResult(SkipMessages.DIRECT_BOOLEAN_SKIP_BOXED);
 
 		final var span = PreferDirectBooleanReturnCheck.spanOf(lines, target);

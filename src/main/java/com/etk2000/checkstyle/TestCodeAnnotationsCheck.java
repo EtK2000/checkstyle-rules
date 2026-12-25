@@ -79,7 +79,11 @@ public class TestCodeAnnotationsCheck extends AbstractAstCheck {
 	 * record component. {@code ownLine} when it goes on a line of its own above the declaration (a
 	 * method or field), otherwise inline before it.
 	 */
-	public record MissingAnnotation(@Nonnull DetailAST declaration, boolean ownLine, @Nonnull AnnotationChoice annotation) {}
+	public record MissingAnnotation(
+			@Nonnull DetailAST declaration,
+			boolean ownLine,
+			@Nonnull AnnotationChoice annotation
+	) {}
 
 	private enum MethodKind {
 		EXEMPT,
@@ -90,7 +94,8 @@ public class TestCodeAnnotationsCheck extends AbstractAstCheck {
 	private static final int CHECK_RETURN_VALUE_ROLE = 2;
 	private static final int NONNULL_ROLE = 0;
 	private static final int NULLABLE_ROLE = 1;
-	private static final int[] TOKENS = {TokenTypes.CTOR_DEF, TokenTypes.METHOD_DEF, TokenTypes.RECORD_COMPONENT_DEF, TokenTypes.VARIABLE_DEF};
+	private static final int[] TOKENS =
+			{TokenTypes.CTOR_DEF, TokenTypes.METHOD_DEF, TokenTypes.RECORD_COMPONENT_DEF, TokenTypes.VARIABLE_DEF};
 	/** The simple names a {@code @CheckReturnValue} of a family found on the classpath may have, the first loading one taken. */
 	private static final List<String> DISCOVERED_CHECK_RETURN_VALUE_NAMES = List.of("CheckReturnValue", "CheckResult");
 	/** The simple names a non-null annotation of a family found on the classpath may have, the first loading one taken. */
@@ -104,20 +109,38 @@ public class TestCodeAnnotationsCheck extends AbstractAstCheck {
 	 */
 	@VisibleForTesting
 	static final List<NullnessFamily> KNOWN_FAMILIES = List.of(
-			new NullnessFamily("androidx.annotation.NonNull", "androidx.annotation.Nullable", "androidx.annotation.CheckResult"),
-			new NullnessFamily("android.support.annotation.NonNull", "android.support.annotation.Nullable", "android.support.annotation.CheckResult"),
-			new NullnessFamily("javax.annotation.Nonnull", "javax.annotation.Nullable", "javax.annotation.CheckReturnValue"),
-			new NullnessFamily("org.jetbrains.annotations.NotNull", "org.jetbrains.annotations.Nullable", "org.jetbrains.annotations.CheckReturnValue"),
+			new NullnessFamily(
+					"androidx.annotation.NonNull", "androidx.annotation.Nullable", "androidx.annotation.CheckResult"
+			),
+			new NullnessFamily(
+					"android.support.annotation.NonNull",
+					"android.support.annotation.Nullable",
+					"android.support.annotation.CheckResult"
+			),
+			new NullnessFamily(
+					"javax.annotation.Nonnull", "javax.annotation.Nullable", "javax.annotation.CheckReturnValue"
+			),
+			new NullnessFamily(
+					"org.jetbrains.annotations.NotNull",
+					"org.jetbrains.annotations.Nullable",
+					"org.jetbrains.annotations.CheckReturnValue"
+			),
 			new NullnessFamily("org.jspecify.annotations.NonNull", "org.jspecify.annotations.Nullable", null),
-			new NullnessFamily("org.checkerframework.checker.nullness.qual.NonNull", "org.checkerframework.checker.nullness.qual.Nullable", null)
+			new NullnessFamily(
+					"org.checkerframework.checker.nullness.qual.NonNull",
+					"org.checkerframework.checker.nullness.qual.Nullable",
+					null
+			)
 	);
 	/**
 	 * A {@code src/test/} directory that is the file's last {@code src} directory, so a checkout that
 	 * itself sits under some {@code src/test/} does not make its main sources test code.
 	 */
-	private static final Pattern DEFAULT_TEST_PATH = Pattern.compile("[\\\\/]src[\\\\/]test[\\\\/](?!.*[\\\\/]src[\\\\/])");
+	private static final Pattern DEFAULT_TEST_PATH =
+			Pattern.compile("[\\\\/]src[\\\\/]test[\\\\/](?!.*[\\\\/]src[\\\\/])");
 	/** The packages of {@link #KNOWN_FAMILIES}, which no family found on the classpath may come from. */
-	private static final Set<String> KNOWN_PACKAGES = KNOWN_FAMILIES.stream().map(NullnessFamily::packageName).collect(toUnmodifiableSet());
+	private static final Set<String> KNOWN_PACKAGES =
+			KNOWN_FAMILIES.stream().map(NullnessFamily::packageName).collect(toUnmodifiableSet());
 	private static final Set<String> CHECK_RETURN_VALUE_NAMES = Set.of("CheckResult", "CheckReturnValue");
 	private static final Set<String> EXEMPT_ANNOTATIONS = Set.of(
 			"After", "AfterAll", "AfterClass", "AfterEach", "AfterGroups", "AfterMethod", "AfterSuite", "AfterTest",
@@ -127,13 +150,17 @@ public class TestCodeAnnotationsCheck extends AbstractAstCheck {
 	/** The class-level defaults covering every nullness site, returns and fields included. */
 	private static final Set<String> NONNULL_BY_DEFAULT_NAMES = Set.of("NotNullByDefault");
 	/** The class-level defaults covering parameters, and so record components, which are parameters of the canonical constructor. */
-	private static final Set<String> NONNULL_PARAMETERS_BY_DEFAULT_NAMES = Set.of("NotNullByDefault", "ParametersAreNonnullByDefault");
-	private static final Set<String> NULLNESS_NAMES = Set.of("CheckForNull", "NonNull", "Nonnull", "NotNull", "Nullable");
+	private static final Set<String> NONNULL_PARAMETERS_BY_DEFAULT_NAMES =
+			Set.of("NotNullByDefault", "ParametersAreNonnullByDefault");
+	private static final Set<String> NULLNESS_NAMES =
+			Set.of("CheckForNull", "NonNull", "Nonnull", "NotNull", "Nullable");
 	private static final Set<String> PARAMETERIZED_TEST = Set.of("ParameterizedTest");
 	/** The simple name of a family's nullable annotation. */
 	private static final String NULLABLE = "Nullable";
 	/** The simple names a family's annotations go by ({@link SourceRootImports}). */
-	static final Set<String> ROLE_NAMES = Stream.of(DISCOVERED_CHECK_RETURN_VALUE_NAMES, DISCOVERED_NONNULL_NAMES, List.of(NULLABLE))
+	static final Set<String> ROLE_NAMES = Stream.of(
+			DISCOVERED_CHECK_RETURN_VALUE_NAMES, DISCOVERED_NONNULL_NAMES, List.of(NULLABLE)
+	)
 			.flatMap(List::stream)
 			.collect(toUnmodifiableSet());
 	/** The {@code @CheckReturnValue} standing in for a family's own when it has none ({@link #checkReturnValueOf}). */
@@ -164,8 +191,11 @@ public class TestCodeAnnotationsCheck extends AbstractAstCheck {
 	 * {@code defaults}.
 	 */
 	@CheckReturnValue
-	private static boolean annotatedOrDefaulted(@Nonnull DetailAST modifiers, @Nonnull DetailAST type, @Nonnull Set<String> defaults) {
-		return hasAnnotation(modifiers, NULLNESS_NAMES) || hasTypeUseNullness(type) || enclosingTypeHasAnnotation(modifiers, defaults);
+	private static boolean annotatedOrDefaulted(
+			@Nonnull DetailAST modifiers, @Nonnull DetailAST type, @Nonnull Set<String> defaults
+	) {
+		return hasAnnotation(modifiers, NULLNESS_NAMES) || hasTypeUseNullness(type)
+				|| enclosingTypeHasAnnotation(modifiers, defaults);
 	}
 
 	/**
@@ -215,8 +245,13 @@ public class TestCodeAnnotationsCheck extends AbstractAstCheck {
 			case NONNULL_ROLE -> facts.family().nonNull();
 			default -> facts.family().nullable();
 		};
-		if (fqcn == null)
-			return new AnnotationChoice(AstText.simpleName(requireNonNullElse(facts.family().checkReturnValue(), JAVAX_CHECK_RETURN_VALUE)), null, Refusal.UNAVAILABLE);
+		if (fqcn == null) {
+			return new AnnotationChoice(
+					AstText.simpleName(requireNonNullElse(facts.family().checkReturnValue(), JAVAX_CHECK_RETURN_VALUE)),
+					null,
+					Refusal.UNAVAILABLE
+			);
+		}
 		final var name = AstText.simpleName(fqcn);
 		final var imported = facts.imports().get(name);
 		if (facts.ambiguous().contains(name) || imported != null && !imported.equals(fqcn))
@@ -260,8 +295,14 @@ public class TestCodeAnnotationsCheck extends AbstractAstCheck {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static NullnessFamily discovered(@Nonnull String nonNull, @Nonnull String nullable, @Nonnull Predicate<String> loads) {
-		return new NullnessFamily(nonNull, nullable, firstLoading(NullnessFamily.packageOf(nonNull), DISCOVERED_CHECK_RETURN_VALUE_NAMES, loads));
+	private static NullnessFamily discovered(
+			@Nonnull String nonNull, @Nonnull String nullable, @Nonnull Predicate<String> loads
+	) {
+		return new NullnessFamily(
+				nonNull,
+				nullable,
+				firstLoading(NullnessFamily.packageOf(nonNull), DISCOVERED_CHECK_RETURN_VALUE_NAMES, loads)
+		);
 	}
 
 	/**
@@ -274,7 +315,9 @@ public class TestCodeAnnotationsCheck extends AbstractAstCheck {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static List<NullnessFamily> discoveredFamilies(@Nonnull Predicate<String> loads, @Nonnull SourceRootImports rootImports) {
+	private static List<NullnessFamily> discoveredFamilies(
+			@Nonnull Predicate<String> loads, @Nonnull SourceRootImports rootImports
+	) {
 		final var families = new ArrayList<NullnessFamily>();
 		for (var pkg : rootImports.packages()) {
 			final var nullable = pkg + '.' + NULLABLE;
@@ -326,7 +369,9 @@ public class TestCodeAnnotationsCheck extends AbstractAstCheck {
 	@CheckReturnValue
 	@Nullable
 	@VisibleForTesting
-	static FileFacts factsOf(@Nonnull DetailAST root, @Nonnull Predicate<String> loads, @Nonnull SourceRootImports rootImports) {
+	static FileFacts factsOf(
+			@Nonnull DetailAST root, @Nonnull Predicate<String> loads, @Nonnull SourceRootImports rootImports
+	) {
 		final var ideFamily = ideFamily(loads, rootImports.ide());
 		final var candidates = new ArrayList<>(KNOWN_FAMILIES);
 		candidates.addAll(discoveredFamilies(loads, rootImports));
@@ -427,7 +472,9 @@ public class TestCodeAnnotationsCheck extends AbstractAstCheck {
 	/** The first of {@code names} in {@code pkg} that {@code loads}, by fully qualified name, or null. */
 	@CheckReturnValue
 	@Nullable
-	private static String firstLoading(@Nonnull String pkg, @Nonnull List<String> names, @Nonnull Predicate<String> loads) {
+	private static String firstLoading(
+			@Nonnull String pkg, @Nonnull List<String> names, @Nonnull Predicate<String> loads
+	) {
 		for (var name : names) {
 			final var fqcn = pkg + '.' + name;
 			if (loads.test(fqcn))
@@ -479,7 +526,8 @@ public class TestCodeAnnotationsCheck extends AbstractAstCheck {
 	@CheckReturnValue
 	@Nullable
 	private static NullnessFamily ideFamily(@Nonnull Predicate<String> loads, @Nullable IdeNullnessDefaults ide) {
-		if (ide == null || !NULLNESS_NAMES.contains(AstText.simpleName(ide.notNull())) || !NULLNESS_NAMES.contains(AstText.simpleName(ide.nullable()))
+		if (ide == null || !NULLNESS_NAMES.contains(AstText.simpleName(ide.notNull()))
+				|| !NULLNESS_NAMES.contains(AstText.simpleName(ide.nullable()))
 				|| !loads.test(ide.notNull()) || !loads.test(ide.nullable()))
 			return null;
 		for (var family : KNOWN_FAMILIES) {
@@ -497,7 +545,8 @@ public class TestCodeAnnotationsCheck extends AbstractAstCheck {
 
 	@CheckReturnValue
 	private static boolean isPrimitive(@Nonnull DetailAST declaration, @Nonnull DetailAST type) {
-		if (declaration.findFirstToken(TokenTypes.ELLIPSIS) != null || type.findFirstToken(TokenTypes.ARRAY_DECLARATOR) != null)
+		if (declaration.findFirstToken(TokenTypes.ELLIPSIS) != null
+				|| type.findFirstToken(TokenTypes.ARRAY_DECLARATOR) != null)
 			return false;
 		return switch (type.getFirstChild().getType()) {
 			case TokenTypes.LITERAL_BOOLEAN, TokenTypes.LITERAL_BYTE, TokenTypes.LITERAL_CHAR, TokenTypes.LITERAL_DOUBLE,
@@ -521,7 +570,9 @@ public class TestCodeAnnotationsCheck extends AbstractAstCheck {
 		// a bare @MethodSource names the test itself, whose own parameters stay checked
 		if (hasAnnotation(modifiers, PARAMETERIZED_TEST))
 			return MethodKind.PARAMETERIZED_TEST;
-		return facts.providers().contains(nameOf(method)) || mayBeUnreadProvider(method, facts) ? MethodKind.EXEMPT : MethodKind.HELPER;
+		return facts.providers().contains(nameOf(method)) || mayBeUnreadProvider(method, facts)
+				? MethodKind.EXEMPT
+				: MethodKind.HELPER;
 	}
 
 	/**
@@ -594,7 +645,8 @@ public class TestCodeAnnotationsCheck extends AbstractAstCheck {
 		final var body = method.findFirstToken(TokenTypes.SLIST);
 		if (body == null || method.findFirstToken(TokenTypes.TYPE).getFirstChild().getType() == TokenTypes.LITERAL_VOID)
 			return null;
-		if (kindOf(method, facts) != MethodKind.HELPER || hasAnnotation(method.findFirstToken(TokenTypes.MODIFIERS), CHECK_RETURN_VALUE_NAMES))
+		if (kindOf(method, facts) != MethodKind.HELPER
+				|| hasAnnotation(method.findFirstToken(TokenTypes.MODIFIERS), CHECK_RETURN_VALUE_NAMES))
 			return null;
 		if (enclosingTypeHasAnnotation(method, CHECK_RETURN_VALUE_NAMES) || !AstQuery.isSideEffectFree(body))
 			return null;
@@ -610,7 +662,10 @@ public class TestCodeAnnotationsCheck extends AbstractAstCheck {
 	@Nullable
 	public static MissingAnnotation missingComponentNullness(@Nonnull DetailAST component, @Nonnull FileFacts facts) {
 		final var type = component.findFirstToken(TokenTypes.TYPE);
-		if (isPrimitive(component, type) || annotatedOrDefaulted(component.findFirstToken(TokenTypes.ANNOTATIONS), type, NONNULL_PARAMETERS_BY_DEFAULT_NAMES))
+		if (isPrimitive(component, type)
+				|| annotatedOrDefaulted(
+						component.findFirstToken(TokenTypes.ANNOTATIONS), type, NONNULL_PARAMETERS_BY_DEFAULT_NAMES
+				))
 			return null;
 		final var body = component.getParent().getParent().findFirstToken(TokenTypes.OBJBLOCK);
 		final var nullable = comparedWithNull(body, component.findFirstToken(TokenTypes.IDENT).getText(), true);
@@ -648,17 +703,22 @@ public class TestCodeAnnotationsCheck extends AbstractAstCheck {
 	 */
 	@CheckReturnValue
 	@Nullable
-	public static MissingAnnotation missingNullness(@Nonnull DetailAST owner, @Nonnull DetailAST parameter, @Nonnull FileFacts facts) {
+	public static MissingAnnotation missingNullness(
+			@Nonnull DetailAST owner, @Nonnull DetailAST parameter, @Nonnull FileFacts facts
+	) {
 		final var type = parameter.findFirstToken(TokenTypes.TYPE);
 		// a receiver parameter (`Outer this`, `Outer Outer.this`) names no variable: it is the instance itself, never null
 		if (parameter.findFirstToken(TokenTypes.IDENT) == null || isPrimitive(parameter, type))
 			return null;
 		if (owner.getType() == TokenTypes.METHOD_DEF && kindOf(owner, facts) == MethodKind.EXEMPT)
 			return null;
-		if (annotatedOrDefaulted(parameter.findFirstToken(TokenTypes.MODIFIERS), type, NONNULL_PARAMETERS_BY_DEFAULT_NAMES))
+		if (annotatedOrDefaulted(
+				parameter.findFirstToken(TokenTypes.MODIFIERS), type, NONNULL_PARAMETERS_BY_DEFAULT_NAMES
+		))
 			return null;
 		final var body = owner.findFirstToken(TokenTypes.SLIST);
-		final var nullable = body != null && comparedWithNull(body, parameter.findFirstToken(TokenTypes.IDENT).getText(), false);
+		final var nullable = body != null
+				&& comparedWithNull(body, parameter.findFirstToken(TokenTypes.IDENT).getText(), false);
 		return new MissingAnnotation(parameter, false, choose(facts, nullable ? NULLABLE_ROLE : NONNULL_ROLE));
 	}
 
@@ -672,7 +732,8 @@ public class TestCodeAnnotationsCheck extends AbstractAstCheck {
 	@Nullable
 	public static MissingAnnotation missingReturnNullness(@Nonnull DetailAST method, @Nonnull FileFacts facts) {
 		final var type = method.findFirstToken(TokenTypes.TYPE);
-		if (type.getFirstChild().getType() == TokenTypes.LITERAL_VOID || isPrimitive(method, type) || kindOf(method, facts) != MethodKind.HELPER)
+		if (type.getFirstChild().getType() == TokenTypes.LITERAL_VOID || isPrimitive(method, type)
+				|| kindOf(method, facts) != MethodKind.HELPER)
 			return null;
 		if (annotatedOrDefaulted(method.findFirstToken(TokenTypes.MODIFIERS), type, NONNULL_BY_DEFAULT_NAMES))
 			return null;
@@ -692,7 +753,8 @@ public class TestCodeAnnotationsCheck extends AbstractAstCheck {
 	private static boolean names(@Nonnull DetailAST operand, @Nonnull String name, boolean field) {
 		if (operand.getType() == TokenTypes.IDENT)
 			return name.equals(operand.getText());
-		return field && operand.getType() == TokenTypes.DOT && operand.getFirstChild().getType() == TokenTypes.LITERAL_THIS
+		return field && operand.getType() == TokenTypes.DOT
+				&& operand.getFirstChild().getType() == TokenTypes.LITERAL_THIS
 				&& name.equals(operand.getLastChild().getText());
 	}
 

@@ -47,7 +47,8 @@ final class MethodSourceConstants {
 			final var field = fieldOf(scope, use.getText());
 			if (field != null)
 				return field;
-			if (scope.findFirstToken(TokenTypes.EXTENDS_CLAUSE) != null || scope.findFirstToken(TokenTypes.IMPLEMENTS_CLAUSE) != null)
+			if (scope.findFirstToken(TokenTypes.EXTENDS_CLAUSE) != null
+					|| scope.findFirstToken(TokenTypes.IMPLEMENTS_CLAUSE) != null)
 				return null;
 		}
 		return null;
@@ -59,7 +60,9 @@ final class MethodSourceConstants {
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static String constantOf(@Nullable DetailAST field, @Nonnull Set<String> imported, @Nonnull Set<DetailAST> reading) {
+	private static String constantOf(
+			@Nullable DetailAST field, @Nonnull Set<String> imported, @Nonnull Set<DetailAST> reading
+	) {
 		if (field == null || !reading.add(field))
 			return null;
 		final var initializer = field.findFirstToken(TokenTypes.ASSIGN);
@@ -107,7 +110,9 @@ final class MethodSourceConstants {
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static DetailAST typeNamed(@Nonnull DetailAST anywhere, @Nonnull String name, @Nonnull Set<String> imported) {
+	private static DetailAST typeNamed(
+			@Nonnull DetailAST anywhere, @Nonnull String name, @Nonnull Set<String> imported
+	) {
 		if (imported.contains(name))
 			return null;
 		var root = anywhere;
@@ -137,7 +142,9 @@ final class MethodSourceConstants {
 
 	@CheckReturnValue
 	@Nullable
-	private static String valueOf(@Nonnull DetailAST value, @Nonnull Set<String> imported, @Nonnull Set<DetailAST> reading) {
+	private static String valueOf(
+			@Nonnull DetailAST value, @Nonnull Set<String> imported, @Nonnull Set<DetailAST> reading
+	) {
 		final var node = AstQuery.unwrapParensAndExpr(value);
 		return switch (node.getType()) {
 			case TokenTypes.DOT -> {

@@ -260,7 +260,8 @@ public final class FieldInitializers {
 	 */
 	@CheckReturnValue
 	private static boolean castMayThrow(@Nonnull DetailAST cast, @Nonnull DetailAST type) {
-		final Predicate<DetailAST> risky = isPrimitiveType(type) ? FieldInitializers::mayBeReference : FieldInitializers::typedByNoLiteral;
+		final Predicate<DetailAST> risky =
+				isPrimitiveType(type) ? FieldInitializers::mayBeReference : FieldInitializers::typedByNoLiteral;
 		for (var operand = type.getNextSibling(); operand != null; operand = operand.getNextSibling()) {
 			if (!AstQuery.collectMatching(operand, risky).isEmpty())
 				return true;
@@ -276,7 +277,9 @@ public final class FieldInitializers {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static Map<String, Boolean> constantNamesRead(@Nonnull DetailAST node, @Nonnull DetailAST enumBody, @Nonnull Set<String> names) {
+	private static Map<String, Boolean> constantNamesRead(
+			@Nonnull DetailAST node, @Nonnull DetailAST enumBody, @Nonnull Set<String> names
+	) {
 		final var reads = new HashMap<String, Boolean>();
 		final var nonReads = nonReads(node);
 		final var pending = new ArrayDeque<DetailAST>();
@@ -284,7 +287,8 @@ public final class FieldInitializers {
 		while (!pending.isEmpty()) {
 			final var current = pending.pop();
 			pushChildren(current, pending);
-			if (current.getType() != TokenTypes.IDENT || !names.contains(current.getText()) || nonReads.contains(current) || isCaseLabel(current))
+			if (current.getType() != TokenTypes.IDENT || !names.contains(current.getText())
+					|| nonReads.contains(current) || isCaseLabel(current))
 				continue;
 			final var parent = current.getParent();
 			final var selected = parent.getType() == TokenTypes.DOT && parent.getLastChild() == current;
@@ -372,7 +376,9 @@ public final class FieldInitializers {
 	private static boolean hasSafeDimensions(@Nonnull DetailAST creation) {
 		var cells = 1L;
 		for (var declarator = creation.getFirstChild(); declarator != null; declarator = declarator.getNextSibling()) {
-			final var dimension = declarator.getType() == TokenTypes.ARRAY_DECLARATOR ? declarator.findFirstToken(TokenTypes.EXPR) : null;
+			final var dimension = declarator.getType() == TokenTypes.ARRAY_DECLARATOR
+					? declarator.findFirstToken(TokenTypes.EXPR)
+					: null;
 			if (dimension == null)
 				continue;
 			final var literal = dimension.getFirstChild();
@@ -426,7 +432,8 @@ public final class FieldInitializers {
 			}
 			switch (node.getType()) {
 				case TokenTypes.LITERAL_NEW -> {
-					if (node.findFirstToken(TokenTypes.ARRAY_DECLARATOR) == null && node.findFirstToken(TokenTypes.ARRAY_INIT) == null
+					if (node.findFirstToken(TokenTypes.ARRAY_DECLARATOR) == null
+							&& node.findFirstToken(TokenTypes.ARRAY_INIT) == null
 							|| !hasSafeDimensions(node))
 						return false;
 					for (var child = node.getFirstChild(); child != null; child = child.getNextSibling()) {
@@ -456,7 +463,8 @@ public final class FieldInitializers {
 	 */
 	@CheckReturnValue
 	static boolean isOwnName(@Nonnull DetailAST qualifier, @Nonnull DetailAST body) {
-		if (qualifier.getType() != TokenTypes.IDENT && qualifier.getType() != TokenTypes.DOT || !TYPE_DEFINITIONS.contains(body.getParent().getType()))
+		if (qualifier.getType() != TokenTypes.IDENT && qualifier.getType() != TokenTypes.DOT
+				|| !TYPE_DEFINITIONS.contains(body.getParent().getType()))
 			return false;
 		final var spelled = FullIdent.createFullIdent(qualifier).getText();
 		final var names = new ArrayList<String>();
@@ -478,7 +486,10 @@ public final class FieldInitializers {
 				packageDef = node;
 		}
 		return packageDef != null
-				&& spelled.equals(FullIdent.createFullIdent(packageDef.getLastChild().getPreviousSibling()).getText() + "." + String.join(".", names));
+				&& spelled.equals(
+						FullIdent.createFullIdent(packageDef.getLastChild().getPreviousSibling()).getText() + "."
+								+ String.join(".", names)
+				);
 	}
 
 	/** True when {@code type}, a {@code TYPE} node, writes a primitive type, an array of one not counting. */
@@ -515,7 +526,8 @@ public final class FieldInitializers {
 	 */
 	@CheckReturnValue
 	public static boolean keepsOrder(@Nonnull BodyOrder before, @Nonnull BodyOrder after) {
-		if (!new HashSet<>(before.names()).equals(new HashSet<>(after.names())) || before.names().size() != after.names().size())
+		if (!new HashSet<>(before.names()).equals(new HashSet<>(after.names()))
+				|| before.names().size() != after.names().size())
 			return false;
 		final var position = new HashMap<String, Integer>();
 		for (var i = 0; i < after.names().size(); ++i)
@@ -541,7 +553,8 @@ public final class FieldInitializers {
 			if (kind == Kind.RUNS_CODE)
 				lowestRunning.merge(group, at[i], Math::max);
 		}
-		return keepsReads(before, at, index, before.reads(), false) && keepsReads(before, at, index, before.forwardReads(), true);
+		return keepsReads(before, at, index, before.reads(), false)
+				&& keepsReads(before, at, index, before.forwardReads(), true);
 	}
 
 	/**
@@ -562,7 +575,8 @@ public final class FieldInitializers {
 			final var reader = index.get(entry.getKey());
 			for (var read : entry.getValue()) {
 				final var target = index.get(read);
-				if (reader == null || target == null || target.equals(reader) || target > reader != forward || !before.statics().get(target).equals(before.statics().get(reader)))
+				if (reader == null || target == null || target.equals(reader) || target > reader != forward
+						|| !before.statics().get(target).equals(before.statics().get(reader)))
 					continue;
 				if (forward ? at[target] <= at[reader] : at[reader] <= at[target])
 					return false;
@@ -622,11 +636,13 @@ public final class FieldInitializers {
 			divisor = divisor.getPreviousSibling();
 		// the sign right on the literal is read with it: 2147483648 only exists as -2147483648
 		var negated = false;
-		while (divisor != null && (divisor.getType() == TokenTypes.UNARY_MINUS || divisor.getType() == TokenTypes.UNARY_PLUS)) {
+		while (divisor != null
+				&& (divisor.getType() == TokenTypes.UNARY_MINUS || divisor.getType() == TokenTypes.UNARY_PLUS)) {
 			negated = divisor.getType() == TokenTypes.UNARY_MINUS;
 			divisor = unparenthesized(divisor.getFirstChild());
 		}
-		if (divisor != null && (divisor.getType() == TokenTypes.NUM_DOUBLE || divisor.getType() == TokenTypes.NUM_FLOAT))
+		if (divisor != null
+				&& (divisor.getType() == TokenTypes.NUM_DOUBLE || divisor.getType() == TokenTypes.NUM_FLOAT))
 			return false;
 		if (divisor == null || divisor.getType() != TokenTypes.NUM_INT && divisor.getType() != TokenTypes.NUM_LONG)
 			return true;
@@ -685,12 +701,14 @@ public final class FieldInitializers {
 			final var node = nodes.pop();
 			final var scope = scopes.pop();
 			if (node.getType() == TokenTypes.IDENT) {
-				final var selected = node.getParent().getType() == TokenTypes.DOT && node.getParent().getLastChild() == node;
+				final var selected = node.getParent().getType() == TokenTypes.DOT
+						&& node.getParent().getLastChild() == node;
 				if (namesNoRead(node) || !selected && scope.contains(node.getText()))
 					idents.add(node);
 				continue;
 			}
-			if (NAME_ONLY.contains(node.getType()) || node.getType() == TokenTypes.DOT && node.getLastChild().getType() == TokenTypes.LITERAL_CLASS) {
+			if (NAME_ONLY.contains(node.getType())
+					|| node.getType() == TokenTypes.DOT && node.getLastChild().getType() == TokenTypes.LITERAL_CLASS) {
 				addIdents(node, idents);
 				continue;
 			}
@@ -721,25 +739,31 @@ public final class FieldInitializers {
 				}
 				case TokenTypes.LITERAL_TRY -> {
 					final var specification = node.findFirstToken(TokenTypes.RESOURCE_SPECIFICATION);
-					bound = specification == null ? List.of() : declaredBy(specification.findFirstToken(TokenTypes.RESOURCES), TokenTypes.RESOURCE);
+					bound = specification == null
+							? List.of()
+							: declaredBy(specification.findFirstToken(TokenTypes.RESOURCES), TokenTypes.RESOURCE);
 					from = node.findFirstToken(TokenTypes.SLIST);
 				}
 				default -> bound = List.of();
 			}
-			final var sequential = node.getType() == TokenTypes.SLIST || node.getType() == TokenTypes.FOR_INIT || node.getType() == TokenTypes.RESOURCES;
+			final var sequential = node.getType() == TokenTypes.SLIST || node.getType() == TokenTypes.FOR_INIT
+					|| node.getType() == TokenTypes.RESOURCES;
 			var current = scope;
 			var reached = false;
 			for (var child = node.getFirstChild(); child != null; child = child.getNextSibling()) {
 				reached |= child == from;
 				// the type a `new` creates, its arguments being inside its ELIST
-				if (node.getType() == TokenTypes.LITERAL_NEW && (child.getType() == TokenTypes.IDENT || child.getType() == TokenTypes.DOT)) {
+				if (node.getType() == TokenTypes.LITERAL_NEW
+						&& (child.getType() == TokenTypes.IDENT || child.getType() == TokenTypes.DOT)) {
 					addIdents(child, idents);
 					continue;
 				}
-				final var catchOrTryBody = node.getType() == TokenTypes.LITERAL_CATCH || node.getType() == TokenTypes.LITERAL_TRY;
+				final var catchOrTryBody = node.getType() == TokenTypes.LITERAL_CATCH
+						|| node.getType() == TokenTypes.LITERAL_TRY;
 				nodes.push(child);
 				scopes.push(reached && (!catchOrTryBody || child == from) ? bindingAlso(current, bound) : current);
-				if (sequential && (child.getType() == TokenTypes.VARIABLE_DEF || child.getType() == TokenTypes.RESOURCE) && declaresName(child))
+				if (sequential && (child.getType() == TokenTypes.VARIABLE_DEF || child.getType() == TokenTypes.RESOURCE)
+						&& declaresName(child))
 					current = bindingAlso(current, List.of(FieldSortingCheck.fieldName(child)));
 			}
 		}
@@ -887,7 +911,8 @@ public final class FieldInitializers {
 	/** True when {@code node}, part of a cast's operand, gives it a reference type no literal spells. */
 	@CheckReturnValue
 	private static boolean typedByNoLiteral(@Nonnull DetailAST node) {
-		return node.getType() == TokenTypes.LITERAL_NEW || node.getType() == TokenTypes.QUESTION || node.getType() == TokenTypes.TYPECAST;
+		return node.getType() == TokenTypes.LITERAL_NEW || node.getType() == TokenTypes.QUESTION
+				|| node.getType() == TokenTypes.TYPECAST;
 	}
 
 	/**

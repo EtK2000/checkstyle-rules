@@ -368,7 +368,13 @@ final class MultilineCallFormattingFixer implements CheckstyleFixer {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static FixAttempt reformatPlainOrPushDown(@Nonnull List<String> lines, @Nonnull DetailAST root, int lineIndex, int column, @Nonnull Supplier<FixAttempt> pushDown) {
+	private static FixAttempt reformatPlainOrPushDown(
+			@Nonnull List<String> lines,
+			@Nonnull DetailAST root,
+			int lineIndex,
+			int column,
+			@Nonnull Supplier<FixAttempt> pushDown
+	) {
 		final var owner = MultilineCallMoves.resolvableArgListOwner(root, lines, lineIndex, column);
 		if (owner != null
 				&& JavaArgListReformatter.reformat(lines, owner, LineLength.max()) instanceof Reformatted r)
@@ -378,13 +384,19 @@ final class MultilineCallFormattingFixer implements CheckstyleFixer {
 
 	@CheckReturnValue
 	@Nonnull
-	private static FixAttempt reindented(@Nonnull List<String> lines, int fromIdx, int toIdx, @Nonnull List<String> brokenLines) {
+	private static FixAttempt reindented(
+			@Nonnull List<String> lines, int fromIdx, int toIdx, @Nonnull List<String> brokenLines
+	) {
 		if (SpanReformat.hasEscapedDelimiter(lines, fromIdx, toIdx))
 			return new SkipResult(SkipMessages.MULTILINE_SKIP_ESCAPED_DELIMITER);
 		return new FixResult(
 				fromIdx,
 				toIdx,
-				JavaSpanReindenter.reindent(brokenLines, SpanReformat.leadingTabs(lines.get(fromIdx)), SpanReformat.lexerStateAt(lines, fromIdx))
+				JavaSpanReindenter.reindent(
+						brokenLines,
+						SpanReformat.leadingTabs(lines.get(fromIdx)),
+						SpanReformat.lexerStateAt(lines, fromIdx)
+				)
 		);
 	}
 
@@ -412,8 +424,11 @@ final class MultilineCallFormattingFixer implements CheckstyleFixer {
 		}
 		final var openMove = MultilineCallMoves.openingParenMove(root, lines, lineIndex, column);
 		if (openMove != null) {
-			if (openMove.pushDown())
-				return reformatPlainOrPushDown(lines, root, lineIndex, column, () -> pushDownOpeningArgs(lines, openMove));
+			if (openMove.pushDown()) {
+				return reformatPlainOrPushDown(
+						lines, root, lineIndex, column, () -> pushDownOpeningArgs(lines, openMove)
+				);
+			}
 			return applyOpeningMove(lines, openMove);
 		}
 		final var ternaryQuestion = MultilineCallMoves.resolvableTernaryLayoutQuestion(root, lines, lineIndex, column);

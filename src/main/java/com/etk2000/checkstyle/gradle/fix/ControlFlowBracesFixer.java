@@ -68,7 +68,9 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		@Nullable
 		@Override
 		public DetailAST elseIfSplit() {
-			return keyword.getType() == TokenTypes.LITERAL_ELSE && ControlFlowBracesCheck.isElseIfSplit(keyword) ? keyword : null;
+			return keyword.getType() == TokenTypes.LITERAL_ELSE && ControlFlowBracesCheck.isElseIfSplit(keyword)
+					? keyword
+					: null;
 		}
 
 		@Nonnull
@@ -270,8 +272,11 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		final var keywordLine = lines.get(lineIndex);
 		final var commentIdx = findTrailingComment(keywordLine, FixerAst.entryState(lines, lineIndex));
 		final var result = new ArrayList<String>();
-		if (commentIdx >= 0)
-			result.add(keywordLine.substring(0, commentIdx).stripTrailing() + " { " + keywordLine.substring(commentIdx));
+		if (commentIdx >= 0) {
+			result.add(
+					keywordLine.substring(0, commentIdx).stripTrailing() + " { " + keywordLine.substring(commentIdx)
+			);
+		}
 		else
 			result.add(keywordLine + " {");
 		for (var i = bodyStart; i < bodyEnd; ++i)
@@ -360,7 +365,8 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		final var indent = LineText.extractIndent(line);
 		// a line whose carried comment content opens with `do ` holds no do-while there: the keyword
 		// text is literal content
-		final var opensWithDo = !FixerAst.entryState(lines, lineIndex).inMultilineLiteral() && LineText.startsWithWord(stripped, "do");
+		final var opensWithDo = !FixerAst.entryState(lines, lineIndex).inMultilineLiteral()
+				&& LineText.startsWithWord(stripped, "do");
 
 		final var doKeyword = site.doKeyword();
 		if (doKeyword == null) {
@@ -498,8 +504,11 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 			final var nextWhile = shape.whileLine();
 			// the parse puts the `while` below the block's `}`; a rewrite ending above it would
 			// cover too few lines and drop the rest of the statement, so a breach is a bug
-			if (nextWhile <= closeBraceLine)
-				throw new IllegalStateException("do-while `while` at line " + nextWhile + " is not below its `}` at line " + closeBraceLine);
+			if (nextWhile <= closeBraceLine) {
+				throw new IllegalStateException(
+						"do-while `while` at line " + nextWhile + " is not below its `}` at line " + closeBraceLine
+				);
+			}
 			carriedLines.addAll(keptLines(lines, closeBraceLine, nextWhile));
 			return buildTierResult(
 					shape.tier(),
@@ -541,7 +550,8 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		final var line = lines.get(lineIndex);
 		var statement = doKeyword;
 		var statementStart = charColumn;
-		while (statement.getParent().getType() == TokenTypes.LABELED_STAT && statement.getParent().getFirstChild().getLineNo() == doKeyword.getLineNo()) {
+		while (statement.getParent().getType() == TokenTypes.LABELED_STAT
+				&& statement.getParent().getFirstChild().getLineNo() == doKeyword.getLineNo()) {
 			statement = statement.getParent();
 			statementStart = LineText.charIndexOfColumn(line, statement.getFirstChild().getColumnNo());
 		}
@@ -551,7 +561,8 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		// a statement's `;` is a sibling of the expression or declaration ahead of it
 		var indentLine = previous == null
 				? lineIndex
-				: AstQuery.firstLine(previous.getType() == TokenTypes.SEMI ? previous.getPreviousSibling() : previous) - 1;
+				: AstQuery.firstLine(previous.getType() == TokenTypes.SEMI ? previous.getPreviousSibling() : previous)
+						- 1;
 		while (opensInsideLiteral(lines, indentLine))
 			--indentLine;
 		final var indent = LineText.extractIndent(lines.get(indentLine)) + (inList ? "" : "\t");
@@ -564,7 +575,9 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		split.set(lineIndex, prefix);
 		split.add(lineIndex + 1, doLine);
 		final var whileColumn = shape.whileLine() == lineIndex
-				? LineText.columnOfCharIndex(doLine, LineText.charIndexOfColumn(line, shape.whileColumn()) - charColumn + indent.length())
+				? LineText.columnOfCharIndex(
+						doLine, LineText.charIndexOfColumn(line, shape.whileColumn()) - charColumn + indent.length()
+				)
 				: shape.whileColumn();
 		final var splitShape = new DoWhileShape(
 				shape.tier(),
@@ -591,7 +604,9 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static FixAttempt fixDoWhile(@Nonnull List<String> lines, int lineIndex, @Nonnull String indent, @Nonnull DoWhileShape shape) {
+	private static FixAttempt fixDoWhile(
+			@Nonnull List<String> lines, int lineIndex, @Nonnull String indent, @Nonnull DoWhileShape shape
+	) {
 		final var line = lines.get(lineIndex);
 		final var stripped = line.stripLeading();
 		// every reshape re-emits the terminator's line at the keyword's indent, so a
@@ -758,7 +773,9 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		if (site.rebindsElse())
 			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_ELSE_REBIND);
 		return body.line() == lineIndex
-				? fixNonDoWhileUnnecessaryBraces(lines, lineIndex, LineText.charIndexOfColumn(lines.get(lineIndex), body.column()), indent)
+				? fixNonDoWhileUnnecessaryBraces(
+						lines, lineIndex, LineText.charIndexOfColumn(lines.get(lineIndex), body.column()), indent
+				)
 				: fixNonDoWhileBraceOnOwnLine(lines, lineIndex, body.line(), indent);
 	}
 
@@ -913,8 +930,11 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		final var terminator = terminatorAt(lines, shape);
 		if (shape.bodySpansLines())
 			return fixOnDoLineMissingBraces(lines, lineIndex, afterDo, indent, terminator);
-		if (terminator.line() == lineIndex)
-			return fixOnDoLineWhileSameLine(line, line.length() - afterDo.length(), terminator, lineIndex, indent, shape.tier());
+		if (terminator.line() == lineIndex) {
+			return fixOnDoLineWhileSameLine(
+					line, line.length() - afterDo.length(), terminator, lineIndex, indent, shape.tier()
+			);
+		}
 
 		return fixOnDoLineWhileNextLine(lines, afterDo, lineIndex, indent, shape);
 	}
@@ -1388,7 +1408,9 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 				if (i != closeLine)
 					return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_CLOSE_BRACE);
 				final var line = lines.get(closeLine);
-				return new FixResult(closeLine, closeLine, List.of(line.substring(0, j).stripTrailing(), indent + line.substring(j)));
+				return new FixResult(
+						closeLine, closeLine, List.of(line.substring(0, j).stripTrailing(), indent + line.substring(j))
+				);
 			}
 		}
 		return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_CLOSE_BRACE);
@@ -1400,11 +1422,14 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static DetailAST statementAfterCode(@Nonnull List<String> lines, int lineIndex, @Nullable DetailAST keyword) {
+	private static DetailAST statementAfterCode(
+			@Nonnull List<String> lines, int lineIndex, @Nullable DetailAST keyword
+	) {
 		if (keyword == null)
 			return null;
 		var statement = keyword;
-		while (statement.getParent().getType() == TokenTypes.LABELED_STAT && statement.getParent().getFirstChild().getLineNo() == keyword.getLineNo())
+		while (statement.getParent().getType() == TokenTypes.LABELED_STAT
+				&& statement.getParent().getFirstChild().getLineNo() == keyword.getLineNo())
 			statement = statement.getParent();
 		if (statement.getParent().getType() != TokenTypes.SLIST || statement.getPreviousSibling() == null)
 			return null;
@@ -1421,12 +1446,19 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 	@Nonnull
 	@VisibleForTesting
 	static Terminator terminatorAt(@Nonnull List<String> lines, @Nonnull DoWhileShape shape) {
-		if (shape.whileLine() < 0 || shape.whileLine() >= lines.size())
-			throw new IllegalStateException("do-while `while` at line " + shape.whileLine() + " is off a " + lines.size() + "-line buffer");
+		if (shape.whileLine() < 0 || shape.whileLine() >= lines.size()) {
+			throw new IllegalStateException(
+					"do-while `while` at line " + shape.whileLine() + " is off a " + lines.size() + "-line buffer"
+			);
+		}
 		final var text = lines.get(shape.whileLine());
 		final var index = LineText.charIndexOfColumn(text, shape.whileColumn());
-		if (index < 0)
-			throw new IllegalStateException("do-while `while` at column " + shape.whileColumn() + " is past the end of line " + shape.whileLine());
+		if (index < 0) {
+			throw new IllegalStateException(
+					"do-while `while` at column " + shape.whileColumn() + " is past the end of line "
+							+ shape.whileLine()
+			);
+		}
 		final var before = text.substring(0, index).stripTrailing();
 		// a comment ahead of the keyword annotates the statement, so it rides on the
 		// re-emitted clause rather than being stranded on a line of its own. A `;` there
@@ -1449,7 +1481,8 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		var startLine = fix.startLine();
 		while (opensInsideLiteral(lines, startLine))
 			--startLine;
-		final var replaced = new TextSpan(new TextPos(startLine, 0), new TextPos(fix.endLine(), lines.get(fix.endLine()).length()));
+		final var replaced =
+				new TextSpan(new TextPos(startLine, 0), new TextPos(fix.endLine(), lines.get(fix.endLine()).length()));
 		return SpanComments.hidesCode(SpanComments.inside(lines, replaced, List.of()))
 				? new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_ESCAPED_DELIMITER)
 				: attempt;
@@ -1464,12 +1497,14 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		final var lineIndex = keyword.getLineNo() - 1;
 		// called from a check, outside the pipeline's firewall, so a keyword the lines do not hold,
 		// or one other than `do` with no body to unwrap, answers rather than throws
-		if (lineIndex < 0 || lineIndex >= lines.size() || keyword.getType() != TokenTypes.LITERAL_DO && ControlFlowBracesCheck.bodyOf(keyword) == null)
+		if (lineIndex < 0 || lineIndex >= lines.size()
+				|| keyword.getType() != TokenTypes.LITERAL_DO && ControlFlowBracesCheck.bodyOf(keyword) == null)
 			return false;
 		final var charColumn = LineText.charIndexOfColumn(lines.get(lineIndex), keyword.getColumnNo());
 		// a fix starting below the keyword only splits a cuddled `}` off the body and keeps both braces
 		return charColumn >= 0
-				&& unlessHidingCode(lines, fixAt(lines, lineIndex, charColumn, new KeywordSite(keyword))) instanceof FixResult result
+				&& unlessHidingCode(lines, fixAt(lines, lineIndex, charColumn, new KeywordSite(keyword)))
+						instanceof FixResult result
 				&& result.startLine() == lineIndex;
 	}
 

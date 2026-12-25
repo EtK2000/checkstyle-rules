@@ -46,7 +46,8 @@ public class RecordFormattingCheck extends AbstractAstCheck {
 	) {}
 
 	private static final String MSG_BRACES_EMPTY_BODY_SPLIT = "record.formatting.empty.body.braces.split";
-	private static final String MSG_BRACES_NON_EMPTY_BODY_SAME_LINE = "record.formatting.non.empty.body.braces.same.line";
+	private static final String MSG_BRACES_NON_EMPTY_BODY_SAME_LINE =
+			"record.formatting.non.empty.body.braces.same.line";
 	private static final String MSG_COMPONENT_MULTI_PER_LINE = "record.formatting.component.multiple.per.line";
 	private static final String MSG_COMPONENT_ON_CLOSING_PAREN = "record.formatting.component.on.closing.paren";
 	private static final String MSG_COMPONENT_ON_OPENING_PAREN = "record.formatting.component.on.opening.paren";
@@ -149,7 +150,9 @@ public class RecordFormattingCheck extends AbstractAstCheck {
 			log(rcurly, MSG_BRACES_NON_EMPTY_BODY_SAME_LINE);
 	}
 
-	private void checkComponents(@Nonnull DetailAST lparen, @Nonnull DetailAST rparen, @Nonnull List<DetailAST> components) {
+	private void checkComponents(
+			@Nonnull DetailAST lparen, @Nonnull DetailAST rparen, @Nonnull List<DetailAST> components
+	) {
 		final var lparenLine = lparen.getLineNo();
 		final var rparenLine = rparen.getLineNo();
 

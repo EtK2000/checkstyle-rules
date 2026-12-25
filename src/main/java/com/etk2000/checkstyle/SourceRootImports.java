@@ -28,7 +28,11 @@ import javax.annotation.Nullable;
  * names ({@link #rClassOf}). Read from each file's import declarations alone, once per root while a
  * classpath is installed ({@link ProjectTypes}), or until {@link #clearCache} when none is.
  */
-record SourceRootImports(@Nonnull Map<String, Integer> imports, @Nullable IdeNullnessDefaults ide, @Nonnull Set<String> rClasses) {
+record SourceRootImports(
+		@Nonnull Map<String, Integer> imports,
+		@Nullable IdeNullnessDefaults ide,
+		@Nonnull Set<String> rClasses
+) {
 	static final SourceRootImports NONE = new SourceRootImports(Map.of(), null, Set.of());
 	private static final String ON_DEMAND = ".*";
 	static final String R = "R";
@@ -162,7 +166,8 @@ record SourceRootImports(@Nonnull Map<String, Integer> imports, @Nullable IdeNul
 					rClasses.add(rClass);
 				if (declared.wildcard())
 					imports.merge(name + ON_DEMAND, 1, Integer::sum);
-				else if (name.indexOf('.') > 0 && TestCodeAnnotationsCheck.ROLE_NAMES.contains(AstText.simpleName(name)))
+				else if (name.indexOf('.') > 0
+						&& TestCodeAnnotationsCheck.ROLE_NAMES.contains(AstText.simpleName(name)))
 					imports.merge(name, 1, Integer::sum);
 			}
 		}
@@ -188,8 +193,12 @@ record SourceRootImports(@Nonnull Map<String, Integer> imports, @Nullable IdeNul
 	@Nonnull
 	Set<String> packages() {
 		final var packages = new TreeSet<String>();
-		for (var name : imports.keySet())
-			packages.add(name.endsWith(ON_DEMAND) ? name.substring(0, name.length() - ON_DEMAND.length()) : NullnessFamily.packageOf(name));
+		for (var name : imports.keySet()) {
+			packages.add(name.endsWith(ON_DEMAND)
+					? name.substring(0, name.length() - ON_DEMAND.length())
+					: NullnessFamily.packageOf(name)
+			);
+		}
 		return packages;
 	}
 }

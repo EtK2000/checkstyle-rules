@@ -29,7 +29,12 @@ import javax.annotation.Nullable;
  * Skips method calls, constructors, increment/decrement, and assignments.
  */
 public class PreferMathMethodCheck extends AbstractMinSdkCheck {
-	private record BranchInfo(@Nonnull BranchKind kind, @Nullable DetailAST target, @Nonnull DetailAST value, int assignType) {}
+	private record BranchInfo(
+			@Nonnull BranchKind kind,
+			@Nullable DetailAST target,
+			@Nonnull DetailAST value,
+			int assignType
+	) {}
 
 	private enum BranchKind {
 		ASSIGN,
@@ -123,7 +128,12 @@ public class PreferMathMethodCheck extends AbstractMinSdkCheck {
 
 	@CheckReturnValue
 	@Nullable
-	private static MathTarget checkAbs(@Nonnull DetailAST node, @Nonnull DetailAST condition, @Nonnull DetailAST trueBranch, @Nonnull DetailAST falseBranch) {
+	private static MathTarget checkAbs(
+			@Nonnull DetailAST node,
+			@Nonnull DetailAST condition,
+			@Nonnull DetailAST trueBranch,
+			@Nonnull DetailAST falseBranch
+	) {
 		final var condLeft = condition.getFirstChild();
 		final var condRight = condLeft != null ? condLeft.getNextSibling() : null;
 		if (condLeft == null || condRight == null)
@@ -237,7 +247,12 @@ public class PreferMathMethodCheck extends AbstractMinSdkCheck {
 
 	@CheckReturnValue
 	@Nullable
-	private static MathTarget checkMaxMin(@Nonnull DetailAST node, @Nonnull DetailAST condition, @Nonnull DetailAST trueBranch, @Nonnull DetailAST falseBranch) {
+	private static MathTarget checkMaxMin(
+			@Nonnull DetailAST node,
+			@Nonnull DetailAST condition,
+			@Nonnull DetailAST trueBranch,
+			@Nonnull DetailAST falseBranch
+	) {
 		final var condLeft = condition.getFirstChild();
 		final var condRight = condLeft != null ? condLeft.getNextSibling() : null;
 		if (condLeft == null || condRight == null)

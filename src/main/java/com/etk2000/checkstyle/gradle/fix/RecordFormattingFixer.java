@@ -72,12 +72,15 @@ class RecordFormattingFixer implements CheckstyleFixer {
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static String componentListRefusal(@Nonnull List<String> lines, int lparenIdx, int lparenCol, int rparenIdx, int rparenCol) {
+	private static String componentListRefusal(
+			@Nonnull List<String> lines, int lparenIdx, int lparenCol, int rparenIdx, int rparenCol
+	) {
 		// the `(` is a code token, so the list begins outside any literal or comment
 		var state = LexerState.NONE;
 		for (var i = lparenIdx; i <= rparenIdx; ++i) {
 			final var line = lines.get(i);
-			final var region = line.substring(i == lparenIdx ? lparenCol + 1 : 0, i == rparenIdx ? rparenCol : line.length());
+			final var region =
+					line.substring(i == lparenIdx ? lparenCol + 1 : 0, i == rparenIdx ? rparenCol : line.length());
 			if (JavaLineScanner.firstLineComment(region, state) >= 0)
 				return SkipMessages.RECORD_FORMATTING_SKIP_HEADER_LINE_COMMENT;
 			state = JavaLineScanner.stateAfter(region, state);
@@ -235,7 +238,8 @@ class RecordFormattingFixer implements CheckstyleFixer {
 		final var joined = new StringBuilder();
 		for (var i = startIdx; i <= endIdx; ++i) {
 			final var line = lines.get(i);
-			final var piece = line.substring(i == startIdx ? startCol : 0, i == endIdx ? endCol : line.length()).strip();
+			final var piece =
+					line.substring(i == startIdx ? startCol : 0, i == endIdx ? endCol : line.length()).strip();
 			if (piece.isEmpty())
 				continue;
 			if (!joined.isEmpty() && !SpanReformat.joinsTight(joined, piece) && !endsInMemberDot(joined))

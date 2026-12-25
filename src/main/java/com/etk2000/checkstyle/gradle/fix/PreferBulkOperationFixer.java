@@ -22,7 +22,8 @@ class PreferBulkOperationFixer implements CheckstyleFixer {
 	private static String buildCall(@Nonnull BulkOp op) {
 		return switch (op.kind()) {
 			case ADD_ALL -> op.first() + ".addAll(" + op.second() + ")";
-			case ARRAY_COPY -> "System.arraycopy(" + op.first() + ", 0, " + op.second() + ", 0, " + op.first() + ".length)";
+			case ARRAY_COPY -> "System.arraycopy(" + op.first() + ", 0, " + op.second() + ", 0, " + op.first()
+					+ ".length)";
 			case COLLECTIONS_ADD_ALL -> "Collections.addAll(" + op.first() + ", " + op.second() + ")";
 			case FILL -> "Arrays.fill(" + op.first() + ", " + op.second() + ")";
 			case PUT_ALL -> op.first() + ".putAll(" + op.second() + ")";
@@ -72,7 +73,9 @@ class PreferBulkOperationFixer implements CheckstyleFixer {
 				lines,
 				lineIndex,
 				charColumn,
-				(root, line, column) -> PreferBulkOperationCheck.classifyAt(root, lines, line, column, FixContext.getFilePath())
+				(root, line, column) -> PreferBulkOperationCheck.classifyAt(
+						root, lines, line, column, FixContext.getFilePath()
+				)
 		);
 		if (op == null)
 			return FixerAst.noTarget(lines, lineIndex, charColumn);

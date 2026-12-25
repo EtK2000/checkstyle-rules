@@ -28,7 +28,11 @@ class EmptyBodyFixer implements CheckstyleFixer {
 
 	private record Refusal(@Nonnull String reason) implements Plan {}
 
-	private record Removal(@Nonnull DetailAST start, @Nonnull DetailAST end, @Nonnull List<String> hoisted) implements Plan {}
+	private record Removal(
+			@Nonnull DetailAST start,
+			@Nonnull DetailAST end,
+			@Nonnull List<String> hoisted
+	) implements Plan {}
 
 	/** Expression forms whose evaluation can mutate program state and that are legal as statements. */
 	private static final Set<Integer> HOISTABLE = Set.of(

@@ -308,7 +308,8 @@ class FieldConsolidationFixer implements CheckstyleFixer {
 	@CheckReturnValue
 	@Nonnull
 	static String declaratorText(@Nonnull LineColumns lines, @Nonnull DetailAST declarator) {
-		return declarator.findFirstToken(TokenTypes.IDENT).getText() + text(lines, bracketsEnd(declarator), declaratorEnd(declarator));
+		return declarator.findFirstToken(TokenTypes.IDENT).getText()
+				+ text(lines, bracketsEnd(declarator), declaratorEnd(declarator));
 	}
 
 	/** Just past {@code token}'s text, which only a text block's content spreads over several lines. */
@@ -340,13 +341,16 @@ class FieldConsolidationFixer implements CheckstyleFixer {
 	}
 
 	@Nonnull
-	private static FixAttempt fixRun(@Nonnull List<String> lines, @Nonnull List<String> parsed, @Nonnull DetailAST root, int line, int column) {
+	private static FixAttempt fixRun(
+			@Nonnull List<String> lines, @Nonnull List<String> parsed, @Nonnull DetailAST root, int line, int column
+	) {
 		final var target = target(root, line, column);
 		if (target == null)
 			return new SkipResult(SKIP_CONSTRUCT_CHANGED);
 		final var objBlock = target.getParent();
 		final var cached = RUNS_MEMO.get();
-		final var comments = cached != null && cached.objBlock() == objBlock ? cached.comments() : SourceComments.scan(parsed);
+		final var comments =
+				cached != null && cached.objBlock() == objBlock ? cached.comments() : SourceComments.scan(parsed);
 		final var groupedRuns = runs(parsed, comments, objBlock);
 		final var memo = RUNS_MEMO.get();
 		final var columns = memo.lines();
@@ -389,7 +393,9 @@ class FieldConsolidationFixer implements CheckstyleFixer {
 		}
 		while (grown);
 		final var folded = verified(lines, assemble(lines, blocks));
-		final var attempt = folded instanceof SkipResult && blocks.size() > 1 ? verified(lines, assemble(lines, List.of(own))) : folded;
+		final var attempt = folded instanceof SkipResult && blocks.size() > 1
+				? verified(lines, assemble(lines, List.of(own)))
+				: folded;
 		if (attempt instanceof SkipResult(var reason))
 			refusals.put(runStart, reason);
 		return attempt;
@@ -424,7 +430,8 @@ class FieldConsolidationFixer implements CheckstyleFixer {
 		final var text = declaratorText(lines, declarator);
 		if (text.indexOf('\n') < 0)
 			return text;
-		return declarator.findFirstToken(TokenTypes.IDENT).getText() + " = " + FieldConsolidationCheck.oneLineInitializer(lines, declarator);
+		return declarator.findFirstToken(TokenTypes.IDENT).getText() + " = "
+				+ FieldConsolidationCheck.oneLineInitializer(lines, declarator);
 	}
 
 	/**
@@ -464,7 +471,12 @@ class FieldConsolidationFixer implements CheckstyleFixer {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static Rendered render(@Nonnull LineColumns parsed, @Nonnull List<Declaration> run, @Nonnull List<Comment> comments, boolean inOrder) {
+	private static Rendered render(
+			@Nonnull LineColumns parsed,
+			@Nonnull List<Declaration> run,
+			@Nonnull List<Comment> comments,
+			boolean inOrder
+	) {
 		final var first = run.getFirst();
 		final var firstDeclarator = first.declarators().getFirst();
 		final var startLine = DocComments.line(first.start());
@@ -520,7 +532,8 @@ class FieldConsolidationFixer implements CheckstyleFixer {
 		final var cuts = new HashMap<Integer, String>();
 		final var moved = new ArrayList<String>();
 		final var spanning = new ArrayList<String>();
-		final var joinLine = rebuilt ? DocComments.line(position(firstDeclarator.findFirstToken(TokenTypes.IDENT))) : semiLine;
+		final var joinLine =
+				rebuilt ? DocComments.line(position(firstDeclarator.findFirstToken(TokenTypes.IDENT))) : semiLine;
 		final var keptCores = new ArrayList<long[]>();
 		for (var span : kept.subList(1, kept.size())) {
 			if (span[0] < span[1])
@@ -538,7 +551,12 @@ class FieldConsolidationFixer implements CheckstyleFixer {
 				if (holds(movedSpans, commentEnd)) {
 					if (DocComments.isDocComment(comment.text()))
 						return new Refused(SKIP_MOVED_COMMENT);
-					cuts.put(commentLine, parsed.lines().get(commentLine - 1).substring(0, charIndex(parsed, comment.start())).stripTrailing());
+					cuts.put(
+							commentLine,
+							parsed.lines().get(commentLine - 1).substring(
+									0, charIndex(parsed, comment.start())
+							).stripTrailing()
+					);
 					for (var line = commentLine + 1; line < commentEnd; ++line)
 						cuts.put(line, "");
 					spanning.add(comment.text());
@@ -551,7 +569,8 @@ class FieldConsolidationFixer implements CheckstyleFixer {
 			else
 				keptAt = holds(keptCores, comment.start()) ? 1 : -1;
 			final var trailing = comment.start() > first.semi() && commentLine == semiLine;
-			final var onJoinLine = keptAt == 0 && (commentLine == joinLine || DocComments.line(comment.end()) == joinLine);
+			final var onJoinLine = keptAt == 0
+					&& (commentLine == joinLine || DocComments.line(comment.end()) == joinLine);
 			// one trailing the first declaration, kept in the head on the line the other names join,
 			// or inside a declarator the merge lines up with others (every kept span past the head)
 			// ends up on a line holding names it was never written for, and a line-scoped tool
@@ -565,7 +584,8 @@ class FieldConsolidationFixer implements CheckstyleFixer {
 			if (commentEnd != commentLine) {
 				// moved as written, on lines of its own. Not one trailing the first declaration or
 				// closing on a line that stays, which would keep the rest of it there, nor a doc comment
-				if (trailing || DocComments.isDocComment(comment.text()) || commentEnd > semiLine && !holds(movedSpans, commentEnd))
+				if (trailing || DocComments.isDocComment(comment.text())
+						|| commentEnd > semiLine && !holds(movedSpans, commentEnd))
 					return new Refused(SKIP_MOVED_COMMENT);
 				for (var line = commentLine + 1; line < commentEnd; ++line) {
 					if (line > semiLine && !holds(movedSpans, line))
@@ -595,7 +615,8 @@ class FieldConsolidationFixer implements CheckstyleFixer {
 			final var core = mergedText(parsed, cores.get(k));
 			final var separator = k == 0 && rebuilt ? "" : ", ";
 			final var closing = k == cores.size() - 1 ? ";" + tail : ",";
-			if (separator.isEmpty() || LineLength.tabExpandedLength(current + separator + core + closing) <= maxLineLength)
+			if (separator.isEmpty()
+					|| LineLength.tabExpandedLength(current + separator + core + closing) <= maxLineLength)
 				current += separator + core;
 			else {
 				out.add(current + ",");
@@ -627,7 +648,9 @@ class FieldConsolidationFixer implements CheckstyleFixer {
 	 */
 	@CheckReturnValue
 	@Nonnull
-	static List<List<List<DetailAST>>> runs(@Nonnull List<String> lines, @Nonnull List<Comment> comments, @Nonnull DetailAST objBlock) {
+	static List<List<List<DetailAST>>> runs(
+			@Nonnull List<String> lines, @Nonnull List<Comment> comments, @Nonnull DetailAST objBlock
+	) {
 		// a parse is shared while the buffer is unchanged, so the events of one class body that
 		// is left as written (a refused run) find their runs here rather than redoing them
 		final var memo = RUNS_MEMO.get();
@@ -675,7 +698,8 @@ class FieldConsolidationFixer implements CheckstyleFixer {
 			texts.add(text);
 			byText.put(text, declarator);
 		}
-		final var isFinal = declarators.getFirst().findFirstToken(TokenTypes.MODIFIERS).findFirstToken(TokenTypes.FINAL) != null;
+		final var isFinal =
+				declarators.getFirst().findFirstToken(TokenTypes.MODIFIERS).findFirstToken(TokenTypes.FINAL) != null;
 		final var waitsFor = new HashMap<String, Set<String>>();
 		for (var entry : FieldSortingCheck.fieldDependencies(declarators).entrySet())
 			waitsFor.put(entry.getKey(), new HashSet<>(entry.getValue()));
@@ -702,8 +726,12 @@ class FieldConsolidationFixer implements CheckstyleFixer {
 			stack.push(root);
 			while (!stack.isEmpty()) {
 				final var node = stack.pop();
-				if (node.getType() == TokenTypes.VARIABLE_DEF && node.getParent() != null && node.getParent().getType() == TokenTypes.OBJBLOCK)
-					byLine.computeIfAbsent(node.findFirstToken(TokenTypes.IDENT).getLineNo(), key -> new ArrayList<>()).add(node);
+				if (node.getType() == TokenTypes.VARIABLE_DEF && node.getParent() != null
+						&& node.getParent().getType() == TokenTypes.OBJBLOCK) {
+					byLine.computeIfAbsent(
+							node.findFirstToken(TokenTypes.IDENT).getLineNo(), key -> new ArrayList<>()
+					).add(node);
+				}
 				for (var child = node.getFirstChild(); child != null; child = child.getNextSibling())
 					stack.push(child);
 			}
@@ -714,7 +742,8 @@ class FieldConsolidationFixer implements CheckstyleFixer {
 		var bestScore = Long.MAX_VALUE;
 		for (var node : fields.byLine().getOrDefault(line, List.of())) {
 			final var ident = node.findFirstToken(TokenTypes.IDENT);
-			final var score = Math.abs((long) ident.getColumnNo() - column) * 2 + (ident.getColumnNo() < column ? 1 : 0);
+			final var score = Math.abs((long) ident.getColumnNo() - column) * 2
+					+ (ident.getColumnNo() < column ? 1 : 0);
 			if (score < bestScore) {
 				best = node;
 				bestScore = score;
@@ -765,8 +794,11 @@ class FieldConsolidationFixer implements CheckstyleFixer {
 		}
 		else
 			parsed = lines;
-		final var codePointColumn = Math.max(0, LineText.columnOfCharIndex(lines.get(lineIndex), charColumn) - (bom && lineIndex == 0 ? 1 : 0));
-		final var attempt = FixerAst.withAst(parsed, root -> fixRun(lines, parsed, root, lineIndex + 1, codePointColumn));
+		final var codePointColumn = Math.max(
+				0, LineText.columnOfCharIndex(lines.get(lineIndex), charColumn) - (bom && lineIndex == 0 ? 1 : 0)
+		);
+		final var attempt =
+				FixerAst.withAst(parsed, root -> fixRun(lines, parsed, root, lineIndex + 1, codePointColumn));
 		return attempt != null ? attempt : new SkipResult(SkipMessages.FIX_UNPARSEABLE);
 	}
 }

@@ -73,7 +73,8 @@ public class RedundantEqualityBranchCheck extends AbstractAstCheck {
 			int leadLine
 	) {}
 
-	private static final Set<Integer> IMPLICITLY_STATIC_FIELD_OWNERS = Set.of(TokenTypes.ANNOTATION_DEF, TokenTypes.INTERFACE_DEF);
+	private static final Set<Integer> IMPLICITLY_STATIC_FIELD_OWNERS =
+			Set.of(TokenTypes.ANNOTATION_DEF, TokenTypes.INTERFACE_DEF);
 	private static final Set<Integer> STATEMENT_LISTS = Set.of(TokenTypes.OBJBLOCK, TokenTypes.SLIST);
 	private static final Set<String> FLOATING = Set.of("double", "float");
 	private static final String MSG_KEY = "redundant.equality.branch";
@@ -162,7 +163,8 @@ public class RedundantEqualityBranchCheck extends AbstractAstCheck {
 		if (!AstQuery.isPureExpression(thenBranch.value()) || !AstQuery.isPureExpression(elseBranch.value()))
 			return null;
 		if (thenBranch.kind() == BranchKind.ASSIGN
-				&& (targetMayChange(thenBranch.target(), thenBranch.value()) || targetMayChange(thenBranch.target(), elseBranch.value())))
+				&& (targetMayChange(thenBranch.target(), thenBranch.value())
+						|| targetMayChange(thenBranch.target(), elseBranch.value())))
 			return null;
 
 		final var thenValueText = AstDisplay.displayText(thenBranch.value());
@@ -181,7 +183,10 @@ public class RedundantEqualityBranchCheck extends AbstractAstCheck {
 			return null;
 		// two primitive types compare equal values, which still box to different classes
 		if (!leftKey.equals(rightKey) && ProvenTypes.isPrimitive(leftKey)
-				&& !ProvenTypes.isPrimitive(kind == BranchKind.ASSIGN ? types.keyOf(thenBranch.target()) : types.returnedTypeKey(ifAst)))
+				&& !ProvenTypes.isPrimitive(kind == BranchKind.ASSIGN
+						? types.keyOf(thenBranch.target())
+						: types.returnedTypeKey(ifAst)
+				))
 			return null;
 		// the collapse keeps the hint, so only the other operand loses its evaluation
 		if (!isStableOperand(types, rightText.equals(hint) ? leftOp : rightOp))
@@ -224,7 +229,9 @@ public class RedundantEqualityBranchCheck extends AbstractAstCheck {
 			}
 		}
 
-		return new Redundancy(kind, target, hint, startLine, endLine, -1, -1, ifAst.getColumnNo(), endColumn(last), leadLine(ifAst));
+		return new Redundancy(
+				kind, target, hint, startLine, endLine, -1, -1, ifAst.getColumnNo(), endColumn(last), leadLine(ifAst)
+		);
 	}
 
 	/**
@@ -247,7 +254,8 @@ public class RedundantEqualityBranchCheck extends AbstractAstCheck {
 	 */
 	@CheckReturnValue
 	private static boolean comparesExactly(@Nullable String leftKey, @Nullable String rightKey) {
-		if (leftKey == null || rightKey == null || UNKNOWN_TYPE_KEY.equals(leftKey) || UNKNOWN_TYPE_KEY.equals(rightKey))
+		if (leftKey == null || rightKey == null || UNKNOWN_TYPE_KEY.equals(leftKey)
+				|| UNKNOWN_TYPE_KEY.equals(rightKey))
 			return false;
 
 		final var primitive = ProvenTypes.isPrimitive(leftKey);
@@ -353,7 +361,8 @@ public class RedundantEqualityBranchCheck extends AbstractAstCheck {
 					final var declarator = AstResolve.variableDeclarator(node, node.getText());
 					if (declarator == null) {
 						final var owner = types.classpathFieldOwner(node);
-						if (owner == null || !ReflectionUtil.isConstantField(owner, node.getText(), types.packageName()))
+						if (owner == null
+								|| !ReflectionUtil.isConstantField(owner, node.getText(), types.packageName()))
 							return false;
 					}
 					else if (declarator.getType() != TokenTypes.VARIABLE_DEF)
@@ -410,7 +419,9 @@ public class RedundantEqualityBranchCheck extends AbstractAstCheck {
 		final var method = enclosingMethod(decl);
 		final var declaredType = decl.findFirstToken(TokenTypes.TYPE);
 		return method != null && declaredType != null
-				&& AstDisplay.displayText(declaredType).equals(AstDisplay.displayText(method.findFirstToken(TokenTypes.TYPE)));
+				&& AstDisplay.displayText(declaredType).equals(
+						AstDisplay.displayText(method.findFirstToken(TokenTypes.TYPE))
+				);
 	}
 
 	/**
@@ -424,8 +435,10 @@ public class RedundantEqualityBranchCheck extends AbstractAstCheck {
 			return true;
 
 		final var declarator = AstResolve.variableDeclarator(ident, name);
-		if (declarator != null)
-			return declarator.getType() != TokenTypes.RECORD_COMPONENT_DEF && declarator.getParent().getType() != TokenTypes.OBJBLOCK;
+		if (declarator != null) {
+			return declarator.getType() != TokenTypes.RECORD_COMPONENT_DEF
+					&& declarator.getParent().getType() != TokenTypes.OBJBLOCK;
+		}
 		return ProvenTypes.nakedParameterLambda(ident, name) != null;
 	}
 
@@ -438,7 +451,8 @@ public class RedundantEqualityBranchCheck extends AbstractAstCheck {
 	private static boolean isStableDeclarator(@Nonnull ProvenTypes types, @Nonnull DetailAST declarator) {
 		return switch (declarator.getType()) {
 			case TokenTypes.ENUM_CONSTANT_DEF -> false;
-			case TokenTypes.VARIABLE_DEF -> declarator.getParent().getType() != TokenTypes.OBJBLOCK || isStableField(types, declarator);
+			case TokenTypes.VARIABLE_DEF -> declarator.getParent().getType() != TokenTypes.OBJBLOCK
+					|| isStableField(types, declarator);
 			default -> true;
 		};
 	}
@@ -605,7 +619,9 @@ public class RedundantEqualityBranchCheck extends AbstractAstCheck {
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static DetailAST receiverBody(@Nonnull ProvenTypes types, @Nonnull DetailAST qualifier, @Nonnull DetailAST at) {
+	private static DetailAST receiverBody(
+			@Nonnull ProvenTypes types, @Nonnull DetailAST qualifier, @Nonnull DetailAST at
+	) {
 		final var keyword = qualifier.getType() == TokenTypes.DOT ? qualifier.getLastChild() : qualifier;
 		if (keyword.getType() != TokenTypes.LITERAL_SUPER && keyword.getType() != TokenTypes.LITERAL_THIS) {
 			final var key = types.typeNamedBy(qualifier, at);

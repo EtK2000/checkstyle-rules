@@ -356,7 +356,9 @@ public final class AstQuery {
 	 */
 	@CheckReturnValue
 	@Nullable
-	public static DetailAST findNodeAt(@Nonnull DetailAST root, int line, int column, @Nonnull Predicate<DetailAST> predicate) {
+	public static DetailAST findNodeAt(
+			@Nonnull DetailAST root, int line, int column, @Nonnull Predicate<DetailAST> predicate
+	) {
 		final var top = fileRoot(root);
 		final var index = POSITION_INDEX.get();
 		if (index != null && index.top() == top)

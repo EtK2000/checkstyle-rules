@@ -51,7 +51,8 @@ final class SdkPlatformLoader extends ClassLoader {
 	@CheckReturnValue
 	@Nonnull
 	static Set<String> packagesOf(@Nonnull List<File> bootClasspath) {
-		final var key = bootClasspath.stream().map(entry -> entry.getAbsolutePath() + '@' + entry.lastModified()).toList();
+		final var key =
+				bootClasspath.stream().map(entry -> entry.getAbsolutePath() + '@' + entry.lastModified()).toList();
 		final var cached = PACKAGES.get(key);
 		if (cached != null)
 			return cached;
