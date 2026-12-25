@@ -592,6 +592,14 @@ class InputPreferStaticImportConstantMultiVarDirectiveCommentInConvertedNameSkip
 }
 // === end ===
 
+// === case: multi_var_escaped_comment_end_skipped ===
+// skip-reason: cannot fix: a Unicode escape in the file ends a comment or a literal early or keeps one open, so javac reads other code there than the fixers do, and no fixer runs on the file
+// imports: foo.Foo
+class InputPreferStaticImportConstantMultiVarEscapedCommentEndSkippedSliceViolation {
+	private static final int X = Foo.X, /* first \u002a\u002f Z = 3, /* second */ Y = Foo.Y;
+}
+// === end ===
+
 // === case: multi_var_four_variables_removes_last_variable ===
 // imports: foo.Foo
 // imports: static other.Other.A

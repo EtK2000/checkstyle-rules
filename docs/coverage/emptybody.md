@@ -60,4 +60,8 @@ and a `switch` have no `;` spelling at all, so `static { /* reason */ }`, `{ /* 
 no comment escape either: it is not a clause body, so deleting it costs nothing and the comment
 stays where it was.
 
+A comment that excuses a `;`, or that alone keeps an empty construct from being deleted, stays on its
+line even when another fix leaves that line past the line limit
+([long lines](../auto-fix-coverage.md#not-supported-long-lines)).
+
 Part of [auto-fix coverage](../auto-fix-coverage.md).

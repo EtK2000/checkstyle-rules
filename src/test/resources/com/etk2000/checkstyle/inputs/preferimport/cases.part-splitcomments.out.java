@@ -65,6 +65,16 @@ class InputPreferImportSplitNameDirectiveRegionMarkerSkipSliceViolation {
 }
 // === end ===
 
+// === case: split_name_escaped_comment_end_skip ===
+// imports: java.util.List
+// skip-reason: cannot fix: a Unicode escape in the file ends a comment or a literal early or keeps one open, so javac reads other code there than the fixers do, and no fixer runs on the file
+class InputPreferImportSplitNameEscapedCommentEndSkipSliceViolation {
+	java.util. /* first
+			\u002a\u002f concurrent. /* second */
+			List field;
+}
+// === end ===
+
 // === case: split_name_line_comment_open_block_suffix_annotated_declaration_strips ===
 // imports: java.util.List
 class InputPreferImportSplitNameLineCommentOpenBlockSuffixAnnotatedDeclarationStripsSliceViolation {

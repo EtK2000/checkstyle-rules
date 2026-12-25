@@ -9,6 +9,7 @@ import com.etk2000.checkstyle.PreferMathMethodCheck;
 import com.etk2000.checkstyle.PreferMathMethodCheck.IfTarget;
 import com.etk2000.checkstyle.PreferMathMethodCheck.MathTarget;
 import com.etk2000.checkstyle.SpanComments;
+import com.etk2000.checkstyle.ast.AstQuery;
 import com.etk2000.checkstyle.format.SpanEdges;
 import com.puppycrawl.tools.checkstyle.api.DetailAST;
 import com.puppycrawl.tools.checkstyle.api.TokenTypes;
@@ -282,19 +283,6 @@ class PreferMathMethodFixer implements CheckstyleFixer {
 				&& (zeroLiteral.getType() == TokenTypes.NUM_INT || zeroLiteral.getType() == TokenTypes.NUM_LONG);
 	}
 
-	/**
-	 * Whether {@code def} is the only declarator of its statement. A multi-declarator statement puts
-	 * every name under its own {@code VARIABLE_DEF}, all of them sharing the one type's position, so
-	 * the span of any but the first starts at text the others own and rewriting it would delete them.
-	 */
-	@CheckReturnValue
-	private static boolean isSoleDeclarator(@Nonnull DetailAST def) {
-		final var previous = def.getPreviousSibling();
-		final var next = def.getNextSibling();
-		return (previous == null || previous.getType() != TokenTypes.COMMA)
-				&& (next == null || next.getType() != TokenTypes.COMMA);
-	}
-
 	/** The {@code Math} call {@code target} describes, written from the source its arguments came from. */
 	@CheckReturnValue
 	@Nullable
@@ -388,7 +376,8 @@ class PreferMathMethodFixer implements CheckstyleFixer {
 				collapsed = true;
 			}
 		}
-		if (head != null && !isSoleDeclarator(head))
+		// any other declarator's span starts at text the first owns, and rewriting it would delete them
+		if (head != null && !AstQuery.isSoleDeclarator(head))
 			return null;
 
 		final var start = AstSpan.spanStart(lines, head != null ? head : ifAst);

@@ -58,6 +58,7 @@ with the reason named below.
 | --- | --- |
 | A string literal inside a list written across lines (`(@A("x") String x,`) | `cannot drop the parameter types: the list cannot be folded onto one line`: folding would move the literal's line away. A literal whose content is only whitespace (`@A(" ")`) is folded normally |
 | A list across lines holding a tool directive comment (`(String x, // NOSONAR`, `// CHECKSTYLE:OFF`) or a comment spelling a line break as a unicode escape | Same message: merged into one trailing comment, a directive would act on other lines, and an escaped line break would end the `//` comment and turn the rest into code |
+| A list, on one line or across lines, holding a block comment whose `*/` is spelled with unicode escapes | Same message: the compiler ends the comment at the escapes and reads the rest as code, possibly another parameter |
 | A fold that would exceed the line limit, the comments it moves to the end of the line included | Same message, unless the folded line is no wider than the widest line of the list it replaces, in which case it is folded even past the limit: the file's widest line never grows |
 | A list already written exactly as the fix would write it (a group fix earlier in the pass rewrote it) | `cannot drop the parameter types: the list is already in the form the check asks for` |
 | An annotation whose text cannot be sliced out of its span | `cannot drop the parameter types: an annotation's text cannot be sliced out` |

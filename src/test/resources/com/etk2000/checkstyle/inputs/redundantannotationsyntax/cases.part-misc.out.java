@@ -130,6 +130,14 @@ class InputRedundantAnnotationSyntaxEmptyParensEmptyCommentInteriorSliceViolatio
 }
 // === end ===
 
+// === case: empty_parens_escaped_comment_end_skipped ===
+// skip-reason: cannot fix: a Unicode escape in the file ends a comment or a literal early or keeps one open, so javac reads other code there than the fixers do, and no fixer runs on the file
+class InputRedundantAnnotationSyntaxEmptyParensEscapedCommentEndSkippedSliceViolation {
+	@B(/* first \u002a\u002f name = "x" /* second */)
+	int field;
+}
+// === end ===
+
 // === case: empty_parens_fold_already_over_limit ===
 class InputRedundantAnnotationSyntaxEmptyParensFoldAlreadyOverLimitSliceViolation {
 	@B /* a comment this long already takes the opening line past the limit before any fold aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa */ int field;
@@ -613,6 +621,14 @@ class InputRedundantAnnotationSyntaxExplicitValueCommentBetweenValueAndEqSliceVi
 // === case: explicit_value_comment_value_decoy ===
 class InputRedundantAnnotationSyntaxExplicitValueCommentValueDecoySliceViolation {
 	@A(/* value = */ "x")
+	int field;
+}
+// === end ===
+
+// === case: explicit_value_escaped_comment_end_skipped ===
+// skip-reason: cannot fix: a Unicode escape in the file ends a comment or a literal early or keeps one open, so javac reads other code there than the fixers do, and no fixer runs on the file
+class InputRedundantAnnotationSyntaxExplicitValueEscapedCommentEndSkippedSliceViolation {
+	@A(value = /* first \u002a\u002f "x", other = /* second */ "y")
 	int field;
 }
 // === end ===

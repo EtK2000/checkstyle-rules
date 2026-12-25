@@ -184,6 +184,20 @@ class InputPreferStaticImportSpansDotAtEndOfLineOverTheLineBudgetWithDirectiveCo
 }
 // === end ===
 
+// === case: escaped_comment_end_in_span_skipped ===
+// imports: java.util.Objects
+// skip-reason: cannot fix: a Unicode escape in the file ends a comment or a literal early or keeps one open, so javac reads other code there than the fixers do, and no fixer runs on the file
+class InputPreferStaticImportSpansEscapedCommentEndInSpanSkippedSliceViolation {
+	Object first(Object a) {
+		return Objects. /* first \u002a\u002f hash(1) + Objects. /* second */ requireNonNull(a);
+	}
+
+	Object second(Object b) {
+		return Objects. /* first \u002a\u002f hash(1) + Objects. /* second */ requireNonNull(b);
+	}
+}
+// === end ===
+
 // === case: line_comment_in_span ===
 // imports: java.util.Objects
 // skip-reason: cannot add a static import: the text between the class name and the method name cannot be folded onto one line without losing a comment

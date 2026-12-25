@@ -227,6 +227,7 @@
 	<suppress checks="UpperEll" files="inputs[\\/]pipeline[\\/]cases\.part-rewrap2\.in\.java" />
 	<suppress checks="UpperEll" files="inputs[\\/]pipeline[\\/]cases\.part-rewrap3\.in\.java" />
 	<suppress checks="UpperEll" files="inputs[\\/]pipeline[\\/]cases\.part-rewrap4\.in\.java" />
+	<suppress checks="UpperEll" files="inputs[\\/]pipeline[\\/]cases\.part-rewrap5\.in\.java" />
 	<!-- Suppress regex-based checks in the regex test directory (violation files intentionally break them) -->
 	<suppress id="BlankLineAfterBreak" files="inputs[\\/]regex[\\/]" />
 	<suppress id="NoBlankLineAfterClassBrace" files="inputs[\\/]regex[\\/]" />

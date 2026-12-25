@@ -11,6 +11,7 @@ import com.etk2000.checkstyle.BraceOwnLineCheck;
 import com.etk2000.checkstyle.ConstructorAssignmentOrderCheck;
 import com.etk2000.checkstyle.ControlFlowBracesCheck;
 import com.etk2000.checkstyle.EmptyBodyCheck;
+import com.etk2000.checkstyle.EscapedDelimiters;
 import com.etk2000.checkstyle.FieldConsolidationCheck;
 import com.etk2000.checkstyle.FieldSortingCheck;
 import com.etk2000.checkstyle.ImportLine;
@@ -93,6 +94,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -248,9 +250,8 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 	}
 
 	/**
-	 * Fixes {@code violations} in {@code lines}, or none when a comment of the file
-	 * {@linkplain SourceComments#holdsLineCount counts lines} or the run's suppressions file
-	 * {@code pinsPositions} in the file.
+	 * Fixes {@code violations} in {@code lines}, or none when {@link #fileSkip} gives a reason to leave
+	 * the file alone.
 	 */
 	@CheckReturnValue
 	@Nonnull
@@ -279,14 +280,7 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 		final var skippedReasons = new LinkedHashMap<String, List<String>>();
 		final var reportedByCheck = new LinkedHashMap<String, Set<Long>>();
 		final var gate = new PassGate();
-		// fixes join, split, insert and delete lines, which would move code into or out of the lines a
-		// line-counting comment suppresses checks on, or the suppressions file pins, so the file is left
-		// alone whole
-		final String fileSkip;
-		if (!violations.isEmpty() && SourceComments.holdsLineCount(source))
-			fileSkip = SkipMessages.FIX_LINE_COUNT_SUPPRESSION;
-		else
-			fileSkip = pinsPositions ? SkipMessages.FIX_SUPPRESSIONS_POSITIONS : null;
+		final var fileSkip = violations.isEmpty() ? null : fileSkip(source, pinsPositions);
 		var fixed = 0;
 		// a fixer whose edit binds more than the construct it was called for asks whether its check
 		// reported the others too, which only the whole event list can answer
@@ -675,16 +669,30 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 			boolean dryRun,
 			@Nonnull List<File> files
 	) throws CheckstyleException, IOException {
-		return doExecute(checkerConfig, dryRun, files, new ArrayList<>(), new HashMap<>(), new HashSet<>(), FIXERS, MODULE_ID_FIXERS);
+		return doExecute(
+				checkerConfig,
+				dryRun,
+				files,
+				new ArrayList<>(),
+				new HashMap<>(),
+				new HashSet<>(),
+				new HashSet<>(),
+				FIXERS,
+				MODULE_ID_FIXERS
+		);
 	}
 
 	/**
 	 * Fixes {@code files} with the given fixers and adds to {@code changed} every file this pass
-	 * rewrote, to {@code originals} the lines of each the first time it is rewritten, and to
-	 * {@code unprocessed} every file it could not process. A file the pass's fixes would leave
-	 * unparseable, though it parsed before, fails the run with {@link FixBrokeParseError} before it is
-	 * written; files written earlier stay written. A dry run prints the error and leaves that file out
-	 * of the count instead.
+	 * rewrote, to {@code originals} the long lines ({@link #longLines}) of each before its first
+	 * rewrite, and to {@code unprocessed} every file it could not process. A file the pass's fixes
+	 * would leave unparseable, though it parsed before, fails the run with {@link FixBrokeParseError}
+	 * before it is written; files written earlier stay written. A dry run prints the error and leaves
+	 * that file out of the count instead.
+	 *
+	 * <p>Removes from {@code unsettled} every file the pass finds nothing to fix in: one with no error
+	 * once all are checked, any other once its turn comes, so the ones a throwing pass never got to
+	 * stay in it.
 	 *
 	 * @return {needsAnotherPass ? 1 : 0, totalFixed, filesNotProcessed}
 	 */
@@ -696,6 +704,7 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 			@Nonnull List<File> changed,
 			@Nonnull Map<File, Set<String>> originals,
 			@Nonnull Set<File> unprocessed,
+			@Nonnull Set<File> unsettled,
 			@Nonnull Map<String, CheckstyleFixer> fixers,
 			@Nonnull Map<String, CheckstyleFixer> moduleIdFixers
 	) throws CheckstyleException, IOException {
@@ -731,6 +740,11 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 		finally {
 			checker.destroy();
 		}
+		for (var file : files) {
+			final var violations = listener.getViolationsByFile().getOrDefault(file.getAbsolutePath(), List.of());
+			if (!unprocessable.contains(file) && violations.stream().noneMatch(event -> event.getSeverityLevel() == SeverityLevel.ERROR))
+				unsettled.remove(file);
+		}
 		final var maxLineLength = maxLineLengthOf(checkerConfig);
 		final var pinned = SuppressionPositions.read(checkerConfig);
 
@@ -758,7 +772,6 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 				continue;
 			}
 			final var lines = splitPreservingTrailingNewline(source);
-			final var sourceLines = Set.copyOf(lines);
 			final var fileName = entry.getKey();
 			FixContext.setMaxLineLength(maxLineLength);
 			// an event the check would report there, or one it did report there that a filter matching
@@ -795,10 +808,12 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 					}
 				}
 				changed.add(filePath.toFile());
-				originals.putIfAbsent(filePath.toFile(), sourceLines);
+				originals.computeIfAbsent(filePath.toFile(), file -> longLines(splitPreservingTrailingNewline(source), maxLineLength));
 				++filesFixed;
 				totalFixed += result.fixCount();
 			}
+			else
+				unsettled.remove(filePath.toFile());
 			if (result.needsAnotherPass())
 				needsAnotherPass = true;
 			totalSkipped += totalViolations - result.fixCount();
@@ -872,6 +887,23 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 		return "unknown";
 	}
 
+	/**
+	 * Why no fixer may run on the file {@code lines} are, or null when they may. None may when its
+	 * {@linkplain EscapedDelimiters#hideCode escaped delimiters hide code}. A fix also joins, splits,
+	 * inserts and deletes lines, which would move code into or out of the lines a
+	 * {@linkplain SourceComments#holdsLineCount line-counting comment} suppresses checks on, or the
+	 * suppressions file pins ({@code pinsPositions}).
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static String fileSkip(@Nonnull List<String> lines, boolean pinsPositions) {
+		if (EscapedDelimiters.hideCode(lines))
+			return SkipMessages.FIX_HIDDEN_CODE;
+		if (SourceComments.holdsLineCount(SourceComments.scan(lines)))
+			return SkipMessages.FIX_LINE_COUNT_SUPPRESSION;
+		return pinsPositions ? SkipMessages.FIX_SUPPRESSIONS_POSITIONS : null;
+	}
+
 	/** The leading identifier of {@code name}, a qualified name that may start with whitespace. */
 	@CheckReturnValue
 	@Nonnull
@@ -906,10 +938,17 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 	 * whose fixes settled and that only wrapped long lines is not one of {@code maxPasses}, so the
 	 * pass checking the wrapped files still runs.
 	 *
+	 * <p>A run cut off by {@code maxPasses} or a failure also wraps the long lines of the files that
+	 * had settled by then, though no pass checks them again, so the message about the limit names
+	 * them too. After a failure those are the files with no error left and the ones the failing pass
+	 * found nothing to fix in. A failure of that wrap is added to the one it follows as suppressed.
+	 * Nothing is wrapped after the memory ran out ({@link #ranOutOfMemory}), since a write that fails
+	 * for want of it can leave a file cut short.
+	 *
 	 * <p>Throws {@link IOException} at the end when some file could not be processed (Checkstyle
 	 * could not check it, its fixes could not read or write it, or its long lines could not be
-	 * wrapped), after every other file has been fixed and written. Nothing is done to such a file,
-	 * and the run would otherwise end green over it.
+	 * wrapped), after every other file has been fixed and written. Nothing more is done to such a
+	 * file, and the run would otherwise end green over it.
 	 */
 	@VisibleForTesting
 	static int fixUntilSettled(
@@ -921,46 +960,60 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 	) throws CheckstyleException, IOException {
 		var limit = maxPasses;
 		var passes = 0;
-		var rewrapped = 0;
 		var pending = files;
-		final var originals = new HashMap<File, Set<String>>();
-		final var rewrappedFiles = new HashSet<File>();
+		// its keys are the files the run has rewritten, in the order it first did
+		final var originals = new LinkedHashMap<File, Set<String>>();
+		final var rewrapped = new HashMap<File, Integer>();
 		final var unprocessed = new HashSet<File>();
-		final var written = new LinkedHashSet<File>();
+		final var wrapChecked = new HashSet<File>();
 		do {
 			final var changed = new ArrayList<File>();
+			final var unsettled = new HashSet<>(pending);
+			final var wrapped = new ArrayList<File>();
+			var wrapping = false;
 			try {
-				doExecute(checkerConfig, false, pending, changed, originals, unprocessed, fixers, moduleIdFixers);
+				doExecute(checkerConfig, false, pending, changed, originals, unprocessed, unsettled, fixers, moduleIdFixers);
 				// the long lines are only wrapped once the fixes settle, so a later fix still shortening
 				// one (an annotation moving onto its own line) does not leave it wrapped for nothing. The
-				// wrapped files are checked again, since a wrap can owe another fix (braces round a body)
-				if (changed.isEmpty()) {
-					rewrapped += rewrapSettled(written, originals, changed, unprocessed, checkerConfig);
-					if (!changed.isEmpty()) {
+				// wrapped files are checked again, since a wrap can owe another fix (braces round a body).
+				// The last allowed pass wraps the files settled by then, unchecked if others still change,
+				// as another run would take the lines for the user's own
+				final var allSettled = changed.isEmpty();
+				if (allSettled || passes + 1 >= limit) {
+					wrapping = true;
+					rewrapSettled(without(originals.keySet(), changed), originals, wrapped, rewrapped, unprocessed, wrapChecked, checkerConfig);
+					if (allSettled && !wrapped.isEmpty())
 						++limit;
-						rewrappedFiles.addAll(changed);
-					}
+					changed.addAll(wrapped);
 				}
 			}
 			// every way out of a pass leaves the same files rewritten, not just a broken parse
 			catch (CheckstyleException | IOException | RuntimeException | Error e) {
-				written.addAll(changed);
-				if (!written.isEmpty())
-					System.err.println("Rewritten before the failure and left on disk: " + written);
+				unsettled.addAll(changed);
+				final var settled = without(originals.keySet(), unsettled);
+				if (!wrapping && !settled.isEmpty() && !ranOutOfMemory(e)) {
+					try {
+						rewrapSettled(settled, originals, wrapped, rewrapped, unprocessed, wrapChecked, checkerConfig);
+					}
+					catch (CheckstyleException | RuntimeException | Error wrapFailure) {
+						suppress(e, wrapFailure);
+					}
+				}
+				printRewrapSummary(rewrapped);
+				if (!originals.isEmpty())
+					System.err.println("Rewritten before the failure and left on disk: " + originals.keySet());
 				throw e;
 			}
-			written.addAll(changed);
 			pending = changed;
 			++passes;
 		}
 		while (!pending.isEmpty() && passes < limit);
-		if (rewrapped > 0)
-			System.out.println("Rewrapped " + rewrapped + " long lines in " + rewrappedFiles.size() + " files");
+		printRewrapSummary(rewrapped);
 		if (!pending.isEmpty())
 			System.err.println("Stopped after " + passes + " fix passes with files still changing, run the task again to finish them: " + pending);
 		if (!unprocessed.isEmpty()) {
-			if (!written.isEmpty())
-				System.err.println("Rewritten and left on disk: " + written);
+			if (!originals.isEmpty())
+				System.err.println("Rewritten and left on disk: " + originals.keySet());
 			throw new IOException("Fixed and wrote every readable file; could not process " + unprocessed.size() + " of them, listed above");
 		}
 		return passes;
@@ -1268,6 +1321,18 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 		return masked;
 	}
 
+	/** The lines of {@code lines} over {@code maxLineLength}, the only ones a re-wrap has to know were there before. */
+	@CheckReturnValue
+	@Nonnull
+	private static Set<String> longLines(@Nonnull List<String> lines, int maxLineLength) {
+		final var longLines = new HashSet<String>();
+		for (var line : lines) {
+			if (LineLength.tabExpandedLength(line) > maxLineLength)
+				longLines.add(line);
+		}
+		return longLines;
+	}
+
 	/**
 	 * The line limit {@link #createCheckerConfig} held the checks of {@code checkerConfig} to, or the
 	 * default when no check carries one.
@@ -1311,6 +1376,12 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 		}
 	}
 
+	/** Prints how many lines the run wrapped, {@code rewrapped} holding the count for each file with any. */
+	private static void printRewrapSummary(@Nonnull Map<File, Integer> rewrapped) {
+		if (!rewrapped.isEmpty())
+			System.out.println("Rewrapped " + rewrapped.values().stream().mapToInt(Integer::intValue).sum() + " long lines in " + rewrapped.size() + " files");
+	}
+
 	private static void printSkipSummary(@Nonnull Map<String, List<String>> allSkippedReasons) {
 		if (allSkippedReasons.isEmpty())
 			return;
@@ -1332,6 +1403,16 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 		System.out.println("Skipped violations:");
 		for (var entry : entries)
 			System.out.println("  " + entry.check() + ": " + entry.reason() + " (x" + entry.count() + ")");
+	}
+
+	/** Whether {@code failure} is an {@link OutOfMemoryError} or was caused by one, as Checkstyle wraps a check's {@link Error}. */
+	@CheckReturnValue
+	private static boolean ranOutOfMemory(@Nonnull Throwable failure) {
+		for (var cause = failure; cause != null; cause = cause.getCause()) {
+			if (cause instanceof OutOfMemoryError)
+				return true;
+		}
+		return false;
 	}
 
 	/**
@@ -1390,25 +1471,29 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 	}
 
 	/**
-	 * Wraps the long lines the run's fixes left in each of {@code written} ({@link LongLineWrap}), adds
-	 * every file it rewrites to {@code changed}, and returns how many lines it wrapped. A file of
-	 * {@code unprocessed} is not tried; one that cannot be read or written is reported and added to
-	 * it.
+	 * Wraps the long lines the run's fixes left in each of {@code settled} ({@link LongLineWrap}), adds
+	 * every file it rewrites to {@code wrapped}, and its lines to the file's count in {@code rewrapped}.
+	 * A file of {@code unprocessed} is not tried; one that cannot be read or written is reported and
+	 * added to it. Nor is one of {@code wrapChecked}, which every file found with nothing to wrap is
+	 * added to. Any other failure on a file is thrown once the rest are wrapped, the first one with the
+	 * later ones suppressed, but running out of memory ends the wraps at once.
 	 */
-	private static int rewrapSettled(
-			@Nonnull Set<File> written,
+	private static void rewrapSettled(
+			@Nonnull Set<File> settled,
 			@Nonnull Map<File, Set<String>> originals,
-			@Nonnull List<File> changed,
+			@Nonnull List<File> wrapped,
+			@Nonnull Map<File, Integer> rewrapped,
 			@Nonnull Set<File> unprocessed,
+			@Nonnull Set<File> wrapChecked,
 			@Nonnull DefaultConfiguration checkerConfig
 	) throws CheckstyleException {
 		final var filters = checkerFilters(checkerConfig);
 		final var maxLineLength = maxLineLengthOf(checkerConfig);
-		var rewrapped = 0;
+		Throwable failure = null;
 		FixContext.setMaxLineLength(maxLineLength);
 		try {
-			for (var file : written) {
-				if (unprocessed.contains(file))
+			for (var file : settled) {
+				if (unprocessed.contains(file) || wrapChecked.contains(file))
 					continue;
 				try {
 					final var source = Files.readString(file.toPath());
@@ -1434,20 +1519,36 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 					final var count = LongLineWrap.rewrapAll(lines, originals.get(file), suppressed, fileName);
 					if (count > 0) {
 						writeAtomically(file.toPath(), String.join(dominantLineSeparator(source), lines));
-						changed.add(file);
-						rewrapped += count;
+						wrapped.add(file);
+						rewrapped.merge(file, count, Integer::sum);
 					}
+					else
+						wrapChecked.add(file);
 				}
 				catch (IOException e) {
 					unprocessed.add(file);
 					System.err.println("Could not rewrap " + file + ": " + e);
+				}
+				catch (RuntimeException | Error e) {
+					if (ranOutOfMemory(e)) {
+						if (failure != null)
+							suppress(e, failure);
+						throw e;
+					}
+					if (failure == null)
+						failure = e;
+					else
+						suppress(failure, e);
 				}
 			}
 		}
 		finally {
 			FixContext.clearMaxLineLength();
 		}
-		return rewrapped;
+		if (failure instanceof Error error)
+			throw error;
+		if (failure != null)
+			throw (RuntimeException) failure;
 	}
 
 	/**
@@ -1608,6 +1709,12 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 		return end;
 	}
 
+	/** Adds {@code later} to {@code failure}'s suppressed ones, unless the VM threw one shared error twice, which cannot suppress itself. */
+	private static void suppress(@Nonnull Throwable failure, @Nonnull Throwable later) {
+		if (later != failure)
+			failure.addSuppressed(later);
+	}
+
 	/**
 	 * Converts a tab-expanded column (as reported by Checkstyle) back to the
 	 * code-point column the AST node carries; Checkstyle expands TABs to
@@ -1635,6 +1742,14 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 			@Nonnull String reason
 	) {
 		skippedReasons.computeIfAbsent(checkName, k -> new ArrayList<>()).add(reason);
+	}
+
+	@CheckReturnValue
+	@Nonnull
+	private static Set<File> without(@Nonnull Set<File> files, @Nonnull Collection<File> removed) {
+		final var rest = new LinkedHashSet<>(files);
+		removed.forEach(rest::remove);
+		return rest;
 	}
 
 	/**

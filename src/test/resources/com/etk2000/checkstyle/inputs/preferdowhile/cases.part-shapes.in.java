@@ -177,6 +177,54 @@ class InputPreferDoWhileCompoundAssignOperatorsSliceViolation {
 }
 // === end ===
 
+// === case: escaped_chars_ending_no_comment_move ===
+class InputPreferDoWhileEscapedCharsEndingNoCommentMoveSliceViolation {
+	void commentEndInALineComment(int i) {
+		++i; // why \u002a\u002f done
+		while (i < 3) // violation: Replace the pre-loop statement and 'while' with 'do-while'.
+			++i;
+	}
+
+	void plainChar(int i) {
+		++i; /* why \u0041 */
+		while (i < 3) // violation: Replace the pre-loop statement and 'while' with 'do-while'.
+			++i;
+	}
+
+	void slashAfterTheOpener(int i) {
+		++i; /*\u002f why */
+		while (i < 3) // violation: Replace the pre-loop statement and 'while' with 'do-while'.
+			++i;
+	}
+}
+// === end ===
+
+// === case: escaped_comment_end_after_multiline_body_skipped ===
+// skip-reason: cannot fix: a Unicode escape in the file ends a comment or a literal early or keeps one open, so javac reads other code there than the fixers do, and no fixer runs on the file
+class InputPreferDoWhileEscapedCommentEndAfterMultilineBodySkippedSliceViolation {
+	void m(StringBuilder sb, String text, int i) {
+		sb.insert(0, text);
+		while (i < 10) { // violation: Replace the pre-loop statement and 'while' with 'do-while'.
+			sb.insert(
+					0,
+					text
+			); /* first \u002a\u002f i += 100; /* second */
+		}
+	}
+}
+// === end ===
+
+// === case: escaped_comment_end_skipped ===
+// skip-reason: cannot fix: a comment the fix moves is a tool directive or holds an escaped line break, which merging it into one line comment would change
+class InputPreferDoWhileEscapedCommentEndSkippedSliceViolation {
+	void m(int i) {
+		++i; /* first \u002a\u002f i += 100; /* second */
+		while (i < 3) // violation: Replace the pre-loop statement and 'while' with 'do-while'.
+			++i;
+	}
+}
+// === end ===
+
 // === case: method_call_body ===
 // imports: java.util.List
 class InputPreferDoWhileMethodCallBodySliceViolation {

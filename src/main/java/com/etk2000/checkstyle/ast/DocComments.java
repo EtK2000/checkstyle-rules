@@ -70,7 +70,7 @@ public record DocComments(@Nonnull NavigableSet<Long> tokens, @Nonnull Navigable
 		while (!stack.isEmpty()) {
 			final var current = stack.pop();
 			if (isSourceToken(current))
-				first = Math.min(first, position(current.getLineNo(), current.getColumnNo()));
+				first = Math.min(first, position(current));
 			for (var child = current.getFirstChild(); child != null; child = child.getNextSibling())
 				stack.push(child);
 		}
@@ -97,6 +97,12 @@ public record DocComments(@Nonnull NavigableSet<Long> tokens, @Nonnull Navigable
 		return (int) (position >>> 32);
 	}
 
+	/** The position of {@code node}'s own token. */
+	@CheckReturnValue
+	public static long position(@Nonnull DetailAST node) {
+		return position(node.getLineNo(), node.getColumnNo());
+	}
+
 	/** A 1-based line and a 0-based column packed so positions sort in source order. */
 	@CheckReturnValue
 	public static long position(int line, int column) {
@@ -113,7 +119,7 @@ public record DocComments(@Nonnull NavigableSet<Long> tokens, @Nonnull Navigable
 		while (!stack.isEmpty()) {
 			final var node = stack.pop();
 			if (isSourceToken(node))
-				positions.add(position(node.getLineNo(), node.getColumnNo()));
+				positions.add(position(node));
 			for (var child = node.getFirstChild(); child != null; child = child.getNextSibling())
 				stack.push(child);
 		}

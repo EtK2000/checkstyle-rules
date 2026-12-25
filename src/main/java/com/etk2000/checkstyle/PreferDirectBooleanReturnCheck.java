@@ -48,7 +48,7 @@ import javax.annotation.Nullable;
  * text that will actually be emitted: {@link #collapseOf} renders it from the source span, and
  * {@link #locateAt} hands the fixer the same decision this check logged.
  */
-public class PreferDirectBooleanReturnCheck extends AbstractAstCheck {
+public class PreferDirectBooleanReturnCheck extends AbstractLineLimitCheck {
 	/**
 	 * The statement lines a collapse emits, without indentation (a nested line carries its own leading
 	 * tab), and the comments relocated out of the replaced span merged into one trailing {@code //}
@@ -750,7 +750,6 @@ public class PreferDirectBooleanReturnCheck extends AbstractAstCheck {
 		return hasLooseDepth0Op(expr, false) ? "(" + expr + ")" : expr;
 	}
 
-	private int maxLineLength = LineLength.DEFAULT_MAX_LINE_LENGTH;
 	@Nonnull
 	private List<String> sourceLines = List.of();
 
@@ -773,17 +772,9 @@ public class PreferDirectBooleanReturnCheck extends AbstractAstCheck {
 		return new int[]{TokenTypes.LITERAL_IF};
 	}
 
-	/** Called by Checkstyle via reflection when {@code maxLineLength} is set in the config. */
-	public void setMaxLineLength(int maxLineLength) {
-		if (maxLineLength < 1)
-			throw new IllegalArgumentException("maxLineLength must be positive, got " + maxLineLength);
-
-		this.maxLineLength = maxLineLength;
-	}
-
 	@Override
 	public void visitToken(@Nonnull DetailAST ast) {
-		final var target = targetFor(ast, sourceLines, maxLineLength);
+		final var target = targetFor(ast, sourceLines, maxLineLength());
 		if (target != null)
 			log(ast, target.rule().messageKey());
 	}

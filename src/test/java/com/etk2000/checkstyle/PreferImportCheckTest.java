@@ -55,7 +55,7 @@ public class PreferImportCheckTest {
 			""";
 	private static final String MSG_R_WARNING_PREFIX = "Consider an import instead of fully qualified name '";
 	private static final String MSG_R_WARNING_SUFFIX = "'; no file in this project imports it, the usual Android way to keep it apart from the app's R.";
-	private static final String MSG_UNREADABLE_PREFIX ="Consider an import instead of fully qualified name '";
+	private static final String MSG_UNREADABLE_PREFIX = "Consider an import instead of fully qualified name '";
 	private static final String MSG_UNREADABLE_SUFFIX = "'; a class this file cannot read may give the short name another meaning.";
 	/** Writes {@code android.R} at a type position on line 4. */
 	private static final String R_SOURCE = """

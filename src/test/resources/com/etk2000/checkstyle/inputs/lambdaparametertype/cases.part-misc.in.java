@@ -88,6 +88,17 @@ class InputLambdaParamBlockCommentBeforeArrowSliceViolation {
 }
 // === end ===
 
+// === case: block_comment_single_character_line ===
+// imports: java.util.function.BiFunction
+class InputLambdaParamBlockCommentSingleCharacterLineSliceViolation {
+	void m() {
+		final BiFunction<String, String, String> f = (/*
+}
+*/ String a, String b) -> a + b; // violation: Lambda parameter must use an implicit type instead of 'String'. // violation: Lambda parameter must use an implicit type instead of 'String'.
+	}
+}
+// === end ===
+
 // === case: block_comment_trailing_name ===
 // imports: java.util.List
 class InputLambdaParamBlockCommentTrailingNameSliceViolation {
@@ -113,6 +124,20 @@ class InputLambdaParamBlockCommentTrailingNameAnnotatedSliceViolation {
 class InputLambdaParamBlockCommentTrailingNameSecondParamSliceViolation {
 	void m(List<String> list) {
 		list.sort((String x, String y /* c */) -> x.compareTo(y)); // violation: Lambda parameter must use an implicit type instead of 'String'. // violation: Lambda parameter must use an implicit type instead of 'String'.
+	}
+}
+// === end ===
+
+// === case: escaped_comment_end_not_reported ===
+// imports: java.util.Comparator
+class InputLambdaParamEscapedCommentEndNotReportedSliceViolation {
+	void acrossLines() {
+		final Comparator<String> c = (String a, /* first \u002a\u002f String c, /* second */
+				String b) -> a.compareTo(b);
+	}
+
+	void onOneLine() {
+		final Comparator<String> c = (String a, /* first \u002a\u002f String c, /* second */ String b) -> a.compareTo(b);
 	}
 }
 // === end ===
@@ -156,6 +181,15 @@ class InputLambdaParamNoSpaceBeforeArrowSliceViolation {
 
 	void m() {
 		final F f = (String[] s)-> s.length; // violation: Lambda parameter must use an implicit type instead of 'String[]'.
+	}
+}
+// === end ===
+
+// === case: one_line_directive_comment ===
+// imports: java.util.List
+class InputLambdaParamOneLineDirectiveCommentSliceViolation {
+	void m(List<String> list) {
+		list.forEach((String x /* NOSONAR */) -> System.out.println(x)); // violation: Lambda parameter must use an implicit type instead of 'String'.
 	}
 }
 // === end ===

@@ -22,6 +22,21 @@ import javax.annotation.Nullable;
 public final class AstQuery {
 	private static final ThreadLocal<NodePositionIndex> POSITION_INDEX = new ThreadLocal<>();
 
+	/** The {@code ELIST} children of {@code call} that are arguments rather than separators. */
+	@CheckReturnValue
+	@Nonnull
+	public static List<DetailAST> argumentsIn(@Nonnull DetailAST call) {
+		final var arguments = new ArrayList<DetailAST>();
+		final var elist = call.findFirstToken(TokenTypes.ELIST);
+		if (elist == null)
+			return arguments;
+		for (var child = elist.getFirstChild(); child != null; child = child.getNextSibling()) {
+			if (child.getType() != TokenTypes.COMMA)
+				arguments.add(child);
+		}
+		return arguments;
+	}
+
 	/**
 	 * Returns true if two AST subtrees are structurally identical: same
 	 * token type, same text, same number of children, and recursively
@@ -221,6 +236,17 @@ public final class AstQuery {
 				++count;
 		}
 		return count;
+	}
+
+	/** The field or enum constant, as {@code type} says, that the type body {@code objBlock} itself declares as {@code name}. */
+	@CheckReturnValue
+	@Nullable
+	public static DetailAST declaredMember(@Nonnull DetailAST objBlock, int type, @Nonnull String name) {
+		for (var member = objBlock.getFirstChild(); member != null; member = member.getNextSibling()) {
+			if (member.getType() == type && name.equals(member.findFirstToken(TokenTypes.IDENT).getText()))
+				return member;
+		}
+		return null;
 	}
 
 	/**
@@ -586,6 +612,18 @@ public final class AstQuery {
 				stack.push(child);
 		}
 		return true;
+	}
+
+	/**
+	 * Whether {@code declarator} is the only declarator of its statement. A multi-declarator statement
+	 * puts every name under its own {@code VARIABLE_DEF}, all of them sharing the one type's position.
+	 */
+	@CheckReturnValue
+	public static boolean isSoleDeclarator(@Nonnull DetailAST declarator) {
+		final var previous = declarator.getPreviousSibling();
+		final var next = declarator.getNextSibling();
+		return (previous == null || previous.getType() != TokenTypes.COMMA)
+				&& (next == null || next.getType() != TokenTypes.COMMA);
 	}
 
 	/**

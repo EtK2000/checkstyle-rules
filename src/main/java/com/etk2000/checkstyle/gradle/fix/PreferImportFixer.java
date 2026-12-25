@@ -102,14 +102,15 @@ final class PreferImportFixer implements CheckstyleFixer {
 
 	/**
 	 * Whether the dotted name {@code name} starts the type-body member or top-level declaration it is
-	 * written in ({@link AstQuery#enclosingStatement}), where a doc comment in front of it would document that
-	 * declaration. A statement in a block, a local declaration included, has no doc comment.
+	 * written in ({@link AstQuery#enclosingStatement}), where a doc comment in front of it would
+	 * document that declaration. A statement in a block, a local declaration included, has no doc
+	 * comment.
 	 */
 	@CheckReturnValue
 	private static boolean startsDocumentedDeclaration(@Nonnull DetailAST name) {
 		final var first = AstText.firstSegment(name);
 		final var statement = AstQuery.enclosingStatement(name);
-		return statement.getParent().getType() != TokenTypes.SLIST && DocComments.firstToken(statement) == DocComments.position(first.getLineNo(), first.getColumnNo());
+		return statement.getParent().getType() != TokenTypes.SLIST && DocComments.firstToken(statement) == DocComments.position(first);
 	}
 
 	/**
@@ -118,13 +119,13 @@ final class PreferImportFixer implements CheckstyleFixer {
 	 * segment, the type it annotated. What the name spelled across lines is folded onto its first
 	 * line. Its block comments go in front of what replaces it, each joined onto one line, or after the
 	 * simple name when one of them is a doc comment and the name starts a member or top-level
-	 * declaration ({@link #startsDocumentedDeclaration}), where that comment would document it. Its line comments,
-	 * which nothing may follow, go into one comment trailing the folded line, or, when that line leaves
-	 * a block comment or text block open, on a line of their own above the statement the name is in
-	 * ({@link AstQuery#enclosingStatement}, {@link #lineAbove}), at its indentation. When the fold would put
-	 * code under a directive ({@link #foldMovesUnderDirective}), the line break stays instead: the
-	 * first line keeps what came before the name, and its line comments, and the last line takes the
-	 * block comments and the simple name in place of the name.
+	 * declaration ({@link #startsDocumentedDeclaration}), where that comment would document it. Its
+	 * line comments, which nothing may follow, go into one comment trailing the folded line, or, when
+	 * that line leaves a block comment or text block open, on a line of their own above the statement
+	 * the name is in ({@link AstQuery#enclosingStatement}, {@link #lineAbove}), at its indentation.
+	 * When the fold would put code under a directive ({@link #foldMovesUnderDirective}), the line
+	 * break stays instead: the first line keeps what came before the name, and its line comments, and
+	 * the last line takes the block comments and the simple name in place of the name.
 	 */
 	@CheckReturnValue
 	@Nonnull

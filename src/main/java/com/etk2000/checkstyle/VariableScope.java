@@ -61,15 +61,6 @@ public final class VariableScope {
 		return null;
 	}
 
-	@CheckReturnValue
-	private static boolean declaresEnumConstant(@Nonnull DetailAST objBlock, @Nonnull String name) {
-		for (var member = objBlock.getFirstChild(); member != null; member = member.getNextSibling()) {
-			if (member.getType() == TokenTypes.ENUM_CONSTANT_DEF && name.equals(member.findFirstToken(TokenTypes.IDENT).getText()))
-				return true;
-		}
-		return false;
-	}
-
 	/**
 	 * Whether {@code declaration}, a type declaration or an anonymous class's {@code new}, itself
 	 * declares a field or enum constant named {@code name} in its body.
@@ -77,13 +68,9 @@ public final class VariableScope {
 	@CheckReturnValue
 	private static boolean declaresField(@Nonnull DetailAST declaration, @Nonnull String name) {
 		final var body = declaration.findFirstToken(TokenTypes.OBJBLOCK);
-		if (body == null)
-			return false;
-		for (var member = body.getFirstChild(); member != null; member = member.getNextSibling()) {
-			if (member.getType() == TokenTypes.VARIABLE_DEF && name.equals(member.findFirstToken(TokenTypes.IDENT).getText()))
-				return true;
-		}
-		return declaresEnumConstant(body, name);
+		return body != null
+				&& (AstQuery.declaredMember(body, TokenTypes.VARIABLE_DEF, name) != null
+						|| AstQuery.declaredMember(body, TokenTypes.ENUM_CONSTANT_DEF, name) != null);
 	}
 
 	/**
@@ -104,7 +91,7 @@ public final class VariableScope {
 					&& !AstQuery.hasModifier(member, TokenTypes.LITERAL_PRIVATE))
 				return true;
 		}
-		return declaresEnumConstant(body, name);
+		return AstQuery.declaredMember(body, TokenTypes.ENUM_CONSTANT_DEF, name) != null;
 	}
 
 	/** Whether an earlier case group of a switch enclosing {@code site} declares a local named {@code name}. */
@@ -920,10 +907,9 @@ public final class VariableScope {
 	/**
 	 * The supertypes {@code owner}'s header names, resolved once per file, and for an enum the
 	 * {@code java.lang.Enum} it extends without naming it (JLS 8.9), whose member type
-	 * {@code EnumDesc} it inherits. No other
-	 * implicit supertype ({@code Object}, {@code Record}, {@code Annotation}) declares a member type.
-	 * An inheritance cycle, which only invalid code has, meets the owner again while it is being read
-	 * and sees no supertypes.
+	 * {@code EnumDesc} it inherits. No other implicit supertype ({@code Object}, {@code Record},
+	 * {@code Annotation}) declares a member type. An inheritance cycle, which only invalid code has,
+	 * meets the owner again while it is being read and sees no supertypes.
 	 */
 	@CheckReturnValue
 	@Nonnull

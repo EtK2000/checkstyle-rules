@@ -160,6 +160,17 @@ class InputThisDotOnNextLineWithLineCommentSliceViolation {
 }
 // === end ===
 
+// === case: remove_this_escaped_comment_end_skipped ===
+// skip-reason: cannot fix: a Unicode escape in the file ends a comment or a literal early or keeps one open, so javac reads other code there than the fixers do, and no fixer runs on the file
+class InputThisEscapedCommentEndSkippedSliceViolation {
+	int field, other;
+
+	int m() {
+		return this /* first \u002a\u002f .other + this /* second */ .field;
+	}
+}
+// === end ===
+
 // === case: remove_this_in_colon_switch ===
 class InputThisInColonSwitchSliceViolation {
 	String field;

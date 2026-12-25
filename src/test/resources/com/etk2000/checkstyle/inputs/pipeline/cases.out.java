@@ -587,6 +587,55 @@ class T {
 }
 // === end ===
 
+// === case: rewrap_comment_else_brace_pulled_up ===
+class T {
+	void m(long total) {
+		if (total > 9)
+			use(1);
+		// wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+		else {
+			use(2);
+			use(3);
+		}
+	}
+}
+// === end ===
+
+// === case: rewrap_comment_escaped_line_terminator_stays ===
+class T {
+	int total = 0; // wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww \u000a int next;
+}
+// === end ===
+
+// === case: rewrap_comment_finally_brace_pulled_up ===
+class T {
+	void m() {
+		try {
+			use(1);
+		}
+		// wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+		finally {
+			use(2);
+		}
+	}
+}
+// === end ===
+
+// === case: rewrap_comment_multi_catch_brace_pulled_up ===
+class T {
+	void m() {
+		try {
+			use(1);
+		}
+		// wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+		catch (IllegalStateException
+				| IllegalArgumentException e) {
+			use(2);
+		}
+	}
+}
+// === end ===
+
 // === case: test_control_flow_else_if_split_escaped_delimiter_skipped ===
 class T {
 	void f(boolean a, boolean b) {

@@ -19,9 +19,9 @@ import javax.annotation.Nullable;
  * Classifies a call/definition argument by the layout rule it carries, shared by the multiline-call
  * check and the reformatting helpers. Holds the single source of truth for the static
  * special-inline method set ({@code List.of} etc.) and the call-level "inline-block configuration"
- * recognition. The context-dependent
- * {@code getString}/{@code getQuantityString} recognition stays in the check (which primes the
- * {@code Context} receiver set) and is threaded in via a {@code contextSpecial} predicate.
+ * recognition. The context-dependent {@code getString}/{@code getQuantityString} recognition stays
+ * in the check (which primes the {@code Context} receiver set) and is threaded in via a
+ * {@code contextSpecial} predicate.
  */
 public final class ArgLayoutClassifier {
 	private static final Map<String, Set<String>> SPECIAL_INLINE_METHODS = Map.of(
@@ -161,6 +161,16 @@ public final class ArgLayoutClassifier {
 		return false;
 	}
 
+	/** Whether {@code owner} is a call or an enum constant, whose {@code ELIST} holds arguments. */
+	@CheckReturnValue
+	public static boolean isCallLike(@Nonnull DetailAST owner) {
+		return switch (owner.getType()) {
+			case TokenTypes.CTOR_CALL, TokenTypes.ENUM_CONSTANT_DEF, TokenTypes.LITERAL_NEW, TokenTypes.METHOD_CALL,
+			     TokenTypes.SUPER_CTOR_CALL -> true;
+			default -> false;
+		};
+	}
+
 	/**
 	 * Whether {@code ast} is a "compact" first argument that a two-argument inline-block/ternary/
 	 * method-call configuration may keep on the opening line: {@code this} or an Android resource id
@@ -279,12 +289,12 @@ public final class ArgLayoutClassifier {
 	/**
 	 * Whether {@code owner}'s whole argument list must keep its opening-line shape and so cannot be
 	 * re-laid-out as a plain flat list: an inline-block configuration (see
-	 * {@link #isInlineBlockConfiguration}) or a ternary configuration (a sole ternary argument, or a
-	 * {@code this}/resource-id first argument followed by a ternary).
+	 * {@link #isInlineBlockConfiguration}) or a ternary configuration (see
+	 * {@link #isTernaryConfiguration}).
 	 */
 	@CheckReturnValue
 	public static boolean isSpecialLayoutConfiguration(@Nonnull DetailAST owner, @Nonnull Predicate<DetailAST> contextSpecial) {
-		return isInlineBlockConfiguration(owner, contextSpecial) || isSingleTernaryArg(owner) || isThisAndTernaryArgs(owner);
+		return isInlineBlockConfiguration(owner, contextSpecial) || isTernaryConfiguration(owner);
 	}
 
 	/**
@@ -336,6 +346,15 @@ public final class ArgLayoutClassifier {
 		return false;
 	}
 
+	/**
+	 * Whether {@code owner}'s whole argument list is a "ternary configuration": a sole ternary
+	 * argument, or a {@code this}/resource-id first argument followed by a ternary.
+	 */
+	@CheckReturnValue
+	public static boolean isTernaryConfiguration(@Nonnull DetailAST owner) {
+		return isSingleTernaryArg(owner) || isThisAndTernaryArgs(owner);
+	}
+
 	@CheckReturnValue
 	public static boolean isThisAndInlineBlockArgs(@Nonnull DetailAST ast, @Nonnull Predicate<DetailAST> contextSpecial) {
 		final var elist = ast.findFirstToken(TokenTypes.ELIST);
@@ -357,6 +376,14 @@ public final class ArgLayoutClassifier {
 
 		final var args = topLevelArgs(elist);
 		return args.size() == 2 && isCompactFirstArg(args.getFirst()) && isTernary(args.get(1));
+	}
+
+	/** The token at the {@code (} of {@code owner}'s list: its {@code LPAREN}, or the node itself for a call that has none. */
+	@CheckReturnValue
+	@Nonnull
+	public static DetailAST openParen(@Nonnull DetailAST owner) {
+		final var lparen = owner.findFirstToken(TokenTypes.LPAREN);
+		return lparen != null ? lparen : owner;
 	}
 
 	/**

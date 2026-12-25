@@ -5,9 +5,13 @@ import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.PIPELINE_TOPI
 import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.TRAILING_WHITESPACE_CASE;
 import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.TRAILING_WHITESPACE_TOPIC;
 import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.pipelineSource;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -15,7 +19,10 @@ import com.etk2000.checkstyle.JavaFiles;
 import com.etk2000.checkstyle.NoArrayTrailingCommaCheck;
 import com.etk2000.checkstyle.TestResources;
 import com.etk2000.checkstyle.gradle.fix.CheckstyleFixAction.ApplyFixesResult;
+import com.puppycrawl.tools.checkstyle.DefaultConfiguration;
 import com.puppycrawl.tools.checkstyle.api.AuditEvent;
+import com.puppycrawl.tools.checkstyle.api.CheckstyleException;
+import com.puppycrawl.tools.checkstyle.api.Filter;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -28,6 +35,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.PrintStream;
+import java.io.UncheckedIOException;
 import java.nio.file.AccessDeniedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -39,17 +47,91 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 
 @Isolated
 public class CheckstyleFixNoFixTest {
+	/** Throws what {@link #THROWN} holds for a file once a long line of it is about to be wrapped, whose events alone have the file as source. */
+	public static class FailingWraps implements Filter {
+		static final Map<String, Throwable> THROWN = new HashMap<>();
+
+		@Override
+		public boolean accept(@Nonnull AuditEvent event) {
+			final var thrown = event.getSource() instanceof File file ? THROWN.get(file.getName()) : null;
+			if (thrown instanceof Error error)
+				throw error;
+			if (thrown != null)
+				throw (RuntimeException) thrown;
+			return true;
+		}
+	}
+
 	record FixOutput(@Nonnull String content, @Nonnull ApplyFixesResult result) {}
 
+	record SettledRun(int passes, @Nullable Throwable thrown, @Nonnull String out, @Nonnull String err) {
+		/** The files the one line of {@link #err} starting with {@code message} lists after it. */
+		@CheckReturnValue
+		@Nonnull
+		Set<File> filesNamedAfter(@Nonnull String message) {
+			final var named = err.lines().filter(line -> line.startsWith(message)).toList();
+			assertEquals(1, named.size(), err);
+			final var files = named.getFirst().substring(message.length());
+			return Stream.of(files.substring(1, files.length() - 1).split(", ")).map(File::new).collect(Collectors.toSet());
+		}
+
+		@CheckReturnValue
+		@Nonnull
+		List<String> rewraps() {
+			return out.lines().filter(line -> line.startsWith("Rewrapped ")).toList();
+		}
+	}
+
+	private static final String BRACED = "do_execute_dry_run_does_not_modify_file";
+	/** A class behind the end of a comment spelled with unicode escapes, split so that this file holds no such end. */
+	private static final String HIDING_CODE = "/* first \\" + "u002a\\" + "u002f class Hidden {} /* second */";
+	private static final String LEFT_ON_DISK = "Rewritten before the failure and left on disk: ";
 	private static final String MERGE_SUPPRESSED_LINE_SETTLED = String.join("\n", "class T {", "\tprivate int count = 5, total;", "}");
+	private static final String ONE_OVER = "rewrap_assign_field_one_over";
+	private static final String STOPPED_AFTER_TWO = "Stopped after 2 fix passes with files still changing, run the task again to finish them: ";
 	private static final String TOPIC = "nofix";
+	private static final String VALID_SUPPRESSIONS = String.join(
+			"\n",
+			"<?xml version=\"1.0\"?>",
+			"<!DOCTYPE suppressions PUBLIC \"-//Checkstyle//DTD SuppressionFilter Configuration 1.2//EN\" \"https://checkstyle.org/dtds/suppressions_1_2.dtd\">",
+			"<suppressions>",
+			"</suppressions>"
+	);
+
+	/** {@link #BRACED}'s line at {@code lineIndex} with one more element, its trailing comma kept so the next pass reports it again. */
+	@CheckReturnValue
+	@Nonnull
+	private static FixResult addElement(@Nonnull List<String> lines, int lineIndex) {
+		return new FixResult(lineIndex, lineIndex, List.of(lines.get(lineIndex).replace(",}", ", 3,}")));
+	}
+
+	/** {@link #BRACED} with {@link #ONE_OVER}'s field below its own, so a fix writes a line past the limit in it. */
+	@CheckReturnValue
+	@Nonnull
+	private static String bracedAndOneOver() throws Exception {
+		return pipelineSource(BRACED).replace("\n}", "\n" + pipelineSource(ONE_OVER).split("\n")[1] + "\n}");
+	}
+
+	/**
+	 * The two files in name order. A pass takes files whose paths share a hash bucket in the order they
+	 * are listed, so a test swapping their roles to see both orders cannot list one role first.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static List<File> byName(@Nonnull File first, @Nonnull File second) {
+		return Stream.of(first, second).sorted().toList();
+	}
 
 	/**
 	 * The {@code T.java} of a preferstandardcharsets scenario whose charset report turns on an empty
@@ -59,6 +141,25 @@ public class CheckstyleFixNoFixTest {
 	@Nonnull
 	private static String charsetScenarioSource(@Nonnull String scenario) throws Exception {
 		return String.join("\n", TestResources.readResourceLines("/com/etk2000/checkstyle/inputs/preferstandardcharsets/" + scenario + "/T.java"));
+	}
+
+	@Nonnull
+	private static DefaultConfiguration failingWraps(@Nonnull Map<String, Throwable> thrown) throws Exception {
+		FailingWraps.THROWN.clear();
+		FailingWraps.THROWN.putAll(thrown);
+		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
+		config.addChild(new DefaultConfiguration(FailingWraps.class.getName()));
+		return config;
+	}
+
+	/** Writes {@code content} over {@code file} from inside a fixer, which cannot throw a checked exception. */
+	private static void overwrite(@Nonnull File file, @Nonnull String content) {
+		try {
+			Files.writeString(file.toPath(), content);
+		}
+		catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
 	}
 
 	/** {@code topic}'s slice {@code caseName} with its violation markers stripped, as the full pipeline reads a file. */
@@ -243,7 +344,7 @@ public class CheckstyleFixNoFixTest {
 		final int[] result;
 		try {
 			final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
-			result = CheckstyleFixAction.doExecute(config, true, List.of(broken, sound), new ArrayList<>(), new HashMap<>(), new HashSet<>(), Map.of(NoArrayTrailingCommaCheck.class.getName(), breaksOneFile), Map.of());
+			result = CheckstyleFixAction.doExecute(config, true, List.of(broken, sound), new ArrayList<>(), new HashMap<>(), new HashSet<>(), new HashSet<>(), Map.of(NoArrayTrailingCommaCheck.class.getName(), breaksOneFile), Map.of());
 		}
 		finally {
 			System.setErr(origErr);
@@ -340,6 +441,49 @@ public class CheckstyleFixNoFixTest {
 		assertEquals(fixed.replace("\n", separator), Files.readString(file));
 	}
 
+	@ParameterizedTest
+	@ValueSource(booleans = {false, true})
+	public void doExecuteLeavesAFileHidingCodeAndFixesTheRest(boolean dryRun) throws Exception {
+		final var twoViolations = pipelineSource(BRACED).replace("\n}", "\n\tprivate int[] others = {1,};\n}");
+		final var hiding = save("Hiding.java", twoViolations + "\n" + HIDING_CODE);
+		final var sound = save("Sound.java", pipelineSource(BRACED));
+		final var changed = new ArrayList<File>();
+		final var unprocessed = new HashSet<File>();
+		final var unsettled = new HashSet<>(List.of(hiding, sound));
+		final var origOut = System.out;
+		final var captured = new ByteArrayOutputStream();
+		System.setOut(new PrintStream(captured));
+		final int[] result;
+		try {
+			result = CheckstyleFixAction.doExecute(
+					CheckstyleFixAction.createCheckerConfig(MIN_SDK),
+					dryRun,
+					List.of(hiding, sound),
+					changed,
+					new HashMap<>(),
+					unprocessed,
+					unsettled,
+					Map.of(NoArrayTrailingCommaCheck.class.getName(), new NoArrayTrailingCommaFixer()),
+					Map.of()
+			);
+		}
+		finally {
+			System.setOut(origOut);
+		}
+		assertArrayEquals(new int[]{0, 1, 0}, result);
+		assertEquals(twoViolations + "\n" + HIDING_CODE, Files.readString(hiding.toPath()));
+		assertEquals(List.of(sound), changed);
+		assertEquals(Set.of(), unprocessed);
+		assertEquals(Set.of(sound), unsettled);
+		final var out = captured.toString();
+		if (dryRun)
+			assertEquals("", out);
+		else {
+			assertEquals("Fixed 1 violations in 1 files (2 skipped)", out.lines().findFirst().orElseThrow());
+			assertTrue(out.contains(SkipMessages.FIX_HIDDEN_CODE), out);
+		}
+	}
+
 	@Test
 	public void doExecuteSkipsAFileThatDoesNotParseAndFixesTheRest() throws Exception {
 		final var inputLines = FixerTestUtil.strippedSlice(TRAILING_WHITESPACE_TOPIC, TRAILING_WHITESPACE_CASE);
@@ -357,7 +501,7 @@ public class CheckstyleFixNoFixTest {
 		final int[] result;
 		try {
 			final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
-			result = CheckstyleFixAction.doExecute(config, false, List.of(broken, sound), changed, new HashMap<>(), new HashSet<>(), CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS);
+			result = CheckstyleFixAction.doExecute(config, false, List.of(broken, sound), changed, new HashMap<>(), new HashSet<>(), new HashSet<>(), CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS);
 		}
 		finally {
 			System.setErr(origErr);
@@ -388,7 +532,7 @@ public class CheckstyleFixNoFixTest {
 			final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
 			error = assertThrows(
 					FixBrokeParseError.class,
-					() -> CheckstyleFixAction.doExecute(config, false, List.of(file), changed, new HashMap<>(), new HashSet<>(), Map.of(NoArrayTrailingCommaCheck.class.getName(), breaksTheParse), Map.of())
+					() -> CheckstyleFixAction.doExecute(config, false, List.of(file), changed, new HashMap<>(), new HashSet<>(), new HashSet<>(), Map.of(NoArrayTrailingCommaCheck.class.getName(), breaksTheParse), Map.of())
 			);
 		}
 		finally {
@@ -406,7 +550,7 @@ public class CheckstyleFixNoFixTest {
 		Files.writeString(file.toPath(), pipelineSource("do_execute_dry_run_does_not_modify_file"));
 		final var changed = new ArrayList<File>();
 		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
-		final var result = CheckstyleFixAction.doExecute(config, false, List.of(file), changed, new HashMap<>(), new HashSet<>(), Map.of(NoArrayTrailingCommaCheck.class.getName(), new NoArrayTrailingCommaFixer()), Map.of());
+		final var result = CheckstyleFixAction.doExecute(config, false, List.of(file), changed, new HashMap<>(), new HashSet<>(), new HashSet<>(), Map.of(NoArrayTrailingCommaCheck.class.getName(), new NoArrayTrailingCommaFixer()), Map.of());
 		assertEquals(List.of(file), changed);
 		assertEquals(1, result[1]);
 		assertFalse(Files.readString(file.toPath()).contains(",}"));
@@ -448,6 +592,109 @@ public class CheckstyleFixNoFixTest {
 	}
 
 	@Test
+	public void fixUntilSettledAtMaxPassesCountsAnEarlierWrapOnce() throws Exception {
+		final var changing = save("A.java", bracedAndOneOver());
+		final var settled = save("B.java", pipelineSource(ONE_OVER));
+		final var calls = new AtomicInteger();
+		final var run = runUntilSettled(
+				CheckstyleFixAction.createCheckerConfig(MIN_SDK),
+				List.of(changing, settled),
+				3,
+				(lines, lineIndex, column) -> calls.incrementAndGet() == 2 ? new SkipResult("settled for one pass") : addElement(lines, lineIndex)
+		);
+		assertEquals(4, run.passes());
+		assertEquals(List.of("Rewrapped 2 long lines in 2 files"), run.rewraps());
+		assertEquals(Set.of(changing), run.filesNamedAfter("Stopped after 4 fix passes with files still changing, run the task again to finish them: "));
+	}
+
+	@Test
+	public void fixUntilSettledAtMaxPassesHonorsLineLengthSuppressions() throws Exception {
+		final var changing = save("A.java", pipelineSource(BRACED));
+		final var settled = save("B.java", pipelineSource(ONE_OVER));
+		save("suppressions.xml", VALID_SUPPRESSIONS.replace("<suppressions>\n", "<suppressions>\n<suppress checks=\"LineLength\" files=\"B\\.java\" />\n"));
+		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK, LineLength.DEFAULT_MAX_LINE_LENGTH, tempDir.toFile());
+		final var run = runUntilSettled(config, List.of(changing, settled), 2, (lines, lineIndex, column) -> addElement(lines, lineIndex));
+		assertEquals(pipelineSource(ONE_OVER).replace("3000000000l", "3000000000L"), Files.readString(settled.toPath()));
+		assertEquals(List.of(), run.rewraps());
+		assertEquals(Set.of(changing), run.filesNamedAfter(STOPPED_AFTER_TWO));
+	}
+
+	@Test
+	public void fixUntilSettledAtMaxPassesLeavesAFileChangedInTheLastPass() throws Exception {
+		final var changing = save("A.java", pipelineSource(BRACED));
+		final var fixed = save("B.java", pipelineSource(ONE_OVER));
+		final var run = runUntilSettled(CheckstyleFixAction.createCheckerConfig(MIN_SDK), List.of(changing, fixed), 1, (lines, lineIndex, column) -> addElement(lines, lineIndex));
+		assertEquals(1, run.passes());
+		assertEquals(pipelineSource(ONE_OVER).replace("3000000000l", "3000000000L"), Files.readString(fixed.toPath()));
+		assertEquals(List.of(), run.rewraps());
+		assertEquals(Set.of(changing, fixed), run.filesNamedAfter("Stopped after 1 fix passes with files still changing, run the task again to finish them: "));
+	}
+
+	@Test
+	public void fixUntilSettledAtMaxPassesLeavesTheLongLineOfAFileStillChanging() throws Exception {
+		final var changing = save("A.java", bracedAndOneOver());
+		final var run = runUntilSettled(CheckstyleFixAction.createCheckerConfig(MIN_SDK), List.of(changing), 2, (lines, lineIndex, column) -> addElement(lines, lineIndex));
+		assertEquals(
+				bracedAndOneOver().replace("{1, 2,}", "{1, 2, 3, 3,}").replace("3000000000l", "3000000000L"),
+				Files.readString(changing.toPath())
+		);
+		assertEquals(List.of(), run.rewraps());
+	}
+
+	@Test
+	public void fixUntilSettledAtMaxPassesPrintsNoRewrapWithoutLongLines() throws Exception {
+		final var changing = save("A.java", pipelineSource(BRACED));
+		final var settled = save("B.java", pipelineSource("do_execute_suppressed_upper_ell"));
+		final var run = runUntilSettled(CheckstyleFixAction.createCheckerConfig(MIN_SDK), List.of(changing, settled), 2, (lines, lineIndex, column) -> addElement(lines, lineIndex));
+		assertEquals(List.of(), run.rewraps());
+		assertEquals(Set.of(changing), run.filesNamedAfter(STOPPED_AFTER_TWO));
+	}
+
+	@Test
+	public void fixUntilSettledAtMaxPassesThrowsWhenTheWrapFails() throws Exception {
+		final var changing = save("A.java", pipelineSource(BRACED));
+		final var settled = save("B.java", pipelineSource(ONE_OVER));
+		final var suppressions = save("suppressions.xml", VALID_SUPPRESSIONS);
+		final var calls = new AtomicInteger();
+		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK, LineLength.DEFAULT_MAX_LINE_LENGTH, tempDir.toFile());
+		final CheckstyleFixer breaksTheSuppressions = (lines, lineIndex, column) -> {
+			if (calls.incrementAndGet() == 2)
+				overwrite(suppressions, "<suppressions><suppress");
+			return addElement(lines, lineIndex);
+		};
+		final var run = runUntilSettled(config, List.of(changing, settled), 2, breaksTheSuppressions);
+		assertInstanceOf(CheckstyleException.class, run.thrown());
+		assertEquals(0, run.thrown().getSuppressed().length);
+		assertEquals(Set.of(changing, settled), run.filesNamedAfter(LEFT_ON_DISK));
+	}
+
+	@Test
+	public void fixUntilSettledAtMaxPassesWrappedFileOwingBraces() throws Exception {
+		final var changing = save("A.java", pipelineSource(BRACED));
+		final var settled = save("B.java", pipelineSource("rewrap_assign_braceless_body"));
+		final var run = runUntilSettled(CheckstyleFixAction.createCheckerConfig(MIN_SDK), List.of(changing, settled), 2, (lines, lineIndex, column) -> addElement(lines, lineIndex));
+		assertEquals(
+				pipelineSource("rewrap_assign_braceless_body").replace("3000000000l + ", "3000000000L\n\t\t\t\t\t+ "),
+				Files.readString(settled.toPath())
+		);
+		assertEquals(Set.of(changing, settled), run.filesNamedAfter(STOPPED_AFTER_TWO));
+	}
+
+	@CsvSource({"100", "120"})
+	@ParameterizedTest
+	public void fixUntilSettledAtMaxPassesWrapsSettledFiles(int limit) throws Exception {
+		final var changing = save("A.java", pipelineSource(BRACED));
+		final var settled = save("B.java", pipelineSource(ONE_OVER));
+		final var run = runUntilSettled(CheckstyleFixAction.createCheckerConfig(MIN_SDK, limit, null), List.of(changing, settled), 2, (lines, lineIndex, column) -> addElement(lines, lineIndex));
+		assertEquals(2, run.passes());
+		assertEquals(pipelineSource(BRACED).replace("{1, 2,}", "{1, 2, 3, 3,}"), Files.readString(changing.toPath()));
+		assertEquals(String.join("\n", TestResources.loadCaseSlice(PIPELINE_TOPIC, ONE_OVER).fixedLines()), Files.readString(settled.toPath()));
+		assertEquals(List.of("Rewrapped 1 long lines in 1 files"), run.rewraps());
+		assertEquals(Set.of(changing, settled), run.filesNamedAfter(STOPPED_AFTER_TWO));
+		assertEquals(LineLength.DEFAULT_MAX_LINE_LENGTH, LineLength.max(), "the run left its limit set on this thread");
+	}
+
+	@Test
 	public void fixUntilSettledCleanFileRunsOnePass() throws Exception {
 		final var file = tempDir.resolve("Clean.java").toFile();
 		final var source = pipelineSource("no_violations");
@@ -482,6 +729,20 @@ public class CheckstyleFixNoFixTest {
 		assertEquals(source, Files.readString(file.toPath()));
 		assertTrue(captured.toString().contains("Could not write " + file.getAbsolutePath() + ": " + AccessDeniedException.class.getName()), captured::toString);
 		assertEquals(1, captured.toString().lines().filter(line -> line.startsWith("Could not write ")).count(), captured::toString);
+	}
+
+	@Test
+	public void fixUntilSettledLeavesAFileHidingCodeWithALongLine() throws Exception {
+		final var source = pipelineSource(ONE_OVER) + "\n" + HIDING_CODE;
+		final var hiding = save("Hiding.java", source);
+		final var sound = save("Sound.java", pipelineSource(ONE_OVER));
+		final var run = runUntilSettled(
+				CheckstyleFixAction.createCheckerConfig(MIN_SDK), List.of(hiding, sound), CheckstyleFixAction.MAX_FIX_PASSES, new NoArrayTrailingCommaFixer()
+		);
+		assertNull(run.thrown());
+		assertEquals(source, Files.readString(hiding.toPath()));
+		assertEquals(List.of("Rewrapped 1 long lines in 1 files"), run.rewraps());
+		assertEquals("", run.err());
 	}
 
 	@Test
@@ -530,8 +791,8 @@ public class CheckstyleFixNoFixTest {
 	}
 
 	/**
-	 * A run cut off before its fixes settle wraps nothing. One whose last allowed pass finds nothing
-	 * to fix still wraps, and the pass checking the wrapped file runs past {@code maxPasses}.
+	 * A run cut off with its one file still changing wraps nothing. One whose last allowed pass finds
+	 * nothing to fix still wraps, and the pass checking the wrapped file runs past {@code maxPasses}.
 	 */
 	@CsvSource({
 			"1, 1, false, true",
@@ -705,6 +966,40 @@ public class CheckstyleFixNoFixTest {
 	}
 
 	@Test
+	public void fixUntilSettledThrowCountsAnEarlierWrap() throws Exception {
+		final var breaks = save("A.java", bracedAndOneOver());
+		final var settled = save("B.java", pipelineSource(ONE_OVER));
+		final var calls = new AtomicInteger();
+		final CheckstyleFixer breaksOnPassThree = (lines, lineIndex, column) -> switch (calls.incrementAndGet()) {
+			case 1 -> addElement(lines, lineIndex);
+			case 2 -> new SkipResult("settled for one pass");
+			default -> new FixResult(lineIndex, lineIndex, List.of("}{"));
+		};
+		final var run = runUntilSettled(CheckstyleFixAction.createCheckerConfig(MIN_SDK), List.of(breaks, settled), CheckstyleFixAction.MAX_FIX_PASSES, breaksOnPassThree);
+		assertInstanceOf(FixBrokeParseError.class, run.thrown());
+		assertEquals(List.of("Rewrapped 2 long lines in 2 files"), run.rewraps());
+		assertEquals(Set.of(breaks, settled), run.filesNamedAfter(LEFT_ON_DISK));
+	}
+
+	@Test
+	public void fixUntilSettledThrowFromTheSettleWrapIsNotRetried() throws Exception {
+		final var file = save("A.java", bracedAndOneOver());
+		final var suppressions = save("suppressions.xml", VALID_SUPPRESSIONS);
+		final var calls = new AtomicInteger();
+		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK, LineLength.DEFAULT_MAX_LINE_LENGTH, tempDir.toFile());
+		final CheckstyleFixer breaksTheSuppressions = (lines, lineIndex, column) -> {
+			if (calls.incrementAndGet() == 1)
+				return addElement(lines, lineIndex);
+			overwrite(suppressions, "<suppressions><suppress");
+			return new SkipResult("settled");
+		};
+		final var run = runUntilSettled(config, List.of(file), CheckstyleFixAction.MAX_FIX_PASSES, breaksTheSuppressions);
+		assertInstanceOf(CheckstyleException.class, run.thrown());
+		assertEquals(0, run.thrown().getSuppressed().length);
+		assertEquals(Set.of(file), run.filesNamedAfter(LEFT_ON_DISK));
+	}
+
+	@Test
 	public void fixUntilSettledThrowKeepsEarlierPassesWrites() throws Exception {
 		final var file = tempDir.resolve("BreaksOnPassTwo.java").toFile();
 		final var input = pipelineSource("do_execute_dry_run_does_not_modify_file");
@@ -718,6 +1013,45 @@ public class CheckstyleFixNoFixTest {
 		);
 		assertEquals(2, calls.get());
 		assertEquals(input.replace("{1, 2,}", "{1, 2, 3,}"), Files.readString(file.toPath()));
+	}
+
+	@Test
+	public void fixUntilSettledThrowLeavesAFileWithAPendingFix() throws Exception {
+		final var fixedFirst = new HashSet<Boolean>();
+		for (var breaker : List.of("A.java", "B.java")) {
+			final var breaks = save(breaker, pipelineSource(BRACED));
+			final var pending = save(breaker.equals("A.java") ? "B.java" : "A.java", bracedAndOneOver());
+			final var breakerCalls = new AtomicInteger();
+			final var pendingCalls = new AtomicInteger();
+			final CheckstyleFixer breaksOneFile = (lines, lineIndex, column) -> {
+				if (lines.size() > 3) {
+					pendingCalls.incrementAndGet();
+					return addElement(lines, lineIndex);
+				}
+				return breakerCalls.incrementAndGet() == 1 ? addElement(lines, lineIndex) : new FixResult(lineIndex, lineIndex, List.of("}{"));
+			};
+			final var run = runUntilSettled(CheckstyleFixAction.createCheckerConfig(MIN_SDK), byName(breaks, pending), CheckstyleFixAction.MAX_FIX_PASSES, breaksOneFile);
+			assertInstanceOf(FixBrokeParseError.class, run.thrown());
+			assertTrue(Files.readString(pending.toPath()).contains("a = 3000000000L;"));
+			assertEquals(List.of(), run.rewraps());
+			fixedFirst.add(pendingCalls.get() == 2);
+		}
+		assertEquals(Set.of(true, false), fixedFirst, "one of the two orders never ran");
+	}
+
+	@Test
+	public void fixUntilSettledThrowLeavesTheBrokenFileAlone() throws Exception {
+		final var file = save("A.java", bracedAndOneOver());
+		final var calls = new AtomicInteger();
+		final var run = runUntilSettled(
+				CheckstyleFixAction.createCheckerConfig(MIN_SDK),
+				List.of(file),
+				CheckstyleFixAction.MAX_FIX_PASSES,
+				(lines, lineIndex, column) -> calls.incrementAndGet() == 1 ? addElement(lines, lineIndex) : new FixResult(lineIndex, lineIndex, List.of("}{"))
+		);
+		assertInstanceOf(FixBrokeParseError.class, run.thrown());
+		assertEquals(bracedAndOneOver().replace("{1, 2,}", "{1, 2, 3,}").replace("3000000000l", "3000000000L"), Files.readString(file.toPath()));
+		assertEquals(List.of(), run.rewraps());
 	}
 
 	@Test
@@ -781,6 +1115,38 @@ public class CheckstyleFixNoFixTest {
 	}
 
 	@Test
+	public void fixUntilSettledThrowOfAnotherErrorWrapsSettledFiles() throws Exception {
+		final var changing = save("A.java", pipelineSource(BRACED));
+		final var settled = save("B.java", pipelineSource(ONE_OVER));
+		final var error = new InternalError("not survivable");
+		final var calls = new AtomicInteger();
+		final CheckstyleFixer throwsOnPassThree = (lines, lineIndex, column) -> {
+			if (calls.incrementAndGet() == 3)
+				throw error;
+			return addElement(lines, lineIndex);
+		};
+		final var run = runUntilSettled(CheckstyleFixAction.createCheckerConfig(MIN_SDK), List.of(changing, settled), CheckstyleFixAction.MAX_FIX_PASSES, throwsOnPassThree);
+		assertSame(error, run.thrown());
+		assertEquals(String.join("\n", TestResources.loadCaseSlice(PIPELINE_TOPIC, ONE_OVER).fixedLines()), Files.readString(settled.toPath()));
+	}
+
+	@Test
+	public void fixUntilSettledThrowOnTheFirstPassWrapsNothing() throws Exception {
+		final var breaks = save("A.java", pipelineSource(BRACED));
+		final var other = save("B.java", pipelineSource(ONE_OVER));
+		final var run = runUntilSettled(
+				CheckstyleFixAction.createCheckerConfig(MIN_SDK),
+				List.of(breaks, other),
+				CheckstyleFixAction.MAX_FIX_PASSES,
+				(lines, lineIndex, column) -> new FixResult(lineIndex, lineIndex, List.of("}{"))
+		);
+		assertInstanceOf(FixBrokeParseError.class, run.thrown());
+		// whether its fix landed depends on which of the two the pass took first
+		assertEquals(pipelineSource(ONE_OVER), Files.readString(other.toPath()).replace("3000000000L", "3000000000l"));
+		assertEquals(List.of(), run.rewraps());
+	}
+
+	@Test
 	public void fixUntilSettledThrowOnThePassThatWroteNothingNamesNoFile() throws Exception {
 		final var file = tempDir.resolve("BreaksOnPassOne.java").toFile();
 		final var input = pipelineSource("do_execute_dry_run_does_not_modify_file");
@@ -802,6 +1168,26 @@ public class CheckstyleFixNoFixTest {
 		}
 		assertEquals("", captured.toString());
 		assertEquals(input, Files.readString(file.toPath()));
+	}
+
+	@ParameterizedTest
+	@ValueSource(booleans = {false, true})
+	public void fixUntilSettledThrowOutOfMemoryWrapsNothing(boolean asCause) throws Exception {
+		final var changing = save("A.java", pipelineSource(BRACED));
+		final var settled = save("B.java", pipelineSource(ONE_OVER));
+		final var outOfMemory = new OutOfMemoryError("out of heap");
+		final var error = asCause ? new Error("wrapped", outOfMemory) : outOfMemory;
+		final var calls = new AtomicInteger();
+		final CheckstyleFixer throwsOnPassThree = (lines, lineIndex, column) -> {
+			if (calls.incrementAndGet() == 3)
+				throw error;
+			return addElement(lines, lineIndex);
+		};
+		final var run = runUntilSettled(CheckstyleFixAction.createCheckerConfig(MIN_SDK), List.of(changing, settled), CheckstyleFixAction.MAX_FIX_PASSES, throwsOnPassThree);
+		assertSame(error, run.thrown());
+		assertEquals(pipelineSource(ONE_OVER).replace("3000000000l", "3000000000L"), Files.readString(settled.toPath()));
+		assertEquals(List.of(), run.rewraps());
+		assertEquals(Set.of(changing, settled), run.filesNamedAfter(LEFT_ON_DISK));
 	}
 
 	@Test
@@ -839,6 +1225,166 @@ public class CheckstyleFixNoFixTest {
 		assertTrue(captured.toString().contains("Rewritten and left on disk: [" + settles + "]"), captured::toString);
 	}
 
+	/** The VM can throw one shared error twice, and a throwable cannot suppress itself. */
+	@Test
+	public void fixUntilSettledThrowSuppressesNoErrorThrownTwice() throws Exception {
+		final var changing = save("A.java", pipelineSource(BRACED));
+		final var settled = save("B.java", pipelineSource(ONE_OVER));
+		final var error = new InternalError("thrown twice");
+		final var calls = new AtomicInteger();
+		final CheckstyleFixer throwsOnPassThree = (lines, lineIndex, column) -> {
+			if (calls.incrementAndGet() == 3)
+				throw error;
+			return addElement(lines, lineIndex);
+		};
+		final var run = runUntilSettled(failingWraps(Map.of("B.java", error)), List.of(changing, settled), CheckstyleFixAction.MAX_FIX_PASSES, throwsOnPassThree);
+		assertSame(error, run.thrown());
+		assertEquals(0, error.getSuppressed().length);
+		assertEquals(Set.of(changing, settled), run.filesNamedAfter(LEFT_ON_DISK));
+	}
+
+	@Test
+	public void fixUntilSettledThrowSurvivesAFailingWrap() throws Exception {
+		final var breaks = save("A.java", pipelineSource(BRACED));
+		final var settled = save("B.java", pipelineSource(ONE_OVER));
+		final var suppressions = save("suppressions.xml", VALID_SUPPRESSIONS);
+		final var calls = new AtomicInteger();
+		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK, LineLength.DEFAULT_MAX_LINE_LENGTH, tempDir.toFile());
+		final CheckstyleFixer breaksBoth = (lines, lineIndex, column) -> {
+			if (calls.incrementAndGet() < 3)
+				return addElement(lines, lineIndex);
+			overwrite(suppressions, "<suppressions><suppress");
+			return new FixResult(lineIndex, lineIndex, List.of("}{"));
+		};
+		final var run = runUntilSettled(config, List.of(breaks, settled), CheckstyleFixAction.MAX_FIX_PASSES, breaksBoth);
+		assertInstanceOf(FixBrokeParseError.class, run.thrown());
+		assertEquals(1, run.thrown().getSuppressed().length);
+		assertInstanceOf(CheckstyleException.class, run.thrown().getSuppressed()[0]);
+		assertEquals(Set.of(breaks, settled), run.filesNamedAfter(LEFT_ON_DISK));
+	}
+
+	/** A warning is never fixed, so a file left with nothing else is settled whether the failing pass had reached it or not. */
+	@Test
+	public void fixUntilSettledThrowWrapsAFileLeftWithAWarning() throws Exception {
+		final var warned = pipelineSource("test_prefer_import_unreadable_scope_warning_not_fixed");
+		final var source = warned.replaceFirst("\n", "\n" + pipelineSource(ONE_OVER).split("\n")[1] + "\n\n");
+		for (var breaker : List.of("A.java", "B.java")) {
+			final var breaks = save(breaker, pipelineSource(BRACED));
+			final var settled = save(breaker.equals("A.java") ? "B.java" : "A.java", source);
+			final var calls = new AtomicInteger();
+			final var run = runUntilSettled(
+					CheckstyleFixAction.createCheckerConfig(MIN_SDK),
+					List.of(breaks, settled),
+					CheckstyleFixAction.MAX_FIX_PASSES,
+					(lines, lineIndex, column) -> calls.incrementAndGet() == 1 ? addElement(lines, lineIndex) : new FixResult(lineIndex, lineIndex, List.of("}{"))
+			);
+			assertInstanceOf(FixBrokeParseError.class, run.thrown());
+			assertEquals(source.replace(" = 3000000000l;", " =\n\t\t\t3000000000L;"), Files.readString(settled.toPath()));
+		}
+	}
+
+	/** The failing pass leaves the other file's only error as it is, so that file is settled once the pass has reached it. */
+	@Test
+	public void fixUntilSettledThrowWrapsAFileWhoseErrorsWereAllSkipped() throws Exception {
+		final var reachedFirst = new HashSet<Boolean>();
+		for (var breaker : List.of("A.java", "B.java")) {
+			final var breaks = save(breaker, pipelineSource(BRACED));
+			final var skipped = save(breaker.equals("A.java") ? "B.java" : "A.java", bracedAndOneOver());
+			final var breakerCalls = new AtomicInteger();
+			final var skippedCalls = new AtomicInteger();
+			final CheckstyleFixer breaksOneFile = (lines, lineIndex, column) -> {
+				if (lines.size() > 3) {
+					skippedCalls.incrementAndGet();
+					return new SkipResult("left as is");
+				}
+				return breakerCalls.incrementAndGet() == 1 ? addElement(lines, lineIndex) : new FixResult(lineIndex, lineIndex, List.of("}{"));
+			};
+			final var run = runUntilSettled(CheckstyleFixAction.createCheckerConfig(MIN_SDK), byName(breaks, skipped), CheckstyleFixAction.MAX_FIX_PASSES, breaksOneFile);
+			assertInstanceOf(FixBrokeParseError.class, run.thrown());
+			final var reached = skippedCalls.get() == 2;
+			if (reached) {
+				assertEquals(bracedAndOneOver().replace(" = 3000000000l;", " =\n\t\t\t3000000000L;"), Files.readString(skipped.toPath()));
+				assertEquals(List.of("Rewrapped 1 long lines in 1 files"), run.rewraps());
+			}
+			reachedFirst.add(reached);
+		}
+		assertEquals(Set.of(true, false), reachedFirst, "one of the two orders never ran");
+	}
+
+	/** The settled file was clean in the very pass that breaks, or already in the one before it. */
+	@CsvSource({"2", "3"})
+	@ParameterizedTest
+	public void fixUntilSettledThrowWrapsSettledFilesFirst(int breakingPass) throws Exception {
+		final var breaks = save("A.java", pipelineSource(BRACED));
+		final var settled = save("B.java", pipelineSource(ONE_OVER));
+		final var calls = new AtomicInteger();
+		final var run = runUntilSettled(
+				CheckstyleFixAction.createCheckerConfig(MIN_SDK),
+				List.of(breaks, settled),
+				CheckstyleFixAction.MAX_FIX_PASSES,
+				(lines, lineIndex, column) -> calls.incrementAndGet() < breakingPass ? addElement(lines, lineIndex) : new FixResult(lineIndex, lineIndex, List.of("}{"))
+		);
+		assertInstanceOf(FixBrokeParseError.class, run.thrown());
+		assertEquals(String.join("\n", TestResources.loadCaseSlice(PIPELINE_TOPIC, ONE_OVER).fixedLines()), Files.readString(settled.toPath()));
+		assertEquals(List.of("Rewrapped 1 long lines in 1 files"), run.rewraps());
+		assertEquals(Set.of(breaks, settled), run.filesNamedAfter(LEFT_ON_DISK));
+	}
+
+	/** Out of memory ends the wraps at once, keeping a failure of an earlier one, so the order of the two files shows. */
+	@Test
+	public void fixUntilSettledWrapOutOfMemoryStopsTheWraps() throws Exception {
+		final var suppressed = new HashSet<List<Throwable>>();
+		final var failure = new IllegalStateException("cannot wrap");
+		for (var failing : List.of("A.java", "B.java")) {
+			final var other = failing.equals("A.java") ? "B.java" : "A.java";
+			final var files = byName(save(failing, pipelineSource(ONE_OVER)), save(other, pipelineSource(ONE_OVER)));
+			final var outOfMemory = new OutOfMemoryError("out of heap");
+			final var run = runUntilSettled(
+					failingWraps(Map.of(failing, failure, other, outOfMemory)),
+					files,
+					CheckstyleFixAction.MAX_FIX_PASSES,
+					(lines, lineIndex, column) -> addElement(lines, lineIndex)
+			);
+			assertSame(outOfMemory, run.thrown());
+			suppressed.add(List.of(outOfMemory.getSuppressed()));
+		}
+		assertEquals(Set.of(List.of(), List.of(failure)), suppressed);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"A.java", "B.java"})
+	public void fixUntilSettledWrapsTheFilesBesideOneItsWrapFailsOn(@Nonnull String failing) throws Exception {
+		final var fails = save(failing, pipelineSource(ONE_OVER));
+		final var other = save(failing.equals("A.java") ? "B.java" : "A.java", pipelineSource(ONE_OVER));
+		final var failure = new IllegalStateException("cannot wrap");
+		final var run = runUntilSettled(
+				failingWraps(Map.of(failing, failure)),
+				List.of(fails, other),
+				CheckstyleFixAction.MAX_FIX_PASSES,
+				(lines, lineIndex, column) -> addElement(lines, lineIndex)
+		);
+		assertSame(failure, run.thrown());
+		assertEquals(pipelineSource(ONE_OVER).replace("3000000000l", "3000000000L"), Files.readString(fails.toPath()));
+		assertEquals(String.join("\n", TestResources.loadCaseSlice(PIPELINE_TOPIC, ONE_OVER).fixedLines()), Files.readString(other.toPath()));
+		assertEquals(List.of("Rewrapped 1 long lines in 1 files"), run.rewraps());
+		assertEquals(Set.of(fails, other), run.filesNamedAfter(LEFT_ON_DISK));
+	}
+
+	@Test
+	public void fixUntilSettledWrapThrowsTheFirstFailureWithTheOthersSuppressed() throws Exception {
+		final var files = List.of(save("A.java", pipelineSource(ONE_OVER)), save("B.java", pipelineSource(ONE_OVER)));
+		final var error = new InternalError("cannot wrap");
+		final var exception = new IllegalStateException("cannot wrap");
+		final var run = runUntilSettled(
+				failingWraps(Map.of("A.java", error, "B.java", exception)),
+				files,
+				CheckstyleFixAction.MAX_FIX_PASSES,
+				(lines, lineIndex, column) -> addElement(lines, lineIndex)
+		);
+		assertEquals(Set.of(error, exception), Set.of(run.thrown(), run.thrown().getSuppressed()[0]));
+		assertEquals(1, run.thrown().getSuppressed().length);
+	}
+
 	@Nonnull
 	private List<AuditEvent> runChecks(@Nonnull File file) throws Exception {
 		return FullPipelineRunner.runChecks(file, MIN_SDK);
@@ -850,6 +1396,36 @@ public class CheckstyleFixNoFixTest {
 		final var lines = new ArrayList<>(FixerTestUtil.readSourceLines(file.toPath()));
 		final var result = CheckstyleFixAction.applyFixes(lines, violations, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS);
 		return new FixOutput(String.join("\n", lines), result);
+	}
+
+	@Nonnull
+	private SettledRun runUntilSettled(@Nonnull DefaultConfiguration config, @Nonnull List<File> files, int maxPasses, @Nonnull CheckstyleFixer commaFixer) {
+		final var fixers = new HashMap<>(CheckstyleFixAction.FIXERS);
+		fixers.put(NoArrayTrailingCommaCheck.class.getName(), commaFixer);
+		final var origErr = System.err;
+		final var origOut = System.out;
+		final var err = new ByteArrayOutputStream();
+		final var out = new ByteArrayOutputStream();
+		System.setErr(new PrintStream(err));
+		System.setOut(new PrintStream(out));
+		var passes = 0;
+		Throwable thrown = null;
+		try {
+			passes = CheckstyleFixAction.fixUntilSettled(config, files, maxPasses, fixers, CheckstyleFixAction.MODULE_ID_FIXERS);
+		}
+		catch (Exception | Error e) {
+			thrown = e;
+		}
+		finally {
+			System.setErr(origErr);
+			System.setOut(origOut);
+		}
+		return new SettledRun(passes, thrown, out.toString(), err.toString());
+	}
+
+	@Nonnull
+	private File save(@Nonnull String name, @Nonnull String content) throws Exception {
+		return Files.writeString(tempDir.resolve(name), content).toFile();
 	}
 
 	@Test
@@ -1015,6 +1591,84 @@ public class CheckstyleFixNoFixTest {
 		assertEquals(content, output.content());
 		assertEquals(0, output.result().fixCount());
 		assertEquals(Map.of("FieldSortingCheck", List.of(SkipMessages.FIX_SEVERITY)), output.result().skippedReasons());
+	}
+
+	/** {@code #} stands for a backslash: this file cannot spell a unicode escape. */
+	@ParameterizedTest
+	@ValueSource(strings = {
+			"// first #u002a#u002f second",
+			"/* first #u0041 second */",
+			"/*#u002f first */",
+			"/* first ##u002a/ second */",
+			"class Extra { String text = \"/* #u002a#u002f\"; }",
+			"class Extra { char star = '#u002a', slash = '#u002f'; }",
+			"class Extra { String text = \"\"\"\n\t\t/* #u002a#u002f\n\t\t\"\"\"; }",
+			"// first #u0041 second",
+			"// first ##u000a second",
+			"// first #user second",
+			"/* first #u000a second */",
+			"class Extra { String text = \"#u005c#u005c\"; }",
+			"class Extra { String text = \"#u005cn\"; }",
+			"class Extra { String text = \"can#u0027t\"; }",
+			"class Extra { char quote = '#u0022'; }"
+	})
+	public void testHiddenCodeNearMissesStillFixed(@Nonnull String harmless) throws Exception {
+		final var output = runFixAndGetResult(save("Harmless.java", pipelineSource(BRACED) + "\n" + harmless.replace('#', '\\')));
+		assertTrue(output.content().contains("{1, 2}"), output.content());
+		assertTrue(
+				output.result().skippedReasons().values().stream().noneMatch(reasons -> reasons.contains(SkipMessages.FIX_HIDDEN_CODE)),
+				() -> output.result().skippedReasons().toString()
+		);
+	}
+
+	@CsvSource({
+			"arraytypestyle, simple_c_style, ArrayTypeStyleCheck",
+			"braceownline, class_extends_implements_multiline, BraceOwnLineCheck",
+			"constructorassignmentorder, alphabetical_simple, ConstructorAssignmentOrderCheck",
+			"explicitinitialization, earlier_call_private_non_writer, ExplicitInitializationCheck",
+			"finallocalvariable, add_final_after_two_tabs, FinalLocalVariableCheck",
+			"noarraytrailingcomma, remove_trailing_comma_inline, NoArrayTrailingCommaCheck",
+			"noenumtrailingsemicolon, annotated_enum, NoEnumTrailingSemicolonCheck",
+			"preferprefixincrement, array_operand, PreferPrefixIncrementCheck",
+			"prefervar, local_generic_class_diamond, PreferVarCheck",
+			"redundantequalitybranch, assign_bare_collapse, RedundantEqualityBranchCheck",
+			"redundantimport, delete_first_line, RedundantImportCheck",
+			"unusedimports, deletes_import_with_trailing_line_comment, UnusedImportsCheck"
+	})
+	@ParameterizedTest
+	public void testHiddenCodeRefusesTheFile(@Nonnull String topic, @Nonnull String caseName, @Nonnull String checkName) throws Exception {
+		final var source = topicSliceSource(topic, caseName);
+		final var fixable = runFixAndGetResult(save("Fixable.java", source));
+		assertNotEquals(source, fixable.content());
+
+		final var output = runFixAndGetResult(save("Hiding.java", source + "\n" + HIDING_CODE));
+		assertEquals(source + "\n" + HIDING_CODE, output.content());
+		assertEquals(0, output.result().fixCount());
+		assertFalse(output.result().needsAnotherPass());
+		assertEquals(Set.of(SkipMessages.FIX_HIDDEN_CODE), Set.copyOf(output.result().skippedReasons().get(checkName)));
+	}
+
+	/** {@code #} stands for a backslash: this file cannot spell a unicode escape. */
+	@ParameterizedTest
+	@ValueSource(strings = {
+			"/* first *#u002f class Hidden {} /* second */",
+			"/* first #u002a/ class Hidden {} /* second */",
+			"/** first #u002a#u002f class Hidden {} /** second */",
+			"/* first\n#u002A#uu002F class Hidden {} /* second */",
+			"class Extra {} /* plain */ /* first #u002a#u002f class Hidden {} /* second */",
+			"// first #u000a class Hidden {}",
+			"// first #uu000D class Hidden {}",
+			"class Extra { String text = \"a#u0022; String hidden = #u0022b\"; }",
+			"class Extra { String text = \"#u005c\" + \"; void hidden() {} // \";\n}",
+			"class Extra { char mark = '#u005c''; }",
+			"class Extra { String text = \"\"\"\n\t\ta#u0022\"\"; String hidden = \"\"#u0022\n\t\tb\"\"\"; }"
+	})
+	public void testHiddenCodeSpellings(@Nonnull String hiding) throws Exception {
+		assertSourceUnchangedWithSkips(
+				pipelineSource(BRACED) + "\n" + hiding.replace('#', '\\'),
+				"Hiding.java",
+				Map.of("NoArrayTrailingCommaCheck", List.of(SkipMessages.FIX_HIDDEN_CODE))
+		);
 	}
 
 	@Test

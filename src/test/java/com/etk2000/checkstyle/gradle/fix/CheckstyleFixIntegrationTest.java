@@ -58,7 +58,8 @@ public class CheckstyleFixIntegrationTest {
 
 	/**
 	 * Per fixer, a slice whose fix writes a line exactly as wide as the limit given, and the file one
-	 * column lower: the same slice settled again, now with that line re-wrapped.
+	 * column lower: the same slice settled again, now with that line re-wrapped. The re-wrap's own
+	 * slices settle at two limits one column apart that lay their long line out differently.
 	 */
 	@Nonnull
 	private static Stream<Arguments> fixPastTheConfiguredLimitProvider() {
@@ -89,6 +90,59 @@ public class CheckstyleFixIntegrationTest {
 						"\t\t\taccumulatorValue += firstOperandValue + secondOperandValue + thirdOperandValue + firstOperandValue",
 						"\t\t\t\t\t+ 100000;",
 						"\t\t} while (accumulatorValue < firstOperandValue);",
+						"\t}",
+						"}"
+				),
+				limitRow(PIPELINE_TOPIC, "rewrap_assign_ternary_fits_after_break", 118, 3),
+				limitRow(
+						PIPELINE_TOPIC,
+						"rewrap_assign_ternary_fits_after_break",
+						117,
+						3,
+						"class T {",
+						"\tlong value = flag",
+						"\t\t\t? 3000000000L",
+						"\t\t\t: " + "b".repeat(84) + ";",
+						"}"
+				),
+				limitRow(PIPELINE_TOPIC, "rewrap_comparison_tail_call_split", 121, 3),
+				limitRow(
+						PIPELINE_TOPIC,
+						"rewrap_comparison_tail_call_split",
+						122,
+						3,
+						"class T {",
+						"\tlong m(int k) {",
+						"\t\tif (check(3000000000L, " + "b".repeat(85) + ") < 0)",
+						"\t\t\tuse(k);",
+						"\t\treturn check(",
+						"\t\t\t\t3000000000L, " + "b".repeat(85),
+						"\t\t) != null;",
+						"\t}",
+						"}"
+				),
+				limitRow(
+						PIPELINE_TOPIC,
+						"rewrap_inner_logical_call_too_long",
+						133,
+						3,
+						"class T {",
+						"\tvoid m(int k) {",
+						"\t\tif (!(flag",
+						"\t\t\t\t&& check(3000000000L, " + "b".repeat(90) + ")))",
+						"\t\t\tuse(k);",
+						"\t}",
+						"}"
+				),
+				limitRow(
+						PIPELINE_TOPIC,
+						"rewrap_inner_logical_call_too_long",
+						134,
+						2,
+						"class T {",
+						"\tvoid m(int k) {",
+						"\t\tif (!(flag && check(3000000000L, " + "b".repeat(90) + ")))",
+						"\t\t\tuse(k);",
 						"\t}",
 						"}"
 				),
@@ -697,6 +751,7 @@ public class CheckstyleFixIntegrationTest {
 			"rewrap_args_text_block_argument_line, 3",
 			"rewrap_args_text_block_last_refused, 2",
 			"rewrap_args_this_lambda, 3",
+			"rewrap_arrow_body_operators, 3",
 			"rewrap_assign_array_initializer_rhs, 3",
 			"rewrap_assign_braceless_body, 4",
 			"rewrap_assign_braceless_do, 4",
@@ -705,21 +760,53 @@ public class CheckstyleFixIntegrationTest {
 			"rewrap_assign_braceless_for, 4",
 			"rewrap_assign_braceless_for_each, 4",
 			"rewrap_assign_braceless_while, 4",
+			"rewrap_assign_call_split_directly, 3",
 			"rewrap_assign_field_at_budget, 2",
 			"rewrap_assign_field_one_over, 3",
 			"rewrap_assign_fits_once_annotation_moves, 3",
 			"rewrap_assign_lambda_rhs, 3",
 			"rewrap_assign_new_rhs, 3",
+			"rewrap_assign_ternary_fits_after_break, 3",
 			"rewrap_assign_ternary_rhs, 3",
+			"rewrap_chain_all_tiny_arguments_widest_first, 3",
 			"rewrap_comment_argument_label_stays, 3",
 			"rewrap_comment_argument_line, 3",
 			"rewrap_comment_case_group_label_line, 3",
+			"rewrap_comment_catch_lines, 3",
+			"rewrap_comment_clause_semicolon_stays, 2",
 			"rewrap_comment_directive_stays, 2",
+			"rewrap_comment_do_while_while_line, 3",
+			"rewrap_comment_else_brace_pulled_up, 3",
+			"rewrap_comment_else_if_braceless, 3",
+			"rewrap_comment_else_if_branches, 3",
+			"rewrap_comment_else_if_condition_continuation, 3",
+			"rewrap_comment_else_if_existing_comment, 3",
+			"rewrap_comment_else_if_nested_in_catch, 3",
+			"rewrap_comment_else_if_two_trailing, 3",
+			"rewrap_comment_empty_catch, 3",
+			"rewrap_comment_escaped_line_terminator_stays, 1",
+			"rewrap_comment_escaped_plain_character_moves, 3",
+			"rewrap_comment_finally_brace_pulled_up, 3",
 			"rewrap_comment_line_moves, 3",
 			"rewrap_comment_moved_then_assign_break, 3",
+			"rewrap_comment_multi_catch_brace_pulled_up, 3",
 			"rewrap_comment_refused_after_block_comment_close, 2",
+			"rewrap_comparison_tail_call_split, 3",
+			"rewrap_comparison_tail_chain, 3",
+			"rewrap_comparison_tail_left, 2",
+			"rewrap_comparison_tail_operand, 3",
+			"rewrap_condition_continued_led_by_operator, 3",
+			"rewrap_condition_continued_statements, 3",
 			"rewrap_declarators_field_four, 3",
 			"rewrap_declarators_not_shorter_stays, 2",
+			"rewrap_for_header_calls_left, 2",
+			"rewrap_for_header_ternary_argument_wraps, 3",
+			"rewrap_inner_comparison_left, 2",
+			"rewrap_inner_logical_argument_line, 3",
+			"rewrap_inner_logical_call_too_long, 3",
+			"rewrap_inner_logical_calls_side_by_side, 3",
+			"rewrap_inner_logical_conditions, 3",
+			"rewrap_inner_logical_nested, 3",
 			"rewrap_line_from_first_of_several_passes, 4",
 			"rewrap_operator_additive, 3",
 			"rewrap_operator_annotated_field_initializer, 4",
@@ -829,6 +916,7 @@ public class CheckstyleFixIntegrationTest {
 			"rewrap_ternary_for_header_left, 2",
 			"rewrap_ternary_inside_expression_left, 2",
 			"rewrap_ternary_lambda_body_left, 3",
+			"rewrap_ternary_logical_condition_first, 3",
 			"rewrap_ternary_nested_false_branch, 3",
 			"rewrap_ternary_nested_in_unwrapped_outer_left, 2",
 			"rewrap_ternary_nested_true_branch, 3",
@@ -837,6 +925,7 @@ public class CheckstyleFixIntegrationTest {
 			"rewrap_ternary_r_id, 3",
 			"rewrap_ternary_return, 3",
 			"rewrap_ternary_return_assignment_left, 2",
+			"rewrap_ternary_short_call_condition_first, 3",
 			"rewrap_ternary_sole_argument, 3",
 			"rewrap_ternary_sole_argument_after_text_block_end, 3",
 			"rewrap_ternary_sole_argument_after_text_block_end_deeper_content, 3",
@@ -891,6 +980,21 @@ public class CheckstyleFixIntegrationTest {
 		assertEquals(LineLength.DEFAULT_MAX_LINE_LENGTH, LineLength.max(), "the run left its limit set on this thread");
 		final var content = Files.readString(file.toPath());
 		assertEquals(String.join("\n", expected), content);
+		verifyFixedOutputClean(file, content, MIN_SDK, false);
+	}
+
+	/** Both lines are 120 wide, over the configured limit but not the default one, and only the second is fixed. */
+	@Test
+	void testFixUntilSettledRewrapKeepsAnUntouchedLineOverTheConfiguredLimit() throws Exception {
+		final var slice = TestResources.loadCaseSlice(PIPELINE_TOPIC, "rewrap_untouched_beside_touched");
+		final var source = String.join("\n", slice.inputLines()).replace("long a", "long ").replace("long b", "long ");
+		assertEquals(List.of(120, 120), source.lines().filter(line -> line.startsWith("\t")).map(LineLength::tabExpandedLength).toList());
+		final var file = tempDir.resolve("Untouched.java").toFile();
+		Files.writeString(file.toPath(), source);
+		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK, 100, null);
+		assertEquals(3, CheckstyleFixAction.fixUntilSettled(config, List.of(file), CheckstyleFixAction.MAX_FIX_PASSES, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS));
+		final var content = Files.readString(file.toPath());
+		assertEquals(source.replace(" = 3000000000l;", " =\n\t\t\t3000000000L;"), content);
 		verifyFixedOutputClean(file, content, MIN_SDK, false);
 	}
 

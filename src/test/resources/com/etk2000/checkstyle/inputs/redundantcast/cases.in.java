@@ -188,6 +188,15 @@ class InputRedundantCastDoubleWrapReceiverSliceViolation {
 }
 // === end ===
 
+// === case: escaped_comment_end_skipped ===
+// skip-reason: cannot fix: a Unicode escape in the file ends a comment or a literal early or keeps one open, so javac reads other code there than the fixers do, and no fixer runs on the file
+class InputRedundantCastEscapedCommentEndSkippedSliceViolation {
+	int m(String s) {
+		return ((String) /* first \u002a\u002f name()).concat((String) /* second */ s).length(); // violation: Remove the redundant cast to 'String' (the expression is already 'String').
+	}
+}
+// === end ===
+
 // === case: instanceof_after_receiver_wrap ===
 class InputRedundantCastInstanceofAfterWrapSliceViolation {
 	boolean m(String s) {

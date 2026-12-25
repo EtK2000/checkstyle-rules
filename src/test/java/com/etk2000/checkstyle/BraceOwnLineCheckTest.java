@@ -42,6 +42,7 @@ public class BraceOwnLineCheckTest {
 			"brace_on_own_line_if_close_brace_cuddled_after_do_while",
 			"brace_on_own_line_if_comment_before_close_brace",
 			"brace_on_own_line_if_comment_on_brace_line",
+			"brace_on_own_line_if_hidden_code_after_body",
 			"brace_on_own_line_with_block_comment_on_brace"
 	);
 	// split so NoInlineJavaSourceTest does not read the marker as inline fixture source
@@ -74,9 +75,6 @@ public class BraceOwnLineCheckTest {
 		return lines;
 	}
 
-	/**
-	 * The 1-based line of the first violation marker in each named case of {@code path}.
-	 */
 	/** Every fixture of {@code topics}, as {@link TestResources#topicFixtures} lists them. */
 	@CheckReturnValue
 	@Nonnull
@@ -87,6 +85,9 @@ public class BraceOwnLineCheckTest {
 		return fixtures.toArray(String[]::new);
 	}
 
+	/**
+	 * The 1-based line of the first violation marker in each named case of {@code path}.
+	 */
 	@CheckReturnValue
 	@Nonnull
 	private static Set<Integer> markerLines(@Nonnull String path, @Nonnull List<String> caseNames) throws Exception {

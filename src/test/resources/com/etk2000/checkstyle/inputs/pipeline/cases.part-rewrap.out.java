@@ -242,11 +242,9 @@ class T {
 
 // === case: rewrap_assign_new_rhs ===
 class T {
-	Holder holder =
-			new Holder(
-					3000000000L,
-					bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
-			);
+	Holder holder = new Holder(
+			3000000000L, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+	);
 }
 // === end ===
 
@@ -320,10 +318,9 @@ class T {
 
 // === case: rewrap_assign_ternary_rhs ===
 class T {
-	long value =
-			flag
-					? 3000000000L
-					: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb;
+	long value = flag
+			? 3000000000L
+			: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb;
 }
 // === end ===
 

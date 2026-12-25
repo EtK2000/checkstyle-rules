@@ -281,6 +281,16 @@ class InputRedundantArrayCreationEmptyInitializerLoneTrailingCommaSoleArgSliceVi
 }
 // === end ===
 
+// === case: escaped_comment_end_skipped ===
+// skip-reason: cannot fix: a Unicode escape in the file ends a comment or a literal early or keeps one open, so javac reads other code there than the fixers do, and no fixer runs on the file
+@SuppressWarnings("unused")
+class InputRedundantArrayCreationEscapedCommentEndSkippedSliceViolation {
+	void m() {
+		String.join(",", new String[] /* first \u002a\u002f {"z"}); use(new String[] /* second */ {"a", "b"}); // violation: Remove the redundant array creation for the varargs parameter of 'join'.
+	}
+}
+// === end ===
+
 // === case: escaped_quote_in_string ===
 // imports: java.util.Arrays
 @SuppressWarnings("unused")

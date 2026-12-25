@@ -1,7 +1,7 @@
 package com.etk2000.checkstyle.gradle.fix;
 
+import static com.etk2000.checkstyle.ast.AstQuery.argumentsIn;
 import static com.etk2000.checkstyle.gradle.fix.AstSplice.afterLparenOf;
-import static com.etk2000.checkstyle.gradle.fix.AstSplice.argumentsIn;
 import static com.etk2000.checkstyle.gradle.fix.AstSplice.argumentsOf;
 import static com.etk2000.checkstyle.gradle.fix.AstSplice.asReceiver;
 import static com.etk2000.checkstyle.gradle.fix.AstSplice.discardsAComment;

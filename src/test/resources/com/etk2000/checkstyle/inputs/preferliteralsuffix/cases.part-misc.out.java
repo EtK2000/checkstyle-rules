@@ -133,6 +133,15 @@ class InputPreferLiteralSuffixDisplacedCommentWithOpenLiteralTailSliceViolation 
 }
 // === end ===
 
+// === case: escaped_comment_end_skipped ===
+// skip-reason: cannot fix: a comment the fix moves is a tool directive or holds an escaped line break, which merging it into one line comment would change
+class InputPreferLiteralSuffixEscapedCommentEndSkippedSliceViolation {
+	long m(int x, int y) {
+		return (long) /* first \u002a\u002f y + /* second */ x * 100;
+	}
+}
+// === end ===
+
 // === case: folded_line_exactly_at_budget ===
 class InputPreferLiteralSuffixFoldedLineExactlyAtBudgetSliceViolation {
 	int aFourthParameterValue, aLongParameterName, anotherLongParameterName, aThirdLongParameterName;

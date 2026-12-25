@@ -2,7 +2,6 @@ package com.etk2000.checkstyle;
 
 import com.etk2000.checkstyle.ast.AstQuery;
 import com.etk2000.checkstyle.format.ArgLayoutClassifier;
-import com.etk2000.checkstyle.gradle.fix.LineLength;
 import com.puppycrawl.tools.checkstyle.api.DetailAST;
 import com.puppycrawl.tools.checkstyle.api.TokenTypes;
 
@@ -68,16 +67,15 @@ import javax.annotation.Nullable;
  * Separately, a {@code new JSONObject().put(k, v)} expression (a fresh {@code new JSONObject()} with
  * exactly one {@code .put}, not chained further) whose value is simple (a literal, variable, or
  * single non-chained method call, i.e. not a nested {@code new JSONObject()}, chained call, ternary,
- * or lambda) must be written on one line when its collapsed form fits within
- * the configured line limit; splitting the {@code new JSONObject()} from its
- * {@code .put} across lines is a violation. Multi-{@code put} builders and non-simple values stay
- * multiline.
+ * or lambda) must be written on one line when its collapsed form fits within the configured line
+ * limit; splitting the {@code new JSONObject()} from its {@code .put} across lines is a violation.
+ * Multi-{@code put} builders and non-simple values stay multiline.
  * <p>
  * {@code getString} is recognized with a known Context receiver: a variable assigned from
  * {@code requireContext()}/{@code getContext()}/{@code requireActivity()}/{@code getActivity()},
  * a parameter typed as {@code Context}, or calling directly on one of those methods.
  */
-public class MultilineCallFormattingCheck extends AbstractAstCheck {
+public class MultilineCallFormattingCheck extends AbstractLineLimitCheck {
 	record LayoutViolation(@Nonnull DetailAST node, @Nonnull String messageKey) {}
 
 	static final String MSG_CLOSING = "multiline.args.on.closing.paren";
@@ -245,7 +243,6 @@ public class MultilineCallFormattingCheck extends AbstractAstCheck {
 	}
 
 	final ContextReceiverIndex contextReceivers = new ContextReceiverIndex();
-	private int maxLineLength = LineLength.DEFAULT_MAX_LINE_LENGTH;
 	@Nullable
 	private String[] cachedLines, primedLines;
 
@@ -290,18 +287,8 @@ public class MultilineCallFormattingCheck extends AbstractAstCheck {
 	List<LayoutViolation> analyzeLayout(@Nonnull DetailAST ast) {
 		final var out = new ArrayList<LayoutViolation>();
 
-		// for METHOD_CALL and SUPER_CTOR_CALL the token itself is the '(', no LPAREN child
-		final int openLine;
-		final DetailAST openToken;
-		final var lparen = ast.findFirstToken(TokenTypes.LPAREN);
-		if (lparen != null) {
-			openLine = lparen.getLineNo();
-			openToken = lparen;
-		}
-		else {
-			openLine = ast.getLineNo();
-			openToken = ast;
-		}
+		final var openToken = ArgLayoutClassifier.openParen(ast);
+		final var openLine = openToken.getLineNo();
 
 		final var rparen = ast.findFirstToken(TokenTypes.RPAREN);
 		if (rparen == null)
@@ -311,7 +298,7 @@ public class MultilineCallFormattingCheck extends AbstractAstCheck {
 
 		// the `.put` is single-line, so this must run before the same-line early return below
 		if (ast.getType() == TokenTypes.METHOD_CALL
-				&& JsonObjectPutCollapse.isViolation(ast, sourceLines(), maxLineLength)) {
+				&& JsonObjectPutCollapse.isViolation(ast, sourceLines(), maxLineLength())) {
 			out.add(new LayoutViolation(openToken, MSG_PUT_COLLAPSIBLE));
 			return out;
 		}
@@ -323,7 +310,7 @@ public class MultilineCallFormattingCheck extends AbstractAstCheck {
 		if (firstArg == null)
 			return out;
 
-		if (ArgLayoutClassifier.isSingleTernaryArg(ast) || ArgLayoutClassifier.isThisAndTernaryArgs(ast)) {
+		if (ArgLayoutClassifier.isTernaryConfiguration(ast)) {
 			final var ternaryArg = ArgLayoutClassifier.isThisAndTernaryArgs(ast) ? findLastArg(ast) : firstArg;
 			final var question = ternaryArg != null && ternaryArg.getType() == TokenTypes.EXPR
 					? ternaryArg.getFirstChild() : ternaryArg;
@@ -355,7 +342,7 @@ public class MultilineCallFormattingCheck extends AbstractAstCheck {
 			final var slist = lambda != null ? lambda.findFirstToken(TokenTypes.SLIST) : null;
 			if (slist != null && AstQuery.singleExpressionStatementBody(slist) != null
 					&& !crossesMultilineLiteral(openLine, closeLine)
-					&& LineCollapse.fitsOnOneLine(sourceLines(), openLine, closeLine, maxLineLength))
+					&& LineCollapse.fitsOnOneLine(sourceLines(), openLine, closeLine, maxLineLength()))
 				out.add(new LayoutViolation(openToken, MSG_POSTDELAYED_ONE_LINE));
 			else {
 				if (AstQuery.firstLine(firstArg) != openLine)
@@ -457,15 +444,15 @@ public class MultilineCallFormattingCheck extends AbstractAstCheck {
 	/**
 	 * Whether the fixer could pull the first argument of an inline-block configuration onto the {@code (}
 	 * line. A single-physical-line value ({@code lastArg} on one line) has only one clean shape, the whole
-	 * call collapsed onto one line, so the pull-up is feasible only when that line fits within
-	 * the configured line limit. A multi-line value keeps its tail, so the pull-up joins the
-	 * {@code (} line through the value's first line: a {@code //} comment on any joined line but that last
-	 * (kept) one would swallow the value, making the pull-up infeasible.
+	 * call collapsed onto one line, so the pull-up is feasible only when that line fits within the
+	 * configured line limit. A multi-line value keeps its tail, so the pull-up joins the {@code (} line
+	 * through the value's first line: a {@code //} comment on any joined line but that last (kept) one
+	 * would swallow the value, making the pull-up infeasible.
 	 */
 	@CheckReturnValue
 	private boolean inlineBlockOpeningPullUpFeasible(@Nullable DetailAST lastArg, int openLine, int closeLine) {
 		if (lastArg != null && AstQuery.firstLine(lastArg) == AstQuery.lastLine(lastArg))
-			return LineCollapse.fitsOnOneLine(sourceLines(), openLine, closeLine, true, maxLineLength);
+			return LineCollapse.fitsOnOneLine(sourceLines(), openLine, closeLine, true, maxLineLength());
 
 		// scan the argument lines the pull-up would join (the key line(s) between the ( line and the value's
 		// first line), not the ( line itself: joining the ( line keeps its code and appends the argument, so a
@@ -497,14 +484,6 @@ public class MultilineCallFormattingCheck extends AbstractAstCheck {
 	 */
 	void primeLines(@Nonnull List<String> lines) {
 		primedLines = lines.toArray(String[]::new);
-	}
-
-	/** Called by Checkstyle via reflection when {@code maxLineLength} is set in the config. */
-	public void setMaxLineLength(int maxLineLength) {
-		if (maxLineLength < 1)
-			throw new IllegalArgumentException("maxLineLength must be positive, got " + maxLineLength);
-
-		this.maxLineLength = maxLineLength;
 	}
 
 	/**

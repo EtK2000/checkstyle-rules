@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import com.etk2000.checkstyle.BaseCheckTest;
+import com.etk2000.checkstyle.EscapedDelimiters;
 import com.etk2000.checkstyle.JavaLangClasses;
 import com.etk2000.checkstyle.JavaLineScanner;
 import com.etk2000.checkstyle.LineText;
@@ -985,6 +986,10 @@ final class FixerTestUtil {
 	 *
 	 * <p>A null breaks the fixer contract, so it fails the test here, before any caller can read it
 	 * as "not fixed".
+	 *
+	 * <p>Production runs no fixer on a file whose {@linkplain EscapedDelimiters#hideCode escaped
+	 * delimiters hide code}, so a fix the fixer offers there comes back as that file's skip. A fixer
+	 * that refuses such a site itself keeps its own reason, which stays covered this way.
 	 */
 	@Nonnull
 	private static FixAttempt invokeFixWithContext(
@@ -1005,7 +1010,7 @@ final class FixerTestUtil {
 			try {
 				final var attempt = fixer.fix(lines, lineIndex, column);
 				assertNotNull(attempt, "fix returned null at line index " + lineIndex + ", column " + column);
-				return attempt;
+				return attempt instanceof FixResult && EscapedDelimiters.hideCode(lines) ? new SkipResult(SkipMessages.FIX_HIDDEN_CODE) : attempt;
 			}
 			finally {
 				FixContext.clearBufferVersion();

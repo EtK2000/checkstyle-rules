@@ -130,10 +130,6 @@ record CollectionRewriteSafety(@Nonnull ProvenTypes types, @Nonnull Set<String> 
 	private static final Set<String> PRIMITIVE_STREAMS = Set.of(
 			"java.util.stream.DoubleStream", "java.util.stream.IntStream", "java.util.stream.LongStream"
 	);
-	private static final Set<Integer> PRIMITIVE_TYPE_TOKENS = Set.of(
-			TokenTypes.LITERAL_BOOLEAN, TokenTypes.LITERAL_BYTE, TokenTypes.LITERAL_CHAR, TokenTypes.LITERAL_DOUBLE,
-			TokenTypes.LITERAL_FLOAT, TokenTypes.LITERAL_INT, TokenTypes.LITERAL_LONG, TokenTypes.LITERAL_SHORT
-	);
 	/** The nodes an expression statement stands in: a block, or a statement whose body has no braces. */
 	private static final Set<Integer> STATEMENT_HOLDERS = Set.of(
 			TokenTypes.LITERAL_DO, TokenTypes.LITERAL_ELSE, TokenTypes.LITERAL_FOR, TokenTypes.LITERAL_IF,
@@ -146,20 +142,6 @@ record CollectionRewriteSafety(@Nonnull ProvenTypes types, @Nonnull Set<String> 
 	/** Stream steps that pass on only elements of their own receiver. */
 	private static final Set<String> SUBSET_STREAM_STEPS = Set.of("distinct", "filter", "limit", "skip", "sorted");
 	private static final String STREAM_FQCN = "java.util.stream.Stream";
-
-	@CheckReturnValue
-	@Nonnull
-	private static List<DetailAST> arguments(@Nullable DetailAST elist) {
-		final var arguments = new ArrayList<DetailAST>();
-		if (elist == null)
-			return arguments;
-
-		for (var child = elist.getFirstChild(); child != null; child = child.getNextSibling()) {
-			if (child.getType() != TokenTypes.COMMA)
-				arguments.add(child);
-		}
-		return arguments;
-	}
 
 	@CheckReturnValue
 	private static boolean assignsAny(@Nonnull List<DetailAST> names, @Nonnull String name) {
@@ -182,41 +164,24 @@ record CollectionRewriteSafety(@Nonnull ProvenTypes types, @Nonnull Set<String> 
 	@CheckReturnValue
 	@Nonnull
 	private static DetailAST castOperand(@Nonnull DetailAST typecast) {
-		var operand = typecast.findFirstToken(TokenTypes.RPAREN).getNextSibling();
-		while (operand.getType() == TokenTypes.LPAREN)
-			operand = operand.getNextSibling();
-		return operand;
-	}
-
-	/** The field or enum constant, as {@code type} says, that the type body {@code objBlock} declares as {@code name}. */
-	@CheckReturnValue
-	@Nullable
-	private static DetailAST declaredMember(@Nonnull DetailAST objBlock, int type, @Nonnull String name) {
-		for (var member = objBlock.getFirstChild(); member != null; member = member.getNextSibling()) {
-			if (member.getType() == type && name.equals(member.findFirstToken(TokenTypes.IDENT).getText()))
-				return member;
-		}
-		return null;
+		return AstQuery.unwrapParensAndExpr(typecast.findFirstToken(TokenTypes.RPAREN).getNextSibling());
 	}
 
 	/**
 	 * The first child of {@code node} that is not a parenthesis: the receiver of a {@code DOT}, the
-	 * operand of an {@code EXPR}. The parser keeps the parentheses of {@code (x).y} as siblings.
+	 * target of an assignment. The parser keeps the parentheses of {@code (x).y} as siblings.
 	 */
 	@CheckReturnValue
 	@Nonnull
 	private static DetailAST firstOperand(@Nonnull DetailAST node) {
-		var child = node.getFirstChild();
-		while (child.getType() == TokenTypes.LPAREN || child.getType() == TokenTypes.RPAREN)
-			child = child.getNextSibling();
-		return child;
+		return AstQuery.unwrapParensAndExpr(node.getFirstChild());
 	}
 
 	@CheckReturnValue
 	@Nonnull
-	private static Kind kindOfFactory(@Nonnull DetailAST call) {
+	private static Kind kindOf(@Nonnull DetailAST call) {
 		return switch (methodName(call)) {
-			case "emptyMap", "singletonMap" -> Kind.MAP;
+			case "emptyMap", "singletonMap", "unmodifiableMap" -> Kind.MAP;
 			default -> Kind.COLLECTION;
 		};
 	}
@@ -248,15 +213,14 @@ record CollectionRewriteSafety(@Nonnull ProvenTypes types, @Nonnull Set<String> 
 	static boolean preservesBehavior(@Nonnull ApiRule rule, @Nonnull DetailAST call, @Nonnull Set<String> siblingTypes) {
 		final var safety = new CollectionRewriteSafety(ProvenTypes.forFileOf(call, siblingTypes), siblingTypes);
 		return switch (rule) {
-			case ARRAYS_AS_LIST -> safety.asListElementsProven(call) && safety.readOnly(call, Kind.COLLECTION);
+			case ARRAYS_AS_LIST -> safety.asListElementsProven(call) && safety.readOnly(call);
 			case COLLECT_TO_LIST -> safety.streamNeverNull(firstOperand(call.getFirstChild()), 0)
 					&& safety.holderTakesStreamList(call)
-					&& safety.readOnly(call, Kind.COLLECTION);
-			case COLLECTIONS_COPY_OF -> safety.wrapsImmutableFactory(call)
-					&& safety.readOnly(call, "unmodifiableMap".equals(methodName(call)) ? Kind.MAP : Kind.COLLECTION);
-			case COLLECTIONS_FACTORY -> safety.factoryElementsProven(call) && safety.readOnly(call, kindOfFactory(call));
-			case UNMODIFIABLE_AS_LIST -> safety.asListElementsProven(unwrapped(call.findFirstToken(TokenTypes.ELIST).getFirstChild()))
-					&& safety.readOnly(call, Kind.COLLECTION);
+					&& safety.readOnly(call);
+			case COLLECTIONS_COPY_OF -> safety.wrapsImmutableFactory(call) && safety.readOnly(call);
+			case COLLECTIONS_FACTORY -> safety.factoryElementsProven(call) && safety.readOnly(call);
+			case UNMODIFIABLE_AS_LIST -> safety.asListElementsProven(firstOperand(call.findFirstToken(TokenTypes.ELIST)))
+					&& safety.readOnly(call);
 			default -> true;
 		};
 	}
@@ -306,16 +270,10 @@ record CollectionRewriteSafety(@Nonnull ProvenTypes types, @Nonnull Set<String> 
 	private static boolean shadowedBetween(@Nonnull DetailAST ident, @Nonnull DetailAST scope, @Nonnull String name) {
 		for (var ancestor = ident.getParent(); ancestor != scope; ancestor = ancestor.getParent()) {
 			if (ancestor.getType() == TokenTypes.RECORD_DEF
-					|| ancestor.getType() == TokenTypes.OBJBLOCK && declaredMember(ancestor, TokenTypes.VARIABLE_DEF, name) != null)
+					|| ancestor.getType() == TokenTypes.OBJBLOCK && AstQuery.declaredMember(ancestor, TokenTypes.VARIABLE_DEF, name) != null)
 				return true;
 		}
 		return false;
-	}
-
-	@CheckReturnValue
-	@Nonnull
-	private static DetailAST unwrapped(@Nonnull DetailAST node) {
-		return node.getType() == TokenTypes.EXPR ? firstOperand(node) : node;
 	}
 
 	/**
@@ -327,7 +285,7 @@ record CollectionRewriteSafety(@Nonnull ProvenTypes types, @Nonnull Set<String> 
 		if (!AstQuery.isAssignmentOperator(node.getType()))
 			return false;
 
-		final var target = unwrapped(firstOperand(node));
+		final var target = firstOperand(node);
 		return target.getType() == TokenTypes.IDENT && name.equals(target.getText());
 	}
 
@@ -339,7 +297,7 @@ record CollectionRewriteSafety(@Nonnull ProvenTypes types, @Nonnull Set<String> 
 	 */
 	@CheckReturnValue
 	private boolean asListElementsProven(@Nonnull DetailAST call) {
-		final var arguments = arguments(call.findFirstToken(TokenTypes.ELIST));
+		final var arguments = AstQuery.argumentsIn(call);
 		if (arguments.size() == 1)
 			return freshArrayNeverHoldsNull(arguments.getFirst()) || provenNonNull(arguments.getFirst(), 0) && provenNonArray(arguments.getFirst());
 
@@ -356,7 +314,7 @@ record CollectionRewriteSafety(@Nonnull ProvenTypes types, @Nonnull Set<String> 
 	 */
 	@CheckReturnValue
 	private boolean constantExpression(@Nonnull DetailAST node, int depth) {
-		final var expression = unwrapped(node);
+		final var expression = AstQuery.unwrapParensAndExpr(node);
 		if (depth > MAX_PROOF_DEPTH)
 			return false;
 
@@ -374,7 +332,7 @@ record CollectionRewriteSafety(@Nonnull ProvenTypes types, @Nonnull Set<String> 
 			}
 			case TokenTypes.TYPECAST -> {
 				final var cast = expression.findFirstToken(TokenTypes.TYPE).getFirstChild();
-				yield (PRIMITIVE_TYPE_TOKENS.contains(cast.getType()) || ProvenTypes.STRING_FQCN.equals(types.keyOf(expression)))
+				yield (ProvenTypes.isPrimitive(cast.getText()) || ProvenTypes.STRING_FQCN.equals(types.keyOf(expression)))
 						&& constantExpression(castOperand(expression), depth + 1);
 			}
 			default -> {
@@ -399,7 +357,7 @@ record CollectionRewriteSafety(@Nonnull ProvenTypes types, @Nonnull Set<String> 
 		if (body == null)
 			return ReflectionUtil.isConstantField(owner, name, types.packageName());
 
-		final var field = declaredMember(body, TokenTypes.VARIABLE_DEF, name);
+		final var field = AstQuery.declaredMember(body, TokenTypes.VARIABLE_DEF, name);
 		return field != null && constantVariable(field, depth + 1);
 	}
 
@@ -424,7 +382,7 @@ record CollectionRewriteSafety(@Nonnull ProvenTypes types, @Nonnull Set<String> 
 		final var body = types.sameFileBody(owner);
 		return body == null
 				? ReflectionUtil.enumConstantTypeName(owner, member.getText()) != null
-				: declaredMember(body, TokenTypes.ENUM_CONSTANT_DEF, member.getText()) != null && !ProvenTypes.encloses(body, dot);
+				: AstQuery.declaredMember(body, TokenTypes.ENUM_CONSTANT_DEF, member.getText()) != null && !ProvenTypes.encloses(body, dot);
 	}
 
 	/**
@@ -452,7 +410,7 @@ record CollectionRewriteSafety(@Nonnull ProvenTypes types, @Nonnull Set<String> 
 	 */
 	@CheckReturnValue
 	private boolean factoryElementsProven(@Nonnull DetailAST call) {
-		final var arguments = arguments(call.findFirstToken(TokenTypes.ELIST));
+		final var arguments = AstQuery.argumentsIn(call);
 		for (var argument : arguments) {
 			if (!provenNonNull(argument, 0))
 				return false;
@@ -470,7 +428,7 @@ record CollectionRewriteSafety(@Nonnull ProvenTypes types, @Nonnull Set<String> 
 	 */
 	@CheckReturnValue
 	private boolean freshArrayNeverHoldsNull(@Nonnull DetailAST argument) {
-		final var creation = unwrapped(argument);
+		final var creation = AstQuery.unwrapParensAndExpr(argument);
 		if (creation.getType() != TokenTypes.LITERAL_NEW || creation.findFirstToken(TokenTypes.ARRAY_DECLARATOR) == null)
 			return false;
 
@@ -479,7 +437,7 @@ record CollectionRewriteSafety(@Nonnull ProvenTypes types, @Nonnull Set<String> 
 			if (child.getType() == TokenTypes.ARRAY_DECLARATOR)
 				++dimensions;
 		}
-		if (dimensions == 1 && PRIMITIVE_TYPE_TOKENS.contains(creation.getFirstChild().getType()))
+		if (dimensions == 1 && ProvenTypes.isPrimitive(creation.getFirstChild().getText()))
 			return true;
 
 		final var initializer = creation.findFirstToken(TokenTypes.ARRAY_INIT);
@@ -575,12 +533,10 @@ record CollectionRewriteSafety(@Nonnull ProvenTypes types, @Nonnull Set<String> 
 	private List<DetailAST> namesAfter(@Nonnull DetailAST declarator, @Nonnull DetailAST scope) {
 		final var own = declarator.findFirstToken(TokenTypes.IDENT);
 		final var names = types.namesUnder(scope, own.getText());
-		final var after = new ArrayList<DetailAST>();
-		for (var i = names.indexOf(own) + 1; i < names.size(); ++i) {
-			if (!ProvenTypes.encloses(declarator, names.get(i)))
-				after.add(names.get(i));
-		}
-		return after;
+		var from = names.indexOf(own) + 1;
+		while (from < names.size() && ProvenTypes.encloses(declarator, names.get(from)))
+			++from;
+		return names.subList(from, names.size());
 	}
 
 	/**
@@ -605,7 +561,7 @@ record CollectionRewriteSafety(@Nonnull ProvenTypes types, @Nonnull Set<String> 
 	/** Whether {@code argument} is {@code Objects::nonNull}, {@code Objects} the JDK's. */
 	@CheckReturnValue
 	private boolean nonNullFilter(@Nonnull DetailAST argument) {
-		final var reference = unwrapped(argument);
+		final var reference = AstQuery.unwrapParensAndExpr(argument);
 		return reference.getType() == TokenTypes.METHOD_REF
 				&& "nonNull".equals(reference.getLastChild().getText())
 				&& PreferSpecificApiCheck.isClassReceiver(reference.getFirstChild(), "java.util.Objects", reference, siblingTypes);
@@ -618,7 +574,7 @@ record CollectionRewriteSafety(@Nonnull ProvenTypes types, @Nonnull Set<String> 
 	 */
 	@CheckReturnValue
 	private boolean provenNonArray(@Nonnull DetailAST argument) {
-		final var expression = unwrapped(argument);
+		final var expression = AstQuery.unwrapParensAndExpr(argument);
 		if (expression.getType() == TokenTypes.LITERAL_THIS
 				|| expression.getType() == TokenTypes.DOT && expression.getLastChild().getType() == TokenTypes.LITERAL_CLASS
 				|| expression.getType() == TokenTypes.LITERAL_NEW && expression.findFirstToken(TokenTypes.ARRAY_DECLARATOR) == null)
@@ -631,7 +587,7 @@ record CollectionRewriteSafety(@Nonnull ProvenTypes types, @Nonnull Set<String> 
 	/** Whether the expression {@code node} is proven never to evaluate to null. */
 	@CheckReturnValue
 	private boolean provenNonNull(@Nonnull DetailAST node, int depth) {
-		final var expression = unwrapped(node);
+		final var expression = AstQuery.unwrapParensAndExpr(node);
 		if (depth > MAX_PROOF_DEPTH)
 			return false;
 		if (NON_NULL_TOKENS.contains(expression.getType()) || ProvenTypes.isPrimitive(types.keyOf(expression)))
@@ -653,7 +609,7 @@ record CollectionRewriteSafety(@Nonnull ProvenTypes types, @Nonnull Set<String> 
 
 	@CheckReturnValue
 	private boolean provenPrimitiveStream(@Nonnull DetailAST node) {
-		final var key = types.keyOf(unwrapped(node));
+		final var key = types.keyOf(AstQuery.unwrapParensAndExpr(node));
 		return key != null && PRIMITIVE_STREAMS.contains(key);
 	}
 
@@ -666,7 +622,7 @@ record CollectionRewriteSafety(@Nonnull ProvenTypes types, @Nonnull Set<String> 
 	 */
 	@CheckReturnValue
 	private boolean provenStream(@Nonnull DetailAST node, int depth) {
-		final var stream = unwrapped(node);
+		final var stream = AstQuery.unwrapParensAndExpr(node);
 		final var key = types.keyOf(stream);
 		if (key != null && STREAM_FQCN.equals(ProvenTypes.base(key)))
 			return true;
@@ -685,13 +641,14 @@ record CollectionRewriteSafety(@Nonnull ProvenTypes types, @Nonnull Set<String> 
 	}
 
 	/**
-	 * Whether the rewritten {@code call} of {@code kind} is only read: a discarded expression
-	 * statement, the initializer of a local that is only read ({@link #localOnlyRead}), or a read-only
-	 * use of the call itself ({@link #readOnlyUse}). Anything else, a {@code return} first among them,
-	 * hands the result to code that may mutate it, query it with a null or compare it by identity.
+	 * Whether the rewritten {@code call} is only read: a discarded expression statement, the
+	 * initializer of a local that is only read ({@link #localOnlyRead}), or a read-only use of the
+	 * call itself ({@link #readOnlyUse}). Anything else, a {@code return} first among them, hands the
+	 * result to code that may mutate it, query it with a null or compare it by identity.
 	 */
 	@CheckReturnValue
-	private boolean readOnly(@Nonnull DetailAST call, @Nonnull Kind kind) {
+	private boolean readOnly(@Nonnull DetailAST call) {
+		final var kind = kindOf(call);
 		final var parent = call.getParent();
 		if (parent.getType() == TokenTypes.EXPR) {
 			final var holder = parent.getParent();
@@ -741,7 +698,7 @@ record CollectionRewriteSafety(@Nonnull ProvenTypes types, @Nonnull Set<String> 
 	private boolean readOnlyCall(@Nonnull DetailAST call, @Nonnull Kind kind) {
 		final var method = methodName(call);
 		final var allowed = READ_ONLY_CALLS.get(kind).get(method);
-		final var arguments = arguments(call.findFirstToken(TokenTypes.ELIST));
+		final var arguments = AstQuery.argumentsIn(call);
 		return allowed != null
 				&& allowed.arity() == arguments.size()
 				&& (!allowed.provesArgument() || provenNonNull(arguments.getFirst(), 0))
@@ -778,7 +735,7 @@ record CollectionRewriteSafety(@Nonnull ProvenTypes types, @Nonnull Set<String> 
 	@CheckReturnValue
 	@Nullable
 	private String streamElementKey(@Nonnull DetailAST node) {
-		final var stream = unwrapped(node);
+		final var stream = AstQuery.unwrapParensAndExpr(node);
 		final var key = types.keyOf(stream);
 		if (key != null && STREAM_FQCN.equals(ProvenTypes.base(key))) {
 			final var elements = ProvenTypes.arguments(key);
@@ -796,8 +753,8 @@ record CollectionRewriteSafety(@Nonnull ProvenTypes types, @Nonnull Set<String> 
 			return null;
 
 		final var keys = new HashSet<String>();
-		for (var argument : arguments(stream.findFirstToken(TokenTypes.ELIST)))
-			keys.add(types.keyOf(unwrapped(argument)));
+		for (var argument : AstQuery.argumentsIn(stream))
+			keys.add(types.keyOf(AstQuery.unwrapParensAndExpr(argument)));
 		final var only = keys.size() == 1 ? keys.iterator().next() : null;
 		return ProvenTypes.isPrimitive(only) ? null : only;
 	}
@@ -810,12 +767,12 @@ record CollectionRewriteSafety(@Nonnull ProvenTypes types, @Nonnull Set<String> 
 	 */
 	@CheckReturnValue
 	private boolean streamNeverNull(@Nonnull DetailAST node, int depth) {
-		final var stream = unwrapped(node);
+		final var stream = AstQuery.unwrapParensAndExpr(node);
 		if (depth > MAX_PROOF_DEPTH || stream.getType() != TokenTypes.METHOD_CALL || stream.getFirstChild().getType() != TokenTypes.DOT)
 			return false;
 
 		final var receiver = firstOperand(stream.getFirstChild());
-		final var arguments = arguments(stream.findFirstToken(TokenTypes.ELIST));
+		final var arguments = AstQuery.argumentsIn(stream);
 		final var step = methodName(stream);
 		if ("filter".equals(step) && arguments.size() == 1 && nonNullFilter(arguments.getFirst()) && provenStream(receiver, 0))
 			return true;
@@ -862,7 +819,7 @@ record CollectionRewriteSafety(@Nonnull ProvenTypes types, @Nonnull Set<String> 
 	 */
 	@CheckReturnValue
 	private boolean wrapsImmutableFactory(@Nonnull DetailAST call) {
-		final var source = unwrapped(call.findFirstToken(TokenTypes.ELIST).getFirstChild());
+		final var source = firstOperand(call.findFirstToken(TokenTypes.ELIST));
 		return source.getType() == TokenTypes.METHOD_CALL
 				&& IMMUTABLE_FACTORIES.contains(methodName(source))
 				&& source.getFirstChild().getType() == TokenTypes.DOT

@@ -169,9 +169,7 @@ class T {
 				bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 		))
 			use(k);
-		for (var i = start(
-				3000000000L, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
-		); i < k; ++i)
+		for (var i = start(3000000000L, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb); i < k; ++i)
 			use(i);
 		switch (select(
 				3000000000L,
@@ -584,11 +582,10 @@ class T {
 class T {
 	void m(int k) {
 		switch (k) {
-			case 1 -> accumulated =
-					transform(
-							3000000000L,
-							bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
-					);
+			case 1 -> accumulated = transform(
+					3000000000L,
+					bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+			);
 			default -> accumulated = 0;
 		}
 	}
@@ -713,6 +710,102 @@ class T {
 			default:
 				use(accumulated);
 		}
+	}
+}
+// === end ===
+
+// === case: rewrap_comment_catch_lines ===
+class T {
+	void m() {
+		try {
+			use(1);
+		}
+		// wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+		catch (@Max(3000000000L) IllegalStateException e) {
+			use(2);
+		}
+		// yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+		catch (@Max(3000000000L) RuntimeException e) {
+			use(3);
+		}
+	}
+}
+// === end ===
+
+// === case: rewrap_comment_clause_semicolon_stays ===
+class T {
+	void m(long total) {
+		if (total > 3000000000L); // wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+		if (total > 1)
+			use(1);
+		else if (total > 3000000000L); // wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+		for (; next() < 3000000000L; ); // wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+		while (next() < 3000000000L); // wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+		use(total);
+	}
+}
+// === end ===
+
+// === case: rewrap_comment_else_if_braceless ===
+class T {
+	void m(long total) {
+		if (total > 1)
+			use(1);
+		// wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+		else if (total > 3000000000L)
+			use(2);
+		else
+			use(3);
+	}
+}
+// === end ===
+
+// === case: rewrap_comment_else_if_branches ===
+class T {
+	void m(long total) {
+		// wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+		if (total > 3000000000L) {
+			use(1);
+			use(2);
+		}
+		// yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+		else if (total > 3000000001L) {
+			use(3);
+			use(4);
+		}
+		// zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz
+		else if (total > 3000000002L) {
+			use(5);
+			use(6);
+		}
+	}
+}
+// === end ===
+
+// === case: rewrap_comment_else_if_condition_continuation ===
+class T {
+	void m(long total) {
+		if (total > 9)
+			use(1);
+		// wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+		else if (total > 1
+				&& total < 3000000000L) {
+			use(2);
+			use(3);
+		}
+	}
+}
+// === end ===
+
+// === case: rewrap_comment_else_if_existing_comment ===
+class T {
+	void m(long total) {
+		if (total > 9)
+			use(1);
+		// wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+		// existing
+		else if (total > 3000000000L)
+			use(2);
 	}
 }
 // === end ===

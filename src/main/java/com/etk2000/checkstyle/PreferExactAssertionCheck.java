@@ -81,7 +81,7 @@ import javax.annotation.Nullable;
  * {@code Assertions} is in scope through the static imports, or the call inherits
  * {@code Assert} and a static import from {@code Assertions} brings the replacement in.</p>
  */
-public class PreferExactAssertionCheck extends AbstractAstCheck {
+public class PreferExactAssertionCheck extends AbstractLineLimitCheck {
 	/** Why {@link #rewriteOf} refuses a reported call. */
 	public enum AssertionRefusal {
 		/** {@code instanceof @A Foo}: the annotation has no place on the {@code .class} literal. */
@@ -1058,7 +1058,6 @@ public class PreferExactAssertionCheck extends AbstractAstCheck {
 		return cur;
 	}
 
-	private int maxLineLength = LineLength.DEFAULT_MAX_LINE_LENGTH;
 	@Nonnull
 	private List<String> sourceLines = List.of();
 	@Nonnull
@@ -1084,17 +1083,9 @@ public class PreferExactAssertionCheck extends AbstractAstCheck {
 		return new int[]{TokenTypes.METHOD_CALL};
 	}
 
-	/** Called by Checkstyle via reflection when {@code maxLineLength} is set in the config. */
-	public void setMaxLineLength(int maxLineLength) {
-		if (maxLineLength < 1)
-			throw new IllegalArgumentException("maxLineLength must be positive, got " + maxLineLength);
-
-		this.maxLineLength = maxLineLength;
-	}
-
 	@Override
 	public void visitToken(@Nonnull DetailAST ast) {
-		for (var target : classify(ast, sourceLines, scope, maxLineLength)) {
+		for (var target : classify(ast, sourceLines, scope, maxLineLength())) {
 			if (target.swapsMethod()) {
 				final var key = isRelational(target.comparisonOp()) ? MSG_KEY_RELATIONAL : MSG_KEY;
 				log(ast, key, target.replacementMethod(), target.callerMethod(), target.operandDescription());

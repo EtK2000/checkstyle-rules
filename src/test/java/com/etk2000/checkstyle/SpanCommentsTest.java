@@ -1,20 +1,60 @@
 package com.etk2000.checkstyle;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.etk2000.checkstyle.AstSpan.TextPos;
 import com.etk2000.checkstyle.AstSpan.TextSpan;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
 
 public class SpanCommentsTest {
 	private static final String ESCAPED_LINE_BREAK = "\\" + "u000A";
+	private static final String ESCAPED_SLASH = "\\" + "u002f";
+	private static final String ESCAPED_STAR = "\\" + "u002a";
+	private static final String ESCAPED_END = ESCAPED_STAR + ESCAPED_SLASH;
+
+	@CheckReturnValue
+	@Nonnull
+	static Stream<List<String>> commentsHidingCode() {
+		return Stream.of(
+				List.of("/* a " + ESCAPED_END + " b(); /* c */"),
+				List.of("/* a *" + ESCAPED_SLASH + " b(); /* c */"),
+				List.of("/* a " + ESCAPED_STAR + "/ b(); /* c */"),
+				List.of("/* a \\" + "uu002A\\" + "uuu002F b(); /* c */"),
+				// two backslashes are plain text, the third starts the escape
+				List.of("/* a \\\\" + ESCAPED_END + " b(); /* c */"),
+				List.of("/* a", "\t " + ESCAPED_END + " b(); /* c */"),
+				List.of("/* a", "// " + ESCAPED_END + " b(); /* c */"),
+				List.of("/*/", ESCAPED_END + " b(); /* c */"),
+				List.of("// a", "/* b */", "/* c " + ESCAPED_END + " d(); /* e */")
+		);
+	}
+
+	@CheckReturnValue
+	@Nonnull
+	static Stream<List<String>> commentsHidingNoCode() {
+		return Stream.of(
+				List.of(),
+				List.of("// a " + ESCAPED_END + " b"),
+				List.of("/* a */", "// " + ESCAPED_END),
+				List.of("/*" + ESCAPED_SLASH + " a */"),
+				List.of("/* a " + ESCAPED_SLASH + " b " + ESCAPED_STAR + " c */"),
+				List.of("/* a \\" + ESCAPED_STAR + "\\" + ESCAPED_SLASH + " b */"),
+				List.of("/* a *", ESCAPED_SLASH + " b */"),
+				List.of("/* a \\" + "u0041 */")
+		);
+	}
 
 	/** The one-line span of {@code line} from {@code from} to its end, or to the end of {@code to} when that is not empty. */
 	@CheckReturnValue
@@ -22,6 +62,20 @@ public class SpanCommentsTest {
 	private static TextSpan spanOf(@Nonnull String line, @Nonnull String from, @Nonnull String to) {
 		final var end = to.isEmpty() ? line.length() : line.indexOf(to) + to.length();
 		return new TextSpan(new TextPos(0, line.indexOf(from)), new TextPos(0, end));
+	}
+
+	@MethodSource("commentsHidingCode")
+	@ParameterizedTest
+	public void hidesCodeAndDoesNotMerge(@Nonnull List<String> comments) {
+		assertTrue(SpanComments.hidesCode(comments));
+		assertFalse(SpanComments.mergeable(comments));
+	}
+
+	@MethodSource("commentsHidingNoCode")
+	@ParameterizedTest
+	public void hidesNoCodeAndMerges(@Nonnull List<String> comments) {
+		assertFalse(SpanComments.hidesCode(comments));
+		assertTrue(SpanComments.mergeable(comments));
 	}
 
 	@Test
@@ -161,6 +215,12 @@ public class SpanCommentsTest {
 	}
 
 	@Test
+	public void relocateRefusesACommentHidingCodeInAKeptRegion() {
+		final var line = "\tf(/* a " + ESCAPED_END + " y + /* b */ x);";
+		assertNull(SpanComments.relocate(List.of(line), spanOf(line, "f(", ""), List.of(spanOf(line, "/* a", "x"))));
+	}
+
+	@Test
 	public void relocateRefusesADirectiveAheadOfCode() {
 		final var line = "\tf(/* NOSONAR */ x);";
 		assertNull(SpanComments.relocate(List.of(line), spanOf(line, "f(", ""), List.of()));
@@ -183,6 +243,12 @@ public class SpanCommentsTest {
 	public void relocateRefusesADirectiveEndingTheSpanBeforeCode() {
 		final var line = "\tf(x /* NOSONAR */); g();";
 		assertNull(SpanComments.relocate(List.of(line), spanOf(line, "f(", "*/"), List.of()));
+	}
+
+	@Test
+	public void relocateRefusesALoneCommentHidingCodeAtTheLineEnd() {
+		final var line = "\tf(x); /* a " + ESCAPED_END + " g(); /* b */";
+		assertNull(SpanComments.relocate(List.of(line), spanOf(line, "f(", ""), List.of()));
 	}
 
 	@Test

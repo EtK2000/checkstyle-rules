@@ -60,7 +60,8 @@ public final class SourceComments {
 	public static String body(@Nonnull String comment) {
 		if (comment.startsWith("//"))
 			return comment.substring(2).strip();
-		var start = 2;
+		// a block comment listed line by line can hold a line shorter than its delimiters
+		var start = Math.min(2, comment.length());
 		final var end = Math.max(start, comment.length() - 2);
 		while (start < end && comment.charAt(start) == '*')
 			++start;
@@ -94,10 +95,10 @@ public final class SourceComments {
 		return marker >= 0 && LINE_COUNT.matcher(comment).find(marker + LINE_COUNT_MARKER.length());
 	}
 
-	/** True when one of the comments of {@code lines} {@linkplain #countsLines counts lines}, whatever the count. */
+	/** True when one of {@code comments} {@linkplain #countsLines counts lines}, whatever the count. */
 	@CheckReturnValue
-	public static boolean holdsLineCount(@Nonnull List<String> lines) {
-		for (var comment : scan(lines)) {
+	public static boolean holdsLineCount(@Nonnull List<Comment> comments) {
+		for (var comment : comments) {
 			if (countsLines(comment.text()))
 				return true;
 		}
@@ -212,7 +213,7 @@ public final class SourceComments {
 				directives.addFirst(comment);
 			to = comment.start();
 		}
-		final var namePosition = DocComments.position(name.getLineNo(), name.getColumnNo());
+		final var namePosition = DocComments.position(name);
 		for (var i = from; i < comments.size() && comments.get(i).start() < namePosition; ++i) {
 			if (leads(lines, comments.get(i), name.getLineNo()))
 				directives.add(comments.get(i));

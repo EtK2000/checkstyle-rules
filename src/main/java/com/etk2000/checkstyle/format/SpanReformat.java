@@ -62,17 +62,10 @@ public final class SpanReformat {
 	/**
 	 * Per-line flags for {@code lines[fromIdx..toIdx]} (inclusive): element {@code i} is true when
 	 * {@code lines.get(fromIdx + i)} begins inside a text block or multi-line block comment, threading
-	 * {@link JavaLineScanner.LexerState} from the state {@code fromIdx} really begins in. A span with a
-	 * {@link #hasEscapedDelimiter Unicode-escaped delimiter} flags every line, since the scan cannot see
-	 * the literal it may open.
+	 * {@link JavaLineScanner.LexerState} from {@code start}, the state {@code fromIdx} really begins in
+	 * ({@link #lexerStateAt}). A span with a {@link #hasEscapedDelimiter Unicode-escaped delimiter} flags
+	 * every line, since the scan cannot see the literal it may open.
 	 */
-	@CheckReturnValue
-	@Nonnull
-	static boolean[] beginsInMultilineLiteralByLine(@Nonnull List<String> lines, int fromIdx, int toIdx) {
-		return beginsInMultilineLiteralByLine(lines, fromIdx, toIdx, lexerStateAt(lines, fromIdx));
-	}
-
-	/** {@link #beginsInMultilineLiteralByLine(List, int, int)} given {@code start}, the state {@code fromIdx} begins in. */
 	@CheckReturnValue
 	@Nonnull
 	static boolean[] beginsInMultilineLiteralByLine(@Nonnull List<String> lines, int fromIdx, int toIdx, @Nonnull LexerState start) {

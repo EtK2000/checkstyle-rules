@@ -270,6 +270,18 @@ class InputControlFlowBracesBraceOnOwnLineIfCommentOnBraceLineSliceViolation {
 }
 // === end ===
 
+// === case: brace_on_own_line_if_hidden_code_after_body ===
+// skip-reason: cannot fix: a Unicode escape in the file ends a comment or a literal early or keeps one open, so javac reads other code there than the fixers do, and no fixer runs on the file
+class InputControlFlowBracesBraceOnOwnLineIfHiddenCodeAfterBodySliceViolation {
+	void m(int x) {
+		if (x > 0) // violation: Remove the unnecessary braces from the single-line control flow body.
+		{
+			--x; /* first \u002a\u002f x += 7; /* second */
+		}
+	}
+}
+// === end ===
+
 // === case: brace_on_own_line_if_with_else ===
 class InputControlFlowBracesBraceOnOwnLineIfWithElseSliceViolation {
 	void m(int x) {

@@ -184,6 +184,18 @@ class InputPreferDirectBooleanReturnMaskedDoubleNegationLoneOpenSliceViolation {
 }
 // === end ===
 
+// === case: masked_escaped_comment_end_skipped ===
+// skip-reason: cannot fix: a comment the fix moves is a tool directive or holds an escaped line break, which merging it into one line comment would change
+class InputPreferDirectBooleanReturnMaskedEscapedCommentEndSkippedSliceViolation {
+	boolean m(int x) {
+		if (x > 0)
+			return true; /* first \u002a\u002f else if (x < -5) return true; /* second */
+		else
+			return false;
+	}
+}
+// === end ===
+
 // === case: masked_escaped_quote_before_paren_negated ===
 class InputPreferDirectBooleanReturnMaskedEscapedQuoteBeforeParenNegatedSliceViolation {
 	boolean m(String s) {

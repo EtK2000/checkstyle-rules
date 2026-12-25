@@ -3,6 +3,8 @@ package com.etk2000.checkstyle.gradle.fix;
 import static java.util.Objects.requireNonNull;
 
 import com.etk2000.checkstyle.AstSpan;
+import com.etk2000.checkstyle.AstSpan.TextPos;
+import com.etk2000.checkstyle.AstSpan.TextSpan;
 import com.etk2000.checkstyle.ControlFlowBracesCheck;
 import com.etk2000.checkstyle.ControlFlowBracesCheck.ControlBody;
 import com.etk2000.checkstyle.ControlFlowBracesCheck.DoWhileShape;
@@ -10,6 +12,7 @@ import com.etk2000.checkstyle.ControlFlowBracesCheck.OneLinerBody;
 import com.etk2000.checkstyle.JavaLineScanner;
 import com.etk2000.checkstyle.JavaLineScanner.LexerState;
 import com.etk2000.checkstyle.LineText;
+import com.etk2000.checkstyle.SpanComments;
 import com.etk2000.checkstyle.ast.AstIndent;
 import com.etk2000.checkstyle.ast.AstQuery;
 import com.etk2000.checkstyle.format.JavaSpanReindenter;
@@ -1434,6 +1437,25 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 	}
 
 	/**
+	 * {@code attempt}, or a skip when a comment on the lines it replaces {@linkplain SpanComments#hidesCode
+	 * hides code}. For a check asking whether a fix would run: the fix task itself leaves such a file alone.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static FixAttempt unlessHidingCode(@Nonnull List<String> lines, @Nonnull FixAttempt attempt) {
+		if (!(attempt instanceof FixResult fix))
+			return attempt;
+		// read from where a literal carried into the first line opens, or its text would pass for code
+		var startLine = fix.startLine();
+		while (opensInsideLiteral(lines, startLine))
+			--startLine;
+		final var replaced = new TextSpan(new TextPos(startLine, 0), new TextPos(fix.endLine(), lines.get(fix.endLine()).length()));
+		return SpanComments.hidesCode(SpanComments.inside(lines, replaced, List.of()))
+				? new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_ESCAPED_DELIMITER)
+				: attempt;
+	}
+
+	/**
 	 * Whether fixing the unnecessary braces the check reports at {@code keyword} succeeds, rather
 	 * than being refused.
 	 */
@@ -1447,7 +1469,7 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		final var charColumn = LineText.charIndexOfColumn(lines.get(lineIndex), keyword.getColumnNo());
 		// a fix starting below the keyword only splits a cuddled `}` off the body and keeps both braces
 		return charColumn >= 0
-				&& fixAt(lines, lineIndex, charColumn, new KeywordSite(keyword)) instanceof FixResult result
+				&& unlessHidingCode(lines, fixAt(lines, lineIndex, charColumn, new KeywordSite(keyword))) instanceof FixResult result
 				&& result.startLine() == lineIndex;
 	}
 

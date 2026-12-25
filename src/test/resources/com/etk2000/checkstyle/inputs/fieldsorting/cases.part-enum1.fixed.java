@@ -16,10 +16,9 @@ enum InputFieldSortingEnumOrderKeptEnumMapWarnsSliceViolation {
 	ZETA,
 	ALPHA;
 
-	static final Object LABELS =
-			new EnumMap<InputFieldSortingEnumOrderKeptEnumMapWarnsSliceViolation, String>(
-					InputFieldSortingEnumOrderKeptEnumMapWarnsSliceViolation.class
-			);
+	static final Object LABELS = new EnumMap<InputFieldSortingEnumOrderKeptEnumMapWarnsSliceViolation, String>(
+			InputFieldSortingEnumOrderKeptEnumMapWarnsSliceViolation.class
+	);
 }
 // === end ===
 

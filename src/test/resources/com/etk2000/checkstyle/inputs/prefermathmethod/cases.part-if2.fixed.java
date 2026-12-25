@@ -4,9 +4,9 @@ package com.etk2000.checkstyle.inputs.prefermathmethod;
 class InputPreferMathMethodIfMaxElseIfChainCommentsMergePastTheLimitSliceViolation {
 	int pick(int firstMeasuredQuantityValue, int secondMeasuredQuantityValue, boolean flag) {
 		final int resultingValueOfTheComparison;
-		// the first comment explains the larger pick the second comment explains the fallback
 		if (flag)
 			resultingValueOfTheComparison = 0;
+		// the first comment explains the larger pick the second comment explains the fallback
 		else
 			resultingValueOfTheComparison = Math.max(firstMeasuredQuantityValue, secondMeasuredQuantityValue);
 		return resultingValueOfTheComparison;

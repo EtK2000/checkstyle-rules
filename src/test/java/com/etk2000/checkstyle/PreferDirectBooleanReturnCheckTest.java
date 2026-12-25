@@ -31,6 +31,7 @@ public class PreferDirectBooleanReturnCheckTest {
 				PreferDirectBooleanReturnCheck.class,
 				"controlflowbraces/cases.part-dowhile.in.java",
 				"controlflowbraces/cases.part-else.in.java",
+				"controlflowbraces/cases.part-hidden.in.java",
 				"controlflowbraces/cases.part-misc.clean.java",
 				"controlflowbraces/cases.part-misc.in.java",
 				"controlflowbraces/cases.part-missing.in.java",

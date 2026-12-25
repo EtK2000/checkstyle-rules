@@ -57,6 +57,14 @@ return new FixResult(lineIndex, lineIndex, List.of(fixed));
 | An event falls inside a span an earlier fix in the pass rewrote, between such a span and that fix's own line when the fix changed the line count (every line there moved), or on a line a fix in the pass changed in any way | Skip the event (`FIX_SUPPRESSED`), hold back `UnusedImportsFixer` deletes for the rest of the pass, flip `needsAnotherPass` so the next pass re-checks the new text | Once a fix changes line L, every other check's later event on L waits for the next pass, whatever the fix left intact, since an event may hang on text past its column (PreferVar's event on a declaration whose cast another fix removed). The one exception is the same check after a single-line in-place edit of L (one replacement line, start and end on L): its later events stay open while they point ahead of the first char the edit changed, so six `this.` reads on one line still go in one pass. A multi-line fix covering L, or one that lands another declaration on it, holds back every later event on L, the same check's too. The state is per line and builds up: a second fix on L moves the point events must stay ahead of, and a multi-line one closes L for the rest of the pass. The next pass runs even when the rewrite already resolved the skipped event, which costs one clean re-check |
 | An event on the line a fix just deleted, which now holds whatever shifted up into it | Skip the event (`FIX_SUPPRESSED`), with the same hold-back and `needsAnotherPass` as above | An empty line that shifted up is let through once to a line-deleting fixer (RedundantImport and UnusedImports both firing on one import: the first deletes it, the second the leftover blank) |
 
+`applyFixes()` calls no fixer on a file whose text it cannot safely edit, and skips each of its fixable
+violations with the reason `fileSkip()` gives: a comment or literal that starts or ends elsewhere once
+its unicode escapes are translated (`FIX_HIDDEN_CODE`, decided by `EscapedDelimiters`), a Checkstyle
+comment counting lines, or a suppressions file pinning lines or columns. A new fixer therefore never
+sees code hidden behind an escaped delimiter and needs no guard of its own. The slice tests, which
+call a fixer directly, turn a fix it offers in such a file into that skip. A check that weighs a
+rewrite before reporting still needs a guard, since checks run on every file.
+
 `execute()` runs another pass whenever the last one fixed anything, over just the files that pass
 rewrote, up to `MAX_FIX_PASSES` (6) in total. `needsAnotherPass` alone is not enough: a fix can
 leave a violation that only a fresh check run reports (a FieldSorting move that brings two fields
@@ -80,6 +88,16 @@ unparseable fails the run with `FixBrokeParseError` before the file is written, 
 cannot be read or written at that point is reported (`Could not rewrap ...`) and counted as not
 processed, while the other files are still wrapped. The test runner's loop
 (`FullPipelineRunner.runUntilSettled`) counts its passes the same way.
+
+A run cut off by `MAX_FIX_PASSES` or by a failure wraps the files that had settled by then, since the
+next run would read their long lines as the source's own. No pass checks those files again, so the
+`Stopped after ...` message names them too. After a failure, a file the failing pass had not reached
+counts as settled only when it has no error left. A failure of that last wrap is added to the
+original one as suppressed. Nothing is wrapped after an `OutOfMemoryError`, bare or as a cause.
+
+When wrapping one file fails with anything but an `IOException`, the other settled files are still
+wrapped and counted, then the first failure is thrown with any later ones suppressed. An
+`OutOfMemoryError` ends the wraps at once.
 
 Each rewrite goes to a temporary file beside the source (through any symlink), takes over its
 POSIX permissions and is moved over it in one step, so a failed or cancelled write leaves the

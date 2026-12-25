@@ -173,11 +173,11 @@ public class ProjectClasspathTestKitTest {
 			""";
 
 	@Nonnull
-	private static BuildResult byNameReuse, byNameRun, cacheReuse, javaPluginAfterReuse, multiModuleCacheReuse, relocated, sdkInstalled, sdkInstalledReuse,
-			sdkMissing, sdkMissingAgain;
+	private static BuildResult byNameReuse, byNameRun, cacheReuse, javaPluginAfterReuse, lateMapFix, lateMapReuse, multiModuleCacheReuse, relocated,
+			sdkInstalled, sdkInstalledReuse, sdkMissing, sdkMissingAgain;
 	@Nonnull
 	private static List<String> androidReport, cacheReuseReport, javaPluginAfterMainReport, javaPluginAfterTestReport, javaPluginMainReport,
-			javaPluginTestRemoveReport, javaPluginTestReport, javaReport, sdkInstalledReport, sdkInstalledReuseReport, sdkMissingReport;
+			javaPluginTestRemoveReport, javaPluginTestReport, javaReport, lateMapReport, sdkInstalledReport, sdkInstalledReuseReport, sdkMissingReport;
 	@Nonnull
 	@TempDir
 	static Path dir;
@@ -212,6 +212,16 @@ public class ProjectClasspathTestKitTest {
 		cacheReuseReport = report(java);
 		build(java, "checkstyleFix");
 		javaFixed = Files.readString(java.resolve("src/main/java/demo/Holder.java"));
+
+		final var lateMap = consumer(
+				"late-map",
+				JAVA_BUILD.formatted(lib.getPath()) + "afterEvaluate {\n\tcheckstyle.configProperties = [custom: 'x']\n}\n",
+				JAVA_SOURCE
+		);
+		build(lateMap, "checkstyleMain", "--configuration-cache");
+		lateMapReuse = build(lateMap, "checkstyleMain", "--configuration-cache", "--rerun-tasks");
+		lateMapReport = report(lateMap);
+		lateMapFix = build(lateMap, "checkstyleFix");
 
 		final var android = consumer("android", ANDROID_BUILD.formatted(lib.getPath(), androidJar.getPath(), androidJava.getPath()), ANDROID_SOURCE);
 		build(android, "checkstyleMain");
@@ -397,6 +407,14 @@ public class ProjectClasspathTestKitTest {
 	@Test
 	public void testJavaTestSourcesResolveMainClasses() {
 		assertEquals(List.of("4: Use 'List' instead of 'MainBag'."), javaPluginTestReport);
+	}
+
+	/** A script replacing the extension's map in its own {@code afterEvaluate} drops {@code minSdk}, which the bundled config has no default for. */
+	@Test
+	public void testLateMapKeepsMinSdkAcrossConfigurationCacheReuse() {
+		assertTrue(lateMapReuse.getOutput().contains("Reusing configuration cache."), lateMapReuse.getOutput());
+		assertEquals(javaReport, lateMapReport);
+		assertEquals(TaskOutcome.SUCCESS, lateMapFix.task(":checkstyleFix").getOutcome(), lateMapFix.getOutput());
 	}
 
 	/** Each module's checkstyle task is restored from the configuration cache and runs, its classpath handed over again. */

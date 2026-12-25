@@ -101,13 +101,31 @@ public final class JavaStringLiterals {
 	}
 
 	/**
+	 * {@link #unitsOf}, or null as well when an escape stands for a quote or a line terminator, which
+	 * would end a literal or a line comment there.
+	 */
+	@CheckReturnValue
+	@Nullable
+	public static List<Unit> translateUnicodeEscapes(@Nonnull String content) {
+		final var units = unitsOf(content);
+		if (units == null)
+			return null;
+		for (var unit : units) {
+			final var value = unit.value();
+			if (unit.end() - unit.start() > 1 && (value == '"' || value == '\n' || value == '\r'))
+				return null;
+		}
+		return units;
+	}
+
+	/**
 	 * The characters of {@code content} once its unicode escapes are translated, or null when one
 	 * is malformed. A backslash begins one only when an even number of raw backslashes precede it
 	 * (JLS 3.3), and one an escape produced does not count toward that run.
 	 */
 	@CheckReturnValue
 	@Nullable
-	public static List<Unit> translateUnicodeEscapes(@Nonnull String content) {
+	static List<Unit> unitsOf(@Nonnull String content) {
 		final var chars = new ArrayList<Unit>();
 		var backslashRun = 0;
 		var i = 0;
@@ -133,9 +151,6 @@ public final class JavaStringLiterals {
 					return null;
 				code = code * 16 + digit;
 			}
-			if (code == '"' || code == '\n' || code == '\r')
-				return null;
-
 			chars.add(new Unit((char) code, i, digits + UNICODE_HEX_DIGITS));
 			backslashRun = 0;
 			i = digits + UNICODE_HEX_DIGITS;

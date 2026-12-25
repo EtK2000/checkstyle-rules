@@ -67,19 +67,10 @@ public final class JavaTernaryReformatter {
 	@CheckReturnValue
 	private static DetailAST enclosingCall(@Nonnull DetailAST node) {
 		for (var p = node.getParent(); p != null; p = p.getParent()) {
-			final var t = p.getType();
-			if (t == TokenTypes.CTOR_CALL || t == TokenTypes.ENUM_CONSTANT_DEF || t == TokenTypes.LITERAL_NEW || t == TokenTypes.METHOD_CALL
-					|| t == TokenTypes.SUPER_CTOR_CALL)
+			if (ArgLayoutClassifier.isCallLike(p))
 				return p;
 		}
 		return null;
-	}
-
-	/** The index of the line holding {@code call}'s {@code (}. */
-	@CheckReturnValue
-	private static int openIndex(@Nonnull DetailAST call) {
-		final var lparen = call.findFirstToken(TokenTypes.LPAREN);
-		return (lparen != null ? lparen.getLineNo() : call.getLineNo()) - 1;
 	}
 
 	/**
@@ -89,7 +80,7 @@ public final class JavaTernaryReformatter {
 	@CheckReturnValue
 	@Nonnull
 	public static Result reformat(@Nonnull List<String> lines, @Nonnull DetailAST question) {
-		final var openIdx = openIndex(enclosingCall(question));
+		final var openIdx = ArgLayoutClassifier.openParen(enclosingCall(question)).getLineNo() - 1;
 		return reformat(lines, question, SpanReformat.lexerStateAt(lines, openIdx), SpanReformat.leadingTabs(lines.get(openIdx)));
 	}
 
@@ -104,7 +95,7 @@ public final class JavaTernaryReformatter {
 		final var colon = question.findFirstToken(TokenTypes.COLON);
 		final var call = enclosingCall(question);
 		final var rparen = call.findFirstToken(TokenTypes.RPAREN);
-		final var openIdx = openIndex(call);
+		final var openIdx = ArgLayoutClassifier.openParen(call).getLineNo() - 1;
 		final var qIdx = question.getLineNo() - 1;
 		final var qCol = SpanReformat.charColumn(lines, question);
 		final var cIdx = colon.getLineNo() - 1;

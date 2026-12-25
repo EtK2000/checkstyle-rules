@@ -591,6 +591,24 @@ class InputPreferStaticImportConstantSingleVarBlockCommentOpenedAfterSemiReturns
 }
 // === end ===
 
+// === case: single_var_escaped_comment_end_after_the_class_brace_skips_fix ===
+// skip-reason: cannot fix: a Unicode escape in the file ends a comment or a literal early or keeps one open, so javac reads other code there than the fixers do, and no fixer runs on the file
+// imports: foo.Foo
+class InputPreferStaticImportConstantSingleVarEscapedCommentEndAfterTheClassBraceSkipsFixSliceViolation {
+	static class Holder { private static final int X = /* first \u002a\u002f -5 + /* second */ Foo.X;
+		int y;
+	}
+}
+// === end ===
+
+// === case: single_var_escaped_comment_end_skips_fix ===
+// skip-reason: cannot fix: a Unicode escape in the file ends a comment or a literal early or keeps one open, so javac reads other code there than the fixers do, and no fixer runs on the file
+// imports: foo.Foo
+class InputPreferStaticImportConstantSingleVarEscapedCommentEndSkipsFixSliceViolation {
+	private static final int X = /* first \u002a\u002f -5 + /* second */ Foo.X;
+}
+// === end ===
+
 // === case: single_var_with_annotation_arg_containing_comma_is_not_misidentified_as_multi_var ===
 // imports: foo.Foo
 // imports: static foo.Foo.X

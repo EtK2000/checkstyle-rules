@@ -83,7 +83,7 @@ public class CheckstylePlugin implements Plugin<Project> {
 	private static final String CHECKSTYLE_TASK_VERB = "checkstyle";
 	private static final String CHECKSTYLE_TEST = "checkstyleTest";
 	private static final String FIX_HINT = "checkstyleFixHint";
-	private static final String MIN_SDK = "minSdk";
+	static final String MIN_SDK = "minSdk";
 	/** The config property the bundled {@code checkstyle.xml} reads its {@link HandProjectClasspath} file from. */
 	static final String PROJECT_CLASSPATH_FILE_PROPERTY = "projectClasspathFile";
 	private static final String CHECKSTYLE_VERSION;
@@ -129,16 +129,26 @@ public class CheckstylePlugin implements Plugin<Project> {
 	}
 
 	/**
-	 * The config property {@code name}, read off the extension when the provider is queried rather than
-	 * off the map it holds now, since a build assigning {@code configProperties} replaces that map.
+	 * The config properties {@code extension} holds when this is called, none when a script set them to
+	 * null. A map without a {@code minSdk} gets {@code resolvedMinSdk}, once the module is evaluated:
+	 * a script replacing the map in its own {@code afterEvaluate} drops the one the plugin put in it.
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static Provider<String> configProperty(
-			@Nonnull Project project, @Nonnull CheckstyleExtension extension, @Nonnull String name
-	) {
-		return project.getProviders().provider(() -> {
-			final var value = extension.getConfigProperties().get(name);
+	private static Map<String, Object> configProperties(@Nonnull CheckstyleExtension extension, @Nonnull Provider<String> resolvedMinSdk) {
+		final var configured = extension.getConfigProperties();
+		final var properties = configured == null ? new LinkedHashMap<String, Object>() : new LinkedHashMap<>(configured);
+		if (resolvedMinSdk.isPresent())
+			properties.putIfAbsent(MIN_SDK, resolvedMinSdk.get());
+		return properties;
+	}
+
+	/** The value of {@code name} in {@code properties} when the provider is queried, absent when it holds none. */
+	@CheckReturnValue
+	@Nonnull
+	private static Provider<String> configProperty(@Nonnull Provider<Map<String, Object>> properties, @Nonnull String name) {
+		return properties.map(values -> {
+			final var value = values.get(name);
 			return value == null ? null : String.valueOf(value);
 		});
 	}
@@ -253,8 +263,11 @@ public class CheckstylePlugin implements Plugin<Project> {
 			@Nonnull Project project,
 			@Nonnull String extractTaskName,
 			@Nonnull Configuration checkstyleConfig,
-			@Nonnull CheckstyleExtension extension
+			@Nonnull CheckstyleExtension extension,
+			@Nonnull Provider<String> resolvedMinSdk
 	) {
+		// read when queried rather than now, since a build assigning configProperties replaces the map
+		final var properties = project.getProviders().provider(() -> configProperties(extension, resolvedMinSdk));
 		final var boot = new AtomicReference<BootClasspath>();
 		final Supplier<BootClasspath> bootLookup = () -> boot.updateAndGet(looked -> looked != null ? looked : ProjectClasspaths.bootClasspath(project));
 		final var bootClasspath = project.files((Callable<List<File>>) () -> bootLookup.get().files());
@@ -279,8 +292,10 @@ public class CheckstylePlugin implements Plugin<Project> {
 			final var sourceSet = sourceSetOfTask.getOrDefault(task.getName(), SourceSet.MAIN_SOURCE_SET_NAME);
 			final var projectClasspath = classpathOf.apply(sourceSet);
 			task.dependsOn(extractTaskName);
-			task.doFirst(new HandProjectClasspath(project.getProviders().provider(extension::getConfigProperties), bootClasspath, projectClasspath, ProjectClasspaths.sourceRoots(project, sourceSet)));
+			task.doFirst(new HandProjectClasspath(properties, bootClasspath, projectClasspath, ProjectClasspaths.sourceRoots(project, sourceSet)));
 			task.getInputs().files(bootClasspath, projectClasspath).withPropertyName("projectClasspath").withNormalizer(ClasspathNormalizer.class);
+			// the task's own config properties, already an input, lack it once a script drops it from the extension's
+			task.getInputs().property(MIN_SDK, configProperty(properties, MIN_SDK)).optional(true);
 			if (CHECKSTYLE_MAIN.equals(task.getName()) || CHECKSTYLE_TEST.equals(task.getName()))
 				task.finalizedBy(FIX_HINT);
 		});
@@ -290,8 +305,8 @@ public class CheckstylePlugin implements Plugin<Project> {
 			task.getBootClasspath().from(bootClasspath);
 			task.getCheckstyleClasspath().from(checkstyleConfig);
 			task.getConfigDirectory().set(configDirectory);
-			task.getMaxLineLength().set(configProperty(project, extension, LineLength.MAX_LINE_LENGTH_PROPERTY).orElse(String.valueOf(LineLength.DEFAULT_MAX_LINE_LENGTH)));
-			task.getMinSdk().set(configProperty(project, extension, MIN_SDK));
+			task.getMaxLineLength().set(configProperty(properties, LineLength.MAX_LINE_LENGTH_PROPERTY).orElse(String.valueOf(LineLength.DEFAULT_MAX_LINE_LENGTH)));
+			task.getMinSdk().set(configProperty(properties, MIN_SDK));
 		});
 		project.getTasks().register(
 				"checkstyleFix",
@@ -472,19 +487,21 @@ public class CheckstylePlugin implements Plugin<Project> {
 		final var checkstyleConfig = project.getConfigurations().getByName("checkstyle");
 		addDependencies(project, checkstyleConfig);
 
+		final var resolvedMinSdk = project.getObjects().property(String.class);
 		project.afterEvaluate(p -> {
-			// a Kotlin DSL mapOf(...) hands the extension an immutable map, and a script may set it to null
-			final var configured = ext.getConfigProperties();
-			final var properties = configured == null ? new LinkedHashMap<String, Object>() : new LinkedHashMap<>(configured);
+			// a Kotlin DSL mapOf(...) hands the extension an immutable map, so the copy replaces it
+			final var properties = configProperties(ext, resolvedMinSdk);
 			resolveMaxLineLength(properties);
-			properties.put(MIN_SDK, resolveMinSdk(p));
+			final var minSdk = resolveMinSdk(p);
+			properties.put(MIN_SDK, minSdk);
+			resolvedMinSdk.set(minSdk);
 			ext.setConfigProperties(properties);
 			// once the script ran, so a task it configures has its own properties by the time this looks
 			p.getTasks().withType(Checkstyle.class).configureEach(task ->
-					failOnTaskMaxLineLength(task, ext.getConfigProperties())
+					failOnTaskMaxLineLength(task, configProperties(ext, resolvedMinSdk))
 			);
 		});
 
-		registerTasks(project, extractTask.getName(), checkstyleConfig, ext);
+		registerTasks(project, extractTask.getName(), checkstyleConfig, ext, resolvedMinSdk);
 	}
 }

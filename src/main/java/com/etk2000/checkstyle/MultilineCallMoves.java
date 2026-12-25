@@ -107,14 +107,17 @@ public final class MultilineCallMoves {
 		if (pullUp == null)
 			return null;
 
-		final var lparen = call.findFirstToken(TokenTypes.LPAREN);
-		final var openLine = lparen != null ? lparen.getLineNo() : call.getLineNo();
-
 		final var lastArg = findLastArg(call);
 		if (lastArg == null)
 			return null;
 
-		return new ClosingParenMove(pullUp, AstQuery.lastLine(lastArg), rparen.getLineNo(), openLine, rparen.getColumnNo());
+		return new ClosingParenMove(
+				pullUp,
+				AstQuery.lastLine(lastArg),
+				rparen.getLineNo(),
+				ArgLayoutClassifier.openParen(call).getLineNo(),
+				rparen.getColumnNo()
+		);
 	}
 
 	@CheckReturnValue

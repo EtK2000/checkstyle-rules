@@ -1,5 +1,7 @@
 package com.etk2000.checkstyle.gradle.fix;
 
+import static com.etk2000.checkstyle.ast.DocComments.position;
+
 import com.etk2000.checkstyle.FieldConsolidationCheck;
 import com.etk2000.checkstyle.FieldConsolidationCheck.DeclarationKey;
 import com.etk2000.checkstyle.FieldInitializers;
@@ -523,11 +525,6 @@ final class FieldRewriteVerifier {
 		return runs;
 	}
 
-	@CheckReturnValue
-	private static long position(@Nonnull DetailAST node) {
-		return DocComments.position(node.getLineNo(), node.getColumnNo());
-	}
-
 	/**
 	 * True when {@code result}, applied to {@code before}, changes nothing but the layout of its
 	 * fields or enum constants. False as well when either buffer does not parse, and for a range
@@ -604,8 +601,8 @@ final class FieldRewriteVerifier {
 	 * stay on a declaration of the same names; any other comment only within the declaration its
 	 * member ends up in, or for one {@linkplain Binding#leading leading} its declaration, the first
 	 * of those its names end up in, of those of every declaration on its line when it leads the
-	 * line. Identical ones may merge there but none may multiply, and those
-	 * not kept may be joined into one line comment by {@link #joinComments}.
+	 * line. Identical ones may merge there but none may multiply, and those not kept may be joined
+	 * into one line comment by {@link #joinComments}.
 	 */
 	@CheckReturnValue
 	private static boolean runMatches(@Nonnull Run before, @Nonnull Run after) {

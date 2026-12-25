@@ -77,8 +77,7 @@ public final class JavaArgListReformatter {
 	@CheckReturnValue
 	@Nonnull
 	public static Result reformat(@Nonnull List<String> lines, @Nonnull DetailAST owner, int maxLineWidth) {
-		final var lparen = owner.findFirstToken(TokenTypes.LPAREN);
-		final var openIdx = (lparen != null ? lparen.getLineNo() : owner.getLineNo()) - 1;
+		final var openIdx = ArgLayoutClassifier.openParen(owner).getLineNo() - 1;
 		return reformat(
 				lines,
 				owner,
@@ -116,9 +115,9 @@ public final class JavaArgListReformatter {
 
 		final var separatorType = owner.getType() == TokenTypes.RESOURCE_SPECIFICATION ? TokenTypes.SEMI : TokenTypes.COMMA;
 		final var separator = separatorType == TokenTypes.SEMI ? ";" : ",";
-		final var lparen = owner.findFirstToken(TokenTypes.LPAREN);
-		final var openIdx = (lparen != null ? lparen.getLineNo() : owner.getLineNo()) - 1;
-		final var openCol = SpanReformat.charColumn(lines, lparen != null ? lparen : owner);
+		final var lparen = ArgLayoutClassifier.openParen(owner);
+		final var openIdx = lparen.getLineNo() - 1;
+		final var openCol = SpanReformat.charColumn(lines, lparen);
 		final var closeIdx = rparen.getLineNo() - 1;
 		final var closeCol = SpanReformat.charColumn(lines, rparen);
 

@@ -744,7 +744,7 @@ class PreferStaticImportConstantFixer implements CheckstyleFixer {
 		if (fqcn == null)
 			return new SkipResult(SkipMessages.PREFER_STATIC_IMPORT_CONSTANT_SKIP);
 
-		final var group =FieldConsolidationCheck.declarationGroup(firstDeclarator(fieldDef));
+		final var group = FieldConsolidationCheck.declarationGroup(firstDeclarator(fieldDef));
 		final var renameNeeded = !fieldName.equals(constName);
 		final var removed = List.of(fieldDef);
 		final var qualifiedUse = new Rewrite(classChain + "." + constName, constName);

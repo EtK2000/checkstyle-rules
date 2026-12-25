@@ -103,6 +103,7 @@ final class SkipMessages {
 	static final String FINAL_LOCAL_SKIP_UNPARSEABLE = get("final.local.skip.unparseable");
 	static final String FIX_BOUNDS = get("fix.bounds");
 	static final String FIX_ERROR = get("fix.error");
+	static final String FIX_HIDDEN_CODE = get("fix.hidden.code");
 	static final String FIX_LINE_COUNT_SUPPRESSION = get("fix.line.count.suppression");
 	static final String FIX_NO_CHANGE = get("fix.no.change");
 	static final String FIX_NO_FIXER = get("fix.no.fixer");

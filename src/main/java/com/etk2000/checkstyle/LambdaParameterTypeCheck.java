@@ -27,7 +27,7 @@ import javax.annotation.Nullable;
  *       parenthesized ({@code (x) ->})</li>
  * </ul>
  */
-public class LambdaParameterTypeCheck extends AbstractAstCheck {
+public class LambdaParameterTypeCheck extends AbstractLineLimitCheck {
 	/**
 	 * One parameter as the rewrite needs it. {@code modifiers} is the text from where the parameter's
 	 * own text begins (just past the {@code (} or the preceding {@code ,}) through its last modifier,
@@ -51,9 +51,10 @@ public class LambdaParameterTypeCheck extends AbstractAstCheck {
 	 * Whether the rewrite can fold {@code params} onto its start line without losing anything. A list
 	 * written across lines is folded onto one: a literal inside it is refused, while its comments move to
 	 * the end of the folded line as one trailing comment, which counts toward its width, unless one is
-	 * not {@linkplain SpanComments#mergeable mergeable}, which is refused as well. A fold that no
-	 * longer fits and is wider than every line it replaces would widen the file's widest line, leaving
-	 * an over-long line no fixer can clear. Reporting either costs a violation whose only outcome is
+	 * not {@linkplain SpanComments#mergeable mergeable}, which is refused as well. So is a list on one
+	 * line with a comment that {@linkplain SpanComments#hidesCode hides code}. A fold that no longer
+	 * fits and is wider than every line it replaces would widen the file's widest line, leaving an
+	 * over-long line no fixer can clear. Reporting either costs a violation whose only outcome is
 	 * "cannot fix", so the check stays silent and the fixer refuses.
 	 */
 	@CheckReturnValue
@@ -81,10 +82,10 @@ public class LambdaParameterTypeCheck extends AbstractAstCheck {
 				return false;
 			state = JavaLineScanner.stateAfter(text, state);
 		}
-		final var inside = first == last ? List.<String>of() : SpanComments.inside(lines, span, List.of());
-		if (!SpanComments.mergeable(inside))
+		final var comments = SpanComments.inside(lines, span, List.of());
+		if (SpanComments.hidesCode(comments) || first != last && !SpanComments.mergeable(comments))
 			return false;
-		final var moved = SpanComments.merge(inside);
+		final var moved = first == last ? "" : SpanComments.merge(comments);
 
 		final var rewritten = rewrittenList(lines, params);
 		if (rewritten == null)
@@ -227,9 +228,8 @@ public class LambdaParameterTypeCheck extends AbstractAstCheck {
 
 	/**
 	 * The parameter list of the lambda reported at the 0-based {@code (line, column)}, or null when no
-	 * lambda is reported there. A violation lands either on the
-	 * {@code LAMBDA} itself (the unnecessary-parens rule) or on one of its {@code PARAMETER_DEF}s, so
-	 * both are matched.
+	 * lambda is reported there. A violation lands either on the {@code LAMBDA} itself (the
+	 * unnecessary-parens rule) or on one of its {@code PARAMETER_DEF}s, so both are matched.
 	 */
 	@CheckReturnValue
 	@Nullable
@@ -339,7 +339,6 @@ public class LambdaParameterTypeCheck extends AbstractAstCheck {
 		return declaration != null && declaration.getType() == TokenTypes.VARIABLE_DEF && isVarType(declaration);
 	}
 
-	private int maxLineLength = LineLength.DEFAULT_MAX_LINE_LENGTH;
 	private List<String> maskedLines = List.of(), sourceLines = List.of();
 
 	@Override
@@ -351,7 +350,7 @@ public class LambdaParameterTypeCheck extends AbstractAstCheck {
 	@CheckReturnValue
 	private boolean collapsible(@Nonnull DetailAST lambda) {
 		final var described = describe(lambda, sourceLines);
-		return described != null && collapsible(sourceLines, maskedLines, described, maxLineLength);
+		return described != null && collapsible(sourceLines, maskedLines, described, maxLineLength());
 	}
 
 	@Override
@@ -364,14 +363,6 @@ public class LambdaParameterTypeCheck extends AbstractAstCheck {
 	@Override
 	public int[] getDefaultTokens() {
 		return new int[]{TokenTypes.LAMBDA};
-	}
-
-	/** Called by Checkstyle via reflection when {@code maxLineLength} is set in the config. */
-	public void setMaxLineLength(int maxLineLength) {
-		if (maxLineLength < 1)
-			throw new IllegalArgumentException("maxLineLength must be positive, got " + maxLineLength);
-
-		this.maxLineLength = maxLineLength;
 	}
 
 	@Override

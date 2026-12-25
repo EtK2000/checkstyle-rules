@@ -51,7 +51,7 @@ public class CheckstyleFixSuppressionsTest {
 	private static final String REWRAP_ARGUMENTS = "rewrap_args_continuation_one_line_at_budget";
 	private static final String REWRAP_AT_BUDGET = "rewrap_assign_field_at_budget";
 	private static final String REWRAP_ONE_OVER = "rewrap_assign_field_one_over";
-	private static final String SUPPRESS_FIELD_SORTING ="<suppress checks=\"FieldSortingCheck\" files=\"Suppressed\\.java\" />";
+	private static final String SUPPRESS_FIELD_SORTING = "<suppress checks=\"FieldSortingCheck\" files=\"Suppressed\\.java\" />";
 	private static final String SUPPRESSED_JAVA = "Suppressed.java";
 	private static final String UPPER_ELL = "do_execute_suppressed_upper_ell";
 
@@ -108,7 +108,7 @@ public class CheckstyleFixSuppressionsTest {
 		final var config = configFor(pipelineSource(UPPER_ELL), suppressions(SUPPRESS_FIELD_SORTING));
 		final var file = tempDir.resolve(SUPPRESSED_JAVA).toFile();
 		final var fixers = Map.of(UpperEllCheck.class.getName(), records);
-		assertEquals(1, CheckstyleFixAction.doExecute(config, false, List.of(file), new ArrayList<>(), new HashMap<>(), new HashSet<>(), fixers, Map.of())[1]);
+		assertEquals(1, CheckstyleFixAction.doExecute(config, false, List.of(file), new ArrayList<>(), new HashMap<>(), new HashSet<>(), new HashSet<>(), fixers, Map.of())[1]);
 		assertTrue(suppressedDuringThePass.get(), "the predicate answered false during the pass, so the clear below proves nothing");
 		assertFalse(FixContext.isSuppressed(FieldSortingCheck.class, 1));
 	}
@@ -130,7 +130,7 @@ public class CheckstyleFixSuppressionsTest {
 		final var fixers = Map.of(UpperEllCheck.class.getName(), breaksTheParse);
 		assertThrows(
 				FixBrokeParseError.class,
-				() -> CheckstyleFixAction.doExecute(config, false, List.of(file), new ArrayList<>(), new HashMap<>(), new HashSet<>(), fixers, Map.of())
+				() -> CheckstyleFixAction.doExecute(config, false, List.of(file), new ArrayList<>(), new HashMap<>(), new HashSet<>(), new HashSet<>(), fixers, Map.of())
 		);
 		assertTrue(suppressedDuringThePass.get(), "the predicate answered false during the pass, so the clear below proves nothing");
 		assertFalse(FixContext.isSuppressed(FieldSortingCheck.class, 1));
@@ -167,11 +167,11 @@ public class CheckstyleFixSuppressionsTest {
 		if (breaks) {
 			assertThrows(
 					FixBrokeParseError.class,
-					() -> CheckstyleFixAction.doExecute(config, false, List.of(file), new ArrayList<>(), new HashMap<>(), new HashSet<>(), fixers, Map.of())
+					() -> CheckstyleFixAction.doExecute(config, false, List.of(file), new ArrayList<>(), new HashMap<>(), new HashSet<>(), new HashSet<>(), fixers, Map.of())
 			);
 		}
 		else
-			assertEquals(1, CheckstyleFixAction.doExecute(config, false, List.of(file), new ArrayList<>(), new HashMap<>(), new HashSet<>(), fixers, Map.of())[1]);
+			assertEquals(1, CheckstyleFixAction.doExecute(config, false, List.of(file), new ArrayList<>(), new HashMap<>(), new HashSet<>(), new HashSet<>(), fixers, Map.of())[1]);
 		assertEquals(100, seen.get());
 		assertEquals(LineLength.DEFAULT_MAX_LINE_LENGTH, LineLength.max());
 	}
@@ -286,6 +286,32 @@ public class CheckstyleFixSuppressionsTest {
 		final var config = configFor(source, suppressions("<suppress checks=\"LineLength\" files=\"Suppressed\\.java\" />"));
 		assertEquals(expectedPasses, CheckstyleFixAction.fixUntilSettled(config, List.of(file), CheckstyleFixAction.MAX_FIX_PASSES, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS));
 		assertEquals(unwrapped, Files.readString(file.toPath()));
+	}
+
+	/**
+	 * With ControlFlowBraces suppressed the {@code if} stays on the line after its {@code else}. Off the
+	 * {@code else} line, the comment would leave the empty {@code else if} to be removed.
+	 */
+	@ParameterizedTest
+	@ValueSource(booleans = {false, true})
+	public void fixUntilSettledKeepsACommentBetweenAnElseAndItsEmptyIf(boolean braced) throws Exception {
+		final var lines = new ArrayList<>(FixerTestUtil.strippedSlice("emptybody", "else_if_merge_keeps_reason_on_long_line"));
+		final var elseIndex = lines.indexOf("\t".repeat(2) + "else");
+		final var ifLine = lines.get(elseIndex + 1);
+		// lengthened, since the `else` line is shorter than the one the slice has the comment on
+		final var comment = ifLine.substring(ifLine.indexOf(" //")) + "w".repeat(20);
+		lines.set(elseIndex, lines.get(elseIndex) + comment);
+		assertEquals(139, LineLength.tabExpandedLength(lines.get(elseIndex)));
+		lines.set(elseIndex + 1, ifLine.substring(0, ifLine.indexOf(braced ? " //" : " {")));
+		if (!braced)
+			lines.set(elseIndex + 2, "\t".repeat(4) + ';');
+		final var expected = String.join("\n", lines);
+		// the trailing space is what a fix removes, which makes the long line one the run left
+		final var source = expected.replace(comment, comment + ' ');
+		final var config = configFor(source, suppressions("<suppress checks=\"ControlFlowBracesCheck\" files=\"Suppressed\\.java\" />"));
+		final var file = tempDir.resolve(SUPPRESSED_JAVA).toFile();
+		CheckstyleFixAction.fixUntilSettled(config, List.of(file), CheckstyleFixAction.MAX_FIX_PASSES, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS);
+		assertEquals(expected, Files.readString(file.toPath()));
 	}
 
 	@ParameterizedTest

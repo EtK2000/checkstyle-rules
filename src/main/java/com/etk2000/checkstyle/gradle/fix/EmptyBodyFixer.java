@@ -57,7 +57,7 @@ class EmptyBodyFixer implements CheckstyleFixer {
 
 	@CheckReturnValue
 	@Nullable
-	private static DetailAST bodyEnd(@Nonnull DetailAST body) {
+	static DetailAST bodyEnd(@Nonnull DetailAST body) {
 		return body.getType() == TokenTypes.EMPTY_STAT ? body : body.findFirstToken(TokenTypes.RCURLY);
 	}
 
@@ -89,7 +89,7 @@ class EmptyBodyFixer implements CheckstyleFixer {
 	/** {@code construct}'s empty body, or {@code null} when it is no longer empty at that position. */
 	@CheckReturnValue
 	@Nullable
-	private static DetailAST emptyBodyOf(@Nonnull DetailAST construct) {
+	static DetailAST emptyBodyOf(@Nonnull DetailAST construct) {
 		final var body = switch (construct.getType()) {
 			case TokenTypes.INSTANCE_INIT, TokenTypes.STATIC_INIT -> construct.findFirstToken(TokenTypes.SLIST);
 			case TokenTypes.LITERAL_ELSE -> construct.getFirstChild();

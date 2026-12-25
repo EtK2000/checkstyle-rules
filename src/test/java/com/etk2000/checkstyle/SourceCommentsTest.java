@@ -30,7 +30,10 @@ public class SourceCommentsTest {
 				Arguments.of("block comment", "/* region */", "region"),
 				Arguments.of("doc comment", "/** region */", "region"),
 				Arguments.of("starred block comment", "/***/", ""),
-				Arguments.of("empty block comment", "/**/", "")
+				Arguments.of("empty block comment", "/**/", ""),
+				Arguments.of("first line of a block comment", "/*", ""),
+				Arguments.of("one-character line of a block comment", "}", ""),
+				Arguments.of("empty line of a block comment", "", "")
 		);
 	}
 
@@ -207,7 +210,7 @@ public class SourceCommentsTest {
 	@MethodSource("holdsLineCountProvider")
 	@ParameterizedTest(name = "{0}")
 	public void holdsLineCount(@Nonnull String name, @Nonnull List<String> lines, boolean expected) {
-		assertEquals(expected, SourceComments.holdsLineCount(lines));
+		assertEquals(expected, SourceComments.holdsLineCount(SourceComments.scan(lines)));
 	}
 
 	@MethodSource("isColumnDirectiveProvider")

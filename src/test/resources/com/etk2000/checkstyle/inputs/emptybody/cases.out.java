@@ -83,6 +83,19 @@ class InputEmptyBodyElseIfConditionSideEffectReturnsSkipSliceViolation {
 }
 // === end ===
 
+// === case: else_if_merge_keeps_reason_on_long_line ===
+// skip-reason: cannot remove the construct: a comment inside it would be lost
+class InputEmptyBodyElseIfMergeKeepsReasonOnLongLineSliceViolation {
+	void m(boolean first, boolean second) {
+		if (first)
+			System.out.println("first");
+		else
+			if (second) { // wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+			}
+	}
+}
+// === end ===
+
 // === case: else_in_braceless_then_returns_skip ===
 // skip-reason: cannot remove the else: a later else would bind to a nearer if
 class InputEmptyBodyElseInBracelessThenReturnsSkipSliceViolation {

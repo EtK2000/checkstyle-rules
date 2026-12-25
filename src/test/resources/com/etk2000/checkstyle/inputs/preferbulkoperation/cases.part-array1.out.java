@@ -285,3 +285,13 @@ class InputPreferBulkOperationArrayCopyTwoDimSourceRowOfAParameterSliceViolation
 	}
 }
 // === end ===
+
+// === case: array_fill_escaped_comment_end_skipped ===
+// skip-reason: cannot use the bulk operation: a comment inside the loop is a tool directive or holds an escaped line break, which merging it into one trailing comment would change
+class InputPreferBulkOperationArrayFillEscapedCommentEndSkippedSliceViolation {
+	void m(int[] arr) {
+		for (var i = 0; i < arr.length; ++i) /* first \u002a\u002f if (i > 1) /* second */
+			arr[i] = 0;
+	}
+}
+// === end ===

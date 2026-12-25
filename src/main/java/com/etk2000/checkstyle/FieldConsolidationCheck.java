@@ -179,11 +179,6 @@ public class FieldConsolidationCheck extends AbstractAstCheck {
 	}
 
 	/**
-	 * True when {@code declarator} reads well beside other names in one declaration: it has no
-	 * initializer, or its name and its {@linkplain #oneLineInitializer one-line initializer} come
-	 * to at most {@link #MAX_SHORT_DECLARATOR_LENGTH} code points.
-	 */
-	/**
 	 * True when the inert declaration at {@code end} of {@code segment} would join a run opened at
 	 * {@code start} by a declaration that is not inert and that FieldSorting puts after it, below a
 	 * declaration of its static or instance group that is not inert either and that FieldSorting puts
@@ -207,6 +202,11 @@ public class FieldConsolidationCheck extends AbstractAstCheck {
 		return false;
 	}
 
+	/**
+	 * True when {@code declarator} reads well beside other names in one declaration: it has no
+	 * initializer, or its name and its {@linkplain #oneLineInitializer one-line initializer} come
+	 * to at most {@link #MAX_SHORT_DECLARATOR_LENGTH} code points.
+	 */
 	@CheckReturnValue
 	private static boolean isShort(@Nonnull LineColumns lines, @Nonnull DetailAST declarator) {
 		if (declarator.findFirstToken(TokenTypes.ASSIGN) == null)
@@ -329,9 +329,10 @@ public class FieldConsolidationCheck extends AbstractAstCheck {
 	 * joins no run, since the merge would give its doc comment to every name or carry off the
 	 * code, and neither does one a tool directive among its {@code comments} leads
 	 * ({@link SourceComments#leadingDirectives}), which would then cover the merged names too. A
-	 * declaration that would be moved past a field it reads or that reads it starts a run of its own instead, and so does one that would be moved to or above an earlier field
-	 * whose initializer reads it while it runs ({@link FieldSortingCheck#initTimeForwardReads}),
-	 * which would then see its value rather than the default, or past a field it is
+	 * declaration that would be moved past a field it reads or that reads it starts a run of its own
+	 * instead, and so does one that would be moved to or above an earlier field whose initializer
+	 * reads it while it runs ({@link FieldSortingCheck#initTimeForwardReads}), which would then see
+	 * its value rather than the default, or past a field it is
 	 * {@linkplain FieldInitializers#pinned pinned} to; a declaration that reads a later one of its own
 	 * names that way joins no run. In a type that suppresses FieldSorting, whose fields keep the order
 	 * written, a declaration only joins the run of the declaration right before it, so no field moves
@@ -536,7 +537,7 @@ public class FieldConsolidationCheck extends AbstractAstCheck {
 		final var semi = semi(group);
 		if (semi == null)
 			return true;
-		final var after = docs.tokens().higher(DocComments.position(semi.getLineNo(), semi.getColumnNo()));
+		final var after = docs.tokens().higher(DocComments.position(semi));
 		return after != null && DocComments.line(after) == semi.getLineNo();
 	}
 

@@ -72,11 +72,7 @@ final class MethodSourceConstants {
 	@CheckReturnValue
 	@Nullable
 	private static DetailAST fieldOf(@Nonnull DetailAST type, @Nonnull String name) {
-		for (var member = type.findFirstToken(TokenTypes.OBJBLOCK).getFirstChild(); member != null; member = member.getNextSibling()) {
-			if (member.getType() == TokenTypes.VARIABLE_DEF && name.equals(member.findFirstToken(TokenTypes.IDENT).getText()))
-				return member;
-		}
-		return null;
+		return AstQuery.declaredMember(type.findFirstToken(TokenTypes.OBJBLOCK), TokenTypes.VARIABLE_DEF, name);
 	}
 
 	/** The text of a string literal, or null when it has an escape, which this reading does not decode. */

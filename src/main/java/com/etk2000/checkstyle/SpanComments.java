@@ -5,6 +5,7 @@ import com.etk2000.checkstyle.JavaLineScanner.LexerState;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
@@ -12,14 +13,14 @@ import javax.annotation.Nullable;
 
 /**
  * Works out which comments a rewrite cannot leave where they are, and what single trailing comment
- * they become. Shared by the fixers that re-emit a multi-line span on fewer lines than it occupied:
- * every comment inside such a span either travels with text the rewrite copies verbatim, or has to
- * be moved, because a {@code //} comment on a joined line would comment out the code after it.
- *
- * <p>Public because {@code com.etk2000.checkstyle.gradle.fix} consumes the result, and sited beside
- * {@link AstSpan} and {@link JavaLineScanner} because it needs both.
+ * they become. Shared by the checks and fixers that re-emit a multi-line span on fewer lines than it
+ * occupied: every comment inside such a span either travels with text the rewrite copies verbatim, or
+ * has to be moved, because a {@code //} comment on a joined line would comment out the code after it.
  */
 public final class SpanComments {
+	/** The end of a block comment with its star, its slash or both spelled as a unicode escape. */
+	private static final Pattern ESCAPED_END = Pattern.compile("(?<!\\\\)(?:\\\\\\\\)*+\\\\u+002[Aa](?:/|\\\\u+002[Ff])|\\*\\\\u+002[Ff]");
+
 	/**
 	 * The index just past the comment starting at {@code at} in {@code text}, or {@code text.length()}
 	 * when it runs to the end of the line (a {@code //} comment, or a block comment still open there).
@@ -64,6 +65,27 @@ public final class SpanComments {
 			return false;
 		return oneLine || emitted != null && code.substring(0, code.length() - comment.length()).strip()
 				.equals(emitted.substring(emitted.lastIndexOf('\n') + 1).strip());
+	}
+
+	/**
+	 * Whether a block comment of {@code comments}, listed as {@link #inside} or
+	 * {@link SourceComments#scan} lists them, holds a <code>*&#47;</code> spelled with unicode escapes.
+	 * It ends the comment for javac alone, so what reads here as the rest of the comment is code, and a
+	 * rewrite working from this reading would move, delete or misplace it.
+	 */
+	@CheckReturnValue
+	public static boolean hidesCode(@Nonnull List<String> comments) {
+		var inBlock = false;
+		for (var comment : comments) {
+			if (!inBlock && comment.startsWith("//"))
+				continue;
+			// the star of an opener cannot be the one ending the comment
+			final var from = inBlock ? 0 : "/*".length();
+			if (ESCAPED_END.matcher(comment).find(from))
+				return true;
+			inBlock = !comment.stripTrailing().substring(from).endsWith("*/");
+		}
+		return false;
 	}
 
 	/**
@@ -164,7 +186,7 @@ public final class SpanComments {
 	 * {@code // CHECKSTYLE:ON} would become one), which changes the lines it acts on. Not when one's
 	 * unicode escapes do not all read as plain characters: an escaped line terminator is prose inside
 	 * a block comment but ends a {@code //} comment, turning the rest of the merged text into code
-	 * (JLS 3.3).
+	 * (JLS 3.3). Not when one {@linkplain #hidesCode hides code}.
 	 */
 	@CheckReturnValue
 	public static boolean mergeable(@Nonnull List<String> comments) {
@@ -173,7 +195,7 @@ public final class SpanComments {
 					|| JavaStringLiterals.translateUnicodeEscapes(comment) == null)
 				return false;
 		}
-		return true;
+		return !hidesCode(comments);
 	}
 
 	/** The pieces of every comment written inside {@code span}, in source order, one per line a comment is written on. */
@@ -216,7 +238,8 @@ public final class SpanComments {
 	 * <p>Null when a comment that moves is not {@linkplain #mergeable mergeable}, unless it is the
 	 * only one and already {@linkplain #endsItsLine ends the line} it would trail. A directive
 	 * anywhere else ends up after code it was written ahead of, or on a line holding code it was not
-	 * written beside, which changes the lines it acts on.
+	 * written beside, which changes the lines it acts on. Null as well when any comment in
+	 * {@code span} {@linkplain #hidesCode hides code}, one inside a kept region included.
 	 */
 	@CheckReturnValue
 	@Nullable
@@ -239,6 +262,8 @@ public final class SpanComments {
 			@Nonnull List<TextSpan> kept,
 			@Nullable String emitted
 	) {
+		if (hidesCode(inside(lines, span, List.of())))
+			return null;
 		final var comments = inside(lines, span, kept);
 		return mergeable(comments) || endsItsLine(lines, span, comments, emitted) ? merge(comments) : null;
 	}

@@ -1,5 +1,6 @@
 package com.etk2000.checkstyle.gradle.fix;
 
+import static com.etk2000.checkstyle.ast.DocComments.position;
 import static java.util.Objects.requireNonNull;
 
 import com.etk2000.checkstyle.FieldConsolidationCheck;
@@ -37,13 +38,12 @@ import javax.annotation.Nullable;
  *
  * <p>The merged declaration lists the run's declarators in the order FieldSorting wants among one
  * declaration's names, or as written where FieldSorting is suppressed, so it needs no second pass
- * to sort them. When that order is the source
- * order and none of its names spans lines up to the {@code ,} or {@code ;} after it, the first
- * declaration is kept as written up to its {@code ;}, except that C-style array brackets on its
- * names move onto its type; otherwise only its part ahead of its first name is. Every other
- * declarator follows as written, its initializer and the comments inside it included and its own
- * brackets dropped, wrapped greedily at the configured line limit after a
- * {@code ,}; one spanning several lines is joined onto one
+ * to sort them. When that order is the source order and none of its names spans lines up to the
+ * {@code ,} or {@code ;} after it, the first declaration is kept as written up to its {@code ;},
+ * except that C-style array brackets on its names move onto its type; otherwise only its part
+ * ahead of its first name is. Every other declarator follows as written, its initializer and the
+ * comments inside it included and its own brackets dropped, wrapped greedily at the configured
+ * line limit after a {@code ,}; one spanning several lines is joined onto one
  * ({@link FieldConsolidationCheck#oneLineInitializer}). The first declaration's trailing comment
  * stays trailing. Every other comment of the run, ahead of a later declaration, among the
  * declarators or trailing them, moves above the merged declaration, joined into one line comment
@@ -211,7 +211,7 @@ class FieldConsolidationFixer implements CheckstyleFixer {
 	@CheckReturnValue
 	private static int carriedCommentStart(@Nonnull LineColumns lines, @Nonnull List<Comment> comments, int line) {
 		var start = line;
-		var i = SourceComments.commentsFrom(comments, DocComments.position(start, 0)) - 1;
+		var i = SourceComments.commentsFrom(comments, position(start, 0)) - 1;
 		while (i >= 0 && DocComments.line(comments.get(i).end()) == start) {
 			var to = comments.get(i).start();
 			start = DocComments.line(to);
@@ -224,7 +224,7 @@ class FieldConsolidationFixer implements CheckstyleFixer {
 					break;
 				--i;
 			}
-			if (DocComments.line(to) == start && !SourceComments.isBlank(lines, DocComments.position(start, 0), to))
+			if (DocComments.line(to) == start && !SourceComments.isBlank(lines, position(start, 0), to))
 				return -1;
 		}
 		return start;
@@ -317,9 +317,9 @@ class FieldConsolidationFixer implements CheckstyleFixer {
 		final var text = token.getText();
 		final var lastBreak = text.lastIndexOf('\n');
 		if (lastBreak < 0)
-			return DocComments.position(token.getLineNo(), token.getColumnNo() + text.codePointCount(0, text.length()));
+			return position(token.getLineNo(), token.getColumnNo() + text.codePointCount(0, text.length()));
 		final var breaks = (int) text.chars().filter(c -> c == '\n').count();
-		return DocComments.position(token.getLineNo() + breaks, text.codePointCount(lastBreak + 1, text.length()));
+		return position(token.getLineNo() + breaks, text.codePointCount(lastBreak + 1, text.length()));
 	}
 
 	/**
@@ -427,11 +427,6 @@ class FieldConsolidationFixer implements CheckstyleFixer {
 		return declarator.findFirstToken(TokenTypes.IDENT).getText() + " = " + FieldConsolidationCheck.oneLineInitializer(lines, declarator);
 	}
 
-	@CheckReturnValue
-	private static long position(@Nonnull DetailAST node) {
-		return DocComments.position(node.getLineNo(), node.getColumnNo());
-	}
-
 	/**
 	 * The skip reasons of the {@link Refusals} of the buffer {@code lines}, parsed as {@code root},
 	 * kept from earlier events while it is unchanged. The same parse is the same buffer, so only a
@@ -473,7 +468,7 @@ class FieldConsolidationFixer implements CheckstyleFixer {
 		final var first = run.getFirst();
 		final var firstDeclarator = first.declarators().getFirst();
 		final var startLine = DocComments.line(first.start());
-		final var lineStart = DocComments.position(startLine, 0);
+		final var lineStart = position(startLine, 0);
 		final var semiLine = DocComments.line(first.semi());
 		final var endLine = DocComments.line(run.getLast().semi());
 		if (SourceComments.rangeDirectiveOn(comments, startLine, endLine))

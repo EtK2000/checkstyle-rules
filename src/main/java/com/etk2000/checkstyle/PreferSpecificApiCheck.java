@@ -162,8 +162,6 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	private static final int MIN_SDK_TO_ARRAY_GENERATOR = 33;
 	private static final List<String> INT_INT_PARAMETERS = List.of("int", "int");
 	private static final List<String> INT_PARAMETER = List.of("int");
-	/** The JDK classes whose simple name a rule reads as its receiver ({@link #isClassReceiver}). */
-	private static final Set<String> CLASS_RECEIVER_NAMES = Set.of("Arrays", "Collections", "Collectors", "Integer", "Objects", "Stream", "String");
 	/** The annotation members that name the exceptions a test method has to throw ({@link #expectsApart}). */
 	private static final Set<String> EXPECTING_MEMBERS = Set.of("expected", "expectedExceptions");
 	/**
@@ -1729,18 +1727,17 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	@CheckReturnValue
 	private static boolean runsInEnclosingCode(@Nonnull DetailAST objBlock) {
 		final var owner = objBlock.getParent();
-		final var holder = owner.getParent();
-		return owner.getType() == TokenTypes.LITERAL_NEW || holder != null && holder.getType() == TokenTypes.SLIST;
+		return owner.getType() == TokenTypes.LITERAL_NEW || owner.getParent().getType() == TokenTypes.SLIST;
 	}
 
 	/**
 	 * Which names a source file next to {@code filePath}, other than its own, declares: a class of
 	 * the file's package, which the checkstyle classpath cannot load and which takes the name ahead
 	 * of every on-demand import and {@code java.lang} (JLS 6.4.1, 7.5.2). The names looked for are
-	 * {@link #CLASS_RECEIVER_NAMES}, {@link #REPLACEMENT_TYPE_NAMES} and every name in {@code root}
-	 * that looks like a type's, a qualifier ({@code TimeUnit.SECONDS}) or the type of a variable or
-	 * method alike, since the runtime gate reads constants and return types through them
-	 * ({@link CollectionRewriteSafety}). Empty without a path to look beside.
+	 * {@link #REPLACEMENT_TYPE_NAMES} and every name in {@code root} that looks like a type's: a
+	 * rule's receiver ({@link #isClassReceiver}), a qualifier ({@code TimeUnit.SECONDS}) or the type
+	 * of a variable or method alike, since the runtime gate reads constants and return types through
+	 * them ({@link CollectionRewriteSafety}). Empty without a path to look beside.
 	 */
 	@CheckReturnValue
 	@Nonnull
@@ -1748,8 +1745,7 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 		if (filePath == null)
 			return Set.of();
 
-		final var candidates = new HashSet<>(CLASS_RECEIVER_NAMES);
-		candidates.addAll(REPLACEMENT_TYPE_NAMES);
+		final var candidates = new HashSet<>(REPLACEMENT_TYPE_NAMES);
 		for (var ident : AstQuery.collectMatching(root, node -> node.getType() == TokenTypes.IDENT && JavaNaming.looksLikeType(node.getText())))
 			candidates.add(ident.getText());
 

@@ -123,6 +123,13 @@ public class ProjectClasspathsTest {
 		return project;
 	}
 
+	private static void assertFixTasksGet(@Nonnull Project project, @Nonnull String maxLineLength, @Nonnull String minSdk) {
+		for (var task : project.getTasks().withType(CheckstyleFixTask.class)) {
+			assertEquals(maxLineLength, task.getMaxLineLength().get(), task.getName());
+			assertEquals(minSdk, task.getMinSdk().get(), task.getName());
+		}
+	}
+
 	@CheckReturnValue
 	@Nonnull
 	private static Set<Task> checkstyleDependenciesOfCheck(@Nonnull Project project) {
@@ -147,6 +154,28 @@ public class ProjectClasspathsTest {
 				Arguments.of(Map.of("maxLineLength", 100), 100),
 				// what Kotlin's one-pair mapOf returns: this exact immutable type, not the Map.of one
 				Arguments.of(Collections.singletonMap("maxLineLength", 100), 100)
+		);
+	}
+
+	@CheckReturnValue
+	@Nonnull
+	private static Stream<Object> lateMapsHoldingAMinSdk() {
+		return Stream.of(19, "19");
+	}
+
+	/** Maps a script can put in the extension late, none holding a {@code minSdk}, with the limit each leaves. */
+	@CheckReturnValue
+	@Nonnull
+	private static Stream<Arguments> lateMapsWithoutAMinSdk() {
+		final var nullMinSdk = new HashMap<String, Object>();
+		nullMinSdk.put("minSdk", null);
+		return Stream.of(
+				Arguments.of(null, "120"),
+				Arguments.of(nullMinSdk, "120"),
+				Arguments.of(new HashMap<>(Map.of("custom", "x")), "120"),
+				Arguments.of(Map.of(), "120"),
+				Arguments.of(Collections.singletonMap("custom", "x"), "120"),
+				Arguments.of(Map.of("maxLineLength", 100), "100")
 		);
 	}
 
@@ -230,6 +259,36 @@ public class ProjectClasspathsTest {
 		configure.execute(project);
 		((ProjectInternal) project).evaluate();
 		return project;
+	}
+
+	/** {@link #javaProject(Action)} with a manifest setting {@code minSdk} 21, which no default could be. */
+	@CheckReturnValue
+	@Nonnull
+	private Project manifestProject(@Nonnull Action<Project> configure) throws Exception {
+		final var manifest = dir.resolve("java/src/main/AndroidManifest.xml");
+		Files.createDirectories(manifest.getParent());
+		Files.writeString(manifest, "<manifest><uses-sdk android:minSdkVersion=\"21\"/></manifest>");
+		return javaProject(configure);
+	}
+
+	@CheckReturnValue
+	@Nonnull
+	private Project manifestProjectReplacingTheMapLate(@Nullable Map<String, Object> late) throws Exception {
+		return manifestProjectReplacingTheMapLate(
+				late,
+				project -> {
+				}
+		);
+	}
+
+	/** {@link #manifestProject} whose script replaces the extension's map in its own {@code afterEvaluate}, after this plugin's has run. */
+	@CheckReturnValue
+	@Nonnull
+	private Project manifestProjectReplacingTheMapLate(@Nullable Map<String, Object> late, @Nonnull Action<Project> configure) throws Exception {
+		return manifestProject(project -> {
+			project.afterEvaluate(evaluated -> evaluated.getExtensions().getByType(CheckstyleExtension.class).setConfigProperties(late));
+			configure.execute(project);
+		});
 	}
 
 	@CheckReturnValue
@@ -426,7 +485,7 @@ public class ProjectClasspathsTest {
 		project.getExtensions().getByType(CheckstyleExtension.class).setConfigProperties(new HashMap<>(Map.of("custom", "x")));
 		final var fix = project.getTasks().named("checkstyleFix", CheckstyleFixTask.class).get();
 		assertEquals("120", fix.getMaxLineLength().get());
-		assertNull(fix.getMinSdk().getOrNull());
+		assertEquals(String.valueOf(Integer.MAX_VALUE), fix.getMinSdk().get());
 	}
 
 	@Test
@@ -560,6 +619,58 @@ public class ProjectClasspathsTest {
 	}
 
 	@Test
+	public void testLateFallbackReachesEveryCheckstyleTask() throws Exception {
+		final var project = manifestProjectReplacingTheMapLate(Map.of("custom", "x"), p -> p.getTasks().register("checkstyleExtra", Checkstyle.class));
+		for (var name : List.of("checkstyleExtra", "checkstyleMain", "checkstyleTest"))
+			assertEquals("21", runtimeProperties(project.getTasks().named(name, Checkstyle.class).get()).get("minSdk"), name);
+	}
+
+	@MethodSource("lateMapsHoldingAMinSdk")
+	@ParameterizedTest
+	public void testLateMapMinSdkWins(@Nonnull Object minSdk) throws Exception {
+		final var project = manifestProjectReplacingTheMapLate(Map.of("minSdk", minSdk));
+		assertFixTasksGet(project, "120", "19");
+		final var task = project.getTasks().named("checkstyleMain", Checkstyle.class).get();
+		assertEquals("19", task.getInputs().getProperties().get("minSdk"));
+		assertEquals(minSdk, runtimeProperties(task).get("minSdk"));
+	}
+
+	@MethodSource("lateMapsWithoutAMinSdk")
+	@ParameterizedTest
+	public void testLateMapWithoutMinSdkFallsBack(@Nullable Map<String, Object> late, @Nonnull String maxLineLength) throws Exception {
+		final var before = late == null ? null : new HashMap<>(late);
+		final var project = manifestProjectReplacingTheMapLate(late);
+		assertFixTasksGet(project, maxLineLength, "21");
+		final var task = project.getTasks().named("checkstyleMain", Checkstyle.class).get();
+		final var expected = late == null ? new HashMap<String, Object>() : new HashMap<>(late);
+		expected.put("minSdk", "21");
+		expected.put(CheckstylePlugin.PROJECT_CLASSPATH_FILE_PROPERTY, HandProjectClasspath.fileOf(task).getAbsolutePath());
+		assertEquals(expected, runtimeProperties(task));
+		assertEquals(before, late);
+	}
+
+	/** The late map holds no {@code minSdk} to key the task on, so the resolved one is an input of its own. */
+	@Test
+	public void testLateMapWithoutMinSdkKeepsItAnInput() throws Exception {
+		final var project = manifestProjectReplacingTheMapLate(Map.of("custom", "x"));
+		assertEquals("21", project.getTasks().named("checkstyleMain", Checkstyle.class).get().getInputs().getProperties().get("minSdk"));
+	}
+
+	@Test
+	public void testLateNullMapWithTaskMaxLineLengthReportsTheOverride() throws Exception {
+		final var project = manifestProjectReplacingTheMapLate(null);
+		final var thrown = assertThrows(
+				GradleException.class,
+				() -> {
+					final var task = project.getTasks().named("checkstyleMain", Checkstyle.class).get();
+					task.setConfigProperties(Map.of("maxLineLength", "100"));
+					runtimeProperties(task);
+				}
+		);
+		assertEquals(overrideMessage("100", "120"), thrown.getMessage());
+	}
+
+	@Test
 	public void testLaterExtensionChangeKept() throws Exception {
 		final var project = javaProject(p -> p.afterEvaluate(evaluated -> evaluated.getExtensions().getByType(CheckstyleExtension.class).getConfigProperties().put("late", "y")));
 		assertEquals("y", runtimeProperties(project.getTasks().named("checkstyleMain", Checkstyle.class).get()).get("late"));
@@ -571,7 +682,12 @@ public class ProjectClasspathsTest {
 		project.getExtensions().getByType(CheckstyleExtension.class).setConfigProperties(new HashMap<>(Map.of("late", "y")));
 		final var task = project.getTasks().named("checkstyleMain", Checkstyle.class).get();
 		assertEquals(
-				Map.of("custom", "x", "late", "y", CheckstylePlugin.PROJECT_CLASSPATH_FILE_PROPERTY, HandProjectClasspath.fileOf(task).getAbsolutePath()),
+				Map.of(
+						"custom", "x",
+						"late", "y",
+						"minSdk", String.valueOf(Integer.MAX_VALUE),
+						CheckstylePlugin.PROJECT_CLASSPATH_FILE_PROPERTY, HandProjectClasspath.fileOf(task).getAbsolutePath()
+				),
 				runtimeProperties(task)
 		);
 	}
@@ -602,6 +718,14 @@ public class ProjectClasspathsTest {
 				List.of(dir.resolve("lib.jar").toFile(), dir.resolve("other.jar").toFile()),
 				classpathFileOf(project.getTasks().named("checkstyleMain", Checkstyle.class).get()).projectClasspath()
 		);
+	}
+
+	@Test
+	public void testMapNotReplacedKeepsResolvedMinSdk() throws Exception {
+		final var project = manifestProject(p -> {
+		});
+		assertFixTasksGet(project, "120", "21");
+		assertEquals("21", runtimeProperties(project.getTasks().named("checkstyleMain", Checkstyle.class).get()).get("minSdk"));
 	}
 
 	/**
@@ -651,6 +775,13 @@ public class ProjectClasspathsTest {
 		}
 	}
 
+	@Test
+	public void testScriptBodyMinSdkIsStillOverwritten() throws Exception {
+		final var project = manifestProject(p -> p.getExtensions().getByType(CheckstyleExtension.class).getConfigProperties().put("minSdk", "19"));
+		assertFixTasksGet(project, "120", "21");
+		assertEquals("21", runtimeProperties(project.getTasks().named("checkstyleMain", Checkstyle.class).get()).get("minSdk"));
+	}
+
 	@MethodSource("sameMaxLineLengths")
 	@ParameterizedTest
 	public void testTaskCopyingTheExtensionMapPasses(@Nonnull Object maxLineLength) throws Exception {
@@ -668,6 +799,24 @@ public class ProjectClasspathsTest {
 						"extra", "x",
 						"maxLineLength", maxLineLength,
 						"minSdk", String.valueOf(Integer.MAX_VALUE),
+						CheckstylePlugin.PROJECT_CLASSPATH_FILE_PROPERTY, HandProjectClasspath.fileOf(task).getAbsolutePath()
+				),
+				runtimeProperties(task)
+		);
+	}
+
+	@Test
+	public void testTaskMapWithoutMinSdkGetsTheLateFallback() throws Exception {
+		final var project = manifestProjectReplacingTheMapLate(
+				Map.of("custom", "x"),
+				p -> p.getTasks().named("checkstyleMain", Checkstyle.class, task -> task.setConfigProperties(Map.of("own", "y")))
+		);
+		final var task = project.getTasks().named("checkstyleMain", Checkstyle.class).get();
+		assertEquals(
+				Map.of(
+						"custom", "x",
+						"minSdk", "21",
+						"own", "y",
 						CheckstylePlugin.PROJECT_CLASSPATH_FILE_PROPERTY, HandProjectClasspath.fileOf(task).getAbsolutePath()
 				),
 				runtimeProperties(task)
@@ -709,6 +858,16 @@ public class ProjectClasspathsTest {
 		final var task = project.getTasks().named("checkstyleMain", Checkstyle.class).get();
 		assertEquals(overrideMessage("100", "120"), assertThrows(GradleException.class, () -> runtimeProperties(task)).getMessage());
 		assertFalse(HandProjectClasspath.fileOf(task).exists());
+	}
+
+	@Test
+	public void testTaskMinSdkBeatsTheLateFallback() throws Exception {
+		final var project = manifestProjectReplacingTheMapLate(
+				Map.of("custom", "x"),
+				p -> p.getTasks().named("checkstyleMain", Checkstyle.class, task -> task.setConfigProperties(Map.of("minSdk", "34")))
+		);
+		assertFixTasksGet(project, "120", "21");
+		assertEquals("34", runtimeProperties(project.getTasks().named("checkstyleMain", Checkstyle.class).get()).get("minSdk"));
 	}
 
 	@Test

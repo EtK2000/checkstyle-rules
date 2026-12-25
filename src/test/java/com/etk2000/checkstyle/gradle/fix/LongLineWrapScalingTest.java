@@ -26,6 +26,16 @@ public class LongLineWrapScalingTest {
 	/** ScalingAssertions stops after a minute, but only between runs. */
 	private static final long SCALING_TIMEOUT_SECONDS = 120;
 
+	/**
+	 * A chain of {@code size} calls with one short argument each, parsed once:
+	 * {@code f(a).f(a)….f(a);}.
+	 */
+	@Nonnull
+	private static Round callChain(int size) {
+		final var lines = List.of("class T {", "\tvoid m() {", "\t\tf(a)" + ".f(a)".repeat(size - 1) + ";", "\t}", "}");
+		return FixerAst.withAstUncached(lines, root -> Round.of(lines, root));
+	}
+
 	@Nonnull
 	private static List<String> commented(int size) {
 		final var lines = new ArrayList<String>();
@@ -76,9 +86,23 @@ public class LongLineWrapScalingTest {
 	}
 
 	/**
+	 * A chain of {@code size} empty {@code else if}s before an {@code else} with a body, so none of them
+	 * goes, parsed once. The last one's line, at index {@code 2 * size + 2}, carries a comment.
+	 */
+	@Nonnull
+	private static Round emptyElseIfChain(int size) {
+		final var lines = new ArrayList<>(List.of("class T {", "\tvoid m(boolean x) {", "\t\tif (x) {", "\t\t}"));
+		for (var i = 0; i < size; ++i) {
+			lines.add("\t\telse if (x) {" + (i == size - 1 ? " // why" : ""));
+			lines.add("\t\t}");
+		}
+		lines.addAll(List.of("\t\telse", "\t\t\tuse(1);", "\t}", "}"));
+		return FixerAst.withAstUncached(lines, root -> Round.of(lines, root));
+	}
+
+	/**
 	 * Fields whose initializer is a call holding another, each argument too long to share a line
-	 * with the others: each breaks after its {@code =}, then both calls split one argument per line,
-	 * eight lines in all.
+	 * with the others: both calls split where they stand, one argument per line, seven lines in all.
 	 */
 	@Nonnull
 	private static List<String> nested(int size) {
@@ -93,6 +117,16 @@ public class LongLineWrapScalingTest {
 		}
 		lines.add("}");
 		return lines;
+	}
+
+	/**
+	 * A condition of {@code size} parenthesized groups, each the last operand of the one around it,
+	 * parsed once: {@code if (!(value && (value && … (value && b)…)))}.
+	 */
+	@Nonnull
+	private static Round nestedGroups(int size) {
+		final var lines = List.of("class T {", "\tvoid m() {", "\t\tif (!" + "(value && ".repeat(size) + "b" + ")".repeat(size) + ")", "\t\t\tuse();", "\t}", "}");
+		return FixerAst.withAstUncached(lines, root -> Round.of(lines, root));
 	}
 
 	/**
@@ -128,6 +162,16 @@ public class LongLineWrapScalingTest {
 	private static Round ternaryChain(int size) {
 		final var calls = "f(".repeat(size) + "z ? a : b)" + " ? a : b)".repeat(size - 1);
 		final var lines = List.of("class T {", "\tvoid m() {", "\t\tx = " + calls + ";", "\t}", "}");
+		return FixerAst.withAstUncached(lines, root -> Round.of(lines, root));
+	}
+
+	/**
+	 * A condition whose one group holds {@code size} operands, parsed once:
+	 * {@code if (!(value && … && value))}.
+	 */
+	@Nonnull
+	private static Round wideGroup(int size) {
+		final var lines = List.of("class T {", "\tvoid m() {", "\t\tif (!(value" + " && value".repeat(size - 1) + "))", "\t\t\tuse();", "\t}", "}");
 		return FixerAst.withAstUncached(lines, root -> Round.of(lines, root));
 	}
 
@@ -203,6 +247,61 @@ public class LongLineWrapScalingTest {
 
 	@Test
 	@Timeout(threadMode = ThreadMode.SEPARATE_THREAD, value = SCALING_TIMEOUT_SECONDS)
+	public void testEmptyElseIfChainCommentMovesInLinearTime() throws Exception {
+		assertScalesLinearly(
+				DEPTH_SMALLEST,
+				DEPTH_LARGEST,
+				LongLineWrapScalingTest::emptyElseIfChain,
+				(size, round) -> {
+					final var start = System.nanoTime();
+					final var rewrap = LongLineWrap.rewrap(round, 2 * size + 2);
+					final var elapsed = System.nanoTime() - start;
+					assertEquals(List.of("\t\t// why", "\t\telse if (x) {"), rewrap.replacement());
+					return elapsed;
+				}
+		);
+	}
+
+	@Test
+	@Timeout(threadMode = ThreadMode.SEPARATE_THREAD, value = SCALING_TIMEOUT_SECONDS)
+	public void testLogicalChainInAGroupBreaksInLinearTime() throws Exception {
+		assertScalesLinearly(
+				DEPTH_SMALLEST,
+				DEPTH_LARGEST,
+				LongLineWrapScalingTest::wideGroup,
+				(size, round) -> {
+					final var start = System.nanoTime();
+					final var rewrap = LongLineWrap.rewrap(round, 2);
+					final var elapsed = System.nanoTime() - start;
+					final var expected = new ArrayList<String>();
+					expected.add("\t\tif (!(value" + " && value".repeat(11));
+					for (var remaining = size - 12; remaining > 0; remaining -= 11)
+						expected.add("\t\t\t\t&& value" + " && value".repeat(Math.min(remaining, 11) - 1) + (remaining > 11 ? "" : "))"));
+					assertEquals(expected, rewrap.replacement());
+					return elapsed;
+				}
+		);
+	}
+
+	@Test
+	@Timeout(threadMode = ThreadMode.SEPARATE_THREAD, value = SCALING_TIMEOUT_SECONDS)
+	public void testLongCallChainSplitsInLinearTime() throws Exception {
+		assertScalesLinearly(
+				DEPTH_SMALLEST,
+				DEPTH_LARGEST,
+				LongLineWrapScalingTest::callChain,
+				(size, round) -> {
+					final var start = System.nanoTime();
+					final var rewrap = LongLineWrap.rewrap(round, 2);
+					final var elapsed = System.nanoTime() - start;
+					assertEquals(List.of("\t\tf(a)" + ".f(a)".repeat(size - 2) + ".f(", "\t\t\t\ta", "\t\t);"), rewrap.replacement());
+					return elapsed;
+				}
+		);
+	}
+
+	@Test
+	@Timeout(threadMode = ThreadMode.SEPARATE_THREAD, value = SCALING_TIMEOUT_SECONDS)
 	public void testNestedCallSplitsInLinearTime() throws Exception {
 		assertScalesLinearly(
 				SMALLEST,
@@ -214,7 +313,27 @@ public class LongLineWrapScalingTest {
 					final var rewrapped = LongLineWrap.rewrapAll(lines, Set.of(), line -> false, "T.java");
 					final var elapsed = System.nanoTime() - start;
 					assertEquals(size, rewrapped);
-					assertEquals(8 * size + 2 * size / GROUP + 2, lines.size());
+					assertEquals(7 * size + 2 * size / GROUP + 2, lines.size());
+					return elapsed;
+				}
+		);
+	}
+
+	@Test
+	@Timeout(threadMode = ThreadMode.SEPARATE_THREAD, value = SCALING_TIMEOUT_SECONDS)
+	public void testNestedLogicalGroupsBreakInLinearTime() throws Exception {
+		assertScalesLinearly(
+				DEPTH_SMALLEST,
+				DEPTH_LARGEST,
+				LongLineWrapScalingTest::nestedGroups,
+				(size, round) -> {
+					final var start = System.nanoTime();
+					final var rewrap = LongLineWrap.rewrap(round, 2);
+					final var elapsed = System.nanoTime() - start;
+					assertEquals(
+							List.of("\t\tif (!(value", "\t\t\t\t&& " + "(value && ".repeat(size - 1) + "b" + ")".repeat(size) + ")"),
+							rewrap.replacement()
+					);
 					return elapsed;
 				}
 		);

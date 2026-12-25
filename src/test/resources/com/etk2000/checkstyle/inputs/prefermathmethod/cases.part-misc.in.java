@@ -474,6 +474,19 @@ class InputPreferMathMethodIfAbsFoldWiderThanEveryLineSliceViolation {
 }
 // === end ===
 
+// === case: if_escaped_comment_end_skipped ===
+// skip-reason: cannot fix: a comment the fix moves is a tool directive or holds an escaped line break, which merging it into one line comment would change
+class InputPreferMathMethodIfEscapedCommentEndSkippedSliceViolation {
+	int m(int a, int b, int r) {
+		if (a > b) // violation: Replace this if-else with 'Math.max(a, b)'.
+			r = a; /* first \u002a\u002f else if (b > 2) r = 7; /* second */
+		else
+			r = b;
+		return r;
+	}
+}
+// === end ===
+
 // === case: if_max_after_else_fold_over_budget_only_after_tab_expansion ===
 class InputPreferMathMethodIfMaxAfterElseFoldOverBudgetOnlyAfterTabExpansionSliceViolation {
 	int firstOperandNamedToPassTheLimitOnceTabbedIn, secondOperandNamedToPassTheLimitOnceTabbed;

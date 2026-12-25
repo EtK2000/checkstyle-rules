@@ -27,13 +27,14 @@ public class SpanReformatTest {
 	public void beginsInMultilineLiteralByLineFlagsEveryLineWithEscapedDelimiter() {
 		assertArrayEquals(
 				new boolean[] {true, true},
-				SpanReformat.beginsInMultilineLiteralByLine(List.of("x(" + ESCAPED_QUOTE + ",", "y);"), 0, 1)
+				SpanReformat.beginsInMultilineLiteralByLine(List.of("x(" + ESCAPED_QUOTE + ",", "y);"), 0, 1, LexerState.NONE)
 		);
 	}
 
 	@Test
 	public void beginsInMultilineLiteralByLineSeedsFromSpanEntryState() {
-		assertArrayEquals(new boolean[] {true, false}, SpanReformat.beginsInMultilineLiteralByLine(SPAN_OPENING_ON_TEXT_BLOCK_CLOSE, 2, 3));
+		final var entry = SpanReformat.lexerStateAt(SPAN_OPENING_ON_TEXT_BLOCK_CLOSE, 2);
+		assertArrayEquals(new boolean[] {true, false}, SpanReformat.beginsInMultilineLiteralByLine(SPAN_OPENING_ON_TEXT_BLOCK_CLOSE, 2, 3, entry));
 	}
 
 	@Test

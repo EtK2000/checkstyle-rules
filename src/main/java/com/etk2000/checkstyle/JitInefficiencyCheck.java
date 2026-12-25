@@ -608,7 +608,9 @@ public class JitInefficiencyCheck extends AbstractMinSdkCheck {
 			return null;
 		final var method = receiver.getNextSibling();
 		if (method == null || method.getType() != TokenTypes.IDENT
-				|| !REGEX_STRING_METHODS.contains(method.getText()))
+				|| !REGEX_STRING_METHODS.contains(method.getText())
+				|| !stringDeclaresRegexOverload(methodCall, method.getText())
+				|| !ancestorIsLoop(methodCall))
 			return null;
 		if (receiver.getType() == TokenTypes.IDENT) {
 			final var receiverName = receiver.getText();
@@ -620,8 +622,6 @@ public class JitInefficiencyCheck extends AbstractMinSdkCheck {
 				return null;
 		}
 		else if (receiver.getType() != TokenTypes.STRING_LITERAL)
-			return null;
-		if (!stringDeclaresRegexOverload(methodCall, method.getText()) || !ancestorIsLoop(methodCall))
 			return null;
 		if ("split".equals(method.getText()) && splitArgumentTakesFastPath(methodCall))
 			return null;

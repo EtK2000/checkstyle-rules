@@ -88,6 +88,15 @@ class InputLambdaParamBlockCommentBeforeArrowSliceViolation {
 }
 // === end ===
 
+// === case: block_comment_single_character_line ===
+// imports: java.util.function.BiFunction
+class InputLambdaParamBlockCommentSingleCharacterLineSliceViolation {
+	void m() {
+		final BiFunction<String, String, String> f = (a, b) -> a + b; // }
+	}
+}
+// === end ===
+
 // === case: block_comment_trailing_name ===
 // imports: java.util.List
 class InputLambdaParamBlockCommentTrailingNameSliceViolation {
@@ -113,6 +122,20 @@ class InputLambdaParamBlockCommentTrailingNameAnnotatedSliceViolation {
 class InputLambdaParamBlockCommentTrailingNameSecondParamSliceViolation {
 	void m(List<String> list) {
 		list.sort((x, y) /* c */ -> x.compareTo(y));
+	}
+}
+// === end ===
+
+// === case: escaped_comment_end_not_reported ===
+// imports: java.util.Comparator
+class InputLambdaParamEscapedCommentEndNotReportedSliceViolation {
+	void acrossLines() {
+		final Comparator<String> c = (String a, /* first \u002a\u002f String c, /* second */
+				String b) -> a.compareTo(b);
+	}
+
+	void onOneLine() {
+		final Comparator<String> c = (String a, /* first \u002a\u002f String c, /* second */ String b) -> a.compareTo(b);
 	}
 }
 // === end ===
@@ -156,6 +179,15 @@ class InputLambdaParamNoSpaceBeforeArrowSliceViolation {
 
 	void m() {
 		final F f = s-> s.length;
+	}
+}
+// === end ===
+
+// === case: one_line_directive_comment ===
+// imports: java.util.List
+class InputLambdaParamOneLineDirectiveCommentSliceViolation {
+	void m(List<String> list) {
+		list.forEach(x /* NOSONAR */ -> System.out.println(x));
 	}
 }
 // === end ===

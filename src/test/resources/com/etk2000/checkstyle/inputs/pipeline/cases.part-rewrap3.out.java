@@ -240,11 +240,10 @@ class T {
 
 // === case: rewrap_args_side_by_side_last_refused ===
 class T {
-	void m() {
-		if (!(check(
+	long m() {
+		return (check(
 				3000000000L, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
-		) && check(flag ? first : second)))
-			use(first);
+		) + check(flag ? first : second));
 	}
 }
 // === end ===
@@ -371,6 +370,68 @@ class T {
 						bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 				)
 		);
+	}
+}
+// === end ===
+
+// === case: rewrap_comment_do_while_while_line ===
+class T {
+	void m(long total) {
+		// wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+		do ++total;
+		while (total < 3000000000L);
+	}
+}
+// === end ===
+
+// === case: rewrap_comment_else_if_nested_in_catch ===
+class T {
+	void m(long total) {
+		try {
+			use(1);
+		}
+		catch (RuntimeException e) {
+			if (total > 9)
+				use(2);
+			// wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+			else if (total > 3000000000L)
+				use(3);
+		}
+	}
+}
+// === end ===
+
+// === case: rewrap_comment_else_if_two_trailing ===
+class T {
+	void m(long total) {
+		if (total > 9)
+			use(1);
+		/* first */
+		// wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+		else if (total > 3000000000L)
+			use(2);
+	}
+}
+// === end ===
+
+// === case: rewrap_comment_empty_catch ===
+class T {
+	void m() {
+		try {
+			use(1);
+		}
+		// wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+		catch (@Max(3000000000L) RuntimeException e) {
+		}
+	}
+}
+// === end ===
+
+// === case: rewrap_comment_escaped_plain_character_moves ===
+class T {
+	void m(long total) {
+		// wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww \u0041
+		total = 3000000000L + next();
 	}
 }
 // === end ===
@@ -538,10 +599,9 @@ class T {
 // === case: rewrap_ternary_compound_assignment ===
 class T {
 	void m() {
-		accumulated +=
-				flag
-						? 3000000000L
-						: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb;
+		accumulated += flag
+				? 3000000000L
+				: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb;
 	}
 }
 // === end ===

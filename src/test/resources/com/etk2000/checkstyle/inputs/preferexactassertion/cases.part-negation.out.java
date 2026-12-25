@@ -442,6 +442,16 @@ class NegationChainWhitespaceBetweenBangsSlice {
 }
 // === end ===
 
+// === case: negation_escaped_comment_end_skipped ===
+// skip-reason: cannot fix: a comment the fix moves is a tool directive or holds an escaped line break, which merging it into one line comment would change
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
+class NegationEscapedCommentEndSkippedSlice {
+	void m(boolean flag, boolean other) {
+		assertTrue(! /* first \u002a\u002f other || ! /* second */ !flag);
+	}
+}
+// === end ===
+
 // === case: negation_instance_of_junit4_fallback ===
 // imports: static org.junit.Assert.assertFalse
 // imports: static org.junit.Assert.assertTrue

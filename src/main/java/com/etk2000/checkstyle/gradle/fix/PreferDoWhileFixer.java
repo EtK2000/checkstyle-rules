@@ -1,7 +1,6 @@
 package com.etk2000.checkstyle.gradle.fix;
 
 import com.etk2000.checkstyle.AstSpan;
-import com.etk2000.checkstyle.AstSpan.TextPos;
 import com.etk2000.checkstyle.AstSpan.TextSpan;
 import com.etk2000.checkstyle.ControlFlowBracesCheck;
 import com.etk2000.checkstyle.JavaLineScanner;
@@ -95,15 +94,9 @@ class PreferDoWhileFixer implements CheckstyleFixer {
 	@CheckReturnValue
 	@Nonnull
 	private static TextSpan keptRegion(@Nonnull List<String> lines, @Nonnull TextSpan body) {
-		final var end = body.end();
-		final var line = lines.get(end.line());
-		final var tail = new TextSpan(end, new TextPos(end.line(), line.length()));
-		final var rest = line.substring(end.index());
-		if (!JavaLineScanner.stripCommentsAndStrings(rest, LexerState.NONE).isBlank()
-				|| JavaLineScanner.stateAfter(rest, LexerState.NONE).inMultilineLiteral()
-				|| SpanComments.mergeable(SpanComments.inside(lines, tail, List.of())))
-			return body;
-		return new TextSpan(body.start(), tail.end());
+		final var extended = AstSpan.extendedOverTrailingComment(lines, body.start(), body.end());
+		final var tail = new TextSpan(body.end(), extended.end());
+		return SpanComments.mergeable(SpanComments.inside(lines, tail, List.of())) ? body : extended;
 	}
 
 	/**

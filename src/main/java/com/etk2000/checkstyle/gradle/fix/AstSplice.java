@@ -8,7 +8,6 @@ import com.etk2000.checkstyle.ast.AstQuery;
 import com.puppycrawl.tools.checkstyle.api.DetailAST;
 import com.puppycrawl.tools.checkstyle.api.TokenTypes;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import javax.annotation.CheckReturnValue;
@@ -35,23 +34,6 @@ final class AstSplice {
 	static TextPos afterLparenOf(@Nonnull List<String> lines, @Nonnull DetailAST call) {
 		final var lparen = positionOf(lines, call);
 		return lparen == null ? null : new TextPos(lparen.line(), lparen.index() + 1);
-	}
-
-	/**
-	 * The {@code ELIST} children of {@code call} that are arguments rather than separators.
-	 */
-	@CheckReturnValue
-	@Nonnull
-	static List<DetailAST> argumentsIn(@Nonnull DetailAST call) {
-		final var arguments = new ArrayList<DetailAST>();
-		final var elist = call.findFirstToken(TokenTypes.ELIST);
-		if (elist == null)
-			return arguments;
-		for (var child = elist.getFirstChild(); child != null; child = child.getNextSibling()) {
-			if (child.getType() != TokenTypes.COMMA)
-				arguments.add(child);
-		}
-		return arguments;
 	}
 
 	/**
