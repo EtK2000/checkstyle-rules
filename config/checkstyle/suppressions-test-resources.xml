@@ -196,10 +196,18 @@
 	<suppress id="NoTrailingWhitespace" files="inputs[\\/]trailingwhitespace[\\/]" />
 	<!-- The pipeline topic's cases run whole through the fix pipeline, so its inputs break the fixable checks they exercise -->
 	<suppress checks="AnnotationOwnLineCheck" files="inputs[\\/]pipeline[\\/]cases\.in\.java" />
+	<suppress checks="AnnotationOwnLineCheck" files="inputs[\\/]pipeline[\\/]cases\.part-rewrap\.in\.java" />
+	<suppress checks="AnnotationOwnLineCheck" files="inputs[\\/]pipeline[\\/]cases\.part-rewrap2\.in\.java" />
+	<suppress checks="AnnotationOwnLineCheck" files="inputs[\\/]pipeline[\\/]cases\.part-rewrap3\.in\.java" />
+	<suppress checks="AnnotationOwnLineCheck" files="inputs[\\/]pipeline[\\/]cases\.part-rewrap4\.in\.java" />
 	<suppress checks="BraceOwnLineCheck" files="inputs[\\/]pipeline[\\/]cases\.in\.java" />
 	<suppress checks="ClassStructureOrderCheck" files="inputs[\\/]pipeline[\\/]cases\.(in|out)\.java" />
 	<suppress checks="ControlFlowBracesCheck" files="inputs[\\/]pipeline[\\/]cases\.(in|out)\.java" />
 	<suppress checks="ExplicitInitialization" files="inputs[\\/]pipeline[\\/]cases\.(in|out)\.java" />
+	<suppress checks="ExplicitInitialization" files="inputs[\\/]pipeline[\\/]cases\.part-rewrap\.in\.java" />
+	<suppress checks="ExplicitInitialization" files="inputs[\\/]pipeline[\\/]cases\.part-rewrap2\.in\.java" />
+	<suppress checks="ExplicitInitialization" files="inputs[\\/]pipeline[\\/]cases\.part-rewrap3\.in\.java" />
+	<suppress checks="ExplicitInitialization" files="inputs[\\/]pipeline[\\/]cases\.part-rewrap4\.in\.java" />
 	<suppress checks="FieldConsolidationCheck" files="inputs[\\/]pipeline[\\/]cases\.((part-addimport\.)?in|out)\.java" />
 	<suppress checks="FieldSortingCheck" files="inputs[\\/]pipeline[\\/]cases\.(part-addimport\.)?in\.java" />
 	<suppress checks="FinalLocalVariable" files="inputs[\\/]pipeline[\\/]cases\.in\.java" />
@@ -210,7 +218,15 @@
 	<suppress id="NoDoubleBlankLines" files="inputs[\\/]pipeline[\\/]cases\.in\.java" />
 	<suppress checks="PreferBulkOperationCheck" files="inputs[\\/]pipeline[\\/]cases\.in\.java" />
 	<suppress checks="PreferImportCheck" files="inputs[\\/]pipeline[\\/]cases\.(part-addimport\.)?in\.java" />
+	<suppress checks="PreferImportCheck" files="inputs[\\/]pipeline[\\/]cases\.part-rewrap\.in\.java" />
+	<suppress checks="PreferImportCheck" files="inputs[\\/]pipeline[\\/]cases\.part-rewrap2\.in\.java" />
+	<suppress checks="PreferImportCheck" files="inputs[\\/]pipeline[\\/]cases\.part-rewrap3\.in\.java" />
+	<suppress checks="PreferImportCheck" files="inputs[\\/]pipeline[\\/]cases\.part-rewrap4\.in\.java" />
 	<suppress checks="UpperEll" files="inputs[\\/]pipeline[\\/]cases\.in\.java" />
+	<suppress checks="UpperEll" files="inputs[\\/]pipeline[\\/]cases\.part-rewrap\.in\.java" />
+	<suppress checks="UpperEll" files="inputs[\\/]pipeline[\\/]cases\.part-rewrap2\.in\.java" />
+	<suppress checks="UpperEll" files="inputs[\\/]pipeline[\\/]cases\.part-rewrap3\.in\.java" />
+	<suppress checks="UpperEll" files="inputs[\\/]pipeline[\\/]cases\.part-rewrap4\.in\.java" />
 	<!-- Suppress regex-based checks in the regex test directory (violation files intentionally break them) -->
 	<suppress id="BlankLineAfterBreak" files="inputs[\\/]regex[\\/]" />
 	<suppress id="NoBlankLineAfterClassBrace" files="inputs[\\/]regex[\\/]" />

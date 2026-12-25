@@ -122,6 +122,11 @@ class InputControlFlowClean {
 		}
 	}
 
+	void doWhileTier2CompoundAssign(long accumulated, boolean flag) {
+		do accumulated += 3000000000L;
+		while (flag);
+	}
+
 	void doWhileTier2CompoundWhile(int x) {
 		do --x;
 		while (x > 0 && x < 100);

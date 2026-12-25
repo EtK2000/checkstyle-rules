@@ -19,8 +19,25 @@ too, but only as the last content on the merged line, otherwise the annotation i
 later comment or trailing code is not swallowed. For a `value =` written across lines the whole
 annotation collapses onto one line, with comments on either side of the value kept on the side they
 were written; when that collapse is refused, only `value = ` is stripped and the annotation keeps
-the lines it had. A fold whose result would be longer than the line-length budget is refused unless
-the source was already past it, so the fixer never hands back a line it pushed over the limit.
+the lines it had, also when the value starts on the line below the key (`@A(value =` /
+`"x" // note` / `)` -> `@A(` / `"x" // note` / `)`). A comment between `value` and its value on a
+line below then stays where it was written, and only the `value` and `=` tokens go with the
+whitespace beside them: a `//` comment after the key or after the `=`, a tool directive included
+(`@A(value = // note` / `"x")` -> `@A( // note` / `"x")`, `value = // NOSONAR` / `"x"` ->
+`// NOSONAR` / `"x"`), a comment on a line of its own between them, and a block comment running
+across lines (`value = /*` / `note */ "x"` -> `/*` / `note */ "x"`). A comment left right after the
+`(` keeps one space off it, also when none was written (`@A(value =// note` -> `@A( // note`), and
+a line the removal leaves empty goes, a blank line between the key and the `=` too (`value` / `=`
+/ `"x" // note` and `value` / (blank) / `= "x" // note` -> `@A(` / `"x" // note` / `)`, while
+without the `// note` both collapse to `@A("x")`). A block comment written right before the `=`
+stays right before the value (`@A(value` / `/* c */= "x" // note` -> `@A(` / `/* c */"x" // note`,
+or `@A(/* c */ "x")` when the collapse is made). That collapse is also not made when the joined
+line would pass the configured line limit (120 by default) and be wider than every line it joins.
+Empty parentheses always come off, however long the folded line gets (`@B( /* a long comment */` /
+`) int field;` -> `@B /* a long comment */ int field;`), and a line past the limit is left to the
+long-line re-wrap, which moves the comment above the declaration once `@B` has its own line. A tool
+directive trailing the line (`) int field; // NOSONAR`) keeps the comment there, so the line stays
+long.
 
 Decoy `@X()` / `(value =` / `value =` sequences inside a string, comment or text block are never
 matched, because nothing is matched: they are not annotations in the parse. A `value = ...`
@@ -32,10 +49,9 @@ statement below a closed annotation is likewise untouched.
 | --- | --- |
 | Multiline empty parens where a `//` line comment is not the last content on the merged line | A later comment, or code after the `)`, would be swallowed |
 | Multiline empty parens with a block comment spanning line boundaries between the parens | It cannot be written on one line |
-| Multiline `value =` holding a `//` comment or a line-crossing block comment outside the region between the `value` key and its value | The collapse is refused; only `value = ` is stripped, leaving the annotation multiline |
-| Multiline `value =` with a `//` comment or a line-crossing block comment between the `value` key and its value | Refused outright, nothing is stripped: deleting the key would join those two lines, and the comment forbids it |
+| Multiline `value =` holding a `//` comment or a line-crossing block comment | The collapse is refused; only `value = ` is stripped, leaving the annotation multiline |
 | Multiline `value =` whose value is a text block | A text block's opening delimiter has to be the last thing on its line, so collapsing would delete the line break it depends on. Only `value = ` is stripped |
-| A fold whose result would exceed the line-length budget | The redundancy would come off at the cost of a line the project's own `LineLength` rule rejects. For a multi-line `value =` the fold is simply refused and the key still comes off its own line, so the fixer never joins lines into one longer than any it replaced. Taking the parentheses off has no such fall-back, so there a span already past the budget is exempt: refusing it would keep the redundant syntax for good |
+| Multiline `value =` whose collapse would pass the line limit and be wider than every line it joins | The collapse is not made; only `value = ` is stripped, so the annotation keeps its lines and the fixer never joins lines into one longer than any it replaced. With the value on the line below `value =` (`@SomeAnnotation(value =` / `"<long>"` / `)`), `value =` goes and the value stays on its own line (`@SomeAnnotation(` / `"<long>"` / `)`). A collapse no wider than a joined line already past the limit is made |
 | A position whose text has moved under an earlier fix in the same pass | Nothing the check recognises sits at the reported position any more, so the fix is left for the next pass |
 | A buffer that does not parse | The classifier needs the parse. The fix is retried once the buffer parses |
 

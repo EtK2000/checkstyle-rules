@@ -11,7 +11,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.etk2000.checkstyle.BaseCheckTest;
+import com.etk2000.checkstyle.LambdaParameterTypeCheck;
+import com.etk2000.checkstyle.MultilineCallFormattingCheck;
 import com.etk2000.checkstyle.NoArrayTrailingCommaCheck;
+import com.etk2000.checkstyle.PreferDirectBooleanReturnCheck;
+import com.etk2000.checkstyle.PreferExactAssertionCheck;
 import com.etk2000.checkstyle.PreferImportCheck;
 import com.etk2000.checkstyle.PreferVarCheck;
 import com.etk2000.checkstyle.RedundantNumericSuffixCheck;
@@ -19,6 +23,8 @@ import com.etk2000.checkstyle.ast.AstQuery;
 import com.etk2000.checkstyle.gradle.fix.CheckstyleFixAction.ApplyFixesResult;
 import com.etk2000.checkstyle.gradle.fix.FixerAst.AstFunction;
 import com.puppycrawl.tools.checkstyle.ConfigurationLoader;
+import com.puppycrawl.tools.checkstyle.DefaultConfiguration;
+import com.puppycrawl.tools.checkstyle.TreeWalker;
 import com.puppycrawl.tools.checkstyle.api.AuditEvent;
 import com.puppycrawl.tools.checkstyle.api.CheckstyleException;
 import com.puppycrawl.tools.checkstyle.api.Configuration;
@@ -39,6 +45,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.xml.sax.InputSource;
 
+import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -163,6 +170,18 @@ public class CheckstyleFixUtilTest {
 
 	@CheckReturnValue
 	@Nonnull
+	private static Map<String, String> maxLineLengthsByModule(@Nonnull Configuration config) throws CheckstyleException {
+		final var found = new HashMap<String, String>();
+		for (var child : config.getChildren()) {
+			if (List.of(child.getPropertyNames()).contains(LineLength.MAX_LINE_LENGTH_PROPERTY))
+				found.put(child.getName(), child.getProperty(LineLength.MAX_LINE_LENGTH_PROPERTY));
+			found.putAll(maxLineLengthsByModule(child));
+		}
+		return found;
+	}
+
+	@CheckReturnValue
+	@Nonnull
 	private static Map<String, String> regexpMessagesById(@Nonnull Configuration config) throws CheckstyleException {
 		final var messages = new HashMap<String, String>();
 		for (var child : config.getChildren()) {
@@ -191,6 +210,19 @@ public class CheckstyleFixUtilTest {
 				Arguments.of("shrink", new FixResult(0, 0, List.of()), 3),
 				Arguments.of("pure insert", new FixResult(1, 0, List.of("new")), 2),
 				Arguments.of("merge", new FixResult(0, 1, List.of("ab")), 4)
+		);
+	}
+
+	/** The shipped {@code checkstyle.xml}, with {@code maxLineLength} set to the given value or left to its default. */
+	@CheckReturnValue
+	@Nonnull
+	private static Configuration shippedConfig(@Nullable String maxLineLength) throws CheckstyleException {
+		final var shippedUrl = CheckstyleFixAction.class.getResource("/com/etk2000/checkstyle/checkstyle.xml");
+		assertNotNull(shippedUrl);
+		return ConfigurationLoader.loadConfiguration(
+				new InputSource(shippedUrl.toExternalForm()),
+				name -> LineLength.MAX_LINE_LENGTH_PROPERTY.equals(name) ? maxLineLength : "",
+				ConfigurationLoader.IgnoredModulesOptions.EXECUTE
 		);
 	}
 
@@ -983,6 +1015,22 @@ public class CheckstyleFixUtilTest {
 	}
 
 	@Test
+	public void testCreateCheckerConfigMaxLineLengthMatchesTheShippedConfig() throws Exception {
+		final var limited = maxLineLengthsByModule(CheckstyleFixAction.createCheckerConfig("21", 100, null));
+		assertEquals(
+				Map.of(
+						LambdaParameterTypeCheck.class.getName(), "100",
+						MultilineCallFormattingCheck.class.getName(), "100",
+						PreferDirectBooleanReturnCheck.class.getName(), "100",
+						PreferExactAssertionCheck.class.getName(), "100"
+				),
+				limited
+		);
+		assertEquals(limited, maxLineLengthsByModule(shippedConfig("100")));
+		assertEquals(maxLineLengthsByModule(CheckstyleFixAction.createCheckerConfig("21")), maxLineLengthsByModule(shippedConfig(null)));
+	}
+
+	@Test
 	public void testCreateCheckerConfigReadsFilesAsUtf8() throws Exception {
 		assertEquals(StandardCharsets.UTF_8.name(), CheckstyleFixAction.createCheckerConfig("21").getProperty("charset"));
 	}
@@ -1201,6 +1249,23 @@ public class CheckstyleFixUtilTest {
 		assertEquals(1, result.fixCount());
 		assertEquals(List.of(SkipMessages.FIX_SUPPRESSED), result.skippedReasons().get("Object"));
 		assertTrue(result.needsAnotherPass());
+	}
+
+	@Test
+	public void testMaxLineLengthOfDefaultsWhenNoCheckCarriesOne() throws Exception {
+		final var treeWalker = new DefaultConfiguration(TreeWalker.class.getName());
+		treeWalker.addChild(new DefaultConfiguration(UpperEllCheck.class.getName()));
+		final var checker = new DefaultConfiguration("Checker");
+		checker.addChild(treeWalker);
+		assertEquals(LineLength.DEFAULT_MAX_LINE_LENGTH, CheckstyleFixAction.maxLineLengthOf(checker));
+		assertEquals(100, CheckstyleFixAction.maxLineLengthOf(CheckstyleFixAction.createCheckerConfig("21", 100, null)));
+	}
+
+	@Test
+	public void testMaxLineLengthOfSkipsTheSuppressionFilter() throws Exception {
+		final var config = CheckstyleFixAction.createCheckerConfig("21", 100, new File("config"));
+		assertEquals("SuppressionFilter", config.getChildren()[0].getName());
+		assertEquals(100, CheckstyleFixAction.maxLineLengthOf(config));
 	}
 
 	@Test

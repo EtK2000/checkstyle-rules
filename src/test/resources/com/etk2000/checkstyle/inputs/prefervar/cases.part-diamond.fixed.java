@@ -128,6 +128,28 @@ class InputPreferVarDiamondTernaryArmIsSwitchExactSliceViolation {
 }
 // === end ===
 
+// === case: diamond_ternary_nested_all_arms_exact ===
+// imports: java.util.ArrayList
+class InputPreferVarDiamondTernaryNestedAllArmsExactSliceViolation {
+	void m(boolean useArray, boolean useLinked) {
+		final var values =
+				useArray ? new ArrayList<String>() : useLinked ? new ArrayList<String>(16) : new ArrayList<String>();
+		System.out.println(values);
+	}
+}
+// === end ===
+
+// === case: diamond_ternary_nested_true_arm_exact ===
+// imports: java.util.ArrayList
+class InputPreferVarDiamondTernaryNestedTrueArmExactSliceViolation {
+	void m(boolean useArray, boolean useLinked) {
+		final var values =
+				useArray ? useLinked ? new ArrayList<String>(16) : new ArrayList<String>() : new ArrayList<String>();
+		System.out.println(values);
+	}
+}
+// === end ===
+
 // === case: diamond_three_object_args ===
 class InputPreferVarDiamondThreeObjectArgsSliceViolation {
 	static class Triple<A, B, C> {}

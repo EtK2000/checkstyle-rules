@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.etk2000.checkstyle.gradle.fix.LineLength;
 import com.puppycrawl.tools.checkstyle.JavaParser;
 import com.puppycrawl.tools.checkstyle.api.DetailAST;
 import com.puppycrawl.tools.checkstyle.api.FileContents;
@@ -102,14 +103,26 @@ public class JsonObjectPutCollapseTest {
 	@CheckReturnValue
 	@Nullable
 	private static int[] spanOf(@Nonnull String source) throws Exception {
+		return spanOf(source, LineLength.DEFAULT_MAX_LINE_LENGTH);
+	}
+
+	@CheckReturnValue
+	@Nullable
+	private static int[] spanOf(@Nonnull String source, int maxLineLength) throws Exception {
 		final var root = parse(source);
 		final var put = putCall(root);
-		return JsonObjectPutCollapse.lineSpan(root, List.of(source.split("\n", -1)), put.getLineNo() - 1, put.getColumnNo());
+		return JsonObjectPutCollapse.lineSpan(
+				root,
+				List.of(source.split("\n", -1)),
+				put.getLineNo() - 1,
+				put.getColumnNo(),
+				maxLineLength
+		);
 	}
 
 	@CheckReturnValue
 	private static boolean violates(@Nonnull String source) throws Exception {
-		return JsonObjectPutCollapse.isViolation(putCall(parse(source)), source.split("\n", -1));
+		return JsonObjectPutCollapse.isViolation(putCall(parse(source)), source.split("\n", -1), LineLength.DEFAULT_MAX_LINE_LENGTH);
 	}
 
 	@Test
@@ -194,6 +207,12 @@ public class JsonObjectPutCollapseTest {
 	public void enumConstantJoinsTheConstant() throws Exception {
 		assertTrue(violates(ENUM_CONSTANT));
 		assertArrayEquals(new int[]{1, 2}, spanOf(ENUM_CONSTANT));
+	}
+
+	@Test
+	public void fieldInitializerJoinsOnlyWithinTheGivenLimit() throws Exception {
+		assertArrayEquals(new int[]{1, 2}, spanOf(FIELD_INITIALIZER, 50));
+		assertNull(spanOf(FIELD_INITIALIZER, 49));
 	}
 
 	@Test

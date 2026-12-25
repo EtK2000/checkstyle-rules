@@ -1,12 +1,16 @@
 package com.etk2000.checkstyle;
 
 import static java.util.Objects.requireNonNull;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.puppycrawl.tools.checkstyle.api.SeverityLevel;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -41,6 +45,19 @@ public class MultilineCallFormattingStateTest {
 		);
 
 		assertEquals(0, events.size(), "expected no violations, got " + events);
+	}
+
+	@Test
+	public void setMaxLineLengthAcceptsOne() {
+		assertDoesNotThrow(() -> new MultilineCallFormattingCheck().setMaxLineLength(1));
+	}
+
+	@ParameterizedTest
+	@ValueSource(ints = {0, -1, Integer.MIN_VALUE})
+	public void setMaxLineLengthRejectsANonPositiveValue(int maxLineLength) {
+		final var check = new MultilineCallFormattingCheck();
+		final var thrown = assertThrows(IllegalArgumentException.class, () -> check.setMaxLineLength(maxLineLength));
+		assertEquals("maxLineLength must be positive, got " + maxLineLength, thrown.getMessage());
 	}
 
 	@Test

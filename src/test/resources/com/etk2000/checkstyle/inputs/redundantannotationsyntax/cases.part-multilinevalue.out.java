@@ -51,6 +51,29 @@ class InputRedundantAnnotationSyntaxMultiLineExplicitValueBlankBeforeSliceViolat
 }
 // === end ===
 
+// === case: multi_line_explicit_value_blank_line_before_eq ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueBlankLineBeforeEqSliceViolation {
+	@A("x")
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_blank_line_before_eq_comment_after_value ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueBlankLineBeforeEqCommentAfterValueSliceViolation {
+	@A(
+			"x" // note
+	)
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_block_comment_after_eq_value_below ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueBlockCommentAfterEqValueBelowSliceViolation {
+	@A(/* note */ "x")
+	int field;
+}
+// === end ===
+
 // === case: multi_line_explicit_value_block_comment_before ===
 class InputRedundantAnnotationSyntaxMultiLineExplicitValueBlockCommentBeforeSliceViolation {
 	@A(/* note */ "x")
@@ -74,12 +97,65 @@ class InputRedundantAnnotationSyntaxMultiLineExplicitValueBlockCommentBeforeValu
 }
 // === end ===
 
+// === case: multi_line_explicit_value_block_comment_crosses_after_value ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueBlockCommentCrossesAfterValueSliceViolation {
+	@A(
+			"x" /* a
+			b */
+	)
+	int field;
+}
+// === end ===
+
 // === case: multi_line_explicit_value_block_comment_crosses_before_value ===
-// skip-reason: cannot simplify the annotation: a block comment inside it runs across lines
 class InputRedundantAnnotationSyntaxMultiLineExplicitValueBlockCommentCrossesBeforeValueSliceViolation {
 	@A(
-			value = /*
+			/*
 			note */ "x"
+	)
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_block_comment_crosses_between_key_and_eq ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueBlockCommentCrossesBetweenKeyAndEqSliceViolation {
+	@A(
+			/*
+			note */ "x"
+	)
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_block_comment_crosses_between_key_and_eq_on_open_line ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueBlockCommentCrossesBetweenKeyAndEqOnOpenLineSliceViolation {
+	@A( /*
+			note */ "x")
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_block_comment_glued_before_eq ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueBlockCommentGluedBeforeEqSliceViolation {
+	@A(/* c */ "x")
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_block_comment_glued_before_eq_comment_after_value ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueBlockCommentGluedBeforeEqCommentAfterValueSliceViolation {
+	@A(
+			/* c */"x" // note
+	)
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_block_then_line_comment_between_key_and_value ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueBlockThenLineCommentBetweenKeyAndValueSliceViolation {
+	@A(
+			/* a */ // b
+			"x"
 	)
 	int field;
 }
@@ -130,13 +206,133 @@ class InputRedundantAnnotationSyntaxMultiLineExplicitValueDeepTabIndentOverLimit
 }
 // === end ===
 
+// === case: multi_line_explicit_value_eq_on_own_line ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueEqOnOwnLineSliceViolation {
+	@A("x")
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_eq_on_own_line_comment_after_value ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueEqOnOwnLineCommentAfterValueSliceViolation {
+	@A(
+			"x" // note
+	)
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_key_and_value_split_collapse_widens ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueKeyAndValueSplitCollapseWidensSliceViolation {
+	@interface SomeAnnotationWithAFairlyLongName {
+		String value();
+	}
+
+	@SomeAnnotationWithAFairlyLongName(
+		"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	)
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_key_and_value_split_eq_on_value_line ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueKeyAndValueSplitEqOnValueLineSliceViolation {
+	@A(
+			"x" // note
+	)
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_key_and_value_split_key_on_own_line ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueKeyAndValueSplitKeyOnOwnLineSliceViolation {
+	@A(
+			"x" // note
+	)
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_key_and_value_split_trailing_line_comment ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueKeyAndValueSplitTrailingLineCommentSliceViolation {
+	@A(
+			"x" // note
+	)
+	int field;
+}
+// === end ===
+
 // === case: multi_line_explicit_value_line_comment_after_eq ===
-// skip-reason: cannot simplify the annotation: joining its lines would comment out the text after a // comment
 class InputRedundantAnnotationSyntaxMultiLineExplicitValueLineCommentAfterEqSliceViolation {
 	@A(
-			value = // note
+			// note
 			"x"
 	)
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_line_comment_after_eq_at_column_0 ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueLineCommentAfterEqAtColumn0SliceViolation {
+	@A(
+// note
+			"x"
+	)
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_line_comment_after_eq_directive ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueLineCommentAfterEqDirectiveSliceViolation {
+	@A(
+			// NOSONAR
+			"x"
+	)
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_line_comment_after_eq_no_space ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueLineCommentAfterEqNoSpaceSliceViolation {
+	@A( // note
+			"x")
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_line_comment_after_eq_on_open_line ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueLineCommentAfterEqOnOpenLineSliceViolation {
+	@A( // note
+			"x")
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_line_comment_after_eq_text_block_value ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueLineCommentAfterEqTextBlockValueSliceViolation {
+	@A(
+			// note
+			"""
+			x"""
+	)
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_line_comment_after_key ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueLineCommentAfterKeySliceViolation {
+	@A(
+			// note
+			"x"
+	)
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_line_comment_after_key_on_open_line ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueLineCommentAfterKeyOnOpenLineSliceViolation {
+	@A( // note
+			"x")
 	int field;
 }
 // === end ===
@@ -152,6 +348,26 @@ class InputRedundantAnnotationSyntaxMultiLineExplicitValueLineCommentAfterValueS
 
 // === case: multi_line_explicit_value_line_comment_in_span ===
 class InputRedundantAnnotationSyntaxMultiLineExplicitValueLineCommentInSpanSliceViolation {
+	@A(
+			// note
+			"x"
+	)
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_line_comment_own_line_between_eq_and_value ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueLineCommentOwnLineBetweenEqAndValueSliceViolation {
+	@A(
+			// note
+			"x"
+	)
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_line_comment_own_line_between_key_and_eq ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueLineCommentOwnLineBetweenKeyAndEqSliceViolation {
 	@A(
 			// note
 			"x"
@@ -217,6 +433,22 @@ class InputRedundantAnnotationSyntaxMultiLineExplicitValueOpenLineCommentSliceVi
 	@A( // note
 			"x"
 	)
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_open_line_comment_value_below ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueOpenLineCommentValueBelowSliceViolation {
+	@A( // note
+			"x"
+	)
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_padded_equals ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValuePaddedEqualsSliceViolation {
+	@A("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
 	int field;
 }
 // === end ===

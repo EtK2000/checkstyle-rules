@@ -11,15 +11,24 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.etk2000.checkstyle.BaseCheckTest;
 import com.etk2000.checkstyle.gradle.fix.CheckstyleFixAction;
 import com.etk2000.checkstyle.gradle.fix.CheckstyleFixTask;
+import com.etk2000.checkstyle.gradle.fix.LineLength;
+import com.etk2000.checkstyle.gradle.fix.ViolationCollectingListener;
 import com.puppycrawl.tools.checkstyle.Checker;
 import com.puppycrawl.tools.checkstyle.ConfigurationLoader;
 import com.puppycrawl.tools.checkstyle.PropertiesExpander;
+import com.puppycrawl.tools.checkstyle.api.AuditEvent;
+import com.puppycrawl.tools.checkstyle.api.SeverityLevel;
 import com.puppycrawl.tools.checkstyle.checks.imports.ImportControlCheck;
 
+import org.gradle.api.GradleException;
 import org.gradle.api.plugins.quality.CheckstyleExtension;
 import org.gradle.testfixtures.ProjectBuilder;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.xml.sax.InputSource;
 
 import org.junit.jupiter.api.io.TempDir;
@@ -35,8 +44,10 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 
 @ResourceLock(CheckstylePluginTest.PROJECT_BUILDER)
 public class CheckstylePluginTest {
@@ -136,6 +147,11 @@ public class CheckstylePluginTest {
 			assertNotNull(in);
 			return new String(in.readAllBytes());
 		}
+	}
+
+	@Nonnull
+	private static Stream<Object> validMaxLineLengths() {
+		return Stream.of("1", "100", "999999999", "2147483647", 1, 100L, new StringBuilder("100"));
 	}
 
 	@Nonnull
@@ -772,6 +788,60 @@ public class CheckstylePluginTest {
 	}
 
 	@Test
+	public void resolveMaxLineLengthDefaultsAKeyMappedToNull() {
+		final var properties = new HashMap<String, Object>();
+		properties.put("maxLineLength", null);
+		CheckstylePlugin.resolveMaxLineLength(properties);
+		assertEquals(Map.of("maxLineLength", "120"), properties);
+	}
+
+	@Test
+	public void resolveMaxLineLengthDefaultsTo120() {
+		final var properties = new HashMap<String, Object>();
+		CheckstylePlugin.resolveMaxLineLength(properties);
+		assertEquals(Map.of("maxLineLength", "120"), properties);
+	}
+
+	@Test
+	public void resolveMaxLineLengthKeepsAUserInteger() {
+		final var properties = new HashMap<String, Object>(Map.of("maxLineLength", 100));
+		CheckstylePlugin.resolveMaxLineLength(properties);
+		assertEquals(Map.of("maxLineLength", 100), properties);
+	}
+
+	@Test
+	public void resolveMaxLineLengthKeepsAUserString() {
+		final var properties = new HashMap<String, Object>(Map.of("maxLineLength", "100"));
+		CheckstylePlugin.resolveMaxLineLength(properties);
+		assertEquals(Map.of("maxLineLength", "100"), properties);
+	}
+
+	/** Any value whose string form is a positive int, a Groovy {@code GString} standing as a non-String {@link CharSequence}. */
+	@MethodSource("validMaxLineLengths")
+	@ParameterizedTest
+	public void resolveMaxLineLengthKeepsAValidValue(@Nonnull Object value) {
+		final var properties = new HashMap<String, Object>(Map.of("maxLineLength", value));
+		CheckstylePlugin.resolveMaxLineLength(properties);
+		assertEquals(Map.of("maxLineLength", value), properties);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"0", "-1", "abc", "", "100.0", "01", "2147483648"})
+	public void resolveMaxLineLengthRejectsAnInvalidString(@Nonnull String value) {
+		final var properties = new HashMap<String, Object>(Map.of("maxLineLength", value));
+		final var error = assertThrows(GradleException.class, () -> CheckstylePlugin.resolveMaxLineLength(properties));
+		assertEquals("maxLineLength must be a positive integer, got " + value, error.getMessage());
+	}
+
+	@ParameterizedTest
+	@ValueSource(ints = {0, -1})
+	public void resolveMaxLineLengthRejectsANonPositiveInteger(int value) {
+		final var properties = new HashMap<String, Object>(Map.of("maxLineLength", value));
+		final var error = assertThrows(GradleException.class, () -> CheckstylePlugin.resolveMaxLineLength(properties));
+		assertEquals("maxLineLength must be a positive integer, got " + value, error.getMessage());
+	}
+
+	@Test
 	public void selectFixTaskNameBothFixable() {
 		assertEquals("checkstyleFixAll", CheckstylePlugin.selectFixTaskName(3, 2));
 	}
@@ -829,6 +899,68 @@ public class CheckstylePluginTest {
 		finally {
 			checker.destroy();
 		}
+	}
+
+	@Test
+	public void shippedLineLengthCountsASupplementaryCharacterAsOneColumn() throws Exception {
+		final var filler = Character.toString(0x10400);
+		final var fits = "\tString fits = \"" + filler.repeat(100 - 21) + "\";";
+		final var over = "\tString over = \"" + filler.repeat(101 - 21) + "\";";
+		assertEquals(100, LineLength.tabExpandedLength(fits));
+		assertEquals(101, LineLength.tabExpandedLength(over));
+		final var lineLength = shippedLineLengthEvents("100", List.of("class Lines {", fits, over, "}"));
+		assertEquals(1, lineLength.size());
+		assertEquals(3, lineLength.getFirst().getLine());
+		assertEquals(SeverityLevel.WARNING, lineLength.getFirst().getSeverityLevel());
+		assertEquals("Line is longer than 100 characters (found 101).", lineLength.getFirst().getMessage());
+	}
+
+	/** The LineLength events the shipped config reports on {@code lines}, with {@code maxLineLength} set to the given value or left unset. */
+	@Nonnull
+	private List<AuditEvent> shippedLineLengthEvents(@Nullable String maxLineLength, @Nonnull List<String> lines) throws Exception {
+		final var properties = new Properties();
+		properties.setProperty("config_loc", Files.createDirectory(tempDir.resolve("config-loc")).toString());
+		if (maxLineLength != null)
+			properties.setProperty("maxLineLength", maxLineLength);
+		properties.setProperty("minSdk", "35");
+		final var config = ConfigurationLoader.loadConfiguration(
+				new InputSource(CheckstylePlugin.class.getResource("/com/etk2000/checkstyle/checkstyle.xml").toExternalForm()),
+				new PropertiesExpander(properties),
+				ConfigurationLoader.IgnoredModulesOptions.EXECUTE
+		);
+		final var source = tempDir.resolve("Lines.java");
+		Files.writeString(source, String.join("\n", lines));
+		final var listener = new ViolationCollectingListener();
+		final var checker = new Checker();
+		try {
+			checker.setModuleClassLoader(getClass().getClassLoader());
+			checker.configure(config);
+			checker.addListener(listener);
+			checker.process(List.of(source.toFile()));
+		}
+		finally {
+			checker.destroy();
+		}
+		return listener.getViolations().stream()
+				.filter(event -> event.getSourceName().endsWith("LineLengthCheck"))
+				.toList();
+	}
+
+	/** The shipped LineLength counts tabs as 4, and holds lines to 120 when {@code maxLineLength} is unset. */
+	@CsvSource({", 120", "100, 100"})
+	@ParameterizedTest
+	public void shippedLineLengthWarnsOneOverTheConfiguredMax(@Nullable String configured, int max) throws Exception {
+		final var lines = List.of(
+				"class Lines {",
+				"\tString fits = \"" + "a".repeat(max - 21) + "\";",
+				"\tString over = \"" + "a".repeat(max + 1 - 21) + "\";",
+				"}"
+		);
+		final var lineLength = shippedLineLengthEvents(configured, lines);
+		assertEquals(1, lineLength.size());
+		assertEquals(3, lineLength.getFirst().getLine());
+		assertEquals(SeverityLevel.WARNING, lineLength.getFirst().getSeverityLevel());
+		assertEquals("Line is longer than " + max + " characters (found " + (max + 1) + ").", lineLength.getFirst().getMessage());
 	}
 
 	@Test

@@ -35,6 +35,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -54,6 +55,7 @@ final class FixerTestUtil {
 	// as many chars and code points as SUPPLEMENTARY_STAND_IN, but letters ordered above every
 	// ASCII char as SUPPLEMENTARY_TEXT's surrogates are, so a name ending in it sorts the same
 	private static final String IDENTIFIER_STAND_IN = String.valueOf((char) 0xAC00).repeat(6);
+	private static final String INPUTS = "/com/etk2000/checkstyle/inputs/";
 	static final String MULTI_FIX_DIRECTIVE = "// multi-fix-expected";
 	// as many chars as SUPPLEMENTARY_TEXT (twice its code points), and nowhere else in a fixture
 	private static final String SUPPLEMENTARY_STAND_IN = "Qx7Qx7";
@@ -1070,6 +1072,20 @@ final class FixerTestUtil {
 	@Nonnull
 	private static DetailAST parse(@Nonnull List<String> lines) throws CheckstyleException {
 		return JavaParser.parse(new FileContents(new FileText(new File("Slice.java"), lines)));
+	}
+
+	/** The slice's full-pipeline output: its {@code cases.*.fixed.java} entry when it has one, its per-fixer output otherwise. */
+	@Nonnull
+	static List<String> pipelineFixedLines(@Nonnull String topic, @Nonnull String caseName) throws Exception {
+		final var topicDir = Path.of(Objects.requireNonNull(TestResources.class.getResource(INPUTS + topic + "/")).toURI());
+		try (var files = Files.list(topicDir)) {
+			for (var name : files.map(path -> path.getFileName().toString()).filter(name -> name.startsWith("cases.") && name.endsWith(".fixed.java")).sorted().toList()) {
+				final var fixed = TestResources.sliceCase(TestResources.readResourceLines(INPUTS + topic + "/" + name), caseName);
+				if (fixed != null)
+					return fixed;
+			}
+		}
+		return TestResources.loadCaseSlice(topic, caseName).fixedLines();
 	}
 
 	/** {@code path}'s lines as the fix pipeline reads them, a trailing newline ending in an empty last line. */

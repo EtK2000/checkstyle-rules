@@ -1,6 +1,8 @@
 package com.etk2000.checkstyle.gradle;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -9,6 +11,7 @@ import com.etk2000.checkstyle.gradle.fix.CheckstyleFixTask;
 
 import org.gradle.api.Action;
 import org.gradle.api.DefaultTask;
+import org.gradle.api.GradleException;
 import org.gradle.api.Project;
 import org.gradle.api.Task;
 import org.gradle.api.artifacts.transform.InputArtifact;
@@ -32,16 +35,22 @@ import org.gradle.testfixtures.ProjectBuilder;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.parallel.ResourceLock;
 
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
@@ -129,11 +138,37 @@ public class ProjectClasspathsTest {
 		return ProjectClasspathFile.read(Path.of((String) runtimeProperties(task).get(CheckstylePlugin.PROJECT_CLASSPATH_FILE_PROPERTY)));
 	}
 
+	/** Maps a Kotlin DSL {@code configProperties = mapOf(...)} can hand the extension, with the limit each leaves. */
+	@CheckReturnValue
+	@Nonnull
+	private static Stream<Arguments> immutableConfigProperties() {
+		return Stream.of(
+				Arguments.of(Map.of(), "120"),
+				Arguments.of(Map.of("maxLineLength", 100), 100),
+				// what Kotlin's one-pair mapOf returns: this exact immutable type, not the Map.of one
+				Arguments.of(Collections.singletonMap("maxLineLength", 100), 100)
+		);
+	}
+
+	@CheckReturnValue
+	@Nonnull
+	private static String overrideMessage(@Nonnull String taskMax, @Nonnull String extensionMax) {
+		return "Task checkstyleMain sets maxLineLength to " + taskMax + " in its own configProperties, but the checkstyle extension sets it to "
+				+ extensionMax + ": maxLineLength is set once, on the checkstyle extension";
+	}
+
 	/** The config properties {@code task} hands Checkstyle once its actions before the check have run. */
 	@Nonnull
 	private static Map<String, Object> runtimeProperties(@Nonnull Checkstyle task) {
 		task.getActions().getFirst().execute(task);
 		return task.getConfigProperties();
+	}
+
+	/** Spellings of the limit 100 an extension holding {@code 100} accepts on a task. */
+	@CheckReturnValue
+	@Nonnull
+	private static Stream<Object> sameMaxLineLengths() {
+		return Stream.of(100, "100");
 	}
 
 	@Nonnull
@@ -355,7 +390,10 @@ public class ProjectClasspathsTest {
 	@Test
 	public void testConfigTimePropertiesHoldNoPath() throws Exception {
 		final var project = javaProject();
-		assertEquals(Map.of("minSdk", String.valueOf(Integer.MAX_VALUE)), project.getTasks().named("checkstyleMain", Checkstyle.class).get().getConfigProperties());
+		assertEquals(
+				Map.of("maxLineLength", "120", "minSdk", String.valueOf(Integer.MAX_VALUE)),
+				project.getTasks().named("checkstyleMain", Checkstyle.class).get().getConfigProperties()
+		);
 	}
 
 	@Test
@@ -374,11 +412,21 @@ public class ProjectClasspathsTest {
 		assertEquals(
 				Map.of(
 						"custom", "x",
+						"maxLineLength", "120",
 						"minSdk", String.valueOf(Integer.MAX_VALUE),
 						CheckstylePlugin.PROJECT_CLASSPATH_FILE_PROPERTY, HandProjectClasspath.fileOf(task).getAbsolutePath()
 				),
 				runtimeProperties(task)
 		);
+	}
+
+	@Test
+	public void testFixTasksFallBackToTheDefaultMaxLineLengthWhenTheMapLosesIt() throws Exception {
+		final var project = javaProject();
+		project.getExtensions().getByType(CheckstyleExtension.class).setConfigProperties(new HashMap<>(Map.of("custom", "x")));
+		final var fix = project.getTasks().named("checkstyleFix", CheckstyleFixTask.class).get();
+		assertEquals("120", fix.getMaxLineLength().get());
+		assertNull(fix.getMinSdk().getOrNull());
 	}
 
 	@Test
@@ -392,6 +440,59 @@ public class ProjectClasspathsTest {
 				tasks.getByName("checkstyleFixHint").getProjectClasspath().getFiles()
 		);
 		assertEquals(Set.of(), tasks.getByName("checkstyleFix").getBootClasspath().getFiles());
+	}
+
+	@Test
+	public void testFixTasksGetTheDefaultMaxLineLength() throws Exception {
+		final var project = javaProject();
+		for (var task : project.getTasks().withType(CheckstyleFixTask.class))
+			assertEquals("120", task.getMaxLineLength().get(), task.getName());
+	}
+
+	@Test
+	public void testFixTasksGetTheUsersMaxLineLength() throws Exception {
+		final var project = javaProject(p -> p.getExtensions().getByType(CheckstyleExtension.class).setConfigProperties(new HashMap<>(Map.of("maxLineLength", 100))));
+		for (var task : project.getTasks().withType(CheckstyleFixTask.class))
+			assertEquals("100", task.getMaxLineLength().get(), task.getName());
+		assertEquals(100, project.getTasks().named("checkstyleMain", Checkstyle.class).get().getConfigProperties().get("maxLineLength"));
+	}
+
+	@Test
+	public void testHandProjectClasspathGivesTheExtensionMapToATaskWithoutOwnProperties() throws Exception {
+		final var project = project("bare");
+		final var task = project.getTasks().register("checkstyleBare", Checkstyle.class).get();
+		task.setConfigProperties(null);
+		assertNull(task.getConfigProperties());
+		new HandProjectClasspath(project.provider(() -> Map.of("maxLineLength", "120")), project.files(), project.files(), project.files()).execute(task);
+		assertEquals(
+				Map.of("maxLineLength", "120", CheckstylePlugin.PROJECT_CLASSPATH_FILE_PROPERTY, HandProjectClasspath.fileOf(task).getAbsolutePath()),
+				task.getConfigProperties()
+		);
+	}
+
+	@MethodSource("immutableConfigProperties")
+	@ParameterizedTest
+	public void testImmutableExtensionMapGetsTheDefaultsFilledIn(@Nonnull Map<String, Object> configProperties, @Nonnull Object maxLineLength) throws Exception {
+		final var project = javaProject(p -> p.getExtensions().getByType(CheckstyleExtension.class).setConfigProperties(configProperties));
+		for (var task : project.getTasks().withType(CheckstyleFixTask.class)) {
+			assertEquals(String.valueOf(maxLineLength), task.getMaxLineLength().get(), task.getName());
+			assertEquals(String.valueOf(Integer.MAX_VALUE), task.getMinSdk().get(), task.getName());
+		}
+		assertEquals(
+				Map.of("maxLineLength", maxLineLength, "minSdk", String.valueOf(Integer.MAX_VALUE)),
+				project.getTasks().named("checkstyleMain", Checkstyle.class).get().getConfigProperties()
+		);
+	}
+
+	@Test
+	public void testInvalidMaxLineLengthFailsEvaluation() {
+		Throwable thrown = assertThrows(
+				RuntimeException.class,
+				() -> javaProject(p -> p.getExtensions().getByType(CheckstyleExtension.class).getConfigProperties().put("maxLineLength", "0"))
+		);
+		while (thrown.getCause() != null)
+			thrown = thrown.getCause();
+		assertEquals("maxLineLength must be a positive integer, got 0", thrown.getMessage());
 	}
 
 	@Test
@@ -464,6 +565,17 @@ public class ProjectClasspathsTest {
 		assertEquals("y", runtimeProperties(project.getTasks().named("checkstyleMain", Checkstyle.class).get()).get("late"));
 	}
 
+	@Test
+	public void testLaterExtensionMapReplacementReachesATaskWithItsOwnMap() throws Exception {
+		final var project = javaProject(p -> p.getTasks().named("checkstyleMain", Checkstyle.class, task -> task.setConfigProperties(Map.of("custom", "x"))));
+		project.getExtensions().getByType(CheckstyleExtension.class).setConfigProperties(new HashMap<>(Map.of("late", "y")));
+		final var task = project.getTasks().named("checkstyleMain", Checkstyle.class).get();
+		assertEquals(
+				Map.of("custom", "x", "late", "y", CheckstylePlugin.PROJECT_CLASSPATH_FILE_PROPERTY, HandProjectClasspath.fileOf(task).getAbsolutePath()),
+				runtimeProperties(task)
+		);
+	}
+
 	/**
 	 * Looked up before the {@code java} plugin is applied, {@code checkstyleMain} is this plugin's own,
 	 * which the {@code java} plugin's checkstyle plugin would then register again, and Gradle cannot
@@ -520,12 +632,83 @@ public class ProjectClasspathsTest {
 	}
 
 	@Test
+	public void testNullExtensionMapGetsTheDefaultsFilledIn() throws Exception {
+		final var project = javaProject(p -> p.getExtensions().getByType(CheckstyleExtension.class).setConfigProperties(null));
+		for (var task : project.getTasks().withType(CheckstyleFixTask.class))
+			assertEquals("120", task.getMaxLineLength().get(), task.getName());
+		assertEquals(
+				Map.of("maxLineLength", "120", "minSdk", String.valueOf(Integer.MAX_VALUE)),
+				project.getTasks().named("checkstyleMain", Checkstyle.class).get().getConfigProperties()
+		);
+	}
+
+	@Test
 	public void testProjectJarsStayOutOfCheckstyleConfiguration() throws Exception {
 		final var project = javaProject();
 		for (var dependency : project.getConfigurations().getByName("checkstyle").getDependencies()) {
 			if (dependency instanceof FileCollectionDependency files)
 				assertTrue(files.getFiles().getFiles().stream().noneMatch(file -> file.getName().endsWith("lib.jar")), files.getFiles().getFiles().toString());
 		}
+	}
+
+	@MethodSource("sameMaxLineLengths")
+	@ParameterizedTest
+	public void testTaskCopyingTheExtensionMapPasses(@Nonnull Object maxLineLength) throws Exception {
+		final var project = javaProject(p -> {
+			final var extension = p.getExtensions().getByType(CheckstyleExtension.class);
+			extension.setConfigProperties(new HashMap<>(Map.of("maxLineLength", 100)));
+			final var copied = new HashMap<>(extension.getConfigProperties());
+			copied.put("extra", "x");
+			copied.put("maxLineLength", maxLineLength);
+			p.getTasks().named("checkstyleMain", Checkstyle.class, task -> task.setConfigProperties(copied));
+		});
+		final var task = project.getTasks().named("checkstyleMain", Checkstyle.class).get();
+		assertEquals(
+				Map.of(
+						"extra", "x",
+						"maxLineLength", maxLineLength,
+						"minSdk", String.valueOf(Integer.MAX_VALUE),
+						CheckstylePlugin.PROJECT_CLASSPATH_FILE_PROPERTY, HandProjectClasspath.fileOf(task).getAbsolutePath()
+				),
+				runtimeProperties(task)
+		);
+	}
+
+	@CsvSource({"120, true", "100, false"})
+	@ParameterizedTest
+	public void testTaskMaxLineLengthIsHeldToTheDefaultWhenTheExtensionMapLosesIt(@Nonnull String maxLineLength, boolean passes) throws Exception {
+		final var project = javaProject();
+		project.getExtensions().getByType(CheckstyleExtension.class).setConfigProperties(new HashMap<>(Map.of("custom", "x")));
+		final var task = project.getTasks().named("checkstyleMain", Checkstyle.class).get();
+		task.setConfigProperties(Map.of("maxLineLength", maxLineLength));
+		if (passes)
+			assertEquals(maxLineLength, runtimeProperties(task).get("maxLineLength"));
+		else
+			assertEquals(overrideMessage(maxLineLength, "120"), assertThrows(GradleException.class, () -> runtimeProperties(task)).getMessage());
+	}
+
+	@CsvSource({"100, 120, ", "101, 100, 100"})
+	@ParameterizedTest
+	public void testTaskMaxLineLengthOverrideFails(@Nonnull String taskMax, @Nonnull String extensionMax, @Nullable Integer configured) {
+		Throwable thrown = assertThrows(
+				RuntimeException.class,
+				() -> javaProject(p -> {
+					if (configured != null)
+						p.getExtensions().getByType(CheckstyleExtension.class).setConfigProperties(new HashMap<>(Map.of("maxLineLength", configured)));
+					p.getTasks().named("checkstyleMain", Checkstyle.class, task -> task.setConfigProperties(Map.of("maxLineLength", taskMax)));
+				})
+		);
+		while (thrown.getCause() != null)
+			thrown = thrown.getCause();
+		assertEquals(overrideMessage(taskMax, extensionMax), thrown.getMessage());
+	}
+
+	@Test
+	public void testTaskMaxLineLengthOverrideInAfterEvaluateFailsAtExecution() throws Exception {
+		final var project = javaProject(p -> p.afterEvaluate(evaluated -> evaluated.getTasks().named("checkstyleMain", Checkstyle.class).get().setConfigProperties(Map.of("maxLineLength", "100"))));
+		final var task = project.getTasks().named("checkstyleMain", Checkstyle.class).get();
+		assertEquals(overrideMessage("100", "120"), assertThrows(GradleException.class, () -> runtimeProperties(task)).getMessage());
+		assertFalse(HandProjectClasspath.fileOf(task).exists());
 	}
 
 	@Test

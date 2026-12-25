@@ -159,19 +159,6 @@ class InputMultilineCallClosingCollapseCommentFallbackSliceViolation {
 }
 // === end ===
 
-// === case: closing_collapse_exactly_120 ===
-class InputMultilineCallClosingCollapseExactly120SliceViolation {
-	void m() {
-		method(
-				"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-				2); // violation: Multi-line call/signature must not have arguments on the closing paren line.
-	}
-
-	void method(Object a, int b) {
-	}
-}
-// === end ===
-
 // === case: closing_collapse_over_120 ===
 class InputMultilineCallClosingCollapseOver120SliceViolation {
 	void m() {
@@ -283,6 +270,18 @@ class InputMultilineCallConstructorOwnRparenClosingSliceViolation {
 	void m() {
 		new Foo(
 				1, 2); // violation: Multi-line call/signature must not have arguments on the closing paren line.
+	}
+}
+// === end ===
+
+// === case: constructor_pull_up_feasible_exactly_120 ===
+// imports: java.util.ArrayList
+// imports: java.util.List
+class InputMultilineCallConstructorPullUpFeasibleExactly120SliceViolation {
+	void m(List<Object> list) {
+		list.add( // violation [maxLineLength>=120]: Inline block argument must start on the opening paren line.
+				new ArrayList<>(List.of("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "c"))
+		); // violation [maxLineLength>=120]: Inline block argument's closing brace/paren must be on the closing paren line.
 	}
 }
 // === end ===

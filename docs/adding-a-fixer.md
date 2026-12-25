@@ -68,6 +68,19 @@ changing on stderr (`Stopped after 6 fix passes with files still changing, run t
 finish them: [...]`). A dry run makes one pass, so its hint counts only the events no earlier fix
 on their line held back.
 
+Once a pass changes no file, `LongLineWrap` shortens every line longer than
+`LineLength.MAX_LINE_LENGTH` whose text was not in the file before the run's first fix, and the files
+it rewrites get another pass. A fixer therefore fixes a construct even when the result is too long,
+rather than skipping it. Waiting for the passes to settle keeps a line from being wrapped while a
+later fix (an annotation moving onto its own line) would still shorten it. A pass that only wraps is
+not one of the `MAX_FIX_PASSES`, so the pass checking the wrapped files (and adding the braces a
+wrapped body now owes) still runs. The run prints `Rewrapped N long lines in M files` after the
+passes, a line counting once however many steps it took. A wrap that would leave the file
+unparseable fails the run with `FixBrokeParseError` before the file is written, and a file that
+cannot be read or written at that point is reported (`Could not rewrap ...`) and counted as not
+processed, while the other files are still wrapped. The test runner's loop
+(`FullPipelineRunner.runUntilSettled`) counts its passes the same way.
+
 Each rewrite goes to a temporary file beside the source (through any symlink), takes over its
 POSIX permissions and is moved over it in one step, so a failed or cancelled write leaves the
 original intact; a file its owner cannot write is reported (`Could not write ...`) and left out of

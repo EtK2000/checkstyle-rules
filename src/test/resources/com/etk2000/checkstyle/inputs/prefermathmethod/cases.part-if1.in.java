@@ -986,3 +986,16 @@ class InputPreferMathMethodIfMaxDeclSplitByCommentRefusesSliceViolation {
 	}
 }
 // === end ===
+
+// === case: if_max_decl_with_initializer_falls_back_to_bare ===
+class InputPreferMathMethodIfMaxDeclWithInitializerFallsBackToBareSliceViolation {
+	int m(int a, int b) {
+		var r = 7;
+		if (a > b) // violation: Replace this if-else with 'Math.max(a, b)'.
+			r = a;
+		else
+			r = b;
+		return r;
+	}
+}
+// === end ===

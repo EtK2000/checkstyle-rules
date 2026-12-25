@@ -145,7 +145,7 @@ class InputPreferDirectBooleanReturnCombineLengthExactlyMaxSliceViolation {
 			boolean conditionFlagWithAVeryLongDescriptiveParameterName,
 			boolean valueFlagWithAnEquallyLongDescriptiveParameterName
 	) {
-		if (conditionFlagWithAVeryLongDescriptiveParameterName) // violation: Combine into a single short-circuit return instead of an if returning a boolean literal.
+		if (conditionFlagWithAVeryLongDescriptiveParameterName) // violation [maxLineLength>=120]: Combine into a single short-circuit return instead of an if returning a boolean literal.
 			return valueFlagWithAnEquallyLongDescriptiveParameterName;
 		return false;
 	}

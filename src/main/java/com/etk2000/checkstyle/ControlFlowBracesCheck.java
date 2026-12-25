@@ -63,8 +63,16 @@ public class ControlFlowBracesCheck extends AbstractAstCheck {
 	 * @param whileOnBodyLine  whether it shares the last line the body statement
 	 *                         occupies, i.e. is cuddled onto the body rather than
 	 *                         starting a line of its own
+	 * @param bodySpansLines   whether the body is braceless and spans lines, which
+	 *                         the check reports as missing its braces
 	 */
-	public record DoWhileShape(int tier, int whileLine, int whileColumn, boolean whileOnBodyLine) {}
+	public record DoWhileShape(
+			int tier,
+			int whileLine,
+			int whileColumn,
+			boolean whileOnBodyLine,
+			boolean bodySpansLines
+	) {}
 
 	/**
 	 * Source span of a one-liner control-flow body, in the zero-based
@@ -390,6 +398,11 @@ public class ControlFlowBracesCheck extends AbstractAstCheck {
 		return body != null && body.getType() == TokenTypes.LITERAL_IF && body.getLineNo() > elseKeyword.getLineNo();
 	}
 
+	@CheckReturnValue
+	private static boolean isMultiLineBraceless(@Nonnull DetailAST body) {
+		return body.getType() != TokenTypes.SLIST && bodyLineCount(body) > 1;
+	}
+
 	/**
 	 * Whether a braceless body starts on the line its header ends on: the keyword's own line for
 	 * {@code do} and {@code else}, otherwise the line of the header's {@code )}, which a header
@@ -497,7 +510,8 @@ public class ControlFlowBracesCheck extends AbstractAstCheck {
 						determineTier(tierBody),
 						whileAst.getLineNo() - 1,
 						whileAst.getColumnNo(),
-						whileOnBodyLine(doNode, body)
+						whileOnBodyLine(doNode, body),
+						isMultiLineBraceless(body)
 				);
 	}
 
@@ -628,7 +642,7 @@ public class ControlFlowBracesCheck extends AbstractAstCheck {
 			return;
 		}
 
-		if (bodyLineCount(body) > 1) {
+		if (isMultiLineBraceless(body)) {
 			log(keyword, MSG_MISSING_BRACES);
 			return;
 		}

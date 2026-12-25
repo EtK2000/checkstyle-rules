@@ -75,11 +75,10 @@ class InputPreferBulkOperationArrayCopyFoldBodyLineOverBudgetSliceViolation {
 // === end ===
 
 // === case: array_copy_fold_over_budget_only_after_tab_expansion ===
-// skip-reason: cannot use the bulk operation: folding the loop onto one line would exceed the line-length budget
 class InputPreferBulkOperationArrayCopyFoldOverBudgetOnlyAfterTabExpansionSliceViolation {
-	void m(boolean flag, boolean other, int[] destinationForCopyOpsXY, int[] sourceElementsToCopyInX) {
+	void m(boolean flag, int[] destinationForCopyOpsXY, int[] sourceElementsToCopyInX) {
 		if (flag) {
-			if (other) {
+			synchronized (this) {
 				for (var i = 0; i < sourceElementsToCopyInX.length; ++i) // violation: Use 'System.arraycopy(sourceElementsToCopyInX, 0, destinationForCopyOpsXY, 0, sourceElementsToCopyInX.length)' instead of a loop that copies elements one at a time.
 					destinationForCopyOpsXY[i] = sourceElementsToCopyInX[i];
 			}
@@ -89,11 +88,19 @@ class InputPreferBulkOperationArrayCopyFoldOverBudgetOnlyAfterTabExpansionSliceV
 // === end ===
 
 // === case: array_copy_fold_over_line_budget ===
-// skip-reason: cannot use the bulk operation: folding the loop onto one line would exceed the line-length budget
 class InputPreferBulkOperationArrayCopyFoldOverLineBudgetSliceViolation {
 	void m(int[] destinationForTheCopyOpsX, int[] sourceElementsToBeCopiedIn) {
 		for (var i = 0; i < sourceElementsToBeCopiedIn.length; ++i) // violation: Use 'System.arraycopy(sourceElementsToBeCopiedIn, 0, destinationForTheCopyOpsX, 0, sourceElementsToBeCopiedIn.length)' instead of a loop that copies elements one at a time.
 			destinationForTheCopyOpsX[i] = sourceElementsToBeCopiedIn[i];
+	}
+}
+// === end ===
+
+// === case: array_copy_fold_over_line_budget_with_directive_comment ===
+class InputPreferBulkOperationArrayCopyFoldOverLineBudgetWithDirectiveCommentSliceViolation {
+	void m(int[] destinationForTheCopyOpsX, int[] sourceElementsToBeCopiedIn) {
+		for (var i = 0; i < sourceElementsToBeCopiedIn.length; ++i) // violation: Use 'System.arraycopy(sourceElementsToBeCopiedIn, 0, destinationForTheCopyOpsX, 0, sourceElementsToBeCopiedIn.length)' instead of a loop that copies elements one at a time.
+			destinationForTheCopyOpsX[i] = sourceElementsToBeCopiedIn[i]; // NOSONAR
 	}
 }
 // === end ===

@@ -21,12 +21,20 @@ public final class SourceComments {
 	 */
 	public record Comment(long start, long end, @Nonnull String text) {}
 
-	// Checkstyle's SuppressionCommentFilter tags, which it compares to an event by column as well as
-	// by line, so moving one along its line changes what it covers
 	private static final List<String> COLUMN_DIRECTIVES = List.of("CHECKSTYLE.OFF", "CHECKSTYLE.ON", "CHECKSTYLE:OFF", "CHECKSTYLE:ON");
-	private static final List<String> DIRECTIVES = List.of("$NON-NLS-", "@formatter:", "CHECKSTYLE", "NOPMD", "NOSONAR", "language=", "noinspection", "spotless:");
-	// comments that switch a tool off or on for the lines after them, which a rewrite would carry
-	// to the other side of the lines they were written around
+	private static final List<String> DIRECTIVES = List.of(
+			"$NON-NLS-",
+			"@formatter:",
+			"CHECKSTYLE",
+			"NOLINT",
+			"NOPMD",
+			"NOSONAR",
+			"gitleaks:allow",
+			"language=",
+			"lgtm[",
+			"noinspection",
+			"spotless:"
+	);
 	private static final List<String> RANGE_DIRECTIVES = List.of(
 			"@formatter:off",
 			"@formatter:on",
@@ -38,8 +46,7 @@ public final class SourceComments {
 			"spotless:on"
 	);
 	private static final List<String> REGION_MARKERS = List.of("#endregion", "#region", "</editor-fold>", "<editor-fold", "endregion", "region");
-	// the count of lines a Checkstyle suppression comment covers after it (or, signed `-`, before
-	// it), as SuppressWithNearbyCommentFilter configurations spell one, past LINE_COUNT_MARKER
+	private static final Pattern DIRECTIVE_WORDS = Pattern.compile("(?i)falls?[ -]?thr(?:u|ough)|\\bnosem(?:grep)?\\b");
 	private static final Pattern LINE_COUNT = Pattern.compile("\\b(?i:next|for)\\s+[+-]?\\d+\\s+(?i:lines?)\\b");
 	private static final String LINE_COUNT_MARKER = "CHECKSTYLE";
 	private static final String STATEMENT_DIRECTIVE = "noinspection";
@@ -131,9 +138,11 @@ public final class SourceComments {
 	/**
 	 * True when {@code comment} is a tool directive ({@code // NOSONAR}, {@code //$NON-NLS-1$}, a
 	 * Checkstyle suppression comment such as {@code // CHECKSTYLE IGNORE X FOR NEXT 1 LINES},
-	 * {@code // noinspection}, {@code // language=SQL}, a formatter switch), anywhere in its text,
-	 * case-sensitively. Some act on the line they sit on, others on the declaration or the lines after
-	 * them ({@link #isStatementDirective} among them).
+	 * {@code // noinspection}, {@code // language=SQL}, a formatter switch, a linter or secret
+	 * scanner's {@code // NOLINT}, {@code // lgtm[...]} or {@code // gitleaks:allow}), anywhere in its
+	 * text, case-sensitively. A fall-through marker ({@code // fall through}, {@code // fallthru},
+	 * {@code // Falls-through}, {@code //$FALL-THROUGH$}) and Semgrep's {@code nosem} or
+	 * {@code nosemgrep} as a word count in any case.
 	 */
 	@CheckReturnValue
 	public static boolean isDirective(@Nonnull String comment) {
@@ -141,7 +150,7 @@ public final class SourceComments {
 			if (comment.contains(marker))
 				return true;
 		}
-		return false;
+		return DIRECTIVE_WORDS.matcher(comment).find();
 	}
 
 	/**

@@ -69,9 +69,16 @@ public final class SpanReformat {
 	@CheckReturnValue
 	@Nonnull
 	static boolean[] beginsInMultilineLiteralByLine(@Nonnull List<String> lines, int fromIdx, int toIdx) {
+		return beginsInMultilineLiteralByLine(lines, fromIdx, toIdx, lexerStateAt(lines, fromIdx));
+	}
+
+	/** {@link #beginsInMultilineLiteralByLine(List, int, int)} given {@code start}, the state {@code fromIdx} begins in. */
+	@CheckReturnValue
+	@Nonnull
+	static boolean[] beginsInMultilineLiteralByLine(@Nonnull List<String> lines, int fromIdx, int toIdx, @Nonnull LexerState start) {
 		final var flags = new boolean[toIdx - fromIdx + 1];
 		final var escaped = hasEscapedDelimiter(lines, fromIdx, toIdx);
-		var lexer = lexerStateAt(lines, fromIdx);
+		var lexer = start;
 		for (var i = fromIdx; i <= toIdx; ++i) {
 			flags[i - fromIdx] = escaped || lexer.inTextBlock() || lexer.inBlockComment();
 			lexer = JavaLineScanner.stateAfter(lines.get(i), lexer);
@@ -146,8 +153,15 @@ public final class SpanReformat {
 	@CheckReturnValue
 	@Nonnull
 	public static String firstLineIndent(@Nonnull List<String> lines, int openIdx) {
+		return firstLineIndent(lines, openIdx, lexerStateAt(lines, openIdx));
+	}
+
+	/** {@link #firstLineIndent(List, int)} given {@code state}, the state {@code openIdx} begins in. */
+	@CheckReturnValue
+	@Nonnull
+	static String firstLineIndent(@Nonnull List<String> lines, int openIdx, @Nonnull LexerState state) {
 		final var opener = lines.get(openIdx);
-		return lexerStateAt(lines, openIdx).inMultilineLiteral()
+		return state.inMultilineLiteral()
 				? opener.substring(0, opener.length() - opener.stripLeading().length())
 				: "\t".repeat(leadingTabs(opener));
 	}
@@ -275,15 +289,6 @@ public final class SpanReformat {
 			lexer = JavaLineScanner.stateAfter(fragments.get(i), lexer);
 		}
 		return false;
-	}
-
-	/** Visual width of {@code line} with tabs expanded to {@code tabWidth} stops. */
-	@CheckReturnValue
-	static int tabExpandedWidth(@Nonnull String line, int tabWidth) {
-		var width = 0;
-		for (var i = 0; i < line.length(); ++i)
-			width += line.charAt(i) == '\t' ? tabWidth - (width % tabWidth) : 1;
-		return width;
 	}
 
 	private SpanReformat() {

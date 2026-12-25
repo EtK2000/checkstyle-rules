@@ -18,7 +18,7 @@ The fixer handles all three violation types in a single pass.
 | Use implicit (list across lines) | `(String x,`<br>`String y) ->` | `(x, y) ->` on the list's first line |
 | Use var (list across lines) | `(@A String x,`<br>`@B String y) ->` | `(@A var x, @B var y) ->` on the first line |
 | Unnecessary parens (list across lines) | `(`<br>`x) ->` | `x ->` on the first line |
-| Use implicit (list across lines holding comments) | `(String x, // first`<br>`String y) -> x.compareTo(y);`, `(`<br>`/* note */ String x,`<br>`String y`<br>`) ->`, `(String x,`<br>`String y /* note */) ->` | `(x, y) -> x.compareTo(y); // first`: the comments move to one trailing `//` comment at the end of the folded line, which counts toward the 120-column limit |
+| Use implicit (list across lines holding comments) | `(String x, // first`<br>`String y) -> x.compareTo(y);`, `(`<br>`/* note */ String x,`<br>`String y`<br>`) ->`, `(String x,`<br>`String y /* note */) ->` | `(x, y) -> x.compareTo(y); // first`: the comments move to one trailing `//` comment at the end of the folded line, which counts toward the configured line limit (120 by default) |
 
 A parameter list written across lines is folded onto the line its `(` sits on, and the text before
 the `(` and after the `)` is carried through verbatim, including comments on either side of the list
@@ -58,14 +58,14 @@ with the reason named below.
 | --- | --- |
 | A string literal inside a list written across lines (`(@A("x") String x,`) | `cannot drop the parameter types: the list cannot be folded onto one line`: folding would move the literal's line away. A literal whose content is only whitespace (`@A(" ")`) is folded normally |
 | A list across lines holding a tool directive comment (`(String x, // NOSONAR`, `// CHECKSTYLE:OFF`) or a comment spelling a line break as a unicode escape | Same message: merged into one trailing comment, a directive would act on other lines, and an escaped line break would end the `//` comment and turn the rest into code |
-| A fold that would exceed 120 columns, the comments it moves to the end of the line included | Same message, unless the folded line is no wider than the widest line of the list it replaces, in which case it is folded even past the limit: the file's widest line never grows |
+| A fold that would exceed the line limit, the comments it moves to the end of the line included | Same message, unless the folded line is no wider than the widest line of the list it replaces, in which case it is folded even past the limit: the file's widest line never grows |
 | A list already written exactly as the fix would write it (a group fix earlier in the pass rewrote it) | `cannot drop the parameter types: the list is already in the form the check asks for` |
 | An annotation whose text cannot be sliced out of its span | `cannot drop the parameter types: an annotation's text cannot be sliced out` |
 | Buffer does not parse | `cannot fix: the file does not parse` |
 | No reportable parameter list at the position | `cannot fix: nothing the check recognizes sits at the reported position` |
 
 A list already on one line is never refused for a literal: nothing is folded, and a comment there
-follows the rewritten list (see above). It is still held to the 120-column limit, because `var` is
+follows the rewritten list (see above). It is still held to the line limit, because `var` is
 wider than a one-character type name: `(@A T t) ->` grows to `(@A var t) ->`.
 
 ## Not flagged by check (correct behavior, not a limitation)

@@ -180,7 +180,6 @@ public class PreferImportFixerTest {
 		assertFixResult(fixSliceEvent(lines, 0), "\tEntry<String, String> entry;", 2, 3, Set.of("java.util.Map.Entry"));
 	}
 
-	/** One column past the line length the slice's fold fills, the fold still joins the name onto one line. */
 	@Test
 	public void testFoldJoinedLineOverBudgetStillJoins() throws Exception {
 		final var lines = new ArrayList<>(FixerTestUtil.strippedSlice(TOPIC, "fold_joined_line_exactly_at_budget_strips"));
@@ -193,7 +192,7 @@ public class PreferImportFixerTest {
 		assertEquals(nameLine + 1, events.getFirst().getLine());
 		final var result = assertInstanceOf(FixResult.class, fixer.fix(lines, nameLine, CheckstyleFixAction.eventCharIndex(lines.get(nameLine), events.getFirst())));
 		final var joined = "\tObject " + declarator + "a = List.of(\"" + "b".repeat(47) + "\");";
-		assertEquals(LineLength.MAX_LINE_LENGTH + 1, LineLength.tabExpandedLength(joined));
+		assertEquals(LineLength.DEFAULT_MAX_LINE_LENGTH + 1, LineLength.tabExpandedLength(joined));
 		assertEquals(List.of(joined), result.replacement());
 		assertEquals(nameLine, result.startLine());
 		assertEquals(nameLine + 1, result.endLine());

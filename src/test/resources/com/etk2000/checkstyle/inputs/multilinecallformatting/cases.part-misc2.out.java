@@ -128,6 +128,20 @@ class InputMultilineCallSharedLineNonSpecialOfSliceViolation {
 }
 // === end ===
 
+// === case: open_close_over_120_supplementary ===
+class InputMultilineCallOpenCloseOver120SupplementarySliceViolation {
+	void m() {
+		method(
+				"𐐀aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+				2
+		);
+	}
+
+	void method(Object a, int b) {
+	}
+}
+// === end ===
+
 // === case: opening_collapse_comment_fallback ===
 class InputMultilineCallOpeningCollapseCommentFallbackSliceViolation {
 	void m() {
@@ -138,17 +152,6 @@ class InputMultilineCallOpeningCollapseCommentFallbackSliceViolation {
 	}
 
 	void method(int a, int b) {
-	}
-}
-// === end ===
-
-// === case: opening_collapse_exactly_120 ===
-class InputMultilineCallOpeningCollapseExactly120SliceViolation {
-	void m() {
-		method("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", 2);
-	}
-
-	void method(Object a, int b) {
 	}
 }
 // === end ===

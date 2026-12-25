@@ -258,7 +258,8 @@ with a generic `acquire()` is not reported, and with explicit type arguments
 A resource or for-each variable written below a `try (` or `for (` line, with only blank,
 annotation or `final` lines between, is joined onto that line (`try (` / `@Nonnull` /
 `ByteArrayInputStream in = ...) {` becomes `try (@Nonnull var in = ...) {`). When the joined line
-would pass 120 columns, the declaration is converted where it stands instead and keeps its own line.
+would pass the configured line limit (120 by default), the declaration is converted where it stands
+instead and keeps its own line.
 
 ## Not supported
 

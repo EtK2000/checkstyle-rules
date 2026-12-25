@@ -1,5 +1,19 @@
 package com.etk2000.checkstyle.inputs.prefermathmethod;
 
+// === case: if_max_else_if_chain_comments_merge_past_the_limit ===
+class InputPreferMathMethodIfMaxElseIfChainCommentsMergePastTheLimitSliceViolation {
+	int pick(int firstMeasuredQuantityValue, int secondMeasuredQuantityValue, boolean flag) {
+		final int resultingValueOfTheComparison;
+		// the first comment explains the larger pick the second comment explains the fallback
+		if (flag)
+			resultingValueOfTheComparison = 0;
+		else
+			resultingValueOfTheComparison = Math.max(firstMeasuredQuantityValue, secondMeasuredQuantityValue);
+		return resultingValueOfTheComparison;
+	}
+}
+// === end ===
+
 // === case: if_max_else_if_cuddled_brace ===
 class InputPreferMathMethodIfMaxElseIfCuddledBraceSliceViolation {
 	int m(boolean cond, int a, int b) {
@@ -7,6 +21,18 @@ class InputPreferMathMethodIfMaxElseIfCuddledBraceSliceViolation {
 			return 0;
 		else
 			return Math.max(a, b);
+	}
+}
+// === end ===
+
+// === case: if_max_fold_over_line_budget ===
+class InputPreferMathMethodIfMaxFoldOverLineBudgetSliceViolation {
+	int anotherVeryLongFieldNameUsedToFillTheProjectBudget, aVeryLongFieldNameUsedToFillTheProjectLineBudget;
+
+	int m() {
+		return Math.max(
+				aVeryLongFieldNameUsedToFillTheProjectLineBudget, anotherVeryLongFieldNameUsedToFillTheProjectBudget
+		);
 	}
 }
 // === end ===

@@ -7,6 +7,29 @@ class InputPreferStaticImportConstantMultiStatementOnAliasLineReturnsSkipSliceVi
 }
 // === end ===
 
+// === case: multi_var_alias_in_anonymous_class_qualified_by_enclosing_class_in_kept_initializer_is_auto_fixed ===
+// imports: static foo.Foo.A
+class InputPreferStaticImportConstantMultiVarAliasInAnonymousClassQualifiedByEnclosingClassInKeptInitializerIsAutoFixedSliceViolation {
+	static final int A = 1;
+	static final Object HOLDER = new Object() {
+		private static final int C =
+				InputPreferStaticImportConstantMultiVarAliasInAnonymousClassQualifiedByEnclosingClassInKeptInitializerIsAutoFixedSliceViolation.A + 1;
+	};
+}
+// === end ===
+
+// === case: multi_var_alias_qualified_by_enclosing_outer_class_in_kept_initializer_is_auto_fixed ===
+// imports: static foo.Foo.A
+class InputPreferStaticImportConstantMultiVarAliasQualifiedByEnclosingOuterClassInKeptInitializerIsAutoFixedSliceViolation {
+	static class Inner {
+		private static final int C =
+				InputPreferStaticImportConstantMultiVarAliasQualifiedByEnclosingOuterClassInKeptInitializerIsAutoFixedSliceViolation.A + 1;
+	}
+
+	static final int A = 1;
+}
+// === end ===
+
 // === case: multi_var_all_aliases_with_javadoc_above_and_usages_deletes_comment ===
 // imports: static foo.Bar.Y
 // imports: static foo.Foo.X

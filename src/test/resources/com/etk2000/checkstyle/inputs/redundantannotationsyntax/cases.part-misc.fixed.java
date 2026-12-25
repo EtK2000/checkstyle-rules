@@ -12,6 +12,64 @@ class InputRedundantAnnotationSyntaxEmptyParensBeforeDeclarationSliceViolation {
 }
 // === end ===
 
+// === case: empty_parens_fold_already_over_limit ===
+class InputRedundantAnnotationSyntaxEmptyParensFoldAlreadyOverLimitSliceViolation {
+	/* a comment this long already takes the opening line past the limit before any fold aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa */
+	@B
+	int field;
+}
+// === end ===
+
+// === case: empty_parens_fold_at_limit ===
+class InputRedundantAnnotationSyntaxEmptyParensFoldAtLimitSliceViolation {
+	@B
+	/* a comment this long is what makes the folded line cross the limit aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa */ int field;
+}
+// === end ===
+
+// === case: empty_parens_fold_one_over_limit ===
+class InputRedundantAnnotationSyntaxEmptyParensFoldOneOverLimitSliceViolation {
+	@B
+	/* a comment this long is what makes the folded line cross the limit aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa */ int field;
+}
+// === end ===
+
+// === case: empty_parens_fold_over_limit ===
+class InputRedundantAnnotationSyntaxEmptyParensFoldOverLimitSliceViolation {
+	/* a comment this long is what makes the folded line cross the limit aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa */
+	@B
+	int field;
+}
+// === end ===
+
+// === case: empty_parens_fold_over_limit_only_after_tab_expansion ===
+class InputRedundantAnnotationSyntaxEmptyParensFoldOverLimitOnlyAfterTabExpansionSliceViolation {
+	class Middle {
+		class Inner {
+			class Deepest {
+				/* a comment this long is what makes the folded line cross the limit aaaaaaaaaaaaaaaaaaaaaaaa */
+				@B
+				int field;
+			}
+		}
+	}
+}
+// === end ===
+
+// === case: empty_parens_fold_over_limit_with_directive_comment ===
+class InputRedundantAnnotationSyntaxEmptyParensFoldOverLimitWithDirectiveCommentSliceViolation {
+	@B
+	/* a comment this long is what makes the folded line cross the limit aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa */ int field; // NOSONAR
+}
+// === end ===
+
+// === case: empty_parens_fold_wider_than_every_line ===
+class InputRedundantAnnotationSyntaxEmptyParensFoldWiderThanEveryLineSliceViolation {
+	@B
+	/* this comment keeps each line under eighty columns until the fold */ int field;
+}
+// === end ===
+
 // === case: empty_parens_on_enum_and_constant ===
 @B
 enum InputRedundantAnnotationSyntaxEmptyParensOnEnumAndConstantSliceViolation {

@@ -78,12 +78,12 @@ are not known statically, so the rewrite is still offered.
 | A `forEach` receiver or a target written inside grouping parens (`(source).forEach(target::add)`, `(target).add(item)`) | `target.addAll((source))` / `(target).addAll(source)`, parens preserved verbatim, since dropping parens around a target would change what the call binds to | Yes |
 | A loop in an anonymous class body whose target is a field of the same-file type the `new` names | `target.addAll(source)` | Yes |
 | A type witness on the per-element call or on `forEach` (`target.<String>add(x)`, `source.<String>forEach(...)`, `target::<K, V>put`) | `target.addAll(source)` / `target.putAll(source)`, witness dropped (the bulk methods are not generic) | Yes |
+| A fold that pushes its line past the configured line limit (120 by default), also one past it only after tab expansion | The bulk call on one line, left to the long-line re-wrap, which splits its arguments (`System.arraycopy(` / `source, 0, destination, 0, source.length` / `);`). A tool directive after the loop's body (`destination[i] = source[i]; // NOSONAR`) stays at the end of the folded line, which the re-wrap then leaves long | Yes |
 
 ## Not supported
 
 | Pattern | Skip reason |
 | --- | --- |
-| A fold that would push its line past the 120-column budget after tab expansion | `cannot use the bulk operation: folding the loop onto one line would exceed the line-length budget`. A loop already over the budget is fixed anyway, since folding cannot bring it under |
 | A comment inside a loop across lines that is a tool directive (`for (var i = 0; i < arr.length; ++i) // @formatter:off`, `// CHECKSTYLE:OFF`, `// NOSONAR`) or spells a line break as a unicode escape | `cannot use the bulk operation: a comment inside the loop is a tool directive or holds an escaped line break, which merging it into one trailing comment would change` |
 
 ## Not flagged by check (correct behavior, not a limitation)

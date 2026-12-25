@@ -593,9 +593,10 @@ class PreferVarFixer implements CheckstyleFixer {
 					separator = " ";
 				}
 				joined.append(separator).append(varResult.stripLeading());
-				// no fixer breaks a line again, so a join past the limit keeps the declaration on
-				// its own line
-				if (LineLength.tabExpandedLength(joined.toString()) <= LineLength.MAX_LINE_LENGTH)
+				// a join past the limit keeps the declaration on its own line, for any header ending
+				// in `(` (`for (`, `try (`): the long-line re-wrap cannot split a `for` header, and a
+				// `try (` join would only be split back
+				if (LineLength.tabExpandedLength(joined.toString()) <= LineLength.max())
 					return new FixResult(scan, lineIndex, List.of(joined.toString()));
 			}
 			return new FixResult(lineIndex, lineIndex, List.of(varResult));

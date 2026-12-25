@@ -77,11 +77,7 @@ class RedundantArrayCreationFixer implements CheckstyleFixer {
 		final var span = new TextSpan(start, end);
 		final var body = String.join(" ", SpanComments.inside(lines, span, List.of()));
 		final var fix = SpanRewrite.replacing(lines, span, againstPrecedingArgument(lines, span, body));
-		if (fix == null)
-			return refusal(lines, span);
-		return SpanRewrite.lengthensPastBudget(lines, span, fix)
-				? new SkipResult(SkipMessages.REDUNDANT_ARRAY_CREATION_SKIP_LINE_BUDGET)
-				: fix;
+		return fix == null ? refusal(lines, span) : fix;
 	}
 
 	/**
@@ -141,11 +137,7 @@ class RedundantArrayCreationFixer implements CheckstyleFixer {
 				+ elements.strip()
 				+ (trailing.isEmpty() ? "" : ' ' + String.join(" ", trailing));
 		final var fix = SpanRewrite.replacing(lines, span, SpanCarry.separated(lines, span, body));
-		if (fix == null)
-			return refusal(lines, span);
-		return SpanRewrite.lengthensPastBudget(lines, span, fix)
-				? new SkipResult(SkipMessages.REDUNDANT_ARRAY_CREATION_SKIP_LINE_BUDGET)
-				: fix;
+		return fix == null ? refusal(lines, span) : fix;
 	}
 
 	@CheckReturnValue

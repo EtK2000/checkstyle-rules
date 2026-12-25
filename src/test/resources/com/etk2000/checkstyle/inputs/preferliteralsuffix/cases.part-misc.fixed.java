@@ -1,3 +1,40 @@
+// === case: cast_rewrite_over_limit_narrower_than_its_line ===
+class InputPreferLiteralSuffixCastRewriteOverLimitNarrowerThanItsLineSliceViolation {
+	long m(int aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa) {
+		return aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+				* 100L;
+	}
+}
+// === end ===
+
+// === case: folded_line_one_over_budget ===
+class InputPreferLiteralSuffixFoldedLineOneOverBudgetSliceViolation {
+	int aFourthParameterValue, aLongParameterName, anotherLongParameterName, aThirdLongParameterName;
+
+	long m() {
+		return (aLongParameterName + anotherLongParameterName + aThirdLongParameterName + aFourthParameterValue)
+				* 1000L;
+	}
+}
+// === end ===
+
+// === case: folded_line_over_budget_only_after_tab_expansion ===
+class InputPreferLiteralSuffixFoldedLineOverBudgetOnlyAfterTabExpansionSliceViolation {
+	int aFourthOperand, aLongParameterName, anotherLongParameterName, aThirdLongParameterName;
+
+	long m() {
+		synchronized (this) {
+			synchronized (this) {
+				synchronized (this) {
+					return (aLongParameterName + anotherLongParameterName + aThirdLongParameterName + aFourthOperand)
+							* 100L;
+				}
+			}
+		}
+	}
+}
+// === end ===
+
 // === case: multi_line_ternary ===
 class InputPreferLiteralSuffixMultiLineTernarySliceViolation {
 	long m(boolean flag, int x) {

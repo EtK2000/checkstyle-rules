@@ -10,3 +10,15 @@ class InputBraceOwnLineHeaderCommentAndOneLineBlockSliceViolation {
 	}
 }
 // === end ===
+
+// === case: header_over_limit ===
+class InputBraceOwnLineHeaderOverLimitSliceViolation {
+	void m(int aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, int bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb, int x) {
+		if (aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa + x
+				> bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb) {
+			--x;
+			++x;
+		}
+	}
+}
+// === end ===

@@ -233,7 +233,7 @@ class InputPreferDirectBooleanReturnSameLiteralExtractBsrAssignSliceViolation {
 class InputPreferDirectBooleanReturnSameLiteralExtractBudgetBracedExactlyMaxSliceViolation {
 	boolean m(boolean flag, String s) {
 		if (flag) {
-			if (s.equals("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")) // violation: Remove the redundant if (both branches return the same literal).
+			if (s.equals("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")) // violation [maxLineLength>=120]: Remove the redundant if (both branches return the same literal).
 				return true;
 			else
 				return true;
@@ -247,7 +247,7 @@ class InputPreferDirectBooleanReturnSameLiteralExtractBudgetBracedExactlyMaxSlic
 class InputPreferDirectBooleanReturnSameLiteralExtractBudgetWrappedExactlyMaxSliceViolation {
 	boolean m(boolean flag, String s) {
 		if (flag)
-			if (s.equals("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")) // violation: Remove the redundant if (both branches return the same literal).
+			if (s.equals("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")) // violation [maxLineLength>=120]: Remove the redundant if (both branches return the same literal).
 				return true;
 			else
 				return true;

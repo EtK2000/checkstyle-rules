@@ -56,6 +56,38 @@ class InputRedundantAnnotationSyntaxMultiLineExplicitValueBlankBeforeSliceViolat
 }
 // === end ===
 
+// === case: multi_line_explicit_value_blank_line_before_eq ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueBlankLineBeforeEqSliceViolation {
+	@A( // violation: Remove the redundant 'value =' from annotation '@A'.
+			value
+
+			= "x"
+	)
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_blank_line_before_eq_comment_after_value ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueBlankLineBeforeEqCommentAfterValueSliceViolation {
+	@A( // violation: Remove the redundant 'value =' from annotation '@A'.
+			value
+
+			= "x" // note
+	)
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_block_comment_after_eq_value_below ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueBlockCommentAfterEqValueBelowSliceViolation {
+	@A( // violation: Remove the redundant 'value =' from annotation '@A'.
+			value = /* note */
+			"x"
+	)
+	int field;
+}
+// === end ===
+
 // === case: multi_line_explicit_value_block_comment_before ===
 class InputRedundantAnnotationSyntaxMultiLineExplicitValueBlockCommentBeforeSliceViolation {
 	@A( // violation: Remove the redundant 'value =' from annotation '@A'.
@@ -84,12 +116,66 @@ class InputRedundantAnnotationSyntaxMultiLineExplicitValueBlockCommentBeforeValu
 }
 // === end ===
 
+// === case: multi_line_explicit_value_block_comment_crosses_after_value ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueBlockCommentCrossesAfterValueSliceViolation {
+	@A( // violation: Remove the redundant 'value =' from annotation '@A'.
+			value = "x" /* a
+			b */
+	)
+	int field;
+}
+// === end ===
+
 // === case: multi_line_explicit_value_block_comment_crosses_before_value ===
-// skip-reason: cannot simplify the annotation: a block comment inside it runs across lines
 class InputRedundantAnnotationSyntaxMultiLineExplicitValueBlockCommentCrossesBeforeValueSliceViolation {
 	@A( // violation: Remove the redundant 'value =' from annotation '@A'.
 			value = /*
 			note */ "x"
+	)
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_block_comment_crosses_between_key_and_eq ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueBlockCommentCrossesBetweenKeyAndEqSliceViolation {
+	@A( // violation: Remove the redundant 'value =' from annotation '@A'.
+			value /*
+			note */ = "x"
+	)
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_block_comment_crosses_between_key_and_eq_on_open_line ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueBlockCommentCrossesBetweenKeyAndEqOnOpenLineSliceViolation {
+	@A(value /* // violation: Remove the redundant 'value =' from annotation '@A'.
+			note */ = "x")
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_block_comment_glued_before_eq ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueBlockCommentGluedBeforeEqSliceViolation {
+	@A(value // violation: Remove the redundant 'value =' from annotation '@A'.
+			/* c */= "x")
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_block_comment_glued_before_eq_comment_after_value ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueBlockCommentGluedBeforeEqCommentAfterValueSliceViolation {
+	@A(value // violation: Remove the redundant 'value =' from annotation '@A'.
+			/* c */= "x" // note
+	)
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_block_then_line_comment_between_key_and_value ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueBlockThenLineCommentBetweenKeyAndValueSliceViolation {
+	@A( // violation: Remove the redundant 'value =' from annotation '@A'.
+			value /* a */ = // b
+			"x"
 	)
 	int field;
 }
@@ -145,13 +231,141 @@ class InputRedundantAnnotationSyntaxMultiLineExplicitValueDeepTabIndentOverLimit
 }
 // === end ===
 
+// === case: multi_line_explicit_value_eq_on_own_line ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueEqOnOwnLineSliceViolation {
+	@A( // violation: Remove the redundant 'value =' from annotation '@A'.
+			value
+			=
+			"x"
+	)
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_eq_on_own_line_comment_after_value ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueEqOnOwnLineCommentAfterValueSliceViolation {
+	@A( // violation: Remove the redundant 'value =' from annotation '@A'.
+			value
+			=
+			"x" // note
+	)
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_key_and_value_split_collapse_widens ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueKeyAndValueSplitCollapseWidensSliceViolation {
+	@interface SomeAnnotationWithAFairlyLongName {
+		String value();
+	}
+
+	@SomeAnnotationWithAFairlyLongName(value = // violation: Remove the redundant 'value =' from annotation '@SomeAnnotationWithAFairlyLongName'.
+		"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	)
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_key_and_value_split_eq_on_value_line ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueKeyAndValueSplitEqOnValueLineSliceViolation {
+	@A(value // violation: Remove the redundant 'value =' from annotation '@A'.
+			= "x" // note
+	)
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_key_and_value_split_key_on_own_line ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueKeyAndValueSplitKeyOnOwnLineSliceViolation {
+	@A( // violation: Remove the redundant 'value =' from annotation '@A'.
+			value =
+			"x" // note
+	)
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_key_and_value_split_trailing_line_comment ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueKeyAndValueSplitTrailingLineCommentSliceViolation {
+	@A(value = // violation: Remove the redundant 'value =' from annotation '@A'.
+			"x" // note
+	)
+	int field;
+}
+// === end ===
+
 // === case: multi_line_explicit_value_line_comment_after_eq ===
-// skip-reason: cannot simplify the annotation: joining its lines would comment out the text after a // comment
 class InputRedundantAnnotationSyntaxMultiLineExplicitValueLineCommentAfterEqSliceViolation {
 	@A( // violation: Remove the redundant 'value =' from annotation '@A'.
 			value = // note
 			"x"
 	)
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_line_comment_after_eq_at_column_0 ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueLineCommentAfterEqAtColumn0SliceViolation {
+	@A( // violation: Remove the redundant 'value =' from annotation '@A'.
+			value
+= // note
+			"x"
+	)
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_line_comment_after_eq_directive ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueLineCommentAfterEqDirectiveSliceViolation {
+	@A( // violation: Remove the redundant 'value =' from annotation '@A'.
+			value = // NOSONAR
+			"x"
+	)
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_line_comment_after_eq_no_space ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueLineCommentAfterEqNoSpaceSliceViolation {
+	@A(value =// note // violation: Remove the redundant 'value =' from annotation '@A'.
+			"x")
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_line_comment_after_eq_on_open_line ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueLineCommentAfterEqOnOpenLineSliceViolation {
+	@A(value = // note // violation: Remove the redundant 'value =' from annotation '@A'.
+			"x")
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_line_comment_after_eq_text_block_value ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueLineCommentAfterEqTextBlockValueSliceViolation {
+	@A( // violation: Remove the redundant 'value =' from annotation '@A'.
+			value = // note
+			"""
+			x"""
+	)
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_line_comment_after_key ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueLineCommentAfterKeySliceViolation {
+	@A( // violation: Remove the redundant 'value =' from annotation '@A'.
+			value // note
+			= "x"
+	)
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_line_comment_after_key_on_open_line ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueLineCommentAfterKeyOnOpenLineSliceViolation {
+	@A(value // note // violation: Remove the redundant 'value =' from annotation '@A'.
+			= "x")
 	int field;
 }
 // === end ===
@@ -170,6 +384,28 @@ class InputRedundantAnnotationSyntaxMultiLineExplicitValueLineCommentInSpanSlice
 	@A( // violation: Remove the redundant 'value =' from annotation '@A'.
 			// note
 			value = "x"
+	)
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_line_comment_own_line_between_eq_and_value ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueLineCommentOwnLineBetweenEqAndValueSliceViolation {
+	@A( // violation: Remove the redundant 'value =' from annotation '@A'.
+			value =
+			// note
+			"x"
+	)
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_line_comment_own_line_between_key_and_eq ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueLineCommentOwnLineBetweenKeyAndEqSliceViolation {
+	@A( // violation: Remove the redundant 'value =' from annotation '@A'.
+			value
+			// note
+			= "x"
 	)
 	int field;
 }
@@ -238,6 +474,25 @@ class InputRedundantAnnotationSyntaxMultiLineExplicitValueOpenLineBlockThenLineC
 class InputRedundantAnnotationSyntaxMultiLineExplicitValueOpenLineCommentSliceViolation {
 	@A( // note // violation: Remove the redundant 'value =' from annotation '@A'.
 			value = "x"
+	)
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_open_line_comment_value_below ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValueOpenLineCommentValueBelowSliceViolation {
+	@A( // note // violation: Remove the redundant 'value =' from annotation '@A'.
+			value =
+			"x"
+	)
+	int field;
+}
+// === end ===
+
+// === case: multi_line_explicit_value_padded_equals ===
+class InputRedundantAnnotationSyntaxMultiLineExplicitValuePaddedEqualsSliceViolation {
+	@A( // violation: Remove the redundant 'value =' from annotation '@A'.
+			value          =          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 	)
 	int field;
 }

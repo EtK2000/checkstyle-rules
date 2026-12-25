@@ -20,7 +20,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.ByteArrayOutputStream;
@@ -30,17 +32,194 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 
 import javax.annotation.Nonnull;
 
 @Isolated
 public class CheckstyleFixIntegrationTest {
+	/**
+	 * What a long line a fix left becomes: the slice's own output, that output with the operand ending
+	 * its first broken line moved down to the next, its arguments one per line, or itself.
+	 */
+	private enum RewrapShape {
+		FIXED,
+		OPERAND_MOVED_DOWN,
+		PER_ITEM,
+		UNWRAPPED
+	}
+
 	record FixOutput(@Nonnull String content, @Nonnull ApplyFixesResult result) {}
 
 	record MultiPassOutput(@Nonnull String content, boolean pass1NeedsAnotherPass, int pass2FixCount) {}
 
 	private static final String TRAILING_NEWLINE_SINGLE = "delete_single_trailing_empty_line";
 	private static final String TRAILING_NEWLINE_TOPIC = "trailingnewline";
+
+	/**
+	 * Per fixer, a slice whose fix writes a line exactly as wide as the limit given, and the file one
+	 * column lower: the same slice settled again, now with that line re-wrapped.
+	 */
+	@Nonnull
+	private static Stream<Arguments> fixPastTheConfiguredLimitProvider() {
+		return Stream.of(
+				limitRow("preferbulkoperation", "array_copy_fold_at_line_budget", 120, 2),
+				limitRow(
+						"preferbulkoperation",
+						"array_copy_fold_at_line_budget",
+						119,
+						3,
+						"class InputPreferBulkOperationArrayCopyFoldAtLineBudgetSliceViolation {",
+						"\tvoid m(int[] destinationForTheCopyOps, int[] sourceElementsToBeCopiedIn) {",
+						"\t\tSystem.arraycopy(",
+						"\t\t\t\tsourceElementsToBeCopiedIn, 0, destinationForTheCopyOps, 0, sourceElementsToBeCopiedIn.length",
+						"\t\t);",
+						"\t}",
+						"}"
+				),
+				limitRow("preferdowhile", "emitted_body_line_at_line_budget", 120, 2),
+				limitRow(
+						"preferdowhile",
+						"emitted_body_line_at_line_budget",
+						119,
+						4,
+						"class InputPreferDoWhileEmittedBodyLineAtLineBudgetSliceViolation {",
+						"\tvoid m(int accumulatorValue, int firstOperandValue, int secondOperandValue, int thirdOperandValue) {",
+						"\t\tdo {",
+						"\t\t\taccumulatorValue += firstOperandValue + secondOperandValue + thirdOperandValue + firstOperandValue",
+						"\t\t\t\t\t+ 100000;",
+						"\t\t} while (accumulatorValue < firstOperandValue);",
+						"\t}",
+						"}"
+				),
+				limitRow("preferliteralsuffix", "folded_line_exactly_at_budget", 120, 2),
+				limitRow(
+						"preferliteralsuffix",
+						"folded_line_exactly_at_budget",
+						119,
+						3,
+						"class InputPreferLiteralSuffixFoldedLineExactlyAtBudgetSliceViolation {",
+						"\tint aFourthParameterValue, aLongParameterName, anotherLongParameterName, aThirdLongParameterName;",
+						"",
+						"\tlong m() {",
+						"\t\treturn (aLongParameterName + anotherLongParameterName + aThirdLongParameterName + aFourthParameterValue)",
+						"\t\t\t\t* 100L;",
+						"\t}",
+						"}"
+				),
+				limitRow("prefermathmethod", "if_max_fold_exactly_at_line_budget", 120, 2),
+				limitRow(
+						"prefermathmethod",
+						"if_max_fold_exactly_at_line_budget",
+						119,
+						3,
+						"class InputPreferMathMethodIfMaxFoldExactlyAtLineBudgetSliceViolation {",
+						"\tint anotherVeryLongFieldNameUsedToFillTheProjectBudget, aVeryLongFieldNameUsedToFillTheProjectLine;",
+						"",
+						"\tint m() {",
+						"\t\treturn Math.max(",
+						"\t\t\t\taVeryLongFieldNameUsedToFillTheProjectLine, anotherVeryLongFieldNameUsedToFillTheProjectBudget",
+						"\t\t);",
+						"\t}",
+						"}"
+				),
+				limitRow("preferstaticimport", "comments_grow_single_line_to_budget", 120, 3),
+				limitRow(
+						"preferstaticimport",
+						"comments_grow_single_line_to_budget",
+						119,
+						4,
+						"import static java.util.Objects.isNull;",
+						"",
+						"class InputPreferStaticImportSpansCommentsGrowSingleLineToBudgetSliceViolation {",
+						"\tboolean first(Object someParameterName, boolean theOtherFlagSet) {",
+						"\t\t/**/",
+						"\t\t/**/",
+						"\t\t/**/",
+						"\t\t/**/",
+						"\t\t/**/",
+						"\t\t/**/",
+						"\t\t/**/",
+						"\t\t/**/",
+						"\t\t/**/",
+						"\t\t/**/",
+						"\t\t/**/",
+						"\t\t/**/",
+						"\t\treturn isNull(someParameterName) && theOtherFlagSet;",
+						"\t}",
+						"",
+						"\tboolean second(Object someParameterName, boolean theOtherFlagSet) {",
+						"\t\t/**/",
+						"\t\t/**/",
+						"\t\t/**/",
+						"\t\t/**/",
+						"\t\t/**/",
+						"\t\t/**/",
+						"\t\t/**/",
+						"\t\t/**/",
+						"\t\t/**/",
+						"\t\t/**/",
+						"\t\t/**/",
+						"\t\t/**/",
+						"\t\treturn isNull(someParameterName) && theOtherFlagSet;",
+						"\t}",
+						"}"
+				),
+				limitRow("redundantannotationsyntax", "empty_parens_fold_at_limit", 117, 3),
+				limitRow(
+						"redundantannotationsyntax",
+						"empty_parens_fold_at_limit",
+						116,
+						4,
+						"class InputRedundantAnnotationSyntaxEmptyParensFoldAtLimitSliceViolation {",
+						"\t/* a comment this long is what makes the folded line cross the limit aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa */",
+						"\t@B",
+						"\tint field;",
+						"}"
+				),
+				limitRow("redundantarraycreation", "multiline_fold_at_line_budget", 114, 4),
+				limitRow(
+						"redundantarraycreation",
+						"multiline_fold_at_line_budget",
+						113,
+						5,
+						"import java.util.List;",
+						"@SuppressWarnings(\"unused\")",
+						"class InputRedundantArrayCreationMultilineFoldAtLineBudgetSliceViolation {",
+						"\tvoid m() {",
+						"\t\tList.of(",
+						"\t\t\t\t\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"",
+						"\t\t);",
+						"\t}",
+						"}"
+				)
+		);
+	}
+
+	/**
+	 * A row of {@link #fixPastTheConfiguredLimitProvider}: {@code wrapped} is the whole file the run
+	 * leaves, or empty when that is the slice's own pipeline output.
+	 */
+	@Nonnull
+	private static Arguments limitRow(
+			@Nonnull String topic,
+			@Nonnull String caseName,
+			int limit,
+			int expectedPasses,
+			@Nonnull String... wrapped
+	) {
+		return Arguments.of(topic, caseName, limit, expectedPasses, List.of(wrapped));
+	}
+
+	@Nonnull
+	private static Stream<Arguments> rewrapLineSeparatorProvider() {
+		final var arguments = new ArrayList<Arguments>();
+		for (var caseName : List.of("rewrap_args_continuation_one_line_at_budget", "rewrap_comment_moved_then_assign_break", "rewrap_operator_additive")) {
+			for (var separator : List.of("\n", "\r\n", "\r"))
+				arguments.add(Arguments.of(caseName, separator));
+		}
+		return arguments.stream();
+	}
 
 	private int verifyCleanCallCount;
 
@@ -276,6 +455,113 @@ public class CheckstyleFixIntegrationTest {
 	}
 
 	@CsvSource({
+			"preferbulkoperation, array_copy_fold_over_budget_only_after_tab_expansion, 3",
+			"preferbulkoperation, array_copy_fold_over_line_budget, 3",
+			"preferbulkoperation, array_copy_fold_over_line_budget_with_directive_comment, 2",
+			"preferdowhile, emitted_body_line_equals_its_source_line_stays_long, 2",
+			"preferdowhile, emitted_body_line_one_over_line_budget, 4",
+			"preferdowhile, emitted_body_line_over_budget_only_after_tab_expansion, 4",
+			"preferdowhile, emitted_body_line_wider_than_an_already_over_line, 4",
+			"preferdowhile, emitted_do_line_narrower_than_an_already_over_line, 4",
+			"preferdowhile, emitted_while_line_over_budget, 3",
+			"preferdowhile, line_budget_exceeded, 4",
+			"preferdowhile, multiline_body_braced_loop_while_line_over_limit, 3",
+			"preferdowhile, multiline_body_kept_line_over_limit_stays_long, 3",
+			"preferdowhile, multiline_body_shifted_line_over_limit_rewrapped, 4",
+			"preferdowhile, multiline_body_while_line_over_limit, 4",
+			"preferliteralsuffix, cast_rewrite_over_limit_narrower_than_its_line, 3",
+			"preferliteralsuffix, folded_line_one_over_budget, 3",
+			"preferliteralsuffix, folded_line_over_budget, 2",
+			"preferliteralsuffix, folded_line_over_budget_only_after_tab_expansion, 3",
+			"preferliteralsuffix, folded_line_wider_than_an_already_over_line, 2",
+			"prefermathmethod, if_abs_fold_over_limit_narrower_than_its_padded_condition, 3",
+			"prefermathmethod, if_max_after_else_fold_over_budget_only_after_tab_expansion, 4",
+			"prefermathmethod, if_max_else_if_chain_comments_merge_past_the_limit, 4",
+			"prefermathmethod, if_max_fold_one_over_line_budget, 3",
+			"prefermathmethod, if_max_fold_over_line_budget, 3",
+			"prefermathmethod, if_max_fold_wider_than_an_already_over_line, 3",
+			"prefermathmethod, ternary_fold_one_over_line_budget, 3",
+			"prefermathmethod, ternary_fold_over_budget_only_after_tab_expansion, 3",
+			"prefermathmethod, ternary_fold_over_line_budget_with_directive_comment, 2",
+			"preferstaticimport, comments_grow_single_line_past_budget, 4",
+			"preferstaticimport, dot_at_end_of_line_over_the_line_budget, 4",
+			"preferstaticimport, dot_at_end_of_line_over_the_line_budget_only_after_tab_expansion, 4",
+			"preferstaticimport, dot_at_end_of_line_over_the_line_budget_with_directive_comment, 3",
+			"redundantannotationsyntax, empty_parens_fold_over_limit, 4",
+			"redundantannotationsyntax, empty_parens_fold_over_limit_only_after_tab_expansion, 4",
+			"redundantannotationsyntax, empty_parens_fold_over_limit_with_directive_comment, 3",
+			"redundantarraycreation, empty_array_fold_over_line_budget, 4",
+			"redundantarraycreation, empty_array_fold_over_line_budget_breaks_at_the_operator, 3",
+			"redundantarraycreation, empty_array_fold_over_line_budget_with_preceding_arg, 3",
+			"redundantarraycreation, multiline_fold_over_line_budget, 5",
+			"redundantarraycreation, multiline_fold_over_line_budget_only_after_tab_expansion, 3",
+			"redundantarraycreation, multiline_fold_over_line_budget_with_directive_comment, 4"
+	})
+	@ParameterizedTest
+	void testFixUntilSettledFixesPastTheLimit(@Nonnull String topic, @Nonnull String caseName, int expectedPasses) throws Exception {
+		assertSettles(caseName, FixerTestUtil.strippedSlice(topic, caseName), FixerTestUtil.pipelineFixedLines(topic, caseName), expectedPasses);
+	}
+
+	@MethodSource("fixPastTheConfiguredLimitProvider")
+	@ParameterizedTest
+	void testFixUntilSettledFixPastTheConfiguredLimit(
+			@Nonnull String topic,
+			@Nonnull String caseName,
+			int limit,
+			int expectedPasses,
+			@Nonnull List<String> wrapped
+	) throws Exception {
+		final var file = tempDir.resolve(caseName + ".java").toFile();
+		Files.writeString(file.toPath(), String.join("\n", FixerTestUtil.strippedSlice(topic, caseName)));
+		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK, limit, null);
+		assertEquals(expectedPasses, CheckstyleFixAction.fixUntilSettled(config, List.of(file), CheckstyleFixAction.MAX_FIX_PASSES, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS));
+		final var content = Files.readString(file.toPath());
+		assertEquals(String.join("\n", wrapped.isEmpty() ? FixerTestUtil.pipelineFixedLines(topic, caseName) : wrapped), content);
+		verifyFixedOutputClean(file, content, MIN_SDK, false);
+	}
+
+	/**
+	 * The greedy slice's line is 126 wide and its first broken line fills to exactly 120, so a limit
+	 * one lower moves that line's last operand down, and the line's own width leaves it whole.
+	 */
+	@CsvSource({
+			"119, OPERAND_MOVED_DOWN, 3",
+			"120, FIXED, 3",
+			"125, FIXED, 3",
+			"126, UNWRAPPED, 2"
+	})
+	@ParameterizedTest
+	void testFixUntilSettledOperatorBreakFollowsTheConfiguredLimit(int limit, @Nonnull RewrapShape shape, int expectedPasses) throws Exception {
+		final var caseName = "rewrap_operator_greedy_at_limit";
+		final var slice = TestResources.loadCaseSlice(PIPELINE_TOPIC, caseName);
+		final var expected = new ArrayList<String>();
+		switch (shape) {
+			case FIXED -> expected.addAll(slice.fixedLines());
+			case OPERAND_MOVED_DOWN -> {
+				expected.addAll(slice.fixedLines());
+				var first = 0;
+				while (!expected.get(first).startsWith("\t\treturn "))
+					++first;
+				final var line = expected.get(first);
+				final var last = line.lastIndexOf(" + ");
+				expected.set(first + 1, "\t\t\t\t+ " + line.substring(last + " + ".length()) + " " + expected.get(first + 1).strip());
+				expected.set(first, line.substring(0, last));
+			}
+			case UNWRAPPED -> {
+				for (var line : slice.inputLines())
+					expected.add(line.replace("3000000000l", "3000000000L"));
+			}
+		}
+		final var file = tempDir.resolve(caseName + ".java").toFile();
+		Files.writeString(file.toPath(), String.join("\n", slice.inputLines()));
+		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK, limit, null);
+		assertEquals(expectedPasses, CheckstyleFixAction.fixUntilSettled(config, List.of(file), CheckstyleFixAction.MAX_FIX_PASSES, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS));
+		final var content = Files.readString(file.toPath());
+		assertEquals(String.join("\n", expected), content);
+		verifyFixedOutputClean(file, content, MIN_SDK, false);
+	}
+
+	@CsvSource({
 			"array_type_style_multi_var_final_local_cascade, 3",
 			"explicit_initialization_stale_event_inside_field_consolidation_span, 3",
 			"field_consolidation_and_annotation_reorder_with_comment_between, 2",
@@ -323,7 +609,357 @@ public class CheckstyleFixIntegrationTest {
 	}
 
 	@CsvSource({
+			"rewrap_args_after_text_block_end, 3",
+			"rewrap_args_after_text_block_end_deeper_content, 3",
+			"rewrap_args_annotation_nested_left, 2",
+			"rewrap_args_annotation_pairs, 3",
+			"rewrap_args_block_lambda_argument_body_left, 3",
+			"rewrap_args_call_statement, 3",
+			"rewrap_args_case_group_label_line, 3",
+			"rewrap_args_cast_lambda_body_call_splits, 3",
+			"rewrap_args_chain_continuation_led_by_dot, 3",
+			"rewrap_args_chain_first_call_second_round, 3",
+			"rewrap_args_chain_last_call_only, 3",
+			"rewrap_args_chain_receiver_before_ternary_argument, 3",
+			"rewrap_args_chain_type_witness, 3",
+			"rewrap_args_chained_constructor, 3",
+			"rewrap_args_chained_constructor_call_resplit, 3",
+			"rewrap_args_chained_constructor_in_expression_left, 2",
+			"rewrap_args_chained_constructor_index_left, 2",
+			"rewrap_args_chained_constructor_parenthesized_left, 2",
+			"rewrap_args_chained_constructor_parenthesized_root_left, 2",
+			"rewrap_args_comment_directive_stays, 2",
+			"rewrap_args_comment_label_blocks, 2",
+			"rewrap_args_comment_moved_then_split, 3",
+			"rewrap_args_compute_if_absent, 3",
+			"rewrap_args_continuation_one_line_at_budget, 3",
+			"rewrap_args_continuation_one_over_per_line, 3",
+			"rewrap_args_control_conditions, 3",
+			"rewrap_args_ctor_call_shared_argument_line_splits, 3",
+			"rewrap_args_ctor_call_this, 3",
+			"rewrap_args_declarators_win, 3",
+			"rewrap_args_delimiters_in_literals, 3",
+			"rewrap_args_enum_constant, 3",
+			"rewrap_args_enum_constant_shared_argument_line_splits, 3",
+			"rewrap_args_enum_constant_with_body, 3",
+			"rewrap_args_get_quantity_string, 3",
+			"rewrap_args_get_string, 3",
+			"rewrap_args_get_string_unknown_receiver, 3",
+			"rewrap_args_label_refused, 2",
+			"rewrap_args_lambda_after_text_block_end_deeper_content, 3",
+			"rewrap_args_map_of, 3",
+			"rewrap_args_nested_inner_resplit, 3",
+			"rewrap_args_nested_outer_fits, 3",
+			"rewrap_args_nested_outer_per_line_inner_fits, 3",
+			"rewrap_args_nested_sole_call_outer_first, 3",
+			"rewrap_args_new_shared_argument_line_left, 2",
+			"rewrap_args_non_sole_lambda, 3",
+			"rewrap_args_non_sole_new, 3",
+			"rewrap_args_not_shorter_stays, 2",
+			"rewrap_args_post_delayed, 3",
+			"rewrap_args_post_delayed_final_multi_declarator, 3",
+			"rewrap_args_post_delayed_final_multi_declarator_no_initializer, 3",
+			"rewrap_args_put_key_call_left, 2",
+			"rewrap_args_put_new, 3",
+			"rewrap_args_qualified_new, 3",
+			"rewrap_args_r_id_lambda, 3",
+			"rewrap_args_rcurly_led_refused, 2",
+			"rewrap_args_set_of, 3",
+			"rewrap_args_shared_argument_line_after_item_left, 2",
+			"rewrap_args_shared_argument_line_left, 2",
+			"rewrap_args_shorter_wraps, 3",
+			"rewrap_args_side_by_side_last_first, 3",
+			"rewrap_args_side_by_side_last_refused, 3",
+			"rewrap_args_sole_anonymous_class, 3",
+			"rewrap_args_sole_arrays_as_list, 3",
+			"rewrap_args_sole_block_lambda_final_multi_declarator, 3",
+			"rewrap_args_sole_block_lambda_final_multi_declarator_no_initializer, 3",
+			"rewrap_args_sole_braced_lambda, 3",
+			"rewrap_args_sole_braceless_lambda_body_call_left, 2",
+			"rewrap_args_sole_call_argument_outer_equal_length, 3",
+			"rewrap_args_sole_call_argument_outer_never_shorter, 3",
+			"rewrap_args_sole_call_argument_outer_one_shorter, 3",
+			"rewrap_args_sole_lambda, 3",
+			"rewrap_args_sole_lambda_body_resplit, 3",
+			"rewrap_args_sole_list_copy_of, 3",
+			"rewrap_args_sole_list_of, 3",
+			"rewrap_args_sole_new, 3",
+			"rewrap_args_super_one_never_shorter, 2",
+			"rewrap_args_super_shared_argument_line_left, 2",
+			"rewrap_args_super_sole_lambda, 3",
+			"rewrap_args_super_two, 3",
+			"rewrap_args_supplementary_at_budget, 3",
+			"rewrap_args_supplementary_one_over, 3",
+			"rewrap_args_switch_arm_assignment, 3",
+			"rewrap_args_switch_arm_call, 3",
+			"rewrap_args_tab_at_budget, 3",
+			"rewrap_args_tab_one_over, 3",
+			"rewrap_args_text_block_argument_line, 3",
+			"rewrap_args_text_block_last_refused, 2",
+			"rewrap_args_this_lambda, 3",
+			"rewrap_assign_array_initializer_rhs, 3",
+			"rewrap_assign_braceless_body, 4",
+			"rewrap_assign_braceless_do, 4",
+			"rewrap_assign_braceless_do_tier2_body_on_do_line, 4",
+			"rewrap_assign_braceless_else, 4",
+			"rewrap_assign_braceless_for, 4",
+			"rewrap_assign_braceless_for_each, 4",
+			"rewrap_assign_braceless_while, 4",
+			"rewrap_assign_field_at_budget, 2",
+			"rewrap_assign_field_one_over, 3",
+			"rewrap_assign_fits_once_annotation_moves, 3",
+			"rewrap_assign_lambda_rhs, 3",
+			"rewrap_assign_new_rhs, 3",
+			"rewrap_assign_ternary_rhs, 3",
+			"rewrap_comment_argument_label_stays, 3",
+			"rewrap_comment_argument_line, 3",
+			"rewrap_comment_case_group_label_line, 3",
+			"rewrap_comment_directive_stays, 2",
+			"rewrap_comment_line_moves, 3",
+			"rewrap_comment_moved_then_assign_break, 3",
+			"rewrap_comment_refused_after_block_comment_close, 2",
+			"rewrap_declarators_field_four, 3",
+			"rewrap_declarators_not_shorter_stays, 2",
+			"rewrap_line_from_first_of_several_passes, 4",
+			"rewrap_operator_additive, 3",
+			"rewrap_operator_annotated_field_initializer, 4",
+			"rewrap_operator_annotation_nested_left, 2",
+			"rewrap_operator_annotation_value, 3",
+			"rewrap_operator_anonymous_class_operand, 3",
+			"rewrap_operator_argument_label_left, 2",
+			"rewrap_operator_argument_line, 3",
+			"rewrap_operator_array_initializer_left, 3",
+			"rewrap_operator_arrow_and_method_ref_kept, 3",
+			"rewrap_operator_assignment_targets, 3",
+			"rewrap_operator_bitwise, 3",
+			"rewrap_operator_block_lambda_among_several_left, 3",
+			"rewrap_operator_block_lambda_body, 3",
+			"rewrap_operator_braceless_body_braced, 4",
+			"rewrap_operator_calls_side_by_side, 3",
+			"rewrap_operator_case_group_return, 3",
+			"rewrap_operator_casts, 3",
+			"rewrap_operator_char_literal_operands, 3",
+			"rewrap_operator_comment_moved_then_break, 3",
+			"rewrap_operator_comparisons_kept, 3",
+			"rewrap_operator_declarator_continuation_line, 3",
+			"rewrap_operator_declarators, 3",
+			"rewrap_operator_directive_left, 2",
+			"rewrap_operator_do_while_condition, 3",
+			"rewrap_operator_do_while_condition_after_brace, 3",
+			"rewrap_operator_else_if_condition, 3",
+			"rewrap_operator_enum, 3",
+			"rewrap_operator_equality, 3",
+			"rewrap_operator_for_header_left, 2",
+			"rewrap_operator_generics_not_operators, 3",
+			"rewrap_operator_greedy_at_limit, 3",
+			"rewrap_operator_greedy_condition_paren, 3",
+			"rewrap_operator_greedy_one_over, 3",
+			"rewrap_operator_greedy_semicolon_at_limit, 3",
+			"rewrap_operator_greedy_semicolon_one_over, 3",
+			"rewrap_operator_if_condition, 3",
+			"rewrap_operator_if_condition_braced, 3",
+			"rewrap_operator_inline_comment_moved_then_break, 3",
+			"rewrap_operator_instanceof, 3",
+			"rewrap_operator_intersection_cast_kept, 3",
+			"rewrap_operator_label_left, 2",
+			"rewrap_operator_logical, 3",
+			"rewrap_operator_mid_line_tab, 3",
+			"rewrap_operator_multiplicative, 3",
+			"rewrap_operator_nested_class_indent, 3",
+			"rewrap_operator_nested_lambda_body, 3",
+			"rewrap_operator_nested_ternary_operand, 3",
+			"rewrap_operator_operand_line_breaks_at_its_level, 3",
+			"rewrap_operator_operand_over_limit_first_left, 2",
+			"rewrap_operator_operand_over_limit_middle, 3",
+			"rewrap_operator_operator_text_in_string, 3",
+			"rewrap_operator_parenthesized_left_operand, 3",
+			"rewrap_operator_parenthesized_right_operand, 3",
+			"rewrap_operator_parenthesized_whole_left, 2",
+			"rewrap_operator_pattern_matching, 3",
+			"rewrap_operator_postfix_operand, 3",
+			"rewrap_operator_precedence_a_plus_b_times_c, 3",
+			"rewrap_operator_precedence_and_or, 3",
+			"rewrap_operator_precedence_times_kept, 3",
+			"rewrap_operator_relational, 3",
+			"rewrap_operator_return_greedy_fill, 3",
+			"rewrap_operator_rhs_after_assignment_break, 3",
+			"rewrap_operator_shared_argument_line_left, 2",
+			"rewrap_operator_shift, 3",
+			"rewrap_operator_sole_lambda_body, 3",
+			"rewrap_operator_sole_ternary_operand, 3",
+			"rewrap_operator_string_concat, 3",
+			"rewrap_operator_supplementary_before_operator, 3",
+			"rewrap_operator_switch_expression_operand_left, 2",
+			"rewrap_operator_switch_guard, 3",
+			"rewrap_operator_switch_selector, 3",
+			"rewrap_operator_ternary_condition_line, 3",
+			"rewrap_operator_ternary_operand, 3",
+			"rewrap_operator_ternary_root_not_broken, 3",
+			"rewrap_operator_text_block_lines_left, 2",
+			"rewrap_operator_then_operand_split, 3",
+			"rewrap_operator_this_super, 3",
+			"rewrap_operator_unary_operands, 3",
+			"rewrap_operator_untouched_left, 1",
+			"rewrap_operator_while_condition, 3",
+			"rewrap_operator_yield, 3",
+			"rewrap_params_abstract, 3",
+			"rewrap_params_ctor, 3",
+			"rewrap_params_method, 3",
+			"rewrap_params_receiver, 3",
+			"rewrap_params_record_components, 3",
+			"rewrap_params_record_components_per_line_when_they_fit, 3",
+			"rewrap_params_varargs_generics, 3",
+			"rewrap_ternary_among_several_fits, 3",
+			"rewrap_ternary_among_several_still_long, 3",
+			"rewrap_ternary_assignment_break_refused, 3",
+			"rewrap_ternary_block_lambda_body_left, 3",
+			"rewrap_ternary_call_and_in_sole_argument_condition, 3",
+			"rewrap_ternary_call_chained_in_sole_argument_condition, 3",
+			"rewrap_ternary_call_compared_in_multiline_condition_left, 2",
+			"rewrap_ternary_call_compared_in_sole_argument_condition, 3",
+			"rewrap_ternary_call_in_branch, 3",
+			"rewrap_ternary_call_in_condition, 3",
+			"rewrap_ternary_call_in_sole_argument_branch, 3",
+			"rewrap_ternary_call_in_sole_argument_condition, 3",
+			"rewrap_ternary_call_in_this_argument_condition, 3",
+			"rewrap_ternary_call_negated_in_sole_argument_condition, 3",
+			"rewrap_ternary_chained_constructor_index_left, 2",
+			"rewrap_ternary_compound_assignment, 3",
+			"rewrap_ternary_declarator_break_refused, 3",
+			"rewrap_ternary_for_header_left, 2",
+			"rewrap_ternary_inside_expression_left, 2",
+			"rewrap_ternary_lambda_body_left, 3",
+			"rewrap_ternary_nested_false_branch, 3",
+			"rewrap_ternary_nested_in_unwrapped_outer_left, 2",
+			"rewrap_ternary_nested_true_branch, 3",
+			"rewrap_ternary_parenthesized_condition, 3",
+			"rewrap_ternary_postfix_false_branch, 3",
+			"rewrap_ternary_r_id, 3",
+			"rewrap_ternary_return, 3",
+			"rewrap_ternary_return_assignment_left, 2",
+			"rewrap_ternary_sole_argument, 3",
+			"rewrap_ternary_sole_argument_after_text_block_end, 3",
+			"rewrap_ternary_sole_argument_after_text_block_end_deeper_content, 3",
+			"rewrap_ternary_sole_argument_ctor_call, 3",
+			"rewrap_ternary_sole_argument_enum_constant, 3",
+			"rewrap_ternary_sole_argument_in_lambda_body_left, 2",
+			"rewrap_ternary_sole_argument_in_non_last_argument_left, 2",
+			"rewrap_ternary_sole_argument_new, 3",
+			"rewrap_ternary_sole_argument_super, 3",
+			"rewrap_ternary_spread_argument_shared_line_left, 2",
+			"rewrap_ternary_this, 3",
+			"rewrap_ternary_yield_left, 2",
+			"rewrap_try_existing_resource_stays, 2",
+			"rewrap_try_single_resource_and_while_condition_split_inward, 3",
+			"rewrap_try_single_resource_two_inner_calls, 3",
+			"rewrap_try_two_resources, 3",
+			"rewrap_try_two_resources_fit_shared_line, 3",
+			"rewrap_try_two_resources_trailing_semicolon, 3",
+			"rewrap_two_touched_long_lines, 3",
+			"rewrap_untouched_beside_touched, 3"
+	})
+	@ParameterizedTest
+	void testFixUntilSettledRewrap(@Nonnull String caseName, int expectedPasses) throws Exception {
+		final var slice = TestResources.loadCaseSlice(PIPELINE_TOPIC, caseName);
+		assertSettles(caseName, slice.inputLines(), slice.fixedLines(), expectedPasses);
+	}
+
+	@CsvSource({
+			"rewrap_assign_field_at_budget, 119, true, 3",
+			"rewrap_assign_field_at_budget, 120, false, 2",
+			"rewrap_assign_field_one_over, 121, false, 2",
+			"rewrap_two_touched_long_lines, 100, true, 3",
+			"rewrap_two_touched_long_lines, 140, false, 2"
+	})
+	@ParameterizedTest
+	void testFixUntilSettledRewrapFollowsTheConfiguredLimit(@Nonnull String caseName, int limit, boolean wrapped, int expectedPasses) throws Exception {
+		final var slice = TestResources.loadCaseSlice(PIPELINE_TOPIC, caseName);
+		final var expected = new ArrayList<String>();
+		for (var line : slice.inputLines()) {
+			final var fixed = line.replace("3000000000l;", "3000000000L;");
+			if (wrapped && !fixed.equals(line)) {
+				expected.add(fixed.substring(0, fixed.indexOf(" = ")) + " =");
+				expected.add("\t\t\t3000000000L;");
+			}
+			else
+				expected.add(fixed);
+		}
+		final var file = tempDir.resolve(caseName + ".java").toFile();
+		Files.writeString(file.toPath(), String.join("\n", slice.inputLines()));
+		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK, limit, null);
+		assertEquals(expectedPasses, CheckstyleFixAction.fixUntilSettled(config, List.of(file), CheckstyleFixAction.MAX_FIX_PASSES, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS));
+		assertEquals(LineLength.DEFAULT_MAX_LINE_LENGTH, LineLength.max(), "the run left its limit set on this thread");
+		final var content = Files.readString(file.toPath());
+		assertEquals(String.join("\n", expected), content);
+		verifyFixedOutputClean(file, content, MIN_SDK, false);
+	}
+
+	@MethodSource("rewrapLineSeparatorProvider")
+	@ParameterizedTest
+	void testFixUntilSettledRewrapKeepsLineSeparator(@Nonnull String caseName, @Nonnull String separator) throws Exception {
+		final var slice = TestResources.loadCaseSlice(PIPELINE_TOPIC, caseName);
+		final var file = tempDir.resolve("Separator.java").toFile();
+		Files.writeString(file.toPath(), String.join(separator, slice.inputLines()));
+		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
+		assertEquals(3, CheckstyleFixAction.fixUntilSettled(config, List.of(file), CheckstyleFixAction.MAX_FIX_PASSES, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS));
+		final var content = Files.readString(file.toPath());
+		assertEquals(String.join(separator, slice.fixedLines()), content);
+		verifyFixedOutputClean(file, content, MIN_SDK, false);
+	}
+
+	/**
+	 * The arguments slice's line is 144 wide and its arguments' shared line 120, so they share it at a
+	 * limit of 120 and part at 119; the return slice's line is 138 wide. Each line wraps below its own
+	 * width and stays at it.
+	 */
+	@CsvSource({
+			"rewrap_args_continuation_one_line_at_budget, 119, PER_ITEM, 3",
+			"rewrap_args_continuation_one_line_at_budget, 120, FIXED, 3",
+			"rewrap_args_continuation_one_line_at_budget, 143, FIXED, 3",
+			"rewrap_args_continuation_one_line_at_budget, 144, UNWRAPPED, 2",
+			"rewrap_ternary_return, 137, FIXED, 3",
+			"rewrap_ternary_return, 138, UNWRAPPED, 2"
+	})
+	@ParameterizedTest
+	void testFixUntilSettledRewrapSplitFollowsTheConfiguredLimit(
+			@Nonnull String caseName,
+			int limit,
+			@Nonnull RewrapShape shape,
+			int expectedPasses
+	) throws Exception {
+		final var slice = TestResources.loadCaseSlice(PIPELINE_TOPIC, caseName);
+		final var expected = new ArrayList<String>();
+		switch (shape) {
+			case FIXED -> expected.addAll(slice.fixedLines());
+			case PER_ITEM -> {
+				for (var line : slice.fixedLines()) {
+					final var shared = line.indexOf("3000000000L, ");
+					if (shared < 0)
+						expected.add(line);
+					else {
+						expected.add(line.substring(0, shared) + "3000000000L,");
+						expected.add(line.substring(0, shared) + line.substring(shared + "3000000000L, ".length()));
+					}
+				}
+			}
+			case UNWRAPPED -> {
+				for (var line : slice.inputLines())
+					expected.add(line.replace("3000000000l", "3000000000L"));
+			}
+		}
+		final var file = tempDir.resolve(caseName + ".java").toFile();
+		Files.writeString(file.toPath(), String.join("\n", slice.inputLines()));
+		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK, limit, null);
+		assertEquals(expectedPasses, CheckstyleFixAction.fixUntilSettled(config, List.of(file), CheckstyleFixAction.MAX_FIX_PASSES, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS));
+		final var content = Files.readString(file.toPath());
+		assertEquals(String.join("\n", expected), content);
+		verifyFixedOutputClean(file, content, MIN_SDK, false);
+	}
+
+	@CsvSource({
 			"nounnecessarythis, remove_this_six_reads_on_one_line, 2",
+			"preferdowhile, multiline_body_nested_prefer_do_while, 3",
+			"preferdowhile, multiline_body_tier3_same_layout_as_pre, 3",
 			"recordformatting, fix_brace_open_next_line_and_empty_split, 2",
 			"recordformatting, fix_brace_open_next_line_and_non_empty_same_line, 2",
 			"recordformatting, fix_component_and_non_empty_body_on_rparen_line, 2",
@@ -354,6 +990,99 @@ public class CheckstyleFixIntegrationTest {
 	@Test
 	public void testJitInefficiencyToArraySized() throws Exception {
 		assertSliceFix("jitinefficiency", "allocation_to_array_sized_size_expr", 1, false, "29");
+	}
+
+	@Test
+	public void testLongLineFalseBranchOfASoleTernaryArgumentSettles() throws Exception {
+		final var operand = "b".repeat(85);
+		assertSettles(
+				"long_line_false_branch_of_a_sole_ternary_argument",
+				List.of(
+						"class T {",
+						"\tvoid m() {",
+						"\t\tuse(flag",
+						"\t\t\t\t? dddd",
+						"\t\t\t\t: 3000000000l + " + operand + " + cccc",
+						"\t\t);",
+						"\t}",
+						"}"
+				),
+				List.of(
+						"class T {",
+						"\tvoid m() {",
+						"\t\tuse(flag",
+						"\t\t\t\t? dddd",
+						"\t\t\t\t: 3000000000L + " + operand,
+						"\t\t\t\t\t\t+ cccc",
+						"\t\t);",
+						"\t}",
+						"}"
+				),
+				3
+		);
+	}
+
+	@Test
+	public void testLongLineStackedOperandLinesSettle() throws Exception {
+		final var a1 = "p".repeat(60);
+		final var a2 = "q".repeat(60);
+		final var b1 = "r".repeat(100);
+		final var parameters = List.of(
+				"\tboolean m(",
+				"\t\t\tboolean " + a1 + ",",
+				"\t\t\tboolean " + a2 + ",",
+				"\t\t\tboolean " + b1 + ",",
+				"\t\t\tboolean bb,",
+				"\t\t\tboolean done,",
+				"\t\t\tlong first",
+				"\t) {"
+		);
+		final var input = new ArrayList<>(List.of("class T {"));
+		input.addAll(parameters);
+		input.addAll(List.of("\t\treturn 3000000000l > first || " + a1 + " && " + a2 + " || " + b1 + " && bb || done;", "\t}", "}"));
+		final var fixed = new ArrayList<>(List.of("class T {"));
+		fixed.addAll(parameters);
+		fixed.addAll(List.of(
+				"\t\treturn 3000000000L > first",
+				"\t\t\t\t|| " + a1,
+				"\t\t\t\t\t\t&& " + a2,
+				"\t\t\t\t|| " + b1,
+				"\t\t\t\t\t\t&& bb",
+				"\t\t\t\t|| done;",
+				"\t}",
+				"}"
+		));
+		assertSettles("long_line_stacked_operand_lines", input, fixed, 3);
+	}
+
+	@Test
+	public void testLongLineTrueBranchOfASoleTernaryArgumentSettles() throws Exception {
+		final var operand = "b".repeat(85);
+		assertSettles(
+				"long_line_true_branch_of_a_sole_ternary_argument",
+				List.of(
+						"class T {",
+						"\tvoid m() {",
+						"\t\tuse(flag",
+						"\t\t\t\t? 3000000000l + " + operand + " + cccc",
+						"\t\t\t\t: dddd",
+						"\t\t);",
+						"\t}",
+						"}"
+				),
+				List.of(
+						"class T {",
+						"\tvoid m() {",
+						"\t\tuse(flag",
+						"\t\t\t\t? 3000000000L + " + operand,
+						"\t\t\t\t\t\t+ cccc",
+						"\t\t\t\t: dddd",
+						"\t\t);",
+						"\t}",
+						"}"
+				),
+				3
+		);
 	}
 
 	@Test
@@ -565,6 +1294,15 @@ public class CheckstyleFixIntegrationTest {
 				),
 				4
 		);
+	}
+
+	/**
+	 * The loop is braced: a braceless one spanning lines is ControlFlowBraces' to fix first, which takes
+	 * the first pass.
+	 */
+	@Test
+	public void testPreferDoWhileKeepsAMultiLineBodyBraced() throws Exception {
+		assertSliceFix("preferdowhile", "multiline_body_braced_loop", 1, false, MIN_SDK);
 	}
 
 	/**
@@ -837,6 +1575,17 @@ public class CheckstyleFixIntegrationTest {
 						"\t}",
 						"}"
 				),
+				1,
+				false,
+				MIN_SDK
+		);
+	}
+
+	@Test
+	public void testRedundantAnnotationSyntaxKeepsALineCommentAfterValueEq() throws Exception {
+		assertSliceFix(
+				"redundantannotationsyntax",
+				"multi_line_explicit_value_line_comment_after_eq_on_open_line",
 				1,
 				false,
 				MIN_SDK

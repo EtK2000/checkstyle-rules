@@ -68,12 +68,14 @@ When checkstyle finds violations, a hint shows how many are auto-fixable:
 Run ./gradlew checkstyleFixAll to auto-fix 5 of 8 violations.
 ```
 
-The fix task reports what it fixed and what it skipped with reasons:
+The fix task reports what it fixed, what it skipped with reasons, and how many long lines its fixes
+left that it wrapped:
 
 ```
 Fixed 5 violations in 2 files (2 skipped)
 Skipped violations:
   PreferMathMethodCheck: parenthesized or multiline ternary (x2)
+Rewrapped 1 long lines in 1 files
 ```
 
 See [docs/auto-fix-coverage.md](docs/auto-fix-coverage.md) for the full list of fixable checks
@@ -91,6 +93,22 @@ root. It will be picked up automatically.
 
 Some checks also support per-type `@SuppressWarnings` suppression. See
 [docs/suppress-warnings.md](docs/suppress-warnings.md) for details and supported keys.
+
+## Line length
+
+Lines are held to 120 columns (tabs count as 4) by default. Set another limit once, on the
+`checkstyle` extension:
+
+```gradle
+checkstyle {
+    configProperties = [maxLineLength: 100]
+}
+```
+
+The value must be a positive integer. It reaches the bundled `LineLength` check, which reports at
+warning severity, the checks that decide whether a construct fits on one line, and the auto-fix
+tasks. A checkstyle task setting `maxLineLength` in its own `configProperties` fails the build, so
+the checks and the fixer cannot disagree on the limit.
 
 ## Included checks
 
@@ -163,7 +181,8 @@ Some checks also support per-type `@SuppressWarnings` suppression. See
 
 AvoidNoArgumentSuperConstructorCall, CovariantEquals, EmptyLineSeparator, ExplicitInitialization,
 FinalLocalVariable, HexLiteralCase,
-IllegalSymbol, LineEnding (LF), MissingOverride, MissingOverrideOnRecordAccessor,
+IllegalSymbol, LineEnding (LF), LineLength (warning, see [Line length](#line-length)), MissingOverride,
+MissingOverrideOnRecordAccessor,
 ModifierOrder, NoEnumTrailingComma, NumericalPrefixesInfixesSuffixesCharacterCase,
 OneStatementPerLine, PatternVariableAssignment,
 RedundantImport, RedundantModifier, RightCurly (else/catch/finally on own line),

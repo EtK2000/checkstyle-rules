@@ -70,4 +70,14 @@ public class CheckstyleFixTaskTest {
 		task.populate(params);
 		assertEquals(configDirectory, params.getConfigDirectory().get().getAsFile());
 	}
+
+	@Test
+	public void testPopulatePassesTheMaxLineLength() {
+		final var project = project();
+		final var task = project.getTasks().register("fix", CheckstyleFixTask.class).get();
+		task.getMaxLineLength().set("100");
+		final var params = project.getObjects().newInstance(CheckstyleFixAction.Params.class);
+		task.populate(params);
+		assertEquals("100", params.getMaxLineLength().get());
+	}
 }

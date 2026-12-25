@@ -16,6 +16,7 @@ import static com.etk2000.checkstyle.MultilineCallFormattingCheck.isDirectBracel
 
 import com.etk2000.checkstyle.ast.AstQuery;
 import com.etk2000.checkstyle.format.ArgLayoutClassifier;
+import com.etk2000.checkstyle.gradle.fix.LineLength;
 import com.puppycrawl.tools.checkstyle.api.DetailAST;
 import com.puppycrawl.tools.checkstyle.api.TokenTypes;
 
@@ -277,6 +278,7 @@ public final class MultilineCallMoves {
 		final var check = new MultilineCallFormattingCheck();
 		check.contextReceivers.prime(root);
 		check.primeLines(lines);
+		check.setMaxLineLength(LineLength.max());
 		return check;
 	}
 

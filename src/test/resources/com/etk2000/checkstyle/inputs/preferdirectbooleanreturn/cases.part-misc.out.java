@@ -668,7 +668,7 @@ class InputPreferDirectBooleanReturnOrConditionNegatedAddsParensSliceViolation {
 // === case: paired_return_trailing_block_comment ===
 class InputPreferDirectBooleanReturnPairedReturnTrailingBlockCommentSliceViolation {
 	boolean m(boolean flag) {
-		return flag; // fallthrough
+		return flag; // settled
 	}
 }
 // === end ===

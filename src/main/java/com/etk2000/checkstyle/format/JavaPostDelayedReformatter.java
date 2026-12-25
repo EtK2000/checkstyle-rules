@@ -6,6 +6,7 @@ import com.etk2000.checkstyle.format.SpanReformat.CannotReformat;
 import com.etk2000.checkstyle.format.SpanReformat.Reason;
 import com.etk2000.checkstyle.format.SpanReformat.Reformatted;
 import com.etk2000.checkstyle.format.SpanReformat.Result;
+import com.etk2000.checkstyle.gradle.fix.LineLength;
 import com.puppycrawl.tools.checkstyle.api.DetailAST;
 import com.puppycrawl.tools.checkstyle.api.TokenTypes;
 
@@ -35,11 +36,11 @@ public final class JavaPostDelayedReformatter {
 	 * Re-lays-out {@code call} (a {@code postDelayed} {@code METHOD_CALL} with a braced-lambda or
 	 * anonymous-class first argument and a delay second argument). {@code lines} are the current source lines the {@code call}
 	 * AST was parsed from; the one-line form is produced only when it fits within {@code maxLineWidth}
-	 * (tabs expanded to {@code tabWidth}).
+	 * (tabs expanded to {@link LineLength#TAB_WIDTH}).
 	 */
 	@CheckReturnValue
 	@Nonnull
-	public static Result reformat(@Nonnull List<String> lines, @Nonnull DetailAST call, int maxLineWidth, int tabWidth) {
+	public static Result reformat(@Nonnull List<String> lines, @Nonnull DetailAST call, int maxLineWidth) {
 		// a METHOD_CALL has no LPAREN child: the call token itself sits at the opening `(`
 		final var rparen = call.findFirstToken(TokenTypes.RPAREN);
 		final var elist = call.findFirstToken(TokenTypes.ELIST);
@@ -87,7 +88,7 @@ public final class JavaPostDelayedReformatter {
 			final var body = SpanReformat.collapse(bodyFragments);
 			final var afterBrace = SpanReformat.collapse(SpanReformat.slice(lines, rcurlyIdx, rcurlyCol + 1, closeIdx, rparenCol));
 			final var oneLine = firstLineIndent + head + " " + body + afterBrace + suffix;
-			if (SpanReformat.tabExpandedWidth(oneLine, tabWidth) <= maxLineWidth)
+			if (LineLength.tabExpandedLength(oneLine) <= maxLineWidth)
 				return new Reformatted(openIdx, closeIdx, List.of(oneLine));
 		}
 

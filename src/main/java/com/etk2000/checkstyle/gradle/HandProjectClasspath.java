@@ -6,6 +6,7 @@ import org.gradle.api.Action;
 import org.gradle.api.Task;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.plugins.quality.Checkstyle;
+import org.gradle.api.provider.Provider;
 
 import java.io.File;
 import java.io.IOException;
@@ -24,8 +25,9 @@ import javax.annotation.Nonnull;
  * then with the task's own over them. Set this late, a property the consumer gives the task or adds
  * to the extension after the plugin is applied is kept, and the file's absolute path stays out of
  * the inputs the build cache keys on, since those are read before any action runs; the classpath
- * itself is an input of its own ({@link CheckstylePlugin}). {@code extensionProperties} is the
- * extension's own map, read when the task runs. A class rather than a record, since the
+ * itself is an input of its own ({@link CheckstylePlugin}). {@code extensionProperties} reads
+ * whichever map the extension holds when the task runs, since the plugin replaces the map once the
+ * module is evaluated. A class rather than a record, since the
  * configuration cache restores a record through its constructor, which it cannot reach here, and
  * any other object field by field.
  */
@@ -42,10 +44,10 @@ final class HandProjectClasspath implements Action<Task> {
 	@Nonnull
 	private final FileCollection bootClasspath, projectClasspath, sourceRoots;
 	@Nonnull
-	private final Map<String, Object> extensionProperties;
+	private final Provider<Map<String, Object>> extensionProperties;
 
 	HandProjectClasspath(
-			@Nonnull Map<String, Object> extensionProperties,
+			@Nonnull Provider<Map<String, Object>> extensionProperties,
 			@Nonnull FileCollection bootClasspath,
 			@Nonnull FileCollection projectClasspath,
 			@Nonnull FileCollection sourceRoots
@@ -58,6 +60,11 @@ final class HandProjectClasspath implements Action<Task> {
 
 	@Override
 	public void execute(@Nonnull Task task) {
+		final var checkstyle = (Checkstyle) task;
+		final var extension = extensionProperties.get();
+		// a task configured after the plugin's own check ran, in the script's afterEvaluate, is only seen here
+		CheckstylePlugin.failOnTaskMaxLineLength(checkstyle, extension);
+
 		final var file = fileOf(task);
 		try {
 			new ProjectClasspathFile(
@@ -70,8 +77,7 @@ final class HandProjectClasspath implements Action<Task> {
 			throw new UncheckedIOException(e);
 		}
 
-		final var checkstyle = (Checkstyle) task;
-		final var properties = new HashMap<>(extensionProperties);
+		final var properties = new HashMap<>(extension);
 		final var own = checkstyle.getConfigProperties();
 		if (own != null)
 			properties.putAll(own);

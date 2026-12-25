@@ -24,6 +24,22 @@ class InputPreferLiteralSuffixBlockCommentSpanningTheFoldSliceViolation {
 }
 // === end ===
 
+// === case: cast_rewrite_narrower_than_its_line ===
+class InputPreferLiteralSuffixCastRewriteNarrowerThanItsLineSliceViolation {
+	long m(int aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa) {
+		return aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa * 100L;
+	}
+}
+// === end ===
+
+// === case: cast_rewrite_over_limit_narrower_than_its_line ===
+class InputPreferLiteralSuffixCastRewriteOverLimitNarrowerThanItsLineSliceViolation {
+	long m(int aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa) {
+		return aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa * 100L;
+	}
+}
+// === end ===
+
 // === case: comment_before_cast ===
 class InputPreferLiteralSuffixCommentBeforeCastSliceViolation {
 	long m(int x) {
@@ -117,12 +133,56 @@ class InputPreferLiteralSuffixDisplacedCommentWithOpenLiteralTailSliceViolation 
 }
 // === end ===
 
+// === case: folded_line_exactly_at_budget ===
+class InputPreferLiteralSuffixFoldedLineExactlyAtBudgetSliceViolation {
+	int aFourthParameterValue, aLongParameterName, anotherLongParameterName, aThirdLongParameterName;
+
+	long m() {
+		return (aLongParameterName + anotherLongParameterName + aThirdLongParameterName + aFourthParameterValue) * 100L;
+	}
+}
+// === end ===
+
+// === case: folded_line_one_over_budget ===
+class InputPreferLiteralSuffixFoldedLineOneOverBudgetSliceViolation {
+	int aFourthParameterValue, aLongParameterName, anotherLongParameterName, aThirdLongParameterName;
+
+	long m() {
+		return (aLongParameterName + anotherLongParameterName + aThirdLongParameterName + aFourthParameterValue) * 1000L;
+	}
+}
+// === end ===
+
 // === case: folded_line_over_budget ===
-// skip-reason: cannot replace the cast with a suffix: the rewritten expression would exceed the line length limit
 class InputPreferLiteralSuffixFoldedLineOverBudgetSliceViolation {
 	long m(int aLongParameterName, int anotherLongParameterName, int aThirdLongParameterName) {
-		return (long) (aLongParameterName + anotherLongParameterName + aThirdLongParameterName
-				+ aLongParameterName + anotherLongParameterName) * 100;
+		return (aLongParameterName + anotherLongParameterName + aThirdLongParameterName + aLongParameterName + anotherLongParameterName) * 100L;
+	}
+}
+// === end ===
+
+// === case: folded_line_over_budget_only_after_tab_expansion ===
+class InputPreferLiteralSuffixFoldedLineOverBudgetOnlyAfterTabExpansionSliceViolation {
+	int aFourthOperand, aLongParameterName, anotherLongParameterName, aThirdLongParameterName;
+
+	long m() {
+		synchronized (this) {
+			synchronized (this) {
+				synchronized (this) {
+					return (aLongParameterName + anotherLongParameterName + aThirdLongParameterName + aFourthOperand) * 100L;
+				}
+			}
+		}
+	}
+}
+// === end ===
+
+// === case: folded_line_wider_than_an_already_over_line ===
+class InputPreferLiteralSuffixFoldedLineWiderThanAnAlreadyOverLineSliceViolation {
+	int aFourthLongParameterName, aLongParameterName, anotherLongParameterName, aThirdLongParameterName;
+
+	long m() {
+		return (aLongParameterName + anotherLongParameterName + aThirdLongParameterName + aFourthLongParameterName + aLongParameterName) * 100L;
 	}
 }
 // === end ===

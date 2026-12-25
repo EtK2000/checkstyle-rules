@@ -1,6 +1,12 @@
 package com.etk2000.checkstyle;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Cross-check sweeps for {@code PreferDirectBooleanReturnCheck}: the topics that write the same
@@ -42,12 +48,27 @@ public class PreferDirectBooleanReturnCheckTest {
 		);
 	}
 
+	@ParameterizedTest
+	@ValueSource(ints = {0, -1, Integer.MIN_VALUE})
+	public void testNonPositiveMaxLineLengthIsRejected(int maxLineLength) {
+		final var check = new PreferDirectBooleanReturnCheck();
+		final var thrown = assertThrows(IllegalArgumentException.class, () -> check.setMaxLineLength(maxLineLength));
+		assertEquals("maxLineLength must be positive, got " + maxLineLength, thrown.getMessage());
+	}
+
+	@Test
+	public void testOneMaxLineLengthIsAccepted() {
+		assertDoesNotThrow(() -> new PreferDirectBooleanReturnCheck().setMaxLineLength(1));
+	}
+
 	@Test
 	public void testPreferDoWhileResourcesAreNotCollapsible() throws Exception {
 		BaseCheckTest.assertNoViolations(
 				PreferDirectBooleanReturnCheck.class,
 				"preferdowhile/cases.clean.java",
-				"preferdowhile/cases.in.java"
+				"preferdowhile/cases.in.java",
+				"preferdowhile/cases.part-layout.in.java",
+				"preferdowhile/cases.part-shapes.in.java"
 		);
 	}
 

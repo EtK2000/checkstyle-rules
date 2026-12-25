@@ -7,6 +7,7 @@ A qualified receiver such as `MyMath.max(` is not taken for a `Math.max(` clamp.
 | Pattern | Replacement | Auto-fix |
 | --- | --- | --- |
 | Multiline ternary (`?` or `:` opening its own line) | `Math.max(a, b)` | Yes, folded onto the line the expression starts on |
+| Multiline ternary whose folded line passes the configured line limit (120 by default, tabs counting as 4), also one with a line already past it (`return first + second + (alpha > beta` / `? alpha` / `: beta) + padding;`) | `return first + second + (Math.max(alpha, beta)) + padding;` | Yes; the long-line re-wrap then breaks it at its operators (`return first + second + (Math.max(alpha, beta))` / `+ padding;`). A tool directive trailing the line (`: beta) + padding; // NOSONAR`) keeps it long |
 
 ## Not supported
 
@@ -14,7 +15,6 @@ A qualified receiver such as `MyMath.max(` is not taken for a `Math.max(` clamp.
 | --- | --- |
 | Multiline ternary with a comment inside the span | `cannot rewrite the expression: nothing here is a supported Math shape, or folding it would lose a comment`. Folding into `Math.max(a, b)` would move code onto the comment's line |
 | Ternary split by a comment between its operands (`a /* n */ > b ? a : b`) | Refused so the comment survives, rather than rewritten to `Math.max(a, b)` |
-| Multiline ternary whose folded line would pass 120 columns, every line it spans being inside the limit | `cannot rewrite the expression: folding it onto one line would exceed the line length limit`. Nothing downstream wraps the line again. A fold landing exactly on 120 columns is applied |
 | `a < 0.0 ? -a : a` (floating-point zero, any spelling including `0e5` and `0x0p5f`) | `cannot rewrite the comparison: Math.abs and the branches it replaces differ on -0.0, so a floating-point zero is left alone`. The check still reports it, but it is not rewritten to `Math.abs(a)` |
 
 ## Not flagged by check (correct behavior, not a limitation)
@@ -90,6 +90,7 @@ This affects the message text only, never the applied fix.
 | Field/array assignment target (`this.x`, `arr[i]`) | same as above | Yes |
 | Field, array element or `super` field as an operand (`x > other.x`, `super.x > b`) | same as above | Yes |
 | `else if (a > b) return a; else return b;` | `return Math.max(a, b);` | Yes, with the `else` kept on its own line |
+| A fold whose line passes the configured line limit (120 by default, tabs counting as 4), wider than every line of the `if` or not (`if (a                     < 0)` padded past the limit, `if (first > second)` already past it) | `return Math.abs(a);` / `return Math.max(first, second);` | Yes; the long-line re-wrap then splits its arguments (`return Math.max(` / `first, second` / `);`, one per line when they do not fit on one). After a kept `else` the split body gains braces (`else {` / `return Math.max(` / ... / `}`) |
 | `if (a < 0x0) r = -a; else r = a;` (any integral zero spelling: hex, binary, underscores, `0L`) | `r = Math.abs(a);` | Yes |
 | `if (a < 0x0F) r = -a; else r = a;` (`F` is a hex digit, so the literal is 15, not zero) | n/a | No, the check does not flag it |
 | `double a; if (a < 0.0) r = -a; else r = a;` (floating-point zero, any spelling including `0e5` and `0x0p5f`) | `Math.abs(a)` | No (skipped: `cannot rewrite the comparison: Math.abs and the branches it replaces differ on -0.0, so a floating-point zero is left alone`) |
@@ -112,7 +113,6 @@ statement with a line of its own to trail a comment on. The only refusals are th
 | Refusal | Why |
 | --- | --- |
 | Code before the `if` on its own line (a labelled statement, a nested one-line `if`) | the replacement would be cuddled with a statement this fixer did not write. An `else`, with or without the previous branch's closing `}` cuddled ahead of it, is the one exception, and keeps its line |
-| A fold that would exceed the project's line length | nothing downstream wraps it, and the fold is what made it long |
 | A multi-declarator declaration the rewrite would have to consume | see the table row above |
 | A declaration head or assignment target split across lines by a comment (`var /* n */` then `r = b;`, `r[/* i */` then `i] = a;`) | that text is copied verbatim into the replacement, and joining it onto one line would lose the comment |
 | A comment inside the construct when the span's own last line opens a block comment or text block | the relocated comment has nowhere to go: appending it after an open literal would swallow it |

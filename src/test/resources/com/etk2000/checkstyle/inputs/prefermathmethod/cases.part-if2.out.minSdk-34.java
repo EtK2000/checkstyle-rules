@@ -1,15 +1,5 @@
 package com.etk2000.checkstyle.inputs.prefermathmethod;
 
-// === case: if_max_decl_with_initializer_falls_back_to_bare ===
-class InputPreferMathMethodIfMaxDeclWithInitializerFallsBackToBareSliceViolation {
-	int m(int a, int b) {
-		var r = 7;
-		r = Math.max(a, b);
-		return r;
-	}
-}
-// === end ===
-
 // === case: if_max_directive_comment_inside_condition_skipped ===
 // skip-reason: cannot fix: a comment the fix moves is a tool directive or holds an escaped line break, which merging it into one line comment would change
 class InputPreferMathMethodIfMaxDirectiveCommentInsideConditionSkippedSliceViolation {
@@ -54,6 +44,19 @@ class InputPreferMathMethodIfMaxElseIfChainSliceViolation {
 }
 // === end ===
 
+// === case: if_max_else_if_chain_comments_merge_past_the_limit ===
+class InputPreferMathMethodIfMaxElseIfChainCommentsMergePastTheLimitSliceViolation {
+	int pick(int firstMeasuredQuantityValue, int secondMeasuredQuantityValue, boolean flag) {
+		int resultingValueOfTheComparison;
+		if (flag) {
+			resultingValueOfTheComparison = 0;
+		} else
+			resultingValueOfTheComparison = Math.max(firstMeasuredQuantityValue, secondMeasuredQuantityValue); // the first comment explains the larger pick the second comment explains the fallback
+		return resultingValueOfTheComparison;
+	}
+}
+// === end ===
+
 // === case: if_max_else_if_cuddled_brace ===
 class InputPreferMathMethodIfMaxElseIfCuddledBraceSliceViolation {
 	int m(boolean cond, int a, int b) {
@@ -94,6 +97,16 @@ class InputPreferMathMethodIfMaxFieldTargetSliceViolation {
 	int m(InputPreferMathMethodIfMaxFieldTargetSliceViolation t, int a, int b) {
 		t.x = Math.max(a, b);
 		return t.x;
+	}
+}
+// === end ===
+
+// === case: if_max_fold_over_line_budget ===
+class InputPreferMathMethodIfMaxFoldOverLineBudgetSliceViolation {
+	int anotherVeryLongFieldNameUsedToFillTheProjectBudget, aVeryLongFieldNameUsedToFillTheProjectLineBudget;
+
+	int m() {
+		return Math.max(aVeryLongFieldNameUsedToFillTheProjectLineBudget, anotherVeryLongFieldNameUsedToFillTheProjectBudget);
 	}
 }
 // === end ===
@@ -306,20 +319,6 @@ class InputPreferMathMethodIfMaxLambdaIfReturnSliceViolation {
 		return (a, b) -> {
 			return Math.max(a, b);
 		};
-	}
-}
-// === end ===
-
-// === case: if_max_line_budget_refuses ===
-// skip-reason: cannot rewrite the if-else: this shape is not supported
-class InputPreferMathMethodIfMaxLineBudgetRefusesSliceViolation {
-	int anotherVeryLongFieldNameUsedToFillTheProjectBudget, aVeryLongFieldNameUsedToFillTheProjectLineBudget;
-
-	int m() {
-		if (aVeryLongFieldNameUsedToFillTheProjectLineBudget
-				> anotherVeryLongFieldNameUsedToFillTheProjectBudget)
-			return aVeryLongFieldNameUsedToFillTheProjectLineBudget;
-		return anotherVeryLongFieldNameUsedToFillTheProjectBudget;
 	}
 }
 // === end ===

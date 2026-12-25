@@ -8,19 +8,19 @@ import javax.annotation.Nonnull;
 
 /**
  * Asks whether a span of source lines would still fit on one line once joined, measured against
- * {@link LineLength#MAX_LINE_LENGTH}. The width is taken from the raw text, because that is what the
+ * the configured line limit. The width is taken from the raw text, because that is what the
  * joiners emit: masking comments made a comment inside the span cost nothing here and full width in
  * the output, so a span the gate accepted could come back over the limit. Line numbers are 1-based,
  * as they come off the AST.
  */
 final class LineCollapse {
 	@CheckReturnValue
-	static boolean fitsOnOneLine(@Nonnull String[] lines, int fromLine, int toLine) {
-		return fitsOnOneLine(lines, fromLine, toLine, false);
+	static boolean fitsOnOneLine(@Nonnull String[] lines, int fromLine, int toLine, int maxLineLength) {
+		return fitsOnOneLine(lines, fromLine, toLine, false, maxLineLength);
 	}
 
 	@CheckReturnValue
-	static boolean fitsOnOneLine(@Nonnull String[] lines, int fromLine, int toLine, boolean tight) {
+	static boolean fitsOnOneLine(@Nonnull String[] lines, int fromLine, int toLine, boolean tight, int maxLineLength) {
 		if (fromLine < 1 || toLine > lines.length || fromLine > toLine)
 			return false;
 		var state = JavaLineScanner.LexerState.NONE;
@@ -52,7 +52,7 @@ final class LineCollapse {
 				collapsed.append(piece);
 			}
 		}
-		return LineLength.tabExpandedLength(collapsed.toString()) <= LineLength.MAX_LINE_LENGTH;
+		return LineLength.tabExpandedLength(collapsed.toString()) <= maxLineLength;
 	}
 
 	private LineCollapse() {

@@ -5,4 +5,7 @@
 <suppressions>
 	<!-- Not an Android project, so no thread annotations -->
 	<suppress checks="ThreadAnnotationCheck" files=".*\.java" />
+	<!-- The test needs the exact immutable singleton type Kotlin's one-pair mapOf hands Gradle, which only
+		Collections.singletonMap builds; PreferSpecificApiCheck does not read @SuppressWarnings -->
+	<suppress checks="PreferSpecificApiCheck" files="ProjectClasspathsTest\.java" message="'Collections\.singletonMap\(\.\.\.\)'" />
 </suppressions>

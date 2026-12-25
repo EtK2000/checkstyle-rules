@@ -33,7 +33,7 @@ alignment and its blank lines: `/*` / ` * one` / `` / ` * two` / ` */` is carrie
 the line a block comment opens on, is re-indented to the declaration's indent.
 
 A blank line inside the group, outside a block comment, is removed with the rest of the whitespace.
-The joined line is emitted even when it runs past the project's 120-column budget: joining is the
+The joined line is emitted even when it runs past the configured line limit (120 by default): joining is the
 only way to clear the violation, so refusing would keep it standing for good.
 
 Decoy `@Name` sequences inside a string, comment or text block are never matched, because nothing is

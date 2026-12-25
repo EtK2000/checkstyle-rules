@@ -11,6 +11,8 @@ import com.etk2000.checkstyle.AstSpan.TextPos;
 import com.etk2000.checkstyle.AstSpan.TextSpan;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.List;
 
@@ -404,5 +406,39 @@ public class SpanRewriteTest {
 				new FixResult(0, 0, List.of("\tf(x  -> x);")),
 				SpanRewrite.replacing(List.of(line), spanOf(line, "x"), "x ")
 		);
+	}
+
+	/** The widest replaced line is the last one, and only the second replacement line is past the limit. */
+	@CsvSource({"11, false", "12, true"})
+	@ParameterizedTest
+	public void widensPastBudgetMeasuresEveryReplacedAndReplacementLine(int secondWidth, boolean widens) {
+		final var lines = List.of("ab", "x".repeat(11));
+		final var fix = new FixResult(0, 1, List.of("c", "z".repeat(secondWidth)));
+		FixContext.setMaxLineLength(10);
+		try {
+			assertEquals(widens, SpanRewrite.widensPastBudget(lines, fix));
+		}
+		finally {
+			FixContext.clearMaxLineLength();
+		}
+	}
+
+	@CsvSource({
+			"3, 10, false",
+			"3, 11, true",
+			"12, 12, false",
+			"12, 13, true"
+	})
+	@ParameterizedTest
+	public void widensPastBudgetOnlyPastTheLimitAndTheWidestReplacedLine(int firstWidth, int replacementWidth, boolean widens) {
+		final var lines = List.of("x".repeat(firstWidth), "yyy");
+		final var fix = new FixResult(0, 1, List.of("\t" + "z".repeat(replacementWidth - LineLength.TAB_WIDTH)));
+		FixContext.setMaxLineLength(10);
+		try {
+			assertEquals(widens, SpanRewrite.widensPastBudget(lines, fix));
+		}
+		finally {
+			FixContext.clearMaxLineLength();
+		}
 	}
 }

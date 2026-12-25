@@ -6,6 +6,7 @@ import com.etk2000.checkstyle.format.SpanReformat.CannotReformat;
 import com.etk2000.checkstyle.format.SpanReformat.Reason;
 import com.etk2000.checkstyle.format.SpanReformat.Reformatted;
 import com.etk2000.checkstyle.format.SpanReformat.Result;
+import com.etk2000.checkstyle.gradle.fix.LineLength;
 import com.puppycrawl.tools.checkstyle.api.DetailAST;
 import com.puppycrawl.tools.checkstyle.api.TokenTypes;
 
@@ -15,12 +16,13 @@ import java.util.List;
 
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 
 /**
  * Re-lays-out a multi-line call or definition argument list: the whole list is collapsed onto one line
  * when it fits within the caller's max line width, otherwise the opening {@code (} keeps its head, each
  * argument (itself collapsed onto one line) sits on its own line at the continuation indent, and the
- * closing {@code )} lands on its own line.
+ * closing {@code )} lands on its own line, unless the caller picks another {@link Layout}.
  *
  * <p>The list is sliced at the {@code (}, each top-level {@code ,} (an {@code ELIST}/{@code PARAMETERS}
  * comma read off the AST, so a comma inside a generic type, string, or nested call is carried verbatim
@@ -38,22 +40,73 @@ import javax.annotation.Nonnull;
  * Unicode escape, since the literal scan cannot see where it opens a literal or comment.
  */
 public final class JavaArgListReformatter {
+	/** How the items of a list that does not stay as it is are laid out. */
+	public enum Layout {
+		/** Every item on a line of its own. */
+		PER_ITEM,
+		/** The items together on one line after the {@code (} line when that fits, else {@link #PER_ITEM}. */
+		SHARED_CONTINUATION,
+		/** The whole list on the {@code (} line when that fits, else {@link #PER_ITEM}. */
+		WHOLE_LINE
+	}
+
+	/**
+	 * The first of {@code owner}'s list items, or of the separators between them: the first child of
+	 * the node holding them, or for an annotation, whose items are its own children, the one after its
+	 * {@code (}. For an empty list, null, or an annotation's {@code )}.
+	 */
+	@CheckReturnValue
+	@Nullable
+	public static DetailAST firstListChild(@Nonnull DetailAST owner) {
+		return switch (owner.getType()) {
+			case TokenTypes.ANNOTATION -> owner.findFirstToken(TokenTypes.LPAREN).getNextSibling();
+			case TokenTypes.CTOR_DEF, TokenTypes.METHOD_DEF -> owner.findFirstToken(TokenTypes.PARAMETERS).getFirstChild();
+			case TokenTypes.RECORD_DEF -> owner.findFirstToken(TokenTypes.RECORD_COMPONENTS).getFirstChild();
+			case TokenTypes.RESOURCE_SPECIFICATION -> owner.findFirstToken(TokenTypes.RESOURCES).getFirstChild();
+			default -> owner.findFirstToken(TokenTypes.ELIST).getFirstChild();
+		};
+	}
+
 	/**
 	 * Re-lays-out the argument/parameter list of {@code owner} (a {@code METHOD_CALL},
 	 * {@code LITERAL_NEW}, {@code SUPER_CTOR_CALL}, {@code METHOD_DEF} or {@code CTOR_DEF}). Collapses the
-	 * whole list onto one line when it fits within {@code maxLineWidth} (tabs expanded to {@code tabWidth});
-	 * otherwise puts each argument on its own line. {@code lines} are the current source lines the
-	 * {@code owner} AST was parsed from.
+	 * whole list onto one line when it fits within {@code maxLineWidth} (tabs expanded to
+	 * {@link LineLength#TAB_WIDTH}); otherwise puts each argument on its own line. {@code lines} are the
+	 * current source lines the {@code owner} AST was parsed from.
 	 */
 	@CheckReturnValue
 	@Nonnull
-	public static Result reformat(@Nonnull List<String> lines, @Nonnull DetailAST owner, int maxLineWidth, int tabWidth) {
-		final var argList = switch (owner.getType()) {
-			case TokenTypes.CTOR_DEF, TokenTypes.METHOD_DEF -> owner.findFirstToken(TokenTypes.PARAMETERS);
-			case TokenTypes.LITERAL_NEW, TokenTypes.METHOD_CALL, TokenTypes.SUPER_CTOR_CALL ->
-					owner.findFirstToken(TokenTypes.ELIST);
-			default -> null;
-		};
+	public static Result reformat(@Nonnull List<String> lines, @Nonnull DetailAST owner, int maxLineWidth) {
+		final var lparen = owner.findFirstToken(TokenTypes.LPAREN);
+		final var openIdx = (lparen != null ? lparen.getLineNo() : owner.getLineNo()) - 1;
+		return reformat(
+				lines,
+				owner,
+				maxLineWidth,
+				Layout.WHOLE_LINE,
+				SpanReformat.lexerStateAt(lines, openIdx),
+				SpanReformat.leadingTabs(lines.get(openIdx))
+		);
+	}
+
+	/**
+	 * {@link #reformat(List, DetailAST, int)} laid out as {@code layout}, for an {@code owner} that may
+	 * also be a {@code CTOR_CALL}, an {@code ENUM_CONSTANT_DEF}, an {@code ANNOTATION} with a
+	 * parenthesized list, a {@code RECORD_DEF} or a try's {@code RESOURCE_SPECIFICATION}, whose resources
+	 * part at their {@code ;} rather than a {@code ,}. {@code openState} is the state the line holding
+	 * the {@code (} begins in, and {@code baseTabs} the tabs a split list's {@code (} and {@code )}
+	 * lines are indented by.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	public static Result reformat(
+			@Nonnull List<String> lines,
+			@Nonnull DetailAST owner,
+			int maxLineWidth,
+			@Nonnull Layout layout,
+			@Nonnull LexerState openState,
+			int baseTabs
+	) {
 		final var rparen = owner.findFirstToken(TokenTypes.RPAREN);
 		// getString/computeIfAbsent/put configs never reach the reformatter (they are classified inline-block
 		// and routed elsewhere), so only the structural/name-based configs matter here, hence the empty
@@ -61,6 +114,8 @@ public final class JavaArgListReformatter {
 		if (ArgLayoutClassifier.isSpecialLayoutConfiguration(owner, node -> false))
 			return new CannotReformat(Reason.SPECIAL_ARG);
 
+		final var separatorType = owner.getType() == TokenTypes.RESOURCE_SPECIFICATION ? TokenTypes.SEMI : TokenTypes.COMMA;
+		final var separator = separatorType == TokenTypes.SEMI ? ";" : ",";
 		final var lparen = owner.findFirstToken(TokenTypes.LPAREN);
 		final var openIdx = (lparen != null ? lparen.getLineNo() : owner.getLineNo()) - 1;
 		final var openCol = SpanReformat.charColumn(lines, lparen != null ? lparen : owner);
@@ -69,23 +124,20 @@ public final class JavaArgListReformatter {
 
 		final var boundaries = new ArrayList<int[]>();
 		boundaries.add(new int[]{openIdx, openCol});
-		for (var child = argList.getFirstChild(); child != null; child = child.getNextSibling()) {
-			if (child.getType() == TokenTypes.COMMA)
+		// the argument nodes in order: segment i corresponds to argNodes[i]
+		final var argNodes = new ArrayList<DetailAST>();
+		for (var child = firstListChild(owner); child != null && child != rparen; child = child.getNextSibling()) {
+			if (child.getType() == separatorType)
 				boundaries.add(new int[]{child.getLineNo() - 1, SpanReformat.charColumn(lines, child)});
+			else
+				argNodes.add(child);
 		}
 		boundaries.add(new int[]{closeIdx, closeCol});
 
 		if (SpanReformat.hasEscapedDelimiter(lines, openIdx, closeIdx))
 			return new CannotReformat(Reason.ESCAPED_DELIMITER);
 
-		final var beginsInLiteral = SpanReformat.beginsInMultilineLiteralByLine(lines, openIdx, closeIdx);
-
-		// the argument nodes in order: segment i corresponds to argNodes[i]
-		final var argNodes = new ArrayList<DetailAST>();
-		for (var child = argList.getFirstChild(); child != null; child = child.getNextSibling()) {
-			if (child.getType() != TokenTypes.COMMA)
-				argNodes.add(child);
-		}
+		final var beginsInLiteral = SpanReformat.beginsInMultilineLiteralByLine(lines, openIdx, closeIdx, openState);
 
 		final var verbatim = new boolean[boundaries.size() - 1];
 		var anyVerbatim = false;
@@ -153,23 +205,29 @@ public final class JavaArgListReformatter {
 			}
 		}
 
-		final var baseTabs = SpanReformat.leadingTabs(lines.get(openIdx));
 		final var suffix = lines.get(closeIdx).substring(closeCol);
 
+		final var head = lines.get(openIdx).substring(0, openCol + 1);
 		if (!anyVerbatim && !anyTrailingComment && !anyLeadingComment) {
-			final var head = lines.get(openIdx).substring(0, openCol + 1).strip();
-			final var oneLine = SpanReformat.firstLineIndent(lines, openIdx) + head + String.join(", ", arguments) + suffix;
-			if (SpanReformat.tabExpandedWidth(oneLine, tabWidth) <= maxLineWidth)
-				return new Reformatted(openIdx, closeIdx, List.of(oneLine));
+			final var joined = String.join(separator + " ", arguments);
+			if (layout == Layout.WHOLE_LINE) {
+				final var oneLine = SpanReformat.firstLineIndent(lines, openIdx, openState) + head.strip() + joined + suffix;
+				if (LineLength.tabExpandedLength(oneLine) <= maxLineWidth)
+					return new Reformatted(openIdx, closeIdx, List.of(oneLine));
+			}
+			else if (layout == Layout.SHARED_CONTINUATION) {
+				final var shared = JavaSpanReindenter.reindent(List.of(head, joined, suffix), baseTabs, openState);
+				if (LineLength.tabExpandedLength(shared.get(1)) <= maxLineWidth)
+					return new Reformatted(openIdx, closeIdx, shared);
+			}
 		}
 
 		final var broken = new ArrayList<String>();
 		// a `//` comment that led the first segment sits on the `(` line; keep it there (args on later lines
 		// never join back onto it, so it cannot swallow)
-		final var head = lines.get(openIdx).substring(0, openCol + 1);
 		broken.add(leadingComment[0] != null ? head + " " + leadingComment[0] : head);
 		for (var i = 0; i < arguments.size(); ++i) {
-			final var comma = i + 1 < arguments.size() ? "," : "";
+			final var comma = i + 1 < arguments.size() ? separator : "";
 			final var trailing = i + 1 < leadingComment.length && leadingComment[i + 1] != null
 					? " " + leadingComment[i + 1] : "";
 			if (verbatim[i]) {
@@ -233,7 +291,7 @@ public final class JavaArgListReformatter {
 				broken.add(SpanReformat.insertBeforeTrailingComment(arguments.get(i), comma) + trailing);
 		}
 		broken.add(suffix);
-		return new Reformatted(openIdx, closeIdx, JavaSpanReindenter.reindent(broken, baseTabs, SpanReformat.lexerStateAt(lines, openIdx)));
+		return new Reformatted(openIdx, closeIdx, JavaSpanReindenter.reindent(broken, baseTabs, openState));
 	}
 
 	private JavaArgListReformatter() {

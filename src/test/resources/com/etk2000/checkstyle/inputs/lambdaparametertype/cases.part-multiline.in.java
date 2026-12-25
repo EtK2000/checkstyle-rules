@@ -82,8 +82,8 @@ class InputLambdaParamMultilineBreakBeforeCloseParenSliceViolation {
 // imports: java.util.Comparator
 class InputLambdaParamMultilineBudgetExactlyAtLimitSliceViolation {
 	void m() {
-		final Comparator<String> c = (String firstParameterPaddedTo37CharactersAbc, // violation: Lambda parameter must use an implicit type instead of 'String'.
-				String secondParameterPaddedTo36CharsAbcdef) -> 0; // violation: Lambda parameter must use an implicit type instead of 'String'.
+		final Comparator<String> c = (String firstParameterPaddedTo37CharactersAbc, // violation [maxLineLength>=120]: Lambda parameter must use an implicit type instead of 'String'.
+				String secondParameterPaddedTo36CharsAbcdef) -> 0; // violation [maxLineLength>=120]: Lambda parameter must use an implicit type instead of 'String'.
 	}
 }
 // === end ===

@@ -790,7 +790,7 @@ class InputPreferDirectBooleanReturnOrConditionNegatedAddsParensSliceViolation {
 class InputPreferDirectBooleanReturnPairedReturnTrailingBlockCommentSliceViolation {
 	boolean m(boolean flag) {
 		if (flag) return true; // violation: Return the condition directly instead of an if returning boolean literals.
-		return false; /* fallthrough */
+		return false; /* settled */
 	}
 }
 // === end ===

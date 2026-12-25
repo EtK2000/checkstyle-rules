@@ -11,30 +11,6 @@ class InputControlFlowBracesBracedBodyDoAfterTwoStatementsSplitsLineSliceViolati
 }
 // === end ===
 
-// === case: on_do_line_after_statement_body_spans_lines ===
-// skip-reason: cannot reshape the do-while body: it does not end in a semicolon
-class InputControlFlowBracesOnDoLineAfterStatementBodySpansLinesSliceViolation {
-	void m(int x) {
-		--x;
-		do x = x
-				+ 1;
-		while (x > 0);
-	}
-}
-// === end ===
-
-// === case: on_do_line_body_runs_onto_while_line ===
-// skip-reason: cannot reshape the do-while body: it runs onto the line its closing while shares
-// imports: java.util.List
-class InputControlFlowBracesOnDoLineBodyRunsOntoWhileLineSliceViolation {
-	void m(List<Integer> list) {
-		do list
-				.add(1);
-		while (list.size() < 10);
-	}
-}
-// === end ===
-
 // === case: on_do_line_false_while_in_body ===
 class InputControlFlowBracesOnDoLineFalseWhileInBodySliceViolation {
 	void m() {

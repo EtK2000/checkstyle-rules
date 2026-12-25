@@ -266,6 +266,23 @@ public class AstQueryTest {
 		);
 	}
 
+	/**
+	 * The node is the first of its type in the source, and so is the statement expected for it. A
+	 * node already at the top of a member list is its own statement, as the root is.
+	 */
+	private static Stream<Arguments> enclosingStatementProvider() {
+		return Stream.of(
+				Arguments.of("class T { int x = 1; }", TokenTypes.NUM_INT, TokenTypes.VARIABLE_DEF),
+				Arguments.of("class T { void m() { use(1); } }", TokenTypes.NUM_INT, TokenTypes.EXPR),
+				Arguments.of("class T { void m(boolean c) { if (c) use(1); } }", TokenTypes.NUM_INT, TokenTypes.LITERAL_IF),
+				Arguments.of("class T { void m(int y) { if (y > 1) { } } }", TokenTypes.NUM_INT, TokenTypes.LITERAL_IF),
+				Arguments.of("class T { @Deprecated(since = \"1\") int x; }", TokenTypes.STRING_LITERAL, TokenTypes.VARIABLE_DEF),
+				Arguments.of("class T { }", TokenTypes.IDENT, TokenTypes.CLASS_DEF),
+				Arguments.of("class T { }", TokenTypes.RCURLY, TokenTypes.RCURLY),
+				Arguments.of("class T { }", TokenTypes.COMPILATION_UNIT, TokenTypes.COMPILATION_UNIT)
+		);
+	}
+
 	private static Stream<Arguments> endsWithDanglingIfProvider() {
 		return Stream.of(
 				Arguments.of("{ if (c) x(); }", true),
@@ -622,6 +639,13 @@ public class AstQueryTest {
 	void testCountArguments(@Nonnull String source, int expected) throws Exception {
 		final var elist = findFirst(parseSource(source), TokenTypes.ELIST);
 		assertEquals(expected, AstQuery.countArguments(elist));
+	}
+
+	@MethodSource("enclosingStatementProvider")
+	@ParameterizedTest
+	void testEnclosingStatement(@Nonnull String source, int nodeType, int statementType) throws Exception {
+		final var root = parseSource(source);
+		assertSame(findFirst(root, statementType), AstQuery.enclosingStatement(requireNonNull(findFirst(root, nodeType))));
 	}
 
 	@MethodSource("endsWithDanglingIfProvider")

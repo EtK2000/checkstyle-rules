@@ -224,7 +224,9 @@ public class PreferDirectBooleanReturnCheck extends AbstractAstCheck {
 	 * would otherwise suppress the violation outright.
 	 */
 	@CheckReturnValue
-	private static boolean fitsLineBudget(@Nonnull List<String> lines, @Nonnull DirectBooleanTarget target) {
+	private static boolean fitsLineBudget(
+			@Nonnull List<String> lines, @Nonnull DirectBooleanTarget target, int maxLineLength
+	) {
 		final var collapse = collapseOf(lines, target);
 		final var span = spanOf(lines, target);
 		// a span that does not render has no projected line to measure; the check still reports it and
@@ -242,7 +244,7 @@ public class PreferDirectBooleanReturnCheck extends AbstractAstCheck {
 			final var last = i == statements.size() - 1;
 			final var head = joinsHeader ? blockIndent : i == 0 ? edges.prefix() : edges.indent();
 			final var line = head + statements.get(i) + (last ? edges.suffix() : "");
-			if (LineLength.tabExpandedLength(line) > LineLength.MAX_LINE_LENGTH)
+			if (LineLength.tabExpandedLength(line) > maxLineLength)
 				return false;
 		}
 		return true;
@@ -417,15 +419,15 @@ public class PreferDirectBooleanReturnCheck extends AbstractAstCheck {
 	@CheckReturnValue
 	@Nullable
 	public static DirectBooleanTarget locateAt(
-			@Nonnull DetailAST root, @Nonnull List<String> lines, int line, int column
+			@Nonnull DetailAST root, @Nonnull List<String> lines, int line, int column, int maxLineLength
 	) {
 		final var node = AstQuery.findNodeAt(
 				root,
 				line,
 				column,
-				n -> n.getType() == TokenTypes.LITERAL_IF && targetFor(n, lines) != null
+				n -> n.getType() == TokenTypes.LITERAL_IF && targetFor(n, lines, maxLineLength) != null
 		);
-		return node == null ? null : targetFor(node, lines);
+		return node == null ? null : targetFor(node, lines, maxLineLength);
 	}
 
 	/**
@@ -667,7 +669,9 @@ public class PreferDirectBooleanReturnCheck extends AbstractAstCheck {
 	 */
 	@CheckReturnValue
 	@Nullable
-	public static DirectBooleanTarget targetFor(@Nonnull DetailAST ast, @Nonnull List<String> lines) {
+	public static DirectBooleanTarget targetFor(
+			@Nonnull DetailAST ast, @Nonnull List<String> lines, int maxLineLength
+	) {
 		final var rparen = ast.findFirstToken(TokenTypes.RPAREN);
 		if (rparen == null)
 			return null;
@@ -731,7 +735,7 @@ public class PreferDirectBooleanReturnCheck extends AbstractAstCheck {
 		final var target = new DirectBooleanTarget(
 				rule, ast, conditionExpr, thenStmt, elseStmt, thenValue, elseValue
 		);
-		return fitsLineBudget(lines, target) ? target : null;
+		return fitsLineBudget(lines, target, maxLineLength) ? target : null;
 	}
 
 	@CheckReturnValue
@@ -746,6 +750,7 @@ public class PreferDirectBooleanReturnCheck extends AbstractAstCheck {
 		return hasLooseDepth0Op(expr, false) ? "(" + expr + ")" : expr;
 	}
 
+	private int maxLineLength = LineLength.DEFAULT_MAX_LINE_LENGTH;
 	@Nonnull
 	private List<String> sourceLines = List.of();
 
@@ -768,9 +773,17 @@ public class PreferDirectBooleanReturnCheck extends AbstractAstCheck {
 		return new int[]{TokenTypes.LITERAL_IF};
 	}
 
+	/** Called by Checkstyle via reflection when {@code maxLineLength} is set in the config. */
+	public void setMaxLineLength(int maxLineLength) {
+		if (maxLineLength < 1)
+			throw new IllegalArgumentException("maxLineLength must be positive, got " + maxLineLength);
+
+		this.maxLineLength = maxLineLength;
+	}
+
 	@Override
 	public void visitToken(@Nonnull DetailAST ast) {
-		final var target = targetFor(ast, sourceLines);
+		final var target = targetFor(ast, sourceLines, maxLineLength);
 		if (target != null)
 			log(ast, target.rule().messageKey());
 	}

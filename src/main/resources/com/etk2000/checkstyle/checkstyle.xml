@@ -5,6 +5,7 @@
 <module name="Checker">
 	<property name="charset" value="UTF-8" />
 	<property name="severity" value="error" />
+	<property name="tabWidth" value="4" />
 
 	<module name="SuppressionFilter">
 		<property name="file" value="${config_loc}/suppressions.xml" />
@@ -75,6 +76,12 @@
 	<!-- Enforce consistent line endings (LF) -->
 	<module name="LineEnding" />
 
+	<!-- Lines no wider than the configured maxLineLength (tabs expanded to tabWidth) -->
+	<module name="LineLength">
+		<property name="max" value="${maxLineLength}" default="120" />
+		<property name="severity" value="warning" />
+	</module>
+
 	<module name="TreeWalker">
 		<!-- Custom: Stacked annotation formatting (own line, no blank lines, alphabetical) -->
 		<module name="com.etk2000.checkstyle.AnnotationOwnLineCheck" />
@@ -112,7 +119,9 @@
 		</module>
 
 		<!-- Custom: Lambda parameters should use implicit types (or var with annotations) -->
-		<module name="com.etk2000.checkstyle.LambdaParameterTypeCheck" />
+		<module name="com.etk2000.checkstyle.LambdaParameterTypeCheck">
+			<property name="maxLineLength" value="${maxLineLength}" default="120" />
+		</module>
 
 		<!-- Custom: Combine same-type uninitialized fields on one line -->
 		<module name="com.etk2000.checkstyle.FieldConsolidationCheck" />
@@ -132,7 +141,9 @@
 		<module name="com.etk2000.checkstyle.MethodAlphabeticalOrderCheck" />
 
 		<!-- Custom: Multiline call/signature formatting -->
-		<module name="com.etk2000.checkstyle.MultilineCallFormattingCheck" />
+		<module name="com.etk2000.checkstyle.MultilineCallFormattingCheck">
+			<property name="maxLineLength" value="${maxLineLength}" default="120" />
+		</module>
 
 		<!-- Custom: Parameters, for-each variables, and for-loop init variables must not be final (error) -->
 		<module name="com.etk2000.checkstyle.NoFinalParametersCheck" />
@@ -163,7 +174,9 @@
 		<module name="com.etk2000.checkstyle.PreferBulkOperationCheck" />
 
 		<!-- Custom: Use assertEquals with exact values instead of assertTrue/assertFalse with comparisons -->
-		<module name="com.etk2000.checkstyle.PreferExactAssertionCheck" />
+		<module name="com.etk2000.checkstyle.PreferExactAssertionCheck">
+			<property name="maxLineLength" value="${maxLineLength}" default="120" />
+		</module>
 
 		<!-- Custom: Prefer specific API methods over generic ones -->
 		<module name="com.etk2000.checkstyle.PreferSpecificApiCheck">
@@ -191,7 +204,9 @@
 		<module name="com.etk2000.checkstyle.PreferCollectionInterfaceCheck" />
 
 		<!-- Custom: Replace if returning boolean literals with direct return of the condition -->
-		<module name="com.etk2000.checkstyle.PreferDirectBooleanReturnCheck" />
+		<module name="com.etk2000.checkstyle.PreferDirectBooleanReturnCheck">
+			<property name="maxLineLength" value="${maxLineLength}" default="120" />
+		</module>
 
 		<!-- Custom: Prefer do-while when a statement is duplicated before a while loop -->
 		<module name="com.etk2000.checkstyle.PreferDoWhileCheck" />

@@ -17,3 +17,12 @@ class InputPreferDirectBooleanReturnAnonymousClassInCondUnbracedParentSliceViola
 	}
 }
 // === end ===
+
+// === case: comment_over_budget_still_reported ===
+class InputPreferDirectBooleanReturnCommentOverBudgetStillReportedSliceViolation {
+	boolean m(boolean flag) {
+		// budget note budget note budget note budget note budget note budget note budget note budget note budget note
+		return flag;
+	}
+}
+// === end ===

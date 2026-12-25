@@ -112,15 +112,10 @@ public class ControlFlowBracesFixerTest {
 	@TempDir
 	Path tempDir;
 
-	/**
-	 * A {@code while} at or above the block's {@code }} cannot come from the parse, and a rewrite
-	 * ending on it would cover too few lines and drop the rest of the statement, so it throws
-	 * rather than editing.
-	 */
 	@ParameterizedTest
 	@ValueSource(ints = {4, 5})
 	public void testBracedBodyWhileNotBelowTheCloseBraceThrows(int whileLine) {
-		final var shape = new DoWhileShape(2, whileLine, 2, false);
+		final var shape = new DoWhileShape(2, whileLine, 2, false, false);
 		assertThrows(
 				IllegalStateException.class,
 				() -> ControlFlowBracesFixer.fixBracedBody(BRACED_DO, 2, 3, "\t\t", shape, "")
@@ -129,7 +124,7 @@ public class ControlFlowBracesFixerTest {
 
 	@Test
 	public void testBracedBodyWhileOnTheLineBelowTheCloseBraceFixes() {
-		final var shape = new DoWhileShape(2, 6, 2, false);
+		final var shape = new DoWhileShape(2, 6, 2, false, false);
 		assertEquals(
 				new FixResult(2, 6, List.of("\t\tdo --x;", "\t\twhile (x > 0);")),
 				ControlFlowBracesFixer.fixBracedBody(BRACED_DO, 2, 3, "\t\t", shape, "")
@@ -212,7 +207,6 @@ public class ControlFlowBracesFixerTest {
 		assertEquals(new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_CONSTRUCT_CHANGED), fixer.fix(lines, 2, 2));
 	}
 
-	/** What a missing-braces event finds once an earlier fix in the pass joined its body onto one line. */
 	@Test
 	public void testSingleLineBracelessBodyIsStale() {
 		final var lines = List.of("class T {", "\tint m(int x) {", "\t\tif (x > 0)", "\t\t\treturn x;", "\t\treturn 0;", "\t}", "}");
@@ -222,14 +216,14 @@ public class ControlFlowBracesFixerTest {
 	@Test
 	public void testTerminatorAtWhileColumnPastItsLineThrows() {
 		final var lines = inMethod("\t\tdo", "\t\t\t--x;", "\t\twhile (x > 0);");
-		final var shape = new DoWhileShape(3, 4, 17, false);
+		final var shape = new DoWhileShape(3, 4, 17, false, false);
 		assertThrows(IllegalStateException.class, () -> ControlFlowBracesFixer.terminatorAt(lines, shape));
 	}
 
 	@Test
 	public void testTerminatorAtWhileLineOffTheBufferThrows() {
 		final var lines = inMethod("\t\tdo", "\t\t\t--x;", "\t\twhile (x > 0);");
-		final var shape = new DoWhileShape(3, lines.size(), 2, false);
+		final var shape = new DoWhileShape(3, lines.size(), 2, false, false);
 		assertThrows(IllegalStateException.class, () -> ControlFlowBracesFixer.terminatorAt(lines, shape));
 	}
 
@@ -239,11 +233,11 @@ public class ControlFlowBracesFixerTest {
 		assertEquals(16, lines.get(4).length());
 		assertEquals(
 				new Terminator(4, 2, "", "while (x > 0);"),
-				ControlFlowBracesFixer.terminatorAt(lines, new DoWhileShape(3, 4, 2, false))
+				ControlFlowBracesFixer.terminatorAt(lines, new DoWhileShape(3, 4, 2, false, false))
 		);
 		assertEquals(
 				new Terminator(4, 16, "\t\twhile (x > 0);", ""),
-				ControlFlowBracesFixer.terminatorAt(lines, new DoWhileShape(3, 4, 16, false))
+				ControlFlowBracesFixer.terminatorAt(lines, new DoWhileShape(3, 4, 16, false, false))
 		);
 	}
 

@@ -166,8 +166,29 @@ class InputRedundantArrayCreationEmptyArrayFoldAlreadyOverLineBudgetSliceViolati
 }
 // === end ===
 
+// === case: empty_array_fold_at_line_budget ===
+// imports: java.util.Arrays
+@SuppressWarnings("unused")
+class InputRedundantArrayCreationEmptyArrayFoldAtLineBudgetSliceViolation {
+	void m() {
+		final var text = Arrays.asList(new Object[]{ // violation: Remove the redundant array creation for the varargs parameter of 'asList'.
+		}) + "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+	}
+}
+// === end ===
+
+// === case: empty_array_fold_one_over_line_budget ===
+// imports: java.util.Arrays
+@SuppressWarnings("unused")
+class InputRedundantArrayCreationEmptyArrayFoldOneOverLineBudgetSliceViolation {
+	void m() {
+		final var text = Arrays.asList(new Object[]{ // violation: Remove the redundant array creation for the varargs parameter of 'asList'.
+		}) + "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+	}
+}
+// === end ===
+
 // === case: empty_array_fold_over_line_budget ===
-// skip-reason: cannot remove the array creation: folding the initializer onto one line would exceed the line-length budget
 // imports: java.util.Arrays
 @SuppressWarnings("unused")
 class InputRedundantArrayCreationEmptyArrayFoldOverLineBudgetSliceViolation {
@@ -178,8 +199,18 @@ class InputRedundantArrayCreationEmptyArrayFoldOverLineBudgetSliceViolation {
 }
 // === end ===
 
+// === case: empty_array_fold_over_line_budget_breaks_at_the_operator ===
+// imports: java.util.stream.IntStream
+@SuppressWarnings("unused")
+class InputRedundantArrayCreationEmptyArrayFoldOverLineBudgetBreaksAtTheOperatorSliceViolation {
+	void m() {
+		final var text = IntStream.of(new int[]{ // violation: Remove the redundant array creation for the varargs parameter of 'of'.
+		}) + "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+	}
+}
+// === end ===
+
 // === case: empty_array_fold_over_line_budget_with_preceding_arg ===
-// skip-reason: cannot remove the array creation: folding the initializer onto one line would exceed the line-length budget
 // imports: java.util.ArrayList
 // imports: java.util.Collections
 @SuppressWarnings("unused")
@@ -607,8 +638,19 @@ class InputRedundantArrayCreationMultilineFoldAtLineBudgetSliceViolation {
 }
 // === end ===
 
+// === case: multiline_fold_one_over_line_budget ===
+// imports: java.util.Arrays
+@SuppressWarnings("unused")
+class InputRedundantArrayCreationMultilineFoldOneOverLineBudgetSliceViolation {
+	void m() {
+		Arrays.asList(new Object[]{ // violation: Remove the redundant array creation for the varargs parameter of 'asList'.
+			"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+		});
+	}
+}
+// === end ===
+
 // === case: multiline_fold_over_line_budget ===
-// skip-reason: cannot remove the array creation: folding the initializer onto one line would exceed the line-length budget
 // imports: java.util.Arrays
 @SuppressWarnings("unused")
 class InputRedundantArrayCreationMultilineFoldOverLineBudgetSliceViolation {
@@ -618,6 +660,36 @@ class InputRedundantArrayCreationMultilineFoldOverLineBudgetSliceViolation {
 			"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
 			"cccccccccccccccccccccccccccccccccccccccc"
 		});
+	}
+}
+// === end ===
+
+// === case: multiline_fold_over_line_budget_only_after_tab_expansion ===
+// imports: java.util.stream.IntStream
+@SuppressWarnings("unused")
+class InputRedundantArrayCreationMultilineFoldOverLineBudgetOnlyAfterTabExpansionSliceViolation {
+	void m() {
+		synchronized (this) {
+			synchronized (this) {
+				IntStream.of(new int[]{ // violation: Remove the redundant array creation for the varargs parameter of 'of'.
+					111111111, 222222222, 333333333, 444444444, 555555555, 666666666, 777777777, 888888888, 999999999
+				});
+			}
+		}
+	}
+}
+// === end ===
+
+// === case: multiline_fold_over_line_budget_with_directive_comment ===
+// imports: java.util.Arrays
+@SuppressWarnings("unused")
+class InputRedundantArrayCreationMultilineFoldOverLineBudgetWithDirectiveCommentSliceViolation {
+	void m() {
+		Arrays.asList(new Object[]{ // violation: Remove the redundant array creation for the varargs parameter of 'asList'.
+			"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+			"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+			"cccccccccccccccccccccccccccccccccccccccc"
+		}); // NOSONAR
 	}
 }
 // === end ===

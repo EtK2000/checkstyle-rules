@@ -117,7 +117,9 @@ public class PreferExactAssertionLocatorTest {
 		final var line = lineWith(root, lines, method, needle);
 		final var text = lines.get(line);
 		final var charIndex = columnOf(text, needle) + needle.length() - 1;
-		return PreferExactAssertionCheck.locateAt(root, lines, line, codePointColumnOf(text, charIndex));
+		return PreferExactAssertionCheck.locateAt(
+				root, lines, line, codePointColumnOf(text, charIndex), LineLength.DEFAULT_MAX_LINE_LENGTH
+		);
 	}
 
 	@CheckReturnValue
@@ -178,7 +180,11 @@ public class PreferExactAssertionLocatorTest {
 		for (var event : BaseCheckTest.runCheck(PreferExactAssertionCheck.class, FIXTURE)) {
 			final var text = lines.get(event.getLine() - 1);
 			final var found = PreferExactAssertionCheck.locateAt(
-					root, lines, event.getLine() - 1, tabColumnToCodePointColumn(text, event.getColumn() - 1)
+					root,
+					lines,
+					event.getLine() - 1,
+					tabColumnToCodePointColumn(text, event.getColumn() - 1),
+					LineLength.DEFAULT_MAX_LINE_LENGTH
 			);
 			if (found.isEmpty())
 				misses.add("line " + event.getLine() + ": " + text.strip());
@@ -202,8 +208,8 @@ public class PreferExactAssertionLocatorTest {
 				new FileText(new File(resource(FIXTURE).toURI()), lines), JavaParser.Options.WITHOUT_COMMENTS
 		);
 		final var shifted = codePointColumnOf(lines.get(line), columnOf(lines.get(line), "assertTrue(") + 10);
-		assertEquals(1, PreferExactAssertionCheck.locateAt(rewritten, lines, line, shifted).size());
-		assertEquals(List.of(), PreferExactAssertionCheck.locateAt(rewritten, lines, line, column));
+		assertEquals(1, PreferExactAssertionCheck.locateAt(rewritten, lines, line, shifted, LineLength.DEFAULT_MAX_LINE_LENGTH).size());
+		assertEquals(List.of(), PreferExactAssertionCheck.locateAt(rewritten, lines, line, column, LineLength.DEFAULT_MAX_LINE_LENGTH));
 	}
 
 	@Test
@@ -215,13 +221,13 @@ public class PreferExactAssertionLocatorTest {
 		final var charIndex = columnOf(text, "assertTrue(") + 10;
 		assertEquals(13, charIndex, "the call must sit at three tabs");
 
-		final var targets = PreferExactAssertionCheck.locateAt(root, lines, line, charIndex);
+		final var targets = PreferExactAssertionCheck.locateAt(root, lines, line, charIndex, LineLength.DEFAULT_MAX_LINE_LENGTH);
 		assertEquals(1, targets.size(), "the code-point column is the char index here, tabs being one code point");
 		assertEquals(AssertionRule.INSTANCEOF, targets.getFirst().rule());
 		// what the pipeline would pass if it handed the fixer the tab-expanded column unconverted
 		assertEquals(
 				List.of(),
-				PreferExactAssertionCheck.locateAt(root, lines, line, 22),
+				PreferExactAssertionCheck.locateAt(root, lines, line, 22, LineLength.DEFAULT_MAX_LINE_LENGTH),
 				"the tab-expanded column must not resolve"
 		);
 	}
@@ -272,12 +278,12 @@ public class PreferExactAssertionLocatorTest {
 
 		assertEquals(
 				1,
-				PreferExactAssertionCheck.locateAt(root, lines, parenLine, 2).size(),
+				PreferExactAssertionCheck.locateAt(root, lines, parenLine, 2, LineLength.DEFAULT_MAX_LINE_LENGTH).size(),
 				"the open paren resolves"
 		);
 		assertEquals(
 				List.of(),
-				PreferExactAssertionCheck.locateAt(root, lines, nameLine, 2),
+				PreferExactAssertionCheck.locateAt(root, lines, nameLine, 2, LineLength.DEFAULT_MAX_LINE_LENGTH),
 				"the name line does not"
 		);
 	}
@@ -294,12 +300,12 @@ public class PreferExactAssertionLocatorTest {
 		assertNotEquals(charIndex, codePointColumn, "the fixture line must carry a supplementary character");
 		assertEquals(
 				1,
-				PreferExactAssertionCheck.locateAt(root, lines, line, codePointColumn).size(),
+				PreferExactAssertionCheck.locateAt(root, lines, line, codePointColumn, LineLength.DEFAULT_MAX_LINE_LENGTH).size(),
 				"the code-point column must locate the call"
 		);
 		assertEquals(
 				List.of(),
-				PreferExactAssertionCheck.locateAt(root, lines, line, charIndex),
+				PreferExactAssertionCheck.locateAt(root, lines, line, charIndex, LineLength.DEFAULT_MAX_LINE_LENGTH),
 				"the char index must not"
 		);
 	}
@@ -373,7 +379,7 @@ public class PreferExactAssertionLocatorTest {
 			final var node = stack.pop();
 			if (node.getType() == TokenTypes.METHOD_CALL) {
 				final var line = node.getLineNo() - 1;
-				if (!PreferExactAssertionCheck.locateAt(root, lines, line, node.getColumnNo()).isEmpty())
+				if (!PreferExactAssertionCheck.locateAt(root, lines, line, node.getColumnNo(), LineLength.DEFAULT_MAX_LINE_LENGTH).isEmpty())
 					located.add(line + ":" + node.getColumnNo());
 			}
 			for (var child = node.getFirstChild(); child != null; child = child.getNextSibling())

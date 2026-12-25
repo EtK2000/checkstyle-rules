@@ -6,7 +6,9 @@ class InputPreferVarAllowedMethodTypeArgsResourceSliceViolation {
 	}
 
 	void m() throws Exception {
-		try (BufferedReader reader = InputPreferVarAllowedMethodTypeArgsResourceSliceViolation.<BufferedReader>genericMethod(1)) {
+		try (BufferedReader reader = InputPreferVarAllowedMethodTypeArgsResourceSliceViolation.<BufferedReader>genericMethod(
+				1
+		)) {
 			System.out.println(reader.readLine());
 		}
 	}

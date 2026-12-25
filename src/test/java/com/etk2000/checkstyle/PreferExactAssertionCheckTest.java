@@ -1,6 +1,8 @@
 package com.etk2000.checkstyle;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static java.util.Objects.requireNonNull;
 
@@ -9,6 +11,7 @@ import com.etk2000.checkstyle.PreferExactAssertionCheck.AssertionTarget;
 import com.etk2000.checkstyle.PreferExactAssertionCheck.JunitScope;
 import com.etk2000.checkstyle.PreferExactAssertionCheck.Rewritten;
 import com.etk2000.checkstyle.ast.AstText;
+import com.etk2000.checkstyle.gradle.fix.LineLength;
 import com.puppycrawl.tools.checkstyle.DetailAstImpl;
 import com.puppycrawl.tools.checkstyle.JavaParser;
 import com.puppycrawl.tools.checkstyle.JavaParser.Options;
@@ -22,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -44,6 +48,8 @@ public class PreferExactAssertionCheckTest {
 			"class T { void m(int a, int b) { Assertions.assertTrue(!!(a == b)); } }";
 	private static final String DOUBLE_NEGATION =
 			"class T { void m(boolean flag) { Assertions.assertTrue(!!flag); } }";
+	private static final String INSTANCEOF =
+			"class T { void m(Object o) { Assertions.assertTrue(o instanceof String); } }";
 	private static final String MESSAGE_THEN_INSTANCEOF =
 			"class T { void m(Object o) { Assertions.assertTrue(\"msg\", o instanceof String); } }";
 	private static final String NEGATION_AND_COMPARISON =
@@ -57,6 +63,16 @@ public class PreferExactAssertionCheckTest {
 	// `this.` on a call cannot live in a lint-gated fixture, since NoUnnecessaryThis reports it there
 	private static final String QUALIFIED_THIS_RECEIVER =
 			"class T { void assertTrue(boolean b) {} void m(boolean flag) { this.assertTrue(!flag); } }";
+	private static final String TEXT_BLOCK_NEGATION = String.join(
+			"\n",
+			"class T {",
+			"\tvoid m(Object o) {",
+			"\t\tAssertions.assertTrue(!o.equals(\"\"\"",
+			"\t\t\t\tabc",
+			"\t\t\t\t\"\"\"), \"a message long enough to make this the widest line of the call\");",
+			"\t}",
+			"}"
+	);
 	private static final String TRIPLE_NEGATED_COMPARISON =
 			"class T { void m(int a, int b) { Assertions.assertTrue(!!!(a == b)); } }";
 
@@ -82,11 +98,18 @@ public class PreferExactAssertionCheckTest {
 	@CheckReturnValue
 	@Nonnull
 	private static List<AssertionTarget> classifyAssertCall(@Nonnull DetailAST root, @Nonnull String source) {
+		return classifyAssertCall(root, source, LineLength.DEFAULT_MAX_LINE_LENGTH);
+	}
+
+	@CheckReturnValue
+	@Nonnull
+	private static List<AssertionTarget> classifyAssertCall(@Nonnull DetailAST root, @Nonnull String source, int maxLineLength) {
 		final var call = requireNonNull(findFirst(root, TokenTypes.METHOD_CALL), "no METHOD_CALL in the source");
 		return PreferExactAssertionCheck.classify(
 				call,
 				List.of(source.split("\n", -1)),
-				PreferExactAssertionCheck.junitScopeOf(root)
+				PreferExactAssertionCheck.junitScopeOf(root),
+				maxLineLength
 		);
 	}
 
@@ -408,6 +431,16 @@ public class PreferExactAssertionCheckTest {
 	}
 
 	@Test
+	public void testClassifyInstanceofReportsAtTheLimitAndDropsOneUnder() throws Exception {
+		final var root = parseSource(INSTANCEOF, Options.WITHOUT_COMMENTS);
+		final var width = INSTANCEOF.replace("assertTrue(o instanceof String)", "assertInstanceOf(String.class, o)").length();
+		final var targets = classifyAssertCall(root, INSTANCEOF, width);
+		assertEquals(1, targets.size());
+		assertEquals(AssertionRule.INSTANCEOF, targets.getFirst().rule());
+		assertEquals(List.of(), classifyAssertCall(root, INSTANCEOF, width - 1));
+	}
+
+	@Test
 	public void testClassifyReportsEveryOffendingArgument() throws Exception {
 		final var root = parseSource(NEGATION_AND_COMPARISON, Options.WITHOUT_COMMENTS);
 		final var targets = classifyAssertCall(root, NEGATION_AND_COMPARISON);
@@ -418,6 +451,19 @@ public class PreferExactAssertionCheckTest {
 		assertEquals(AssertionRule.COMPARISON, targets.get(1).rule());
 		assertEquals(1, targets.get(1).argIndex());
 		assertEquals("assertEquals", targets.get(1).replacementMethod());
+	}
+
+	@Test
+	public void testClassifyTextBlockRewriteIsMeasuredOnItsLastLine() throws Exception {
+		final var root = parseSource(TEXT_BLOCK_NEGATION, Options.WITHOUT_COMMENTS);
+		final var lines = TEXT_BLOCK_NEGATION.split("\n", -1);
+		assertEquals(43, LineLength.tabExpandedLength(lines[2]));
+		final var width = LineLength.tabExpandedLength(lines[4]);
+		assertEquals(88, width);
+		final var targets = classifyAssertCall(root, TEXT_BLOCK_NEGATION, width);
+		assertEquals(1, targets.size());
+		assertEquals(AssertionRule.NEGATION, targets.getFirst().rule());
+		assertEquals(List.of(), classifyAssertCall(root, TEXT_BLOCK_NEGATION, width - 1));
 	}
 
 	@Test
@@ -512,6 +558,19 @@ public class PreferExactAssertionCheckTest {
 	void testJunitScopeOfShadowedHolders(@Nonnull String source, @Nonnull Set<String> expected) throws Exception {
 		final var root = parseSource(source, Options.WITHOUT_COMMENTS);
 		assertEquals(expected, PreferExactAssertionCheck.junitScopeOf(root).shadowedHolders());
+	}
+
+	@ParameterizedTest
+	@ValueSource(ints = {0, -1, Integer.MIN_VALUE})
+	public void testNonPositiveMaxLineLengthIsRejected(int maxLineLength) {
+		final var check = new PreferExactAssertionCheck();
+		final var thrown = assertThrows(IllegalArgumentException.class, () -> check.setMaxLineLength(maxLineLength));
+		assertEquals("maxLineLength must be positive, got " + maxLineLength, thrown.getMessage());
+	}
+
+	@Test
+	public void testOneMaxLineLengthIsAccepted() {
+		assertDoesNotThrow(() -> new PreferExactAssertionCheck().setMaxLineLength(1));
 	}
 
 	@Test

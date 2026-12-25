@@ -165,7 +165,7 @@ class PreferExactAssertionFixer implements CheckstyleFixer {
 				lineIndex,
 				charColumn,
 				(root, line, column) -> new Located(
-						PreferExactAssertionCheck.locateAt(root, lines, line, column),
+						PreferExactAssertionCheck.locateAt(root, lines, line, column, LineLength.max()),
 						PreferExactAssertionCheck.staticImportFqns(root)
 				)
 		);

@@ -334,7 +334,7 @@ public class PreferExactAssertionCheck extends AbstractAstCheck {
 	@CheckReturnValue
 	@Nonnull
 	public static List<AssertionTarget> classify(
-			@Nonnull DetailAST methodCall, @Nonnull List<String> lines, @Nonnull JunitScope scope
+			@Nonnull DetailAST methodCall, @Nonnull List<String> lines, @Nonnull JunitScope scope, int maxLineLength
 	) {
 		final var methodName = AstQuery.getMethodName(methodCall);
 		if (!"assertTrue".equals(methodName) && !"assertFalse".equals(methodName))
@@ -410,7 +410,7 @@ public class PreferExactAssertionCheck extends AbstractAstCheck {
 					// the shape decides which rule applies, so an over-long rewrite drops the report
 					// rather than falling through to the negation rule and reporting a different one
 					instanceofEmitted = true;
-					if (fitsLineBudget(lines, target))
+					if (fitsLineBudget(lines, target, maxLineLength))
 						targets.add(target);
 				}
 			}
@@ -430,7 +430,7 @@ public class PreferExactAssertionCheck extends AbstractAstCheck {
 						notCount[0],
 						null
 				);
-				if (fitsLineBudget(lines, target))
+				if (fitsLineBudget(lines, target, maxLineLength))
 					targets.add(target);
 			}
 		}
@@ -475,7 +475,9 @@ public class PreferExactAssertionCheck extends AbstractAstCheck {
 	 * suppress the violation outright.
 	 */
 	@CheckReturnValue
-	private static boolean fitsLineBudget(@Nonnull List<String> lines, @Nonnull AssertionTarget target) {
+	private static boolean fitsLineBudget(
+			@Nonnull List<String> lines, @Nonnull AssertionTarget target, int maxLineLength
+	) {
 		final var span = spanOf(lines, target);
 		// a shape with no rewrite has no projected line to measure; the check reports it and the fixer
 		// names the refusal
@@ -492,10 +494,10 @@ public class PreferExactAssertionCheck extends AbstractAstCheck {
 		final var hoists = hoistsLeadingText(target);
 		final var tail = hoists && !edges.suffix().isBlank() ? "" : edges.suffix();
 		final var head = (hoists ? edges.indent() : edges.prefix()) + emitted[0] + (last == 0 ? tail : "");
-		if (LineLength.tabExpandedLength(head) > LineLength.MAX_LINE_LENGTH)
+		if (LineLength.tabExpandedLength(head) > maxLineLength)
 			return false;
 		return last == 0
-				|| LineLength.tabExpandedLength(emitted[last] + tail) <= LineLength.MAX_LINE_LENGTH;
+				|| LineLength.tabExpandedLength(emitted[last] + tail) <= maxLineLength;
 	}
 
 	/**
@@ -723,7 +725,7 @@ public class PreferExactAssertionCheck extends AbstractAstCheck {
 	@CheckReturnValue
 	@Nonnull
 	public static List<AssertionTarget> locateAt(
-			@Nonnull DetailAST root, @Nonnull List<String> lines, int line, int column
+			@Nonnull DetailAST root, @Nonnull List<String> lines, int line, int column, int maxLineLength
 	) {
 		// computed once rather than inside the predicate, which findNodeAt evaluates per candidate node
 		final var scope = junitScopeOf(root);
@@ -731,9 +733,9 @@ public class PreferExactAssertionCheck extends AbstractAstCheck {
 				root,
 				line,
 				column,
-				n -> n.getType() == TokenTypes.METHOD_CALL && !classify(n, lines, scope).isEmpty()
+				n -> n.getType() == TokenTypes.METHOD_CALL && !classify(n, lines, scope, maxLineLength).isEmpty()
 		);
-		return node == null ? List.of() : classify(node, lines, scope);
+		return node == null ? List.of() : classify(node, lines, scope, maxLineLength);
 	}
 
 	/**
@@ -1056,6 +1058,7 @@ public class PreferExactAssertionCheck extends AbstractAstCheck {
 		return cur;
 	}
 
+	private int maxLineLength = LineLength.DEFAULT_MAX_LINE_LENGTH;
 	@Nonnull
 	private List<String> sourceLines = List.of();
 	@Nonnull
@@ -1081,9 +1084,17 @@ public class PreferExactAssertionCheck extends AbstractAstCheck {
 		return new int[]{TokenTypes.METHOD_CALL};
 	}
 
+	/** Called by Checkstyle via reflection when {@code maxLineLength} is set in the config. */
+	public void setMaxLineLength(int maxLineLength) {
+		if (maxLineLength < 1)
+			throw new IllegalArgumentException("maxLineLength must be positive, got " + maxLineLength);
+
+		this.maxLineLength = maxLineLength;
+	}
+
 	@Override
 	public void visitToken(@Nonnull DetailAST ast) {
-		for (var target : classify(ast, sourceLines, scope)) {
+		for (var target : classify(ast, sourceLines, scope, maxLineLength)) {
 			if (target.swapsMethod()) {
 				final var key = isRelational(target.comparisonOp()) ? MSG_KEY_RELATIONAL : MSG_KEY;
 				log(ast, key, target.replacementMethod(), target.callerMethod(), target.operandDescription());

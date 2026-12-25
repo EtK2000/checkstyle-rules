@@ -32,14 +32,14 @@ import javax.annotation.Nullable;
  * <li>closing-paren moves ({@code multiline.args.on.closing.paren},
  * {@code multiline.lambda.not.on.closing.paren}, {@code multiline.ternary.not.on.closing.paren}):
  * for a plain call, re-lays-out the argument list via {@link JavaArgListReformatter} when it can, else
- * collapses the whole call onto one line when it fits within {@link LineLength#MAX_LINE_LENGTH}, else
+ * collapses the whole call onto one line when it fits within {@link LineLength#max()}, else
  * pushes the closing {@code )} onto its own line; or pulls it up to stack with an inline block's brace /
  * rejoin a single-line ternary, but only when the closing move is the call's sole violation (otherwise
  * the pipeline could not converge).</li>
  * <li>opening-paren moves ({@code multiline.args.on.opening.paren},
  * {@code multiline.lambda.not.on.opening.paren}, {@code multiline.ternary.not.on.opening.paren}):
  * for a plain call, re-lays-out the argument list via {@link JavaArgListReformatter} when it can, else
- * collapses the whole call onto one line when it fits within {@link LineLength#MAX_LINE_LENGTH}, else
+ * collapses the whole call onto one line when it fits within {@link LineLength#max()}, else
  * splits the first argument off the {@code (} line onto its own line; for an inline-block or ternary
  * argument, pulls the argument up onto the {@code (} line and re-stacks the closing {@code )}
  * (collapsing the whole call to one line when its single-line value fits), so a single whole-span
@@ -51,7 +51,7 @@ import javax.annotation.Nullable;
  * accompanying opening/closing violation on the same ternary.</li>
  * <li>shared-line moves ({@code multiline.args.shared.line}): re-lays-out the whole argument/parameter
  * list via {@link JavaArgListReformatter}, collapsed onto one line when the call/def fits within
- * {@link LineLength#MAX_LINE_LENGTH}, otherwise each argument on its own line with the {@code (}/{@code )}
+ * {@link LineLength#max()}, otherwise each argument on its own line with the {@code (}/{@code )}
  * on their own lines. Either way this also resolves any accompanying opening/closing violation on the
  * same call.</li>
  * <li>opening-and-closing pair ({@code multiline.args.on.opening.paren} with {@code .on.closing.paren} on
@@ -70,7 +70,7 @@ final class MultilineCallFormattingFixer implements CheckstyleFixer {
 	@CheckReturnValue
 	@Nonnull
 	static FixAttempt applyArgListReformat(@Nonnull List<String> lines, @Nonnull DetailAST owner) {
-		return switch (JavaArgListReformatter.reformat(lines, owner, LineLength.MAX_LINE_LENGTH, LineLength.TAB_WIDTH)) {
+		return switch (JavaArgListReformatter.reformat(lines, owner, LineLength.max())) {
 			case Reformatted r -> new FixResult(r.fromIndex(), r.toIndex(), r.lines());
 			case CannotReformat c -> new SkipResult(switch (c.reason()) {
 				// COMMENT_ON_JOINED_LINE and SPECIAL_ARG are unreachable from this shared-line entry: the
@@ -90,7 +90,7 @@ final class MultilineCallFormattingFixer implements CheckstyleFixer {
 	@CheckReturnValue
 	@Nonnull
 	static FixAttempt applyOpenCloseReformat(@Nonnull List<String> lines, @Nonnull DetailAST owner) {
-		return switch (JavaArgListReformatter.reformat(lines, owner, LineLength.MAX_LINE_LENGTH, LineLength.TAB_WIDTH)) {
+		return switch (JavaArgListReformatter.reformat(lines, owner, LineLength.max())) {
 			case Reformatted r -> new FixResult(r.fromIndex(), r.toIndex(), r.lines());
 			case CannotReformat c -> new SkipResult(openCloseSkipReason(c.reason()));
 		};
@@ -107,7 +107,7 @@ final class MultilineCallFormattingFixer implements CheckstyleFixer {
 			// but the check only emits its opening violation when the one-liner fits, so it never lands here wide
 			final var collapsed = joinSpan(lines, move.openLine() - 1, move.closeLine() - 1);
 			if (collapsed instanceof FixResult result
-					&& LineLength.tabExpandedLength(result.replacement().getFirst()) > LineLength.MAX_LINE_LENGTH
+					&& LineLength.tabExpandedLength(result.replacement().getFirst()) > LineLength.max()
 					&& move.ternaryQuestion() != null)
 				return applyTernaryReformat(lines, move.ternaryQuestion());
 			return collapsed;
@@ -122,7 +122,7 @@ final class MultilineCallFormattingFixer implements CheckstyleFixer {
 	@CheckReturnValue
 	@Nonnull
 	private static FixAttempt applyPostDelayedReshape(@Nonnull List<String> lines, @Nonnull DetailAST call) {
-		return switch (JavaPostDelayedReformatter.reformat(lines, call, LineLength.MAX_LINE_LENGTH, LineLength.TAB_WIDTH)) {
+		return switch (JavaPostDelayedReformatter.reformat(lines, call, LineLength.max())) {
 			case Reformatted r -> new FixResult(r.fromIndex(), r.toIndex(), r.lines());
 			case CannotReformat c -> new SkipResult(switch (c.reason()) {
 				case COMMENT_ON_JOINED_LINE -> SkipMessages.MULTILINE_PUT_SKIP_COMMENT_JOIN;
@@ -136,8 +136,8 @@ final class MultilineCallFormattingFixer implements CheckstyleFixer {
 	 * Re-lays-out the ternary whose {@code QUESTION} node is {@code question} via
 	 * {@link JavaTernaryReformatter}, mapping a refusal to the matching skip reason. The canonical
 	 * multi-line shape is emitted even when a long branch pushes a line past
-	 * {@link LineLength#MAX_LINE_LENGTH}: no fixer in the pipeline re-wraps an over-long branch, so the
-	 * correct shape is strictly better than leaving the pre-existing broken layout.
+	 * {@link LineLength#max()}: the correct shape is strictly better than leaving the pre-existing
+	 * broken layout, and the long-line re-wrap ({@link LongLineWrap}) then shortens the long line.
 	 */
 	@CheckReturnValue
 	@Nonnull
@@ -157,7 +157,7 @@ final class MultilineCallFormattingFixer implements CheckstyleFixer {
 	 * at the opening line's indent (per CLAUDE.md's single-line preference). Returns that one-line
 	 * {@link FixResult} when the join is safe (no {@code //} comment on a non-final joined line would be
 	 * swallowed, no text block is crossed) and the result fits within
-	 * {@link LineLength#MAX_LINE_LENGTH}; otherwise {@code null}.
+	 * {@link LineLength#max()}; otherwise {@code null}.
 	 */
 	@CheckReturnValue
 	@Nullable
@@ -172,7 +172,7 @@ final class MultilineCallFormattingFixer implements CheckstyleFixer {
 		}
 
 		final var oneLine = joinRange(lines, fromIdx, toIdx);
-		if (LineLength.tabExpandedLength(oneLine) > LineLength.MAX_LINE_LENGTH)
+		if (LineLength.tabExpandedLength(oneLine) > LineLength.max())
 			return null;
 		return new FixResult(fromIdx, toIdx, List.of(oneLine));
 	}
@@ -371,7 +371,7 @@ final class MultilineCallFormattingFixer implements CheckstyleFixer {
 	private static FixAttempt reformatPlainOrPushDown(@Nonnull List<String> lines, @Nonnull DetailAST root, int lineIndex, int column, @Nonnull Supplier<FixAttempt> pushDown) {
 		final var owner = MultilineCallMoves.resolvableArgListOwner(root, lines, lineIndex, column);
 		if (owner != null
-				&& JavaArgListReformatter.reformat(lines, owner, LineLength.MAX_LINE_LENGTH, LineLength.TAB_WIDTH) instanceof Reformatted r)
+				&& JavaArgListReformatter.reformat(lines, owner, LineLength.max()) instanceof Reformatted r)
 			return new FixResult(r.fromIndex(), r.toIndex(), r.lines());
 		return pushDown.get();
 	}
@@ -396,7 +396,7 @@ final class MultilineCallFormattingFixer implements CheckstyleFixer {
 		if (root == null)
 			return new SkipResult(SkipMessages.MULTILINE_PUT_SKIP_UNSUPPORTED);
 
-		final var collapseSpan = JsonObjectPutCollapse.lineSpan(root, lines, lineIndex, column);
+		final var collapseSpan = JsonObjectPutCollapse.lineSpan(root, lines, lineIndex, column, LineLength.max());
 		if (collapseSpan != null)
 			return joinSpan(lines, collapseSpan[0], collapseSpan[1]);
 		// postDelayed reshaping owns its own canonical (one-line unwrap or `}, delay);`), so it must

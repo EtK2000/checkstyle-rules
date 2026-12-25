@@ -1,6 +1,5 @@
 package com.etk2000.checkstyle.gradle.fix;
 
-import static com.etk2000.checkstyle.gradle.fix.LineLength.MAX_LINE_LENGTH;
 import static java.util.Objects.requireNonNull;
 
 import com.etk2000.checkstyle.FieldConsolidationCheck;
@@ -43,7 +42,7 @@ import javax.annotation.Nullable;
  * declaration is kept as written up to its {@code ;}, except that C-style array brackets on its
  * names move onto its type; otherwise only its part ahead of its first name is. Every other
  * declarator follows as written, its initializer and the comments inside it included and its own
- * brackets dropped, wrapped greedily at {@link LineLength#MAX_LINE_LENGTH} columns after a
+ * brackets dropped, wrapped greedily at the configured line limit after a
  * {@code ,}; one spanning several lines is joined onto one
  * ({@link FieldConsolidationCheck#oneLineInitializer}). The first declaration's trailing comment
  * stays trailing. Every other comment of the run, ahead of a later declaration, among the
@@ -595,12 +594,13 @@ class FieldConsolidationFixer implements CheckstyleFixer {
 		final var tail = semiText.substring(charIndex(parsed, first.semi()) + 1);
 		final var indent = LineText.extractIndent(parsed.lines().get(startLine - 1));
 		final var out = new ArrayList<>(List.of(head.split("\n", -1)));
+		final var maxLineLength = LineLength.max();
 		var current = out.removeLast();
 		for (var k = 0; k < cores.size(); ++k) {
 			final var core = mergedText(parsed, cores.get(k));
 			final var separator = k == 0 && rebuilt ? "" : ", ";
 			final var closing = k == cores.size() - 1 ? ";" + tail : ",";
-			if (separator.isEmpty() || LineLength.tabExpandedLength(current + separator + core + closing) <= MAX_LINE_LENGTH)
+			if (separator.isEmpty() || LineLength.tabExpandedLength(current + separator + core + closing) <= maxLineLength)
 				current += separator + core;
 			else {
 				out.add(current + ",");

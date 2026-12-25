@@ -103,20 +103,6 @@ class InputMultilineCallSharedLineCommentSwallowSliceViolation {
 }
 // === end ===
 
-// === case: shared_exactly_120 ===
-class InputMultilineCallSharedLineExactly120SliceViolation {
-	void m() {
-		method(
-				"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", b, // violation: Multi-line call/signature must have each argument on its own line.
-				c
-		);
-	}
-
-	void method(Object a, Object b, Object c) {
-	}
-}
-// === end ===
-
 // === case: shared_lambda_braceless_body ===
 // imports: java.util.function.Consumer
 class InputMultilineCallSharedLambdaBracelessBodySliceViolation {

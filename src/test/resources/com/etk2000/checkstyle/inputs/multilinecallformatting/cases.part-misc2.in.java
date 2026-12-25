@@ -138,6 +138,18 @@ class InputMultilineCallSharedLineNonSpecialOfSliceViolation {
 }
 // === end ===
 
+// === case: open_close_over_120_supplementary ===
+class InputMultilineCallOpenCloseOver120SupplementarySliceViolation {
+	void m() {
+		method("𐐀aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", // violation: Multi-line call/signature must not have arguments on the opening paren line.
+				2); // violation: Multi-line call/signature must not have arguments on the closing paren line.
+	}
+
+	void method(Object a, int b) {
+	}
+}
+// === end ===
+
 // === case: opening_collapse_comment_fallback ===
 class InputMultilineCallOpeningCollapseCommentFallbackSliceViolation {
 	void m() {
@@ -147,19 +159,6 @@ class InputMultilineCallOpeningCollapseCommentFallbackSliceViolation {
 	}
 
 	void method(int a, int b) {
-	}
-}
-// === end ===
-
-// === case: opening_collapse_exactly_120 ===
-class InputMultilineCallOpeningCollapseExactly120SliceViolation {
-	void m() {
-		method("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", // violation: Multi-line call/signature must not have arguments on the opening paren line.
-				2
-		);
-	}
-
-	void method(Object a, int b) {
 	}
 }
 // === end ===

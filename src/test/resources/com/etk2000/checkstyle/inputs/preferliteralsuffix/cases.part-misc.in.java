@@ -25,6 +25,22 @@ class InputPreferLiteralSuffixBlockCommentSpanningTheFoldSliceViolation {
 }
 // === end ===
 
+// === case: cast_rewrite_narrower_than_its_line ===
+class InputPreferLiteralSuffixCastRewriteNarrowerThanItsLineSliceViolation {
+	long m(int aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa) {
+		return (long) aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa * 100; // violation: Use 'L' suffix on '100' instead of a cast.
+	}
+}
+// === end ===
+
+// === case: cast_rewrite_over_limit_narrower_than_its_line ===
+class InputPreferLiteralSuffixCastRewriteOverLimitNarrowerThanItsLineSliceViolation {
+	long m(int aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa) {
+		return (long) aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa * 100; // violation: Use 'L' suffix on '100' instead of a cast.
+	}
+}
+// === end ===
+
 // === case: comment_before_cast ===
 class InputPreferLiteralSuffixCommentBeforeCastSliceViolation {
 	long m(int x) {
@@ -118,12 +134,61 @@ class InputPreferLiteralSuffixDisplacedCommentWithOpenLiteralTailSliceViolation 
 }
 // === end ===
 
+// === case: folded_line_exactly_at_budget ===
+class InputPreferLiteralSuffixFoldedLineExactlyAtBudgetSliceViolation {
+	int aFourthParameterValue, aLongParameterName, anotherLongParameterName, aThirdLongParameterName;
+
+	long m() {
+		return (long) (aLongParameterName + anotherLongParameterName + aThirdLongParameterName // violation: Use 'L' suffix on '100' instead of a cast.
+				+ aFourthParameterValue) * 100;
+	}
+}
+// === end ===
+
+// === case: folded_line_one_over_budget ===
+class InputPreferLiteralSuffixFoldedLineOneOverBudgetSliceViolation {
+	int aFourthParameterValue, aLongParameterName, anotherLongParameterName, aThirdLongParameterName;
+
+	long m() {
+		return (long) (aLongParameterName + anotherLongParameterName + aThirdLongParameterName // violation: Use 'L' suffix on '1000' instead of a cast.
+				+ aFourthParameterValue) * 1000;
+	}
+}
+// === end ===
+
 // === case: folded_line_over_budget ===
-// skip-reason: cannot replace the cast with a suffix: the rewritten expression would exceed the line length limit
 class InputPreferLiteralSuffixFoldedLineOverBudgetSliceViolation {
 	long m(int aLongParameterName, int anotherLongParameterName, int aThirdLongParameterName) {
 		return (long) (aLongParameterName + anotherLongParameterName + aThirdLongParameterName // violation: Use 'L' suffix on '100' instead of a cast.
 				+ aLongParameterName + anotherLongParameterName) * 100;
+	}
+}
+// === end ===
+
+// === case: folded_line_over_budget_only_after_tab_expansion ===
+class InputPreferLiteralSuffixFoldedLineOverBudgetOnlyAfterTabExpansionSliceViolation {
+	int aFourthOperand, aLongParameterName, anotherLongParameterName, aThirdLongParameterName;
+
+	long m() {
+		synchronized (this) {
+			synchronized (this) {
+				synchronized (this) {
+					return (long) (aLongParameterName + anotherLongParameterName + aThirdLongParameterName // violation: Use 'L' suffix on '100' instead of a cast.
+							+ aFourthOperand) * 100;
+				}
+			}
+		}
+	}
+}
+// === end ===
+
+// === case: folded_line_wider_than_an_already_over_line ===
+class InputPreferLiteralSuffixFoldedLineWiderThanAnAlreadyOverLineSliceViolation {
+	int aFourthLongParameterName, aLongParameterName, anotherLongParameterName, aThirdLongParameterName;
+
+	long m() {
+		return (long) (aLongParameterName + anotherLongParameterName + aThirdLongParameterName + aFourthLongParameterName // violation: Use 'L' suffix on '100' instead of a cast.
+				+ aLongParameterName) * 100;
 	}
 }
 // === end ===

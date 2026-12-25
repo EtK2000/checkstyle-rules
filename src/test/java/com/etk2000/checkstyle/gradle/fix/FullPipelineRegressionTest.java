@@ -1,7 +1,7 @@
 package com.etk2000.checkstyle.gradle.fix;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.DynamicContainer.dynamicContainer;
 import static org.junit.jupiter.api.DynamicTest.dynamicTest;
 
@@ -46,7 +46,7 @@ import javax.annotation.Nullable;
  * the slice's per-pipeline expected content (the slice's body inside
  * {@code cases.*.fixed.java} when present, falling back to the per-fixer
  * expected in {@code cases.*.out.java}). It also asserts nothing fixable is left and the run settled before
- * {@link CheckstyleFixAction#MAX_FIX_PASSES}.
+ * its last allowed pass: {@link CheckstyleFixAction#MAX_FIX_PASSES}, plus the passes that only wrapped long lines.
  *
  * <p>Per-slice synthesis means each slice is a self-contained file
  * specification: its imports live in {@code // imports:} directives and
@@ -616,7 +616,7 @@ public class FullPipelineRegressionTest {
 						+ diagnoseUnfixedViolations(file)
 		);
 		assertEquals(0, run.residualFixCount(), () -> topic + "/" + violationFileName + "::" + sliceName + ": fixable violations remain after convergence");
-		assertNotEquals(CheckstyleFixAction.MAX_FIX_PASSES, run.passes(), () -> topic + "/" + violationFileName + "::" + sliceName + ": did not settle before the last allowed pass");
+		assertTrue(run.settledBeforeLastPass(CheckstyleFixAction.MAX_FIX_PASSES), () -> topic + "/" + violationFileName + "::" + sliceName + ": did not settle before the last allowed pass");
 	}
 
 	@Execution(ExecutionMode.CONCURRENT)

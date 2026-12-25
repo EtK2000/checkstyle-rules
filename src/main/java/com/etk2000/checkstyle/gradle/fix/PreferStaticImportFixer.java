@@ -34,13 +34,6 @@ class PreferStaticImportFixer implements CheckstyleFixer {
 		if (fix == null)
 			return new SkipResult(SkipMessages.PREFER_STATIC_IMPORT_SKIP_UNSLICEABLE);
 
-		// folding a multi-line span can join two lines each inside the budget into one that is not,
-		// and a single-line span re-emits every comment it holds with a space around it, so enough
-		// of them grow the line. No fixer breaks a line to satisfy the limit, so either would trade
-		// this violation for one that never clears. A line already over the limit is still folded
-		if (SpanRewrite.lengthensPastBudget(lines, span, fix))
-			return new SkipResult(SkipMessages.PREFER_STATIC_IMPORT_SKIP_LINE_BUDGET);
-
 		return new FixResult(
 				fix.startLine(),
 				fix.endLine(),

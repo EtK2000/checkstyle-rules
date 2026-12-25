@@ -24,6 +24,7 @@ import com.puppycrawl.tools.checkstyle.api.SeverityLevel;
 
 import org.junit.jupiter.api.DynamicNode;
 import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.function.Executable;
 
 import java.io.File;
 import java.io.IOException;
@@ -128,6 +129,27 @@ public final class StandardFixerCases {
 		assertEquals(input, String.join("\n", lines), "Case '" + context + "': every violation is a warning, so the fix task must leave it unchanged");
 	}
 
+	/**
+	 * {@code body}, run with {@link FixContext}'s line limit set to the row's {@code maxLineLength} and cleared after,
+	 * so a fixer runs at the limit its check was configured with; {@code body} itself when the row sets none.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	static Executable atLineLimitOf(@Nonnull Map<String, String> properties, @Nonnull Executable body) {
+		final var maxLineLength = properties.get(LineLength.MAX_LINE_LENGTH_PROPERTY);
+		if (maxLineLength == null)
+			return body;
+		return () -> {
+			FixContext.setMaxLineLength(LineLength.parseMaxLineLength(maxLineLength));
+			try {
+				body.execute();
+			}
+			finally {
+				FixContext.clearMaxLineLength();
+			}
+		};
+	}
+
 	@CheckReturnValue
 	@Nonnull
 	public static Stream<DynamicNode> casesFor(
@@ -150,6 +172,7 @@ public final class StandardFixerCases {
 	 * then needs every error left to be refused, one of them with that reason. A slice whose markers
 	 * are all gated off gets {@code imports-unchanged}, and one whose markers are all warnings gets
 	 * {@code fix-warnings-only}, skip reason or not, where the fix task must leave the input unchanged.
+	 * Every sub-test runs {@linkplain #atLineLimitOf at the row's line limit}.
 	 */
 	@CheckReturnValue
 	@Nonnull
@@ -178,7 +201,7 @@ public final class StandardFixerCases {
 		for (var name : caseNames) {
 			final var slice = loadSlice(topic, name, variantSuffix);
 			final var sliceLines = slice.inputLines();
-			final var perCase = new ArrayList<DynamicNode>();
+			final var perCase = new ArrayList<DynamicTest>();
 			final var skipReason = findSkipReason(sliceLines);
 			DynamicTest supplementary = null;
 			perCase.add(dynamicTest(
@@ -245,7 +268,9 @@ public final class StandardFixerCases {
 			// Finding that runs the check, so the filter stays lazy and runs on the container's own
 			// worker: evaluated here, every slice's run would land on the one thread walking the factory
 			final var supplementaryCase = Stream.ofNullable(supplementary).filter(test -> supplementaryApplies(module, topic, name, properties));
-			nodes.add(dynamicContainer(name, Stream.concat(perCase.stream(), supplementaryCase)));
+			final var subTests = Stream.concat(perCase.stream(), supplementaryCase)
+					.map(test -> dynamicTest(test.getDisplayName(), atLineLimitOf(properties, test.getExecutable())));
+			nodes.add(dynamicContainer(name, subTests));
 		}
 		return nodes.stream();
 	}
@@ -266,13 +291,11 @@ public final class StandardFixerCases {
 		final var cleanFileNames = fixtureFiles(topic, PropertiesUtil.variantSuffix(properties), fixtureKey, "clean");
 		if (cleanFileNames.isEmpty())
 			return Stream.empty();
-		return Stream.of(dynamicTest(
-				"clean",
-				() -> {
-					for (var cleanFileName : cleanFileNames)
-						assertClean(module, hasFixer, properties, topic, cleanFileName);
-				}
-		));
+		final Executable clean = () -> {
+			for (var cleanFileName : cleanFileNames)
+				assertClean(module, hasFixer, properties, topic, cleanFileName);
+		};
+		return Stream.of(dynamicTest("clean", atLineLimitOf(properties, clean)));
 	}
 
 	@CheckReturnValue

@@ -351,18 +351,6 @@ class InputMultilineCallOpenCloseCtorDefSliceViolation {
 }
 // === end ===
 
-// === case: open_close_exactly_120 ===
-class InputMultilineCallOpenCloseExactly120SliceViolation {
-	void m() {
-		method("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", // violation: Multi-line call/signature must not have arguments on the opening paren line.
-				2); // violation: Multi-line call/signature must not have arguments on the closing paren line.
-	}
-
-	void method(Object a, int b) {
-	}
-}
-// === end ===
-
 // === case: open_close_formatted_text_block_receiver_and_argument ===
 class InputMultilineCallOpenCloseFormattedTextBlockReceiverAndArgumentSliceViolation {
 	String m(String table) {

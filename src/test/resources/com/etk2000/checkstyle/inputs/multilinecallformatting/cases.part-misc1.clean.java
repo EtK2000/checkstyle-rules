@@ -342,6 +342,12 @@ class InputMultilineCallClean {
 		}, 1000);
 	}
 
+	void postDelayedSingleStatementOneOverTheLimitStaysMultiline() {
+		handler.postDelayed(() -> {
+			System.out.println("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+		}, 1000);
+	}
+
 	void postDelayedTextBlockBodyStaysMultiline() {
 		handler.postDelayed(() -> {
 			doThing(

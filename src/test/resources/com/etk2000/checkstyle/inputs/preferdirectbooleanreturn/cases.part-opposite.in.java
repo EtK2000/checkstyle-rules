@@ -43,7 +43,7 @@ class InputPreferDirectBooleanReturnOppositeLengthExactlyMaxSliceViolation {
 			boolean conditionFlagWithAVeryLongDescriptiveParameterName,
 			boolean valueFlagWithAnEquallyLongDescriptiveParameterName
 	) {
-		if (conditionFlagWithAVeryLongDescriptiveParameterName && valueFlagWithAnEquallyLongDescriptiveParameterName) // violation: Return the condition directly instead of an if returning boolean literals.
+		if (conditionFlagWithAVeryLongDescriptiveParameterName && valueFlagWithAnEquallyLongDescriptiveParameterName) // violation [maxLineLength>=120]: Return the condition directly instead of an if returning boolean literals.
 			return true;
 		return false;
 	}
@@ -53,7 +53,7 @@ class InputPreferDirectBooleanReturnOppositeLengthExactlyMaxSliceViolation {
 // === case: opposite_masked_atomic_length_exactly_max ===
 class InputPreferDirectBooleanReturnOppositeMaskedAtomicLengthExactlyMaxSliceViolation {
 	boolean m(String s) {
-		if (s.equals("(aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")) return false; // violation: Return the condition directly instead of an if returning boolean literals.
+		if (s.equals("(aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")) return false; // violation [maxLineLength>=120]: Return the condition directly instead of an if returning boolean literals.
 		return true;
 	}
 }
@@ -85,7 +85,7 @@ class InputPreferDirectBooleanReturnOppositeParenLiteralSliceViolation {
 // === case: opposite_prefix_length_exactly_max ===
 class InputPreferDirectBooleanReturnOppositePrefixLengthExactlyMaxSliceViolation {
 	boolean m(boolean flag, String s) {
-		if (flag) if (s.equals("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")) return true; // violation: Return the condition directly instead of an if returning boolean literals.
+		if (flag) if (s.equals("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")) return true; // violation [maxLineLength>=120]: Return the condition directly instead of an if returning boolean literals.
 		else return false;
 		throw new IllegalStateException();
 	}
@@ -158,7 +158,7 @@ class InputPreferDirectBooleanReturnOppositeReturnTypePrimitiveBoxedConditionRep
 class InputPreferDirectBooleanReturnOppositeSuffixLengthExactlyMaxSliceViolation {
 	boolean m(boolean flag, String s) {
 		if (flag) {
-			if (s.equals("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")) // violation: Return the condition directly instead of an if returning boolean literals.
+			if (s.equals("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")) // violation [maxLineLength>=120]: Return the condition directly instead of an if returning boolean literals.
 				return true;
 			else
 				return false; }

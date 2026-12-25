@@ -441,6 +441,96 @@ class InputPreferMathMethodClampZeroSignsOutOfOrderNotReportedSliceViolation {
 }
 // === end ===
 
+// === case: if_abs_fold_narrower_than_its_padded_condition ===
+class InputPreferMathMethodIfAbsFoldNarrowerThanItsPaddedConditionSliceViolation {
+	int m(int aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa) {
+		if (aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa               < 0) // violation: Replace this if-else with 'Math.abs(aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa)'.
+			return -aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa;
+		else
+			return aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa;
+	}
+}
+// === end ===
+
+// === case: if_abs_fold_over_limit_narrower_than_its_padded_condition ===
+class InputPreferMathMethodIfAbsFoldOverLimitNarrowerThanItsPaddedConditionSliceViolation {
+	int m(int aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa) {
+		if (aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa                     < 0) // violation: Replace this if-else with 'Math.abs(aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa)'.
+			return -aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa;
+		else
+			return aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa;
+	}
+}
+// === end ===
+
+// === case: if_abs_fold_wider_than_every_line ===
+class InputPreferMathMethodIfAbsFoldWiderThanEveryLineSliceViolation {
+	int m(int aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa) {
+		if (aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa < 0) // violation: Replace this if-else with 'Math.abs(aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa)'.
+			return -aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa;
+		else
+			return aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa;
+	}
+}
+// === end ===
+
+// === case: if_max_after_else_fold_over_budget_only_after_tab_expansion ===
+class InputPreferMathMethodIfMaxAfterElseFoldOverBudgetOnlyAfterTabExpansionSliceViolation {
+	int firstOperandNamedToPassTheLimitOnceTabbedIn, secondOperandNamedToPassTheLimitOnceTabbed;
+
+	int m(boolean cond) {
+		synchronized (this) {
+			synchronized (this) {
+				if (cond)
+					return 0;
+				else if (firstOperandNamedToPassTheLimitOnceTabbedIn > secondOperandNamedToPassTheLimitOnceTabbed) // violation: Replace this if-else with 'Math.max(firstOperandNamedToPassTheLimitOnceTabbedIn, secondOperandNamedToPassTheLimitOnceTabbed)'.
+					return firstOperandNamedToPassTheLimitOnceTabbedIn;
+				else
+					return secondOperandNamedToPassTheLimitOnceTabbed;
+			}
+		}
+	}
+}
+// === end ===
+
+// === case: if_max_fold_exactly_at_line_budget ===
+class InputPreferMathMethodIfMaxFoldExactlyAtLineBudgetSliceViolation {
+	int anotherVeryLongFieldNameUsedToFillTheProjectBudget, aVeryLongFieldNameUsedToFillTheProjectLine;
+
+	int m() {
+		if (aVeryLongFieldNameUsedToFillTheProjectLine // violation: Replace this if-else with 'Math.max(aVeryLongFieldNameUsedToFillTheProjectLine, anotherVeryLongFieldNameUsedToFillTheProjectBudget)'.
+				> anotherVeryLongFieldNameUsedToFillTheProjectBudget)
+			return aVeryLongFieldNameUsedToFillTheProjectLine;
+		return anotherVeryLongFieldNameUsedToFillTheProjectBudget;
+	}
+}
+// === end ===
+
+// === case: if_max_fold_one_over_line_budget ===
+class InputPreferMathMethodIfMaxFoldOneOverLineBudgetSliceViolation {
+	int anotherVeryLongFieldNameUsedToFillTheProjectBudget, aVeryLongFieldNameUsedToFillTheProjectLines;
+
+	int m() {
+		if (aVeryLongFieldNameUsedToFillTheProjectLines // violation: Replace this if-else with 'Math.max(aVeryLongFieldNameUsedToFillTheProjectLines, anotherVeryLongFieldNameUsedToFillTheProjectBudget)'.
+				> anotherVeryLongFieldNameUsedToFillTheProjectBudget)
+			return aVeryLongFieldNameUsedToFillTheProjectLines;
+		return anotherVeryLongFieldNameUsedToFillTheProjectBudget;
+	}
+}
+// === end ===
+
+// === case: if_max_fold_wider_than_an_already_over_line ===
+class InputPreferMathMethodIfMaxFoldWiderThanAnAlreadyOverLineSliceViolation {
+	int firstOperandWhoseLongNameTakesTheConditionLinePastAll, secondOperandWhoseLongNameTakesTheConditionLinesPast;
+
+	int m() {
+		if (firstOperandWhoseLongNameTakesTheConditionLinePastAll > secondOperandWhoseLongNameTakesTheConditionLinesPast) // violation: Replace this if-else with 'Math.max(firstOperandWhoseLongNameTakesTheConditionLinePastAll, secondOperandWhoseLongNameTakesTheConditionLinesPast)'.
+			return firstOperandWhoseLongNameTakesTheConditionLinePastAll;
+		return secondOperandWhoseLongNameTakesTheConditionLinesPast;
+	}
+}
+// === end ===
+
 // === case: max_ge ===
 class InputPreferMathMethodTernaryMaxGeSliceViolation {
 	int m(int a, int b) {
@@ -607,6 +697,18 @@ class InputPreferMathMethodTernaryChainedInnerSliceViolation {
 }
 // === end ===
 
+// === case: ternary_fold_already_over_line_budget ===
+class InputPreferMathMethodTernaryFoldAlreadyOverLineBudgetSliceViolation {
+	int alpha, aVeryLongOperandNameThatPushesTheFirstSpannedLineOfThisTernaryPastTheLimitOnItsOwnAlreadyIndeed, beta;
+
+	int m() {
+		return aVeryLongOperandNameThatPushesTheFirstSpannedLineOfThisTernaryPastTheLimitOnItsOwnAlreadyIndeed + (alpha > beta
+				? alpha // violation: Use 'Math.max(alpha, beta)' instead of 'alpha > beta ? alpha : beta'.
+				: beta);
+	}
+}
+// === end ===
+
 // === case: ternary_fold_exactly_at_line_budget ===
 class InputPreferMathMethodTernaryFoldExactlyAtLineBudgetSliceViolation {
 	int alpha, beta, firstOperandWithALongName, secondOperandWithALongName, trailingOperandPadded;
@@ -619,15 +721,56 @@ class InputPreferMathMethodTernaryFoldExactlyAtLineBudgetSliceViolation {
 }
 // === end ===
 
-// === case: ternary_fold_over_line_budget_returns_skip ===
-// skip-reason: cannot rewrite the expression: folding it onto one line would exceed the line length limit
-class InputPreferMathMethodTernaryFoldOverLineBudgetReturnsSkipSliceViolation {
+// === case: ternary_fold_one_over_line_budget ===
+class InputPreferMathMethodTernaryFoldOneOverLineBudgetSliceViolation {
 	int alpha, beta, firstOperandWithALongName, secondOperandWithALongName, trailingOperandPadding;
 
 	int m() {
 		return firstOperandWithALongName + secondOperandWithALongName + (alpha > beta
 				? alpha // violation: Use 'Math.max(alpha, beta)' instead of 'alpha > beta ? alpha : beta'.
 				: beta) + trailingOperandPadding;
+	}
+}
+// === end ===
+
+// === case: ternary_fold_over_budget_only_after_tab_expansion ===
+class InputPreferMathMethodTernaryFoldOverBudgetOnlyAfterTabExpansionSliceViolation {
+	int alpha, beta, firstOperandWithALongName, secondOperandWithALongName, trailingOperandName;
+
+	int m() {
+		synchronized (this) {
+			synchronized (this) {
+				synchronized (this) {
+					return firstOperandWithALongName + secondOperandWithALongName + (alpha > beta
+							? alpha // violation: Use 'Math.max(alpha, beta)' instead of 'alpha > beta ? alpha : beta'.
+							: beta) + trailingOperandName;
+				}
+			}
+		}
+	}
+}
+// === end ===
+
+// === case: ternary_fold_over_line_budget_with_directive_comment ===
+class InputPreferMathMethodTernaryFoldOverLineBudgetWithDirectiveCommentSliceViolation {
+	int alpha, beta, firstOperandWithALongName, secondOperandWithALongName, trailingOperandPadding;
+
+	int m() {
+		return firstOperandWithALongName + secondOperandWithALongName + (alpha > beta
+				? alpha // violation: Use 'Math.max(alpha, beta)' instead of 'alpha > beta ? alpha : beta'.
+				: beta) + trailingOperandPadding; // NOSONAR
+	}
+}
+// === end ===
+
+// === case: ternary_fold_wider_than_every_spanned_line ===
+class InputPreferMathMethodTernaryFoldWiderThanEverySpannedLineSliceViolation {
+	int alpha, beta, firstOperandWithALongName, secondOperandName, trailingOperand;
+
+	int m() {
+		return firstOperandWithALongName + secondOperandName + (alpha > beta
+				? alpha // violation: Use 'Math.max(alpha, beta)' instead of 'alpha > beta ? alpha : beta'.
+				: beta) + trailingOperand;
 	}
 }
 // === end ===

@@ -102,6 +102,16 @@ class InputMultilineCallPostDelayedBracedLambdaFitsOneLineSliceViolation {
 }
 // === end ===
 
+// === case: postdelayed_braced_lambda_fits_one_line_exactly_120 ===
+class InputMultilineCallPostDelayedBracedLambdaFitsOneLineExactly120SliceViolation {
+	void m() {
+		handler.postDelayed(() -> { // violation [maxLineLength>=120]:'Handler.postDelayed(...)' with a single-statement lambda that fits must be on one line.
+			System.out.println("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+		}, 1000);
+	}
+}
+// === end ===
+
 // === case: postdelayed_comment_join ===
 // skip-reason: cannot pull the argument onto the opening paren line: a comment on a joined line would swallow the rest
 class InputMultilineCallPostDelayedCommentJoinSliceViolation {

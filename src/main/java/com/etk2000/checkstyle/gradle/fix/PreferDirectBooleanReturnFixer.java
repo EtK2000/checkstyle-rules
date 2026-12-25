@@ -46,11 +46,12 @@ class PreferDirectBooleanReturnFixer implements CheckstyleFixer {
 	@Nonnull
 	@Override
 	public FixAttempt fix(@Nonnull List<String> lines, int lineIndex, int charColumn) {
+		final var maxLineLength = LineLength.max();
 		final var target = FixerAst.locate(
 				lines,
 				lineIndex,
 				charColumn,
-				(root, line, column) -> PreferDirectBooleanReturnCheck.locateAt(root, lines, line, column)
+				(root, line, column) -> PreferDirectBooleanReturnCheck.locateAt(root, lines, line, column, maxLineLength)
 		);
 		if (target == null)
 			return FixerAst.noTarget(lines, lineIndex, charColumn);

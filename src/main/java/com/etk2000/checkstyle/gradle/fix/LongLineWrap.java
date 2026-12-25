@@ -1,0 +1,1388 @@
+package com.etk2000.checkstyle.gradle.fix;
+
+import com.etk2000.checkstyle.JavaLineScanner;
+import com.etk2000.checkstyle.JavaLineScanner.LexerState;
+import com.etk2000.checkstyle.LineText;
+import com.etk2000.checkstyle.MultilineCallFormattingCheck;
+import com.etk2000.checkstyle.SourceComments;
+import com.etk2000.checkstyle.SourceComments.Comment;
+import com.etk2000.checkstyle.ast.AstQuery;
+import com.etk2000.checkstyle.ast.DocComments;
+import com.etk2000.checkstyle.format.ArgLayoutClassifier;
+import com.etk2000.checkstyle.format.JavaArgListReformatter;
+import com.etk2000.checkstyle.format.JavaArgListReformatter.Layout;
+import com.etk2000.checkstyle.format.JavaSpanReindenter;
+import com.etk2000.checkstyle.format.JavaTernaryReformatter;
+import com.etk2000.checkstyle.format.SpanReformat;
+import com.etk2000.checkstyle.format.SpanReformat.Reformatted;
+import com.puppycrawl.tools.checkstyle.api.DetailAST;
+import com.puppycrawl.tools.checkstyle.api.TokenTypes;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.IntPredicate;
+import java.util.function.Predicate;
+
+import javax.annotation.CheckReturnValue;
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+
+/**
+ * Shortens the lines a fix pass left longer than the configured line limit. One step
+ * rewrites one line, the first of these that applies:
+ * <ol>
+ * <li>the comments written wholly on it move onto lines of their own. A line inside a case group,
+ * a switch rule's arm, an array initializer, an annotation's array value or arguments, an argument
+ * list, a parameter list or record components gets them directly above itself; any other line above
+ * the statement it belongs to, past its annotations and the comments right above it. A block
+ * comment right before an argument labels it and stays, and a doc comment after code keeps every
+ * comment of the line where it is;</li>
+ * <li>a declaration of several names wraps after its commas ({@link LineLength#wrapFieldList});</li>
+ * <li>a binary expression written wholly on the line breaks before the operators of its loosest
+ * level, keeping parenthesized and tighter-binding parts whole: as many operands as fit stay on each
+ * line, and each line after the first starts with its operator two tabs deeper. It is taken only
+ * when the first line fits, for the whole value of a {@code return}, {@code yield}, assignment
+ * statement or declarator, a condition, a {@code case} guard, an argument or annotation value alone
+ * on its line, an expression lambda's body, a ternary branch led by its {@code ?} or {@code :}, a
+ * ternary condition ending the line, or the operand a line led by its operator holds;</li>
+ * <li>a declaration or statement assigning with {@code =} or a compound operator breaks after the
+ * operator;</li>
+ * <li>a parenthesized list written wholly on the line splits: a call's arguments, a declaration's
+ * parameters or record components, an annotation's or an enum constant's arguments, a try's
+ * resources. The outermost goes first, the last of several side by side (a chain's last call), and
+ * a list it cannot split gives way to the ones inside it that the multi-line call layout lets split
+ * on their own. The items share one line two tabs deeper when that fits, else each gets its own
+ * (record components always do), and the {@code )} returns to the line's indent
+ * ({@link JavaArgListReformatter}). An argument list that keeps its first argument on the {@code (}
+ * line ({@link ArgLayoutClassifier#isInlineBlockConfiguration}) breaks inside that argument instead:
+ * after an expression lambda's arrow, inside a block lambda's braces, or before a chained
+ * constructor's first call;</li>
+ * <li>a ternary breaks before its {@code ?} and its {@code :}: as {@link JavaTernaryReformatter} lays
+ * it out when it is the sole argument of a call, {@code new}, {@code super(...)}, {@code this(...)}
+ * or an enum constant (or follows {@code this} or a resource id) and the calls around it on the line
+ * may stay whole, otherwise the branches two tabs deeper, when it leads the line, follows a
+ * {@code ?} or {@code :} leading it, is returned, or is the value of an assignment statement or a
+ * statement-level declarator.</li>
+ * </ol>
+ * The lines a step produces are new text, so the next round takes them up while they are still too
+ * long. A wrap, break or split is only taken when every line it produces is shorter than the one it
+ * replaces, and a moved comment ends up alone on its line, which no step moves again, so the rounds
+ * end. The lines steps 2 to 6 write are indented with tabs only, a space-indented line's indent
+ * counted at {@link LineLength#TAB_WIDTH} columns a tab, and a line that begins by closing a text block
+ * indented from the line the text block opens on. A line holding a tool directive is left
+ * alone, since the directive acts on the line it is written on. The operator break and the last two
+ * steps leave a line alone when it holds any comment, a statement label or more than one statement,
+ * or starts with a closing brace, except that the operator break still breaks the condition of a
+ * do-while's {@code while} on the line its body's closing brace leads.
+ */
+final class LongLineWrap {
+	record Rewrap(int startLine, int endLine, @Nonnull List<String> replacement) {}
+
+	/**
+	 * A file's {@code lines} as one round reads them: the text the round parsed, which its rewrites of
+	 * the live lines below a line leave unchanged, the nodes by line ({@link #nodesByLine}), the
+	 * comments ({@link SourceComments#scan}), the lexer state each line begins in, and which calls are
+	 * {@code getString} calls on a {@code Context}.
+	 */
+	record Round(
+			@Nonnull List<String> lines,
+			@Nonnull List<List<DetailAST>> nodesByLine,
+			@Nonnull List<Comment> comments,
+			@Nonnull List<LexerState> states,
+			@Nonnull Predicate<DetailAST> contextSpecial
+	) {
+		@CheckReturnValue
+		@Nonnull
+		static Round of(@Nonnull List<String> lines, @Nonnull DetailAST root) {
+			final var states = new ArrayList<LexerState>(lines.size());
+			var state = LexerState.NONE;
+			for (var line : lines) {
+				states.add(state);
+				state = JavaLineScanner.stateAfter(line, state);
+			}
+			return new Round(
+					List.copyOf(lines),
+					LongLineWrap.nodesByLine(root, lines.size()),
+					SourceComments.scan(lines),
+					states,
+					MultilineCallFormattingCheck.contextSpecialCalls(root)
+			);
+		}
+	}
+
+	private static final String NO_SPACE_AFTER = "([";
+	private static final String NO_SPACE_BEFORE = ",;)]";
+
+	@CheckReturnValue
+	@Nullable
+	private static Rewrap assignmentBreak(@Nonnull Round round, int lineIndex) {
+		final var line = round.lines().get(lineIndex);
+		final var operator = assignmentOn(round.nodesByLine().get(lineIndex + 1), line, lineIndex + 1);
+		if (operator == null)
+			return null;
+		final var operatorEnd = LineText.charIndexOfColumn(line, operator.getColumnNo()) + operator.getText().length();
+		final var left = head(round, lineIndex, operatorEnd).stripTrailing();
+		return shorter(round.lines(), lineIndex, List.of(left, continuation(round, lineIndex) + line.substring(operatorEnd).strip()));
+	}
+
+	/**
+	 * The assignment operator a statement written on line {@code lineNo} breaks after: a single
+	 * declarator's {@code =}, or the outermost operator of an expression statement. Null when there is
+	 * none, or when the statement does not end on that line with nothing after its {@code ;}.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static DetailAST assignmentOn(@Nonnull List<DetailAST> nodes, @Nonnull String line, int lineNo) {
+		for (var node : nodes) {
+			if (node.getType() == TokenTypes.ASSIGN && node.getParent().getType() == TokenTypes.VARIABLE_DEF) {
+				final var declarator = node.getParent();
+				if (isStatementLevel(declarator) && !isMultiDeclarator(declarator) && endsLine(line, semicolonOf(declarator, declarator), lineNo))
+					return node;
+			}
+			else if (node.getType() == TokenTypes.EXPR && isExpressionStatement(node)
+					&& AstQuery.isAssignmentOperator(node.getFirstChild().getType())
+					&& endsLine(line, node.getNextSibling(), lineNo))
+				return node.getFirstChild();
+		}
+		return null;
+	}
+
+	/**
+	 * How many tabs the code on line {@code lineIndex} of {@code round} is indented by
+	 * ({@link #indentTabs}), counted on the line the text block or block comment it begins inside
+	 * opens on, whose whitespace belongs to the literal.
+	 */
+	@CheckReturnValue
+	private static int baseTabs(@Nonnull Round round, int lineIndex) {
+		var index = lineIndex;
+		while (round.states().get(index).inMultilineLiteral())
+			--index;
+		return indentTabs(round.lines().get(index));
+	}
+
+	/**
+	 * The precedence level of the binary operator {@code type}, {@code ||} the lowest at 1 and
+	 * {@code *}, {@code /} and {@code %} the highest at 10, or 0 for a token that is no binary
+	 * operator.
+	 */
+	@CheckReturnValue
+	private static int binaryLevel(int type) {
+		return switch (type) {
+			case TokenTypes.BAND -> 5;
+			case TokenTypes.BOR -> 3;
+			case TokenTypes.BSR, TokenTypes.SL, TokenTypes.SR -> 8;
+			case TokenTypes.BXOR -> 4;
+			case TokenTypes.DIV, TokenTypes.MOD, TokenTypes.STAR -> 10;
+			case TokenTypes.EQUAL, TokenTypes.NOT_EQUAL -> 6;
+			case TokenTypes.GE, TokenTypes.GT, TokenTypes.LE, TokenTypes.LITERAL_INSTANCEOF, TokenTypes.LT -> 7;
+			case TokenTypes.LAND -> 2;
+			case TokenTypes.LOR -> 1;
+			case TokenTypes.MINUS, TokenTypes.PLUS -> 9;
+			default -> 0;
+		};
+	}
+
+	/**
+	 * Line {@code lineIndex} broken after the arrow of {@code lambda}, the expression lambda ending
+	 * {@code owner}'s arguments: the body on a line of its own, then the {@code )}.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static Rewrap breakAfterArrow(@Nonnull Round round, int lineIndex, @Nonnull DetailAST owner, @Nonnull DetailAST lambda) {
+		final var line = round.lines().get(lineIndex);
+		final var arrowEnd = LineText.charIndexOfColumn(line, lambda.getColumnNo()) + lambda.getText().length();
+		final var close = closeIndex(line, owner);
+		return reindented(round, lineIndex, List.of(line.substring(0, arrowEnd), line.substring(arrowEnd, close).strip(), line.substring(close)));
+	}
+
+	/**
+	 * Line {@code lineIndex} broken before the operators of {@code root}'s own level: as many operands
+	 * as fit stay on each line, and each line after the first is led by its operator two tabs deeper
+	 * ({@link #continuation}). An operand too long to fit gets a line of its own. Null when the first
+	 * line would not fit, nothing would move off it, or a line would not be shorter.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static Rewrap breakAtOperators(@Nonnull Round round, int lineIndex, @Nonnull DetailAST root) {
+		final var line = round.lines().get(lineIndex);
+		final var level = binaryLevel(root.getType());
+		final var operators = new ArrayList<DetailAST>();
+		var node = root;
+		while (true) {
+			operators.add(node);
+			if (binaryLevel(node.getFirstChild().getType()) != level)
+				break;
+			node = node.getFirstChild();
+		}
+		Collections.reverse(operators);
+		final var starts = new int[operators.size()];
+		var column = 0;
+		var index = 0;
+		// one pass over the line, since LineText.charIndexOfColumn counts from its start every call
+		for (var i = 0; i < starts.length; ++i) {
+			final var operatorColumn = operators.get(i).getColumnNo();
+			index = line.offsetByCodePoints(index, operatorColumn - column);
+			column = operatorColumn;
+			starts[i] = index;
+		}
+		final var indent = continuation(round, lineIndex);
+		final var wrapped = new ArrayList<String>();
+		var current = head(round, lineIndex, starts[0]).stripTrailing();
+		for (var i = 0; i < starts.length; ++i) {
+			final var end = i + 1 < starts.length ? starts[i + 1] : line.length();
+			final var operator = operators.get(i).getText();
+			final var piece = operator + " " + line.substring(starts[i] + operator.length(), end).strip();
+			final var joined = current + " " + piece;
+			if (overBudget(joined)) {
+				wrapped.add(current);
+				current = indent + piece;
+			}
+			else
+				current = joined;
+		}
+		wrapped.add(current);
+		return wrapped.size() < 2 || overBudget(wrapped.getFirst()) ? null : shorter(round.lines(), lineIndex, wrapped);
+	}
+
+	/**
+	 * Line {@code lineIndex} broken before the first call chained onto the constructor
+	 * {@code argument}, the last of {@code owner}'s arguments, starts with: the calls on a line of
+	 * their own, then the {@code )}. Null when {@code argument} is not such a chain.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static Rewrap breakBeforeChain(@Nonnull Round round, int lineIndex, @Nonnull DetailAST owner, @Nonnull DetailAST argument) {
+		var node = argument.getType() == TokenTypes.EXPR ? argument.getFirstChild() : argument;
+		while (node.getType() == TokenTypes.DOT || node.getType() == TokenTypes.METHOD_CALL)
+			node = node.getFirstChild();
+		if (node.getType() != TokenTypes.LITERAL_NEW)
+			return null;
+		final var line = round.lines().get(lineIndex);
+		final var dot = LineText.charIndexOfColumn(line, node.getParent().getColumnNo());
+		final var close = closeIndex(line, owner);
+		return reindented(round, lineIndex, List.of(line.substring(0, dot).stripTrailing(), line.substring(dot, close).strip(), line.substring(close)));
+	}
+
+	/** The index into {@code line} of the {@code )} closing {@code owner}'s list. */
+	@CheckReturnValue
+	private static int closeIndex(@Nonnull String line, @Nonnull DetailAST owner) {
+		return LineText.charIndexOfColumn(line, owner.findFirstToken(TokenTypes.RPAREN).getColumnNo());
+	}
+
+	/** Whether {@code token}, the first on its line, is the closing brace of a {@code do} body. */
+	@CheckReturnValue
+	private static boolean closesDoBody(@Nonnull DetailAST token) {
+		return token.getType() == TokenTypes.RCURLY && token.getParent().getParent().getType() == TokenTypes.LITERAL_DO;
+	}
+
+	@CheckReturnValue
+	@Nullable
+	private static Rewrap commentMove(
+			@Nonnull List<String> lines,
+			@Nonnull List<List<DetailAST>> nodesByLine,
+			@Nonnull List<Comment> comments,
+			int lineIndex
+	) {
+		final var lineNo = lineIndex + 1;
+		final var moved = new ArrayList<Comment>();
+		for (var i = firstCommentReaching(comments, lineNo); i < comments.size(); ++i) {
+			final var comment = comments.get(i);
+			if (DocComments.line(comment.start()) > lineNo)
+				break;
+			if (DocComments.line(comment.end()) < lineNo)
+				continue;
+			if (SourceComments.isDirective(comment.text()) || SourceComments.isRangeDirective(comment.text()))
+				return null;
+			if (DocComments.line(comment.start()) != lineNo || DocComments.line(comment.end()) != lineNo
+					|| labelsArgument(lines.get(lineIndex), nodesByLine.get(lineNo), comment))
+				continue;
+			// moved above the statement, a doc comment trailing its code would document it, not the next declaration
+			if (DocComments.isDocComment(comment.text()) && !leadsLine(lines, comments, lineNo, DocComments.column(comment.start())))
+				return null;
+			moved.add(comment);
+		}
+		if (moved.isEmpty())
+			return null;
+
+		var code = lines.get(lineIndex);
+		for (var i = moved.size() - 1; i >= 0; --i)
+			code = withoutComment(code, moved.get(i));
+		final var nodes = nodesByLine.get(lineNo);
+		if (code.isBlank() || nodes.isEmpty())
+			return null;
+
+		// a line led by a closing brace ends the block above it, so the comment cannot go above the line
+		final var first = firstToken(nodes);
+		if (first.getType() == TokenTypes.RCURLY)
+			return null;
+		final int top;
+		final String indent;
+		if (isInList(first)) {
+			if (first.getType() == TokenTypes.TEXT_BLOCK_LITERAL_END || !leadsLine(lines, comments, lineNo, first.getColumnNo()))
+				return null;
+			top = lineIndex;
+			indent = LineText.extractIndent(lines.get(lineIndex));
+		}
+		else {
+			final var start = startOf(AstQuery.enclosingStatement(first));
+			if (!leadsLine(lines, comments, DocComments.line(start), DocComments.column(start)))
+				return null;
+			top = commentTarget(lines, comments, DocComments.line(start) - 1);
+			indent = LineText.extractIndent(lines.get(DocComments.line(start) - 1));
+		}
+		final var replacement = new ArrayList<String>();
+		for (var comment : moved)
+			replacement.add(indent + comment.text());
+		replacement.addAll(lines.subList(top, lineIndex));
+		replacement.add(code);
+		return new Rewrap(top, lineIndex, replacement);
+	}
+
+	/**
+	 * Where comments moved above the statement starting on line {@code statementIndex} go: that line,
+	 * climbing past every comment written on lines of its own right above it.
+	 */
+	@CheckReturnValue
+	private static int commentTarget(@Nonnull List<String> lines, @Nonnull List<Comment> comments, int statementIndex) {
+		var top = statementIndex;
+		for (var i = SourceComments.commentsFrom(comments, DocComments.position(top + 1, 0)) - 1; i >= 0; --i) {
+			final var comment = comments.get(i);
+			if (DocComments.line(comment.end()) != top || !standsAlone(lines, comment))
+				break;
+			top = DocComments.line(comment.start()) - 1;
+		}
+		return top;
+	}
+
+	/** The indent of a line continuing the statement on line {@code lineIndex}: two tabs deeper ({@link #baseTabs}). */
+	@CheckReturnValue
+	@Nonnull
+	private static String continuation(@Nonnull Round round, int lineIndex) {
+		return "\t".repeat(baseTabs(round, lineIndex) + 2);
+	}
+
+	/**
+	 * The token ending the statement-level {@code declarator}: the {@code ,} after it, or the
+	 * {@code ;} of its declaration ({@link #semicolonOf}) when it is the last.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static DetailAST declaratorEnd(@Nonnull DetailAST declarator) {
+		final var next = declarator.getNextSibling();
+		if (next != null && next.getType() == TokenTypes.COMMA)
+			return next;
+		var first = declarator;
+		while (first.getPreviousSibling() != null && first.getPreviousSibling().getType() == TokenTypes.COMMA)
+			first = first.getPreviousSibling().getPreviousSibling();
+		return semicolonOf(first, declarator);
+	}
+
+	@CheckReturnValue
+	@Nullable
+	private static Rewrap declaratorWrap(@Nonnull Round round, int lineIndex) {
+		final var lines = round.lines();
+		final var line = lines.get(lineIndex);
+		for (var node : round.nodesByLine().get(lineIndex + 1)) {
+			if (node.getType() != TokenTypes.VARIABLE_DEF || !isStatementLevel(node) || !isMultiDeclarator(node))
+				continue;
+			final var names = new ArrayList<String>();
+			var declarator = node;
+			while (true) {
+				final var comma = declarator.getNextSibling();
+				final var isLast = comma == null || comma.getType() != TokenTypes.COMMA;
+				final var end = isLast ? semicolonOf(node, declarator) : comma;
+				if (isLast ? !endsLine(line, end, lineIndex + 1) : end.getLineNo() != lineIndex + 1)
+					return null;
+				names.add(line.substring(nameIndex(line, declarator), LineText.charIndexOfColumn(line, end.getColumnNo())).strip());
+				if (isLast)
+					break;
+				declarator = comma.getNextSibling();
+			}
+			final var wrapped = LineLength.wrapFieldList(head(round, lineIndex, nameIndex(line, node)), names, ";", continuation(round, lineIndex));
+			return wrapped.size() < 2 ? null : shorter(lines, lineIndex, wrapped);
+		}
+		return null;
+	}
+
+	/** Whether {@code semicolon} is on line {@code lineNo}, {@code line}, with nothing after it. */
+	@CheckReturnValue
+	private static boolean endsLine(@Nonnull String line, @Nonnull DetailAST semicolon, int lineNo) {
+		return semicolon.getLineNo() == lineNo
+				&& line.substring(LineText.charIndexOfColumn(line, semicolon.getColumnNo()) + 1).isBlank();
+	}
+
+	/**
+	 * Line {@code lineIndex} with the statements of {@code body}, a block lambda's body written on it,
+	 * each on a line of its own between the braces. Null for an empty body.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static Rewrap expandLambdaBody(@Nonnull Round round, int lineIndex, @Nonnull DetailAST body) {
+		final var line = round.lines().get(lineIndex);
+		final var starts = new ArrayList<Integer>();
+		for (var child = body.getFirstChild(); child != null; child = child.getNextSibling()) {
+			final var previous = child.getPreviousSibling();
+			final var type = child.getType();
+			// a declaration list's later declarators continue its statement, their type copied from the first
+			if (type != TokenTypes.COMMA && type != TokenTypes.RCURLY && type != TokenTypes.SEMI
+					&& (previous == null || previous.getType() != TokenTypes.COMMA))
+				starts.add(LineText.charIndexOfColumn(line, DocComments.column(startOf(child))));
+		}
+		if (starts.isEmpty())
+			return null;
+		final var end = LineText.charIndexOfColumn(line, body.getLastChild().getColumnNo());
+		final var parts = new ArrayList<String>();
+		parts.add(line.substring(0, LineText.charIndexOfColumn(line, body.getColumnNo()) + 1));
+		for (var i = 0; i < starts.size(); ++i)
+			parts.add(line.substring(starts.get(i), i + 1 < starts.size() ? starts.get(i + 1) : end).strip());
+		parts.add(line.substring(end));
+		return reindented(round, lineIndex, parts);
+	}
+
+	/**
+	 * Whether {@code root}, a binary expression ending on line {@code lastLine} whose first line is led
+	 * by the code at {@code lead} ({@link #leadPosition}), is all of what holds it there: the value of a
+	 * {@code return} or {@code yield}, of an assignment statement or a statement-level declarator; the
+	 * condition of an {@code if}, {@code while}, {@code do}-{@code while} or {@code switch}; a
+	 * {@code case} guard; an argument a list split left on a line of its own, or an annotation's single
+	 * value; the body of an expression lambda, which counts as leading the line when nothing comes
+	 * before it; a ternary's branch led by its {@code ?} or {@code :}, which a ternary around it then
+	 * holds as one of its own branches, or its condition when the {@code ?} is on a later line. What
+	 * ends it (a statement's {@code ;}, a condition's {@code )}, an argument's {@code ,} or the list's
+	 * {@code )} on a later line) must end {@code lastLine}, unless it is a ternary's condition or true
+	 * branch, whose ternary goes on past the line.
+	 */
+	@CheckReturnValue
+	private static boolean fillsContext(@Nonnull Round round, @Nonnull DetailAST root, long lead, int lastLine) {
+		final var line = round.lines().get(lastLine - 1);
+		var node = root;
+		var assigned = false;
+		var endsHere = true;
+		var led = false;
+		while (true) {
+			final var parent = node.getParent();
+			switch (parent.getType()) {
+				case TokenTypes.ANNOTATION -> {
+					return (led || startOf(node) == lead)
+							&& (!endsHere || parent.findFirstToken(TokenTypes.RPAREN).getLineNo() > lastLine);
+				}
+				case TokenTypes.ELIST -> {
+					if (!isCallLike(parent.getParent()) || !led && startOf(node) != lead)
+						return false;
+					if (!endsHere)
+						return true;
+					final var next = node.getNextSibling();
+					return next != null
+							? endsLine(line, next, lastLine)
+							: parent.getParent().findFirstToken(TokenTypes.RPAREN).getLineNo() > lastLine;
+				}
+				case TokenTypes.EXPR -> {
+					if (assigned) {
+						return isExpressionStatement(parent)
+								&& (!endsHere || endsLine(line, parent.getNextSibling(), lastLine));
+					}
+					node = parent;
+				}
+				case TokenTypes.LAMBDA -> {
+					led |= startOf(node) == lead;
+					node = parent;
+				}
+				case TokenTypes.LITERAL_DO, TokenTypes.LITERAL_IF, TokenTypes.LITERAL_SWITCH,
+				     TokenTypes.LITERAL_WHILE -> {
+					return !endsHere || node.getNextSibling().getLineNo() == lastLine;
+				}
+				case TokenTypes.LITERAL_RETURN, TokenTypes.LITERAL_YIELD -> {
+					return !endsHere || endsLine(line, node.getNextSibling(), lastLine);
+				}
+				case TokenTypes.LITERAL_WHEN -> {
+					return true;
+				}
+				case TokenTypes.QUESTION -> {
+					final var colon = parent.findFirstToken(TokenTypes.COLON);
+					final var start = position(node);
+					if (start < position(parent)) {
+						if (parent.getLineNo() == lastLine)
+							return false;
+						endsHere = false;
+					}
+					else {
+						final var isTrueBranch = start < position(colon);
+						if (isTrueBranch && colon.getLineNo() <= lastLine
+								|| !led && position(isTrueBranch ? parent : colon) != lead)
+							return false;
+						if (isTrueBranch)
+							endsHere = false;
+						led = true;
+					}
+					node = parent;
+				}
+				default -> {
+					if (!AstQuery.isAssignmentOperator(parent.getType()))
+						return false;
+					final var target = parent.getParent();
+					if (target.getType() == TokenTypes.VARIABLE_DEF)
+						return isStatementLevel(target) && (!endsHere || endsLine(line, declaratorEnd(target), lastLine));
+					if (target.getType() != TokenTypes.EXPR && !AstQuery.isAssignmentOperator(target.getType()))
+						return false;
+					assigned = true;
+					node = parent;
+				}
+			}
+		}
+	}
+
+	/**
+	 * The index of the first of {@code comments} that could reach line {@code lineNo}: the last one
+	 * starting before it, which a block comment may run on from, or else the first starting on it.
+	 */
+	@CheckReturnValue
+	private static int firstCommentReaching(@Nonnull List<Comment> comments, int lineNo) {
+		return Math.max(0, SourceComments.commentsFrom(comments, DocComments.position(lineNo, 0)) - 1);
+	}
+
+	/**
+	 * The innermost of {@code nodes}, the nodes of one line sorted by column, at the line's first
+	 * column: the token the line's code starts with, rather than a node that merely starts there too.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static DetailAST firstToken(@Nonnull List<DetailAST> nodes) {
+		var first = nodes.getFirst();
+		for (var i = 1; i < nodes.size() && nodes.get(i).getColumnNo() == first.getColumnNo(); ++i)
+			first = nodes.get(i);
+		return first;
+	}
+
+	/**
+	 * Line {@code lineIndex} of {@code round} up to the index {@code end}, its indent written with
+	 * tabs ({@link #indentTabs}), unless the line begins inside a text block or block comment, whose
+	 * whitespace belongs to it.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static String head(@Nonnull Round round, int lineIndex, int end) {
+		final var line = round.lines().get(lineIndex);
+		if (round.states().get(lineIndex).inMultilineLiteral())
+			return line.substring(0, end);
+		return "\t".repeat(indentTabs(line)) + line.substring(LineText.extractIndent(line).length(), end);
+	}
+
+	/**
+	 * How many tabs the statement on {@code line} is indented by: its leading whitespace's width in
+	 * tabs, rounded down.
+	 */
+	@CheckReturnValue
+	private static int indentTabs(@Nonnull String line) {
+		return LineLength.tabExpandedLength(LineText.extractIndent(line)) / LineLength.TAB_WIDTH;
+	}
+
+	/**
+	 * Line {@code lineIndex} broken inside the argument {@code owner}, an inline-block configuration,
+	 * keeps on its {@code (} line: after an expression lambda's arrow, between a one-line block
+	 * lambda's braces, or before a chained constructor's calls. Null for any other argument, whose
+	 * own lists split instead.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static Rewrap inlineBlock(@Nonnull Round round, int lineIndex, @Nonnull DetailAST owner) {
+		final var elist = owner.findFirstToken(TokenTypes.ELIST);
+		final var block = ArgLayoutClassifier.isPostDelayedWithInlineBlock(owner) ? elist.getFirstChild() : elist.getLastChild();
+		if (MultilineCallFormattingCheck.isDirectBracelessLambda(block))
+			return breakAfterArrow(round, lineIndex, owner, block);
+		final var lambda = ArgLayoutClassifier.directBracedLambda(block);
+		if (lambda != null)
+			return expandLambdaBody(round, lineIndex, lambda.findFirstToken(TokenTypes.SLIST));
+		return MultilineCallFormattingCheck.containsChainedConstructor(block) ? breakBeforeChain(round, lineIndex, owner, block) : null;
+	}
+
+	/**
+	 * Whether {@code node} is a block a statement on line {@code lineNo} sits directly in, opened on
+	 * an earlier line: a block, a class body, or the file.
+	 */
+	@CheckReturnValue
+	private static boolean isBlockOpenedBefore(@Nonnull DetailAST node, int lineNo) {
+		return switch (node.getType()) {
+			case TokenTypes.COMPILATION_UNIT -> true;
+			case TokenTypes.OBJBLOCK -> node.findFirstToken(TokenTypes.LCURLY).getLineNo() < lineNo;
+			case TokenTypes.SLIST -> node.getLineNo() < lineNo;
+			default -> false;
+		};
+	}
+
+	@CheckReturnValue
+	private static boolean isCallLike(@Nonnull DetailAST owner) {
+		return switch (owner.getType()) {
+			case TokenTypes.CTOR_CALL, TokenTypes.ENUM_CONSTANT_DEF, TokenTypes.LITERAL_NEW, TokenTypes.METHOD_CALL,
+			     TokenTypes.SUPER_CTOR_CALL -> true;
+			default -> false;
+		};
+	}
+
+	/**
+	 * Whether the operator break and the last two steps leave {@code node}, whose code starts at
+	 * {@code start} ({@link DocComments#position}), alone because of where it sits on line
+	 * {@code lineNo}: under a parent it waits for ({@link #wrapsFirst}), in the condition of a ternary
+	 * configuration's ternary whose own token comes after {@code start}, which the multi-line call
+	 * layout wants on the {@code (} line, or in an item of a list split over lines that shares the line
+	 * with another item of that list, which a split would leave sharing lines with it.
+	 */
+	@CheckReturnValue
+	private static boolean isExcluded(@Nonnull DetailAST node, long start, int lineNo) {
+		var child = node;
+		var spreadChecked = false;
+		for (var parent = node.getParent(); parent != null; parent = parent.getParent()) {
+			if (wrapsFirst(parent, start, lineNo))
+				return true;
+			if (parent.getType() == TokenTypes.QUESTION && start < position(parent) && position(parent.getFirstChild()) > start
+					&& ternaryArgumentOwner(parent) != null)
+				return true;
+			if (!spreadChecked && parent.getType() == TokenTypes.ELIST && isSpreadList(parent.getParent(), lineNo)) {
+				spreadChecked = true;
+				if (sharesLine(child, lineNo))
+					return true;
+			}
+			child = parent;
+		}
+		return false;
+	}
+
+	@CheckReturnValue
+	private static boolean isExpressionStatement(@Nonnull DetailAST expr) {
+		final var next = expr.getNextSibling();
+		if (next == null || next.getType() != TokenTypes.SEMI)
+			return false;
+		return switch (expr.getParent().getType()) {
+			case TokenTypes.LITERAL_DO, TokenTypes.LITERAL_ELSE, TokenTypes.LITERAL_FOR, TokenTypes.LITERAL_IF,
+			     TokenTypes.LITERAL_WHILE, TokenTypes.SLIST, TokenTypes.SWITCH_RULE -> true;
+			default -> false;
+		};
+	}
+
+	/**
+	 * Whether {@code token}, the first on its line, is inside a case group, a switch rule, an array
+	 * initializer, an annotation's array value or arguments, an argument list, a parameter list or
+	 * record components that its own statement is not: the statement would then be the switch, call
+	 * or declaration around the list.
+	 */
+	@CheckReturnValue
+	private static boolean isInList(@Nonnull DetailAST token) {
+		for (var node = token; ; node = node.getParent()) {
+			switch (node.getType()) {
+				case TokenTypes.ANNOTATION_ARRAY_INIT, TokenTypes.ANNOTATION_MEMBER_VALUE_PAIR, TokenTypes.ARRAY_INIT,
+				     TokenTypes.CASE_GROUP, TokenTypes.ELIST, TokenTypes.PARAMETERS, TokenTypes.RECORD_COMPONENTS,
+				     TokenTypes.SWITCH_RULE -> {
+					return true;
+				}
+				default -> {
+					final var parent = node.getParent().getType();
+					// an annotation's single value, while its @ and name lead the annotation itself
+					if (parent == TokenTypes.ANNOTATION && node.getType() == TokenTypes.EXPR)
+						return true;
+					if (parent == TokenTypes.COMPILATION_UNIT || parent == TokenTypes.OBJBLOCK || parent == TokenTypes.SLIST)
+						return false;
+				}
+			}
+		}
+	}
+
+	@CheckReturnValue
+	private static boolean isMultiDeclarator(@Nonnull DetailAST declarator) {
+		final var previous = declarator.getPreviousSibling();
+		final var next = declarator.getNextSibling();
+		return previous != null && previous.getType() == TokenTypes.COMMA || next != null && next.getType() == TokenTypes.COMMA;
+	}
+
+	/**
+	 * Whether {@code operand}, a binary expression that is the right operand of a looser one, is what
+	 * a line led by that looser operator holds: a line an earlier operator break left still too long,
+	 * with no operator of an expression around it after it on the line, and the expression it ends a
+	 * part of all of what holds it ({@link #fillsContext}). {@code lead} is the position of the code
+	 * leading line {@code lineNo} ({@link #leadPosition}).
+	 */
+	@CheckReturnValue
+	private static boolean isOperandLine(@Nonnull Round round, @Nonnull DetailAST operand, int lineNo, long lead) {
+		final var operator = operand.getParent();
+		if (operand != operator.getLastChild())
+			return false;
+		var root = operator;
+		while (binaryLevel(root.getParent().getType()) != 0) {
+			root = root.getParent();
+			if (root.getLineNo() == lineNo)
+				return false;
+		}
+		return position(operator) == lead
+				&& fillsContext(round, root, leadPosition(round, DocComments.line(startOf(root))), AstQuery.lastLine(root));
+	}
+
+	/**
+	 * Whether {@code owner} holds an argument list the multi-line call layout checks the lines of
+	 * that is not written wholly on line {@code lineNo}. A parameter list needs no check: the only
+	 * lists inside a parameter are annotations, which never split while sharing their line.
+	 */
+	@CheckReturnValue
+	private static boolean isSpreadList(@Nonnull DetailAST owner, int lineNo) {
+		return switch (owner.getType()) {
+			case TokenTypes.LITERAL_NEW, TokenTypes.METHOD_CALL, TokenTypes.SUPER_CTOR_CALL ->
+					openParen(owner).getLineNo() != lineNo || owner.findFirstToken(TokenTypes.RPAREN).getLineNo() != lineNo;
+			default -> false;
+		};
+	}
+
+	@CheckReturnValue
+	private static boolean isStatementLevel(@Nonnull DetailAST declarator) {
+		final var parent = declarator.getParent().getType();
+		return parent == TokenTypes.OBJBLOCK || parent == TokenTypes.SLIST;
+	}
+
+	/**
+	 * Whether {@code comment}, a block comment written wholly on {@code line}, labels the argument
+	 * that starts right after it on that line, as a parameter name written before the value does.
+	 * {@code nodes} are the line's nodes, sorted by column.
+	 */
+	@CheckReturnValue
+	private static boolean labelsArgument(@Nonnull String line, @Nonnull List<DetailAST> nodes, @Nonnull Comment comment) {
+		var next = LineText.charIndexOfColumn(line, DocComments.column(comment.end()));
+		while (next < line.length() && Character.isWhitespace(line.charAt(next)))
+			++next;
+		if (next == line.length())
+			return false;
+		final var column = LineText.columnOfCharIndex(line, next);
+		// the innermost node there, the last of the nodes starting at that column
+		for (var i = nodes.size() - 1; i >= 0; --i) {
+			if (nodes.get(i).getColumnNo() != column)
+				continue;
+			var argument = nodes.get(i);
+			while (argument.getParent() != null && argument.getParent().getType() != TokenTypes.ELIST)
+				argument = argument.getParent();
+			return argument.getParent() != null && argument.getType() != TokenTypes.COMMA
+					&& startOf(argument) == DocComments.position(nodes.get(i).getLineNo(), column);
+		}
+		return false;
+	}
+
+	/**
+	 * The position ({@link DocComments#position}) of the code leading line {@code lineNo} of
+	 * {@code round}, a line holding code ({@link #leadsLine}), or -1 when none leads it.
+	 */
+	@CheckReturnValue
+	private static long leadPosition(@Nonnull Round round, int lineNo) {
+		final var column = round.nodesByLine().get(lineNo).getFirst().getColumnNo();
+		return leadsLine(round.lines(), round.comments(), lineNo, column) ? DocComments.position(lineNo, column) : -1;
+	}
+
+	/**
+	 * Whether nothing but whitespace and comments written wholly before it comes before column
+	 * {@code column} of line {@code lineNo}: not the end of a block comment or a text block, nor
+	 * another statement.
+	 */
+	@CheckReturnValue
+	private static boolean leadsLine(@Nonnull List<String> lines, @Nonnull List<Comment> comments, int lineNo, int column) {
+		final var line = lines.get(lineNo - 1);
+		final var prefix = new StringBuilder(line.substring(0, LineText.charIndexOfColumn(line, column)));
+		final var end = DocComments.position(lineNo, column);
+		for (var i = firstCommentReaching(comments, lineNo); i < comments.size() && comments.get(i).end() <= end; ++i) {
+			final var comment = comments.get(i);
+			if (DocComments.line(comment.start()) == lineNo) {
+				for (var c = LineText.charIndexOfColumn(line, DocComments.column(comment.start())); c < LineText.charIndexOfColumn(line, DocComments.column(comment.end())); ++c)
+					prefix.setCharAt(c, ' ');
+			}
+		}
+		return prefix.toString().isBlank();
+	}
+
+	/**
+	 * The owner of the parenthesized list {@code node} opens, when step 5 can split it on line
+	 * {@code lineNo}: its {@code )} on that line too, and an item between the two.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static DetailAST listOwner(@Nonnull DetailAST node, int lineNo) {
+		final var owner = switch (node.getType()) {
+			case TokenTypes.LPAREN -> switch (node.getParent().getType()) {
+				case TokenTypes.ANNOTATION, TokenTypes.CTOR_CALL, TokenTypes.CTOR_DEF, TokenTypes.ENUM_CONSTANT_DEF,
+				     TokenTypes.LITERAL_NEW, TokenTypes.METHOD_DEF, TokenTypes.RECORD_DEF, TokenTypes.RESOURCE_SPECIFICATION,
+				     TokenTypes.SUPER_CTOR_CALL -> node.getParent();
+				default -> null;
+			};
+			case TokenTypes.METHOD_CALL -> node;
+			default -> null;
+		};
+		if (owner == null)
+			return null;
+		final var rparen = owner.findFirstToken(TokenTypes.RPAREN);
+		final var first = JavaArgListReformatter.firstListChild(owner);
+		return rparen.getLineNo() == lineNo && first != null && first != rparen ? owner : null;
+	}
+
+	/**
+	 * Line {@code lineIndex} with one of the lists written wholly on it split, the outermost first and
+	 * of those side by side the last, or null when none splits.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static Rewrap listSplit(@Nonnull Round round, int lineIndex) {
+		final var owners = new ArrayList<DetailAST>();
+		for (var node : round.nodesByLine().get(lineIndex + 1)) {
+			final var owner = listOwner(node, lineIndex + 1);
+			if (owner != null)
+				owners.add(owner);
+		}
+		final var ownerSet = Collections.<DetailAST>newSetFromMap(new IdentityHashMap<>());
+		ownerSet.addAll(owners);
+		final var outermost = new ArrayList<DetailAST>();
+		final var inner = new IdentityHashMap<DetailAST, List<DetailAST>>();
+		for (var owner : owners) {
+			var enclosing = owner.getParent();
+			while (enclosing != null && !ownerSet.contains(enclosing))
+				enclosing = enclosing.getParent();
+			if (enclosing == null)
+				outermost.add(owner);
+			else
+				inner.computeIfAbsent(enclosing, key -> new ArrayList<>()).add(owner);
+		}
+		for (var i = outermost.size() - 1; i >= 0; --i) {
+			final var owner = outermost.get(i);
+			if (!isExcluded(owner, position(openParen(owner)), lineIndex + 1)) {
+				final var split = tryOwner(round, lineIndex, owner, inner);
+				if (split != null)
+					return split;
+			}
+		}
+		return null;
+	}
+
+	/** The index into {@code line} of {@code declarator}'s name, written on it. */
+	@CheckReturnValue
+	private static int nameIndex(@Nonnull String line, @Nonnull DetailAST declarator) {
+		return LineText.charIndexOfColumn(line, declarator.findFirstToken(TokenTypes.IDENT).getColumnNo());
+	}
+
+	/**
+	 * The nodes of {@code root} by the 1-based number of the line their own token is on, each line's
+	 * sorted by column, a node ahead of the nodes inside it.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	static List<List<DetailAST>> nodesByLine(@Nonnull DetailAST root, int lineCount) {
+		final var byLine = new ArrayList<List<DetailAST>>(lineCount + 1);
+		for (var i = 0; i <= lineCount; ++i)
+			byLine.add(new ArrayList<>());
+		final var stack = new ArrayDeque<DetailAST>();
+		stack.push(root);
+		while (!stack.isEmpty()) {
+			final var node = stack.pop();
+			byLine.get(node.getLineNo()).add(node);
+			for (var child = node.getLastChild(); child != null; child = child.getPreviousSibling())
+				stack.push(child);
+		}
+		for (var nodes : byLine)
+			nodes.sort(Comparator.comparingInt(DetailAST::getColumnNo));
+		return byLine;
+	}
+
+	/** The token opening {@code owner}'s list: a call's own node, else its {@code (}. */
+	@CheckReturnValue
+	@Nonnull
+	private static DetailAST openParen(@Nonnull DetailAST owner) {
+		return owner.getType() == TokenTypes.METHOD_CALL ? owner : owner.findFirstToken(TokenTypes.LPAREN);
+	}
+
+	/**
+	 * Whether the list of {@code inner}, written in {@code owner}'s list or before its {@code (} on
+	 * the same line, may split while {@code owner}'s stays whole, the multi-line call layout still
+	 * holding for {@code owner}: any inside a list that is not a call's; one written before the
+	 * {@code (} (an earlier call of a chain); or
+	 * one in the last argument of a call whose last argument may start on its {@code (} line and end
+	 * on its {@code )} line (a ternary configuration's condition, an inline-block configuration's
+	 * argument, a sole call), unless that argument is a {@code postDelayed} delay, or an expression
+	 * lambda or holds a chained constructor, which must end before the {@code )} line. The
+	 * configurations are weighed in the order the multi-line call layout weighs them, so a sole call
+	 * holding a chained constructor is an inline-block argument.
+	 */
+	@CheckReturnValue
+	private static boolean opensInward(@Nonnull Round round, @Nonnull DetailAST owner, @Nonnull DetailAST inner) {
+		if (!isCallLike(owner) || position(openParen(inner)) < position(openParen(owner)))
+			return true;
+
+		var argument = inner;
+		while (argument.getParent().getType() != TokenTypes.ELIST || argument.getParent().getParent() != owner)
+			argument = argument.getParent();
+		if (argument.getNextSibling() != null)
+			return false;
+		if (ArgLayoutClassifier.isSingleTernaryArg(owner) || ArgLayoutClassifier.isThisAndTernaryArgs(owner))
+			return true;
+		if (ArgLayoutClassifier.isInlineBlockConfiguration(owner, round.contextSpecial())) {
+			return !ArgLayoutClassifier.isPostDelayedWithInlineBlock(owner)
+					&& !MultilineCallFormattingCheck.isDirectBracelessLambda(argument)
+					&& !MultilineCallFormattingCheck.containsChainedConstructor(argument);
+		}
+		return MultilineCallFormattingCheck.isSingleMethodCallArg(owner);
+	}
+
+	/**
+	 * Whether {@code owner}'s list may split on line {@code lineNo} while the lists of the calls
+	 * around it opened on that line stay whole ({@link #opensInward} for each).
+	 */
+	@CheckReturnValue
+	private static boolean opensInwardOfAll(@Nonnull Round round, @Nonnull DetailAST owner, int lineNo) {
+		for (var node = owner.getParent(); node != null; node = node.getParent()) {
+			if (node.getType() == TokenTypes.ELIST && isCallLike(node.getParent()) && openParen(node.getParent()).getLineNo() == lineNo
+					&& !opensInward(round, node.getParent(), owner))
+				return false;
+		}
+		return true;
+	}
+
+	/**
+	 * Line {@code lineIndex} broken before the operators of its first binary expression the operator
+	 * break takes ({@link #breakAtOperators}): one written wholly on the line, under no ternary, block
+	 * or list the last two steps wait for ({@link #isExcluded}), that is either the whole of what holds
+	 * it ({@link #fillsContext}) and not in parentheses of its own, or the operand a line led by its
+	 * operator holds ({@link #isOperandLine}). Null when there is none, or the line spells a delimiter
+	 * as a Unicode escape, which the comment and literal scans cannot see.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static Rewrap operatorBreak(@Nonnull Round round, int lineIndex) {
+		if (SpanReformat.hasEscapedDelimiter(round.lines(), lineIndex, lineIndex))
+			return null;
+		final var lineNo = lineIndex + 1;
+		final var lead = leadPosition(round, lineNo);
+		for (var node : round.nodesByLine().get(lineNo)) {
+			if (binaryLevel(node.getType()) == 0)
+				continue;
+			final var previous = node.getPreviousSibling();
+			final var takes = binaryLevel(node.getParent().getType()) == 0
+					? (previous == null || previous.getType() != TokenTypes.LPAREN) && fillsContext(round, node, lead, lineNo)
+					: isOperandLine(round, node, lineNo, lead);
+			if (!takes)
+				continue;
+			final var start = startOf(node);
+			if (DocComments.line(start) != lineNo || AstQuery.lastLine(node) != lineNo
+					|| isExcluded(node, start, lineNo))
+				continue;
+			final var broken = breakAtOperators(round, lineIndex, node);
+			if (broken != null)
+				return broken;
+		}
+		return null;
+	}
+
+	/**
+	 * The statement {@code node}, on line {@code lineNo}, belongs to, counting a statement in a block
+	 * opened on that line as part of the one around the block. {@code known} holds the answer for the
+	 * nodes looked at before, and takes it for every node this walk passes.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static DetailAST outermostStatement(@Nonnull DetailAST node, int lineNo, @Nonnull Map<DetailAST, DetailAST> known) {
+		final var passed = new ArrayList<DetailAST>();
+		var current = node;
+		var statement = known.get(current);
+		while (statement == null) {
+			passed.add(current);
+			final var parent = current.getParent();
+			if (isBlockOpenedBefore(parent, lineNo))
+				statement = current;
+			else {
+				current = parent;
+				statement = known.get(current);
+			}
+		}
+		for (var visited : passed)
+			known.put(visited, statement);
+		return statement;
+	}
+
+	@CheckReturnValue
+	private static boolean overBudget(@Nonnull String line) {
+		return LineLength.tabExpandedLength(line) > LineLength.max();
+	}
+
+	/** The position of {@code node}'s own token, as {@link DocComments#position} packs it. */
+	@CheckReturnValue
+	private static long position(@Nonnull DetailAST node) {
+		return DocComments.position(node.getLineNo(), node.getColumnNo());
+	}
+
+	/**
+	 * Whether line {@code lineNo}, whose nodes are {@code nodes}, holds no code, starts with a closing
+	 * brace, holds a statement label, or holds code of more than one statement.
+	 */
+	@CheckReturnValue
+	private static boolean refusesSplit(@Nonnull List<DetailAST> nodes, int lineNo) {
+		return nodes.isEmpty() || firstToken(nodes).getType() == TokenTypes.RCURLY || spansStatements(nodes, lineNo);
+	}
+
+	/**
+	 * {@code parts}, the pieces line {@code lineIndex} breaks into, indented as their brackets and
+	 * statements nest ({@link JavaSpanReindenter}), when every one is shorter than the line. Null for
+	 * a line spelling a delimiter as a Unicode escape, whose literals and comments the reindent
+	 * cannot see.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static Rewrap reindented(@Nonnull Round round, int lineIndex, @Nonnull List<String> parts) {
+		final var lines = round.lines();
+		if (SpanReformat.hasEscapedDelimiter(lines, lineIndex, lineIndex))
+			return null;
+		return shorter(lines, lineIndex, JavaSpanReindenter.reindent(parts, baseTabs(round, lineIndex), round.states().get(lineIndex)));
+	}
+
+	/**
+	 * The step that shortens line {@code lineIndex} of {@code round}, or null when none applies.
+	 * Package-visible for the unit rows no fix pass can reach.
+	 */
+	@CheckReturnValue
+	@Nullable
+	static Rewrap rewrap(@Nonnull Round round, int lineIndex) {
+		final var lines = round.lines();
+		final var nodesByLine = round.nodesByLine();
+		final var moved = commentMove(lines, nodesByLine, round.comments(), lineIndex);
+		if (moved != null)
+			return moved;
+		if (touchesComment(round.comments(), lineIndex + 1))
+			return null;
+		final var declarators = declaratorWrap(round, lineIndex);
+		if (declarators != null)
+			return declarators;
+		final var nodes = nodesByLine.get(lineIndex + 1);
+		final var doWhileTail = !nodes.isEmpty() && closesDoBody(firstToken(nodes));
+		final var refused = doWhileTail ? spansStatements(nodes, lineIndex + 1) : refusesSplit(nodes, lineIndex + 1);
+		final var operators = refused ? null : operatorBreak(round, lineIndex);
+		if (operators != null)
+			return operators;
+		final var assignment = assignmentBreak(round, lineIndex);
+		if (assignment != null || refused || doWhileTail)
+			return assignment;
+		final var split = listSplit(round, lineIndex);
+		return split != null ? split : ternaryWrap(round, lineIndex);
+	}
+
+	/**
+	 * Rewrites the lines of {@code lines} longer than the budget that are not in
+	 * {@code sourceLines}, the text the pass started from, until no step applies, leaving alone a line
+	 * whose 1-based number {@code suppressed} accepts (a suppression of LineLength there). How many of
+	 * those long lines were rewritten, a line a step produced not counting again. A round that leaves
+	 * {@code lines}, the text of {@code fileName}, unparseable throws {@link FixBrokeParseError}; a
+	 * buffer that does not parse to begin with is left alone.
+	 */
+	@CheckReturnValue
+	static int rewrapAll(
+			@Nonnull List<String> lines,
+			@Nonnull Set<String> sourceLines,
+			@Nonnull IntPredicate suppressed,
+			@Nonnull String fileName
+	) {
+		final var produced = Collections.<String>newSetFromMap(new IdentityHashMap<>());
+		final var rewritten = Collections.<String>newSetFromMap(new IdentityHashMap<>());
+		while (true) {
+			final var applied = FixerAst.withAstUncached(lines, root -> rewrapRound(lines, sourceLines, suppressed, produced, rewritten, root));
+			if (applied == null && !rewritten.isEmpty())
+				throw new FixBrokeParseError("Wrapping the long lines of " + fileName + " left it unparseable");
+			if (!Boolean.TRUE.equals(applied))
+				return rewritten.size();
+		}
+	}
+
+	/**
+	 * One round over {@code lines}, bottom up so a rewrite leaves the positions of the lines above it
+	 * valid. Whether any line was rewritten. Each line a step rewrites goes into {@code rewritten}
+	 * unless a step produced it, and the lines a step writes anew into {@code produced}, both by
+	 * identity; a line a comment move merely carries down (any between where the comment goes and the
+	 * line it leaves) is not one of them, so rewriting it later still counts.
+	 */
+	@CheckReturnValue
+	private static boolean rewrapRound(
+			@Nonnull List<String> lines,
+			@Nonnull Set<String> sourceLines,
+			@Nonnull IntPredicate suppressed,
+			@Nonnull Set<String> produced,
+			@Nonnull Set<String> rewritten,
+			@Nonnull DetailAST root
+	) {
+		final var round = Round.of(lines, root);
+		var applied = false;
+		var i = lines.size() - 1;
+		while (i >= 0) {
+			final var line = lines.get(i);
+			final var rewrap = overBudget(line) && !sourceLines.contains(line) && !suppressed.test(i + 1) ? rewrap(round, i) : null;
+			if (rewrap == null) {
+				--i;
+				continue;
+			}
+			if (!produced.contains(line))
+				rewritten.add(line);
+			final var replaced = lines.subList(rewrap.startLine(), rewrap.endLine() + 1);
+			final var kept = Collections.<String>newSetFromMap(new IdentityHashMap<>());
+			kept.addAll(replaced);
+			replaced.clear();
+			lines.addAll(rewrap.startLine(), rewrap.replacement());
+			for (var replacement : rewrap.replacement()) {
+				if (!kept.contains(replacement))
+					produced.add(replacement);
+			}
+			applied = true;
+			i = rewrap.startLine() - 1;
+		}
+		return applied;
+	}
+
+	/**
+	 * The {@code ;} ending the statement-level declaration {@code last} is the final declarator of: a
+	 * field declaration keeps it inside its first declarator, a local one after its last.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static DetailAST semicolonOf(@Nonnull DetailAST first, @Nonnull DetailAST last) {
+		final var next = last.getNextSibling();
+		return next != null && next.getType() == TokenTypes.SEMI ? next : first.findFirstToken(TokenTypes.SEMI);
+	}
+
+	/** Whether the list item before {@code item} ends on line {@code lineNo}, or the one after starts on it. */
+	@CheckReturnValue
+	private static boolean sharesLine(@Nonnull DetailAST item, int lineNo) {
+		final var previous = item.getPreviousSibling() != null ? item.getPreviousSibling().getPreviousSibling() : null;
+		final var next = item.getNextSibling() != null ? item.getNextSibling().getNextSibling() : null;
+		return previous != null && AstQuery.lastLine(previous) == lineNo || next != null && AstQuery.firstLine(next) == lineNo;
+	}
+
+	/**
+	 * A rewrap of line {@code lineIndex} into {@code produced} when every line of it is shorter than
+	 * the line, else null.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static Rewrap shorter(@Nonnull List<String> lines, int lineIndex, @Nonnull List<String> produced) {
+		final var length = LineLength.tabExpandedLength(lines.get(lineIndex));
+		for (var line : produced) {
+			if (LineLength.tabExpandedLength(line) >= length)
+				return null;
+		}
+		return new Rewrap(lineIndex, lineIndex, produced);
+	}
+
+	/**
+	 * Whether line {@code lineNo}, whose nodes are {@code nodes}, holds a statement label or code of
+	 * more than one statement.
+	 */
+	@CheckReturnValue
+	private static boolean spansStatements(@Nonnull List<DetailAST> nodes, int lineNo) {
+		final var known = new IdentityHashMap<DetailAST, DetailAST>();
+		final var statements = Collections.<DetailAST>newSetFromMap(new IdentityHashMap<>());
+		for (var node : nodes) {
+			final var type = node.getType();
+			if (type == TokenTypes.LABELED_STAT)
+				return true;
+			if (type != TokenTypes.COMMA && type != TokenTypes.COMPILATION_UNIT && type != TokenTypes.RCURLY && type != TokenTypes.SEMI)
+				statements.add(outermostStatement(node, lineNo, known));
+		}
+		return statements.size() > 1;
+	}
+
+	/**
+	 * Line {@code lineIndex} with {@code owner}'s list split, or broken inside the argument of an
+	 * inline-block configuration ({@link #inlineBlock}). Null for a ternary configuration, whose
+	 * ternary step 6 wraps, and for an annotation sharing its line with other code, which the
+	 * annotation layout joins back onto one line.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static Rewrap splitOwner(@Nonnull Round round, int lineIndex, @Nonnull DetailAST owner) {
+		if (owner.getType() == TokenTypes.ANNOTATION) {
+			final var line = round.lines().get(lineIndex);
+			final var at = LineText.charIndexOfColumn(line, owner.findFirstToken(TokenTypes.AT).getColumnNo());
+			if (!line.substring(0, at).isBlank() || !line.substring(closeIndex(line, owner) + 1).isBlank())
+				return null;
+		}
+		if (isCallLike(owner)) {
+			if (ArgLayoutClassifier.isSingleTernaryArg(owner) || ArgLayoutClassifier.isThisAndTernaryArgs(owner))
+				return null;
+			if (ArgLayoutClassifier.isInlineBlockConfiguration(owner, round.contextSpecial()))
+				return inlineBlock(round, lineIndex, owner);
+		}
+		final var layout = owner.getType() == TokenTypes.RECORD_DEF ? Layout.PER_ITEM : Layout.SHARED_CONTINUATION;
+		final var lines = round.lines();
+		final var result = JavaArgListReformatter.reformat(lines, owner, LineLength.max(), layout, round.states().get(lineIndex), baseTabs(round, lineIndex));
+		return result instanceof Reformatted reformatted ? shorter(lines, lineIndex, reformatted.lines()) : null;
+	}
+
+	/** Whether {@code comment} is the only thing on the lines it is written on. */
+	@CheckReturnValue
+	private static boolean standsAlone(@Nonnull List<String> lines, @Nonnull Comment comment) {
+		final var startLine = lines.get(DocComments.line(comment.start()) - 1);
+		final var endLine = lines.get(DocComments.line(comment.end()) - 1);
+		return startLine.substring(0, LineText.charIndexOfColumn(startLine, DocComments.column(comment.start()))).isBlank()
+				&& endLine.substring(LineText.charIndexOfColumn(endLine, DocComments.column(comment.end()))).isBlank();
+	}
+
+	/** The position of the first token of {@code ast}, as {@link DocComments#position} packs it. */
+	@CheckReturnValue
+	private static long startOf(@Nonnull DetailAST ast) {
+		var start = Long.MAX_VALUE;
+		final var stack = new ArrayDeque<DetailAST>();
+		stack.push(ast);
+		while (!stack.isEmpty()) {
+			final var node = stack.pop();
+			start = Math.min(start, DocComments.position(node.getLineNo(), node.getColumnNo()));
+			for (var child = node.getFirstChild(); child != null; child = child.getNextSibling())
+				stack.push(child);
+		}
+		return start;
+	}
+
+	/**
+	 * The call, {@code new}, {@code super(...)}, {@code this(...)} or enum constant {@code question}
+	 * is the ternary argument of, when its arguments are a ternary configuration
+	 * ({@link ArgLayoutClassifier#isSingleTernaryArg},
+	 * {@link ArgLayoutClassifier#isThisAndTernaryArgs}), else null.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static DetailAST ternaryArgumentOwner(@Nonnull DetailAST question) {
+		final var argument = question.getParent();
+		if (argument.getType() != TokenTypes.EXPR || argument.getParent().getType() != TokenTypes.ELIST)
+			return null;
+		final var owner = argument.getParent().getParent();
+		return ArgLayoutClassifier.isSingleTernaryArg(owner) || ArgLayoutClassifier.isThisAndTernaryArgs(owner) ? owner : null;
+	}
+
+	/**
+	 * Line {@code lineIndex} with its outermost ternary whose {@code ?} and {@code :} are both on it
+	 * broken before them, or null when there is none step 6 wraps.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static Rewrap ternaryWrap(@Nonnull Round round, int lineIndex) {
+		final var lineNo = lineIndex + 1;
+		final var lines = round.lines();
+		final var line = lines.get(lineIndex);
+		for (var node : round.nodesByLine().get(lineNo)) {
+			if (node.getType() != TokenTypes.QUESTION || node.findFirstToken(TokenTypes.COLON).getLineNo() != lineNo
+					|| isExcluded(node, position(node), lineNo))
+				continue;
+			final var owner = ternaryArgumentOwner(node);
+			if (owner != null) {
+				if (openParen(owner).getLineNo() != lineNo || owner.findFirstToken(TokenTypes.RPAREN).getLineNo() != lineNo
+						|| !opensInwardOfAll(round, owner, lineNo))
+					continue;
+				return JavaTernaryReformatter.reformat(lines, node, round.states().get(lineIndex), baseTabs(round, lineIndex)) instanceof Reformatted reformatted
+						? shorter(lines, lineIndex, reformatted.lines())
+						: null;
+			}
+			final var start = startOf(node);
+			if (DocComments.line(start) != lineNo
+					|| !wrapsAfter(node, line.substring(0, LineText.charIndexOfColumn(line, DocComments.column(start))).strip()))
+				continue;
+			final var question = LineText.charIndexOfColumn(line, node.getColumnNo());
+			final var colon = LineText.charIndexOfColumn(line, node.findFirstToken(TokenTypes.COLON).getColumnNo());
+			final var indent = continuation(round, lineIndex);
+			final var wrapped = List.of(
+					head(round, lineIndex, question).stripTrailing(),
+					indent + "? " + line.substring(question + 1, colon).strip(),
+					indent + ": " + line.substring(colon + 1).strip()
+			);
+			return shorter(lines, lineIndex, wrapped);
+		}
+		return null;
+	}
+
+	/**
+	 * Whether a comment is written on line {@code lineNo}, in whole or in part: the last one starting
+	 * before the next line reaches it, since comments never overlap.
+	 */
+	@CheckReturnValue
+	private static boolean touchesComment(@Nonnull List<Comment> comments, int lineNo) {
+		final var next = SourceComments.commentsFrom(comments, DocComments.position(lineNo + 1, 0));
+		return next > 0 && DocComments.line(comments.get(next - 1).end()) >= lineNo;
+	}
+
+	/**
+	 * Line {@code lineIndex} with {@code owner}'s list split, or failing that one of the lists inside
+	 * it that may split on its own ({@link #opensInward}) and nothing keeps whole ({@link #isExcluded}),
+	 * the last first; {@code inner} maps each of the line's list owners to the ones nearest inside it,
+	 * in column order. Null when none splits.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static Rewrap tryOwner(@Nonnull Round round, int lineIndex, @Nonnull DetailAST owner, @Nonnull Map<DetailAST, List<DetailAST>> inner) {
+		final var split = splitOwner(round, lineIndex, owner);
+		if (split != null)
+			return split;
+		final var nested = inner.getOrDefault(owner, List.of());
+		for (var i = nested.size() - 1; i >= 0; --i) {
+			final var candidate = nested.get(i);
+			if (!isExcluded(candidate, position(openParen(candidate)), lineIndex + 1) && opensInward(round, owner, candidate)) {
+				final var innerSplit = tryOwner(round, lineIndex, candidate, inner);
+				if (innerSplit != null)
+					return innerSplit;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * {@code line} without {@code comment} and the whitespace after it. When nothing follows, the
+	 * whitespace before it goes too; a comment leading the line leaves the indent; otherwise exactly
+	 * one space parts the code on its two sides, none after {@code (} or {@code [} or before
+	 * {@code ,}, {@code ;}, {@code )} or {@code ]}.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static String withoutComment(@Nonnull String line, @Nonnull Comment comment) {
+		final var before = line.substring(0, LineText.charIndexOfColumn(line, DocComments.column(comment.start())));
+		var after = LineText.charIndexOfColumn(line, DocComments.column(comment.end()));
+		while (after < line.length() && Character.isWhitespace(line.charAt(after)))
+			++after;
+		final var rest = line.substring(after);
+		if (rest.isEmpty())
+			return before.stripTrailing();
+		if (before.isBlank())
+			return before + rest;
+		final var left = before.stripTrailing();
+		final var glued = NO_SPACE_AFTER.indexOf(left.charAt(left.length() - 1)) >= 0 || NO_SPACE_BEFORE.indexOf(rest.charAt(0)) >= 0;
+		return left + (glued ? "" : " ") + rest;
+	}
+
+	/**
+	 * Whether the ternary {@code question}, written after {@code prefix} (stripped) on its line, is
+	 * one step 6 wraps on lines of its own: it leads the line or follows a {@code ?} or {@code :}
+	 * leading it, or it is what a {@code return}, an assignment statement or a statement-level
+	 * declarator gives (not a {@code for} header's).
+	 */
+	@CheckReturnValue
+	private static boolean wrapsAfter(@Nonnull DetailAST question, @Nonnull String prefix) {
+		final var parent = question.getParent();
+		return switch (prefix) {
+			case "", ":", "?", "return" -> true;
+			default -> AstQuery.isAssignmentOperator(parent.getType()) && isExpressionStatement(parent.getParent())
+					|| parent.getType() == TokenTypes.EXPR && parent.getParent().getType() == TokenTypes.ASSIGN
+							&& parent.getParent().getParent().getType() == TokenTypes.VARIABLE_DEF && isStatementLevel(parent.getParent().getParent());
+		};
+	}
+
+	/**
+	 * Whether {@code node}, a parent of code starting at {@code start} on line {@code lineNo}, is
+	 * something that code waits for: a ternary whose {@code ?} and {@code :} are both on the line with
+	 * the code in a branch, which step 6 wraps first, or a block or class body opened on the line.
+	 */
+	@CheckReturnValue
+	private static boolean wrapsFirst(@Nonnull DetailAST node, long start, int lineNo) {
+		return switch (node.getType()) {
+			case TokenTypes.OBJBLOCK -> node.findFirstToken(TokenTypes.LCURLY).getLineNo() == lineNo;
+			case TokenTypes.QUESTION ->
+					node.getLineNo() == lineNo && node.findFirstToken(TokenTypes.COLON).getLineNo() == lineNo && start > position(node);
+			case TokenTypes.SLIST -> node.getLineNo() == lineNo && node.findFirstToken(TokenTypes.RCURLY) != null;
+			default -> false;
+		};
+	}
+
+	private LongLineWrap() {
+	}
+}

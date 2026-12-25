@@ -2,6 +2,7 @@ package com.etk2000.checkstyle.gradle.fix;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -19,11 +20,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.opentest4j.AssertionFailedError;
 
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
 import javax.annotation.CheckReturnValue;
@@ -50,6 +53,12 @@ public class StandardFixerCasesTest {
 			+ SkipMessages.NO_UNNECESSARY_THIS_SKIP_UNSLICEABLE;
 	private static final String TOPIC = "markermatcher";
 	private static final String WARNING_ONLY_MULTI_FIX = SEVERITY_TOPIC + "/cases.in.java > warning_only_multi_fix, slice line 1: // multi-fix-expected";
+
+	@CheckReturnValue
+	@Nonnull
+	private static Stream<Map<String, String>> propertiesWithoutALimit() {
+		return Stream.of(Map.of(), Map.of("minSdk", "21"));
+	}
 
 	/**
 	 * Runs every sub-test {@code nodes} holds, and returns their names keyed by the name of the node holding them: a
@@ -95,6 +104,36 @@ public class StandardFixerCasesTest {
 		final var subTests = new LinkedHashMap<String, Executable>();
 		container.getChildren().map(DynamicTest.class::cast).forEach(test -> subTests.put(test.getDisplayName(), test.getExecutable()));
 		return subTests;
+	}
+
+	@Test
+	public void testAtLineLimitOfClearsTheLimitWhenTheBodyThrows() {
+		final var thrown = new IllegalStateException("body failed");
+		final Executable body = () -> {
+			throw thrown;
+		};
+		assertSame(thrown, assertThrows(IllegalStateException.class, StandardFixerCases.atLineLimitOf(Map.of("maxLineLength", "119"), body)));
+		assertEquals(LineLength.DEFAULT_MAX_LINE_LENGTH, FixContext.getMaxLineLength());
+	}
+
+	@MethodSource("propertiesWithoutALimit")
+	@ParameterizedTest
+	public void testAtLineLimitOfRunsTheBodyAtTheDefaultWithoutALimit(@Nonnull Map<String, String> properties) throws Throwable {
+		final var seen = new AtomicInteger();
+		StandardFixerCases.atLineLimitOf(properties, () -> seen.set(FixContext.getMaxLineLength())).execute();
+		assertEquals(LineLength.DEFAULT_MAX_LINE_LENGTH, seen.get());
+	}
+
+	@CsvSource({"119", "120"})
+	@ParameterizedTest
+	public void testAtLineLimitOfRunsTheBodyAtTheRowsLimitAndClearsIt(int maxLineLength) throws Throwable {
+		final var seen = new AtomicInteger();
+		StandardFixerCases.atLineLimitOf(
+				Map.of("maxLineLength", String.valueOf(maxLineLength), "minSdk", "21"),
+				() -> seen.set(FixContext.getMaxLineLength())
+		).execute();
+		assertEquals(maxLineLength, seen.get());
+		assertEquals(LineLength.DEFAULT_MAX_LINE_LENGTH, FixContext.getMaxLineLength());
 	}
 
 	@Test

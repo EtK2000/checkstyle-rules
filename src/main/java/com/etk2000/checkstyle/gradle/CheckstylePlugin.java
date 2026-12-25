@@ -1,6 +1,7 @@
 package com.etk2000.checkstyle.gradle;
 
 import com.etk2000.checkstyle.gradle.fix.CheckstyleFixTask;
+import com.etk2000.checkstyle.gradle.fix.LineLength;
 
 import org.gradle.api.Action;
 import org.gradle.api.DefaultTask;
@@ -15,6 +16,7 @@ import org.gradle.api.plugins.AppliedPlugin;
 import org.gradle.api.plugins.JavaBasePlugin;
 import org.gradle.api.plugins.quality.Checkstyle;
 import org.gradle.api.plugins.quality.CheckstyleExtension;
+import org.gradle.api.provider.Provider;
 import org.gradle.api.tasks.ClasspathNormalizer;
 import org.gradle.api.tasks.OutputFile;
 import org.gradle.api.tasks.SourceSet;
@@ -28,7 +30,9 @@ import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 import java.util.concurrent.Callable;
@@ -125,6 +129,21 @@ public class CheckstylePlugin implements Plugin<Project> {
 	}
 
 	/**
+	 * The config property {@code name}, read off the extension when the provider is queried rather than
+	 * off the map it holds now, since a build assigning {@code configProperties} replaces that map.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static Provider<String> configProperty(
+			@Nonnull Project project, @Nonnull CheckstyleExtension extension, @Nonnull String name
+	) {
+		return project.getProviders().provider(() -> {
+			final var value = extension.getConfigProperties().get(name);
+			return value == null ? null : String.valueOf(value);
+		});
+	}
+
+	/**
 	 * Counts total and fixable violations in a Checkstyle XML report file.
 	 * Returns {total, fixable}. Only error-severity violations are counted as
 	 * fixable, matching the fix task's behavior. TreeWalker violations are
@@ -184,6 +203,28 @@ public class CheckstylePlugin implements Plugin<Project> {
 		}
 	}
 
+	/**
+	 * Fails when {@code task} was given {@code configProperties} of its own that set
+	 * {@code maxLineLength} to another value than {@code extensionProperties} hold, the default when
+	 * they hold none, compared by their string forms: the fix tasks read the limit off the extension,
+	 * so a task holding another would report lines the fix tasks never wrap.
+	 */
+	static void failOnTaskMaxLineLength(@Nonnull Checkstyle task, @Nonnull Map<String, Object> extensionProperties) {
+		final var own = task.getConfigProperties();
+		if (own == null || !own.containsKey(LineLength.MAX_LINE_LENGTH_PROPERTY))
+			return;
+		final var extensionMax = extensionProperties.get(LineLength.MAX_LINE_LENGTH_PROPERTY);
+		final var expected = String.valueOf(extensionMax == null ? LineLength.DEFAULT_MAX_LINE_LENGTH : extensionMax);
+		final var taskMax = String.valueOf(own.get(LineLength.MAX_LINE_LENGTH_PROPERTY));
+		if (!taskMax.equals(expected)) {
+			throw new GradleException(
+					"Task " + task.getName() + " sets " + LineLength.MAX_LINE_LENGTH_PROPERTY + " to " + taskMax
+							+ " in its own configProperties, but the checkstyle extension sets it to " + expected
+							+ ": " + LineLength.MAX_LINE_LENGTH_PROPERTY + " is set once, on the checkstyle extension"
+			);
+		}
+	}
+
 	@VisibleForTesting
 	static String readMinSdkFromManifest(@Nonnull Project project) {
 		final var manifest = new File(project.getProjectDir(), "src/main/AndroidManifest.xml");
@@ -238,19 +279,19 @@ public class CheckstylePlugin implements Plugin<Project> {
 			final var sourceSet = sourceSetOfTask.getOrDefault(task.getName(), SourceSet.MAIN_SOURCE_SET_NAME);
 			final var projectClasspath = classpathOf.apply(sourceSet);
 			task.dependsOn(extractTaskName);
-			task.doFirst(new HandProjectClasspath(extension.getConfigProperties(), bootClasspath, projectClasspath, ProjectClasspaths.sourceRoots(project, sourceSet)));
+			task.doFirst(new HandProjectClasspath(project.getProviders().provider(extension::getConfigProperties), bootClasspath, projectClasspath, ProjectClasspaths.sourceRoots(project, sourceSet)));
 			task.getInputs().files(bootClasspath, projectClasspath).withPropertyName("projectClasspath").withNormalizer(ClasspathNormalizer.class);
 			if (CHECKSTYLE_MAIN.equals(task.getName()) || CHECKSTYLE_TEST.equals(task.getName()))
 				task.finalizedBy(FIX_HINT);
 		});
 
 		final var configDirectory = extension.getConfigDirectory();
-		final var configProperties = extension.getConfigProperties();
 		project.getTasks().withType(CheckstyleFixTask.class).configureEach(task -> {
 			task.getBootClasspath().from(bootClasspath);
 			task.getCheckstyleClasspath().from(checkstyleConfig);
 			task.getConfigDirectory().set(configDirectory);
-			task.getMinSdk().set(project.getProviders().provider(() -> String.valueOf(configProperties.get(MIN_SDK))));
+			task.getMaxLineLength().set(configProperty(project, extension, LineLength.MAX_LINE_LENGTH_PROPERTY).orElse(String.valueOf(LineLength.DEFAULT_MAX_LINE_LENGTH)));
+			task.getMinSdk().set(configProperty(project, extension, MIN_SDK));
 		});
 		project.getTasks().register(
 				"checkstyleFix",
@@ -358,6 +399,27 @@ public class CheckstylePlugin implements Plugin<Project> {
 		});
 	}
 
+	/**
+	 * Defaults {@code maxLineLength} in {@code configProperties} when the build sets none, never
+	 * replacing the build's own, and fails the build on one that is not a positive integer, which every
+	 * check reading it would otherwise reject on its own.
+	 */
+	@VisibleForTesting
+	static void resolveMaxLineLength(@Nonnull Map<String, Object> configProperties) {
+		final var configured = configProperties.putIfAbsent(
+				LineLength.MAX_LINE_LENGTH_PROPERTY,
+				String.valueOf(LineLength.DEFAULT_MAX_LINE_LENGTH)
+		);
+		if (configured == null)
+			return;
+		try {
+			LineLength.parseMaxLineLength(String.valueOf(configured));
+		}
+		catch (IllegalArgumentException e) {
+			throw new GradleException(e.getMessage(), e);
+		}
+	}
+
 	@VisibleForTesting
 	static String resolveMinSdk(@Nonnull Project project) {
 		final var android = project.getExtensions().findByName("android");
@@ -410,7 +472,18 @@ public class CheckstylePlugin implements Plugin<Project> {
 		final var checkstyleConfig = project.getConfigurations().getByName("checkstyle");
 		addDependencies(project, checkstyleConfig);
 
-		project.afterEvaluate(p -> ext.getConfigProperties().put(MIN_SDK, resolveMinSdk(p)));
+		project.afterEvaluate(p -> {
+			// a Kotlin DSL mapOf(...) hands the extension an immutable map, and a script may set it to null
+			final var configured = ext.getConfigProperties();
+			final var properties = configured == null ? new LinkedHashMap<String, Object>() : new LinkedHashMap<>(configured);
+			resolveMaxLineLength(properties);
+			properties.put(MIN_SDK, resolveMinSdk(p));
+			ext.setConfigProperties(properties);
+			// once the script ran, so a task it configures has its own properties by the time this looks
+			p.getTasks().withType(Checkstyle.class).configureEach(task ->
+					failOnTaskMaxLineLength(task, ext.getConfigProperties())
+			);
+		});
 
 		registerTasks(project, extractTask.getName(), checkstyleConfig, ext);
 	}

@@ -58,7 +58,7 @@ public class LambdaParameterTypeCheck extends AbstractAstCheck {
 	 */
 	@CheckReturnValue
 	public static boolean collapsible(
-			@Nonnull List<String> lines, @Nonnull List<String> masked, @Nonnull LambdaParams params
+			@Nonnull List<String> lines, @Nonnull List<String> masked, @Nonnull LambdaParams params, int maxLineLength
 	) {
 		final var span = params.listSpan();
 		final var first = span.start().line();
@@ -97,7 +97,7 @@ public class LambdaParameterTypeCheck extends AbstractAstCheck {
 				+ lines.get(last).substring(span.end().index())
 				+ (moved.isEmpty() ? "" : ' ' + moved);
 		final var foldedLength = LineLength.tabExpandedLength(folded);
-		if (foldedLength <= LineLength.MAX_LINE_LENGTH)
+		if (foldedLength <= maxLineLength)
 			return true;
 		for (var line = first; line <= last; ++line) {
 			if (foldedLength <= LineLength.tabExpandedLength(lines.get(line)))
@@ -339,6 +339,7 @@ public class LambdaParameterTypeCheck extends AbstractAstCheck {
 		return declaration != null && declaration.getType() == TokenTypes.VARIABLE_DEF && isVarType(declaration);
 	}
 
+	private int maxLineLength = LineLength.DEFAULT_MAX_LINE_LENGTH;
 	private List<String> maskedLines = List.of(), sourceLines = List.of();
 
 	@Override
@@ -350,7 +351,7 @@ public class LambdaParameterTypeCheck extends AbstractAstCheck {
 	@CheckReturnValue
 	private boolean collapsible(@Nonnull DetailAST lambda) {
 		final var described = describe(lambda, sourceLines);
-		return described != null && collapsible(sourceLines, maskedLines, described);
+		return described != null && collapsible(sourceLines, maskedLines, described, maxLineLength);
 	}
 
 	@Override
@@ -363,6 +364,14 @@ public class LambdaParameterTypeCheck extends AbstractAstCheck {
 	@Override
 	public int[] getDefaultTokens() {
 		return new int[]{TokenTypes.LAMBDA};
+	}
+
+	/** Called by Checkstyle via reflection when {@code maxLineLength} is set in the config. */
+	public void setMaxLineLength(int maxLineLength) {
+		if (maxLineLength < 1)
+			throw new IllegalArgumentException("maxLineLength must be positive, got " + maxLineLength);
+
+		this.maxLineLength = maxLineLength;
 	}
 
 	@Override

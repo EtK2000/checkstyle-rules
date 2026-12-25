@@ -146,8 +146,7 @@ class PreferMathMethodFixer implements CheckstyleFixer {
 	 * a copied region is merged into one comment trailing the statement. Only an {@code else} may
 	 * precede the span on its own line, and it keeps that line with the statement indented under it;
 	 * anything else there (a label, an enclosing one-line {@code if}) would end up cuddled with a
-	 * statement this fixer wrote. A line over the project's budget is refused rather than emitted,
-	 * since nothing downstream wraps it and the fold is what made it long.
+	 * statement this fixer wrote.
 	 */
 	@CheckReturnValue
 	@Nullable
@@ -173,10 +172,6 @@ class PreferMathMethodFixer implements CheckstyleFixer {
 		final var replacement = head.isEmpty()
 				? List.of(edges.prefix() + body)
 				: List.of(edges.prefix().stripTrailing(), edges.indent() + '\t' + body);
-		for (var line : replacement) {
-			if (LineLength.tabExpandedLength(line) > LineLength.MAX_LINE_LENGTH)
-				return null;
-		}
 		return new FixResult(span.start().line(), span.end().line(), replacement);
 	}
 
@@ -204,10 +199,7 @@ class PreferMathMethodFixer implements CheckstyleFixer {
 		if (call == null || dropsComment(lines, span, call.kept()))
 			return null;
 
-		final var fix = SpanRewrite.replacing(lines, span, call.text());
-		return fix != null && SpanRewrite.lengthensPastBudget(lines, span, fix)
-				? new SkipResult(SkipMessages.MATH_METHOD_SKIP_LINE_BUDGET)
-				: fix;
+		return SpanRewrite.replacing(lines, span, call.text());
 	}
 
 	/**

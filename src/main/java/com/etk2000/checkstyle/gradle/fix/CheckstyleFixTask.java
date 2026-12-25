@@ -54,6 +54,9 @@ public abstract class CheckstyleFixTask extends DefaultTask {
 	public abstract Property<Integer> getDryRunTotal();
 
 	@Input
+	public abstract Property<String> getMaxLineLength();
+
+	@Input
 	public abstract Property<String> getMinSdk();
 
 	/** What the sources compile against, which the checks resolve types from. */
@@ -75,6 +78,7 @@ public abstract class CheckstyleFixTask extends DefaultTask {
 		params.getClasspathFile().set(new File(getTemporaryDir(), CLASSPATH_FILE_NAME));
 		if (getConfigDirectory().isPresent())
 			params.getConfigDirectory().set(getConfigDirectory());
+		params.getMaxLineLength().set(getMaxLineLength());
 		params.getMinSdk().set(getMinSdk());
 		params.getProjectClasspath().from(getProjectClasspath());
 		params.getSource().set(getSource());

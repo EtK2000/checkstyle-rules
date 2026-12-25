@@ -74,9 +74,8 @@ class InputPreferStaticImportSpansCharLiteralAheadOfSpanSliceViolation {
 }
 // === end ===
 
-// === case: comments_grow_single_line_past_budget_returns_skip ===
+// === case: comments_grow_single_line_past_budget ===
 // imports: java.util.Objects
-// skip-reason: cannot add a static import: folding the call onto one line would push it past the line length limit
 class InputPreferStaticImportSpansCommentsGrowSingleLinePastBudgetSliceViolation {
 	boolean first(Object someParameterName, boolean anotherFlagIsSet) {
 		return Objects/**//**//**//**//**//**//**//**//**//**//**//**/.isNull(someParameterName) && anotherFlagIsSet; // violation: Replace 'Objects.isNull' with a static import of 'isNull'.
@@ -131,7 +130,6 @@ class InputPreferStaticImportSpansDotAtEndOfLineSliceViolation {
 
 // === case: dot_at_end_of_line_over_the_line_budget ===
 // imports: java.util.Objects
-// skip-reason: cannot add a static import: folding the call onto one line would push it past the line length limit
 class InputPreferStaticImportSpansDotAtEndOfLineOverTheLineBudgetSliceViolation {
 	Object first(Object someReasonablyLongParameterName, Object anotherFairlyLongName) {
 		return someReasonablyLongParameterName.toString() + anotherFairlyLongName + Objects. // violation: Replace 'Objects.requireNonNull' with a static import of 'requireNonNull'.
@@ -141,6 +139,44 @@ class InputPreferStaticImportSpansDotAtEndOfLineOverTheLineBudgetSliceViolation 
 	Object second(Object someReasonablyLongParameterName, Object anotherFairlyLongName) {
 		return anotherFairlyLongName.toString() + someReasonablyLongParameterName + Objects. // violation: Replace 'Objects.requireNonNull' with a static import of 'requireNonNull'.
 				requireNonNull(anotherFairlyLongName);
+	}
+}
+// === end ===
+
+// === case: dot_at_end_of_line_over_the_line_budget_only_after_tab_expansion ===
+// imports: java.util.Objects
+class InputPreferStaticImportSpansDotAtEndOfLineOverTheLineBudgetOnlyAfterTabExpansionSliceViolation {
+	Object first(Object someReasonablyLongName, Object anotherFairlyLongName) {
+		synchronized (this) {
+			synchronized (this) {
+				return someReasonablyLongName.toString() + anotherFairlyLongName + Objects. // violation: Replace 'Objects.requireNonNull' with a static import of 'requireNonNull'.
+						requireNonNull(someReasonablyLongName);
+			}
+		}
+	}
+
+	Object second(Object someReasonablyLongName, Object anotherFairlyLongName) {
+		synchronized (this) {
+			synchronized (this) {
+				return anotherFairlyLongName.toString() + someReasonablyLongName + Objects. // violation: Replace 'Objects.requireNonNull' with a static import of 'requireNonNull'.
+						requireNonNull(anotherFairlyLongName);
+			}
+		}
+	}
+}
+// === end ===
+
+// === case: dot_at_end_of_line_over_the_line_budget_with_directive_comment ===
+// imports: java.util.Objects
+class InputPreferStaticImportSpansDotAtEndOfLineOverTheLineBudgetWithDirectiveCommentSliceViolation {
+	Object first(Object someReasonablyLongParameterName, Object anotherFairlyLongName) {
+		return someReasonablyLongParameterName.toString() + anotherFairlyLongName + Objects. // violation: Replace 'Objects.requireNonNull' with a static import of 'requireNonNull'.
+				requireNonNull(someReasonablyLongParameterName); // NOSONAR
+	}
+
+	Object second(Object someReasonablyLongParameterName, Object anotherFairlyLongName) {
+		return anotherFairlyLongName.toString() + someReasonablyLongParameterName + Objects. // violation: Replace 'Objects.requireNonNull' with a static import of 'requireNonNull'.
+				requireNonNull(anotherFairlyLongName); // NOSONAR
 	}
 }
 // === end ===

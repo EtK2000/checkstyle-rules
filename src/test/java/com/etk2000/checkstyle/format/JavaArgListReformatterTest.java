@@ -70,7 +70,7 @@ public class JavaArgListReformatterTest {
 	public void reformatAttachesLeakedCommentToVerbatimTextBlockArgument() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\t\"\"\"\n\t\t\t\ttb\"\"\", // leaked\n\t\t\t\tb\n\t\t);\n\t}\n\tvoid method(String a, int b) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		final var reformatted = assertInstanceOf(SpanReformat.Reformatted.class, result);
 		assertEquals(List.of("\t\tmethod(", "\t\t\t\t\"\"\"", "\t\t\t\ttb\"\"\", // leaked", "\t\t\t\tb", "\t\t);"), reformatted.lines());
 	}
@@ -79,7 +79,7 @@ public class JavaArgListReformatterTest {
 	public void reformatCollapsesArrayInitArgument() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\tnew int[]{1, 2}, other\n\t\t);\n\t}\n\tvoid method(int[] a, Object b) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		assertEquals(List.of("\t\tmethod(new int[]{1, 2}, other);"), assertInstanceOf(SpanReformat.Reformatted.class, result).lines());
 	}
 
@@ -89,9 +89,9 @@ public class JavaArgListReformatterTest {
 		final var root = parse(source);
 		final var lines = List.of(source.split("\n", -1));
 		// the collapsed one-liner "\t\tmethod(1, 2, 3);" is exactly 24 columns (2 tabs expanded to 8 + 16 chars)
-		final var atWidth = JavaArgListReformatter.reformat(new ArrayList<>(lines), findFirst(root, TokenTypes.METHOD_CALL), 24, 4);
+		final var atWidth = JavaArgListReformatter.reformat(new ArrayList<>(lines), findFirst(root, TokenTypes.METHOD_CALL), 24);
 		assertEquals(List.of("\t\tmethod(1, 2, 3);"), assertInstanceOf(SpanReformat.Reformatted.class, atWidth).lines());
-		final var oneOver = JavaArgListReformatter.reformat(new ArrayList<>(lines), findFirst(root, TokenTypes.METHOD_CALL), 23, 4);
+		final var oneOver = JavaArgListReformatter.reformat(new ArrayList<>(lines), findFirst(root, TokenTypes.METHOD_CALL), 23);
 		assertEquals(List.of("\t\tmethod(", "\t\t\t\t1,", "\t\t\t\t2,", "\t\t\t\t3", "\t\t);"), assertInstanceOf(SpanReformat.Reformatted.class, oneOver).lines());
 	}
 
@@ -99,7 +99,7 @@ public class JavaArgListReformatterTest {
 	public void reformatCollapsesBracelessLambdaArgument() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\tx -> a(x), other\n\t\t);\n\t}\n\tvoid method(Object a, Object b) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		assertEquals(List.of("\t\tmethod(x -> a(x), other);"), assertInstanceOf(SpanReformat.Reformatted.class, result).lines());
 	}
 
@@ -107,7 +107,7 @@ public class JavaArgListReformatterTest {
 	public void reformatCollapsesNestedMultilinePlainArgOntoOneLine() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\t1,\n\t\t\t\tother(\n\t\t\t\t\t\t2\n\t\t\t\t)\n\t\t);\n\t}\n\tvoid method(int a, Object b) {\n\t}\n\tObject other(int x) {\n\t\treturn x;\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 10, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 10);
 		final var reformatted = assertInstanceOf(SpanReformat.Reformatted.class, result);
 		assertEquals(List.of("\t\tmethod(", "\t\t\t\t1,", "\t\t\t\tother(2)", "\t\t);"), reformatted.lines());
 	}
@@ -116,7 +116,7 @@ public class JavaArgListReformatterTest {
 	public void reformatCollapsesOneLineAnonClassArgument() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\tnew Runnable() { public void run() {} }, other\n\t\t);\n\t}\n\tvoid method(Runnable a, Object b) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		assertEquals(List.of("\t\tmethod(new Runnable() { public void run() {} }, other);"), assertInstanceOf(SpanReformat.Reformatted.class, result).lines());
 	}
 
@@ -124,7 +124,7 @@ public class JavaArgListReformatterTest {
 	public void reformatCollapsesOneLineBracedLambdaArgument() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\tx -> { a(); }, other\n\t\t);\n\t}\n\tvoid method(Runnable a, Object b) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		assertEquals(List.of("\t\tmethod(x -> { a(); }, other);"), assertInstanceOf(SpanReformat.Reformatted.class, result).lines());
 	}
 
@@ -132,7 +132,7 @@ public class JavaArgListReformatterTest {
 	public void reformatCollapsesOneLineSwitchArgument() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\tswitch (x) { case 1 -> a; default -> b; }, other\n\t\t);\n\t}\n\tvoid method(Object a, Object b) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		assertEquals(List.of("\t\tmethod(switch (x) { case 1 -> a; default -> b; }, other);"), assertInstanceOf(SpanReformat.Reformatted.class, result).lines());
 	}
 
@@ -140,7 +140,7 @@ public class JavaArgListReformatterTest {
 	public void reformatCollapsesSingleArgumentCallThatFits() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\t1\n\t\t);\n\t}\n\tvoid method(int a) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		final var reformatted = assertInstanceOf(SpanReformat.Reformatted.class, result);
 		assertEquals(List.of("\t\tmethod(1);"), reformatted.lines());
 	}
@@ -149,7 +149,7 @@ public class JavaArgListReformatterTest {
 	public void reformatCtorDefCollapsesToOneLineWhenItFits() throws Exception {
 		final var source = "class Foo {\n\tFoo(\n\t\t\tint a, int b,\n\t\t\tint c\n\t) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.CTOR_DEF), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.CTOR_DEF), 120);
 		final var reformatted = assertInstanceOf(SpanReformat.Reformatted.class, result);
 		assertEquals(List.of("\tFoo(int a, int b, int c) {"), reformatted.lines());
 	}
@@ -158,7 +158,7 @@ public class JavaArgListReformatterTest {
 	public void reformatDeclinesBracedLambdaConfigAsSpecialArg() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(x ->\n\t\t\t\t{\n\t\t\t\t\tuse(x);\n\t\t\t\t});\n\t}\n\tvoid method(Consumer c) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		final var cannot = assertInstanceOf(SpanReformat.CannotReformat.class, result);
 		assertEquals(SpanReformat.Reason.SPECIAL_ARG, cannot.reason());
 	}
@@ -168,7 +168,7 @@ public class JavaArgListReformatterTest {
 		final var escapedBackslash = "\\" + "u005c";
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\ta,\n\t\t\t\t\"x" + escapedBackslash.repeat(2) + "y\"\n\t\t);\n\t}\n\tvoid method(int a, String b) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		assertEquals(SpanReformat.Reason.ESCAPED_DELIMITER, assertInstanceOf(SpanReformat.CannotReformat.class, result).reason());
 	}
 
@@ -176,7 +176,7 @@ public class JavaArgListReformatterTest {
 	public void reformatDeclinesSeparatorOnVerbatimLineWhoseCommentPositionIsUntrustworthy() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\t/* c1\n\t\t\t\thttp://x */ first,\n\t\t\t\t2\n\t\t);\n\t}\n\tvoid method(Object a, Object b) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		assertEquals(SpanReformat.Reason.MULTILINE_LITERAL, assertInstanceOf(SpanReformat.CannotReformat.class, result).reason());
 	}
 
@@ -184,7 +184,7 @@ public class JavaArgListReformatterTest {
 	public void reformatDeclinesSeparatorWhenAnApostropheMasksATrailingComment() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(a, /* c1\n\t\t\t\tit's c2 */ b // note\n\t\t\t\t, c);\n\t}\n\tvoid method(Object a, Object b, Object c) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		assertEquals(SpanReformat.Reason.MULTILINE_LITERAL, assertInstanceOf(SpanReformat.CannotReformat.class, result).reason());
 	}
 
@@ -192,7 +192,7 @@ public class JavaArgListReformatterTest {
 	public void reformatDeclinesSeparatorWhenATextBlockDelimiterMasksATrailingComment() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\t\"\"\"\n\t\t\t\ttext\"\"\"  // note\n\t\t\t\t, b\n\t\t);\n\t}\n\tvoid method(String a, Object b) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		assertEquals(SpanReformat.Reason.MULTILINE_LITERAL, assertInstanceOf(SpanReformat.CannotReformat.class, result).reason());
 	}
 
@@ -200,7 +200,7 @@ public class JavaArgListReformatterTest {
 	public void reformatDeclinesTernaryConfigAsSpecialArg() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(true\n\t\t\t\t? \"a\"\n\t\t\t\t: \"b\");\n\t}\n\tvoid method(Object a) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		final var cannot = assertInstanceOf(SpanReformat.CannotReformat.class, result);
 		assertEquals(SpanReformat.Reason.SPECIAL_ARG, cannot.reason());
 	}
@@ -209,7 +209,7 @@ public class JavaArgListReformatterTest {
 	public void reformatEmitsCommentSwallowedSegmentVerbatim() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\t1 // note\n\t\t\t\t\t\t+ 2,\n\t\t\t\t3\n\t\t);\n\t}\n\tvoid method(int a, int b) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		final var reformatted = assertInstanceOf(SpanReformat.Reformatted.class, result);
 		assertEquals(List.of("\t\tmethod(", "\t\t\t\t1 // note", "\t\t\t\t+ 2,", "\t\t\t\t3", "\t\t);"), reformatted.lines());
 	}
@@ -218,7 +218,7 @@ public class JavaArgListReformatterTest {
 	public void reformatHoistsCommaBeforeNonLastArgTrailingComment() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\t1 // note\n\t\t\t\t, 2\n\t\t);\n\t}\n\tvoid method(int a, int b) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		final var reformatted = assertInstanceOf(SpanReformat.Reformatted.class, result);
 		assertEquals(List.of("\t\tmethod(", "\t\t\t\t1, // note", "\t\t\t\t2", "\t\t);"), reformatted.lines());
 	}
@@ -230,7 +230,7 @@ public class JavaArgListReformatterTest {
 	public void reformatHoistsCommaBeforeOwnLineCommentAfterVerbatimArgument() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(first, () -> {\n\t\t\t\t\tgo();\n\t\t\t\t}\n\t\t\t\t// TODO: use a method reference\n\t\t\t\t, second);\n\t}\n\tvoid method(Object a, Runnable b, Object c) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		final var reformatted = assertInstanceOf(SpanReformat.Reformatted.class, result);
 		assertEquals(
 				List.of(
@@ -245,7 +245,7 @@ public class JavaArgListReformatterTest {
 	public void reformatHoistsCommaWhenABlockCommentClosesBeforeATrailingCommentOnTheSameLine() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(a, /* c1\n\t\t\t\tplain c2 */ b // note\n\t\t\t\t, c);\n\t}\n\tvoid method(Object a, Object b, Object c) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		final var reformatted = assertInstanceOf(SpanReformat.Reformatted.class, result);
 		assertEquals(
 				List.of("\t\tmethod(", "\t\t\t\ta,", "\t\t\t\t/* c1", "\t\t\t\tplain c2 */ b, // note", "\t\t\t\tc", "\t\t);"),
@@ -257,7 +257,7 @@ public class JavaArgListReformatterTest {
 	public void reformatKeepsAnonClassArgumentVerbatimInSplit() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\tnew Runnable() {\n\t\t\t\t\tpublic void run() {\n\t\t\t\t\t\tstep1();\n\t\t\t\t\t\tstep2();\n\t\t\t\t\t}\n\t\t\t\t}, other\n\t\t);\n\t}\n\tvoid method(Runnable a, Object b) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		assertEquals(
 				List.of("\t\tmethod(", "\t\t\t\tnew Runnable() {", "\t\t\t\t\tpublic void run() {", "\t\t\t\t\t\tstep1();", "\t\t\t\t\t\tstep2();", "\t\t\t\t\t}", "\t\t\t\t},", "\t\t\t\tother", "\t\t);"),
 				assertInstanceOf(SpanReformat.Reformatted.class, result).lines()
@@ -268,7 +268,7 @@ public class JavaArgListReformatterTest {
 	public void reformatKeepsAnonClassWithFieldVerbatimInSplit() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\tnew Object() {\n\t\t\t\t\tint n = 1;\n\t\t\t\t}, other\n\t\t);\n\t}\n\tvoid method(Object a, Object b) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		assertEquals(
 				List.of("\t\tmethod(", "\t\t\t\tnew Object() {", "\t\t\t\t\tint n = 1;", "\t\t\t\t},", "\t\t\t\tother", "\t\t);"),
 				assertInstanceOf(SpanReformat.Reformatted.class, result).lines()
@@ -279,7 +279,7 @@ public class JavaArgListReformatterTest {
 	public void reformatKeepsBlockCommentArgumentVerbatimInSplit() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\t/* c1\n\t\t\t\tc2 */ first,\n\t\t\t\t2\n\t\t);\n\t}\n\tvoid method(Object a, int b) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		final var reformatted = assertInstanceOf(SpanReformat.Reformatted.class, result);
 		assertEquals(List.of("\t\tmethod(", "\t\t\t\t/* c1", "\t\t\t\tc2 */ first,", "\t\t\t\t2", "\t\t);"), reformatted.lines());
 	}
@@ -288,7 +288,7 @@ public class JavaArgListReformatterTest {
 	public void reformatKeepsBracedLambdaArgumentVerbatimInSplit() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\tother, x -> {\n\t\t\t\t\ta();\n\t\t\t\t\tb();\n\t\t\t\t}, z\n\t\t);\n\t}\n\tvoid method(Object a, Runnable b, Object c) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		assertEquals(
 				List.of("\t\tmethod(", "\t\t\t\tother,", "\t\t\t\tx -> {", "\t\t\t\t\ta();", "\t\t\t\t\tb();", "\t\t\t\t},", "\t\t\t\tz", "\t\t);"),
 				assertInstanceOf(SpanReformat.Reformatted.class, result).lines()
@@ -299,7 +299,7 @@ public class JavaArgListReformatterTest {
 	public void reformatKeepsBracedLambdaArgumentVerbatimInSplitLastPosition() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\tother, x -> {\n\t\t\t\t\ta();\n\t\t\t\t\tb();\n\t\t\t\t}\n\t\t);\n\t}\n\tvoid method(Object a, Runnable b) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		assertEquals(
 				List.of("\t\tmethod(", "\t\t\t\tother,", "\t\t\t\tx -> {", "\t\t\t\t\ta();", "\t\t\t\t\tb();", "\t\t\t\t}", "\t\t);"),
 				assertInstanceOf(SpanReformat.Reformatted.class, result).lines()
@@ -310,7 +310,7 @@ public class JavaArgListReformatterTest {
 	public void reformatKeepsBracedLambdaOnOwnLineAfterCommaInSplit() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\ta,\n\t\t\t\t() -> {\n\t\t\t\t\tbody();\n\t\t\t\t}\n\t\t);\n\t}\n\tvoid method(Object a, Runnable b) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		assertEquals(
 				List.of("\t\tmethod(", "\t\t\t\ta,", "\t\t\t\t() -> {", "\t\t\t\t\tbody();", "\t\t\t\t}", "\t\t);"),
 				assertInstanceOf(SpanReformat.Reformatted.class, result).lines()
@@ -321,7 +321,7 @@ public class JavaArgListReformatterTest {
 	public void reformatKeepsBracelessBodyIndentInVerbatimBracedLambdaArgument() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\tother, x -> {\n\t\t\t\t\tif (x)\n\t\t\t\t\t\ta();\n\t\t\t\t\tb();\n\t\t\t\t}\n\t\t);\n\t}\n\tvoid method(Object a, Object b) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		assertEquals(
 				List.of("\t\tmethod(", "\t\t\t\tother,", "\t\t\t\tx -> {", "\t\t\t\t\tif (x)", "\t\t\t\t\t\ta();", "\t\t\t\t\tb();", "\t\t\t\t}", "\t\t);"),
 				assertInstanceOf(SpanReformat.Reformatted.class, result).lines()
@@ -332,7 +332,7 @@ public class JavaArgListReformatterTest {
 	public void reformatKeepsColonSyntaxSwitchArgumentVerbatimInSplit() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\tswitch (x) {\n\t\t\t\t\tcase 1:\n\t\t\t\t\t\ta();\n\t\t\t\t\t\tbreak;\n\t\t\t\t\tdefault:\n\t\t\t\t\t\tb();\n\t\t\t\t}, other\n\t\t);\n\t}\n\tvoid method(Object a, Object b) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		assertEquals(
 				List.of("\t\tmethod(", "\t\t\t\tswitch (x) {", "\t\t\t\t\tcase 1:", "\t\t\t\t\t\ta();", "\t\t\t\t\t\tbreak;", "\t\t\t\t\tdefault:", "\t\t\t\t\t\tb();", "\t\t\t\t},", "\t\t\t\tother", "\t\t);"),
 				assertInstanceOf(SpanReformat.Reformatted.class, result).lines()
@@ -343,7 +343,7 @@ public class JavaArgListReformatterTest {
 	public void reformatKeepsNestedCallWithBracedBlockVerbatimInSplit() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\twrap(x -> {\n\t\t\t\t\ta();\n\t\t\t\t\tb();\n\t\t\t\t}), other\n\t\t);\n\t}\n\tvoid method(Object a, Object b) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		assertEquals(
 				List.of("\t\tmethod(", "\t\t\t\twrap(x -> {", "\t\t\t\t\ta();", "\t\t\t\t\tb();", "\t\t\t\t}),", "\t\t\t\tother", "\t\t);"),
 				assertInstanceOf(SpanReformat.Reformatted.class, result).lines()
@@ -354,7 +354,7 @@ public class JavaArgListReformatterTest {
 	public void reformatKeepsSwitchArgumentVerbatimInSplit() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\tswitch (x) {\n\t\t\t\t\tcase 1 -> a;\n\t\t\t\t\tdefault -> b;\n\t\t\t\t}, other\n\t\t);\n\t}\n\tvoid method(Object a, Object b) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		assertEquals(
 				List.of("\t\tmethod(", "\t\t\t\tswitch (x) {", "\t\t\t\t\tcase 1 -> a;", "\t\t\t\t\tdefault -> b;", "\t\t\t\t},", "\t\t\t\tother", "\t\t);"),
 				assertInstanceOf(SpanReformat.Reformatted.class, result).lines()
@@ -365,7 +365,7 @@ public class JavaArgListReformatterTest {
 	public void reformatKeepsTextBlockAndBracedLambdaArgumentsVerbatim() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\t\"\"\"\n\t\t\t\ttb\"\"\", x -> {\n\t\t\t\t\ta();\n\t\t\t\t}, plain\n\t\t);\n\t}\n\tvoid method(String a, Runnable b, Object c) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		assertEquals(
 				List.of("\t\tmethod(", "\t\t\t\t\"\"\"", "\t\t\t\ttb\"\"\",", "\t\t\t\tx -> {", "\t\t\t\t\ta();", "\t\t\t\t},", "\t\t\t\tplain", "\t\t);"),
 				assertInstanceOf(SpanReformat.Reformatted.class, result).lines()
@@ -376,7 +376,7 @@ public class JavaArgListReformatterTest {
 	public void reformatKeepsTextBlockArgumentVerbatimInSplit() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\t\"\"\"\n\t\t\t\ttext\n\t\t\t\t\"\"\",\n\t\t\t\t2\n\t\t);\n\t}\n\tvoid method(Object a, int b) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		final var reformatted = assertInstanceOf(SpanReformat.Reformatted.class, result);
 		assertEquals(List.of("\t\tmethod(", "\t\t\t\t\"\"\"", "\t\t\t\ttext", "\t\t\t\t\"\"\",", "\t\t\t\t2", "\t\t);"), reformatted.lines());
 	}
@@ -385,7 +385,7 @@ public class JavaArgListReformatterTest {
 	public void reformatLiftsLeadingCommentFromBracedBlockArgument() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\ta, // leaked\n\t\t\t\t() -> {\n\t\t\t\t\tbody();\n\t\t\t\t}\n\t\t);\n\t}\n\tvoid method(Object a, Runnable b) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		assertEquals(
 				List.of("\t\tmethod(", "\t\t\t\ta, // leaked", "\t\t\t\t() -> {", "\t\t\t\t\tbody();", "\t\t\t\t}", "\t\t);"),
 				assertInstanceOf(SpanReformat.Reformatted.class, result).lines()
@@ -396,7 +396,7 @@ public class JavaArgListReformatterTest {
 	public void reformatLiftsLeadingCommentOnFirstSegmentToOpeningParenHead() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod( // note\n\t\t\t\ta, b\n\t\t);\n\t}\n\tvoid method(int a, int b) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		final var reformatted = assertInstanceOf(SpanReformat.Reformatted.class, result);
 		assertEquals(List.of("\t\tmethod( // note", "\t\t\t\ta,", "\t\t\t\tb", "\t\t);"), reformatted.lines());
 	}
@@ -405,7 +405,7 @@ public class JavaArgListReformatterTest {
 	public void reformatLiftsLeadingCommentToPreviousArgument() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\t1, // note\n\t\t\t\t2\n\t\t);\n\t}\n\tvoid method(int a, int b) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		final var reformatted = assertInstanceOf(SpanReformat.Reformatted.class, result);
 		assertEquals(List.of("\t\tmethod(", "\t\t\t\t1, // note", "\t\t\t\t2", "\t\t);"), reformatted.lines());
 	}
@@ -414,7 +414,7 @@ public class JavaArgListReformatterTest {
 	public void reformatLiftsOnlyFirstOfTwoOwnLineCommentsBeforeBracedBlockArgument() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\ta,\n\t\t\t\t// note1\n\t\t\t\t// note2\n\t\t\t\t() -> {\n\t\t\t\t\tbody();\n\t\t\t\t}\n\t\t);\n\t}\n\tvoid method(Object a, Runnable b) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		assertEquals(
 				List.of("\t\tmethod(", "\t\t\t\ta, // note1", "\t\t\t\t// note2", "\t\t\t\t() -> {", "\t\t\t\t\tbody();", "\t\t\t\t}", "\t\t);"),
 				assertInstanceOf(SpanReformat.Reformatted.class, result).lines()
@@ -425,7 +425,7 @@ public class JavaArgListReformatterTest {
 	public void reformatLiftsOnlyLiftedCommentWhenInteriorHasIdenticalText() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(x, // shared\n\t\t\t\t// shared\n\t\t\t\t() -> {\n\t\t\t\t\tbody();\n\t\t\t\t}\n\t\t);\n\t}\n\tvoid method(Object x, Runnable b) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		assertEquals(
 				List.of("\t\tmethod(", "\t\t\t\tx, // shared", "\t\t\t\t// shared", "\t\t\t\t() -> {", "\t\t\t\t\tbody();", "\t\t\t\t}", "\t\t);"),
 				assertInstanceOf(SpanReformat.Reformatted.class, result).lines()
@@ -436,7 +436,7 @@ public class JavaArgListReformatterTest {
 	public void reformatLiftsOwnLineCommentBeforeBracedBlockArgument() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\ta,\n\t\t\t\t// note\n\t\t\t\t() -> {\n\t\t\t\t\tbody();\n\t\t\t\t}\n\t\t);\n\t}\n\tvoid method(Object a, Runnable b) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		assertEquals(
 				List.of("\t\tmethod(", "\t\t\t\ta, // note", "\t\t\t\t() -> {", "\t\t\t\t\tbody();", "\t\t\t\t}", "\t\t);"),
 				assertInstanceOf(SpanReformat.Reformatted.class, result).lines()
@@ -447,7 +447,7 @@ public class JavaArgListReformatterTest {
 	public void reformatLiftsOwnLineCommentBeforeFirstVerbatimTextBlockArgumentToOpeningParenHead() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\t// note\n\t\t\t\t\"\"\"\n\t\t\t\ttext\"\"\",\n\t\t\t\tother\n\t\t);\n\t}\n\tvoid method(String a, Object b) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		assertEquals(
 				List.of("\t\tmethod( // note", "\t\t\t\t\"\"\"", "\t\t\t\ttext\"\"\",", "\t\t\t\tother", "\t\t);"),
 				assertInstanceOf(SpanReformat.Reformatted.class, result).lines()
@@ -458,7 +458,7 @@ public class JavaArgListReformatterTest {
 	public void reformatLiftsOwnLineCommentBeforeLastVerbatimTextBlockArgument() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\ta,\n\t\t\t\t// note\n\t\t\t\t\"\"\"\n\t\t\t\ttext\"\"\"\n\t\t);\n\t}\n\tvoid method(Object a, String b) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		assertEquals(
 				List.of("\t\tmethod(", "\t\t\t\ta, // note", "\t\t\t\t\"\"\"", "\t\t\t\ttext\"\"\"", "\t\t);"),
 				assertInstanceOf(SpanReformat.Reformatted.class, result).lines()
@@ -469,7 +469,7 @@ public class JavaArgListReformatterTest {
 	public void reformatLiftsOwnLineCommentBeforeVerbatimTextBlockArgument() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\ta,\n\t\t\t\t// note\n\t\t\t\t\"\"\"\n\t\t\t\ttext\"\"\",\n\t\t\t\tother\n\t\t);\n\t}\n\tvoid method(Object a, String b, Object c) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		assertEquals(
 				List.of("\t\tmethod(", "\t\t\t\ta, // note", "\t\t\t\t\"\"\"", "\t\t\t\ttext\"\"\",", "\t\t\t\tother", "\t\t);"),
 				assertInstanceOf(SpanReformat.Reformatted.class, result).lines()
@@ -480,7 +480,7 @@ public class JavaArgListReformatterTest {
 	public void reformatLiftsOwnLineCommentSeparatedByBlankBeforeBracedBlockArgument() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\ta,\n\t\t\t\t// note\n\n\t\t\t\t() -> {\n\t\t\t\t\tbody();\n\t\t\t\t}\n\t\t);\n\t}\n\tvoid method(Object a, Runnable b) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		assertEquals(
 				List.of("\t\tmethod(", "\t\t\t\ta, // note", "\t\t\t\t() -> {", "\t\t\t\t\tbody();", "\t\t\t\t}", "\t\t);"),
 				assertInstanceOf(SpanReformat.Reformatted.class, result).lines()
@@ -491,7 +491,7 @@ public class JavaArgListReformatterTest {
 	public void reformatLiftsOwnLineCommentWithLeadingBlankBeforeBracedBlockArgument() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\ta,\n\n\t\t\t\t// note\n\t\t\t\t() -> {\n\t\t\t\t\tbody();\n\t\t\t\t}\n\t\t);\n\t}\n\tvoid method(Object a, Runnable b) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		assertEquals(
 				List.of("\t\tmethod(", "\t\t\t\ta, // note", "\t\t\t\t() -> {", "\t\t\t\t\tbody();", "\t\t\t\t}", "\t\t);"),
 				assertInstanceOf(SpanReformat.Reformatted.class, result).lines()
@@ -502,7 +502,7 @@ public class JavaArgListReformatterTest {
 	public void reformatLiftsOwnLineCommentWithTrailingWhitespaceBeforeBracedBlockArgument() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\ta,\n\t\t\t\t// note  \n\t\t\t\t() -> {\n\t\t\t\t\tbody();\n\t\t\t\t}\n\t\t);\n\t}\n\tvoid method(Object a, Runnable b) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		assertEquals(
 				List.of("\t\tmethod(", "\t\t\t\ta, // note", "\t\t\t\t() -> {", "\t\t\t\t\tbody();", "\t\t\t\t}", "\t\t);"),
 				assertInstanceOf(SpanReformat.Reformatted.class, result).lines()
@@ -513,7 +513,7 @@ public class JavaArgListReformatterTest {
 	public void reformatLiteralNewCollapsesToOneLineWhenItFits() throws Exception {
 		final var source = "class C {\n\tstatic class Foo {\n\t\tFoo(int a, int b, int c) {\n\t\t}\n\t}\n\tvoid m() {\n\t\tnew Foo(\n\t\t\t\t1, 2,\n\t\t\t\t3\n\t\t);\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.LITERAL_NEW), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.LITERAL_NEW), 120);
 		final var reformatted = assertInstanceOf(SpanReformat.Reformatted.class, result);
 		assertEquals(List.of("\t\tnew Foo(1, 2, 3);"), reformatted.lines());
 	}
@@ -522,7 +522,7 @@ public class JavaArgListReformatterTest {
 	public void reformatMethodCallCollapseKeepsRawIndentWhenTheOpeningLineBeginsInsideABlockComment() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\t/* off\n\t\t   it was flaky */ method(\n\t\t\t\t1, 2,\n\t\t\t\t3\n\t\t);\n\t}\n\tvoid method(int a, int b, int c) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		final var reformatted = assertInstanceOf(SpanReformat.Reformatted.class, result);
 		assertEquals(List.of("\t\t   it was flaky */ method(1, 2, 3);"), reformatted.lines());
 	}
@@ -531,7 +531,7 @@ public class JavaArgListReformatterTest {
 	public void reformatMethodCallCollapsesToOneLineWhenItFits() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\t1, 2,\n\t\t\t\t3\n\t\t);\n\t}\n\tvoid method(int a, int b, int c) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		final var reformatted = assertInstanceOf(SpanReformat.Reformatted.class, result);
 		assertEquals(2, reformatted.fromIndex());
 		assertEquals(5, reformatted.toIndex());
@@ -542,7 +542,7 @@ public class JavaArgListReformatterTest {
 	public void reformatMethodDefCollapsesToOneLineWhenItFits() throws Exception {
 		final var source = "class C {\n\tvoid m(\n\t\t\tint a, int b,\n\t\t\tint c\n\t) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_DEF), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_DEF), 120);
 		final var reformatted = assertInstanceOf(SpanReformat.Reformatted.class, result);
 		assertEquals(List.of("\tvoid m(int a, int b, int c) {"), reformatted.lines());
 	}
@@ -551,7 +551,7 @@ public class JavaArgListReformatterTest {
 	public void reformatSkipsLiftedCommentLineOnVerbatimSegment() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\ta, // leaked\n\t\t\t\tb // mid\n\t\t\t\t\t\t+ c,\n\t\t\t\td\n\t\t);\n\t}\n\tvoid method(int a, int b, int c) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		final var reformatted = assertInstanceOf(SpanReformat.Reformatted.class, result);
 		assertEquals(List.of("\t\tmethod(", "\t\t\t\ta, // leaked", "\t\t\t\tb // mid", "\t\t\t\t+ c,", "\t\t\t\td", "\t\t);"), reformatted.lines());
 	}
@@ -560,7 +560,7 @@ public class JavaArgListReformatterTest {
 	public void reformatSplitsEachArgumentWhenTheOneLineFormExceedsTheWidth() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\t1, 2,\n\t\t\t\t3\n\t\t);\n\t}\n\tvoid method(int a, int b, int c) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 10, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 10);
 		final var reformatted = assertInstanceOf(SpanReformat.Reformatted.class, result);
 		assertEquals(2, reformatted.fromIndex());
 		assertEquals(5, reformatted.toIndex());
@@ -571,7 +571,7 @@ public class JavaArgListReformatterTest {
 	public void reformatSuperCtorCallCollapsesToOneLineWhenItFits() throws Exception {
 		final var source = "class C extends B {\n\tC() {\n\t\tsuper(\n\t\t\t\t1, 2,\n\t\t\t\t3\n\t\t);\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.SUPER_CTOR_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.SUPER_CTOR_CALL), 120);
 		final var reformatted = assertInstanceOf(SpanReformat.Reformatted.class, result);
 		assertEquals(List.of("\t\tsuper(1, 2, 3);"), reformatted.lines());
 	}
@@ -580,7 +580,7 @@ public class JavaArgListReformatterTest {
 	public void reformatTrimsBlankLineBetweenVerbatimArgumentAndSeparator() throws Exception {
 		final var source = "class C {\n\tvoid m() {\n\t\tmethod(\n\t\t\t\t() -> {\n\t\t\t\t\tb();\n\t\t\t\t}\n\n\t\t\t\t, y\n\t\t);\n\t}\n\tvoid method(Runnable a, Object b) {\n\t}\n}";
 		final var root = parse(source);
-		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120, 4);
+		final var result = JavaArgListReformatter.reformat(new ArrayList<>(List.of(source.split("\n", -1))), findFirst(root, TokenTypes.METHOD_CALL), 120);
 		assertEquals(
 				List.of("\t\tmethod(", "\t\t\t\t() -> {", "\t\t\t\t\tb();", "\t\t\t\t},", "\t\t\t\ty", "\t\t);"),
 				assertInstanceOf(SpanReformat.Reformatted.class, result).lines()

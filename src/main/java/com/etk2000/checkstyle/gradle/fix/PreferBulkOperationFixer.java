@@ -87,8 +87,6 @@ class PreferBulkOperationFixer implements CheckstyleFixer {
 					: SkipMessages.PREFER_BULK_SKIP_COMMENT
 			);
 		}
-		if (SpanRewrite.lengthensPastBudget(lines, span, fix))
-			return new SkipResult(SkipMessages.PREFER_BULK_SKIP_LINE_BUDGET);
 
 		final var imports = requiredImports(op);
 		return imports.isEmpty()

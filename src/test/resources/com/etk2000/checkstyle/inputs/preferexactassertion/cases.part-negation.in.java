@@ -34,7 +34,7 @@ class NegationChainBudgetEvenAtLimitSlice {
 	}
 
 	void m(Settings appSettings) {
-		assertTrue( // violation: Remove the redundant negations from the 'assertTrue' argument.
+		assertTrue( // violation [maxLineLength>=120]: Remove the redundant negations from the 'assertTrue' argument.
 				!!appSettings.getNestedConfigurationSection().resolveDefaultValueProviderInstance().hasCurrentValue()
 		);
 	}
@@ -43,6 +43,7 @@ class NegationChainBudgetEvenAtLimitSlice {
 
 // === case: negation_chain_budget_odd_at_limit ===
 // imports: static org.junit.jupiter.api.Assertions.assertFalse
+// imports: static org.junit.jupiter.api.Assertions.assertTrue
 class NegationChainBudgetOddAtLimitSlice {
 	interface Provider {
 		boolean hasCurrentValue();
@@ -57,7 +58,7 @@ class NegationChainBudgetOddAtLimitSlice {
 	}
 
 	void m(Settings appSettings) {
-		assertFalse( // violation: Use 'assertTrue' instead of 'assertFalse' with a negated argument.
+		assertFalse( // violation [maxLineLength>=120]: Use 'assertTrue' instead of 'assertFalse' with a negated argument.
 				!!!appSettings.getNestedConfigurationSection().resolveDefaultValueProviderInstance().hasCurrentValue()
 		);
 	}

@@ -1,5 +1,7 @@
 package com.etk2000.checkstyle.gradle.fix;
 
+import static java.util.Objects.requireNonNull;
+
 import com.etk2000.checkstyle.AstSpan;
 import com.etk2000.checkstyle.AstSpan.TextPos;
 import com.etk2000.checkstyle.AstSpan.TextSpan;
@@ -10,7 +12,9 @@ import com.etk2000.checkstyle.RedundantAnnotationSyntaxCheck;
 import com.etk2000.checkstyle.RedundantAnnotationSyntaxCheck.AnnotationSyntaxTarget;
 import com.etk2000.checkstyle.SpanComments;
 import com.etk2000.checkstyle.format.SpanEdges;
+import com.puppycrawl.tools.checkstyle.api.TokenTypes;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import javax.annotation.CheckReturnValue;
@@ -72,13 +76,14 @@ class RedundantAnnotationSyntaxFixer implements CheckstyleFixer {
 		final var separated = !suffix.isEmpty()
 				&& (LineText.isIdentifierPart(suffix.charAt(0)) || suffix.charAt(0) == '@');
 		final var body = (comments.isEmpty() ? "" : ' ' + String.join(" ", comments)) + (separated ? " " : "");
-		return rewritten(lines, span, edges, body);
+		return rewritten(span, edges, body);
 	}
 
 	/**
 	 * The edit taking {@code target}'s {@code value =} out, or the reason there is none. The whole
 	 * annotation is folded onto one line when it was written across several and folding is safe;
-	 * otherwise only the key and the {@code =} go, which leaves the annotation spread as written.
+	 * otherwise only the key and the {@code =} go, which leaves the annotation spread as written and
+	 * every comment where it is.
 	 */
 	@CheckReturnValue
 	@Nonnull
@@ -91,27 +96,24 @@ class RedundantAnnotationSyntaxFixer implements CheckstyleFixer {
 		final var folded = foldedAnnotation(lines, target, valueStart);
 		if (folded != null)
 			return folded;
+		if (keyStart.line() != valueStart.line())
+			return keyTakenOutInPlace(lines, target, keyStart);
 
 		final var span = new TextSpan(keyStart, valueStart);
 		final var edges = SpanEdges.of(
 				lines, keyStart.line(), keyStart.index(), valueStart.line(), valueStart.index()
 		);
 		final var comments = SpanComments.inside(lines, span, List.of());
-		final var refusal = foldRefusal(lines, span, comments, edges.suffix());
-		if (refusal != null)
-			return refusal;
-
 		// the value follows immediately, so a carried comment is spaced off it rather than off the
 		// `(` in front, which cannot read as one token with anything
 		final var body = comments.isEmpty() ? "" : String.join(" ", comments) + ' ';
-		return rewritten(lines, span, edges, body);
+		return rewritten(span, edges, body);
 	}
 
 	/**
 	 * {@code target}'s whole annotation on one line without the {@code value =}, or null when it is
-	 * already on one line, when folding it would lose something, or when the result would not fit.
-	 * Null here is a fall-back rather than a refusal: the key still goes, the annotation just keeps
-	 * the lines it was written on.
+	 * already on one line, when folding it would lose something, or when the joined line would be
+	 * over the limit and wider than every line it joins.
 	 */
 	@CheckReturnValue
 	@Nullable
@@ -158,12 +160,10 @@ class RedundantAnnotationSyntaxFixer implements CheckstyleFixer {
 				+ (trailing.isEmpty() ? "" : ' ' + String.join(" ", trailing))
 				+ ')'
 				+ edges.suffix();
-		// no exemption for a span already over the budget, which is the rule the other emission site
-		// carries: joining can make a line far longer than any it replaces, so the exemption would
-		// buy nothing and cost that
-		return LineLength.tabExpandedLength(collapsed) > LineLength.MAX_LINE_LENGTH
-				? null
-				: new FixResult(start.line(), end.line(), List.of(collapsed));
+		// the fold is only a tidy-up once the key goes, and the lines as written already hold the
+		// annotation, so it is not worth a joined line past the limit that is wider than all of them
+		final var fix = new FixResult(start.line(), end.line(), List.of(collapsed));
+		return SpanRewrite.widensPastBudget(lines, fix) ? null : fix;
 	}
 
 	/**
@@ -198,20 +198,57 @@ class RedundantAnnotationSyntaxFixer implements CheckstyleFixer {
 		return null;
 	}
 
-	/** The edit replacing {@code span} with {@code body}, or the reason there is none. */
+	/**
+	 * The edit taking {@code target}'s key and {@code =} out where they are written, for a key on a
+	 * line above its value: the annotation keeps its lines, and only a blank line from the key to the
+	 * {@code =} goes.
+	 */
 	@CheckReturnValue
 	@Nonnull
-	private static FixAttempt rewritten(
+	private static FixResult keyTakenOutInPlace(
 			@Nonnull List<String> lines,
-			@Nonnull TextSpan span,
-			@Nonnull SpanEdges edges,
-			@Nonnull String body
+			@Nonnull AnnotationSyntaxTarget target,
+			@Nonnull TextPos keyStart
 	) {
-		final var rewritten = edges.prefix() + body + edges.suffix();
-		final var fix = new FixResult(span.start().line(), span.end().line(), List.of(rewritten));
-		return SpanRewrite.lengthensPastBudget(lines, span, fix)
-				? new SkipResult(SkipMessages.ANNOTATION_SYNTAX_SKIP_LINE_BUDGET)
-				: fix;
+		final var key = requireNonNull(target.key());
+		final var assign = requireNonNull(key.getParent().findFirstToken(TokenTypes.ASSIGN));
+		final var keyEnd = requireNonNull(AstSpan.tokenEnd(lines, key));
+		final var assignStart = requireNonNull(AstSpan.tokenStart(lines, assign));
+		final var assignEnd = requireNonNull(AstSpan.tokenEnd(lines, assign));
+		final var first = keyStart.line();
+		final var edited = new ArrayList<>(lines.subList(first, assignEnd.line() + 1));
+		final var assignLine = assignStart.line() - first;
+		edited.set(assignLine, withoutToken(edited.get(assignLine), assignStart.index(), assignEnd.index()));
+		edited.set(0, withoutToken(edited.getFirst(), keyStart.index(), keyEnd.index()));
+		edited.removeIf(String::isBlank);
+		return new FixResult(first, assignEnd.line(), edited);
+	}
+
+	/** The edit replacing {@code span} with {@code body}. */
+	@CheckReturnValue
+	@Nonnull
+	private static FixResult rewritten(@Nonnull TextSpan span, @Nonnull SpanEdges edges, @Nonnull String body) {
+		return new FixResult(span.start().line(), span.end().line(), List.of(edges.prefix() + body + edges.suffix()));
+	}
+
+	/**
+	 * {@code line} without the token at {@code [start, end)}: the whitespace after it goes too, or,
+	 * when nothing but whitespace follows it, the whitespace before it, so no line ends in a blank. A
+	 * comment the token stood in front of keeps one space off the code it now follows
+	 * ({@code @A(value // note} becomes {@code @A( // note}).
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static String withoutToken(@Nonnull String line, int start, int end) {
+		final var before = line.substring(0, start);
+		final var after = line.substring(end);
+		if (after.isBlank())
+			return before.stripTrailing();
+
+		final var rest = after.stripLeading();
+		final var spaced = !before.isEmpty() && !Character.isWhitespace(before.charAt(before.length() - 1))
+				&& (rest.startsWith("//") || rest.startsWith("/*"));
+		return before + (spaced ? " " : "") + rest;
 	}
 
 	@Nonnull

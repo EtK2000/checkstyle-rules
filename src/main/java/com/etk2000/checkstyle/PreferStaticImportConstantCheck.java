@@ -21,7 +21,7 @@ import javax.annotation.Nullable;
 /**
  * Flags {@code static final} fields whose initializer aliases another class's
  * static constant, e.g.
- * {@code private static final int MAX_LINE_LENGTH = LineLength.MAX_LINE_LENGTH;}.
+ * {@code private static final int MAX_LINE_LENGTH = LineLength.DEFAULT_MAX_LINE_LENGTH;}.
  * The recommended replacement is to delete the field and add
  * {@code import static <FQCN>.<CONST>;}.
  *

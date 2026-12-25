@@ -393,12 +393,13 @@ class InputControlFlowBracesDoWhileTier3WhileSameLineComplexRhsSliceViolation {
 // === end ===
 
 // === case: on_do_line_after_statement_body_spans_lines ===
-// skip-reason: cannot reshape the do-while body: it does not end in a semicolon
 class InputControlFlowBracesOnDoLineAfterStatementBodySpansLinesSliceViolation {
 	void m(int x) {
-		--x; do x = x
-				+ 1;
-		while (x > 0);
+		--x;
+		do {
+			x = x
+					+ 1;
+		} while (x > 0);
 	}
 }
 // === end ===
@@ -447,6 +448,32 @@ class InputControlFlowBracesOnDoLineBlockCommentOpensSliceViolation {
 }
 // === end ===
 
+// === case: on_do_line_body_braced_if_spans_lines ===
+class InputControlFlowBracesOnDoLineBodyBracedIfSpansLinesSliceViolation {
+	void m(int x) {
+		do {
+			if (x > 5) {
+				--x;
+				use(x);
+			}
+		} while (x > 0);
+	}
+}
+// === end ===
+
+// === case: on_do_line_body_braced_if_while_cuddled ===
+class InputControlFlowBracesOnDoLineBodyBracedIfWhileCuddledSliceViolation {
+	void m(int x) {
+		do {
+			if (x > 5) {
+				--x;
+				use(x);
+			}
+		} while (x > 0);
+	}
+}
+// === end ===
+
 // === case: on_do_line_body_call_ending_in_do_word ===
 class InputControlFlowBracesOnDoLineBodyCallEndingInDoWordSliceViolation {
 	void m(int x) {
@@ -491,24 +518,120 @@ class InputControlFlowBracesOnDoLineBodyCallSupplementaryBeforeDoWordSliceViolat
 }
 // === end ===
 
+// === case: on_do_line_body_lambda_spans_lines ===
+class InputControlFlowBracesOnDoLineBodyLambdaSpansLinesSliceViolation {
+	void m(int x) {
+		do {
+			run(() -> {
+				use(x);
+				use(x);
+			});
+		} while (x > 0);
+	}
+}
+// === end ===
+
 // === case: on_do_line_body_runs_onto_while_line ===
-// skip-reason: cannot reshape the do-while body: it runs onto the line its closing while shares
 // imports: java.util.List
 class InputControlFlowBracesOnDoLineBodyRunsOntoWhileLineSliceViolation {
 	void m(List<Integer> list) {
-		do list
-				.add(1); while (list.size() < 10);
+		do {
+			list
+					.add(1);
+		} while (list.size() < 10);
 	}
 }
 // === end ===
 
 // === case: on_do_line_body_spans_lines ===
-// skip-reason: cannot reshape the do-while body: it does not end in a semicolon
 class InputControlFlowBracesOnDoLineBodySpansLinesSliceViolation {
 	void m(int x) {
-		do x = x
-				+ 1;
-		while (x > 0);
+		do {
+			x = x
+					+ 1;
+		} while (x > 0);
+	}
+}
+// === end ===
+
+// === case: on_do_line_body_spans_lines_comment_before_while ===
+class InputControlFlowBracesOnDoLineBodySpansLinesCommentBeforeWhileSliceViolation {
+	void m(int x) {
+		do {
+			x = x
+					+ 1;
+			// note
+		} while (x > 0);
+	}
+}
+// === end ===
+
+// === case: on_do_line_body_spans_lines_compound_assign ===
+class InputControlFlowBracesOnDoLineBodySpansLinesCompoundAssignSliceViolation {
+	void m(long accumulated, boolean flag) {
+		do {
+			accumulated +=
+					3000000000L;
+		} while (flag);
+	}
+}
+// === end ===
+
+// === case: on_do_line_body_spans_lines_labeled ===
+class InputControlFlowBracesOnDoLineBodySpansLinesLabeledSliceViolation {
+	void m(int x) {
+		outer: do {
+			x = x
+					+ 1;
+		} while (x > 0);
+	}
+}
+// === end ===
+
+// === case: on_do_line_body_spans_lines_semicolon_on_next_line ===
+class InputControlFlowBracesOnDoLineBodySpansLinesSemicolonOnNextLineSliceViolation {
+	void m(int x) {
+		do {
+			--x
+					;
+		} while (x > 0);
+	}
+}
+// === end ===
+
+// === case: on_do_line_body_spans_lines_semicolon_on_while_line ===
+class InputControlFlowBracesOnDoLineBodySpansLinesSemicolonOnWhileLineSliceViolation {
+	void m(int x) {
+		do {
+			--x
+			;
+		} while (x < 3);
+	}
+}
+// === end ===
+
+// === case: on_do_line_body_spans_lines_text_block ===
+class InputControlFlowBracesOnDoLineBodySpansLinesTextBlockSliceViolation {
+	void m(String s) {
+		do {
+			s = s.isEmpty()
+					? """
+					abc
+
+					def"""
+					: s;
+		} while (s.isEmpty());
+	}
+}
+// === end ===
+
+// === case: on_do_line_body_spans_lines_trailing_comment ===
+class InputControlFlowBracesOnDoLineBodySpansLinesTrailingCommentSliceViolation {
+	void m(int x) {
+		do {
+			x = x // note
+					+ 1;
+		} while (x > 0);
 	}
 }
 // === end ===
@@ -651,6 +774,51 @@ class InputControlFlowBracesOwnLineBodyDoAfterStatementSplitsLineSliceViolation 
 		--x;
 		do --x;
 		while (x > 0);
+	}
+}
+// === end ===
+
+// === case: own_line_body_semicolon_on_while_line ===
+class InputControlFlowBracesOwnLineBodySemicolonOnWhileLineSliceViolation {
+	void m(int x) {
+		do {
+			--x
+		;
+		} while (x < 3);
+	}
+}
+// === end ===
+
+// === case: own_line_body_semicolon_on_while_line_block_comment_after ===
+class InputControlFlowBracesOwnLineBodySemicolonOnWhileLineBlockCommentAfterSliceViolation {
+	void m(int x) {
+		do {
+			--x
+		; /* note */
+		} while (x < 3);
+	}
+}
+// === end ===
+
+// === case: own_line_body_semicolon_on_while_line_block_comment_before ===
+class InputControlFlowBracesOwnLineBodySemicolonOnWhileLineBlockCommentBeforeSliceViolation {
+	void m(int x) {
+		do {
+			--x
+		/* note */ ;
+		} while (x < 3);
+	}
+}
+// === end ===
+
+// === case: own_line_body_spans_lines_semicolon_on_while_line ===
+class InputControlFlowBracesOwnLineBodySpansLinesSemicolonOnWhileLineSliceViolation {
+	void m(int x) {
+		do {
+			x
+					-= 1
+		;
+		} while (x < 3);
 	}
 }
 // === end ===

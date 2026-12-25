@@ -63,8 +63,7 @@ class PreferLiteralSuffixFixer implements CheckstyleFixer {
 	}
 
 	/**
-	 * The edit removing {@code target}'s cast, or a skip when the rewrite would lose text or overrun
-	 * the line budget.
+	 * The edit removing {@code target}'s cast, or a skip when the rewrite would lose text.
 	 *
 	 * <p>The deleted range ends at the subject's first token rather than at the cast's own closing
 	 * parenthesis, so parentheses around the subject survive and so does a comment written between
@@ -121,9 +120,7 @@ class PreferLiteralSuffixFixer implements CheckstyleFixer {
 
 		final var rewritten = edges.prefix() + text + edges.suffix()
 				+ (comment.isEmpty() ? "" : ' ' + comment);
-		return LineLength.tabExpandedLength(rewritten) > LineLength.MAX_LINE_LENGTH
-				? new SkipResult(SkipMessages.PREFER_LITERAL_SUFFIX_SKIP_LINE_BUDGET)
-				: new FixResult(start.line(), end.line(), List.of(rewritten));
+		return new FixResult(start.line(), end.line(), List.of(rewritten));
 	}
 
 	@Nonnull

@@ -7,13 +7,11 @@ elements themselves are copied as written, so an element keeps its spacing, its 
 whatever punctuation it contains.
 
 An initializer that spans lines is folded onto one, which removes the wrapper from a call written
-across several lines. A fold whose result would be longer than the line-length budget is refused
-instead, so the fixer never hands back a file carrying a violation it created. The exception is a
-line the region being rewritten touches that is already over the budget, measured whole rather than
-only over the part inside the region: folding cannot bring such a line under, so the wrapper comes
-off anyway, even when the folded line ends up longer than the one it replaced. The region is the
-creation itself, except for an empty initializer with an argument in front of it, where it starts
-at the comma between them and so takes in the line that argument ends on.
+across several lines. The wrapper comes off however long the folded line gets: a line past the
+configured line limit (120 by default, tabs counting as 4) is left to the long-line re-wrap, which
+splits the call's arguments (`IntStream.of(` / `111111111,` / ... / `);`) or breaks the line at its
+operators (`final var text = IntStream.of()` / `+ "..."`). A tool directive trailing the line
+(`}); // NOSONAR`) keeps it long.
 
 A comment written between the `new` and the opening brace is carried to the front of the elements,
 because that whole region is deleted. A comment after the initializer's trailing comma is carried
@@ -58,7 +56,6 @@ A supplementary character written ahead of the call does not shift the fix.
 | Pattern | Reason |
 | --- | --- |
 | A comment anywhere inside a creation that spans lines | Folding the span onto one line would put whatever followed a `//` comment inside it, and a block comment fares no better once the lines are joined, so the creation is left alone. This covers a comment between the elements, one in the deleted head between `new` and `{`, and one that is the whole body of an empty initializer. A comment inside a creation written on one line is kept |
-| A fold whose result would exceed the line-length budget | The wrapper would come off at the cost of a line the project's own `LineLength` rule rejects. A creation is folded anyway when any line the region being rewritten touches is already over the budget in full, text outside the region on that line included, since folding cannot bring it under. For an empty initializer with an argument in front of it that region starts at the comma between them, so an over-budget line belonging to that argument exempts the fold too |
 | A text block inside an initializer that spans lines | A text block's opening delimiter has to be the last thing on its line, so folding would delete the line break the block depends on |
 | Multi-dimensional array with nested brace-initializer elements (`new T[][]{{"a"}, {"b"}}`) | Each element is a bare `{...}` initializer, valid only inside a `new T[]`; splicing them as arguments would not compile |
 | A position whose text has moved under an earlier fix in the same pass | Nothing the check recognises sits at the reported position any more, so the fix is left for the next pass |

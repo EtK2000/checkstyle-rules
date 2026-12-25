@@ -32,7 +32,7 @@ moves to its own line while keeping the braces.
 | Blank line between header and brace | `if (c)\n\n{` | Yes | Dropped |
 | Multi-line header | `if (a\n\t\t&& b)\n{`, a header ending in a text block's closing `"""))` | Yes | `{` on the header's last line |
 | GNU or mis-indented brace | `if (c)\n\t{\n\t\tx;\n\t}`, `if (c)\n{` one level shallower, a tab-and-space brace indent | Yes | The body and `}` are re-indented to the statement's indentation by the same amount the brace moved. A text block in the body shifts with it, which keeps its value. Blank lines stay blank, and a body line not carrying the brace's indent (a comment at column 0) stays as written. A brace line that begins inside a block comment's continuation is not taken as a re-indent |
-| Line past 120 columns after the pull-up | | Yes | No length limit applies |
+| Line past the configured line limit (120 by default) after the pull-up | | Yes | No length limit applies |
 
 ## Not supported
 

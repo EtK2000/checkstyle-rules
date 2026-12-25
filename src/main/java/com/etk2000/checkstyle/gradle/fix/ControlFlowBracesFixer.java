@@ -298,11 +298,6 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		if (JavaLineScanner.stateAfter(bodyText, JavaLineScanner.LexerState.NONE).inTextBlock())
 			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_TEXT_BLOCK);
 
-		final var bodyCode = maskLiteralsAndComments(bodyText).strip();
-
-		if (!bodyCode.endsWith(";") && !bodyCode.endsWith("}"))
-			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_NO_SEMICOLON);
-
 		final var trailer = carried.doLineTrailer();
 		final var result = new ArrayList<String>();
 		switch (tier) {
@@ -568,7 +563,14 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 		final var whileColumn = shape.whileLine() == lineIndex
 				? LineText.columnOfCharIndex(doLine, LineText.charIndexOfColumn(line, shape.whileColumn()) - charColumn + indent.length())
 				: shape.whileColumn();
-		final var attempt = fixDoWhile(split, lineIndex + 1, indent, new DoWhileShape(shape.tier(), shape.whileLine() + 1, whileColumn, shape.whileOnBodyLine()));
+		final var splitShape = new DoWhileShape(
+				shape.tier(),
+				shape.whileLine() + 1,
+				whileColumn,
+				shape.whileOnBodyLine(),
+				shape.bodySpansLines()
+		);
+		final var attempt = fixDoWhile(split, lineIndex + 1, indent, splitShape);
 		if (!(attempt instanceof FixResult reshaped))
 			return attempt;
 
@@ -906,10 +908,39 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 	) {
 		final var afterDo = line.substring(doIdx + 2).stripLeading();
 		final var terminator = terminatorAt(lines, shape);
+		if (shape.bodySpansLines())
+			return fixOnDoLineMissingBraces(lines, lineIndex, afterDo, indent, terminator);
 		if (terminator.line() == lineIndex)
 			return fixOnDoLineWhileSameLine(line, line.length() - afterDo.length(), terminator, lineIndex, indent, shape.tier());
 
-		return fixOnDoLineWhileNextLine(lines, afterDo, lineIndex, indent, shape, terminator);
+		return fixOnDoLineWhileNextLine(lines, afterDo, lineIndex, indent, shape);
+	}
+
+	/**
+	 * Wraps a braceless body that opens on the {@code do} line and runs onto later lines in braces.
+	 * The body moves below the {@code do}, and every line after it, a text block's included, moves
+	 * one level deeper with it, which keeps a text block's incidental indentation and so its value.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static FixAttempt fixOnDoLineMissingBraces(
+			@Nonnull List<String> lines,
+			int lineIndex,
+			@Nonnull String afterDo,
+			@Nonnull String indent,
+			@Nonnull Terminator terminator
+	) {
+		final var result = new ArrayList<String>();
+		result.add(indent + "do {");
+		result.add(indent + '\t' + afterDo.stripTrailing());
+		for (var i = lineIndex + 1; i < terminator.line(); ++i) {
+			final var line = lines.get(i);
+			result.add(line.isBlank() ? line : '\t' + line);
+		}
+		if (!terminator.before().isBlank())
+			result.add('\t' + terminator.before());
+		result.add(indent + "} " + terminator.clause());
+		return new FixResult(lineIndex, terminator.line(), result);
 	}
 
 	@CheckReturnValue
@@ -919,19 +950,12 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 			@Nonnull String afterDo,
 			int lineIndex,
 			@Nonnull String indent,
-			@Nonnull DoWhileShape shape,
-			@Nonnull Terminator terminator
+			@Nonnull DoWhileShape shape
 	) {
-		final var bodyText = afterDo.stripTrailing();
 		final var whileLine = shape.whileLine();
-		// the body opened on the `do` line, so code sharing the terminator's line is
-		// the tail of a body that spans lines: the tier forms put the body on one
-		// line, which cannot carry it
-		if (!terminator.before().isBlank())
-			return new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_WHILE_LINE_BODY);
 		return buildTierResult(
 				shape.tier(),
-				bodyText,
+				afterDo.stripTrailing(),
 				lines.get(whileLine).stripLeading(),
 				lineIndex,
 				whileLine,
@@ -1402,8 +1426,9 @@ public final class ControlFlowBracesFixer implements CheckstyleFixer {
 			throw new IllegalStateException("do-while `while` at column " + shape.whileColumn() + " is past the end of line " + shape.whileLine());
 		final var before = text.substring(0, index).stripTrailing();
 		// a comment ahead of the keyword annotates the statement, so it rides on the
-		// re-emitted clause rather than being stranded on a line of its own
-		return isCommentOnly(before)
+		// re-emitted clause rather than being stranded on a line of its own. A `;` there
+		// ends the body and stays with it, so isCommentOnly, which allows one, does not fit
+		return maskLiteralsAndComments(before).isBlank()
 				? new Terminator(shape.whileLine(), index, "", text.stripLeading())
 				: new Terminator(shape.whileLine(), index, before, text.substring(index));
 	}

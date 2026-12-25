@@ -4,7 +4,8 @@ The fixer handles brace formatting and component layout for record declarations.
 formatting: collapses non-canonical spacing between the anchor token (closing paren or end of
 `implements` clause) and the opening brace, joining empty-body braces onto the anchor line, and
 splitting non-empty single-line bodies onto multiple lines. Component layout: rebuilds the
-record header to single-line form when components fit in 120 columns, or to multi-line form
+record header to single-line form when components fit in the configured line limit (120 by
+default), or to multi-line form
 (each component on its own line) when they don't.
 
 A comment between the braces is body content: a comment-only body is non-empty and splits like any
@@ -32,8 +33,8 @@ content, so `record R(int a) /* c */ {}` stays an empty body.
 | `record R(...)\n{\n}` | `record R(...) {}` | Brace off the anchor line and empty body split, both settled in one pass |
 | `record R(...)\n{ body; }` | `record R(...) {\n\tbody;\n}` | Brace off the anchor line and non-empty body inline, both settled in one pass |
 | `record R(a,\n\t\tb) { body; }` (body on a continuation `)` line) | `record R(a, b) {\n\tbody;\n}` | The split body is indented from the `record` line, not from the `)` line |
-| `record R(a,\n\tb) {}` (mixed, fits) | `record R(a, b) {}` | Component-layout: collapses to single-line form if the `(` line is at most 120 chars |
-| `record R(<too long for one line>) {}` | `record R(\n\t\ta,\n\t\tb,\n\t\t...\n) {}` | Component-layout: expands to multi-line form if the `(` line would exceed 120 chars |
+| `record R(a,\n\tb) {}` (mixed, fits) | `record R(a, b) {}` | Component-layout: collapses to single-line form if the `(` line is within the line limit |
+| `record R(<too long for one line>) {}` | `record R(\n\t\ta,\n\t\tb,\n\t\t...\n) {}` | Component-layout: expands to multi-line form if the `(` line would exceed the line limit |
 | `record R(\n\ta, b\n) {}` (multi-per-line, fits) | `record R(a, b) {}` | Component-layout: collapses a multi-per-line header to single line if it fits |
 | `record\nR(a,\n\tb) {}`, `record R\n\t(a,\n\tb) {}`, `record R<A,\n\tB>(a,\n\tb) {}` | `record\nR(a, b) {}`, `record R\n\t(a, b) {}`, `record R<A,\n\tB>(a, b) {}` | Component-layout: only the component list is re-laid-out; lines before the `(` stay as written, and the width is measured on the `(` line |
 | A component, or an annotation element, named `record` (`int record`, `@A(record = 1)`) | Laid out like any other component | Annotation arguments keep their own spacing |

@@ -23,19 +23,49 @@ class InputRedundantArrayCreationCharLiteralWithBracesSliceViolation {
 @SuppressWarnings("unused")
 class InputRedundantArrayCreationEmptyArrayFoldAlreadyOverLineBudgetSliceViolation {
 	void m() {
-		final var text = List.of() + "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+		final var text = List.of()
+				+ "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+	}
+}
+// === end ===
+
+// === case: empty_array_fold_at_line_budget ===
+// imports: java.util.List
+@SuppressWarnings("unused")
+class InputRedundantArrayCreationEmptyArrayFoldAtLineBudgetSliceViolation {
+	void m() {
+		final var text = List.of() + "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+	}
+}
+// === end ===
+
+// === case: empty_array_fold_one_over_line_budget ===
+// imports: java.util.List
+@SuppressWarnings("unused")
+class InputRedundantArrayCreationEmptyArrayFoldOneOverLineBudgetSliceViolation {
+	void m() {
+		final var text = List.of() + "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 	}
 }
 // === end ===
 
 // === case: empty_array_fold_over_line_budget ===
 // imports: java.util.List
-// skip-reason: cannot remove the array creation: folding the initializer onto one line would exceed the line-length budget
 @SuppressWarnings("unused")
 class InputRedundantArrayCreationEmptyArrayFoldOverLineBudgetSliceViolation {
 	void m() {
-		final var text = List.of(new Object[]{
-		}) + "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+		final var text = List.of() + "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+	}
+}
+// === end ===
+
+// === case: empty_array_fold_over_line_budget_breaks_at_the_operator ===
+// imports: java.util.stream.IntStream
+@SuppressWarnings("unused")
+class InputRedundantArrayCreationEmptyArrayFoldOverLineBudgetBreaksAtTheOperatorSliceViolation {
+	void m() {
+		final var text = IntStream.of()
+				+ "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 	}
 }
 // === end ===
@@ -43,7 +73,6 @@ class InputRedundantArrayCreationEmptyArrayFoldOverLineBudgetSliceViolation {
 // === case: empty_array_fold_over_line_budget_with_preceding_arg ===
 // imports: java.util.ArrayList
 // imports: java.util.Collections
-// skip-reason: cannot remove the array creation: folding the initializer onto one line would exceed the line-length budget
 @SuppressWarnings("unused")
 class InputRedundantArrayCreationEmptyArrayFoldOverLineBudgetWithPrecedingArgSliceViolation {
 	void m() {
@@ -61,6 +90,21 @@ class InputRedundantArrayCreationEmptyArrayFoldOverLineBudgetWithPrecedingArgSli
 class InputRedundantArrayCreationEmptyArrayOnlyArgumentSliceViolation {
 	void m() {
 		List.of();
+	}
+}
+// === end ===
+
+// === case: empty_array_preceding_arg_line_already_over_line_budget ===
+// imports: java.util.ArrayList
+// imports: java.util.Collections
+@SuppressWarnings("unused")
+class InputRedundantArrayCreationEmptyArrayPrecedingArgLineAlreadyOverLineBudgetSliceViolation {
+	void m() {
+		final var list = new ArrayList<String>();
+		Collections.addAll(
+				/* aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa */
+				list
+		);
 	}
 }
 // === end ===
@@ -189,7 +233,9 @@ class InputRedundantArrayCreationMultilineCommentInsideInitializerSliceViolation
 @SuppressWarnings("unused")
 class InputRedundantArrayCreationMultilineFoldAlreadyOverLineBudgetSliceViolation {
 	void m() {
-		List.of("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+		List.of(
+				"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+		);
 	}
 }
 // === end ===
@@ -204,17 +250,60 @@ class InputRedundantArrayCreationMultilineFoldAtLineBudgetSliceViolation {
 }
 // === end ===
 
+// === case: multiline_fold_one_over_line_budget ===
+// imports: java.util.List
+@SuppressWarnings("unused")
+class InputRedundantArrayCreationMultilineFoldOneOverLineBudgetSliceViolation {
+	void m() {
+		List.of("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb");
+	}
+}
+// === end ===
+
 // === case: multiline_fold_over_line_budget ===
-// skip-reason: cannot remove the array creation: folding the initializer onto one line would exceed the line-length budget
 // imports: java.util.List
 @SuppressWarnings("unused")
 class InputRedundantArrayCreationMultilineFoldOverLineBudgetSliceViolation {
 	void m() {
-		List.of(new Object[]{
-			"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-			"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-			"cccccccccccccccccccccccccccccccccccccccc"
-		});
+		List.of(
+				"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+				"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+				"cccccccccccccccccccccccccccccccccccccccc"
+		);
+	}
+}
+// === end ===
+
+// === case: multiline_fold_over_line_budget_only_after_tab_expansion ===
+// imports: java.util.stream.IntStream
+@SuppressWarnings("unused")
+class InputRedundantArrayCreationMultilineFoldOverLineBudgetOnlyAfterTabExpansionSliceViolation {
+	void m() {
+		synchronized (this) {
+			synchronized (this) {
+				IntStream.of(
+						111111111,
+						222222222,
+						333333333,
+						444444444,
+						555555555,
+						666666666,
+						777777777,
+						888888888,
+						999999999
+				);
+			}
+		}
+	}
+}
+// === end ===
+
+// === case: multiline_fold_over_line_budget_with_directive_comment ===
+// imports: java.util.List
+@SuppressWarnings("unused")
+class InputRedundantArrayCreationMultilineFoldOverLineBudgetWithDirectiveCommentSliceViolation {
+	void m() {
+		List.of("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "cccccccccccccccccccccccccccccccccccccccc"); // NOSONAR
 	}
 }
 // === end ===

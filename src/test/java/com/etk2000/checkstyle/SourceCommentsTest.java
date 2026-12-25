@@ -77,6 +77,44 @@ public class SourceCommentsTest {
 		);
 	}
 
+	private static Stream<Arguments> isDirectiveProvider() {
+		return Stream.of(
+				Arguments.of("// fall through", true),
+				Arguments.of("// Fall through", true),
+				Arguments.of("// falls through to the default", true),
+				Arguments.of("// fallthrough", true),
+				Arguments.of("// FALLTHROUGH", true),
+				Arguments.of("// fall-through", true),
+				Arguments.of("// fallthru", true),
+				Arguments.of("//$FALL-THROUGH$", true),
+				Arguments.of("// $FALL-THROUGH", true),
+				Arguments.of("// throughput", false),
+				Arguments.of("// fall back", false),
+				Arguments.of("// fall  through", false),
+				Arguments.of("// fall_through", false),
+				Arguments.of("// fell through", false),
+				Arguments.of("// fallthr", false),
+				Arguments.of("// gitleaks:allow", true),
+				Arguments.of("// gitleaks", false),
+				Arguments.of("// nosem", true),
+				Arguments.of("// NOSEM", true),
+				Arguments.of("// nosem: java.lang.rule", true),
+				Arguments.of("// nosemgrep: java.lang.rule", true),
+				Arguments.of("// NOSEMGREP", true),
+				Arguments.of("// nosemaphore", false),
+				Arguments.of("// nosemgrepx", false),
+				Arguments.of("// xnosem", false),
+				Arguments.of("// nose", false),
+				Arguments.of("// lgtm[java/sql-injection]", true),
+				Arguments.of("// lgtm", false),
+				Arguments.of("// NOLINT", true),
+				Arguments.of("// NOLINTNEXTLINE(rule)", true),
+				Arguments.of("// nolint", false),
+				Arguments.of("/* NOSONAR */", true),
+				Arguments.of("// note", false)
+		);
+	}
+
 	private static Stream<Arguments> isRangeDirectiveProvider() {
 		return Stream.of(
 				Arguments.of("// @formatter:off", true),
@@ -176,6 +214,12 @@ public class SourceCommentsTest {
 	@ParameterizedTest(name = "{0}")
 	public void isColumnDirective(@Nonnull String comment, boolean expected) {
 		assertEquals(expected, SourceComments.isColumnDirective(comment));
+	}
+
+	@MethodSource("isDirectiveProvider")
+	@ParameterizedTest(name = "{0}")
+	public void isDirective(@Nonnull String comment, boolean expected) {
+		assertEquals(expected, SourceComments.isDirective(comment));
 	}
 
 	@MethodSource("isRangeDirectiveProvider")

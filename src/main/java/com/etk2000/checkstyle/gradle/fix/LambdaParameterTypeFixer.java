@@ -36,7 +36,7 @@ class LambdaParameterTypeFixer implements CheckstyleFixer {
 		final var emitted = LambdaParameterTypeCheck.rewrittenList(lines, params);
 		if (emitted == null)
 			return new SkipResult(SkipMessages.LAMBDA_PARAM_SKIP_UNSLICEABLE);
-		if (!LambdaParameterTypeCheck.collapsible(lines, FixerAst.maskAll(lines), params))
+		if (!LambdaParameterTypeCheck.collapsible(lines, FixerAst.maskAll(lines), params, LineLength.max()))
 			return new SkipResult(SkipMessages.LAMBDA_PARAM_SKIP_UNCOLLAPSIBLE);
 		// a group fix earlier in the pass may already have rewritten the whole list
 		final var span = params.listSpan();

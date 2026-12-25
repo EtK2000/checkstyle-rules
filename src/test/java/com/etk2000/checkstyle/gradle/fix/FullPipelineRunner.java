@@ -14,6 +14,7 @@ import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 import javax.annotation.CheckReturnValue;
@@ -25,8 +26,18 @@ import javax.annotation.Nonnull;
  * the same Checkstyle configuration that the production fix task uses.
  */
 public final class FullPipelineRunner {
-	/** {@code residualFixCount} is what one more pass would fix on {@code content}. */
-	record PipelineRun(@Nonnull String content, int passes, int residualFixCount) {}
+	/**
+	 * {@code residualFixCount} is what one more pass would fix on {@code content}, and
+	 * {@code rewrapPasses} how many passes only wrapped long lines, which the run's {@code maxPasses}
+	 * does not count.
+	 */
+	record PipelineRun(@Nonnull String content, int passes, int rewrapPasses, int residualFixCount) {
+		/** Whether a pass found nothing left to do before the last one a run of {@code maxPasses} allows. */
+		@CheckReturnValue
+		boolean settledBeforeLastPass(int maxPasses) {
+			return passes < maxPasses + rewrapPasses;
+		}
+	}
 
 	private static final Pattern VIOLATION_MARKER_PREFIX = Pattern.compile("// violation(?:\\s*\\(warning\\))?(?:\\s*\\[[^\\]]+\\])?(?:\\s*@opener)?\\s*:");
 	static final String MIN_SDK = String.valueOf(Integer.MAX_VALUE);
@@ -94,14 +105,18 @@ public final class FullPipelineRunner {
 	/**
 	 * Fixes {@code file} pass after pass until a pass fixes nothing or {@code maxPasses} have run,
 	 * counting passes as {@link CheckstyleFixAction#fixUntilSettled} does: the last pass, which finds
-	 * nothing to fix, counts too. A run that stops at {@code maxPasses} re-checks its output for the
-	 * residual, since no pass looked at it.
+	 * nothing to fix, counts too. Once a pass fixes nothing, the long lines the fixes left are wrapped
+	 * and, when that changed anything, checked again, as there, that pass not being one of
+	 * {@code maxPasses}. A run that stops at its last pass re-checks its output for the residual, since
+	 * no pass looked at it.
 	 */
 	@CheckReturnValue
 	@Nonnull
 	static PipelineRun runUntilSettled(@Nonnull File file, @Nonnull String minSdk, int maxPasses) throws Exception {
 		final var lines = new ArrayList<>(FixerTestUtil.readSourceLines(file.toPath()));
-		for (var pass = 0; pass < maxPasses; ++pass) {
+		final var originals = Set.copyOf(lines);
+		var limit = maxPasses;
+		for (var pass = 0; pass < limit; ++pass) {
 			final var current = String.join("\n", lines);
 			Files.writeString(file.toPath(), current);
 			final List<AuditEvent> violations;
@@ -116,15 +131,18 @@ public final class FullPipelineRunner {
 						e
 				);
 			}
-			if (CheckstyleFixAction.applyFixes(lines, violations, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS).fixCount() == 0)
-				return new PipelineRun(String.join("\n", lines), pass + 1, 0);
+			if (CheckstyleFixAction.applyFixes(lines, violations, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS).fixCount() == 0) {
+				if (LongLineWrap.rewrapAll(lines, originals, line -> false, file.getPath()) == 0)
+					return new PipelineRun(String.join("\n", lines), pass + 1, limit - maxPasses, 0);
+				++limit;
+			}
 		}
 		final var content = String.join("\n", lines);
 		Files.writeString(file.toPath(), content);
 		final var residual = CheckstyleFixAction.applyFixes(
 				new ArrayList<>(lines), runChecks(file, minSdk), CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS
 		);
-		return new PipelineRun(content, maxPasses, residual.fixCount());
+		return new PipelineRun(content, limit, limit - maxPasses, residual.fixCount());
 	}
 
 	/**

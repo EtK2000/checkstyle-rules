@@ -28,6 +28,15 @@ class InputPreferStaticImportConstantMultiVarRenamedAliasMemberDeclaredInKeptIni
 }
 // === end ===
 
+// === case: multi_var_renamed_alias_method_reference_qualified_by_declaring_class_in_kept_initializer_is_kept ===
+// imports: foo.Base
+// imports: java.util.function.IntSupplier
+class InputPreferStaticImportConstantMultiVarRenamedAliasMethodReferenceQualifiedByDeclaringClassInKeptInitializerIsKeptSliceViolation extends Base {
+	private static final IntSupplier C =
+			InputPreferStaticImportConstantMultiVarRenamedAliasMethodReferenceQualifiedByDeclaringClassInKeptInitializerIsKeptSliceViolation::A;
+}
+// === end ===
+
 // === case: multi_var_renamed_alias_on_last_variable_rewrites_usages ===
 // imports: static foo.Bar.Y
 // imports: static foo.Foo.X

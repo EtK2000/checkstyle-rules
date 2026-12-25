@@ -28,6 +28,7 @@ parentheses around the subject survive.
 | Comment ahead of the region, or between the subject and the rest of the expression on one line | Survives in place |
 | Comment inside the cast's parentheses, between the cast and a subject on the next line, or anywhere the fold consumes | Fixed; the displaced comments merge into one comment trailing the rewritten line |
 | Two casts on one line | Both fixed, one per pass |
+| Rewritten line longer than the configured line limit (120 by default, tabs counting as 4), whether a fold made it long or it was already over the limit (`return (long) (a + b + c` / `+ d) * 1000;`) | Fixed; the long-line re-wrap then breaks it at its loosest operator when the first line fits (`return (a + b + c + d)` / `* 1000L;`), and leaves it long when that first line would not fit either (`return (a + b + c + d + e) * 100L;` with the parenthesized part alone past the limit) |
 
 ## Not flagged by check (correct behavior, not a limitation)
 
@@ -59,7 +60,6 @@ parentheses around the subject survive.
 | Text block or comment inside the part of the region that folds | Folding would strip the line break a text block's opening delimiter needs, or comment out the folded code (`cannot replace the cast with a suffix: a text block or comment inside the expression cannot survive the rewrite`) |
 | Displaced comment with nowhere to go, because the line's tail opens a literal | Dropping it is the one way the rewrite could lose text silently (same message) |
 | Displaced comment that is a tool directive (`(long) /* NOSONAR */ x * 100`) or holds an escaped line break | `cannot fix: a comment the fix moves is a tool directive or holds an escaped line break, which merging it into one line comment would change`. Moved past the code it was written ahead of, the directive acts on other text |
-| Rewritten line longer than the project's line budget | Nothing downstream wraps it, and the fold is what made it long (`cannot replace the cast with a suffix: the rewritten expression would exceed the line length limit`) |
 
 ## Interaction with other fixers
 

@@ -75,6 +75,7 @@ import com.puppycrawl.tools.checkstyle.checks.coding.OneStatementPerLineCheck;
 import com.puppycrawl.tools.checkstyle.checks.imports.RedundantImportCheck;
 import com.puppycrawl.tools.checkstyle.checks.imports.UnusedImportsCheck;
 import com.puppycrawl.tools.checkstyle.checks.modifier.RedundantModifierCheck;
+import com.puppycrawl.tools.checkstyle.checks.sizes.LineLengthCheck;
 
 import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.DirectoryProperty;
@@ -93,6 +94,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -101,6 +103,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.function.IntPredicate;
 
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
@@ -127,6 +130,8 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 
 		Property<Integer> getDryRunTotal();
 
+		Property<String> getMaxLineLength();
+
 		Property<String> getMinSdk();
 
 		ConfigurableFileCollection getProjectClasspath();
@@ -147,6 +152,8 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 	private static final String BLANK_LINE_BEFORE_CLOSING_BRACE_ID = "NoBlankLineBeforeClosingBrace";
 	private static final String DOUBLE_BLANK_LINES_ID = "NoDoubleBlankLines";
 	private static final String IMPORT = "import";
+	/** The bundle LineLength reads its message from, as {@code AbstractViolationReporter} names it. */
+	private static final String LINE_LENGTH_MESSAGES = LineLengthCheck.class.getPackageName() + ".messages";
 	static final String STATIC_IMPORT_PREFIX = "static ";
 	private static final String SUPPRESSIONS_FILE = "suppressions.xml";
 	private static final String TRAILING_NEWLINE_ID = "NoTrailingNewline";
@@ -478,13 +485,12 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 
 	/**
 	 * The filters {@code checkerConfig} hangs on the Checker itself (a {@code SuppressionFilter}),
-	 * configured as the Checker configures them, so a fixer whose rewrite answers to another check
-	 * can ask whether they drop that check's events where it would act.
+	 * configured as the Checker configures them.
 	 */
 	@CheckReturnValue
 	@Nonnull
 	static FilterSet checkerFilters(@Nonnull DefaultConfiguration checkerConfig) throws CheckstyleException {
-		final var factory = new PackageObjectFactory(Checker.class.getPackage().getName(), NoArrayTrailingCommaCheck.class.getClassLoader());
+		final var factory = checkerModuleFactory();
 		final var filters = new FilterSet();
 		for (var child : checkerConfig.getChildren()) {
 			if (factory.createModule(child.getName()) instanceof Filter filter) {
@@ -494,6 +500,13 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 			}
 		}
 		return filters;
+	}
+
+	/** Creates the Checker's child modules by name, as the Checker itself does. */
+	@CheckReturnValue
+	@Nonnull
+	private static PackageObjectFactory checkerModuleFactory() {
+		return new PackageObjectFactory(Checker.class.getPackage().getName(), NoArrayTrailingCommaCheck.class.getClassLoader());
 	}
 
 	@CheckReturnValue
@@ -562,24 +575,32 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 	@Nonnull
 	@VisibleForTesting
 	static DefaultConfiguration createCheckerConfig(@Nonnull String minSdk) {
-		return createCheckerConfig(minSdk, null);
+		return createCheckerConfig(minSdk, LineLength.DEFAULT_MAX_LINE_LENGTH, null);
 	}
 
 	/**
-	 * The Checker the fix pipeline runs: every fixable check, with the user's
-	 * {@code suppressions.xml} from {@code configDirectory} applied when there is one, as the
-	 * bundled config applies it, so a file {@code checkstyle} reports clean is never rewritten.
+	 * The Checker the fix pipeline runs: every fixable check, each that measures a line held to
+	 * {@code maxLineLength}, with the user's {@code suppressions.xml} from {@code configDirectory}
+	 * applied when there is one, as the bundled config applies it, so a file {@code checkstyle}
+	 * reports clean is never rewritten.
 	 */
 	@CheckReturnValue
 	@Nonnull
 	@VisibleForTesting
-	static DefaultConfiguration createCheckerConfig(@Nonnull String minSdk, @Nullable File configDirectory) {
+	static DefaultConfiguration createCheckerConfig(
+			@Nonnull String minSdk, int maxLineLength, @Nullable File configDirectory
+	) {
 		final var treeWalkerConfig = new DefaultConfiguration(TreeWalker.class.getName());
 		treeWalkerConfig.addProperty("tabWidth", String.valueOf(LineLength.TAB_WIDTH));
 		for (var checkName : FIXERS.keySet()) {
 			final var checkConfig = new DefaultConfiguration(checkName);
 			if (checkName.equals(FinalLocalVariableCheck.class.getName()))
 				checkConfig.addProperty("validateEnhancedForLoopVariable", "false");
+			if (checkName.equals(LambdaParameterTypeCheck.class.getName())
+					|| checkName.equals(MultilineCallFormattingCheck.class.getName())
+					|| checkName.equals(PreferDirectBooleanReturnCheck.class.getName())
+					|| checkName.equals(PreferExactAssertionCheck.class.getName()))
+				checkConfig.addProperty(LineLength.MAX_LINE_LENGTH_PROPERTY, String.valueOf(maxLineLength));
 			if (checkName.equals(JitInefficiencyCheck.class.getName())
 					|| checkName.equals(PreferMathMethodCheck.class.getName())
 					|| checkName.equals(PreferSpecificApiCheck.class.getName())
@@ -654,14 +675,16 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 			boolean dryRun,
 			@Nonnull List<File> files
 	) throws CheckstyleException, IOException {
-		return doExecute(checkerConfig, dryRun, files, new ArrayList<>(), FIXERS, MODULE_ID_FIXERS);
+		return doExecute(checkerConfig, dryRun, files, new ArrayList<>(), new HashMap<>(), new HashSet<>(), FIXERS, MODULE_ID_FIXERS);
 	}
 
 	/**
 	 * Fixes {@code files} with the given fixers and adds to {@code changed} every file this pass
-	 * rewrote. A file the pass's fixes would leave unparseable, though it parsed before, fails the
-	 * run with {@link FixBrokeParseError} before it is written; files written earlier stay written.
-	 * A dry run prints the error and leaves that file out of the count instead.
+	 * rewrote, to {@code originals} the lines of each the first time it is rewritten, and to
+	 * {@code unprocessed} every file it could not process. A file the pass's fixes would leave
+	 * unparseable, though it parsed before, fails the run with {@link FixBrokeParseError} before it is
+	 * written; files written earlier stay written. A dry run prints the error and leaves that file out
+	 * of the count instead.
 	 *
 	 * @return {needsAnotherPass ? 1 : 0, totalFixed, filesNotProcessed}
 	 */
@@ -671,15 +694,18 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 			boolean dryRun,
 			@Nonnull List<File> files,
 			@Nonnull List<File> changed,
+			@Nonnull Map<File, Set<String>> originals,
+			@Nonnull Set<File> unprocessed,
 			@Nonnull Map<String, CheckstyleFixer> fixers,
 			@Nonnull Map<String, CheckstyleFixer> moduleIdFixers
 	) throws CheckstyleException, IOException {
 		final var checker = new Checker();
-		final var listener = new ViolationsByFileListener();
+		final var filters = checkerFilters(checkerConfig);
+		final var listener = new ViolationsByFileListener(filters);
 		final var unprocessable = new ArrayList<File>();
 		try {
 			checker.setModuleClassLoader(NoArrayTrailingCommaCheck.class.getClassLoader());
-			checker.configure(checkerConfig);
+			checker.configure(withoutFilters(checkerConfig));
 			checker.addListener(listener);
 			// one file per call, because Checker.process abandons every file after the first it
 			// cannot process, and a file that does not parse is exactly that. Such a file reaches
@@ -705,7 +731,7 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 		finally {
 			checker.destroy();
 		}
-		final var filters = checkerFilters(checkerConfig);
+		final var maxLineLength = maxLineLengthOf(checkerConfig);
 		final var pinned = SuppressionPositions.read(checkerConfig);
 
 		var needsAnotherPass = false;
@@ -732,9 +758,14 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 				continue;
 			}
 			final var lines = splitPreservingTrailingNewline(source);
+			final var sourceLines = Set.copyOf(lines);
 			final var fileName = entry.getKey();
+			FixContext.setMaxLineLength(maxLineLength);
+			// an event the check would report there, or one it did report there that a filter matching
+			// more than the check and line (a message) dropped
 			FixContext.setSuppressed((check, line) ->
 					!filters.accept(new AuditEvent(checker, fileName, new Violation(line, 0, null, "", null, SeverityLevel.ERROR, null, check, "")))
+							|| listener.dropped(fileName, check, line)
 			);
 			final ApplyFixesResult result;
 			try {
@@ -748,6 +779,7 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 				continue;
 			}
 			finally {
+				FixContext.clearMaxLineLength();
 				FixContext.clearSuppressed();
 			}
 
@@ -763,6 +795,7 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 					}
 				}
 				changed.add(filePath.toFile());
+				originals.putIfAbsent(filePath.toFile(), sourceLines);
 				++filesFixed;
 				totalFixed += result.fixCount();
 			}
@@ -777,13 +810,11 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 			System.out.println("Fixed " + totalFixed + " violations in " + filesFixed + " files (" + totalSkipped + " skipped)");
 			printSkipSummary(allSkippedReasons);
 		}
-		// a file that could not be checked, read or written reaches neither count above and would
-		// leave the run looking clean. Named again here because the per-file lines are far above by
-		// now
 		// a dry run acts on none of this and finalizes a check task that already reported the file,
 		// so only the real run summarizes
 		if (!dryRun && !unprocessable.isEmpty())
 			System.err.println("Could not process: " + unprocessable);
+		unprocessed.addAll(unprocessable);
 		return new int[]{needsAnotherPass ? 1 : 0, totalFixed, unprocessable.size()};
 	}
 
@@ -871,12 +902,14 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 
 	/**
 	 * Fixes {@code files} pass after pass, re-checking only the files the last pass rewrote, since a
-	 * fix can leave a violation only a fresh check run reports. Returns how many passes ran.
+	 * fix can leave a violation only a fresh check run reports. Returns how many passes ran. A pass
+	 * whose fixes settled and that only wrapped long lines is not one of {@code maxPasses}, so the
+	 * pass checking the wrapped files still runs.
 	 *
 	 * <p>Throws {@link IOException} at the end when some file could not be processed (Checkstyle
-	 * could not check it, or its fixes could not read or write it), after every other file has been
-	 * fixed and written. Nothing is done to such a file, and the run would otherwise end green over
-	 * it.
+	 * could not check it, its fixes could not read or write it, or its long lines could not be
+	 * wrapped), after every other file has been fixed and written. Nothing is done to such a file,
+	 * and the run would otherwise end green over it.
 	 */
 	@VisibleForTesting
 	static int fixUntilSettled(
@@ -886,14 +919,28 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 			@Nonnull Map<String, CheckstyleFixer> fixers,
 			@Nonnull Map<String, CheckstyleFixer> moduleIdFixers
 	) throws CheckstyleException, IOException {
+		var limit = maxPasses;
 		var passes = 0;
-		var unprocessable = 0;
+		var rewrapped = 0;
 		var pending = files;
+		final var originals = new HashMap<File, Set<String>>();
+		final var rewrappedFiles = new HashSet<File>();
+		final var unprocessed = new HashSet<File>();
 		final var written = new LinkedHashSet<File>();
 		do {
 			final var changed = new ArrayList<File>();
 			try {
-				unprocessable += doExecute(checkerConfig, false, pending, changed, fixers, moduleIdFixers)[2];
+				doExecute(checkerConfig, false, pending, changed, originals, unprocessed, fixers, moduleIdFixers);
+				// the long lines are only wrapped once the fixes settle, so a later fix still shortening
+				// one (an annotation moving onto its own line) does not leave it wrapped for nothing. The
+				// wrapped files are checked again, since a wrap can owe another fix (braces round a body)
+				if (changed.isEmpty()) {
+					rewrapped += rewrapSettled(written, originals, changed, unprocessed, checkerConfig);
+					if (!changed.isEmpty()) {
+						++limit;
+						rewrappedFiles.addAll(changed);
+					}
+				}
 			}
 			// every way out of a pass leaves the same files rewritten, not just a broken parse
 			catch (CheckstyleException | IOException | RuntimeException | Error e) {
@@ -906,13 +953,15 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 			pending = changed;
 			++passes;
 		}
-		while (!pending.isEmpty() && passes < maxPasses);
+		while (!pending.isEmpty() && passes < limit);
+		if (rewrapped > 0)
+			System.out.println("Rewrapped " + rewrapped + " long lines in " + rewrappedFiles.size() + " files");
 		if (!pending.isEmpty())
 			System.err.println("Stopped after " + passes + " fix passes with files still changing, run the task again to finish them: " + pending);
-		if (unprocessable > 0) {
+		if (!unprocessed.isEmpty()) {
 			if (!written.isEmpty())
 				System.err.println("Rewritten and left on disk: " + written);
-			throw new IOException("Fixed and wrote every readable file; could not process " + unprocessable + " of them, listed above");
+			throw new IOException("Fixed and wrote every readable file; could not process " + unprocessed.size() + " of them, listed above");
 		}
 		return passes;
 	}
@@ -1220,6 +1269,22 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 	}
 
 	/**
+	 * The line limit {@link #createCheckerConfig} held the checks of {@code checkerConfig} to, or the
+	 * default when no check carries one.
+	 */
+	@CheckReturnValue
+	@VisibleForTesting
+	static int maxLineLengthOf(@Nonnull DefaultConfiguration checkerConfig) throws CheckstyleException {
+		for (var child : checkerConfig.getChildren()) {
+			for (var check : child.getChildren()) {
+				if (List.of(check.getPropertyNames()).contains(LineLength.MAX_LINE_LENGTH_PROPERTY))
+					return Integer.parseInt(check.getProperty(LineLength.MAX_LINE_LENGTH_PROPERTY));
+			}
+		}
+		return LineLength.DEFAULT_MAX_LINE_LENGTH;
+	}
+
+	/**
 	 * The first parse error of {@code after} when {@code before} parses and {@code after} does not,
 	 * else null.
 	 */
@@ -1322,6 +1387,67 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 		if (moduleId != null)
 			return moduleIdFixers.get(moduleId);
 		return null;
+	}
+
+	/**
+	 * Wraps the long lines the run's fixes left in each of {@code written} ({@link LongLineWrap}), adds
+	 * every file it rewrites to {@code changed}, and returns how many lines it wrapped. A file of
+	 * {@code unprocessed} is not tried; one that cannot be read or written is reported and added to
+	 * it.
+	 */
+	private static int rewrapSettled(
+			@Nonnull Set<File> written,
+			@Nonnull Map<File, Set<String>> originals,
+			@Nonnull List<File> changed,
+			@Nonnull Set<File> unprocessed,
+			@Nonnull DefaultConfiguration checkerConfig
+	) throws CheckstyleException {
+		final var filters = checkerFilters(checkerConfig);
+		final var maxLineLength = maxLineLengthOf(checkerConfig);
+		var rewrapped = 0;
+		FixContext.setMaxLineLength(maxLineLength);
+		try {
+			for (var file : written) {
+				if (unprocessed.contains(file))
+					continue;
+				try {
+					final var source = Files.readString(file.toPath());
+					final var lines = splitPreservingTrailingNewline(source);
+					final var fileName = file.getPath();
+					// the event LineLength would report on the line, its message included, so a suppression
+					// matching on the message alone keeps the line as the checkstyle task leaves it
+					final IntPredicate suppressed = line -> !filters.accept(new AuditEvent(
+							file,
+							fileName,
+							new Violation(
+									line,
+									0,
+									LINE_LENGTH_MESSAGES,
+									LineLengthCheck.MSG_KEY,
+									new Object[]{maxLineLength, LineLength.tabExpandedLength(lines.get(line - 1))},
+									SeverityLevel.WARNING,
+									null,
+									LineLengthCheck.class,
+									null
+							)
+					));
+					final var count = LongLineWrap.rewrapAll(lines, originals.get(file), suppressed, fileName);
+					if (count > 0) {
+						writeAtomically(file.toPath(), String.join(dominantLineSeparator(source), lines));
+						changed.add(file);
+						rewrapped += count;
+					}
+				}
+				catch (IOException e) {
+					unprocessed.add(file);
+					System.err.println("Could not rewrap " + file + ": " + e);
+				}
+			}
+		}
+		finally {
+			FixContext.clearMaxLineLength();
+		}
+		return rewrapped;
 	}
 
 	/**
@@ -1512,6 +1638,26 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 	}
 
 	/**
+	 * {@code checkerConfig} without the children {@link #checkerFilters} builds filters from, for a
+	 * Checker whose listener applies those filters itself and so learns which events they drop.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static DefaultConfiguration withoutFilters(@Nonnull DefaultConfiguration checkerConfig) throws CheckstyleException {
+		final var factory = checkerModuleFactory();
+		final var config = new DefaultConfiguration(checkerConfig.getName(), checkerConfig.getThreadModeSettings());
+		for (var name : checkerConfig.getPropertyNames())
+			config.addProperty(name, checkerConfig.getProperty(name));
+		for (var message : checkerConfig.getMessages().entrySet())
+			config.addMessage(message.getKey(), message.getValue());
+		for (var child : checkerConfig.getChildren()) {
+			if (!(factory.createModule(child.getName()) instanceof Filter))
+				config.addChild(child);
+		}
+		return config;
+	}
+
+	/**
 	 * Replaces the file {@code path} leads to (through any symlinks) with {@code content} in one
 	 * step: the text goes to a temporary file beside it, which takes over its POSIX permissions
 	 * and is then moved over it, so a write that fails or is interrupted part way leaves the
@@ -1570,6 +1716,7 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 			classpath.write(classpathFile.toPath());
 			final var checkerConfig = createCheckerConfig(
 					params.getMinSdk().get(),
+					LineLength.parseMaxLineLength(params.getMaxLineLength().get()),
 					params.getConfigDirectory().isPresent() ? params.getConfigDirectory().get().getAsFile() : null
 			);
 			final var classpathConfig = new DefaultConfiguration(ProjectClasspath.class.getName());

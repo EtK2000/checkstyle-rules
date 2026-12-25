@@ -44,23 +44,6 @@ import javax.annotation.Nonnull;
  */
 final class PreferImportFixer implements CheckstyleFixer {
 	/**
-	 * The statement or member declaration {@code node} is written in: the child of the nearest
-	 * enclosing block or type body, or the top-level declaration when there is none, its annotations
-	 * included. A braceless body and a header count as part of the statement they belong to.
-	 */
-	@CheckReturnValue
-	@Nonnull
-	private static DetailAST enclosingStatement(@Nonnull DetailAST node) {
-		var statement = node;
-		while (statement.getParent() != null
-				&& statement.getParent().getType() != TokenTypes.COMPILATION_UNIT
-				&& statement.getParent().getType() != TokenTypes.OBJBLOCK
-				&& statement.getParent().getType() != TokenTypes.SLIST)
-			statement = statement.getParent();
-		return statement;
-	}
-
-	/**
 	 * Whether folding {@code span}, a name written across lines, would put code under a tool
 	 * directive acting on the line it is written on: a block comment in front of the name on its
 	 * first line, or a comment past it on its last ({@code List.of(); // NOSONAR}).
@@ -119,13 +102,13 @@ final class PreferImportFixer implements CheckstyleFixer {
 
 	/**
 	 * Whether the dotted name {@code name} starts the type-body member or top-level declaration it is
-	 * written in ({@link #enclosingStatement}), where a doc comment in front of it would document that
+	 * written in ({@link AstQuery#enclosingStatement}), where a doc comment in front of it would document that
 	 * declaration. A statement in a block, a local declaration included, has no doc comment.
 	 */
 	@CheckReturnValue
 	private static boolean startsDocumentedDeclaration(@Nonnull DetailAST name) {
 		final var first = AstText.firstSegment(name);
-		final var statement = enclosingStatement(name);
+		final var statement = AstQuery.enclosingStatement(name);
 		return statement.getParent().getType() != TokenTypes.SLIST && DocComments.firstToken(statement) == DocComments.position(first.getLineNo(), first.getColumnNo());
 	}
 
@@ -138,7 +121,7 @@ final class PreferImportFixer implements CheckstyleFixer {
 	 * declaration ({@link #startsDocumentedDeclaration}), where that comment would document it. Its line comments,
 	 * which nothing may follow, go into one comment trailing the folded line, or, when that line leaves
 	 * a block comment or text block open, on a line of their own above the statement the name is in
-	 * ({@link #enclosingStatement}, {@link #lineAbove}), at its indentation. When the fold would put
+	 * ({@link AstQuery#enclosingStatement}, {@link #lineAbove}), at its indentation. When the fold would put
 	 * code under a directive ({@link #foldMovesUnderDirective}), the line break stays instead: the
 	 * first line keeps what came before the name, and its line comments, and the last line takes the
 	 * block comments and the simple name in place of the name.
@@ -209,7 +192,7 @@ final class PreferImportFixer implements CheckstyleFixer {
 			else if (!edges.appendableComment(trailing).isEmpty())
 				replacement.add(rewritten + ' ' + trailing);
 			else {
-				from = lineAbove(lines, enclosingStatement(name));
+				from = lineAbove(lines, AstQuery.enclosingStatement(name));
 				replacement.add(LineText.extractIndent(lines.get(from)) + trailing);
 				replacement.addAll(lines.subList(from, replaced.start().line()));
 				replacement.add(rewritten);

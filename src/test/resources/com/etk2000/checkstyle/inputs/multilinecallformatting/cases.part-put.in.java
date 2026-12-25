@@ -435,7 +435,7 @@ class InputMultilineCallPutKeyOwnLineChainedValueExactly120SliceViolation {
 	Map<String, String> cache;
 
 	void m() {
-		cache.put( // violation: Inline block argument must start on the opening paren line.
+		cache.put( // violation [maxLineLength>=120]: Inline block argument must start on the opening paren line.
 				"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
 				new JSONObject().put("bbbbbbbbbbbbbbbbbbbb", "cccccccc")
 		);
@@ -538,7 +538,7 @@ class InputMultilineCallPutNewJsonObjectDeclarationMidCommentSliceViolation {
 class InputMultilineCallPutNewJsonObjectExactly120SliceViolation {
 	void m() {
 		new JSONObject()
-				.put("kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk", 1); // violation: Simple 'new JSONObject().put(...)' that fits must be on one line.
+				.put("kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk", 1); // violation [maxLineLength>=120]: Simple 'new JSONObject().put(...)' that fits must be on one line.
 	}
 }
 // === end ===

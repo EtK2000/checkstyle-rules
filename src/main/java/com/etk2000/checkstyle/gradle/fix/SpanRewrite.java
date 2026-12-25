@@ -67,9 +67,6 @@ final class SpanRewrite {
 	 * itself. Such a span cannot be replaced at all: the lines carrying the rest of the literal sit
 	 * below {@code end} and are left behind, orphaned, once its opener goes. That is true whether or
 	 * not the span is folded, so this applies to a single-line span as much as to a multi-line one.
-	 *
-	 * <p>Package-visible because a fixer that assembles its own replacement rather than going through
-	 * {@link #replacing} owes the same guard, and a second copy of it would drift from this one.
 	 */
 	@CheckReturnValue
 	static boolean leavesALiteralOpen(
@@ -84,25 +81,6 @@ final class SpanRewrite {
 			);
 		}
 		return state.inMultilineLiteral();
-	}
-
-	/**
-	 * Whether {@code fix} pushes a line past {@link LineLength#MAX_LINE_LENGTH} that was not already
-	 * past it. A span whose own source is already over the budget cannot be brought under it by
-	 * folding, and refusing those would keep the construct for good.
-	 */
-	@CheckReturnValue
-	static boolean lengthensPastBudget(
-			@Nonnull List<String> lines, @Nonnull TextSpan span, @Nonnull FixResult fix
-	) {
-		if (fix.replacement().stream().noneMatch(SpanRewrite::overBudget))
-			return false;
-
-		for (var line = span.start().line(); line <= span.end().line(); ++line) {
-			if (overBudget(lines.get(line)))
-				return false;
-		}
-		return true;
 	}
 
 	/**
@@ -128,11 +106,6 @@ final class SpanRewrite {
 				|| !dropped.stream().allMatch(comment -> comment.startsWith("/*")));
 	}
 
-	@CheckReturnValue
-	private static boolean overBudget(@Nonnull String line) {
-		return LineLength.tabExpandedLength(line) > LineLength.MAX_LINE_LENGTH;
-	}
-
 	/**
 	 * The edit replacing {@code span} with {@code emitted}, or null when that replacement is unsafe
 	 * or would change nothing.
@@ -142,24 +115,12 @@ final class SpanRewrite {
 	 * terminator; the span cannot be replaced, either because folding it onto one line would lose a
 	 * comment or because its own text leaves a literal open; the result is the source text.
 	 *
-	 * <p>Which of the four a caller can actually reach depends on what its span may contain. One
-	 * whose interior is an arbitrary expression list, such as {@link RedundantArrayCreationFixer},
-	 * can reach the text-block cause and has to tell it apart from the comment one. One whose span
-	 * is a fixed grammatical shape cannot: every position inside a {@link PreferBulkOperationFixer}
-	 * span is either structural or an operand the check already refuses when it carries a text
-	 * block, so a comment is the only cause left there and the single reason it maps to is exact.
-	 * That fixer carries no bounds guard of its own, so the out-of-bounds cause is part of that
-	 * claim rather than someone else's: every position in its span is read off this same buffer by
-	 * the classifier.
-	 *
 	 * <p>Note what is <em>not</em> refused. A comment written inside a <strong>single-line</strong>
 	 * span is discarded along with the rest of the span's text, because nothing is being folded and
 	 * the comment sits in the region the caller asked to replace. A caller whose emitted text does not
 	 * carry that comment again goes through {@link #replacingKeepingComments} instead.
 	 *
-	 * <p>A multi-line span whose text strips to nothing is refused rather than folded, which is a
-	 * stricter answer than the fold's safety needs; it falls out of using {@code sliceSpan} as the
-	 * gate. No caller folds whitespace, so it has not been worth a separate predicate.
+	 * <p>A multi-line span whose text strips to nothing is refused rather than folded.
 	 */
 	@CheckReturnValue
 	@Nullable
@@ -175,11 +136,7 @@ final class SpanRewrite {
 		// folding a multi-line span onto one line is only safe when nothing inside it needs a line
 		// of its own: a `//` comment would comment out everything appended after it, and a text
 		// block's opening delimiter must be the last thing on its line. sliceSpan refuses a comment
-		// or a literal carried INTO a line, which is why the gate is its result rather than a scan
-		// written again here; what it does not refuse is a span whose own last line LEAVES one open,
-		// because it tests the carried-in state at the top of each line and discards the state the
-		// final line produces. Measured: a span ending in `"""` sliced to `foo("""` and folded,
-		// deleting the opener and orphaning the block's content on the lines below.
+		// or a literal carried INTO a line, but not a span whose own last line LEAVES one open
 		if ((start.line() != end.line() && AstSpan.sliceSpan(lines, start, end) == null)
 				|| leavesALiteralOpen(lines, start, end))
 			return null;
@@ -227,6 +184,24 @@ final class SpanRewrite {
 			return null;
 		final var rewritten = edges.prefix() + emitted + edges.suffix() + (comment.isEmpty() ? "" : ' ' + comment);
 		return new FixResult(start.line(), end.line(), List.of(rewritten));
+	}
+
+	/**
+	 * Whether {@code fix} writes a line past the configured line limit that is wider than every line
+	 * of {@code lines} it replaces. A rewrite leaving a line already past the limit no wider than it
+	 * was is not the cause of that line's length, so it does not count.
+	 */
+	@CheckReturnValue
+	static boolean widensPastBudget(@Nonnull List<String> lines, @Nonnull FixResult fix) {
+		var widest = 0;
+		for (var line = fix.startLine(); line <= fix.endLine(); ++line)
+			widest = Math.max(widest, LineLength.tabExpandedLength(lines.get(line)));
+		for (var line : fix.replacement()) {
+			final var width = LineLength.tabExpandedLength(line);
+			if (width > LineLength.max() && width > widest)
+				return true;
+		}
+		return false;
 	}
 
 	private SpanRewrite() {

@@ -68,10 +68,18 @@ public final class JavaTernaryReformatter {
 	private static DetailAST enclosingCall(@Nonnull DetailAST node) {
 		for (var p = node.getParent(); p != null; p = p.getParent()) {
 			final var t = p.getType();
-			if (t == TokenTypes.METHOD_CALL || t == TokenTypes.LITERAL_NEW || t == TokenTypes.SUPER_CTOR_CALL)
+			if (t == TokenTypes.CTOR_CALL || t == TokenTypes.ENUM_CONSTANT_DEF || t == TokenTypes.LITERAL_NEW || t == TokenTypes.METHOD_CALL
+					|| t == TokenTypes.SUPER_CTOR_CALL)
 				return p;
 		}
 		return null;
+	}
+
+	/** The index of the line holding {@code call}'s {@code (}. */
+	@CheckReturnValue
+	private static int openIndex(@Nonnull DetailAST call) {
+		final var lparen = call.findFirstToken(TokenTypes.LPAREN);
+		return (lparen != null ? lparen.getLineNo() : call.getLineNo()) - 1;
 	}
 
 	/**
@@ -81,11 +89,22 @@ public final class JavaTernaryReformatter {
 	@CheckReturnValue
 	@Nonnull
 	public static Result reformat(@Nonnull List<String> lines, @Nonnull DetailAST question) {
+		final var openIdx = openIndex(enclosingCall(question));
+		return reformat(lines, question, SpanReformat.lexerStateAt(lines, openIdx), SpanReformat.leadingTabs(lines.get(openIdx)));
+	}
+
+	/**
+	 * {@link #reformat(List, DetailAST)} given {@code openState}, the state the line holding the call's
+	 * {@code (} begins in, and {@code baseTabs}, the tabs its condition and {@code )} lines are
+	 * indented by. The call may also be a {@code this(...)} or an enum constant.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	public static Result reformat(@Nonnull List<String> lines, @Nonnull DetailAST question, @Nonnull LexerState openState, int baseTabs) {
 		final var colon = question.findFirstToken(TokenTypes.COLON);
 		final var call = enclosingCall(question);
 		final var rparen = call.findFirstToken(TokenTypes.RPAREN);
-		final var lparen = call.findFirstToken(TokenTypes.LPAREN);
-		final var openIdx = (lparen != null ? lparen.getLineNo() : call.getLineNo()) - 1;
+		final var openIdx = openIndex(call);
 		final var qIdx = question.getLineNo() - 1;
 		final var qCol = SpanReformat.charColumn(lines, question);
 		final var cIdx = colon.getLineNo() - 1;
@@ -96,7 +115,7 @@ public final class JavaTernaryReformatter {
 		if (SpanReformat.hasEscapedDelimiter(lines, openIdx, closeIdx))
 			return new CannotReformat(Reason.ESCAPED_DELIMITER);
 
-		final var beginsInLiteral = SpanReformat.beginsInMultilineLiteralByLine(lines, openIdx, closeIdx);
+		final var beginsInLiteral = SpanReformat.beginsInMultilineLiteralByLine(lines, openIdx, closeIdx, openState);
 		final var headVerbatim = spansLiteral(beginsInLiteral, openIdx, openIdx, qIdx);
 		final var trueVerbatim = spansLiteral(beginsInLiteral, openIdx, qIdx, cIdx);
 		final var falseVerbatim = spansLiteral(beginsInLiteral, openIdx, cIdx, closeIdx);
@@ -108,7 +127,7 @@ public final class JavaTernaryReformatter {
 		// a `//` comment on a joined line would swallow the rest, but only for a segment being COLLAPSED.
 		// The head slice starts at column 0, so it needs the state threaded from the file start; the other
 		// two start just past the `?`/`:`, which is code, so they begin in NONE
-		if ((!headVerbatim && SpanReformat.swallowsComment(headFragments, SpanReformat.lexerStateAt(lines, openIdx)))
+		if ((!headVerbatim && SpanReformat.swallowsComment(headFragments, openState))
 				|| (!trueVerbatim && SpanReformat.swallowsComment(trueFragments, LexerState.NONE))
 				|| (!falseVerbatim && SpanReformat.swallowsComment(falseFragments, LexerState.NONE)))
 			return new CannotReformat(Reason.COMMENT_ON_JOINED_LINE);
@@ -118,12 +137,8 @@ public final class JavaTernaryReformatter {
 		emitSegment(broken, lines, qIdx, qCol + 1, cIdx, cCol, "? ", trueVerbatim, trueFragments);
 		emitSegment(broken, lines, cIdx, cCol + 1, closeIdx, closeCol, ": ", falseVerbatim, falseFragments);
 		broken.add(lines.get(closeIdx).substring(closeCol));
-		broken.set(0, SpanReformat.firstLineIndent(lines, openIdx) + broken.getFirst());
-		return new Reformatted(
-				openIdx,
-				closeIdx,
-				JavaSpanReindenter.reindent(broken, SpanReformat.leadingTabs(lines.get(openIdx)), SpanReformat.lexerStateAt(lines, openIdx))
-		);
+		broken.set(0, SpanReformat.firstLineIndent(lines, openIdx, openState) + broken.getFirst());
+		return new Reformatted(openIdx, closeIdx, JavaSpanReindenter.reindent(broken, baseTabs, openState));
 	}
 
 	@CheckReturnValue

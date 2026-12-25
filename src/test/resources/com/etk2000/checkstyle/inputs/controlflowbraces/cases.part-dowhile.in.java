@@ -361,7 +361,6 @@ class InputControlFlowBracesDoWhileTier3WhileSameLineComplexRhsSliceViolation {
 // === end ===
 
 // === case: on_do_line_after_statement_body_spans_lines ===
-// skip-reason: cannot reshape the do-while body: it does not end in a semicolon
 class InputControlFlowBracesOnDoLineAfterStatementBodySpansLinesSliceViolation {
 	void m(int x) {
 		--x; do x = x // violation: Multi-line control flow body must have braces.
@@ -408,6 +407,29 @@ class InputControlFlowBracesOnDoLineBlockCommentOpensSliceViolation {
 }
 // === end ===
 
+// === case: on_do_line_body_braced_if_spans_lines ===
+class InputControlFlowBracesOnDoLineBodyBracedIfSpansLinesSliceViolation {
+	void m(int x) {
+		do if (x > 5) { // violation: Multi-line control flow body must have braces.
+			--x;
+			use(x);
+		}
+		while (x > 0);
+	}
+}
+// === end ===
+
+// === case: on_do_line_body_braced_if_while_cuddled ===
+class InputControlFlowBracesOnDoLineBodyBracedIfWhileCuddledSliceViolation {
+	void m(int x) {
+		do if (x > 5) { // violation: Multi-line control flow body must have braces.
+			--x;
+			use(x);
+		} while (x > 0);
+	}
+}
+// === end ===
+
 // === case: on_do_line_body_call_ending_in_do_word ===
 class InputControlFlowBracesOnDoLineBodyCallEndingInDoWordSliceViolation {
 	void m(int x) {
@@ -448,8 +470,19 @@ class InputControlFlowBracesOnDoLineBodyCallSupplementaryBeforeDoWordSliceViolat
 }
 // === end ===
 
+// === case: on_do_line_body_lambda_spans_lines ===
+class InputControlFlowBracesOnDoLineBodyLambdaSpansLinesSliceViolation {
+	void m(int x) {
+		do run(() -> { // violation: Multi-line control flow body must have braces.
+			use(x);
+			use(x);
+		});
+		while (x > 0);
+	}
+}
+// === end ===
+
 // === case: on_do_line_body_runs_onto_while_line ===
-// skip-reason: cannot reshape the do-while body: it runs onto the line its closing while shares
 // imports: java.util.List
 class InputControlFlowBracesOnDoLineBodyRunsOntoWhileLineSliceViolation {
 	void m(List<Integer> list) {
@@ -460,10 +493,83 @@ class InputControlFlowBracesOnDoLineBodyRunsOntoWhileLineSliceViolation {
 // === end ===
 
 // === case: on_do_line_body_spans_lines ===
-// skip-reason: cannot reshape the do-while body: it does not end in a semicolon
 class InputControlFlowBracesOnDoLineBodySpansLinesSliceViolation {
 	void m(int x) {
 		do x = x // violation: Multi-line control flow body must have braces.
+				+ 1;
+		while (x > 0);
+	}
+}
+// === end ===
+
+// === case: on_do_line_body_spans_lines_comment_before_while ===
+class InputControlFlowBracesOnDoLineBodySpansLinesCommentBeforeWhileSliceViolation {
+	void m(int x) {
+		do x = x // violation: Multi-line control flow body must have braces.
+				+ 1;
+		// note
+		while (x > 0);
+	}
+}
+// === end ===
+
+// === case: on_do_line_body_spans_lines_compound_assign ===
+class InputControlFlowBracesOnDoLineBodySpansLinesCompoundAssignSliceViolation {
+	void m(long accumulated, boolean flag) {
+		do accumulated += // violation: Multi-line control flow body must have braces.
+				3000000000L;
+		while (flag);
+	}
+}
+// === end ===
+
+// === case: on_do_line_body_spans_lines_labeled ===
+class InputControlFlowBracesOnDoLineBodySpansLinesLabeledSliceViolation {
+	void m(int x) {
+		outer: do x = x // violation: Multi-line control flow body must have braces.
+				+ 1;
+		while (x > 0);
+	}
+}
+// === end ===
+
+// === case: on_do_line_body_spans_lines_semicolon_on_next_line ===
+class InputControlFlowBracesOnDoLineBodySpansLinesSemicolonOnNextLineSliceViolation {
+	void m(int x) {
+		do --x // violation: Multi-line control flow body must have braces.
+				;
+		while (x > 0);
+	}
+}
+// === end ===
+
+// === case: on_do_line_body_spans_lines_semicolon_on_while_line ===
+class InputControlFlowBracesOnDoLineBodySpansLinesSemicolonOnWhileLineSliceViolation {
+	void m(int x) {
+		do --x // violation: Multi-line control flow body must have braces.
+		; while (x < 3);
+	}
+}
+// === end ===
+
+// === case: on_do_line_body_spans_lines_text_block ===
+class InputControlFlowBracesOnDoLineBodySpansLinesTextBlockSliceViolation {
+	void m(String s) {
+		do s = s.isEmpty() // violation: Multi-line control flow body must have braces.
+				? """
+				abc
+
+				def"""
+				: s;
+		while (s.isEmpty());
+	}
+}
+// === end ===
+
+// === case: on_do_line_body_spans_lines_trailing_comment ===
+class InputControlFlowBracesOnDoLineBodySpansLinesTrailingCommentSliceViolation {
+	void m(int x) {
+		do x = x // note // violation: Multi-line control flow body must have braces.
 				+ 1;
 		while (x > 0);
 	}
@@ -595,6 +701,47 @@ class InputControlFlowBracesOwnLineBodyDoAfterStatementSplitsLineSliceViolation 
 		--x; do // violation: Do-while body must be on the 'do' line.
 			--x;
 		while (x > 0);
+	}
+}
+// === end ===
+
+// === case: own_line_body_semicolon_on_while_line ===
+class InputControlFlowBracesOwnLineBodySemicolonOnWhileLineSliceViolation {
+	void m(int x) {
+		do // violation: Multi-line control flow body must have braces.
+			--x
+		; while (x < 3);
+	}
+}
+// === end ===
+
+// === case: own_line_body_semicolon_on_while_line_block_comment_after ===
+class InputControlFlowBracesOwnLineBodySemicolonOnWhileLineBlockCommentAfterSliceViolation {
+	void m(int x) {
+		do // violation: Multi-line control flow body must have braces.
+			--x
+		; /* note */ while (x < 3);
+	}
+}
+// === end ===
+
+// === case: own_line_body_semicolon_on_while_line_block_comment_before ===
+class InputControlFlowBracesOwnLineBodySemicolonOnWhileLineBlockCommentBeforeSliceViolation {
+	void m(int x) {
+		do // violation: Multi-line control flow body must have braces.
+			--x
+		/* note */ ; while (x < 3);
+	}
+}
+// === end ===
+
+// === case: own_line_body_spans_lines_semicolon_on_while_line ===
+class InputControlFlowBracesOwnLineBodySpansLinesSemicolonOnWhileLineSliceViolation {
+	void m(int x) {
+		do // violation: Multi-line control flow body must have braces.
+			x
+					-= 1
+		; while (x < 3);
 	}
 }
 // === end ===

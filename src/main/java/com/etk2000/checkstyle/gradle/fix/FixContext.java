@@ -30,6 +30,7 @@ final class FixContext {
 	// fixer builds to test a rewrite, and that buffer as it stood before the pass
 	private static final ThreadLocal<List<String>> LIVE_BUFFER = new ThreadLocal<>();
 	private static final ThreadLocal<List<String>> LIVE_SOURCE = new ThreadLocal<>();
+	private static final ThreadLocal<Integer> MAX_LINE_LENGTH = new ThreadLocal<>();
 	// every position the current violation's own check reported in this file, over the buffer as it
 	// stood before the pass. A fixer whose edit binds more than the construct it was called for (a
 	// `final` covers every declarator of its declaration) has to know whether the check reported
@@ -49,6 +50,10 @@ final class FixContext {
 	static void clearLiveBuffer() {
 		LIVE_BUFFER.remove();
 		LIVE_SOURCE.remove();
+	}
+
+	static void clearMaxLineLength() {
+		MAX_LINE_LENGTH.remove();
 	}
 
 	static void clearReportedPositions() {
@@ -74,6 +79,12 @@ final class FixContext {
 	@Nullable
 	static String getFilePath() {
 		return CURRENT_FILE_PATH.get();
+	}
+
+	@CheckReturnValue
+	static int getMaxLineLength() {
+		final var max = MAX_LINE_LENGTH.get();
+		return max == null ? LineLength.DEFAULT_MAX_LINE_LENGTH : max;
 	}
 
 	@CheckReturnValue
@@ -146,6 +157,10 @@ final class FixContext {
 	static void setLiveBuffer(@Nonnull List<String> live, @Nonnull List<String> source) {
 		LIVE_BUFFER.set(live);
 		LIVE_SOURCE.set(source);
+	}
+
+	static void setMaxLineLength(int max) {
+		MAX_LINE_LENGTH.set(max);
 	}
 
 	static void setReportedPositions(@Nonnull Set<Long> positions) {

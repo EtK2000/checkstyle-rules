@@ -24,8 +24,8 @@ import javax.annotation.Nullable;
  *       splits non-empty single-line bodies. A fix to the closing brace also moves an opening brace
  *       that is off its anchor line, so both events settle in one pass.</li>
  *   <li>Component layout: rebuilds the component list between the parens the check located to
- *       either single-line form (if the {@code (} line fits in {@link LineLength#MAX_LINE_LENGTH}
- *       columns) or multi-line form with each component on its own line. Lines before the
+ *       either single-line form (if the {@code (} line fits in the configured line
+ *       limit) or multi-line form with each component on its own line. Lines before the
  *       {@code (} are kept as written.</li>
  * </ul>
  */
@@ -178,7 +178,7 @@ class RecordFormattingFixer implements CheckstyleFixer {
 		final var prefix = lines.get(lparenIdx).substring(0, lparenCol);
 		final var suffix = lines.get(rparenIdx).substring(rparenCol + 1);
 		final var collapsed = prefix + "(" + String.join(", ", components) + ")" + suffix;
-		if (LineLength.tabExpandedLength(collapsed) <= LineLength.MAX_LINE_LENGTH)
+		if (LineLength.tabExpandedLength(collapsed) <= LineLength.max())
 			return new FixResult(lparenIdx, rparenIdx, List.of(collapsed));
 
 		final var indent = recordIndent(lines, header);

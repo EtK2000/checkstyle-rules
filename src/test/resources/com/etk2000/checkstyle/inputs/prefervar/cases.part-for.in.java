@@ -224,6 +224,32 @@ class InputPreferVarForEachIterableReadingAFieldOfItsVariableTypeConvertsSliceVi
 }
 // === end ===
 
+// === case: for_each_join_exactly_at_line_budget ===
+// imports: java.util.List
+class InputPreferVarForEachJoinExactlyAtLineBudgetSliceViolation {
+	List<String> itemsHeldInAFieldWhoseNameIsLongEnoughToFillTheJoinedForEachHeaderExactlyUpToTheLineBudgetLimit;
+
+	void m() {
+		for (
+				String item : itemsHeldInAFieldWhoseNameIsLongEnoughToFillTheJoinedForEachHeaderExactlyUpToTheLineBudgetLimit) // violation: For-each variable must use 'var' instead of an explicit type.
+			System.out.println(item);
+	}
+}
+// === end ===
+
+// === case: for_each_join_over_line_budget_falls_back ===
+// imports: java.util.List
+class InputPreferVarForEachJoinOverLineBudgetFallsBackSliceViolation {
+	List<String> itemsHeldInAFieldWhoseNameIsLongEnoughToFillTheJoinedForEachHeaderExactlyUpToTheLineBudgetLimits;
+
+	void m() {
+		for (
+				String item : itemsHeldInAFieldWhoseNameIsLongEnoughToFillTheJoinedForEachHeaderExactlyUpToTheLineBudgetLimits) // violation: For-each variable must use 'var' instead of an explicit type.
+			System.out.println(item);
+	}
+}
+// === end ===
+
 // === case: for_each_open_paren_prev_line ===
 // imports: java.util.List
 class InputPreferVarForEachOpenParenPrevLineSliceViolation {

@@ -240,6 +240,23 @@ public final class AstQuery {
 	}
 
 	/**
+	 * The statement or member declaration {@code node} is written in: the child of the nearest
+	 * enclosing block or type body, or the top-level declaration when there is none, its annotations
+	 * included. A braceless body and a header count as part of the statement they belong to.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	public static DetailAST enclosingStatement(@Nonnull DetailAST node) {
+		var statement = node;
+		while (statement.getParent() != null
+				&& statement.getParent().getType() != TokenTypes.COMPILATION_UNIT
+				&& statement.getParent().getType() != TokenTypes.OBJBLOCK
+				&& statement.getParent().getType() != TokenTypes.SLIST)
+			statement = statement.getParent();
+		return statement;
+	}
+
+	/**
 	 * Whether {@code statement} ends in an {@code if} that has no {@code else} of its own. A
 	 * control statement's trailing substatement is what a later {@code else} would attach to, so
 	 * the chain is followed down.

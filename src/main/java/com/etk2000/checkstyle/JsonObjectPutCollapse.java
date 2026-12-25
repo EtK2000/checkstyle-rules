@@ -3,7 +3,6 @@ package com.etk2000.checkstyle;
 import com.etk2000.checkstyle.ast.AstQuery;
 import com.etk2000.checkstyle.format.ArgLayoutClassifier;
 import com.etk2000.checkstyle.format.SpanReformat;
-import com.etk2000.checkstyle.gradle.fix.LineLength;
 import com.puppycrawl.tools.checkstyle.api.DetailAST;
 import com.puppycrawl.tools.checkstyle.api.TokenTypes;
 
@@ -16,7 +15,7 @@ import javax.annotation.Nullable;
 /**
  * The rule that a {@code new JSONObject().put(k, v)} expression, a fresh {@code new JSONObject()}
  * with exactly one {@code .put} and a simple value, must be written on one line when its collapsed
- * form fits within {@link LineLength#MAX_LINE_LENGTH}: splitting the {@code new JSONObject()} from
+ * form fits within the configured line limit: splitting the {@code new JSONObject()} from
  * its {@code .put} across lines is a violation. Multi-{@code put} builders and non-simple values
  * (a nested {@code new JSONObject()}, a chained call, a ternary, a lambda) stay multiline.
  * <p>
@@ -125,9 +124,10 @@ public final class JsonObjectPutCollapse {
 	 * its receiver is split off above the {@code .put}, and the whole statement {@link #joins}.
 	 */
 	@CheckReturnValue
-	static boolean isViolation(@Nonnull DetailAST ast, @Nonnull String[] lines) {
+	static boolean isViolation(@Nonnull DetailAST ast, @Nonnull String[] lines, int maxLineLength) {
 		final var statement = splitStatement(ast);
-		return statement != null && joins(lines, statementFirstLine(statement), AstQuery.lastLine(statement));
+		return statement != null
+				&& joins(lines, statementFirstLine(statement), AstQuery.lastLine(statement), maxLineLength);
 	}
 
 	/**
@@ -136,8 +136,8 @@ public final class JsonObjectPutCollapse {
 	 * rest, so the fixer refuses it.
 	 */
 	@CheckReturnValue
-	private static boolean joins(@Nonnull String[] lines, int fromLine, int toLine) {
-		if (!LineCollapse.fitsOnOneLine(lines, fromLine, toLine, true))
+	private static boolean joins(@Nonnull String[] lines, int fromLine, int toLine, int maxLineLength) {
+		if (!LineCollapse.fitsOnOneLine(lines, fromLine, toLine, true, maxLineLength))
 			return false;
 		var lexer = SpanReformat.lexerStateAt(List.of(lines), fromLine - 1);
 		for (var i = fromLine - 1; i < toLine - 1; ++i) {
@@ -161,14 +161,16 @@ public final class JsonObjectPutCollapse {
 	 */
 	@CheckReturnValue
 	@Nullable
-	public static int[] lineSpan(@Nonnull DetailAST root, @Nonnull List<String> lines, int line, int column) {
+	public static int[] lineSpan(
+			@Nonnull DetailAST root, @Nonnull List<String> lines, int line, int column, int maxLineLength
+	) {
 		final var putCall = AstQuery.findNodeAt(root, line, column, node -> node.getType() == TokenTypes.METHOD_CALL);
 		final var statement = putCall == null ? null : splitStatement(putCall);
 		if (statement == null)
 			return null;
 		final var fromLine = statementFirstLine(statement);
 		final var toLine = AstQuery.lastLine(statement);
-		return LineCollapse.fitsOnOneLine(lines.toArray(String[]::new), fromLine, toLine, true)
+		return LineCollapse.fitsOnOneLine(lines.toArray(String[]::new), fromLine, toLine, true, maxLineLength)
 				? new int[]{fromLine - 1, toLine - 1}
 				: null;
 	}
