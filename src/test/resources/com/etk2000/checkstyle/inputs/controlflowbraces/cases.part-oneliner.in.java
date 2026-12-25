@@ -28,6 +28,17 @@ class InputControlFlowBracesOneLinerAfterStatementBodySpanningLinesSliceViolatio
 }
 // === end ===
 
+// === case: one_liner_after_statement_comment_open_after_body ===
+class InputControlFlowBracesOneLinerAfterStatementCommentOpenAfterBodySliceViolation {
+	void m(boolean flag) {
+		a(); if (flag) b( // violation: Control flow body must be on its own line.
+				1
+		); /* a
+			b */
+	}
+}
+// === end ===
+
 // === case: one_liner_after_statement_for ===
 class InputControlFlowBracesOneLinerAfterStatementForSliceViolation {
 	void m() {
@@ -75,6 +86,16 @@ class InputControlFlowBracesOneLinerBodySpanningLinesSliceViolation {
 	void m(int x) {
 		if (x > 0) for (var i = 0; i < 10; ++i) // violation: Control flow body must be on its own line.
 			System.out.println(i);
+	}
+}
+// === end ===
+
+// === case: one_liner_comment_open_after_next_statement ===
+class InputControlFlowBracesOneLinerCommentOpenAfterNextStatementSliceViolation {
+	void m(int x, int[] values) {
+		if (x > 0) for (var value : values) // violation: Control flow body must be on its own line.
+			use(value); done(); /* a
+			b */
 	}
 }
 // === end ===
@@ -314,7 +335,6 @@ class InputControlFlowBracesOneLinerMultiLineBodyThenStatementSliceViolation {
 // === end ===
 
 // === case: one_liner_multi_line_body_unterminated_block_comment ===
-// skip-reason: cannot reshape the body: a block comment or text block does not close on the line it opens
 class InputControlFlowBracesOneLinerMultiLineBodyUnterminatedBlockCommentSliceViolation {
 	void m(int x) {
 		if (x > 0) x = x // violation: Control flow body must be on its own line.
@@ -374,7 +394,6 @@ class InputControlFlowBracesOneLinerMultilineHeaderCommentBeforeElseSliceViolati
 // === end ===
 
 // === case: one_liner_multiline_header_comment_open_after_body ===
-// skip-reason: cannot reshape the body: a block comment or text block does not close on the line it opens
 class InputControlFlowBracesOneLinerMultilineHeaderCommentOpenAfterBodySliceViolation {
 	void m(boolean a, boolean b, int x) {
 		if (a // violation: Control flow body must be on its own line.

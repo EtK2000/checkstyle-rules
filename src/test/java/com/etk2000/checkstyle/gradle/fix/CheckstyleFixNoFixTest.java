@@ -1,9 +1,14 @@
 package com.etk2000.checkstyle.gradle.fix;
 
+import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.addElement;
+import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.overwrite;
+import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.runUntilSettled;
+import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.suppressions;
 import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.MIN_SDK;
 import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.PIPELINE_TOPIC;
 import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.TRAILING_WHITESPACE_CASE;
 import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.TRAILING_WHITESPACE_TOPIC;
+import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.pipelineFixed;
 import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.pipelineSource;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -35,7 +40,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.PrintStream;
-import java.io.UncheckedIOException;
 import java.nio.file.AccessDeniedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -49,12 +53,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
 
 @Isolated
 public class CheckstyleFixNoFixTest {
@@ -75,26 +77,6 @@ public class CheckstyleFixNoFixTest {
 
 	record FixOutput(@Nonnull String content, @Nonnull ApplyFixesResult result) {}
 
-	record SettledRun(int passes, @Nullable Throwable thrown, @Nonnull String out, @Nonnull String err) {
-		/** The files the one line of {@link #err} starting with {@code message} lists after it. */
-		@CheckReturnValue
-		@Nonnull
-		Set<File> filesNamedAfter(@Nonnull String message) {
-			final var named = err.lines().filter(line -> line.startsWith(message)).toList();
-			assertEquals(1, named.size(), err);
-			final var files = named.getFirst().substring(message.length());
-			return Stream.of(
-					files.substring(1, files.length() - 1).split(", ")
-			).map(File::new).collect(Collectors.toSet());
-		}
-
-		@CheckReturnValue
-		@Nonnull
-		List<String> rewraps() {
-			return out.lines().filter(line -> line.startsWith("Rewrapped ")).toList();
-		}
-	}
-
 	private static final String BRACED = "do_execute_dry_run_does_not_modify_file";
 	/** A class behind the end of a comment spelled with unicode escapes, split so that this file holds no such end. */
 	private static final String HIDING_CODE = "/* first \\" + "u002a\\" + "u002f class Hidden {} /* second */";
@@ -105,20 +87,7 @@ public class CheckstyleFixNoFixTest {
 	private static final String STOPPED_AFTER_TWO =
 			"Stopped after 2 fix passes with files still changing, run the task again to finish them: ";
 	private static final String TOPIC = "nofix";
-	private static final String VALID_SUPPRESSIONS = String.join(
-			"\n",
-			"<?xml version=\"1.0\"?>",
-			"<!DOCTYPE suppressions PUBLIC \"-//Checkstyle//DTD SuppressionFilter Configuration 1.2//EN\" \"https://checkstyle.org/dtds/suppressions_1_2.dtd\">",
-			"<suppressions>",
-			"</suppressions>"
-	);
-
-	/** {@link #BRACED}'s line at {@code lineIndex} with one more element, its trailing comma kept so the next pass reports it again. */
-	@CheckReturnValue
-	@Nonnull
-	private static FixResult addElement(@Nonnull List<String> lines, int lineIndex) {
-		return new FixResult(lineIndex, lineIndex, List.of(lines.get(lineIndex).replace(",}", ", 3,}")));
-	}
+	private static final String VALID_SUPPRESSIONS = suppressions("");
 
 	/** {@link #BRACED} with {@link #ONE_OVER}'s field below its own, so a fix writes a line past the limit in it. */
 	@CheckReturnValue
@@ -161,17 +130,6 @@ public class CheckstyleFixNoFixTest {
 		return config;
 	}
 
-	/** Writes {@code content} over {@code file} from inside a fixer, which cannot throw a checked exception. */
-	private static void overwrite(@Nonnull File file, @Nonnull String content) {
-		try {
-			Files.writeString(file.toPath(), content);
-		}
-		catch (IOException e) {
-			throw new UncheckedIOException(e);
-		}
-	}
-
-	/** {@code topic}'s slice {@code caseName} with its violation markers stripped, as the full pipeline reads a file. */
 	@CheckReturnValue
 	@Nonnull
 	private static String topicSliceSource(@Nonnull String topic, @Nonnull String caseName) throws Exception {
@@ -691,12 +649,7 @@ public class CheckstyleFixNoFixTest {
 	public void fixUntilSettledAtMaxPassesHonorsLineLengthSuppressions() throws Exception {
 		final var changing = save("A.java", pipelineSource(BRACED));
 		final var settled = save("B.java", pipelineSource(ONE_OVER));
-		save(
-				"suppressions.xml",
-				VALID_SUPPRESSIONS.replace(
-						"<suppressions>\n", "<suppressions>\n<suppress checks=\"LineLength\" files=\"B\\.java\" />\n"
-				)
-		);
+		save("suppressions.xml", suppressions("<suppress checks=\"LineLength\" files=\"B\\.java\" />"));
 		final var config =
 				CheckstyleFixAction.createCheckerConfig(MIN_SDK, LineLength.DEFAULT_MAX_LINE_LENGTH, tempDir.toFile());
 		final var run = runUntilSettled(
@@ -809,10 +762,7 @@ public class CheckstyleFixNoFixTest {
 		);
 		assertEquals(2, run.passes());
 		assertEquals(pipelineSource(BRACED).replace("{1, 2,}", "{1, 2, 3, 3,}"), Files.readString(changing.toPath()));
-		assertEquals(
-				String.join("\n", TestResources.loadCaseSlice(PIPELINE_TOPIC, ONE_OVER).fixedLines()),
-				Files.readString(settled.toPath())
-		);
+		assertEquals(pipelineFixed(ONE_OVER), Files.readString(settled.toPath()));
 		assertEquals(List.of("Rewrapped 1 long lines in 1 files"), run.rewraps());
 		assertEquals(Set.of(changing, settled), run.filesNamedAfter(STOPPED_AFTER_TWO));
 		assertEquals(LineLength.DEFAULT_MAX_LINE_LENGTH, LineLength.max(), "the run left its limit set on this thread");
@@ -1413,10 +1363,7 @@ public class CheckstyleFixNoFixTest {
 				throwsOnPassThree
 		);
 		assertSame(error, run.thrown());
-		assertEquals(
-				String.join("\n", TestResources.loadCaseSlice(PIPELINE_TOPIC, ONE_OVER).fixedLines()),
-				Files.readString(settled.toPath())
-		);
+		assertEquals(pipelineFixed(ONE_OVER), Files.readString(settled.toPath()));
 	}
 
 	@Test
@@ -1654,10 +1601,7 @@ public class CheckstyleFixNoFixTest {
 				(lines, lineIndex, column) -> calls.incrementAndGet() < breakingPass ? addElement(lines, lineIndex) : new FixResult(lineIndex, lineIndex, List.of("}{"))
 		);
 		assertInstanceOf(FixBrokeParseError.class, run.thrown());
-		assertEquals(
-				String.join("\n", TestResources.loadCaseSlice(PIPELINE_TOPIC, ONE_OVER).fixedLines()),
-				Files.readString(settled.toPath())
-		);
+		assertEquals(pipelineFixed(ONE_OVER), Files.readString(settled.toPath()));
 		assertEquals(List.of("Rewrapped 1 long lines in 1 files"), run.rewraps());
 		assertEquals(Set.of(breaks, settled), run.filesNamedAfter(LEFT_ON_DISK));
 	}
@@ -1697,10 +1641,7 @@ public class CheckstyleFixNoFixTest {
 		);
 		assertSame(failure, run.thrown());
 		assertEquals(pipelineSource(ONE_OVER).replace("3000000000l", "3000000000L"), Files.readString(fails.toPath()));
-		assertEquals(
-				String.join("\n", TestResources.loadCaseSlice(PIPELINE_TOPIC, ONE_OVER).fixedLines()),
-				Files.readString(other.toPath())
-		);
+		assertEquals(pipelineFixed(ONE_OVER), Files.readString(other.toPath()));
 		assertEquals(List.of("Rewrapped 1 long lines in 1 files"), run.rewraps());
 		assertEquals(Set.of(fails, other), run.filesNamedAfter(LEFT_ON_DISK));
 	}
@@ -1733,38 +1674,6 @@ public class CheckstyleFixNoFixTest {
 				lines, violations, CheckstyleFixAction.FIXERS, CheckstyleFixAction.MODULE_ID_FIXERS
 		);
 		return new FixOutput(String.join("\n", lines), result);
-	}
-
-	@Nonnull
-	private SettledRun runUntilSettled(
-			@Nonnull DefaultConfiguration config,
-			@Nonnull List<File> files,
-			int maxPasses,
-			@Nonnull CheckstyleFixer commaFixer
-	) {
-		final var fixers = new HashMap<>(CheckstyleFixAction.FIXERS);
-		fixers.put(NoArrayTrailingCommaCheck.class.getName(), commaFixer);
-		final var origErr = System.err;
-		final var origOut = System.out;
-		final var err = new ByteArrayOutputStream();
-		final var out = new ByteArrayOutputStream();
-		System.setErr(new PrintStream(err));
-		System.setOut(new PrintStream(out));
-		var passes = 0;
-		Throwable thrown = null;
-		try {
-			passes = CheckstyleFixAction.fixUntilSettled(
-					config, files, maxPasses, fixers, CheckstyleFixAction.MODULE_ID_FIXERS
-			);
-		}
-		catch (Exception | Error e) {
-			thrown = e;
-		}
-		finally {
-			System.setErr(origErr);
-			System.setOut(origOut);
-		}
-		return new SettledRun(passes, thrown, out.toString(), err.toString());
 	}
 
 	@Nonnull

@@ -221,17 +221,10 @@ public final class MultilineCallMoves {
 		if (openKey == null)
 			return null;
 
-		final var lparen = call.findFirstToken(TokenTypes.LPAREN);
-		final int openLine, openParenColumn;
-		if (lparen != null) {
-			openLine = lparen.getLineNo();
-			openParenColumn = lparen.getColumnNo();
-		}
-		else {
-			openLine = call.getLineNo();
-			openParenColumn = call.getColumnNo();
-		}
-		final var rparen = call.findFirstToken(TokenTypes.RPAREN);
+		final var openParen = ArgLayoutClassifier.openParen(call);
+		final var openLine = openParen.getLineNo();
+		final var openParenColumn = openParen.getColumnNo();
+		final var rparen = ArgLayoutClassifier.closeParen(call);
 		if (rparen == null)
 			return null;
 

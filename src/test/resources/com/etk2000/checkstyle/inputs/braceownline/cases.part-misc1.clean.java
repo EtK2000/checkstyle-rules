@@ -206,6 +206,25 @@ class InputBraceOwnLineClean {
 		}
 	}
 
+	void singleStatementCommentOnBraceLineUnwrapWins(int x) {
+		if (x > 0)
+		{ /* important */
+			--x;
+		}
+		if (x > 1)
+		{ // note
+			--x;
+		}
+		if (x > 2)
+		{
+			--x;
+		/* trailing note */ }
+		if (x > 3)
+		/* note */ {
+			--x;
+		}
+	}
+
 	void singleStatementDoUnwrapWins(int x, int y) {
 		do
 		{
@@ -227,6 +246,18 @@ class InputBraceOwnLineClean {
 			--x;
 		}
 		while (x > 0);
+		do
+		{ // note
+			--x;
+		}
+		while (x > 0);
+	}
+
+	void singleStatementHarmlessEscapeUnwrapWins(int x) {
+		if (x > "\u0041".length())
+		{
+			--x;
+		}
 	}
 
 	void singleStatementMultilineHeaderUnwrapWins(boolean a, boolean b, int x) {

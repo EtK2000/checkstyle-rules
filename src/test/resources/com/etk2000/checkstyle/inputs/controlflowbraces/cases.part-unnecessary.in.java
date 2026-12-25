@@ -78,7 +78,6 @@ class InputControlFlowBracesUnnecessaryBracesCloseBraceCuddledOnBodyLineBehindCo
 // === end ===
 
 // === case: unnecessary_braces_close_brace_in_block_comment ===
-// skip-reason: cannot remove the braces: other content shares the brace line
 class InputControlFlowBracesUnnecessaryBracesCloseBraceInBlockCommentSliceViolation {
 	void m(int x) {
 		if (x > 0) { // violation: Remove the unnecessary braces from the single-line control flow body.
@@ -88,13 +87,163 @@ class InputControlFlowBracesUnnecessaryBracesCloseBraceInBlockCommentSliceViolat
 }
 // === end ===
 
+// === case: unnecessary_braces_comment_after_empty_loop ===
+class InputControlFlowBracesUnnecessaryBracesCommentAfterEmptyLoopSliceViolation {
+	void m(int x) {
+		if (x > 0) { // violation: Remove the unnecessary braces from the single-line control flow body.
+			while (next(x));
+		/* d */ }
+	}
+}
+// === end ===
+
 // === case: unnecessary_braces_comment_before_close_brace ===
-// skip-reason: cannot remove the braces: other content shares the brace line
 class InputControlFlowBracesUnnecessaryBracesCommentBeforeCloseBraceSliceViolation {
 	void m(int x) {
 		if (x > 0) { // violation: Remove the unnecessary braces from the single-line control flow body.
 			--x;
 		/* trailing note */ }
+	}
+}
+// === end ===
+
+// === case: unnecessary_braces_cuddled_else_sole_if_comment ===
+// skip-reason: cannot remove the braces: other content shares the brace line
+class InputControlFlowBracesUnnecessaryBracesCuddledElseSoleIfCommentSliceViolation {
+	boolean advance() {
+		return true;
+	}
+
+	void m(int x) {
+		if (x > 5) {
+			--x;
+			++x;
+		} else { /* a */ // violation: Remove the unnecessary braces from the single-line control flow body.
+			if (x > 0 && advance());
+		}
+	}
+}
+// === end ===
+
+// === case: unnecessary_braces_cuddled_else_sole_if_comment_non_empty_body ===
+// multi-fix-expected
+class InputControlFlowBracesUnnecessaryBracesCuddledElseSoleIfCommentNonEmptyBodySliceViolation {
+	void m(boolean c, int x) {
+		if (x > 5) {
+			--x;
+			++x;
+		} else { /* a */ // violation: Remove the unnecessary braces from the single-line control flow body.
+			if (c) { --x; }
+		}
+	}
+}
+// === end ===
+
+// === case: unnecessary_braces_cuddled_else_sole_if_comment_spans_lines ===
+// skip-reason: cannot remove the braces: other content shares the brace line
+class InputControlFlowBracesUnnecessaryBracesCuddledElseSoleIfCommentSpansLinesSliceViolation {
+	void behindDirective(boolean c, int x) {
+		if (x > 5) {
+			--x;
+			++x;
+		} else { /* NOSONAR */ /* a // violation: Remove the unnecessary braces from the single-line control flow body.
+				b */ if (c) { --x; }
+		}
+	}
+
+	void m(boolean c, int x) {
+		if (x > 5) {
+			--x;
+			++x;
+		} else { /* a // violation: Remove the unnecessary braces from the single-line control flow body.
+				b */ if (c) { --x; }
+		}
+	}
+}
+// === end ===
+
+// === case: unnecessary_braces_cuddled_else_sole_if_directive ===
+class InputControlFlowBracesUnnecessaryBracesCuddledElseSoleIfDirectiveSliceViolation {
+	void aheadOfBrace(int x) {
+		if (x > 5) {
+			--x;
+			++x;
+		} else /* NOSONAR */ { // violation: Remove the unnecessary braces from the single-line control flow body.
+			if (check(x)) { --x; }
+		}
+	}
+
+	void blockComment(int x) {
+		if (x > 5) {
+			--x;
+			++x;
+		} else { /* NOSONAR */ // violation: Remove the unnecessary braces from the single-line control flow body.
+			if (check(x)) { --x; }
+		}
+	}
+
+	void bothSides(int x) {
+		if (x > 5) {
+			--x;
+			++x;
+		} else /* why */ { // NOSONAR // violation: Remove the unnecessary braces from the single-line control flow body.
+			if (check(x)) { --x; }
+		}
+	}
+
+	void lineComment(int x) {
+		if (x > 5) {
+			--x;
+			++x;
+		} else { // NOSONAR // violation: Remove the unnecessary braces from the single-line control flow body.
+			if (check(x)) { --x; }
+		}
+	}
+
+	void regionMarker(int x) {
+		if (x > 5) {
+			--x;
+			++x;
+		} else { // region tuning // violation: Remove the unnecessary braces from the single-line control flow body.
+			if (check(x)) { --x; }
+		}
+	}
+
+	void secondOfTwo(int x) {
+		if (x > 5) {
+			--x;
+			++x;
+		} else { /* why */ /* NOSONAR */ // violation: Remove the unnecessary braces from the single-line control flow body.
+			if (check(x)) { --x; }
+		}
+	}
+}
+// === end ===
+
+// === case: unnecessary_braces_cuddled_else_sole_if_directive_after_if ===
+// multi-fix-expected
+class InputControlFlowBracesUnnecessaryBracesCuddledElseSoleIfDirectiveAfterIfSliceViolation {
+	void m(int x) {
+		if (x > 5) {
+			--x;
+			++x;
+		} else { // violation: Remove the unnecessary braces from the single-line control flow body.
+			if (check(x)) { --x; } // NOSONAR
+		}
+	}
+}
+// === end ===
+
+// === case: unnecessary_braces_cuddled_else_sole_if_directive_ahead_of_if ===
+// multi-fix-expected
+class InputControlFlowBracesUnnecessaryBracesCuddledElseSoleIfDirectiveAheadOfIfSliceViolation {
+	void m(int x) {
+		if (x > 5) {
+			--x;
+			++x;
+		} else { // violation: Remove the unnecessary braces from the single-line control flow body.
+			/* NOSONAR */ if (check(x)) { --x; }
+		}
 	}
 }
 // === end ===
@@ -249,6 +398,102 @@ class InputControlFlowBracesUnnecessaryBracesElseRebindThroughWhileSliceViolatio
 }
 // === end ===
 
+// === case: unnecessary_braces_else_sole_if_comment ===
+// multi-fix-expected
+class InputControlFlowBracesUnnecessaryBracesElseSoleIfCommentSliceViolation {
+	boolean advance() {
+		return true;
+	}
+
+	void m(int x) {
+		if (x > 5)
+			--x;
+		else { /* a */ // violation: Remove the unnecessary braces from the single-line control flow body.
+			if (x > 0 && advance());
+		}
+	}
+}
+// === end ===
+
+// === case: unnecessary_braces_else_sole_if_comment_on_else_and_brace ===
+// multi-fix-expected
+class InputControlFlowBracesUnnecessaryBracesElseSoleIfCommentOnElseAndBraceSliceViolation {
+	boolean advance() {
+		return true;
+	}
+
+	void m(int x) {
+		if (x > 5)
+			--x;
+		else // why // violation: Remove the unnecessary braces from the single-line control flow body.
+		{ // a
+			if (x > 0 && advance());
+		}
+	}
+}
+// === end ===
+
+// === case: unnecessary_braces_else_sole_if_comment_own_line_brace ===
+// multi-fix-expected
+class InputControlFlowBracesUnnecessaryBracesElseSoleIfCommentOwnLineBraceSliceViolation {
+	boolean advance() {
+		return true;
+	}
+
+	void m(int x) {
+		if (x > 5)
+			--x;
+		else // violation: Remove the unnecessary braces from the single-line control flow body.
+		{ /* a */
+			if (x > 0 && advance());
+		}
+	}
+}
+// === end ===
+
+// === case: unnecessary_braces_else_sole_if_comment_spans_lines ===
+// multi-fix-expected
+class InputControlFlowBracesUnnecessaryBracesElseSoleIfCommentSpansLinesSliceViolation {
+	void m(boolean c, int x) {
+		if (x > 5)
+			--x;
+		else { /* a // violation: Remove the unnecessary braces from the single-line control flow body.
+				b */ if (c) { --x; }
+		}
+	}
+}
+// === end ===
+
+// === case: unnecessary_braces_else_sole_if_directive ===
+// multi-fix-expected
+class InputControlFlowBracesUnnecessaryBracesElseSoleIfDirectiveSliceViolation {
+	void m(int x) {
+		if (x > 5)
+			--x;
+		else { // NOSONAR // violation: Remove the unnecessary braces from the single-line control flow body.
+			if (check(x)) { --x; }
+		}
+	}
+}
+// === end ===
+
+// === case: unnecessary_braces_else_sole_if_line_comment ===
+// multi-fix-expected
+class InputControlFlowBracesUnnecessaryBracesElseSoleIfLineCommentSliceViolation {
+	boolean advance() {
+		return true;
+	}
+
+	void m(int x) {
+		if (x > 5)
+			--x;
+		else { // a // violation: Remove the unnecessary braces from the single-line control flow body.
+			if (x > 0 && advance());
+		}
+	}
+}
+// === end ===
+
 // === case: unnecessary_braces_else_sole_if_one_liner_keeps_braces ===
 class InputControlFlowBracesUnnecessaryBracesElseSoleIfOneLinerKeepsBracesSliceViolation {
 	void m(boolean a, boolean b) {
@@ -395,7 +640,6 @@ class InputControlFlowBracesUnnecessaryBracesWhileSliceViolation {
 // === end ===
 
 // === case: unnecessary_braces_with_block_comment_on_brace ===
-// skip-reason: cannot remove the braces: other content shares the brace line
 class InputControlFlowBracesUnnecessaryBracesWithBlockCommentOnBraceSliceViolation {
 	void m(int x) {
 		if (x > 0) { /* guard */ // violation: Remove the unnecessary braces from the single-line control flow body.

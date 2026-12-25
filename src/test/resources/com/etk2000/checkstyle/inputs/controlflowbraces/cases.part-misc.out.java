@@ -179,6 +179,17 @@ class InputControlFlowBracesBraceOnOwnLineIfSliceViolation {
 }
 // === end ===
 
+// === case: brace_on_own_line_if_body_on_brace_line ===
+// skip-reason: cannot remove the braces: other content shares the brace line
+class InputControlFlowBracesBraceOnOwnLineIfBodyOnBraceLineSliceViolation {
+	void m(int x) {
+		if (x > 0)
+		{ --x;
+		}
+	}
+}
+// === end ===
+
 // === case: brace_on_own_line_if_close_brace_after_text_block ===
 class InputControlFlowBracesBraceOnOwnLineIfCloseBraceAfterTextBlockSliceViolation {
 	void m(int x) {
@@ -216,25 +227,21 @@ class InputControlFlowBracesBraceOnOwnLineIfCommentBeforeBraceSliceViolation {
 // === end ===
 
 // === case: brace_on_own_line_if_comment_before_close_brace ===
-// skip-reason: cannot remove the braces: other content shares the brace line
 class InputControlFlowBracesBraceOnOwnLineIfCommentBeforeCloseBraceSliceViolation {
 	void m(int x) {
 		if (x > 0)
-		{
 			--x;
-		/* trailing note */ }
+			/* trailing note */
 	}
 }
 // === end ===
 
 // === case: brace_on_own_line_if_comment_on_brace_line ===
-// skip-reason: cannot remove the braces: other content shares the brace line
 class InputControlFlowBracesBraceOnOwnLineIfCommentOnBraceLineSliceViolation {
 	void m(int x) {
 		if (x > 0)
-		/* note */ {
+			/* note */
 			--x;
-		}
 	}
 }
 // === end ===
@@ -246,6 +253,18 @@ class InputControlFlowBracesBraceOnOwnLineIfHiddenCodeAfterBodySliceViolation {
 		if (x > 0)
 		{
 			--x; /* first \u002a\u002f x += 7; /* second */
+		}
+	}
+}
+// === end ===
+
+// === case: brace_on_own_line_if_hidden_code_after_brace ===
+// skip-reason: cannot fix: a Unicode escape in the file ends a comment or a literal early or keeps one open, so javac reads other code there than the fixers do, and no fixer runs on the file
+class InputControlFlowBracesBraceOnOwnLineIfHiddenCodeAfterBraceSliceViolation {
+	void m(int x) {
+		if (x > 0)
+		{ /* first \u002a\u002f x += 7; /* second */
+			--x;
 		}
 	}
 }
@@ -340,13 +359,10 @@ class InputControlFlowBracesBraceOnOwnLineWhileSliceViolation {
 // === end ===
 
 // === case: brace_on_own_line_with_block_comment_on_brace ===
-// skip-reason: cannot remove the braces: other content shares the brace line
 class InputControlFlowBracesBraceOnOwnLineWithBlockCommentOnBraceSliceViolation {
 	void m(int x) {
-		if (x > 0)
-		{ /* important */
+		if (x > 0) /* important */
 			--x;
-		}
 	}
 }
 // === end ===
@@ -386,12 +402,11 @@ class InputControlFlowBracesBracedBodyBlockCommentOpensOnDoBraceLineSliceViolati
 // === end ===
 
 // === case: braced_body_comment_before_close_brace ===
-// skip-reason: cannot remove the braces: other content shares the brace line
 class InputControlFlowBracesBracedBodyCommentBeforeCloseBraceSliceViolation {
 	void m(int x) {
-		do {
-			--x;
-		/* trailing note */ } while (x > 0);
+		do --x;
+			/* trailing note */
+		while (x > 0);
 	}
 }
 // === end ===
@@ -674,6 +689,19 @@ class InputControlFlowBracesDeepIndentSliceViolation {
 }
 // === end ===
 
+// === case: missing_braces_text_block_opens_after_body ===
+// skip-reason: cannot reshape the body: a block comment or text block does not close on the line it opens
+class InputControlFlowBracesMissingBracesTextBlockOpensAfterBodySliceViolation {
+	void m(String s, int x) {
+		if (x > 0)
+			x = x
+					+ 1; s = """
+				t
+				""";
+	}
+}
+// === end ===
+
 // === case: multiline_header_missing_braces ===
 class InputControlFlowBracesMultilineHeaderMissingBracesSliceViolation {
 	void m(boolean a, boolean b, int x) {
@@ -738,6 +766,18 @@ class InputControlFlowBracesNonDoWhileOneLinersSliceViolation {
 		final var list = List.of("a");
 		for (var item : list)
 			System.out.println(item);
+	}
+}
+// === end ===
+
+// === case: one_liner_text_block_opens_after_body ===
+// skip-reason: cannot reshape the body: a block comment or text block does not close on the line it opens
+class InputControlFlowBracesOneLinerTextBlockOpensAfterBodySliceViolation {
+	void m(String s, int x) {
+		if (x > 0) x = x
+				+ 1; s = """
+				t
+				""";
 	}
 }
 // === end ===

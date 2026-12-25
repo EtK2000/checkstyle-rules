@@ -62,17 +62,19 @@ import javax.annotation.Nullable;
  * line, and each line after the first starts with its operator two tabs deeper. It is taken only
  * when the first line fits and the last is no short comparison ({@link #isShortComparison}), for the
  * whole value of a {@code return}, {@code yield}, switch rule's arrow, assignment statement or
- * declarator, a condition, a {@code case} guard (after the arm's body), an argument or annotation
- * value alone on its line, an expression lambda's body, a ternary branch led by its {@code ?} or
- * {@code :}, a ternary condition ending the line, or the operand a line led by its operator holds. A
- * {@code &&} or {@code ||} expression the line holds only a part of breaks too, and the lines after
- * the first keep the line's indent when it is led by an operator of that level
- * ({@link #continuedBreak});</li>
+ * declarator, a condition, a {@code case} guard (after the operators and lists of the arm's body:
+ * {@link #bodySplitFirst}), an argument or annotation value alone on its line, an expression lambda's
+ * body, a ternary branch led by its {@code ?} or {@code :}, a ternary condition ending the line, or
+ * the operand a line led by its operator holds. A {@code &&} or {@code ||} expression the line holds
+ * only a part of breaks too, and the lines after the first keep the line's indent when it is led by
+ * an operator of that level ({@link #continuedBreak});</li>
  * <li>a declaration or statement assigning with {@code =} or a compound operator breaks after the
  * operator when the line below then fits, or its first operand does ({@link #settlesBelow});</li>
  * <li>the {@code &&} or {@code ||} of a parenthesized group written wholly on the line breaks as an
  * operator of step 3 does, the outermost group first and of several side by side the last, outside a
- * {@code for} header and any list opened or closed on the line;</li>
+ * {@code for} header and any list opened or closed on the line. One in a short comparison's operand
+ * ({@link #isInShortComparison}) stays whole, as does one followed by the line's long part
+ * ({@link #leavesLongTail});</li>
  * <li>a parenthesized list written wholly on the line splits: a call's arguments, a declaration's
  * parameters or record components, an annotation's or an enum constant's arguments, a try's
  * resources, but nothing in a {@code for} header. The outermost goes first, the last of several side
@@ -90,8 +92,9 @@ import javax.annotation.Nullable;
  * may stay whole, otherwise the branches two tabs deeper, when it leads the line, follows a
  * {@code ?} or {@code :} leading it, is returned, or is the value of an assignment statement or a
  * statement-level declarator. One whose condition holds a {@code &&} or {@code ||}, or whose
- * condition's call to split has short arguments ({@link #hasShortCallCondition}) while it is no
- * call's sole argument, goes before the two steps above;</li>
+ * condition's call to split has short arguments ({@link #hasShortCallCondition}), goes before the two
+ * steps above. A call's sole argument only does when its condition holds a {@code &&} or {@code ||} and
+ * the list that would split ({@link #isInCondition});</li>
  * <li>the break of step 4 when nothing else shortens the line. An assigned value that steps 5 to 7
  * would leave a first line too long for goes here too.</li>
  * </ol>
@@ -107,6 +110,9 @@ import javax.annotation.Nullable;
  * a do-while's {@code while} on the line its body's closing brace leads.
  */
 final class LongLineWrap {
+	/** The {@code rewrap} that splits a line in the list of {@code owner}. */
+	private record ListSplit(@Nonnull DetailAST owner, @Nonnull Rewrap rewrap) {}
+
 	record Rewrap(int startLine, int endLine, @Nonnull List<String> replacement) {}
 
 	/**
@@ -148,6 +154,8 @@ final class LongLineWrap {
 	private static final int EQUALITY_LEVEL = 6, RELATIONAL_LEVEL = 7;
 	/** The columns up to which code is too short to be worth a line of its own. */
 	private static final int SHORT_WIDTH = 20;
+	/** What may follow an expression that ends its line's code. */
+	private static final String CLOSING = ")];,{ ";
 	private static final String NO_SPACE_AFTER = "([";
 	private static final String NO_SPACE_BEFORE = ",;)]";
 
@@ -159,7 +167,7 @@ final class LongLineWrap {
 	@Nonnull
 	private static String argumentsText(@Nonnull Round round, int lineIndex, @Nonnull DetailAST owner) {
 		final var open = ArgLayoutClassifier.openParen(owner);
-		final var close = owner.findFirstToken(TokenTypes.RPAREN);
+		final var close = ArgLayoutClassifier.closeParen(owner);
 		if (close == null || open.getLineNo() != lineIndex + 1 || close.getLineNo() != lineIndex + 1)
 			return "";
 		return round.lines().get(lineIndex).substring(
@@ -237,6 +245,20 @@ final class LongLineWrap {
 			case TokenTypes.MINUS, TokenTypes.PLUS -> 9;
 			default -> 0;
 		};
+	}
+
+	/**
+	 * {@code guardBreak}, a break of line {@code lineIndex} in its {@code case} guard, or the split of a
+	 * list in the arm's body in place of it when the line up to that list's {@code (} then fits. Null
+	 * when {@code guardBreak} is.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static Rewrap bodySplitFirst(@Nonnull Round round, int lineIndex, @Nullable Rewrap guardBreak) {
+		if (guardBreak == null)
+			return null;
+		final var split = listSplit(round, lineIndex, owner -> !isInGuard(owner));
+		return split == null || overBudget(split.rewrap().replacement().getFirst()) ? guardBreak : split.rewrap();
 	}
 
 	/**
@@ -340,7 +362,7 @@ final class LongLineWrap {
 	/** The index into {@code line} of the {@code )} closing {@code owner}'s list. */
 	@CheckReturnValue
 	private static int closeIndex(@Nonnull String line, @Nonnull DetailAST owner) {
-		return LineText.charIndexOfColumn(line, owner.findFirstToken(TokenTypes.RPAREN).getColumnNo());
+		return LineText.charIndexOfColumn(line, ArgLayoutClassifier.closeParen(owner).getColumnNo());
 	}
 
 	@CheckReturnValue
@@ -357,7 +379,7 @@ final class LongLineWrap {
 				break;
 			if (DocComments.line(comment.end()) < lineNo)
 				continue;
-			if (SourceComments.isDirective(comment.text()) || SourceComments.isRangeDirective(comment.text()))
+			if (SourceComments.isAnyDirective(comment.text()))
 				return null;
 			if (DocComments.line(comment.start()) != lineNo || DocComments.line(comment.end()) != lineNo
 					|| labelsArgument(lines.get(lineIndex), nodes, comment))
@@ -625,7 +647,7 @@ final class LongLineWrap {
 			switch (parent.getType()) {
 				case TokenTypes.ANNOTATION -> {
 					return (led || startOf(node) == lead)
-							&& (!endsHere || parent.findFirstToken(TokenTypes.RPAREN).getLineNo() > lastLine);
+							&& (!endsHere || ArgLayoutClassifier.closeParen(parent).getLineNo() > lastLine);
 				}
 				case TokenTypes.ELIST -> {
 					if (!ArgLayoutClassifier.isCallLike(parent.getParent()) || !led && startOf(node) != lead)
@@ -635,7 +657,7 @@ final class LongLineWrap {
 					final var next = node.getNextSibling();
 					return next != null
 							? endsLine(line, next, lastLine)
-							: parent.getParent().findFirstToken(TokenTypes.RPAREN).getLineNo() > lastLine;
+							: ArgLayoutClassifier.closeParen(parent.getParent()).getLineNo() > lastLine;
 				}
 				case TokenTypes.EXPR -> {
 					if (assigned) {
@@ -695,6 +717,28 @@ final class LongLineWrap {
 	}
 
 	/**
+	 * The first node {@code matches} accepts in the condition of the ternary {@code question}, outside
+	 * the arguments of its calls, later operands before earlier ones, or null when it accepts none.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static DetailAST findInCondition(@Nonnull DetailAST question, @Nonnull Predicate<DetailAST> matches) {
+		final var stack = new ArrayDeque<DetailAST>();
+		for (var child = question.getFirstChild(); position(child) < position(question); child = child.getNextSibling())
+			stack.push(child);
+		while (!stack.isEmpty()) {
+			final var node = stack.pop();
+			if (matches.test(node))
+				return node;
+			for (var child = node.getFirstChild(); child != null; child = child.getNextSibling()) {
+				if (child.getType() != TokenTypes.ELIST)
+					stack.push(child);
+			}
+		}
+		return null;
+	}
+
+	/**
 	 * The index of the first of {@code comments} that could reach line {@code lineNo}: the last one
 	 * starting before it, which a block comment may run on from, or else the first starting on it.
 	 */
@@ -722,19 +766,7 @@ final class LongLineWrap {
 	 */
 	@CheckReturnValue
 	private static boolean hasLogicalCondition(@Nonnull DetailAST question) {
-		final var stack = new ArrayDeque<DetailAST>();
-		for (var child = question.getFirstChild(); position(child) < position(question); child = child.getNextSibling())
-			stack.push(child);
-		while (!stack.isEmpty()) {
-			final var node = stack.pop();
-			if (isLogical(node.getType()))
-				return true;
-			for (var child = node.getFirstChild(); child != null; child = child.getNextSibling()) {
-				if (child.getType() != TokenTypes.ELIST)
-					stack.push(child);
-			}
-		}
-		return false;
+		return findInCondition(question, node -> isLogical(node.getType())) != null;
 	}
 
 	/**
@@ -744,20 +776,11 @@ final class LongLineWrap {
 	 */
 	@CheckReturnValue
 	private static boolean hasShortCallCondition(@Nonnull Round round, int lineIndex, @Nonnull DetailAST question) {
-		final var stack = new ArrayDeque<DetailAST>();
-		for (var child = question.getFirstChild(); position(child) < position(question); child = child.getNextSibling())
-			stack.push(child);
-		while (!stack.isEmpty()) {
-			final var node = stack.pop();
-			final var owner = listOwner(node, lineIndex + 1);
-			if (owner != null)
-				return isShort(argumentsText(round, lineIndex, widestOfChain(round, lineIndex, owner)));
-			for (var child = node.getFirstChild(); child != null; child = child.getNextSibling()) {
-				if (child.getType() != TokenTypes.ELIST)
-					stack.push(child);
-			}
-		}
-		return false;
+		final var call = findInCondition(question, node -> listOwner(node, lineIndex + 1) != null);
+		return call != null
+				&& isShort(argumentsText(
+						round, lineIndex, widestOfChain(round, lineIndex, listOwner(call, lineIndex + 1))
+				));
 	}
 
 	/**
@@ -821,7 +844,8 @@ final class LongLineWrap {
 	/**
 	 * Line {@code lineIndex} broken before the {@code &&} or {@code ||} of one of the parenthesized
 	 * groups on it ({@link #isLogicalGroup}), the outermost first and of those side by side the last, or
-	 * of the operand a line led by an operator of such a group holds. Null when none breaks.
+	 * of the operand a line led by an operator of such a group holds. Those in a {@code case} guard wait
+	 * for a list in the arm's body ({@link #bodySplitFirst}). Null when none breaks.
 	 */
 	@CheckReturnValue
 	@Nullable
@@ -831,11 +855,15 @@ final class LongLineWrap {
 		final var lineNo = lineIndex + 1;
 		final var lead = leadPosition(round, lineNo);
 		final var candidates = new LinkedHashSet<DetailAST>();
+		final var inGuard = new LinkedHashSet<DetailAST>();
 		for (var node : round.nodesByLine().get(lineNo)) {
 			if (isLogicalGroup(node) || isLogical(node.getType()) && isLogicalGroupOperand(node, lineNo, lead))
-				candidates.add(node);
+				(isInGuard(node) ? inGuard : candidates).add(node);
 		}
-		return tryLogical(round, lineIndex, null, nestedIn(candidates));
+		final var broken = tryLogical(round, lineIndex, null, nestedIn(candidates));
+		return broken != null
+				? broken
+				: bodySplitFirst(round, lineIndex, tryLogical(round, lineIndex, null, nestedIn(inGuard)));
 	}
 
 	/**
@@ -893,6 +921,15 @@ final class LongLineWrap {
 		};
 	}
 
+	/** Whether {@code node} is written in the condition of the ternary {@code question}. */
+	@CheckReturnValue
+	private static boolean isInCondition(@Nonnull DetailAST node, @Nonnull DetailAST question) {
+		var part = node;
+		while (part != null && part.getParent() != question)
+			part = part.getParent();
+		return part != null && position(part) < position(question);
+	}
+
 	/** Whether {@code node} is written in a {@code for}'s header, and not in a block or class body there. */
 	@CheckReturnValue
 	private static boolean isInForHeader(@Nonnull DetailAST node) {
@@ -904,21 +941,23 @@ final class LongLineWrap {
 				case TokenTypes.OBJBLOCK, TokenTypes.SLIST -> {
 					return false;
 				}
-				default -> {
-					// keep walking up
-				}
+				default -> {}
 			}
 		}
 		return false;
 	}
 
-	/** Whether the binary expression {@code node} is a {@code case} guard or an operand of one. */
+	/** Whether {@code node} is written in a {@code case} guard, and not in a block or class body there. */
 	@CheckReturnValue
 	private static boolean isInGuard(@Nonnull DetailAST node) {
-		var parent = node.getParent();
-		while (parent.getType() == TokenTypes.EXPR || binaryLevel(parent.getType()) != 0)
-			parent = parent.getParent();
-		return parent.getType() == TokenTypes.LITERAL_WHEN;
+		for (var parent = node.getParent(); parent != null; parent = parent.getParent()) {
+			final var type = parent.getType();
+			if (type == TokenTypes.LITERAL_WHEN)
+				return true;
+			if (type == TokenTypes.OBJBLOCK || type == TokenTypes.SLIST || type == TokenTypes.SWITCH_RULE)
+				return false;
+		}
+		return false;
 	}
 
 	/**
@@ -962,7 +1001,7 @@ final class LongLineWrap {
 				default -> null;
 			};
 			if (owner != null && (ArgLayoutClassifier.openParen(owner).getLineNo() == lineNo
-					|| owner.findFirstToken(TokenTypes.RPAREN).getLineNo() == lineNo))
+					|| ArgLayoutClassifier.closeParen(owner).getLineNo() == lineNo))
 				return true;
 		}
 		return false;
@@ -974,12 +1013,35 @@ final class LongLineWrap {
 		return node.getPreviousSibling() != null && node.getPreviousSibling().getType() == TokenTypes.LPAREN;
 	}
 
+	/**
+	 * Whether {@code node}, on line {@code lineNo}, is in the right operand of a comparison on that line
+	 * which is too short to stand alone ({@link #isShortComparison}): the line breaks elsewhere, not
+	 * inside that operand.
+	 */
+	@CheckReturnValue
+	private static boolean isInShortComparison(@Nonnull Round round, @Nonnull DetailAST node, int lineNo) {
+		for (var parent = node.getParent(); parent != null; parent = parent.getParent()) {
+			final var type = parent.getType();
+			if (type == TokenTypes.ELIST || type == TokenTypes.OBJBLOCK || type == TokenTypes.SLIST)
+				return false;
+			final var level = binaryLevel(type);
+			if (level != EQUALITY_LEVEL && level != RELATIONAL_LEVEL
+					|| parent.getLineNo() != lineNo || position(parent) > position(node))
+				continue;
+			var root = parent;
+			while (binaryLevel(root.getParent().getType()) == level)
+				root = root.getParent();
+			if (AstQuery.lastLine(root) == lineNo && isShortComparison(round, parent, root))
+				return true;
+		}
+		return false;
+	}
+
 	@CheckReturnValue
 	private static boolean isLogical(int type) {
 		return type == TokenTypes.LAND || type == TokenTypes.LOR;
 	}
 
-	/** Whether {@code node} is a {@code &&} or {@code ||} expression in parentheses of its own. */
 	@CheckReturnValue
 	private static boolean isLogicalGroup(@Nonnull DetailAST node) {
 		return isLogical(node.getType()) && isInParentheses(node);
@@ -1045,7 +1107,6 @@ final class LongLineWrap {
 		return removed;
 	}
 
-	/** Whether {@code text}, code written on one line, is {@link #SHORT_WIDTH} columns wide or less. */
 	@CheckReturnValue
 	private static boolean isShort(@Nonnull String text) {
 		return LineLength.tabExpandedLength(text) <= SHORT_WIDTH;
@@ -1068,6 +1129,21 @@ final class LongLineWrap {
 	}
 
 	/**
+	 * Whether {@code call} is written in the arguments of {@code owner}, a ternary configuration
+	 * ({@link ArgLayoutClassifier#isTernaryConfiguration}), and the call its chain would split has short
+	 * arguments ({@link #isShort}).
+	 */
+	@CheckReturnValue
+	private static boolean isShortConditionCall(
+			@Nonnull Round round, int lineIndex, @Nonnull DetailAST owner, @Nonnull DetailAST call
+	) {
+		return ArgLayoutClassifier.isCallLike(owner)
+				&& ArgLayoutClassifier.isTernaryConfiguration(owner)
+				&& position(ArgLayoutClassifier.openParen(call)) > position(ArgLayoutClassifier.openParen(owner))
+				&& isShort(argumentsText(round, lineIndex, widestOfChain(round, lineIndex, call)));
+	}
+
+	/**
 	 * Whether {@code owner} holds an argument list the multi-line call layout checks the lines of
 	 * that is not written wholly on line {@code lineNo}. A parameter list needs no check: the only
 	 * lists inside a parameter are annotations, which never split while sharing their line.
@@ -1077,7 +1153,7 @@ final class LongLineWrap {
 		return switch (owner.getType()) {
 			case TokenTypes.LITERAL_NEW, TokenTypes.METHOD_CALL, TokenTypes.SUPER_CTOR_CALL ->
 					ArgLayoutClassifier.openParen(owner).getLineNo() != lineNo
-							|| owner.findFirstToken(TokenTypes.RPAREN).getLineNo() != lineNo;
+							|| ArgLayoutClassifier.closeParen(owner).getLineNo() != lineNo;
 			default -> false;
 		};
 	}
@@ -1192,6 +1268,33 @@ final class LongLineWrap {
 		return prefix.toString().isBlank();
 	}
 
+	/**
+	 * Whether {@code last}, the last line that breaking the group {@code logical} makes of line
+	 * {@code lineIndex}, is only over the limit because of what follows the group, such as a ternary's
+	 * branches. Closing brackets and punctuation don't count, nor does a last line that a call with long
+	 * arguments in the group's last operand can still split.
+	 */
+	@CheckReturnValue
+	private static boolean leavesLongTail(
+			@Nonnull Round round, int lineIndex, @Nonnull DetailAST logical, @Nonnull String last
+	) {
+		final var end = AstSpan.spanEnd(round.lines(), logical).index();
+		final var tail = round.lines().get(lineIndex).substring(end).stripTrailing();
+		if (!overBudget(last) || overBudget(last.substring(0, last.length() - tail.length()))
+				|| tail.chars().allMatch(c -> CLOSING.indexOf(c) >= 0))
+			return false;
+		final var operator = round.columns().charIndex(logical);
+		for (var node : round.nodesByLine().get(lineIndex + 1)) {
+			final var owner = listOwner(node, lineIndex + 1);
+			if (owner == null)
+				continue;
+			final var open = round.columns().charIndex(ArgLayoutClassifier.openParen(owner));
+			if (open > operator && open < end && !isShort(argumentsText(round, lineIndex, owner)))
+				return false;
+		}
+		return true;
+	}
+
 	/** The operators of the binary expression {@code root}'s own level, in the order they are written. */
 	@CheckReturnValue
 	@Nonnull
@@ -1226,24 +1329,25 @@ final class LongLineWrap {
 			case TokenTypes.METHOD_CALL -> node;
 			default -> null;
 		};
-		if (owner == null)
+		if (owner == null || ArgLayoutClassifier.openParen(owner) != node)
 			return null;
-		final var rparen = owner.findFirstToken(TokenTypes.RPAREN);
+		final var rparen = ArgLayoutClassifier.closeParen(owner);
 		final var first = JavaArgListReformatter.firstListChild(owner);
 		return rparen.getLineNo() == lineNo && first != null && first != rparen ? owner : null;
 	}
 
 	/**
-	 * Line {@code lineIndex} with one of the lists written wholly on it split, the outermost first and
-	 * of those side by side the last, or null when none splits. Those in a {@code for} header never do.
+	 * Line {@code lineIndex} with one of the lists written wholly on it whose owner {@code splits}
+	 * accepts split, the outermost first and of those side by side the last, or null when none splits.
+	 * Those in a {@code for} header never do.
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static Rewrap listSplit(@Nonnull Round round, int lineIndex) {
+	private static ListSplit listSplit(@Nonnull Round round, int lineIndex, @Nonnull Predicate<DetailAST> splits) {
 		final var owners = new LinkedHashSet<DetailAST>();
 		for (var node : round.nodesByLine().get(lineIndex + 1)) {
 			final var owner = listOwner(node, lineIndex + 1);
-			if (owner != null)
+			if (owner != null && splits.test(owner))
 				owners.add(owner);
 		}
 		final var inner = nestedIn(owners);
@@ -1374,9 +1478,9 @@ final class LongLineWrap {
 
 	/**
 	 * Line {@code lineIndex} broken before the operators of its first binary expression the operator
-	 * break takes ({@link #operatorBreakOf}), one in a {@code case} guard after any in the arm's body.
-	 * Null when there is none, or the line spells a delimiter as a Unicode escape, which the comment and
-	 * literal scans cannot see.
+	 * break takes ({@link #operatorBreakOf}), one in a {@code case} guard after any in the arm's body and
+	 * after a list there ({@link #bodySplitFirst}). Null when there is none, or the line spells a
+	 * delimiter as a Unicode escape, which the comment and literal scans cannot see.
 	 */
 	@CheckReturnValue
 	@Nullable
@@ -1394,7 +1498,7 @@ final class LongLineWrap {
 					guardBreak = broken;
 			}
 		}
-		return guardBreak;
+		return bodySplitFirst(round, lineIndex, guardBreak);
 	}
 
 	/**
@@ -1522,7 +1626,10 @@ final class LongLineWrap {
 		return Stream.<Supplier<Rewrap>>of(
 						() -> ternaryWrap(round, lineIndex, true),
 						() -> innerLogicalBreak(round, lineIndex),
-						() -> listSplit(round, lineIndex),
+						() -> {
+							final var split = listSplit(round, lineIndex, owner -> true);
+							return split == null ? null : split.rewrap();
+						},
 						() -> ternaryWrap(round, lineIndex, false)
 				)
 				.map(Supplier::get)
@@ -1624,7 +1731,8 @@ final class LongLineWrap {
 	/**
 	 * Whether {@code broken}, the break of line {@code lineIndex} after its assignment operator, leaves
 	 * a value that fits the limit, or a binary expression whose first operand does, which the operator
-	 * break then takes unless it would leave a short comparison ({@link #isShortComparison}).
+	 * break then takes unless it would leave a short comparison ({@link #isShortComparison}). The value
+	 * of a statement assigning to several names ({@code a = b = c}) is the last one's.
 	 */
 	@CheckReturnValue
 	private static boolean settlesBelow(@Nonnull Round round, int lineIndex, @Nonnull Rewrap broken) {
@@ -1633,10 +1741,14 @@ final class LongLineWrap {
 			return true;
 		final var line = round.lines().get(lineIndex);
 		final var assignment = assignmentOn(round.nodesByLine().get(lineIndex + 1), line, lineIndex + 1);
-		final var value = assignment.getType() == TokenTypes.ASSIGN
-				&& assignment.getParent().getType() == TokenTypes.VARIABLE_DEF
-				? assignment.getFirstChild().getFirstChild()
-				: assignment.getLastChild();
+		DetailAST value;
+		if (assignment.getParent().getType() == TokenTypes.VARIABLE_DEF)
+			value = assignment.getFirstChild().getFirstChild();
+		else {
+			value = assignment.getLastChild();
+			while (AstQuery.isAssignmentOperator(value.getType()))
+				value = value.getLastChild();
+		}
 		if (binaryLevel(value.getType()) == 0)
 			return false;
 		final var first = levelOperators(value).getFirst();
@@ -1736,16 +1848,7 @@ final class LongLineWrap {
 	 */
 	@CheckReturnValue
 	private static long startOf(@Nonnull DetailAST ast) {
-		var start = Long.MAX_VALUE;
-		final var stack = new ArrayDeque<DetailAST>();
-		stack.push(ast);
-		while (!stack.isEmpty()) {
-			final var node = stack.pop();
-			start = Math.min(start, position(node));
-			for (var child = node.getFirstChild(); child != null; child = child.getNextSibling())
-				stack.push(child);
-		}
-		return start;
+		return position(AstSpan.startToken(ast));
 	}
 
 	/**
@@ -1766,9 +1869,10 @@ final class LongLineWrap {
 	/**
 	 * Line {@code lineIndex} with its outermost ternary whose {@code ?} and {@code :} are both on it
 	 * broken before them, or null when there is none step 7 wraps. {@code beforeCalls} passes over the
-	 * ternaries that wait for a call to split: those whose condition holds no {@code &&} or {@code ||}
-	 * ({@link #hasLogicalCondition}), nor, unless they are a call's sole argument, ends in a call with
-	 * short arguments ({@link #hasShortCallCondition}).
+	 * ternaries that wait for a call to split: a call's sole argument unless its condition holds a
+	 * {@code &&} or {@code ||} ({@link #hasLogicalCondition}) and the call that would split
+	 * ({@link #listSplit}), any other whose condition holds neither operator nor ends in a call
+	 * with short arguments ({@link #hasShortCallCondition}).
 	 */
 	@CheckReturnValue
 	@Nullable
@@ -1776,17 +1880,30 @@ final class LongLineWrap {
 		final var lineNo = lineIndex + 1;
 		final var lines = round.lines();
 		final var line = lines.get(lineIndex);
+		var searchedLists = false;
+		ListSplit split = null;
 		for (var node : round.nodesByLine().get(lineNo)) {
 			if (node.getType() != TokenTypes.QUESTION || node.findFirstToken(TokenTypes.COLON).getLineNo() != lineNo)
 				continue;
 			final var owner = ternaryArgumentOwner(node);
-			if (beforeCalls && !hasLogicalCondition(node)
-					&& (owner != null || !hasShortCallCondition(round, lineIndex, node))
-					|| isExcluded(node, position(node), lineNo))
+			if (isExcluded(node, position(node), lineNo))
 				continue;
+			if (beforeCalls) {
+				final var logical = hasLogicalCondition(node);
+				// splitting the lists is the costly part, and the same for every ternary of the line
+				if (owner != null && logical && !searchedLists) {
+					searchedLists = true;
+					split = listSplit(round, lineIndex, listOwner -> true);
+				}
+				final var wrapsBeforeCalls = owner != null
+						? logical && split != null && isInCondition(split.owner(), node)
+						: logical || hasShortCallCondition(round, lineIndex, node);
+				if (!wrapsBeforeCalls)
+					continue;
+			}
 			if (owner != null) {
 				if (ArgLayoutClassifier.openParen(owner).getLineNo() != lineNo
-						|| owner.findFirstToken(TokenTypes.RPAREN).getLineNo() != lineNo
+						|| ArgLayoutClassifier.closeParen(owner).getLineNo() != lineNo
 						|| !opensInwardOfAll(round, owner, lineNo))
 					continue;
 				return JavaTernaryReformatter.reformat(
@@ -1828,7 +1945,9 @@ final class LongLineWrap {
 	 * Line {@code lineIndex} broken at one of the logical expressions {@code nested} maps
 	 * {@code outer} to, the last first, or failing that inside it. One is left alone when it is not
 	 * wholly on the line, sits in a {@code for} header or a list opened or closed on the line, or waits
-	 * for something around it ({@link #isExcluded}). Null when none breaks.
+	 * for something around it ({@link #isExcluded}), when it is in a short comparison's operand
+	 * ({@link #isInShortComparison}), or when what follows it is the line's long part
+	 * ({@link #leavesLongTail}). Null when none breaks.
 	 */
 	@CheckReturnValue
 	@Nullable
@@ -1842,9 +1961,10 @@ final class LongLineWrap {
 		for (var logical : nested.getOrDefault(outer, List.of()).reversed()) {
 			final var start = startOf(logical);
 			if (DocComments.line(start) == lineNo && AstQuery.lastLine(logical) == lineNo && !isInForHeader(logical)
-					&& !isInListClosingOrOpening(logical, lineNo) && !isExcluded(logical, start, lineNo)) {
+					&& !isInListClosingOrOpening(logical, lineNo) && !isExcluded(logical, start, lineNo)
+					&& !isInShortComparison(round, logical, lineNo)) {
 				final var broken = breakAtOperators(round, lineIndex, logical);
-				if (broken != null)
+				if (broken != null && !leavesLongTail(round, lineIndex, logical, broken.replacement().getLast()))
 					return broken;
 			}
 			final var inside = tryLogical(round, lineIndex, logical, nested);
@@ -1857,13 +1977,15 @@ final class LongLineWrap {
 	/**
 	 * Line {@code lineIndex} with {@code owner}'s list split, or failing that one of the lists inside
 	 * it that may split on its own ({@link #opensInward}) and nothing keeps whole ({@link #isExcluded}),
-	 * the last first; {@code inner} maps each of the line's list owners to the ones nearest inside it,
-	 * in column order. Null when none splits, or when something keeps the call {@code owner}'s chain
-	 * would split ({@link #widestOfChain}) whole: a ternary argument then wraps instead.
+	 * the last first, but a call with short arguments in a ternary argument's condition after the others
+	 * ({@link #isShortConditionCall}); {@code inner} maps each of the line's list owners to the ones
+	 * nearest inside it, in column order. Null when none splits, or when something keeps the call
+	 * {@code owner}'s chain would split ({@link #widestOfChain}) whole: a ternary argument then wraps
+	 * instead.
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static Rewrap tryOwner(
+	private static ListSplit tryOwner(
 			@Nonnull Round round,
 			int lineIndex,
 			@Nonnull DetailAST owner,
@@ -1874,13 +1996,14 @@ final class LongLineWrap {
 				&& isExcluded(preferred, position(ArgLayoutClassifier.openParen(preferred)), lineIndex + 1))
 			return null;
 		final var preferredSplit = splitOwner(round, lineIndex, preferred);
-		final var split =
-				preferredSplit != null || preferred == owner ? preferredSplit : splitOwner(round, lineIndex, owner);
+		if (preferredSplit != null)
+			return new ListSplit(preferred, preferredSplit);
+		final var split = preferred == owner ? null : splitOwner(round, lineIndex, owner);
 		if (split != null)
-			return split;
-		final var nested = inner.getOrDefault(owner, List.of());
-		for (var i = nested.size() - 1; i >= 0; --i) {
-			final var candidate = nested.get(i);
+			return new ListSplit(owner, split);
+		final var nested = new ArrayList<>(inner.getOrDefault(owner, List.of()).reversed());
+		nested.sort(Comparator.comparing(candidate -> isShortConditionCall(round, lineIndex, owner, candidate)));
+		for (var candidate : nested) {
 			if (!isExcluded(candidate, position(ArgLayoutClassifier.openParen(candidate)), lineIndex + 1)
 					&& opensInward(round, owner, candidate)) {
 				final var innerSplit = tryOwner(round, lineIndex, candidate, inner);

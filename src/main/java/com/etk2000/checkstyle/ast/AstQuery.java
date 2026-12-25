@@ -647,6 +647,15 @@ public final class AstQuery {
 	}
 
 	@CheckReturnValue
+	@Nullable
+	public static DetailAST lastChildOfType(@Nonnull DetailAST parent, int type) {
+		var child = parent.getLastChild();
+		while (child != null && child.getType() != type)
+			child = child.getPreviousSibling();
+		return child;
+	}
+
+	@CheckReturnValue
 	public static int lastLine(@Nonnull DetailAST ast) {
 		var last = ast.getLineNo();
 		final var stack = new ArrayDeque<DetailAST>();

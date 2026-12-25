@@ -195,17 +195,9 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	private static final String MSG_ASSERT = "prefer.api.assert";
 	private static final String MSG_METHOD = "prefer.replacement";
 
-	/** Arguments in an {@code ELIST}, which interleaves its {@code COMMA} separators as children. */
 	@CheckReturnValue
 	private static int argumentCount(@Nullable DetailAST elist) {
-		if (elist == null)
-			return 0;
-		var count = 0;
-		for (var child = elist.getFirstChild(); child != null; child = child.getNextSibling()) {
-			if (child.getType() != TokenTypes.COMMA)
-				++count;
-		}
-		return count;
+		return elist == null ? 0 : AstQuery.countArguments(elist);
 	}
 
 	/** The first of {@code slots} whose expression, parentheses aside, is a literal of {@code type}. */
@@ -243,7 +235,7 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	@CheckReturnValue
 	@Nonnull
 	public static AssertImport assertImportFor(@Nonnull DetailAST call, @Nonnull String replacement) {
-		if (ProvenTypes.forRoot(fileRoot(call)).enclosingClassMayDeclare(call, replacement))
+		if (ProvenTypes.forRoot(AstQuery.fileRoot(call)).enclosingClassMayDeclare(call, replacement))
 			return AssertImport.SHADOWED;
 
 		final var holder = junitHolderFqcn(call);
@@ -314,15 +306,7 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 
 		final var isSame = "assertSame".equals(methodName) || "assertNotSame".equals(methodName);
 
-		final var elist = methodCall.findFirstToken(TokenTypes.ELIST);
-		if (elist == null)
-			return null;
-
-		final var arguments = new ArrayList<DetailAST>();
-		for (var child = elist.getFirstChild(); child != null; child = child.getNextSibling()) {
-			if (child.getType() != TokenTypes.COMMA)
-				arguments.add(child);
-		}
+		final var arguments = AstQuery.argumentsIn(methodCall);
 		if (arguments.size() != 2 && arguments.size() != 3)
 			return null;
 		if (argumentWithLiteral(arguments, TokenTypes.LITERAL_NULL) == null
@@ -712,20 +696,11 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 		return Collections.disjoint(expected, oneCatchers) != Collections.disjoint(expected, otherCatchers);
 	}
 
-	@CheckReturnValue
-	@Nonnull
-	private static DetailAST fileRoot(@Nonnull DetailAST node) {
-		var top = node;
-		while (top.getParent() != null)
-			top = top.getParent();
-		return top;
-	}
-
 	/** Whether the file holding {@code node} makes an unqualified call of {@code methodName}. */
 	@CheckReturnValue
 	private static boolean hasBareCall(@Nonnull DetailAST node, @Nonnull String methodName) {
 		final var calls = AstQuery.collectMatching(
-				fileRoot(node),
+				AstQuery.fileRoot(node),
 				n -> n.getType() == TokenTypes.METHOD_CALL
 						&& n.getFirstChild().getType() == TokenTypes.IDENT
 						&& methodName.equals(n.getFirstChild().getText())
@@ -744,7 +719,7 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	@Nullable
 	private static String importedJunitType(@Nonnull DetailAST node, @Nonnull String simpleName) {
 		String single = null;
-		for (var top = fileRoot(node).getFirstChild(); top != null; top = top.getNextSibling()) {
+		for (var top = AstQuery.fileRoot(node).getFirstChild(); top != null; top = top.getNextSibling()) {
 			if (top.getType() != TokenTypes.IMPORT)
 				continue;
 
@@ -869,7 +844,7 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 		if (receiver.getType() != TokenTypes.IDENT || !className.equals(receiver.getText()))
 			return false;
 
-		final var types = ProvenTypes.forRoot(fileRoot(call));
+		final var types = ProvenTypes.forRoot(AstQuery.fileRoot(call));
 		return (!siblingTypes.contains(className) || types.importsSingleType(call, className))
 				&& types.namesImportedJdkType(receiver, call, fqcn);
 	}
@@ -1387,13 +1362,7 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 		if (elist == null || elist.getChildCount() == 0)
 			return false;
 
-		var argCount = 0;
-		for (var child = elist.getFirstChild(); child != null; child = child.getNextSibling()) {
-			if (child.getType() != TokenTypes.COMMA)
-				++argCount;
-		}
-
-		if (argCount == 1)
+		if (AstQuery.countArguments(elist) == 1)
 			return isFormatFreeStringLiteral(elist.getFirstChild());
 
 		final var firstArg = elist.getFirstChild();
@@ -1730,7 +1699,7 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 			return null;
 
 		final var className = prefix.substring(0, prefix.indexOf('.'));
-		final var types = ProvenTypes.forRoot(fileRoot(call));
+		final var types = ProvenTypes.forRoot(AstQuery.fileRoot(call));
 		return (!siblingTypes.contains(className) || types.importsSingleType(call, className))
 				&& types.mayImportJdkType(call, JAVA_UTIL_PREFIX + className)
 				? prefix

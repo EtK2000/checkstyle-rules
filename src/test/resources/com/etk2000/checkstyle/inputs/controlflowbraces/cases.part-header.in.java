@@ -69,7 +69,6 @@ class InputControlFlowBracesHeaderCommentOnKeywordLineSliceViolation {
 // === end ===
 
 // === case: header_comment_open_after_body ===
-// skip-reason: cannot reshape the body: a block comment or text block does not close on the line it opens
 class InputControlFlowBracesHeaderCommentOpenAfterBodySliceViolation {
 	void m(boolean a, boolean b, int x) {
 		if (a // violation: Multi-line control flow body must have braces.
@@ -545,7 +544,6 @@ class InputControlFlowBracesHeaderSlashesInStringOnLastLineSliceViolation {
 // === end ===
 
 // === case: header_unnecessary_braces_block_comment_on_brace ===
-// skip-reason: cannot remove the braces: other content shares the brace line
 class InputControlFlowBracesHeaderUnnecessaryBracesBlockCommentOnBraceSliceViolation {
 	void m(boolean a, boolean b, int x) {
 		if (a // violation: Remove the unnecessary braces from the single-line control flow body.
@@ -564,6 +562,17 @@ class InputControlFlowBracesHeaderUnnecessaryBracesBlockLambdaConditionSliceViol
 			return true;
 		})) {
 			--x;
+		}
+	}
+}
+// === end ===
+
+// === case: header_unnecessary_braces_body_on_brace_line ===
+// skip-reason: cannot remove the braces: other content shares the brace line
+class InputControlFlowBracesHeaderUnnecessaryBracesBodyOnBraceLineSliceViolation {
+	void m(boolean a, boolean b, int x) {
+		if (a // violation: Remove the unnecessary braces from the single-line control flow body.
+				&& b) { --x;
 		}
 	}
 }

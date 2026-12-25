@@ -1,15 +1,16 @@
 package com.etk2000.checkstyle.gradle.fix;
 
+import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.addElement;
+import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.overwrite;
+import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.runUntilSettled;
 import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.MIN_SDK;
-import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.PIPELINE_TOPIC;
+import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.pipelineFixed;
 import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.pipelineSource;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import com.etk2000.checkstyle.NoArrayTrailingCommaCheck;
-import com.etk2000.checkstyle.TestResources;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -45,16 +46,6 @@ import javax.annotation.Nonnull;
 @Isolated
 public class CheckstyleFixUnreadableFileTest {
 	private static final String SOURCE = "class Unreadable {\n\t// #\n\tint x = 0;\n}";
-
-	/** Writes {@code content} over {@code file} from inside a fixer, which cannot throw a checked exception. */
-	private static void overwrite(@Nonnull File file, @Nonnull byte[] content) {
-		try {
-			Files.write(file.toPath(), content);
-		}
-		catch (IOException e) {
-			throw new UncheckedIOException(e);
-		}
-	}
 
 	@Nonnull
 	@TempDir
@@ -109,8 +100,7 @@ public class CheckstyleFixUnreadableFileTest {
 		final var turned = tempDir.resolve("B.java").toFile();
 		final var unreadable = tempDir.resolve("C.java").toFile();
 		final var wrapped = tempDir.resolve("D.java").toFile();
-		final var slice = TestResources.loadCaseSlice(PIPELINE_TOPIC, "rewrap_assign_field_one_over");
-		final var source = String.join("\n", slice.inputLines());
+		final var source = pipelineSource("rewrap_assign_field_one_over");
 		final var bytes = unreadableSource();
 		Files.writeString(changing.toPath(), pipelineSource("do_execute_dry_run_does_not_modify_file"));
 		Files.writeString(turned.toPath(), source);
@@ -120,50 +110,32 @@ public class CheckstyleFixUnreadableFileTest {
 		final CheckstyleFixer keepsChanging = (lines, lineIndex, column) -> {
 			if (calls.incrementAndGet() == 2)
 				overwrite(turned, bytes);
-			return new FixResult(lineIndex, lineIndex, List.of(lines.get(lineIndex).replace(",}", ", 3,}")));
+			return addElement(lines, lineIndex);
 		};
-		final var fixers = new HashMap<>(CheckstyleFixAction.FIXERS);
-		fixers.put(NoArrayTrailingCommaCheck.class.getName(), keepsChanging);
-		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
-		final var origErr = System.err;
-		final var origOut = System.out;
-		final var captured = new ByteArrayOutputStream();
-		System.setErr(new PrintStream(captured));
-		System.setOut(new PrintStream(new ByteArrayOutputStream()));
-		final IOException error;
-		try {
-			error = assertThrows(
-					IOException.class,
-					() -> CheckstyleFixAction.fixUntilSettled(
-							config,
-							List.of(changing, turned, unreadable, wrapped),
-							2,
-							fixers,
-							CheckstyleFixAction.MODULE_ID_FIXERS
-					)
-			);
-		}
-		finally {
-			System.setErr(origErr);
-			System.setOut(origOut);
-		}
-		assertEquals(
-				"Fixed and wrote every readable file; could not process 2 of them, listed above", error.getMessage()
+		final var run = runUntilSettled(
+				CheckstyleFixAction.createCheckerConfig(MIN_SDK),
+				List.of(changing, turned, unreadable, wrapped),
+				2,
+				keepsChanging
 		);
-		assertEquals(String.join("\n", slice.fixedLines()), Files.readString(wrapped.toPath()));
+		assertEquals(
+				"Fixed and wrote every readable file; could not process 2 of them, listed above",
+				assertInstanceOf(IOException.class, run.thrown()).getMessage()
+		);
+		assertEquals(pipelineFixed("rewrap_assign_field_one_over"), Files.readString(wrapped.toPath()));
 		assertEquals(
 				List.of(
 						"Could not rewrap " + turned.getAbsoluteFile()
 								+ ": java.nio.charset.MalformedInputException: Input length = 1"
 				),
-				captured.toString().lines().filter(line -> line.startsWith("Could not rewrap ")).toList()
+				run.err().lines().filter(line -> line.startsWith("Could not rewrap ")).toList()
 		);
 		assertEquals(
 				List.of(
 						"Stopped after 2 fix passes with files still changing, run the task again to finish them: ["
 								+ changing.getAbsoluteFile() + ", " + wrapped.getAbsoluteFile() + "]"
 				),
-				captured.toString().lines().filter(line -> line.startsWith("Stopped after ")).toList()
+				run.err().lines().filter(line -> line.startsWith("Stopped after ")).toList()
 		);
 	}
 
@@ -202,41 +174,23 @@ public class CheckstyleFixUnreadableFileTest {
 				return new FixResult(lineIndex, lineIndex, List.of(line.replace("{1, 2,}", "{1, 2, 3,}")));
 			throw new IllegalStateException("left the file as is");
 		};
-		final var fixers = new HashMap<>(CheckstyleFixAction.FIXERS);
-		fixers.put(NoArrayTrailingCommaCheck.class.getName(), breaksTheOtherFile);
-		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
-		final var origErr = System.err;
-		final var origOut = System.out;
-		final var captured = new ByteArrayOutputStream();
-		System.setErr(new PrintStream(captured));
-		System.setOut(new PrintStream(new ByteArrayOutputStream()));
-		final IOException error;
-		try {
-			error = assertThrows(
-					IOException.class,
-					() -> CheckstyleFixAction.fixUntilSettled(
-							config,
-							List.of(unreadable, breaker),
-							CheckstyleFixAction.MAX_FIX_PASSES,
-							fixers,
-							CheckstyleFixAction.MODULE_ID_FIXERS
-					)
-			);
-		}
-		finally {
-			System.setErr(origErr);
-			System.setOut(origOut);
-		}
+		final var run = runUntilSettled(
+				CheckstyleFixAction.createCheckerConfig(MIN_SDK),
+				List.of(unreadable, breaker),
+				CheckstyleFixAction.MAX_FIX_PASSES,
+				breaksTheOtherFile
+		);
 		assertEquals(
-				"Fixed and wrote every readable file; could not process 1 of them, listed above", error.getMessage()
+				"Fixed and wrote every readable file; could not process 1 of them, listed above",
+				assertInstanceOf(IOException.class, run.thrown()).getMessage()
 		);
 		assertArrayEquals(bytes, Files.readAllBytes(unreadable.toPath()));
 		final var skipped = "Skipping " + unreadable.getAbsolutePath()
 				+ ": java.nio.charset.MalformedInputException: Input length = 1";
 		assertEquals(
 				List.of(skipped),
-				captured.toString().lines().filter(line -> line.startsWith("Skipping ")).toList(),
-				captured::toString
+				run.err().lines().filter(line -> line.startsWith("Skipping ")).toList(),
+				run.err()
 		);
 	}
 
@@ -249,8 +203,7 @@ public class CheckstyleFixUnreadableFileTest {
 		final var unreadable = tempDir.resolve("A.java").toFile();
 		final var wrapped = tempDir.resolve("B.java").toFile();
 		Files.writeString(unreadable.toPath(), pipelineSource("do_execute_dry_run_does_not_modify_file"));
-		final var slice = TestResources.loadCaseSlice(PIPELINE_TOPIC, "rewrap_assign_field_one_over");
-		Files.writeString(wrapped.toPath(), String.join("\n", slice.inputLines()));
+		Files.writeString(wrapped.toPath(), pipelineSource("rewrap_assign_field_one_over"));
 		final var bytes = unreadableSource();
 		final var calls = new AtomicInteger();
 		final CheckstyleFixer breaksTheFileOnPassTwo = (lines, lineIndex, column) -> {
@@ -259,57 +212,30 @@ public class CheckstyleFixUnreadableFileTest {
 						lineIndex, lineIndex, List.of(lines.get(lineIndex).replace("{1, 2,}", "{1, 2, 3,}"))
 				);
 			}
-			try {
-				Files.write(unreadable.toPath(), bytes);
-			}
-			catch (IOException e) {
-				throw new UncheckedIOException(e);
-			}
+			overwrite(unreadable, bytes);
 			throw new IllegalStateException("broke the file");
 		};
-		final var fixers = new HashMap<>(CheckstyleFixAction.FIXERS);
-		fixers.put(NoArrayTrailingCommaCheck.class.getName(), breaksTheFileOnPassTwo);
-		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
-		final var origErr = System.err;
-		final var origOut = System.out;
-		final var captured = new ByteArrayOutputStream();
-		final var capturedOut = new ByteArrayOutputStream();
-		System.setErr(new PrintStream(captured));
-		System.setOut(new PrintStream(capturedOut));
-		final IOException error;
-		try {
-			error = assertThrows(
-					IOException.class,
-					() -> CheckstyleFixAction.fixUntilSettled(
-							config,
-							List.of(unreadable, wrapped),
-							CheckstyleFixAction.MAX_FIX_PASSES,
-							fixers,
-							CheckstyleFixAction.MODULE_ID_FIXERS
-					)
-			);
-		}
-		finally {
-			System.setErr(origErr);
-			System.setOut(origOut);
-		}
+		final var run = runUntilSettled(
+				CheckstyleFixAction.createCheckerConfig(MIN_SDK),
+				List.of(unreadable, wrapped),
+				CheckstyleFixAction.MAX_FIX_PASSES,
+				breaksTheFileOnPassTwo
+		);
 		assertEquals(2, calls.get());
 		assertEquals(
-				"Fixed and wrote every readable file; could not process 1 of them, listed above", error.getMessage()
+				"Fixed and wrote every readable file; could not process 1 of them, listed above",
+				assertInstanceOf(IOException.class, run.thrown()).getMessage()
 		);
 		assertArrayEquals(bytes, Files.readAllBytes(unreadable.toPath()));
-		assertEquals(String.join("\n", slice.fixedLines()), Files.readString(wrapped.toPath()));
+		assertEquals(pipelineFixed("rewrap_assign_field_one_over"), Files.readString(wrapped.toPath()));
 		assertEquals(
 				List.of(
 						"Could not rewrap " + unreadable.getAbsoluteFile()
 								+ ": java.nio.charset.MalformedInputException: Input length = 1"
 				),
-				captured.toString().lines().filter(line -> line.startsWith("Could not rewrap ")).toList()
+				run.err().lines().filter(line -> line.startsWith("Could not rewrap ")).toList()
 		);
-		assertEquals(
-				List.of("Rewrapped 1 long lines in 1 files"),
-				capturedOut.toString().lines().filter(line -> line.startsWith("Rewrapped ")).toList()
-		);
+		assertEquals(List.of("Rewrapped 1 long lines in 1 files"), run.rewraps());
 	}
 
 	/**
@@ -323,8 +249,7 @@ public class CheckstyleFixUnreadableFileTest {
 		final var unwritable = tempDir.resolve("B.java").toFile();
 		final var wrapped = tempDir.resolve("C.java").toFile();
 		Files.writeString(host.toPath(), pipelineSource("do_execute_dry_run_does_not_modify_file"));
-		final var slice = TestResources.loadCaseSlice(PIPELINE_TOPIC, "rewrap_assign_field_one_over");
-		final var source = String.join("\n", slice.inputLines());
+		final var source = pipelineSource("rewrap_assign_field_one_over");
 		Files.writeString(unwritable.toPath(), source);
 		Files.writeString(wrapped.toPath(), source);
 		final var calls = new AtomicInteger();
@@ -337,42 +262,22 @@ public class CheckstyleFixUnreadableFileTest {
 			assertTrue(unwritable.setWritable(false));
 			throw new IllegalStateException("locked the file");
 		};
-		final var fixers = new HashMap<>(CheckstyleFixAction.FIXERS);
-		fixers.put(NoArrayTrailingCommaCheck.class.getName(), locksTheFileOnPassTwo);
-		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
-		final var origErr = System.err;
-		final var origOut = System.out;
-		final var capturedErr = new ByteArrayOutputStream();
-		final var capturedOut = new ByteArrayOutputStream();
-		System.setErr(new PrintStream(capturedErr));
-		System.setOut(new PrintStream(capturedOut));
-		final IOException error;
-		try {
-			error = assertThrows(
-					IOException.class,
-					() -> CheckstyleFixAction.fixUntilSettled(
-							config,
-							List.of(host, unwritable, wrapped),
-							CheckstyleFixAction.MAX_FIX_PASSES,
-							fixers,
-							CheckstyleFixAction.MODULE_ID_FIXERS
-					)
-			);
-		}
-		finally {
-			unwritable.setWritable(true);
-			System.setErr(origErr);
-			System.setOut(origOut);
-		}
+		final var run = runUntilSettled(
+				CheckstyleFixAction.createCheckerConfig(MIN_SDK),
+				List.of(host, unwritable, wrapped),
+				CheckstyleFixAction.MAX_FIX_PASSES,
+				locksTheFileOnPassTwo
+		);
+		unwritable.setWritable(true);
 		assertEquals(2, calls.get());
 		assertEquals(
-				"Fixed and wrote every readable file; could not process 1 of them, listed above", error.getMessage()
+				"Fixed and wrote every readable file; could not process 1 of them, listed above",
+				assertInstanceOf(IOException.class, run.thrown()).getMessage()
 		);
 		assertEquals(source.replace("3000000000l", "3000000000L"), Files.readString(unwritable.toPath()));
-		assertEquals(String.join("\n", slice.fixedLines()), Files.readString(wrapped.toPath()));
-		final var rewrapErrors =
-				capturedErr.toString().lines().filter(line -> line.startsWith("Could not rewrap ")).toList();
-		assertEquals(1, rewrapErrors.size(), capturedErr::toString);
+		assertEquals(pipelineFixed("rewrap_assign_field_one_over"), Files.readString(wrapped.toPath()));
+		final var rewrapErrors = run.err().lines().filter(line -> line.startsWith("Could not rewrap ")).toList();
+		assertEquals(1, rewrapErrors.size(), run.err());
 		assertTrue(
 				rewrapErrors.getFirst().startsWith(
 						"Could not rewrap " + unwritable.getAbsoluteFile() + ": "
@@ -380,10 +285,7 @@ public class CheckstyleFixUnreadableFileTest {
 				),
 				rewrapErrors::getFirst
 		);
-		assertEquals(
-				List.of("Rewrapped 1 long lines in 1 files"),
-				capturedOut.toString().lines().filter(line -> line.startsWith("Rewrapped ")).toList()
-		);
+		assertEquals(List.of("Rewrapped 1 long lines in 1 files"), run.rewraps());
 	}
 
 	/** The pass's own failure is what the run ends with, not the settled file it then cannot read to wrap. */
@@ -397,41 +299,24 @@ public class CheckstyleFixUnreadableFileTest {
 		final var calls = new AtomicInteger();
 		final CheckstyleFixer breaksOnPassThree = (lines, lineIndex, column) -> {
 			if (calls.incrementAndGet() < 3)
-				return new FixResult(lineIndex, lineIndex, List.of(lines.get(lineIndex).replace(",}", ", 3,}")));
+				return addElement(lines, lineIndex);
 			overwrite(turned, bytes);
 			return new FixResult(lineIndex, lineIndex, List.of("}{"));
 		};
-		final var fixers = new HashMap<>(CheckstyleFixAction.FIXERS);
-		fixers.put(NoArrayTrailingCommaCheck.class.getName(), breaksOnPassThree);
-		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK);
-		final var origErr = System.err;
-		final var origOut = System.out;
-		final var captured = new ByteArrayOutputStream();
-		System.setErr(new PrintStream(captured));
-		System.setOut(new PrintStream(new ByteArrayOutputStream()));
-		try {
-			assertThrows(
-					FixBrokeParseError.class,
-					() -> CheckstyleFixAction.fixUntilSettled(
-							config,
-							List.of(breaks, turned),
-							CheckstyleFixAction.MAX_FIX_PASSES,
-							fixers,
-							CheckstyleFixAction.MODULE_ID_FIXERS
-					)
-			);
-		}
-		finally {
-			System.setErr(origErr);
-			System.setOut(origOut);
-		}
+		final var run = runUntilSettled(
+				CheckstyleFixAction.createCheckerConfig(MIN_SDK),
+				List.of(breaks, turned),
+				CheckstyleFixAction.MAX_FIX_PASSES,
+				breaksOnPassThree
+		);
+		assertInstanceOf(FixBrokeParseError.class, run.thrown());
 		assertArrayEquals(bytes, Files.readAllBytes(turned.toPath()));
 		assertEquals(
 				List.of(
 						"Could not rewrap " + turned.getAbsoluteFile()
 								+ ": java.nio.charset.MalformedInputException: Input length = 1"
 				),
-				captured.toString().lines().filter(line -> line.startsWith("Could not rewrap ")).toList()
+				run.err().lines().filter(line -> line.startsWith("Could not rewrap ")).toList()
 		);
 	}
 

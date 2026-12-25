@@ -7,7 +7,7 @@ import javax.annotation.CheckReturnValue;
 /**
  * Base for checks that only report what fits, or is laid out for, the configured line limit.
  */
-abstract class AbstractLineLimitCheck extends AbstractAstCheck {
+public abstract class AbstractLineLimitCheck extends AbstractAstCheck {
 	private int maxLineLength = LineLength.DEFAULT_MAX_LINE_LENGTH;
 
 	@CheckReturnValue

@@ -12,9 +12,11 @@ import com.etk2000.checkstyle.EscapedDelimiters;
 import com.etk2000.checkstyle.JavaLangClasses;
 import com.etk2000.checkstyle.JavaLineScanner;
 import com.etk2000.checkstyle.LineText;
+import com.etk2000.checkstyle.NoArrayTrailingCommaCheck;
 import com.etk2000.checkstyle.TestResources;
 import com.etk2000.checkstyle.TestResources.CaseSlice;
 import com.etk2000.checkstyle.ast.AstQuery;
+import com.puppycrawl.tools.checkstyle.DefaultConfiguration;
 import com.puppycrawl.tools.checkstyle.JavaParser;
 import com.puppycrawl.tools.checkstyle.api.AuditEvent;
 import com.puppycrawl.tools.checkstyle.api.CheckstyleException;
@@ -25,13 +27,18 @@ import com.puppycrawl.tools.checkstyle.api.SeverityLevel;
 import com.puppycrawl.tools.checkstyle.api.TokenTypes;
 import com.puppycrawl.tools.checkstyle.api.Violation;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.PrintStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -39,6 +46,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
@@ -53,6 +62,26 @@ final class FixerTestUtil {
 	 */
 	private record CommentSpot(int at, boolean beforeCode) {}
 
+	record SettledRun(int passes, @Nullable Throwable thrown, @Nonnull String out, @Nonnull String err) {
+		/** The files the one line of {@link #err} starting with {@code message} lists after it. */
+		@CheckReturnValue
+		@Nonnull
+		Set<File> filesNamedAfter(@Nonnull String message) {
+			final var named = err.lines().filter(line -> line.startsWith(message)).toList();
+			assertEquals(1, named.size(), err);
+			final var files = named.getFirst().substring(message.length());
+			return Stream.of(
+					files.substring(1, files.length() - 1).split(", ")
+			).map(File::new).collect(Collectors.toSet());
+		}
+
+		@CheckReturnValue
+		@Nonnull
+		List<String> rewraps() {
+			return out.lines().filter(line -> line.startsWith("Rewrapped ")).toList();
+		}
+	}
+
 	// as many chars and code points as SUPPLEMENTARY_STAND_IN, but letters ordered above every
 	// ASCII char as SUPPLEMENTARY_TEXT's surrogates are, so a name ending in it sorts the same
 	private static final String IDENTIFIER_STAND_IN = String.valueOf((char) 0xAC00).repeat(6);
@@ -61,6 +90,16 @@ final class FixerTestUtil {
 	// as many chars as SUPPLEMENTARY_TEXT (twice its code points), and nowhere else in a fixture
 	private static final String SUPPLEMENTARY_STAND_IN = "Qx7Qx7";
 	private static final String SUPPLEMENTARY_TEXT = new String(Character.toChars(0x1D465)).repeat(3);
+
+	/**
+	 * The array line at {@code lineIndex} with one more element, its trailing comma kept so the next
+	 * pass reports it again.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	static FixResult addElement(@Nonnull List<String> lines, int lineIndex) {
+		return new FixResult(lineIndex, lineIndex, List.of(lines.get(lineIndex).replace(",}", ", 3,}")));
+	}
 
 	/**
 	 * Applies a single {@link FixResult} to {@code lines}. Mirrors only the
@@ -1192,6 +1231,20 @@ final class FixerTestUtil {
 		return nodes;
 	}
 
+	/** Writes {@code content} over {@code file} from inside a fixer, which cannot throw a checked exception. */
+	static void overwrite(@Nonnull File file, @Nonnull byte[] content) {
+		try {
+			Files.write(file.toPath(), content);
+		}
+		catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+	}
+
+	static void overwrite(@Nonnull File file, @Nonnull String content) {
+		overwrite(file, content.getBytes(StandardCharsets.UTF_8));
+	}
+
 	/**
 	 * A copy of {@code lines} with the chars of line {@code lineIndex} from {@code from} on
 	 * overwritten by {@code text}, as many as it has.
@@ -1344,6 +1397,43 @@ final class FixerTestUtil {
 			}
 		}
 		return positions;
+	}
+
+	/**
+	 * {@link CheckstyleFixAction#fixUntilSettled} over {@code files} with {@code commaFixer} as the
+	 * trailing array comma's fixer. It swaps the standard streams, so its callers run isolated.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	static SettledRun runUntilSettled(
+			@Nonnull DefaultConfiguration config,
+			@Nonnull List<File> files,
+			int maxPasses,
+			@Nonnull CheckstyleFixer commaFixer
+	) {
+		final var fixers = new HashMap<>(CheckstyleFixAction.FIXERS);
+		fixers.put(NoArrayTrailingCommaCheck.class.getName(), commaFixer);
+		final var origErr = System.err;
+		final var origOut = System.out;
+		final var err = new ByteArrayOutputStream();
+		final var out = new ByteArrayOutputStream();
+		System.setErr(new PrintStream(err));
+		System.setOut(new PrintStream(out));
+		var passes = 0;
+		Throwable thrown = null;
+		try {
+			passes = CheckstyleFixAction.fixUntilSettled(
+					config, files, maxPasses, fixers, CheckstyleFixAction.MODULE_ID_FIXERS
+			);
+		}
+		catch (Exception | Error e) {
+			thrown = e;
+		}
+		finally {
+			System.setErr(origErr);
+			System.setOut(origOut);
+		}
+		return new SettledRun(passes, thrown, out.toString(), err.toString());
 	}
 
 	/**
@@ -1508,6 +1598,21 @@ final class FixerTestUtil {
 		catch (Exception e) {
 			return true;
 		}
+	}
+
+	/** A {@code suppressions.xml} holding {@code suppress}, one or more elements or an empty string for none. */
+	@CheckReturnValue
+	@Nonnull
+	static String suppressions(@Nonnull String suppress) {
+		return String.join(
+				"\n",
+				"<?xml version=\"1.0\"?>",
+				"<!DOCTYPE suppressions PUBLIC \"-//Checkstyle//DTD SuppressionFilter Configuration 1.2//EN\""
+						+ " \"https://checkstyle.org/dtds/suppressions_1_2.dtd\">",
+				"<suppressions>",
+				suppress,
+				"</suppressions>"
+		);
 	}
 
 	/** The 0-based line of the slice's first {@code // violation} marker. */

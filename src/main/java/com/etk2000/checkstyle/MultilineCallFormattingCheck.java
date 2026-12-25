@@ -142,15 +142,11 @@ public class MultilineCallFormattingCheck extends AbstractLineLimitCheck {
 		return switch (ast.getType()) {
 			case TokenTypes.CTOR_DEF, TokenTypes.METHOD_DEF -> {
 				final var params = ast.findFirstToken(TokenTypes.PARAMETERS);
-				if (params == null)
-					yield null;
-				yield lastChildOfType(params, TokenTypes.PARAMETER_DEF);
+				yield params == null ? null : AstQuery.lastChildOfType(params, TokenTypes.PARAMETER_DEF);
 			}
 			case TokenTypes.LITERAL_NEW, TokenTypes.METHOD_CALL, TokenTypes.SUPER_CTOR_CALL -> {
-				final var elist = ast.findFirstToken(TokenTypes.ELIST);
-				if (elist == null)
-					yield null;
-				yield lastNonCommaChild(elist);
+				final var arguments = AstQuery.argumentsIn(ast);
+				yield arguments.isEmpty() ? null : arguments.getLast();
 			}
 			default -> null;
 		};
@@ -171,19 +167,8 @@ public class MultilineCallFormattingCheck extends AbstractLineLimitCheck {
 
 	@CheckReturnValue
 	public static boolean isSingleMethodCallArg(@Nonnull DetailAST ast) {
-		final var elist = ast.findFirstToken(TokenTypes.ELIST);
-		if (elist == null)
-			return false;
-
-		DetailAST onlyArg = null;
-		for (var child = elist.getFirstChild(); child != null; child = child.getNextSibling()) {
-			if (child.getType() != TokenTypes.COMMA) {
-				if (onlyArg != null)
-					return false;
-				onlyArg = child;
-			}
-		}
-		return onlyArg != null && isDirectMethodCall(onlyArg);
+		final var arguments = AstQuery.argumentsIn(ast);
+		return arguments.size() == 1 && isDirectMethodCall(arguments.getFirst());
 	}
 
 	/**
@@ -201,34 +186,9 @@ public class MultilineCallFormattingCheck extends AbstractLineLimitCheck {
 
 	@CheckReturnValue
 	private static boolean isThisAndMethodCallArgs(@Nonnull DetailAST ast) {
-		final var elist = ast.findFirstToken(TokenTypes.ELIST);
-		if (elist == null)
-			return false;
-
-		DetailAST firstArg = null, secondArg = null;
-		for (var child = elist.getFirstChild(); child != null; child = child.getNextSibling()) {
-			if (child.getType() != TokenTypes.COMMA) {
-				if (firstArg == null)
-					firstArg = child;
-				else if (secondArg == null)
-					secondArg = child;
-				else
-					return false;
-			}
-		}
-		return firstArg != null && secondArg != null
-				&& ArgLayoutClassifier.isCompactFirstArg(firstArg) && isDirectMethodCall(secondArg);
-	}
-
-	@CheckReturnValue
-	@Nullable
-	private static DetailAST lastChildOfType(@Nonnull DetailAST parent, int type) {
-		DetailAST last = null;
-		for (var child = parent.getFirstChild(); child != null; child = child.getNextSibling()) {
-			if (child.getType() == type)
-				last = child;
-		}
-		return last;
+		final var arguments = AstQuery.argumentsIn(ast);
+		return arguments.size() == 2 && ArgLayoutClassifier.isCompactFirstArg(arguments.getFirst())
+				&& isDirectMethodCall(arguments.get(1));
 	}
 
 	/** The last node of the operand {@code first} starts, the parentheses around it included. */
@@ -240,17 +200,6 @@ public class MultilineCallFormattingCheck extends AbstractLineLimitCheck {
 			last = last.getNextSibling();
 		while (last.getNextSibling().getType() == TokenTypes.RPAREN)
 			last = last.getNextSibling();
-		return last;
-	}
-
-	@CheckReturnValue
-	@Nullable
-	private static DetailAST lastNonCommaChild(@Nonnull DetailAST parent) {
-		DetailAST last = null;
-		for (var child = parent.getFirstChild(); child != null; child = child.getNextSibling()) {
-			if (child.getType() != TokenTypes.COMMA)
-				last = child;
-		}
 		return last;
 	}
 
@@ -302,7 +251,7 @@ public class MultilineCallFormattingCheck extends AbstractLineLimitCheck {
 		final var openToken = ArgLayoutClassifier.openParen(ast);
 		final var openLine = openToken.getLineNo();
 
-		final var rparen = ast.findFirstToken(TokenTypes.RPAREN);
+		final var rparen = ArgLayoutClassifier.closeParen(ast);
 		if (rparen == null)
 			return out;
 
@@ -323,7 +272,7 @@ public class MultilineCallFormattingCheck extends AbstractLineLimitCheck {
 			return out;
 
 		if (ArgLayoutClassifier.isTernaryConfiguration(ast)) {
-			final var ternaryArg = ArgLayoutClassifier.isThisAndTernaryArgs(ast) ? findLastArg(ast) : firstArg;
+			final var ternaryArg = findLastArg(ast);
 			final var question = ternaryArg != null && ternaryArg.getType() == TokenTypes.EXPR
 					? ternaryArg.getFirstChild() : ternaryArg;
 			final var condition = question != null ? question.getFirstChild() : null;
@@ -386,16 +335,14 @@ public class MultilineCallFormattingCheck extends AbstractLineLimitCheck {
 			return out;
 		}
 
-		if (isSingleMethodCallArg(ast) || isThisAndMethodCallArgs(ast)) {
-			final var effectiveArg = isThisAndMethodCallArgs(ast) ? findLastArg(ast) : firstArg;
-			if (effectiveArg != null && AstQuery.firstLine(effectiveArg) == openLine) {
-				if (AstQuery.lastLine(effectiveArg) != closeLine)
-					out.add(new LayoutViolation(rparen, MSG_LAMBDA_NOT_ON_CLOSING));
-				return out;
-			}
+		final var lastArg = findLastArg(ast);
+		if (lastArg != null && (isSingleMethodCallArg(ast) || isThisAndMethodCallArgs(ast))
+				&& AstQuery.firstLine(lastArg) == openLine) {
+			if (AstQuery.lastLine(lastArg) != closeLine)
+				out.add(new LayoutViolation(rparen, MSG_LAMBDA_NOT_ON_CLOSING));
+			return out;
 		}
 
-		final var lastArg = findLastArg(ast);
 		if (isTextBlockSpanningParens(lastArg, openLine, closeLine))
 			return out;
 

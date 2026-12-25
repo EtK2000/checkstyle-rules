@@ -644,15 +644,6 @@ public final class AstResolve {
 	}
 
 	@CheckReturnValue
-	@Nonnull
-	private static DetailAST fileRoot(@Nonnull DetailAST node) {
-		var root = node;
-		while (root.getParent() != null)
-			root = root.getParent();
-		return root;
-	}
-
-	@CheckReturnValue
 	@Nullable
 	private static DetailAST findEnclosingClassDef(@Nonnull DetailAST node) {
 		for (var p = node.getParent(); p != null; p = p.getParent()) {
@@ -690,7 +681,7 @@ public final class AstResolve {
 			if (found != null)
 				return found;
 		}
-		for (var child = fileRoot(node).getFirstChild(); child != null; child = child.getNextSibling()) {
+		for (var child = AstQuery.fileRoot(node).getFirstChild(); child != null; child = child.getNextSibling()) {
 			final var t = child.getType();
 			if (t == TokenTypes.CLASS_DEF || t == TokenTypes.INTERFACE_DEF
 					|| t == TokenTypes.ENUM_DEF || t == TokenTypes.RECORD_DEF) {
@@ -1435,7 +1426,7 @@ public final class AstResolve {
 		if (!patternVariableIsBound(from, varName))
 			return false;
 
-		final var introduced = ProvenTypes.introducedPatterns(fileRoot(from), varName);
+		final var introduced = ProvenTypes.introducedPatterns(AstQuery.fileRoot(from), varName);
 		DetailAST classBody = null;
 		var previous = from;
 		for (var scope = from.getParent(); scope != null; previous = scope, scope = scope.getParent()) {
@@ -1472,7 +1463,7 @@ public final class AstResolve {
 		if (!patternVariableIsBound(from, varName))
 			return null;
 
-		final var introduced = ProvenTypes.introducedPatterns(fileRoot(from), varName);
+		final var introduced = ProvenTypes.introducedPatterns(AstQuery.fileRoot(from), varName);
 		var previous = from;
 		for (var scope = from.getParent(); scope != null && scope.getType() != TokenTypes.OBJBLOCK; previous = scope, scope = scope.getParent()) {
 			final var found = governingPattern(scope, previous, varName, introduced);
@@ -1490,7 +1481,7 @@ public final class AstResolve {
 	 */
 	@CheckReturnValue
 	public static boolean patternVariableIsBound(@Nonnull DetailAST from, @Nonnull String varName) {
-		return from.getParent() != null && ProvenTypes.filePatternNames(fileRoot(from)).contains(varName);
+		return from.getParent() != null && ProvenTypes.filePatternNames(AstQuery.fileRoot(from)).contains(varName);
 	}
 
 	@CheckReturnValue
@@ -1833,7 +1824,7 @@ public final class AstResolve {
 	@CheckReturnValue
 	@Nullable
 	public static DetailAST staticImportedEnumConstant(@Nonnull DetailAST site, @Nonnull String name) {
-		final var root = fileRoot(site);
+		final var root = AstQuery.fileRoot(site);
 		final var packageName = AstText.getPackageName(root);
 		if (packageName == null)
 			return null;
@@ -1874,7 +1865,7 @@ public final class AstResolve {
 			return String.join(".", path);
 		}
 
-		final var owners = staticImportOwners(fileRoot(site), name);
+		final var owners = staticImportOwners(AstQuery.fileRoot(site), name);
 		if (owners.isEmpty() || inheritsFromOutsideTheFile(site))
 			return null;
 		for (var owner : owners) {
@@ -1894,7 +1885,7 @@ public final class AstResolve {
 	 */
 	@CheckReturnValue
 	public static boolean staticImportMayBind(@Nonnull DetailAST site, @Nonnull String name) {
-		final var scope = ProvenTypes.staticImportScope(fileRoot(site));
+		final var scope = ProvenTypes.staticImportScope(AstQuery.fileRoot(site));
 		return scope.staticImportMayBindVariable(name, true) || scope.staticImportMayBindType(name);
 	}
 

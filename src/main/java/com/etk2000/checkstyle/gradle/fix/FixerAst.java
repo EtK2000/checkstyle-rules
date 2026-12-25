@@ -6,6 +6,7 @@ import com.etk2000.checkstyle.LineText;
 import com.etk2000.checkstyle.ast.AstQuery;
 import com.puppycrawl.tools.checkstyle.api.CheckstyleException;
 import com.puppycrawl.tools.checkstyle.api.DetailAST;
+import com.puppycrawl.tools.checkstyle.api.TokenTypes;
 
 import java.util.List;
 import java.util.Set;
@@ -156,6 +157,25 @@ final class FixerAst {
 		final var path = FixContext.getFilePath();
 		final var named = path == null ? CheckstyleFixAction.UNNAMED_FILE : path;
 		throw new FixBrokeParseError("The buffer stopped parsing after " + version + " fixes in " + named);
+	}
+
+	/**
+	 * Whether an empty statement's {@code ;} is written in {@code [from, to)} of line {@code lineIndex}.
+	 * A comment moved onto that line would mark it as deliberate. {@code node} is any node of the
+	 * tree {@code lines} parses to.
+	 */
+	@CheckReturnValue
+	static boolean holdsEmptyStatement(
+			@Nonnull List<String> lines, @Nonnull DetailAST node, int lineIndex, int from, int to
+	) {
+		final var line = lines.get(lineIndex);
+		final var masked = maskAll(lines).get(lineIndex);
+		for (var i = masked.indexOf(';', from); i >= 0 && i < to; i = masked.indexOf(';', i + 1)) {
+			final var column = LineText.columnOfCharIndex(line, i);
+			if (AstQuery.findNodeAt(node, lineIndex, column, at -> at.getType() == TokenTypes.EMPTY_STAT) != null)
+				return true;
+		}
+		return false;
 	}
 
 	/**

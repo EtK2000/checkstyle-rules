@@ -1,8 +1,9 @@
 package com.etk2000.checkstyle.gradle.fix;
 
-import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.PIPELINE_TOPIC;
+import static com.etk2000.checkstyle.gradle.fix.FixerTestUtil.suppressions;
 import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.TRAILING_WHITESPACE_CASE;
 import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.TRAILING_WHITESPACE_TOPIC;
+import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.pipelineFixed;
 import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.pipelineSource;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -11,7 +12,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.etk2000.checkstyle.FieldSortingCheck;
-import com.etk2000.checkstyle.TestResources;
 import com.puppycrawl.tools.checkstyle.DefaultConfiguration;
 import com.puppycrawl.tools.checkstyle.api.CheckstyleException;
 import com.puppycrawl.tools.checkstyle.checks.UpperEllCheck;
@@ -22,8 +22,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import java.io.IOException;
-import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -34,7 +32,6 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
@@ -55,26 +52,6 @@ public class CheckstyleFixSuppressionsTest {
 			"<suppress checks=\"FieldSortingCheck\" files=\"Suppressed\\.java\" />";
 	private static final String SUPPRESSED_JAVA = "Suppressed.java";
 	private static final String UPPER_ELL = "do_execute_suppressed_upper_ell";
-
-	@CheckReturnValue
-	@Nonnull
-	private static String fixed(@Nonnull String caseName) throws IOException, URISyntaxException {
-		return String.join("\n", TestResources.loadCaseSlice(PIPELINE_TOPIC, caseName).fixedLines());
-	}
-
-	/** A {@code suppressions.xml} holding the one {@code suppress} element. */
-	@CheckReturnValue
-	@Nonnull
-	private static String suppressions(@Nonnull String suppress) {
-		return String.join(
-				"\n",
-				"<?xml version=\"1.0\"?>",
-				"<!DOCTYPE suppressions PUBLIC \"-//Checkstyle//DTD SuppressionFilter Configuration 1.2//EN\" \"https://checkstyle.org/dtds/suppressions_1_2.dtd\">",
-				"<suppressions>",
-				suppress,
-				"</suppressions>"
-		);
-	}
 
 	@Nonnull
 	@TempDir
@@ -175,18 +152,24 @@ public class CheckstyleFixSuppressionsTest {
 	@Test
 	public void doExecuteFixesAFileSuppressionsXmlLeavesOut() throws Exception {
 		final var xml = suppressions("<suppress checks=\"UpperEllCheck\" files=\"Other\\.java\" />");
-		assertEquals(new SuppressedRun(1, fixed(UPPER_ELL)), fixUnderSuppressions(pipelineSource(UPPER_ELL), xml));
+		assertEquals(
+				new SuppressedRun(1, pipelineFixed(UPPER_ELL)), fixUnderSuppressions(pipelineSource(UPPER_ELL), xml)
+		);
 	}
 
 	@Test
 	public void doExecuteFixesAFileSuppressionsXmlPinsLinesInAnotherFile() throws Exception {
 		final var xml = suppressions("<suppress checks=\"FieldSortingCheck\" files=\"Other\\.java\" lines=\"2\" />");
-		assertEquals(new SuppressedRun(1, fixed(UPPER_ELL)), fixUnderSuppressions(pipelineSource(UPPER_ELL), xml));
+		assertEquals(
+				new SuppressedRun(1, pipelineFixed(UPPER_ELL)), fixUnderSuppressions(pipelineSource(UPPER_ELL), xml)
+		);
 	}
 
 	@Test
 	public void doExecuteFixesWithoutASuppressionsXml() throws Exception {
-		assertEquals(new SuppressedRun(1, fixed(UPPER_ELL)), fixUnderSuppressions(pipelineSource(UPPER_ELL), null));
+		assertEquals(
+				new SuppressedRun(1, pipelineFixed(UPPER_ELL)), fixUnderSuppressions(pipelineSource(UPPER_ELL), null)
+		);
 	}
 
 	@ParameterizedTest
@@ -473,7 +456,9 @@ public class CheckstyleFixSuppressionsTest {
 				)
 		);
 		assertEquals(
-				kept ? pipelineSource(REWRAP_ONE_OVER).replace("3000000000l", "3000000000L") : fixed(REWRAP_ONE_OVER),
+				kept
+						? pipelineSource(REWRAP_ONE_OVER).replace("3000000000l", "3000000000L")
+						: pipelineFixed(REWRAP_ONE_OVER),
 				Files.readString(file.toPath())
 		);
 	}
@@ -536,7 +521,7 @@ public class CheckstyleFixSuppressionsTest {
 						CheckstyleFixAction.MODULE_ID_FIXERS
 				)
 		);
-		assertEquals(fixed(REWRAP_ONE_OVER), Files.readString(file.toPath()));
+		assertEquals(pipelineFixed(REWRAP_ONE_OVER), Files.readString(file.toPath()));
 	}
 
 	@Test

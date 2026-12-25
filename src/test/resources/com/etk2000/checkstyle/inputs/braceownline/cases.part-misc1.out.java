@@ -193,6 +193,52 @@ class InputBraceOwnLineBraceLineCommentSliceViolation {
 }
 // === end ===
 
+// === case: brace_line_directive ===
+class InputBraceOwnLineBraceLineDirectiveSliceViolation {
+	void m(int x) {
+		if (check(x)) {
+			// NOSONAR
+			--x;
+			++x;
+		}
+		if (check(x)) {
+			// region Tuning
+			--x;
+			++x;
+		}
+		if (check(x)) {
+			/* NOSONAR */ --x;
+			++x;
+		}
+	}
+}
+// === end ===
+
+// === case: brace_line_directive_every_construct ===
+class InputBraceOwnLineBraceLineDirectiveEveryConstructSliceViolation {
+	class Inner {
+		// NOSONAR
+		private int count;
+	}
+
+	void m(int x) {
+		// NOSONAR
+		switch (x) {
+			// NOSONAR
+			case 1 -> --x;
+			default -> ++x;
+		}
+		try {
+			// NOSONAR
+			--x;
+		}
+		finally {
+			++x;
+		}
+	}
+}
+// === end ===
+
 // === case: catch_annotated_param ===
 class InputBraceOwnLineCatchAnnotatedParamSliceViolation {
 	void m() {

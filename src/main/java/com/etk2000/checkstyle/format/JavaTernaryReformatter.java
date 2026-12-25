@@ -108,7 +108,7 @@ public final class JavaTernaryReformatter {
 	) {
 		final var colon = question.findFirstToken(TokenTypes.COLON);
 		final var call = enclosingCall(question);
-		final var rparen = call.findFirstToken(TokenTypes.RPAREN);
+		final var rparen = ArgLayoutClassifier.closeParen(call);
 		final var openIdx = ArgLayoutClassifier.openParen(call).getLineNo() - 1;
 		final var qIdx = question.getLineNo() - 1;
 		final var qCol = SpanReformat.charColumn(lines, question);

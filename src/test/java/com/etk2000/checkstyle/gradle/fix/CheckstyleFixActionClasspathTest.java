@@ -1,6 +1,6 @@
 package com.etk2000.checkstyle.gradle.fix;
 
-import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.PIPELINE_TOPIC;
+import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.pipelineFixed;
 import static com.etk2000.checkstyle.gradle.fix.FullPipelineRunner.pipelineSource;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -10,7 +10,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.etk2000.checkstyle.ReflectionUtil;
 import com.etk2000.checkstyle.TestJars;
-import com.etk2000.checkstyle.TestResources;
 import com.etk2000.checkstyle.gradle.fix.CheckstyleFixAction.Params;
 
 import org.gradle.api.Project;
@@ -152,7 +151,7 @@ public class CheckstyleFixActionClasspathTest {
 		action.execute();
 		final var fixed = Files.readString(file);
 		assertEquals(Files.readString(reference.toPath()), fixed);
-		assertNotEquals(String.join("\n", TestResources.loadCaseSlice(PIPELINE_TOPIC, AT_BUDGET).fixedLines()), fixed);
+		assertNotEquals(pipelineFixed(AT_BUDGET), fixed);
 		assertEquals(LineLength.DEFAULT_MAX_LINE_LENGTH, LineLength.max());
 	}
 }

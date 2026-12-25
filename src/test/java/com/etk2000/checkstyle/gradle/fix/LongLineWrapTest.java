@@ -326,6 +326,11 @@ public class LongLineWrapTest {
 						"first = second = collect" + perLine
 				),
 				Arguments.of(
+						"assignment of three names whose first operand only fits below the first =",
+						"accumulated = second = third = transform(" + x + ", " + "y".repeat(12) + ") + last;",
+						"accumulated =\n\t\tsecond = third = transform(" + x + ", " + "y".repeat(12) + ") + last;"
+				),
+				Arguments.of(
 						"expression lambda argument",
 						"final var u = use(v -> transform(" + x + ", " + y + "));",
 						"final var u = use(v ->\n\t\ttransform(" + x + ", " + y + ")\n);"
@@ -1072,6 +1077,11 @@ public class LongLineWrapTest {
 						"while (check(\n\t\t" + x + ", " + y + "\n) > 0)"
 				),
 				Arguments.of(
+						"negated group in the tail",
+						"if (check(" + x + ", " + "y".repeat(20) + ") != !(first || last))\n\tuse();",
+						"if (check(\n\t\t" + x + ", " + "y".repeat(20) + "\n) != !(first || last))"
+				),
+				Arguments.of(
 						"operand of 19 columns, 21 with its operator",
 						"if (" + "x".repeat(100) + " < " + "z".repeat(19) + ")\n\tuse();",
 						"if (" + "x".repeat(100) + "\n\t\t< " + "z".repeat(19) + ")"
@@ -1380,6 +1390,62 @@ public class LongLineWrapTest {
 						"if (!(ab\n\t\t&& " + "x".repeat(110) + "))"
 				),
 				Arguments.of(
+						"last line at the limit",
+						"if (!(flag && " + "x".repeat(99) + "))\n\tuse();",
+						"if (!(flag\n\t\t&& " + "x".repeat(99) + "))"
+				),
+				Arguments.of(
+						"last line one over the limit by its closing parentheses alone",
+						"if (!(flag && " + "x".repeat(100) + "))\n\tuse();",
+						"if (!(flag\n\t\t&& " + "x".repeat(100) + "))"
+				),
+				Arguments.of(
+						"call to split in the last operand, ahead of a tail over the limit",
+						"throw !(flag && check(" + x + ", " + "y".repeat(30) + ")) ? first : second;",
+						"throw !(flag\n\t\t&& check(" + x + ", " + "y".repeat(30) + ")) ? first : second;"
+				),
+				Arguments.of(
+						"call to split in the first operand, ahead of a tail over the limit",
+						"throw !(check(" + x + ", " + "y".repeat(30) + ") && known) ? " + "z".repeat(90) + " : second;",
+						"throw !(check(\n\t\t" + x + ", " + "y".repeat(30) + "\n) && known) ? " + "z".repeat(90)
+								+ " : second;"
+				),
+				Arguments.of(
+						"call with an argument of 20 columns in the last operand, ahead of a tail over the limit",
+						"throw !(flag && check(" + "z".repeat(20) + ")) ? " + x + " : " + y + ";",
+						"throw !(flag && check(\n\t\t" + "z".repeat(20) + "\n)) ? " + x + " : " + y + ";"
+				),
+				Arguments.of(
+						"call with an argument of 21 columns in the last operand, ahead of a tail over the limit",
+						"throw !(flag && check(" + "z".repeat(21) + ")) ? " + x + " : " + y + ";",
+						"throw !(flag\n\t\t&& check(" + "z".repeat(21) + ")) ? " + x + " : " + y + ";"
+				),
+				Arguments.of(
+						"last operand over the limit without the tail",
+						"throw !(flag && " + "x".repeat(115) + ") ? first : second;",
+						"throw !(flag\n\t\t&& " + "x".repeat(115) + ") ? first : second;"
+				),
+				Arguments.of(
+						"last line one over the limit by its opening brace",
+						"if (!(flag && " + "x".repeat(98) + ")) {\n\tuse();\n\trun();\n}",
+						"if (!(flag\n\t\t&& " + "x".repeat(98) + ")) {"
+				),
+				Arguments.of(
+						"group in the left operand of a short comparison",
+						"if ((" + x + " && " + y + ") == last)\n\tuse();",
+						"if ((" + x + "\n\t\t&& " + y + ") == last)"
+				),
+				Arguments.of(
+						"group in a comparison of 21 columns",
+						"if (!(check(" + x + ", " + "y".repeat(20) + ") != (second || others)))\n\tuse();",
+						"if (!(check(" + x + ", " + "y".repeat(20) + ") != (second\n\t\t|| others)))"
+				),
+				Arguments.of(
+						"group in a relational comparison of 20 columns",
+						"if (check(" + x + ", " + "y".repeat(25) + ") > ((a && b) ? 1 : 2))\n\tuse();",
+						"if (check(\n\t\t" + x + ", " + "y".repeat(25) + "\n) > ((a && b) ? 1 : 2))"
+				),
+				Arguments.of(
 						"group in an argument, which the list split moves first",
 						"accumulate(" + negated + ", z);",
 						"accumulate(\n\t\t" + negated + ",\n\t\tz\n);"
@@ -1418,6 +1484,36 @@ public class LongLineWrapTest {
 						2,
 						2,
 						List.of("\t\tif (abcd", "\t\t\t\t&& " + "x".repeat(120) + ")")
+				),
+				Arguments.of(
+						"call after a colon label whose guard is a group",
+						inMethod(
+								"\t\tswitch (k) {",
+								"\t\t\tcase String text when (enabled && known): use(" + x + ", second);",
+								"\t\t}"
+						),
+						3,
+						3,
+						List.of(
+								"\t\t\tcase String text when (enabled && known): use(",
+								"\t\t\t\t\t" + x + ", second",
+								"\t\t\t);"
+						)
+				),
+				Arguments.of(
+						"group in a rule's body before the one in its guard",
+						inMethod(
+								"\t\treturn switch (k) {",
+								"\t\t\tcase String text when !(enabled && known) -> !(first && " + x + ");",
+								"\t\t\tdefault -> last;",
+								"\t\t};"
+						),
+						3,
+						3,
+						List.of(
+								"\t\t\tcase String text when !(enabled && known) -> !(first",
+								"\t\t\t\t\t&& " + x + ");"
+						)
 				),
 				Arguments.of(
 						"do-while condition on its body's closing brace line",
@@ -2087,6 +2183,25 @@ public class LongLineWrapTest {
 						2
 				),
 				Arguments.of(
+						"group ahead of a ternary's long branches",
+						body("throw !(enabled && known) ? " + x + " : " + y + ";"),
+						2
+				),
+				Arguments.of(
+						"group in a group ahead of a ternary's long branches",
+						body("throw !(enabled && (known || ready)) ? " + x + " : " + y + ";"),
+						2
+				),
+				Arguments.of(
+						"group in a short comparison tail of a do-while",
+						inMethod(
+								"\t\tdo {",
+								"\t\t\trun();",
+								"\t\t} while (check(" + x + ", " + "y".repeat(20) + ") != (first || second));"
+						),
+						4
+				),
+				Arguments.of(
 						"multi-catch type union",
 						inMethod(
 								"\t\ttry {",
@@ -2720,11 +2835,6 @@ public class LongLineWrapTest {
 		);
 	}
 
-	/**
-	 * A ternary goes before the calls of a condition holding {@code &&} or {@code ||}, or whose last
-	 * call chain has only short arguments, and after any other condition holding a call. A ternary
-	 * argument also goes before a condition that is itself a chain with an earlier call to split.
-	 */
 	private static Stream<Arguments> rewrapTernaryConditionProvider() {
 		final var x = "x".repeat(60);
 		final var call = "check(" + x + ", " + "y".repeat(28) + ")";
@@ -2884,6 +2994,21 @@ public class LongLineWrapTest {
 						"sole argument, chain in parentheses",
 						"take((check(" + wide + ").strip(first)) ? a : b);",
 						"take((check(\n\t\t" + wide + "\n).strip(first)) ? a : b);"
+				),
+				Arguments.of(
+						"sole argument, conjunction with a call with a short argument, after a call with wide ones",
+						"strip(" + x + ").use(flag && check(first) ? a : b);",
+						"strip(\n\t\t" + x + "\n).use(flag && check(first) ? a : b);"
+				),
+				Arguments.of(
+						"sole argument, conjunction with a call with a short argument, no other call",
+						"use(flag && check(first) ? " + x + " : b);",
+						"use(flag && check(first)\n\t\t? " + x + "\n\t\t: b\n);"
+				),
+				Arguments.of(
+						"sole argument, conjunction, before a call with wide arguments",
+						"use(flag && known ? a : b).strip(" + x + ", " + "y".repeat(28) + ");",
+						"use(flag && known ? a : b).strip(\n\t\t" + x + ", " + "y".repeat(28) + "\n);"
 				)
 		);
 	}

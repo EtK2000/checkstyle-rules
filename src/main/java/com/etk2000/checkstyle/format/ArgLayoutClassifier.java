@@ -1,5 +1,6 @@
 package com.etk2000.checkstyle.format;
 
+import com.etk2000.checkstyle.ast.AstQuery;
 import com.etk2000.checkstyle.ast.AstText;
 import com.puppycrawl.tools.checkstyle.api.DetailAST;
 import com.puppycrawl.tools.checkstyle.api.TokenTypes;
@@ -29,6 +30,13 @@ public final class ArgLayoutClassifier {
 			"copyOf", Set.of("List", "Map", "Set"),
 			"of", Set.of("List", "Map", "Set")
 	);
+
+	/** The {@code )} matching {@link #openParen}, or null when {@code owner} has no parenthesized list. */
+	@CheckReturnValue
+	@Nullable
+	public static DetailAST closeParen(@Nonnull DetailAST owner) {
+		return AstQuery.lastChildOfType(owner, TokenTypes.RPAREN);
+	}
 
 	@CheckReturnValue
 	public static boolean containsBracedLambda(@Nonnull DetailAST ast) {
@@ -389,11 +397,15 @@ public final class ArgLayoutClassifier {
 		return args.size() == 2 && isCompactFirstArg(args.getFirst()) && isTernary(args.get(1));
 	}
 
-	/** The token at the {@code (} of {@code owner}'s list: its {@code LPAREN}, or the node itself for a call that has none. */
+	/**
+	 * The token at the {@code (} of {@code owner}'s list: its last {@code LPAREN}, or the node itself
+	 * for a call that has none. The {@code (} of a parenthesized qualifier, as in
+	 * {@code (outer).super(...)}, is a child of the call too, ahead of the list's own.
+	 */
 	@CheckReturnValue
 	@Nonnull
 	public static DetailAST openParen(@Nonnull DetailAST owner) {
-		final var lparen = owner.findFirstToken(TokenTypes.LPAREN);
+		final var lparen = AstQuery.lastChildOfType(owner, TokenTypes.LPAREN);
 		return lparen != null ? lparen : owner;
 	}
 

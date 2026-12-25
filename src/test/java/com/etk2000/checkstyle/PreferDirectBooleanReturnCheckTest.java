@@ -29,6 +29,8 @@ public class PreferDirectBooleanReturnCheckTest {
 	public void testControlFlowBracesResourcesAreNotCollapsible() throws Exception {
 		BaseCheckTest.assertNoViolations(
 				PreferDirectBooleanReturnCheck.class,
+				"controlflowbraces/cases.part-comment.in.java",
+				"controlflowbraces/cases.part-comment.out.java",
 				"controlflowbraces/cases.part-dowhile.in.java",
 				"controlflowbraces/cases.part-else.in.java",
 				"controlflowbraces/cases.part-header.in.java",

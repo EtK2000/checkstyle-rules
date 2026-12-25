@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Timeout.ThreadMode;
 import org.junit.jupiter.api.parallel.Isolated;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 
@@ -25,6 +26,7 @@ public class LongLineWrapScalingTest {
 	private static final int DEPTH_LARGEST = 512, DEPTH_SMALLEST = 32, GROUP = 32, LARGEST = 2048, SMALLEST = 128;
 	/** ScalingAssertions stops after a minute, but only between runs. */
 	private static final long SCALING_TIMEOUT_SECONDS = 120;
+	private static final String TERNARY_CALL = "f(a && g(b) ? c : d)";
 
 	/**
 	 * A chain of {@code size} calls with one short argument each, parsed once:
@@ -181,6 +183,19 @@ public class LongLineWrapScalingTest {
 		}
 		lines.add("}");
 		return lines;
+	}
+
+	/**
+	 * A statement holding {@code size} calls whose sole argument is a ternary with a call in its
+	 * {@code &&} condition, {@link #GROUP} to a list, parsed once:
+	 * {@code use(h(f(a && g(b) ? c : d), …), …);}. Splitting one list takes time quadratic in its items.
+	 */
+	@Nonnull
+	private static Round ternaryArguments(int size) {
+		final var group = "h(" + String.join(", ", Collections.nCopies(GROUP, TERNARY_CALL)) + ")";
+		final var groups = String.join(", ", Collections.nCopies(size / GROUP, group));
+		final var lines = List.of("class T {", "\tvoid m() {", "\t\tuse(" + groups + ");", "\t}", "}");
+		return FixerAst.withAstUncached(lines, root -> Round.of(lines, root));
 	}
 
 	/**
@@ -430,6 +445,29 @@ public class LongLineWrapScalingTest {
 										+ (remaining > 13 ? "" : ";")
 						);
 					}
+					assertEquals(expected, rewrap.replacement());
+					return elapsed;
+				}
+		);
+	}
+
+	@Test
+	@Timeout(threadMode = ThreadMode.SEPARATE_THREAD, value = SCALING_TIMEOUT_SECONDS)
+	public void testTernaryArgumentsSplitInLinearTime() throws Exception {
+		assertScalesLinearly(
+				SMALLEST,
+				LARGEST,
+				LongLineWrapScalingTest::ternaryArguments,
+				(size, round) -> {
+					final var start = System.nanoTime();
+					final var rewrap = LongLineWrap.rewrap(round, 2);
+					final var elapsed = System.nanoTime() - start;
+					final var group = String.join(", ", Collections.nCopies(GROUP, TERNARY_CALL));
+					final var expected = new ArrayList<String>();
+					expected.add("\t\tuse(");
+					for (var i = 1; i <= size / GROUP; ++i)
+						expected.add("\t\t\t\th(" + group + ")" + (i < size / GROUP ? "," : ""));
+					expected.add("\t\t);");
 					assertEquals(expected, rewrap.replacement());
 					return elapsed;
 				}

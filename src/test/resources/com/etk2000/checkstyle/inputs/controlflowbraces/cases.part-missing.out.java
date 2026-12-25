@@ -20,6 +20,19 @@ class InputControlFlowBracesMissingBracesBreakAfterBodyInCaseGroupSliceViolation
 }
 // === end ===
 
+// === case: missing_braces_comment_open_after_next_statement ===
+class InputControlFlowBracesMissingBracesCommentOpenAfterNextStatementSliceViolation {
+	void m(boolean b, int[] values) {
+		if (b) {
+			for (var value : values)
+				use(value); /* a */
+		}
+		done(); /* c
+					d */
+	}
+}
+// === end ===
+
 // === case: missing_braces_comment_then_statement_after_body ===
 class InputControlFlowBracesMissingBracesCommentThenStatementAfterBodySliceViolation {
 	void m(boolean a, boolean b, int[] values) {
@@ -419,7 +432,7 @@ class InputControlFlowBracesMissingBracesIfKeywordLineClosesBlockCommentWithApos
 			b it's */ if (x > 0) { // note
 			x = x
 					+ 1;
-			}
+		}
 	}
 }
 // === end ===
@@ -450,13 +463,13 @@ class InputControlFlowBracesMissingBracesIfKeywordLineUnterminatedBlockCommentBl
 // === end ===
 
 // === case: missing_braces_if_with_block_comment_after_body_terminator ===
-// skip-reason: cannot reshape the body: a block comment or text block does not close on the line it opens
 class InputControlFlowBracesMissingBracesIfWithBlockCommentAfterBodyTerminatorSliceViolation {
 	void m(int x) {
-		if (x > 0)
+		if (x > 0) {
 			if (x > 5)
 				--x; /* multi
 				        line */
+		}
 	}
 }
 // === end ===

@@ -11,7 +11,9 @@ import com.etk2000.checkstyle.ControlFlowBracesCheck.DoWhileShape;
 import com.etk2000.checkstyle.LineText;
 import com.etk2000.checkstyle.ast.AstQuery;
 import com.etk2000.checkstyle.gradle.fix.ControlFlowBracesFixer.Terminator;
+import com.puppycrawl.tools.checkstyle.api.AuditEvent;
 import com.puppycrawl.tools.checkstyle.api.DetailAST;
+import com.puppycrawl.tools.checkstyle.api.SeverityLevel;
 import com.puppycrawl.tools.checkstyle.api.TokenTypes;
 
 import org.junit.jupiter.api.Test;
@@ -77,6 +79,7 @@ public class ControlFlowBracesFixerTest {
 	private static Stream<Arguments> codeAfterBody() {
 		final var body = "\t\t\tif (c)\n\t\t\t\tfor (var v : a)\n\t\t\t\t\tuse(v);";
 		final var braced = "\t\t\tif (c) {\n\t\t\t\tfor (var v : a)\n\t\t\t\t\tuse(v);\n\t\t\t}";
+		final var commented = braced.replace("use(v);", "use(v); /* a\n\t\t\t\t\t\t\tb */");
 		final var twoCalls = "\n\t\t\tfirst();\n\t\t\tsecond();\n\t\t}";
 		final var doBody = "\t\tdo {\n\t\t\tfirst();\n";
 		final var switchStart = "\t\tswitch (x) {\n\t\t\tcase 1:\n";
@@ -95,6 +98,14 @@ public class ControlFlowBracesFixerTest {
 						3,
 						braced + "\n\t\t} else {",
 						"\t\tif (x > 0) {\n" + braced + "\n\t\t} else {" + twoCalls
+				),
+				Arguments.of(
+						"else of the enclosing block, behind a comment spanning lines",
+						"\t\tif (x > 0) {\n" + body + " /* a\n\t\t\t\t\t\t\tb */ } else {" + twoCalls,
+						3,
+						3,
+						commented + "\n\t\t} else {",
+						"\t\tif (x > 0) {\n" + commented + "\n\t\t} else {" + twoCalls
 				),
 				Arguments.of(
 						"catch",
@@ -166,9 +177,301 @@ public class ControlFlowBracesFixerTest {
 		);
 	}
 
+	@CheckReturnValue
+	@Nonnull
+	private static Stream<List<String>> commentsBesideABrace() {
+		return Stream.of(
+				inMethod("\t\tif (x > 0", "\t\t\t\t&& c) { /* guard */", "\t\t\t--x;", "\t\t}"),
+				inMethod("\t\tif (x > 0)", "\t\t{ /* g */", "\t\t\t--x;", "\t\t}"),
+				inMethod("\t\tif (x > 0)", "\t\t{ // g", "\t\t\t--x;", "\t\t}"),
+				inMethod("\t\tif (x > 0)", "\t\t/* n */ {", "\t\t\t--x;", "\t\t}"),
+				inMethod("\t\tif (x > 0)", "\t\t{", "\t\t\t--x;", "\t\t/* d */ }")
+		);
+	}
+
+	/** A method body, the body the whole pipeline ends at, and the errors left there. */
+	@CheckReturnValue
+	@Nonnull
+	private static Stream<Arguments> commentsNearEmptyStatementsAndDirectives() {
+		final var empty = "if (c && next(x));";
+		final var emptyIf = List.of("Remove the empty if body (preserve any side effects in the condition).");
+		final var bracesAndEmptyIf = List.of(
+				"Remove the unnecessary braces from the single-line control flow body.", emptyIf.getFirst()
+		);
+		final var cuddled = "\t\tif (x > 5) {\n\t\t\tfirst();\n\t\t\tsecond();\n\t\t} else";
+		final var split = "'else' whose body is an 'if' on the next line must be written as 'else if'.";
+		final var uses = "\n\t\t\tuse(1);\n\t\t\tuse(2);\n\t\t}";
+		return Stream.of(
+				Arguments.of(
+						"comment ahead of a cuddled else's own-line brace",
+						cuddled + "\n\t\t/* n */ {\n\t\t\t" + empty + "\n\t\t}",
+						cuddled + " {\n\t\t\t/* n */\n\t\t\t" + empty + "\n\t\t}",
+						emptyIf
+				),
+				Arguments.of(
+						"comment line ahead of a cuddled else's own-line brace",
+						cuddled + "\n\t\t\t// n\n\t\t{\n\t\t\t" + empty + "\n\t\t}",
+						cuddled + " {\n\t\t\t// n\n\t\t\t" + empty + "\n\t\t}",
+						emptyIf
+				),
+				Arguments.of(
+						"comment between a cuddled else and its brace",
+						cuddled + " /* n */ {\n\t\t\t" + empty + "\n\t\t}",
+						cuddled + " /* n */ {\n\t\t\t" + empty + "\n\t\t}",
+						bracesAndEmptyIf
+				),
+				Arguments.of(
+						"comment behind a cuddled else's own-line brace",
+						cuddled + "\n\t\t{ /* a */\n\t\t\t" + empty + "\n\t\t}",
+						cuddled + " { /* a */\n\t\t\t" + empty + "\n\t\t}",
+						bracesAndEmptyIf
+				),
+				Arguments.of(
+						"else behind a statement on its line",
+						"\t\tif (x > 5)\n\t\t\telsewhere(); else { // note\n\t\t\t" + empty + "\n\t\t}",
+						"\t\tif (x > 5)\n\t\t\telsewhere(); else { // note\n\t\t\t" + empty + "\n\t\t}",
+						bracesAndEmptyIf
+				),
+				Arguments.of(
+						"comment spanning lines between an else and its brace",
+						"\t\tif (x > 5)\n\t\t\tfirst();\n\t\telse /* a\n\t\t\t\tb */ {\n\t\t\tif (c) { --x; }\n\t\t}",
+						"\t\tif (x > 5)\n\t\t\tfirst();\n\t\telse { /* a\n\t\t\t\tb */\n\t\t\tif (c) { --x; }\n\t\t}",
+						List.of()
+				),
+				Arguments.of(
+						"comment spanning lines between a cuddled else and its brace",
+						cuddled + "\n\t\t/* a\n\t\t\t\tb */ {\n\t\t\tif (c) { use(2); }\n\t\t}",
+						cuddled + " {\n\t\t\t/* a\n\t\t\t\t\tb */\n\t\t\tif (c) { use(2); }\n\t\t}",
+						List.of()
+				),
+				Arguments.of(
+						"comment spanning lines above a plain else body",
+						"\t\tif (x > 5)\n\t\t\tfirst();\n\t\telse /* a\n\t\t\t\tb */ {\n\t\t\tuse(2);\n\t\t}",
+						"\t\tif (x > 5)\n\t\t\tfirst();\n\t\telse /* a\n\t\t\t\tb */\n\t\t\tuse(2);",
+						List.of()
+				),
+				Arguments.of(
+						"comment marking an empty else ahead of it",
+						"\t\tif (c) {\n\t\t\tuse(1);\n\t\t/* nothing to do */ } else;",
+						"\t\tif (c)\n\t\t\tuse(1);\n\t\t/* nothing to do */ else;",
+						List.of()
+				),
+				Arguments.of(
+						"directive ahead of a do-while's while",
+						"\t\tdo {\n\t\t\t--x;\n\t\t/* NOSONAR */ } while (next(x));",
+						"\t\tdo --x;\n\t\t/* NOSONAR */ while (next(x));",
+						List.of()
+				),
+				Arguments.of(
+						"directive and comment around a do-while's close brace",
+						"\t\tdo {\n\t\t\t--x;\n\t\t/* NOSONAR */ } /* b */ while (next(x));",
+						"\t\tdo --x;\n\t\t/* NOSONAR */ /* b */ while (next(x));",
+						List.of()
+				),
+				Arguments.of(
+						"plain comment ahead of an else",
+						"\t\tif (c) {\n\t\t\tuse(1);\n\t\t/* d */ } else use(x);",
+						"\t\tif (c)\n\t\t\tuse(1);\n\t\t\t/* d */\n\t\telse\n\t\t\tuse(x);",
+						List.of()
+				),
+				Arguments.of(
+						"brace comment under an else behind an empty if",
+						"\t\tif (c && next(x)); else\n\t\t{ // note\n\t\t\tuse(1);\n\t\t}",
+						"\t\tif (c && next(x)); else\n\t\t\t// note\n\t\t\tuse(1);",
+						emptyIf
+				),
+				Arguments.of(
+						"brace comment of two statements under an else behind an empty if",
+						"\t\tif (c && next(x)); else\n\t\t{ // note" + uses,
+						"\t\tif (c && next(x)); else {\n\t\t\t// note" + uses,
+						emptyIf
+				),
+				Arguments.of(
+						"brace comment under an else behind a statement",
+						"\t\tif (c) use(1); else\n\t\t{ // note\n\t\t\tuse(2);\n\t\t}",
+						"\t\tif (c)\n\t\t\tuse(1);\n\t\telse // note\n\t\t\tuse(2);",
+						List.of()
+				),
+				Arguments.of(
+						"else-if merge ahead of an empty if",
+						"\t\tif (x > 5)\n\t\t\tfirst();\n\t\telse // note\n\t\t\tif (c) { use(2); } " + empty,
+						"\t\tif (x > 5)\n\t\t\tfirst();\n\t\t// note\n\t\telse if (c) { use(2); } " + empty,
+						emptyIf
+				),
+				Arguments.of(
+						"cuddled else-if merge ahead of an empty if",
+						cuddled + " // note\n\t\t\tif (c) { use(2); } " + empty,
+						cuddled + " if (c) { use(2); } // note\n\t\t" + empty,
+						emptyIf
+				),
+				Arguments.of(
+						"cuddled else-if merge ahead of an empty if, header spanning lines",
+						cuddled + " // note\n\t\t\tif (c\n\t\t\t\t\t&& x > 1) { use(2); } " + empty,
+						cuddled + " if (c\n\t\t\t\t&& x > 1) { use(2); } // note\n\t\t" + empty,
+						emptyIf
+				),
+				Arguments.of(
+						"else-if merge behind an empty if",
+						"\t\tif (c && next(x)); else\n\t\t\t/* note */ if (c)\n\t\t\t\tuse(2);",
+						"\t\tif (c && next(x)); else\n\t\t\t/* note */ if (c)\n\t\t\t\tuse(2);",
+						List.of(emptyIf.getFirst(), split)
+				),
+				Arguments.of(
+						"else-if merge ahead of a statement",
+						"\t\tif (x > 5)\n\t\t\tfirst();\n\t\telse // note\n\t\t\tif (c) { use(2); } use(3);",
+						"\t\tif (x > 5)\n\t\t\tfirst();\n\t\telse if (c) { use(2); }\n\t\tuse(3); // note",
+						List.of()
+				),
+				Arguments.of(
+						"directive on an own-line brace",
+						"\t\tif (next(x))\n\t\t{ // NOSONAR" + uses,
+						"\t\tif (next(x)) {\n\t\t\t// NOSONAR" + uses,
+						List.of()
+				),
+				Arguments.of(
+						"directive in a one-line block",
+						"\t\tif (next(x))\n\t\t{ /* NOSONAR */ use(1); use(2); }",
+						"\t\tif (next(x)) {\n\t\t\t/* NOSONAR */ use(1);\n\t\t\tuse(2);\n\t\t}",
+						List.of()
+				),
+				Arguments.of(
+						"plain comment on an own-line brace",
+						"\t\tif (next(x))\n\t\t{ // note" + uses,
+						"\t\tif (next(x)) { // note" + uses,
+						List.of()
+				),
+				Arguments.of(
+						"comment beside a later empty if, ahead of an else-if merge",
+						"\t\tif (x > 5)\n\t\t\tfirst();\n\t\telse\n\t\t\t/* note */ if (c) { use(2); } " + empty,
+						"\t\tif (x > 5)\n\t\t\tfirst();\n\t\telse if (c) { use(2); } " + empty + " /* note */",
+						List.of()
+				),
+				Arguments.of(
+						"comment beside a later empty if, ahead of a cuddled else-if merge",
+						cuddled + "\n\t\t\t/* note */ if (c) { use(2); } " + empty,
+						cuddled + " if (c) { use(2); } " + empty + " /* note */",
+						List.of()
+				),
+				Arguments.of(
+						"comment off the line of a cuddled else's empty if",
+						cuddled + " // note\n\t\t\t" + empty,
+						cuddled + " // note\n\t\t\t" + empty,
+						List.of(split, emptyIf.getFirst())
+				),
+				Arguments.of(
+						"comment joining a cuddled else's empty if that has one",
+						cuddled + " // note\n\t\t\t" + empty + " // why",
+						cuddled + " " + empty + " // why // note",
+						List.of()
+				),
+				Arguments.of(
+						"brace behind an empty loop of a commented cuddled else",
+						cuddled + " { // drain\n\t\t\tif (c)\n\t\t\t\twhile (next(x)); }",
+						cuddled + " { // drain\n\t\t\tif (c)\n\t\t\t\twhile (next(x));\n\t\t}",
+						List.of()
+				),
+				Arguments.of(
+						"brace behind the body of a cuddled else, comment spanning lines",
+						cuddled + " { /* a\n\t\t\t\tb */ if (c)\n\t\t\t\tuse(1); }",
+						cuddled + " { /* a\n\t\t\t\tb */ if (c)\n\t\t\t\tuse(1);\n\t\t}",
+						List.of()
+				),
+				Arguments.of(
+						"brace behind the body of a cuddled else, directive",
+						cuddled + " { // NOSONAR\n\t\t\tif (c)\n\t\t\t\tuse(1); }",
+						cuddled + " { // NOSONAR\n\t\t\tif (c)\n\t\t\t\tuse(1);\n\t\t}",
+						List.of()
+				),
+				Arguments.of(
+						"directive on a cuddled else's own-line brace",
+						cuddled + "\n\t\t{ // NOSONAR\n\t\t\tif (next(x)) { use(2); }\n\t\t}",
+						cuddled + " {\n\t\t\t// NOSONAR\n\t\t\tif (next(x)) { use(2); }\n\t\t}",
+						List.of()
+				),
+				Arguments.of(
+						"directive between a cuddled else and its own-line brace",
+						cuddled + " // NOSONAR\n\t\t{\n\t\t\tif (next(x)) { use(2); }\n\t\t}",
+						cuddled + " {\n\t\t\t// NOSONAR\n\t\t\tif (next(x)) { use(2); }\n\t\t}",
+						List.of()
+				),
+				Arguments.of(
+						"directive on a split else",
+						"\t\tif (x > 5)\n\t\t\tfirst();\n\t\telse // NOSONAR\n\t\t\tif (next(x))\n\t\t\t\tuse(2);",
+						"\t\tif (x > 5)\n\t\t\tfirst();\n\t\t// NOSONAR\n\t\telse if (next(x))\n\t\t\tuse(2);",
+						List.of()
+				),
+				Arguments.of(
+						"directive on a cuddled split else",
+						cuddled + " // NOSONAR\n\t\t\tif (next(x))\n\t\t\t\tuse(2);",
+						cuddled + " // NOSONAR\n\t\t\tif (next(x))\n\t\t\t\tuse(2);",
+						List.of(split)
+				),
+				Arguments.of(
+						"directive between a cuddled else and its if",
+						cuddled + "\n\t\t\t// region tuning\n\t\t\tif (next(x))\n\t\t\t\tuse(2);",
+						cuddled + "\n\t\t\t// region tuning\n\t\t\tif (next(x))\n\t\t\t\tuse(2);",
+						List.of(split)
+				),
+				Arguments.of(
+						"directive on a cuddled else's if",
+						cuddled + "\n\t\t\t/* NOSONAR */ if (next(x))\n\t\t\t\tuse(2);",
+						cuddled + " if (next(x)) /* NOSONAR */\n\t\t\tuse(2);",
+						List.of()
+				),
+				Arguments.of(
+						"directive on a cuddled else's brace, ahead of an empty if",
+						cuddled + " { // NOSONAR\n\t\t\t" + empty + "\n\t\t}",
+						cuddled + " {\n\t\t\t// NOSONAR\n\t\t\t" + empty + "\n\t\t}",
+						emptyIf
+				),
+				Arguments.of(
+						"comment on a cuddled else whose if has its ; below",
+						cuddled + " // note\n\t\t\tif (next(x))\n\t\t\t\t; // why",
+						cuddled + " if (next(x)) // note\n\t\t\t; // why",
+						List.of()
+				),
+				Arguments.of(
+						"comment ahead of a cuddled else's if whose ; is on a later line",
+						cuddled + "\n\t\t\t/* note */ if (c\n\t\t\t\t\t&& next(x));",
+						cuddled + "\n\t\t\t/* note */ if (c\n\t\t\t\t\t&& next(x));",
+						List.of(split, emptyIf.getFirst())
+				),
+				Arguments.of(
+						"text block opened behind the last body of an else-if merge",
+						"\t\tString s;\n\t\tif (x > 5)\n\t\t\tfirst();\n\t\telse\n\t\t\tif (c)\n\t\t\t\tuse(2); "
+								+ "s = \"\"\"\n\t\t\t\t\t\ta\n\t\t\t\tb\n\t\t\"\"\"\n\t\t+ x;",
+						"\t\tfinal String s;\n\t\tif (x > 5)\n\t\t\tfirst();\n\t\telse if (c)\n\t\t\tuse(2);\n"
+								+ "\t\ts = \"\"\"\n\t\t\t\t\t\ta\n\t\t\t\tb\n\t\t\"\"\"\n\t\t+ x;",
+						List.of()
+				),
+				Arguments.of(
+						"comment ahead of an inner else, below a brace split off a text block",
+						"\t\tString s;\n\t\tif (x > 5)\n\t\t\tfirst();\n\t\telse\n\t\t\tif (c) {\n\t\t\t\tuse(2);\n"
+								+ "\t\t\t\ts = \"\"\"\n\t\t\t\t\t\ta\n\t\t\t\t\t\t\"\"\"; }\n\t\t\t\t// c\n"
+								+ "\t\t\telse\n\t\t\t\tsecond();",
+						"\t\tfinal String s;\n\t\tif (x > 5)\n\t\t\tfirst();\n\t\telse if (c) {\n\t\t\tuse(2);\n"
+								+ "\t\t\ts = \"\"\"\n\t\t\t\t\t\ta\n\t\t\t\t\t\t\"\"\";\n\t\t}\n\t\t// c\n"
+								+ "\t\telse\n\t\t\tsecond();",
+						List.of()
+				),
+				Arguments.of(
+						"code behind an inner close brace",
+						"\t\tfor (var v : a)\n\t\t\tif (v > 0) {\n\t\t\t\tuse(v);\n\t\t\t} first();",
+						"\t\tfor (var v : a) {\n\t\t\tif (v > 0)\n\t\t\t\tuse(v);\n\t\t}\n\t\tfirst();",
+						List.of()
+				),
+				Arguments.of(
+						"directive and code around an inner close brace",
+						"\t\tfor (var v : a)\n\t\t\tif (v > 0) {\n\t\t\t\tuse(v);\n\t\t\t/* NOSONAR */ } first();",
+						"\t\tfor (var v : a) {\n\t\t\tif (v > 0)\n\t\t\t\tuse(v);\n\t\t}\n\t\t/* NOSONAR */ first();",
+						List.of()
+				)
+		);
+	}
+
 	/**
 	 * A one-line declaration body under each brace-removal route: a braced do, an own-line `{`, a `{` on the
-	 * header's line, the last two also under a header spanning lines.
+	 * header's line, the last two also under a header spanning lines and behind a comment opened on the `{` line.
 	 */
 	@CheckReturnValue
 	@Nonnull
@@ -178,7 +481,9 @@ public class ControlFlowBracesFixerTest {
 				inMethod("\t\tif (x > 0)", "\t\t{", "\t\t\tint y = x;", "\t\t}"),
 				inMethod("\t\tif (x > 0", "\t\t\t\t&& c)", "\t\t{", "\t\t\tint y = x;", "\t\t}"),
 				inMethod("\t\tif (x > 0) {", "\t\t\tint y = x;", "\t\t}"),
-				inMethod("\t\tif (x > 0", "\t\t\t\t&& c) {", "\t\t\tint y = x;", "\t\t}")
+				inMethod("\t\tif (x > 0", "\t\t\t\t&& c) {", "\t\t\tint y = x;", "\t\t}"),
+				inMethod("\t\tif (x > 0)", "\t\t{ /* a", "\t\t\t\tb */ int y = x;", "\t\t}"),
+				inMethod("\t\tif (x > 0) { /* a", "\t\t\t\tb */ int y = x;", "\t\t}")
 		);
 	}
 
@@ -219,12 +524,12 @@ public class ControlFlowBracesFixerTest {
 		);
 	}
 
-	/** Braces under a multi-line header that fixing keeps: a comment on the `{` line, a `}` only split off the body. */
+	/** Braces under a multi-line header that fixing keeps: code on the `{` line, a `}` only split off the body. */
 	@CheckReturnValue
 	@Nonnull
 	private static Stream<List<String>> multilineHeadersKeepingTheirBraces() {
 		return Stream.of(
-				inMethod("\t\tif (x > 0", "\t\t\t\t&& c) { /* guard */", "\t\t\t--x;", "\t\t}"),
+				inMethod("\t\tif (x > 0", "\t\t\t\t&& c) { --x;", "\t\t}"),
 				inMethod("\t\tif (x > 0", "\t\t\t\t&& c)", "\t\t{", "\t\t\tdo --x;", "\t\t\twhile (x > 0); }")
 		);
 	}
@@ -254,8 +559,8 @@ public class ControlFlowBracesFixerTest {
 	}
 
 	/**
-	 * A body whose array initializer opens a `{` on its one line and closes it on the next, which
-	 * the masked scan takes for the block's `}`, under each brace-removal route.
+	 * A body whose array initializer opens a `{` on its one line and closes it on the next, under each
+	 * brace-removal route.
 	 */
 	@CheckReturnValue
 	@Nonnull
@@ -265,6 +570,7 @@ public class ControlFlowBracesFixerTest {
 				inMethod("\t\tif (x > 0)", "\t\t{", "\t\t\ta = new int[] {", "\t\t\t};", "\t\t}"),
 				inMethod("\t\tif (x > 0", "\t\t\t\t&& c)", "\t\t{", "\t\t\ta = new int[] {", "\t\t\t};", "\t\t}"),
 				inMethod("\t\tif (x > 0) {", "\t\t\ta = new int[] {", "\t\t\t};", "\t\t}"),
+				inMethod("\t\tif (x > 0) {", "\t\t\ta = new int[] {", "\t\t\t}; }"),
 				inMethod("\t\tif (x > 0", "\t\t\t\t&& c) {", "\t\t\ta = new int[] {", "\t\t\t};", "\t\t}")
 		);
 	}
@@ -307,6 +613,23 @@ public class ControlFlowBracesFixerTest {
 	public void testBraceOnOwnLineCloseBraceEndsTheBodyLineIsStale() {
 		final var lines = List.of("class T {", "\tvoid m(int x) {", "\t\tif (x > 0)", "\t\t{", "\t\t\t--x; } } }");
 		assertEquals(new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_CONSTRUCT_CHANGED), fixer.fix(lines, 2, 2));
+	}
+
+	/** Space indentation fails the fixture lint, so it cannot be a slice. */
+	@Test
+	public void testCloseBraceCommentInASpaceIndentedLoopStaysInside() throws Exception {
+		final var file = tempDir.resolve("T.java");
+		final var lines =
+				inMethod("    for (var v : a)", "        if (v > 0) {", "            use(v);", "        /* d */ }");
+		Files.writeString(file, String.join("\n", lines));
+		final var fixed = inMethod(
+				"    for (var v : a) {",
+				"        if (v > 0)",
+				"            use(v);",
+				"        \t/* d */",
+				"    }"
+		);
+		assertEquals(String.join("\n", fixed), FullPipelineRunner.runFixToFixedPoint(file.toFile(), MIN_SDK));
 	}
 
 	/** The input's `} else` after `while (...);` fails RightCurly, so it cannot be a slice. */
@@ -372,6 +695,46 @@ public class ControlFlowBracesFixerTest {
 		assertEquals(new FixResult(2, 2, List.of("if (c)", "\tm(c);")), fixer.fix(inMethod("if (c) m(c);"), 2, 0));
 	}
 
+	/** An `else` block's `}` behind a comment fails RightCurly, so it cannot be a slice. */
+	@Test
+	public void testCommentBeforeTheCloseBraceOfAnElseBodyMovesBelowTheBody() throws Exception {
+		final var lines = inMethod("\t\tif (c)", "\t\t\t++x;", "\t\telse {", "\t\t\t--x;", "\t\t/* d */ }");
+		assertEquals(
+				new FixResult(4, 6, List.of("\t\telse", "\t\t\t--x;", "\t\t\t/* d */")), fixer.fix(lines, 4, 2)
+		);
+
+		final var file = tempDir.resolve("T.java");
+		Files.writeString(file, String.join("\n", lines));
+		final var fixed = inMethod("\t\tif (c)", "\t\t\t++x;", "\t\telse", "\t\t\t--x;", "\t\t\t/* d */");
+		assertEquals(String.join("\n", fixed), FullPipelineRunner.runFixToFixedPoint(file.toFile(), MIN_SDK));
+	}
+
+	/**
+	 * An empty body fails EmptyBody, code beside a `}` fails RightCurly and two statements on a line fail
+	 * OneStatementPerLine, so none of these can be a slice.
+	 */
+	@MethodSource("commentsNearEmptyStatementsAndDirectives")
+	@ParameterizedTest(name = "{0}")
+	public void testCommentNeverHidesAnEmptyStatementOrMovesADirective(
+			@Nonnull String name, @Nonnull String body, @Nonnull String settled, @Nonnull List<String> remaining
+	) throws Exception {
+		final var file = tempDir.resolve("T.java");
+		Files.writeString(file, String.join("\n", inMethod(body.split("\n"))));
+		final var fixed = String.join("\n", inMethod(settled.split("\n")));
+		assertEquals(fixed, FullPipelineRunner.runFixToFixedPoint(file.toFile(), MIN_SDK));
+
+		final var errors = FullPipelineRunner.runChecks(file.toFile(), MIN_SDK).stream()
+				.filter(event -> event.getSeverityLevel() == SeverityLevel.ERROR)
+				.map(AuditEvent::getMessage)
+				.toList();
+		assertEquals(remaining, errors);
+		final var secondRun = FullPipelineRunner.runUntilSettled(
+				file.toFile(), MIN_SDK, CheckstyleFixAction.MAX_FIX_PASSES
+		);
+		assertEquals(fixed, secondRun.content());
+		assertEquals(1, secondRun.passes());
+	}
+
 	@Test
 	public void testCommentOnlyBracedDoBodyIsCommentOnly() {
 		final var lines = inMethod("\t\tdo {", "\t\t\t// note", "\t\t} while (--x > 0);");
@@ -404,6 +767,21 @@ public class ControlFlowBracesFixerTest {
 		assertEquals(new FixResult(2, 4, List.of("\t\tif (x > 0)", "\t\t\t--x;")), fixer.fix(lines, 2, 2));
 	}
 
+	/** An `if` with an empty body ahead of an `else` fails EmptyBody, so it cannot be a slice. */
+	@Test
+	public void testElseIfMergeBehindAnEmptyIfIsEmptyStatement() {
+		final var lines = inMethod("\t\tif (c && m(x)); else", "\t\t\t/* note */ if (c)", "\t\t\t\t--x;");
+		assertEquals(new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_EMPTY_STATEMENT), fixer.fix(lines, 2, 18));
+	}
+
+	/** An `if` with an empty body fails EmptyBody, so it cannot be a slice. */
+	@Test
+	public void testElseIfMergeOfACuddledElseCommentedOffTheEmptyIfIsEmptyStatement() {
+		final var lines =
+				inMethod("\t\tif (c) {", "\t\t\t--x;", "\t\t\t++x;", "\t\t} else // note", "\t\t\tif (c && m(x));");
+		assertEquals(new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_EMPTY_STATEMENT), fixer.fix(lines, 5, 4));
+	}
+
 	@Test
 	public void testEmptyBracedDoBodyIsEmptyBody() {
 		final var lines = inMethod("\t\tdo {", "\t\t} while (--x > 0);");
@@ -422,6 +800,20 @@ public class ControlFlowBracesFixerTest {
 	public void testMissingBracesEventOnATwoStatementBlockIsCloseBrace() {
 		final var lines = inMethod("\t\tif (x > 0", "\t\t\t\t&& c) {", "\t\t\t--x;", "\t\t\tm(c);", "\t\t}");
 		assertEquals(new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_CLOSE_BRACE), fixer.fix(lines, 2, 2));
+	}
+
+	/** A stray `;` fails EmptyBody in the fixture lint, so it cannot be a slice. */
+	@Test
+	public void testMissingBracesStraySemicolonAheadOfAnOpenCommentStaysInside() {
+		final var lines = inMethod("\t\tif (c)", "\t\t\tx = x", "\t\t\t\t\t+ 1;; /* a", "\t\t\t\t\t\tb */");
+		assertEquals(
+				new FixResult(
+						2,
+						5,
+						List.of("\t\tif (c) {", "\t\t\tx = x", "\t\t\t\t\t+ 1;; /* a", "\t\t\t\t\t\tb */", "\t\t}")
+				),
+				fixer.fix(lines, 2, 2)
+		);
 	}
 
 	/** Space indentation fails the fixture lint, so it cannot be a slice. */
@@ -526,6 +918,12 @@ public class ControlFlowBracesFixerTest {
 	public void testUnnecessaryBracesCloseBraceEndsTheBodyLineIsStale() {
 		final var lines = List.of("class T {", "\tvoid m(int x) {", "\t\tif (x > 0) {", "\t\t\t--x; } } }");
 		assertEquals(new SkipResult(SkipMessages.CONTROL_FLOW_SKIP_CONSTRUCT_CHANGED), fixer.fix(lines, 2, 2));
+	}
+
+	@MethodSource("commentsBesideABrace")
+	@ParameterizedTest
+	public void testUnwrapsBracesCommentBesideABraceUnwraps(@Nonnull List<String> lines) {
+		assertTrue(ControlFlowBracesFixer.unwrapsBraces(lines, ifKeyword(lines)));
 	}
 
 	@Test

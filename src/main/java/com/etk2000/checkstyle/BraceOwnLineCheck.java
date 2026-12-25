@@ -181,6 +181,7 @@ public class BraceOwnLineCheck extends AbstractAstCheck {
 		return parent != null && isOwnerType(parent.getType()) && reportOf(parent) == node ? siteOf(parent) : null;
 	}
 
+	private boolean hidesCode;
 	@Nullable
 	private List<String> lines;
 
@@ -219,9 +220,12 @@ public class BraceOwnLineCheck extends AbstractAstCheck {
 					yield false;
 				// one unmodifiable buffer per file lets the fixer's caches recognize it without
 				// comparing every line again at every site
-				if (lines == null)
+				if (lines == null) {
 					lines = List.of(getLines());
-				yield ControlFlowBracesFixer.unwrapsBraces(lines, site.owner());
+					hidesCode = EscapedDelimiters.hideCode(lines);
+				}
+				// the fixer never runs on a file that hides code, and would misread its lines
+				yield !hidesCode && ControlFlowBracesFixer.unwrapsBraces(lines, site.owner());
 			}
 			default -> false;
 		};

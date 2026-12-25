@@ -56,6 +56,38 @@ class T {
 }
 // === end ===
 
+// === case: control_flow_comment_below_body_past_limit ===
+class T {
+	void m(boolean flag) {
+		if (flag)
+			use(1);
+			/* wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww */
+	}
+}
+// === end ===
+
+// === case: control_flow_comment_joins_header_past_limit ===
+class T {
+	void m(int total) {
+		/* note */
+		if (total > 9 && check(bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb))
+			use(1);
+	}
+}
+// === end ===
+
+// === case: control_flow_one_liner_comment_open_past_limit ===
+class T {
+	void m(boolean flag, int total) {
+		if (flag) {
+			total = total
+					+ bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb; /* a
+					b */
+		}
+	}
+}
+// === end ===
+
 // === case: do_execute_dry_run_does_not_modify_file ===
 class T {
 	int[] a = {1, 2};

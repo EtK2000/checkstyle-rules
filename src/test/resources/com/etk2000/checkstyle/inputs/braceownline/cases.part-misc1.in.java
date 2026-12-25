@@ -204,6 +204,52 @@ class InputBraceOwnLineBraceLineCommentSliceViolation {
 }
 // === end ===
 
+// === case: brace_line_directive ===
+class InputBraceOwnLineBraceLineDirectiveSliceViolation {
+	void m(int x) {
+		if (check(x)) // violation: Opening brace must be on the same line as its header.
+		{ // NOSONAR
+			--x;
+			++x;
+		}
+		if (check(x)) // violation: Opening brace must be on the same line as its header.
+		{ // region Tuning
+			--x;
+			++x;
+		}
+		if (check(x)) // violation: Opening brace must be on the same line as its header.
+		{ /* NOSONAR */ --x;
+			++x;
+		}
+	}
+}
+// === end ===
+
+// === case: brace_line_directive_every_construct ===
+class InputBraceOwnLineBraceLineDirectiveEveryConstructSliceViolation {
+	class Inner // violation: Opening brace must be on the same line as its header.
+	{ // NOSONAR
+		private int count;
+	}
+
+	void m(int x) // violation: Opening brace must be on the same line as its header.
+	{ // NOSONAR
+		switch (x) // violation: Opening brace must be on the same line as its header.
+		{ // NOSONAR
+			case 1 -> --x;
+			default -> ++x;
+		}
+		try // violation: Opening brace must be on the same line as its header.
+		{ // NOSONAR
+			--x;
+		}
+		finally {
+			++x;
+		}
+	}
+}
+// === end ===
+
 // === case: catch_annotated_param ===
 class InputBraceOwnLineCatchAnnotatedParamSliceViolation {
 	void m() {

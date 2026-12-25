@@ -152,6 +152,36 @@ class InputControlFlowBracesElseIfSplitCuddledCommentHeaderOpensBlockCommentSlic
 }
 // === end ===
 
+// === case: else_if_split_cuddled_directive ===
+// skip-reason: cannot write 'else if': a tool directive after the 'else' would start acting on the 'if'
+class InputControlFlowBracesElseIfSplitCuddledDirectiveSliceViolation {
+	void m(boolean a, boolean b) {
+		if (a) {
+			System.out.println(a);
+			System.out.println(b);
+		} else // NOSONAR // violation: 'else' whose body is an 'if' on the next line must be written as 'else if'.
+			if (b)
+				System.out.println(b);
+	}
+}
+// === end ===
+
+// === case: else_if_split_cuddled_inner_empty_statement_comment_before_if ===
+class InputControlFlowBracesElseIfSplitCuddledInnerEmptyStatementCommentBeforeIfSliceViolation {
+	boolean advance() {
+		return true;
+	}
+
+	void m(boolean a) {
+		if (a) {
+			System.out.println(a);
+			System.out.println(a);
+		} else // violation: 'else' whose body is an 'if' on the next line must be written as 'else if'.
+			/* note */ if (advance());
+	}
+}
+// === end ===
+
 // === case: else_if_split_cuddled_multiline_comment_between ===
 // skip-reason: cannot reshape the body: a block comment or text block does not close on the line it opens
 class InputControlFlowBracesElseIfSplitCuddledMultilineCommentBetweenSliceViolation {
@@ -201,6 +231,61 @@ class InputControlFlowBracesElseIfSplitCuddledTrailingCommentSliceViolation {
 }
 // === end ===
 
+// === case: else_if_split_directive_before_if ===
+class InputControlFlowBracesElseIfSplitDirectiveBeforeIfSliceViolation {
+	private boolean advance() {
+		return true;
+	}
+
+	void cuddledHeaderSpansLines(boolean a, boolean b) {
+		if (a) {
+			System.out.println(a);
+			System.out.println(b);
+		} else // violation: 'else' whose body is an 'if' on the next line must be written as 'else if'.
+			/* NOSONAR */ if (b
+					&& a)
+				System.out.println(b);
+	}
+
+	void headerComment(boolean a, boolean b) {
+		if (a)
+			System.out.println(a);
+		else // violation: 'else' whose body is an 'if' on the next line must be written as 'else if'.
+			/* NOSONAR */ if (b) // why
+				System.out.println(b);
+	}
+
+	void headerSpansLines(boolean a, boolean b) {
+		if (a)
+			System.out.println(a);
+		else // note // violation: 'else' whose body is an 'if' on the next line must be written as 'else if'.
+			/* NOSONAR */ if (b
+					&& a)
+				System.out.println(b);
+	}
+
+	void inCommentSpanningLines(boolean a, boolean b) {
+		if (a)
+			System.out.println(a);
+		else // violation: 'else' whose body is an 'if' on the next line must be written as 'else if'.
+			/* why
+			NOSONAR */ if (b)
+				System.out.println(b);
+	}
+
+	void innerEmptyStatement(boolean a, boolean b) {
+		if (a)
+			System.out.println(a);
+		else // violation: 'else' whose body is an 'if' on the next line must be written as 'else if'.
+			/* NOSONAR */ if (b) {
+				while (advance())
+					; // drain
+				System.out.println(b);
+			}
+	}
+}
+// === end ===
+
 // === case: else_if_split_inline_block_comment_before_if ===
 class InputControlFlowBracesElseIfSplitInlineBlockCommentBeforeIfSliceViolation {
 	void m(boolean a, boolean b) {
@@ -228,6 +313,34 @@ class InputControlFlowBracesElseIfSplitInnerAllmanSliceViolation {
 }
 // === end ===
 
+// === case: else_if_split_inner_body_comment_below ===
+class InputControlFlowBracesElseIfSplitInnerBodyCommentBelowSliceViolation {
+	void behindOpenComment(boolean a, boolean b) {
+		if (a)
+			System.out.println(a);
+		else // violation: 'else' whose body is an 'if' on the next line must be written as 'else if'.
+			if (b)
+				System.out.println(b); /* a
+
+b */
+				// below
+		System.out.println("after");
+	}
+
+	void directive(boolean a, boolean b) {
+		if (a)
+			System.out.println(a);
+		else // violation: 'else' whose body is an 'if' on the next line must be written as 'else if'.
+			if (b)
+				System.out.println(b);
+				// moved
+				// NOSONAR
+				// left
+		System.out.println("after");
+	}
+}
+// === end ===
+
 // === case: else_if_split_inner_braced ===
 class InputControlFlowBracesElseIfSplitInnerBracedSliceViolation {
 	void m(boolean a, boolean b) {
@@ -242,6 +355,49 @@ class InputControlFlowBracesElseIfSplitInnerBracedSliceViolation {
 }
 // === end ===
 
+// === case: else_if_split_inner_close_brace_comment ===
+class InputControlFlowBracesElseIfSplitInnerCloseBraceCommentSliceViolation {
+	void m(boolean a, boolean b) {
+		if (a)
+			System.out.println(a);
+		else // violation: 'else' whose body is an 'if' on the next line must be written as 'else if'.
+			if (b) { // violation: Remove the unnecessary braces from the single-line control flow body.
+				System.out.println(b);
+			/* done */ }
+		System.out.println("after");
+	}
+}
+// === end ===
+
+// === case: else_if_split_inner_close_brace_comment_in_loop ===
+class InputControlFlowBracesElseIfSplitInnerCloseBraceCommentInLoopSliceViolation {
+	void m(boolean a, int[] values) {
+		for (var value : values) // violation: Multi-line control flow body must have braces.
+			if (a)
+				System.out.println(a);
+			else // violation: 'else' whose body is an 'if' on the next line must be written as 'else if'.
+				if (value > 0) { // violation: Remove the unnecessary braces from the single-line control flow body.
+					System.out.println(value);
+				/* done */ }
+	}
+}
+// === end ===
+
+// === case: else_if_split_inner_close_brace_comment_then_else ===
+class InputControlFlowBracesElseIfSplitInnerCloseBraceCommentThenElseSliceViolation {
+	void m(boolean a, boolean b) {
+		if (a)
+			System.out.println(a);
+		else // violation: 'else' whose body is an 'if' on the next line must be written as 'else if'.
+			if (b) { // violation: Remove the unnecessary braces from the single-line control flow body.
+				System.out.println(b);
+			/* done */ }
+			else
+				System.out.println(a);
+	}
+}
+// === end ===
+
 // === case: else_if_split_inner_else ===
 class InputControlFlowBracesElseIfSplitInnerElseSliceViolation {
 	void m(boolean a, boolean b) {
@@ -250,6 +406,44 @@ class InputControlFlowBracesElseIfSplitInnerElseSliceViolation {
 		else // violation: 'else' whose body is an 'if' on the next line must be written as 'else if'.
 			if (b)
 				System.out.println(b);
+			else
+				System.out.println(a);
+	}
+}
+// === end ===
+
+// === case: else_if_split_inner_else_comment_ahead ===
+class InputControlFlowBracesElseIfSplitInnerElseCommentAheadSliceViolation {
+	void columnZero(boolean a, boolean b) {
+		if (a)
+			System.out.println(a);
+		else // violation: 'else' whose body is an 'if' on the next line must be written as 'else if'.
+			if (b)
+				System.out.println(b);
+// c
+			else
+				System.out.println(a);
+	}
+
+	void levelWithElse(boolean a, boolean b) {
+		if (a)
+			System.out.println(a);
+		else // violation: 'else' whose body is an 'if' on the next line must be written as 'else if'.
+			if (b)
+				System.out.println(b);
+			// c
+			else
+				System.out.println(a);
+	}
+
+	void spanningLines(boolean a, boolean b) {
+		if (a)
+			System.out.println(a);
+		else // violation: 'else' whose body is an 'if' on the next line must be written as 'else if'.
+			if (b)
+				System.out.println(b);
+				/* c
+				d */
 			else
 				System.out.println(a);
 	}
@@ -283,6 +477,97 @@ class InputControlFlowBracesElseIfSplitInnerEmptyStatementSliceViolation {
 			System.out.println(a);
 		else // violation: 'else' whose body is an 'if' on the next line must be written as 'else if'.
 			if (advance());
+	}
+}
+// === end ===
+
+// === case: else_if_split_inner_empty_statement_comment_and_header_comment ===
+class InputControlFlowBracesElseIfSplitInnerEmptyStatementCommentAndHeaderCommentSliceViolation {
+	boolean advance() {
+		return true;
+	}
+
+	void m(boolean a) {
+		if (a)
+			System.out.println(a);
+		else // violation: 'else' whose body is an 'if' on the next line must be written as 'else if'.
+			/* note */ if (advance()); // why
+	}
+}
+// === end ===
+
+// === case: else_if_split_inner_empty_statement_comment_before_if ===
+class InputControlFlowBracesElseIfSplitInnerEmptyStatementCommentBeforeIfSliceViolation {
+	boolean advance() {
+		return true;
+	}
+
+	void m(boolean a) {
+		if (a)
+			System.out.println(a);
+		else // violation: 'else' whose body is an 'if' on the next line must be written as 'else if'.
+			/* note */ if (advance());
+	}
+}
+// === end ===
+
+// === case: else_if_split_inner_empty_statement_comment_off_semicolon_line ===
+class InputControlFlowBracesElseIfSplitInnerEmptyStatementCommentOffSemicolonLineSliceViolation {
+	boolean advance() {
+		return true;
+	}
+
+	void semicolonBelow(boolean a) {
+		if (a)
+			System.out.println(a);
+		else // violation: 'else' whose body is an 'if' on the next line must be written as 'else if'.
+			/* note */ if (advance())
+				;
+	}
+
+	void spanningCondition(boolean a, boolean b) {
+		if (a)
+			System.out.println(a);
+		else // violation: 'else' whose body is an 'if' on the next line must be written as 'else if'.
+			/* note */ if (advance()
+					&& b);
+	}
+}
+// === end ===
+
+// === case: else_if_split_inner_empty_statement_comment_on_every_line ===
+class InputControlFlowBracesElseIfSplitInnerEmptyStatementCommentOnEveryLineSliceViolation {
+	void m(boolean a, boolean b) {
+		if (a)
+			System.out.println(a);
+		else // why // violation: 'else' whose body is an 'if' on the next line must be written as 'else if'.
+			// then
+			/* handled by caller */ if (b);
+	}
+}
+// === end ===
+
+// === case: else_if_split_inner_empty_statement_multiline_comment_after_line_comment ===
+class InputControlFlowBracesElseIfSplitInnerEmptyStatementMultilineCommentAfterLineCommentSliceViolation {
+	void m(boolean a, boolean b) {
+		if (a)
+			System.out.println(a);
+		else // violation: 'else' whose body is an 'if' on the next line must be written as 'else if'.
+			// then
+			/* handled
+			by caller */ if (b);
+	}
+}
+// === end ===
+
+// === case: else_if_split_inner_empty_statement_multiline_comment_before_if ===
+class InputControlFlowBracesElseIfSplitInnerEmptyStatementMultilineCommentBeforeIfSliceViolation {
+	void m(boolean a, boolean b) {
+		if (a)
+			System.out.println(a);
+		else // why // violation: 'else' whose body is an 'if' on the next line must be written as 'else if'.
+			/* handled
+			by caller */ if (b);
 	}
 }
 // === end ===
@@ -483,6 +768,34 @@ class InputControlFlowBracesElseIfSplitNestedSliceViolation {
 }
 // === end ===
 
+// === case: else_if_split_nested_comment_below ===
+class InputControlFlowBracesElseIfSplitNestedCommentBelowSliceViolation {
+	void levelWithBody(boolean a, boolean b, boolean c) {
+		if (a)
+			System.out.println(a);
+		else // violation: 'else' whose body is an 'if' on the next line must be written as 'else if'.
+			if (b)
+				System.out.println(b);
+			else // violation: 'else' whose body is an 'if' on the next line must be written as 'else if'.
+				if (c)
+					System.out.println(c);
+					// done
+	}
+
+	void levelWithOuterIf(boolean a, boolean b, boolean c) {
+		if (a)
+			System.out.println(a);
+		else // violation: 'else' whose body is an 'if' on the next line must be written as 'else if'.
+			if (b)
+				System.out.println(b);
+			else // violation: 'else' whose body is an 'if' on the next line must be written as 'else if'.
+				if (c)
+					System.out.println(c);
+			// done
+	}
+}
+// === end ===
+
 // === case: else_if_split_nested_inner_refused ===
 // skip-reason: cannot reshape the body: a block comment or text block does not close on the line it opens
 class InputControlFlowBracesElseIfSplitNestedInnerRefusedSliceViolation {
@@ -496,6 +809,24 @@ class InputControlFlowBracesElseIfSplitNestedInnerRefusedSliceViolation {
 				b */
 				if (c)
 					System.out.println(c);
+	}
+}
+// === end ===
+
+// === case: else_if_split_nested_inner_refused_comment_below ===
+// skip-reason: cannot reshape the body: a block comment or text block does not close on the line it opens
+class InputControlFlowBracesElseIfSplitNestedInnerRefusedCommentBelowSliceViolation {
+	void m(boolean a, boolean b, boolean c) {
+		if (a)
+			System.out.println(a);
+		else // violation: 'else' whose body is an 'if' on the next line must be written as 'else if'.
+			if (b)
+				System.out.println(b);
+			else /* a // violation: 'else' whose body is an 'if' on the next line must be written as 'else if'.
+				b */
+				if (c)
+					System.out.println(c);
+					// done
 	}
 }
 // === end ===

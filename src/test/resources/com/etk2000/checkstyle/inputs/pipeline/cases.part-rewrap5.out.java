@@ -1,5 +1,65 @@
 package com.etk2000.checkstyle.inputs.pipeline;
 
+// === case: rewrap_args_new_parenthesized_outer ===
+class T {
+	Object m() {
+		return (outer).new Inner(
+				3000000000L, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb, cccccc
+		);
+	}
+}
+// === end ===
+
+// === case: rewrap_args_super_parenthesized_outer ===
+class T extends Outer.Base {
+	T(Outer outer) {
+		(outer).super(
+				3000000000L, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb, cccccc
+		);
+	}
+}
+// === end ===
+
+// === case: rewrap_args_super_parenthesized_outer_call ===
+class T extends Outer.Base {
+	T(Outer outer) {
+		(find(outer, flag)).super(
+				3000000000L, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb, cccccc
+		);
+	}
+}
+// === end ===
+
+// === case: rewrap_args_super_parenthesized_outer_cast ===
+class T extends Outer.Base {
+	T(Outer outer) {
+		((Outer) outer.next).super(
+				3000000000L, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb, cccccc
+		);
+	}
+}
+// === end ===
+
+// === case: rewrap_args_super_parenthesized_outer_ternary ===
+class T extends Outer.Base {
+	T(Outer first, Outer second) {
+		(flag ? first : second).super(
+				3000000000L, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb, cccccc
+		);
+	}
+}
+// === end ===
+
+// === case: rewrap_args_super_qualified ===
+class T extends Outer.Base {
+	T(Outer outer) {
+		outer.super(
+				3000000000L, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb, cccccc
+		);
+	}
+}
+// === end ===
+
 // === case: rewrap_arrow_body_operators ===
 class T {
 	boolean m(int k) {
@@ -37,6 +97,22 @@ class T {
 				bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 		);
 		use(built);
+	}
+}
+// === end ===
+
+// === case: rewrap_assign_chained_first_operand ===
+class T {
+	void m() {
+		accumulated =
+				total = transform(3000000000L, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb)
+						+ last;
+		accumulated = total = transform(
+				3000000000L, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+		) + last;
+		final var sum = accumulated = transform(
+				3000000000L, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+		) + last;
 	}
 }
 // === end ===
@@ -158,6 +234,61 @@ class T {
 }
 // === end ===
 
+// === case: rewrap_guard_group_body_call_first ===
+class T {
+	void m(Object obj) {
+		switch (obj) {
+			case String text when !(enabled && known) -> use(
+					3000000000L, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+			);
+			default -> use(obj);
+		}
+	}
+}
+// === end ===
+
+// === case: rewrap_guard_group_long_guard ===
+class T {
+	void m(Object obj) {
+		switch (obj) {
+			case Long value when !(value > 3000000000L && bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb) -> use(
+					value
+			);
+			case Long value when !(value > 3000000000L
+					&& bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb) -> use(value);
+			default -> use(obj);
+		}
+	}
+}
+// === end ===
+
+// === case: rewrap_guard_group_without_body_call ===
+class T {
+	long m(Object obj) {
+		return switch (obj) {
+			case Long value when !(value > 3000000000L
+					&& bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb) -> first;
+			case String text when !(enabled
+					&& check(3000000000L, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb)) -> first;
+			default -> last;
+		};
+	}
+}
+// === end ===
+
+// === case: rewrap_guard_plain_body_call_first ===
+class T {
+	void m(Object obj) {
+		switch (obj) {
+			case String text when enabled && known -> use(
+					3000000000L, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+			);
+			default -> use(obj);
+		}
+	}
+}
+// === end ===
+
 // === case: rewrap_inner_comparison_left ===
 class T {
 	void m(int k) {
@@ -224,6 +355,46 @@ class T {
 }
 // === end ===
 
+// === case: rewrap_inner_logical_long_tail ===
+class T {
+	long m(int k) {
+		return switch (k) {
+			case 1 -> {
+				log();
+				yield !(enabled
+						&& known) ? 3000000000L : bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb;
+			}
+			case 2 -> {
+				log();
+				yield !(enabled && known) ? 3000000000L : bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb;
+			}
+			default -> last;
+		};
+	}
+}
+// === end ===
+
+// === case: rewrap_inner_logical_long_tail_call_splits ===
+class T {
+	String m() {
+		assert !(enabled && known) : describe(
+				3000000000L, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+		);
+		return "x"
+				+ ((enabled && known) ? 3000000000L : bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb)
+				+ ".";
+	}
+}
+// === end ===
+
+// === case: rewrap_inner_logical_long_tail_left ===
+class T {
+	void m() {
+		assert !(enabled && known) : 3000000000L + bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb;
+	}
+}
+// === end ===
+
 // === case: rewrap_inner_logical_nested ===
 class T {
 	long m(int k) {
@@ -231,6 +402,39 @@ class T {
 				&& (check(3000000000L)
 						|| (bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 								&& cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc));
+	}
+}
+// === end ===
+
+// === case: rewrap_inner_logical_short_comparison_tail ===
+class T {
+	boolean m(int k) {
+		if (check(
+				3000000000L, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+		) != (first || second))
+			use(k);
+		if (!(check(
+				3000000000L, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+		) != (first || second)))
+			use(k);
+		return check(3000000000L, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb)
+				!= (second || others);
+	}
+
+	boolean n() {
+		return flag
+				&& check(
+						3000000000L, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+				) != (first || second);
+	}
+}
+// === end ===
+
+// === case: rewrap_inner_logical_short_comparison_tail_left ===
+class T {
+	void m(int k) {
+		if (3000000000L + bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb != (first || second))
+			use(k);
 	}
 }
 // === end ===
@@ -300,6 +504,26 @@ class T {
 }
 // === end ===
 
+// === case: rewrap_ternary_argument_logical_condition ===
+class T {
+	void m() {
+		builder.withSource(
+				3000000000L, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+		).withMode(enabled && known ? first : second);
+		builder.withSource(
+				3000000000L, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+		).withMode(enabled && check(known) ? first : second);
+		accumulator.consumeEverything(
+				pick(enabled && known ? 3000000000L : bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb)
+		);
+		accumulator.consumeEverything(enabled && known
+				? 3000000000L
+				: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+		);
+	}
+}
+// === end ===
+
 // === case: rewrap_ternary_logical_condition_first ===
 class T {
 	long m(int k) {
@@ -340,6 +564,17 @@ class T {
 		take((check(3000000000L) && bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb)
 				? first
 				: second
+		);
+	}
+}
+// === end ===
+
+// === case: rewrap_ternary_sole_argument_super_parenthesized_outer ===
+class T extends Outer.Base {
+	T(Outer outer) {
+		(outer).super(flag
+				? 3000000000L
+				: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 		);
 	}
 }

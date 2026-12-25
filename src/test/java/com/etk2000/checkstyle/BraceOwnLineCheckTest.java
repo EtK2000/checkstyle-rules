@@ -38,13 +38,12 @@ public class BraceOwnLineCheckTest {
 			"brace_on_own_line_do_comment_on_brace_line",
 			"brace_on_own_line_do_with_comment_on_do_and_body",
 			"brace_on_own_line_do_with_comment_on_do_and_brace",
+			"brace_on_own_line_if_body_on_brace_line",
 			"brace_on_own_line_if_close_brace_after_text_block",
 			"brace_on_own_line_if_close_brace_cuddled_after_do_while",
-			"brace_on_own_line_if_comment_before_close_brace",
-			"brace_on_own_line_if_comment_on_brace_line",
 			"brace_on_own_line_if_hidden_code_after_body",
-			"brace_on_own_line_multiline_header_close_brace_cuddled",
-			"brace_on_own_line_with_block_comment_on_brace"
+			"brace_on_own_line_if_hidden_code_after_brace",
+			"brace_on_own_line_multiline_header_close_brace_cuddled"
 	);
 	// split so NoInlineJavaSourceTest does not read the marker as inline fixture source
 	private static final String VIOLATION_MARKER = "// " + "violation:";
@@ -76,7 +75,28 @@ public class BraceOwnLineCheckTest {
 		return lines;
 	}
 
-	/** Every fixture of {@code topics}, as {@link TestResources#topicFixtures} lists them. */
+	/**
+	 * {@link #firedLines} with each case of {@code path} checked alone, its lines keeping their
+	 * numbers, as a case whose escapes hide code changes what is reported anywhere in its file.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static Set<Integer> firedLinesPerCase(
+			@Nonnull Class<? extends AbstractCheck> checkClass,
+			@Nonnull String path
+	) throws Exception {
+		final var lines = resourceLines(path);
+		final var fired = new TreeSet<Integer>();
+		for (var name : TestResources.caseNamesIn(lines)) {
+			final var start = lines.indexOf("// === case: " + name + " ===");
+			final var end = start + lines.subList(start, lines.size()).indexOf("// === end ===");
+			final var content = "\n".repeat(start) + String.join("\n", lines.subList(start, end));
+			for (var event : BaseCheckTest.runCheckInline(checkClass, content))
+				fired.add(event.getLine());
+		}
+		return fired;
+	}
+
 	@CheckReturnValue
 	@Nonnull
 	private static String[] fixturesOf(@Nonnull String... topics) throws Exception {
@@ -190,7 +210,7 @@ public class BraceOwnLineCheckTest {
 	@Test
 	public void testBraceOwnLineFiresOnlyOnControlFlowBracesFallbackSlices() throws Exception {
 		final var path = "controlflowbraces/cases.part-misc.in.java";
-		assertEquals(markerLines(path, CONTROL_FLOW_FALLBACK_CASES), firedLines(BraceOwnLineCheck.class, path));
+		assertEquals(markerLines(path, CONTROL_FLOW_FALLBACK_CASES), firedLinesPerCase(BraceOwnLineCheck.class, path));
 	}
 
 	@Test
@@ -215,7 +235,7 @@ public class BraceOwnLineCheckTest {
 				.filter(line -> line.startsWith("// === case: fallback_"))
 				.map(line -> line.substring("// === case: ".length(), line.length() - " ===".length()))
 				.toList();
-		assertEquals(16, fallbackCases.size());
+		assertEquals(22, fallbackCases.size());
 		// ControlFlowBraces stays quiet on a block whose unwrap would hand a following else to an if inside it,
 		// and reports the outer if of nested_if_on_header_line, whose body spans lines
 		final var unwrapReported = Stream.concat(
@@ -236,9 +256,16 @@ public class BraceOwnLineCheckTest {
 		final var path = "braceownline/cases.part-misc1.clean.java";
 		final var expected = new TreeSet<Integer>();
 		expected.addAll(ownLineBraceHeaders(path, "singleStatementCommentBeforeBraceUnwrapWins"));
+		expected.addAll(ownLineBraceHeaders(path, "singleStatementCommentOnBraceLineUnwrapWins"));
 		expected.addAll(ownLineBraceHeaders(path, "singleStatementDoUnwrapWins"));
-		// reported at the `if`, the line after the declaration, not where its header ends
+		expected.addAll(ownLineBraceHeaders(path, "singleStatementHarmlessEscapeUnwrapWins"));
 		final var lines = resourceLines(path);
+		// a `{` behind a comment on its line is not one ownLineBraceHeaders finds
+		var commentedBrace = 0;
+		while (!lines.get(commentedBrace).contains("/* note */"))
+			++commentedBrace;
+		expected.add(commentedBrace);
+		// reported at the `if`, the line after the declaration, not where its header ends
 		var declaration = 0;
 		while (!lines.get(declaration).contains(" singleStatementMultilineHeaderUnwrapWins("))
 			++declaration;
@@ -251,6 +278,8 @@ public class BraceOwnLineCheckTest {
 	public void testControlFlowBracesMultilineHeaderResourcesProduceNoBraceOwnLine() throws Exception {
 		BaseCheckTest.assertNoViolations(
 				BraceOwnLineCheck.class,
+				"controlflowbraces/cases.part-comment.in.java",
+				"controlflowbraces/cases.part-comment.out.java",
 				"controlflowbraces/cases.part-header.in.java",
 				"controlflowbraces/cases.part-header.out.java"
 		);

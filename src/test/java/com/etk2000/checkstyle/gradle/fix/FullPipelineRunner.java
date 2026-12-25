@@ -68,6 +68,13 @@ public final class FullPipelineRunner {
 		return sb.toString();
 	}
 
+	/** The full pipeline's output for the {@code pipeline} slice {@code caseName}, as the file a run leaves. */
+	@CheckReturnValue
+	@Nonnull
+	static String pipelineFixed(@Nonnull String caseName) throws IOException, URISyntaxException {
+		return String.join("\n", TestResources.loadCaseSlice(PIPELINE_TOPIC, caseName).fixedLines());
+	}
+
 	/** The input of the {@code pipeline} slice {@code caseName}, directives expanded, as the file a test writes. */
 	@CheckReturnValue
 	@Nonnull

@@ -3,8 +3,7 @@ package com.etk2000.checkstyle.inputs.braceownline;
 // === case: fallback_block_comment_after_brace ===
 class InputBraceOwnLineFallbackBlockCommentAfterBraceSliceViolation {
 	void m(int x) {
-		if (x > 0) { /* important */
-			--x;
+		if (x > 0) { /* important */ --x;
 		}
 	}
 }
@@ -36,9 +35,76 @@ class InputBraceOwnLineFallbackCommentBeforeBraceOnBraceLineSliceViolation {
 // === case: fallback_comment_before_close_brace ===
 class InputBraceOwnLineFallbackCommentBeforeCloseBraceSliceViolation {
 	void m(int x) {
-		if (x > 0) {
-			--x;
+		if (x > 0) { --x;
 		/* trailing note */ }
+	}
+}
+// === end ===
+
+// === case: fallback_cuddled_else_empty_if_comment_after_brace ===
+class InputBraceOwnLineFallbackCuddledElseEmptyIfCommentAfterBraceSliceViolation {
+	boolean advance() {
+		return true;
+	}
+
+	void m(int x) {
+		if (x > 5) {
+			--x;
+			++x;
+		} else { /* a */
+			if (x > 0 && advance());
+		}
+	}
+}
+// === end ===
+
+// === case: fallback_cuddled_else_empty_if_comment_before_brace ===
+class InputBraceOwnLineFallbackCuddledElseEmptyIfCommentBeforeBraceSliceViolation {
+	boolean advance() {
+		return true;
+	}
+
+	void m(int x) {
+		if (x > 5) {
+			--x;
+			++x;
+		} else {
+			/* n */
+			if (x > 0 && advance());
+		}
+	}
+}
+// === end ===
+
+// === case: fallback_cuddled_else_empty_if_comment_line_before_brace ===
+class InputBraceOwnLineFallbackCuddledElseEmptyIfCommentLineBeforeBraceSliceViolation {
+	boolean advance() {
+		return true;
+	}
+
+	void m(int x) {
+		if (x > 5) {
+			--x;
+			++x;
+		} else {
+			// n
+			if (x > 0 && advance());
+		}
+	}
+}
+// === end ===
+
+// === case: fallback_cuddled_else_sole_if_comment_spans_lines ===
+class InputBraceOwnLineFallbackCuddledElseSoleIfCommentSpansLinesSliceViolation {
+	void m(boolean c, int x) {
+		if (x > 5) {
+			--x;
+			++x;
+		} else {
+			/* a
+					b */
+			if (c) { --x; }
+		}
 	}
 }
 // === end ===
@@ -115,6 +181,19 @@ class InputBraceOwnLineFallbackElseRebindSliceViolation {
 }
 // === end ===
 
+// === case: fallback_else_sole_if_comment_spans_lines ===
+class InputBraceOwnLineFallbackElseSoleIfCommentSpansLinesSliceViolation {
+	void m(boolean c, int x) {
+		if (x > 5)
+			--x;
+		else { /* a
+				b */
+			if (c) { ++x; }
+		}
+	}
+}
+// === end ===
+
 // === case: fallback_else_statement_on_brace_line ===
 class InputBraceOwnLineFallbackElseStatementOnBraceLineSliceViolation {
 	void m(int x) {
@@ -137,11 +216,24 @@ class InputBraceOwnLineFallbackForStatementOnBraceLineSliceViolation {
 }
 // === end ===
 
+// === case: fallback_hidden_code_in_string ===
+// skip-reason: cannot fix: a Unicode escape in the file ends a comment or a literal early or keeps one open, so javac reads other code there than the fixers do, and no fixer runs on the file
+class InputBraceOwnLineFallbackHiddenCodeInStringSliceViolation {
+	private final String quoted = "\u005c"/*";
+
+	void m(int x) {
+		if (x > quoted.length())
+		{
+			--x;
+		}
+	}
+}
+// === end ===
+
 // === case: fallback_line_comment_after_brace ===
 class InputBraceOwnLineFallbackLineCommentAfterBraceSliceViolation {
 	void m(int x) {
-		if (x > 0) { // note
-			--x;
+		if (x > 0) { --x; // note
 		}
 	}
 }

@@ -107,6 +107,12 @@ public final class SourceComments {
 		return false;
 	}
 
+	/** Whether {@code comment} is a directive by {@link #isDirective} or {@link #isRangeDirective}. */
+	@CheckReturnValue
+	public static boolean isAnyDirective(@Nonnull String comment) {
+		return isDirective(comment) || isRangeDirective(comment);
+	}
+
 	/** True when the source from {@code from} up to {@code to} is whitespace. */
 	@CheckReturnValue
 	public static boolean isBlank(@Nonnull LineColumns lines, long from, long to) {

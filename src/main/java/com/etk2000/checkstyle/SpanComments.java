@@ -89,6 +89,16 @@ public final class SpanComments {
 		return false;
 	}
 
+	/** Whether a comment written inside {@code span} is a {@linkplain SourceComments#isAnyDirective directive}. */
+	@CheckReturnValue
+	public static boolean holdsDirective(@Nonnull List<String> lines, @Nonnull TextSpan span) {
+		for (var comment : inside(lines, span, List.of())) {
+			if (SourceComments.isAnyDirective(comment))
+				return true;
+		}
+		return false;
+	}
+
 	/**
 	 * Every comment written inside {@code span}, in source order and exactly as written. A block
 	 * comment inside one of the {@code kept} regions is left out, because it travels with the text
@@ -193,8 +203,7 @@ public final class SpanComments {
 	@CheckReturnValue
 	public static boolean mergeable(@Nonnull List<String> comments) {
 		for (var comment : comments) {
-			if (SourceComments.isDirective(comment) || SourceComments.isRangeDirective(comment)
-					|| JavaStringLiterals.translateUnicodeEscapes(comment) == null)
+			if (SourceComments.isAnyDirective(comment) || JavaStringLiterals.translateUnicodeEscapes(comment) == null)
 				return false;
 		}
 		return !hidesCode(comments);

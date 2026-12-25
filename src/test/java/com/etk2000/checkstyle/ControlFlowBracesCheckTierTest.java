@@ -30,26 +30,7 @@ import javax.annotation.Nullable;
 public class ControlFlowBracesCheckTierTest {
 	@Nonnull
 	private static DetailAST findDoBody(@Nonnull String doWhileCode) throws Exception {
-		final var tmp = File.createTempFile("tier", ".java");
-		tmp.deleteOnExit();
-		Files.writeString(tmp.toPath(), wrap(doWhileCode));
-		final var ast = JavaParser.parse(new FileContents(new FileText(tmp, StandardCharsets.UTF_8.name())));
-		final var doAst = findFirst(ast, TokenTypes.LITERAL_DO);
-		if (doAst == null)
-			throw new AssertionError("No LITERAL_DO found in: " + doWhileCode);
-		return doAst.getFirstChild();
-	}
-
-	@Nonnull
-	private static DetailAST findDoNode(@Nonnull String doWhileCode) throws Exception {
-		final var tmp = File.createTempFile("tier", ".java");
-		tmp.deleteOnExit();
-		Files.writeString(tmp.toPath(), wrap(doWhileCode));
-		final var ast = JavaParser.parse(new FileContents(new FileText(tmp, StandardCharsets.UTF_8.name())));
-		final var doAst = findFirst(ast, TokenTypes.LITERAL_DO);
-		if (doAst == null)
-			throw new AssertionError("No LITERAL_DO found in: " + doWhileCode);
-		return doAst;
+		return findKeyword(doWhileCode, TokenTypes.LITERAL_DO).getFirstChild();
 	}
 
 	@Nullable
@@ -158,10 +139,10 @@ public class ControlFlowBracesCheckTierTest {
 	}
 
 	@Test
-	public void testBodyAtBlockBodyReportsBracePosition() throws Exception {
+	public void testBodyOfBlockBodyReportsBracePosition() throws Exception {
 		final var body = "if (x > 0) { --x; }";
 		final var ifAst = findKeyword(body, TokenTypes.LITERAL_IF);
-		final var found = ControlFlowBracesCheck.bodyAt(ifAst, ifAst.getLineNo() - 1, ifAst.getColumnNo());
+		final var found = ControlFlowBracesCheck.bodyOf(ifAst);
 		assertNotNull(found);
 		assertTrue(found.block());
 		assertEquals(ifAst.getLineNo() - 1, found.line());
@@ -170,29 +151,27 @@ public class ControlFlowBracesCheckTierTest {
 	}
 
 	@Test
-	public void testBodyAtBracedInnerBodyReportsTrailingStatement() throws Exception {
+	public void testBodyOfBracedInnerBodyReportsTrailingStatement() throws Exception {
 		final var ifAst = findKeyword("if (x > 0)\n\t\twhile (y > 0) { --y; } ++x;", TokenTypes.LITERAL_IF);
-		final var found = ControlFlowBracesCheck.bodyAt(ifAst, ifAst.getLineNo() - 1, ifAst.getColumnNo());
+		final var found = ControlFlowBracesCheck.bodyOf(ifAst);
 		assertNotNull(found);
-		assertEquals(ifAst.getLineNo(), found.endLine());
 		assertEquals("\t\twhile (y > 0) { --y; } ".length(), found.endColumn());
 		assertEquals(ifAst.getLineNo(), found.lastLine());
 	}
 
 	@Test
-	public void testBodyAtBracelessBodyReportsStatementEnd() throws Exception {
+	public void testBodyOfBracelessBodyReportsStatementEnd() throws Exception {
 		final var ifAst = findKeyword("if (x > 0)\n\t\t--x;", TokenTypes.LITERAL_IF);
-		final var found = ControlFlowBracesCheck.bodyAt(ifAst, ifAst.getLineNo() - 1, ifAst.getColumnNo());
+		final var found = ControlFlowBracesCheck.bodyOf(ifAst);
 		assertNotNull(found);
-		assertEquals(ifAst.getLineNo(), found.endLine());
 		assertEquals("\t\t--x;".indexOf(';') + 1, found.endColumn());
 		assertEquals(ifAst.getLineNo(), found.lastLine());
 	}
 
 	@Test
-	public void testBodyAtBracelessBodyReportsStatementStart() throws Exception {
+	public void testBodyOfBracelessBodyReportsStatementStart() throws Exception {
 		final var ifAst = findKeyword("if (x > 0)\n\t\t--x;", TokenTypes.LITERAL_IF);
-		final var found = ControlFlowBracesCheck.bodyAt(ifAst, ifAst.getLineNo() - 1, ifAst.getColumnNo());
+		final var found = ControlFlowBracesCheck.bodyOf(ifAst);
 		assertNotNull(found);
 		assertFalse(found.block());
 		assertEquals(ifAst.getLineNo(), found.line());
@@ -201,29 +180,23 @@ public class ControlFlowBracesCheckTierTest {
 	}
 
 	@Test
-	public void testBodyAtColumnMissesReturnsNull() throws Exception {
-		final var ifAst = findKeyword("if (x > 0) { --x; }", TokenTypes.LITERAL_IF);
-		assertNull(ControlFlowBracesCheck.bodyAt(ifAst, ifAst.getLineNo() - 1, ifAst.getColumnNo() + 99));
-	}
-
-	@Test
-	public void testBodyAtDoKeywordReturnsNull() throws Exception {
+	public void testBodyOfDoKeywordReturnsNull() throws Exception {
 		final var doAst = findKeyword("do --x; while (x > 0);", TokenTypes.LITERAL_DO);
-		assertNull(ControlFlowBracesCheck.bodyAt(doAst, doAst.getLineNo() - 1, doAst.getColumnNo()));
+		assertNull(ControlFlowBracesCheck.bodyOf(doAst));
 	}
 
 	@Test
-	public void testBodyAtElseIfReturnsNull() throws Exception {
+	public void testBodyOfElseIfReturnsNull() throws Exception {
 		final var elseAst = findKeyword(
 				"if (x > 0)\n\t\t--x;\n\telse if (y > 0\n\t\t\t\t&& x < 0)\n\t\t++x;", TokenTypes.LITERAL_ELSE
 		);
-		assertNull(ControlFlowBracesCheck.bodyAt(elseAst, elseAst.getLineNo() - 1, elseAst.getColumnNo()));
+		assertNull(ControlFlowBracesCheck.bodyOf(elseAst));
 	}
 
 	@Test
-	public void testBodyAtElseReportsKeywordLineAsHeader() throws Exception {
+	public void testBodyOfElseReportsKeywordLineAsHeader() throws Exception {
 		final var elseAst = findKeyword("if (x > 0)\n\t\t--x;\n\telse { ++x; }", TokenTypes.LITERAL_ELSE);
-		final var found = ControlFlowBracesCheck.bodyAt(elseAst, elseAst.getLineNo() - 1, elseAst.getColumnNo());
+		final var found = ControlFlowBracesCheck.bodyOf(elseAst);
 		assertNotNull(found);
 		assertTrue(found.block());
 		assertEquals(elseAst.getLineNo() - 1, found.line());
@@ -231,59 +204,55 @@ public class ControlFlowBracesCheckTierTest {
 	}
 
 	@Test
-	public void testBodyAtEmptyStatementReturnsNull() throws Exception {
+	public void testBodyOfEmptyStatementReturnsNull() throws Exception {
 		final var ifAst = findKeyword("if (x > 0) ;", TokenTypes.LITERAL_IF);
-		assertNull(ControlFlowBracesCheck.bodyAt(ifAst, ifAst.getLineNo() - 1, ifAst.getColumnNo()));
+		assertNull(ControlFlowBracesCheck.bodyOf(ifAst));
 	}
 
 	@Test
-	public void testBodyAtMultiLineHeaderReportsCloseParenLine() throws Exception {
+	public void testBodyOfMultiLineHeaderReportsCloseParenLine() throws Exception {
 		final var ifAst = findKeyword("if (x > 0\n\t\t\t\t&& y > 0) { --x; }", TokenTypes.LITERAL_IF);
-		final var found = ControlFlowBracesCheck.bodyAt(ifAst, ifAst.getLineNo() - 1, ifAst.getColumnNo());
+		final var found = ControlFlowBracesCheck.bodyOf(ifAst);
 		assertNotNull(found);
 		assertEquals(ifAst.getLineNo(), found.headerLine());
 	}
 
 	@Test
-	public void testBodyAtNestedControlBodyReportsNoEnd() throws Exception {
+	public void testBodyOfNestedControlBodyReportsNoEnd() throws Exception {
 		final var ifAst = findKeyword("if (x > 0)\n\t\tif (y > 0)\n\t\t\t--x;\n", TokenTypes.LITERAL_IF);
-		final var found = ControlFlowBracesCheck.bodyAt(ifAst, ifAst.getLineNo() - 1, ifAst.getColumnNo());
+		final var found = ControlFlowBracesCheck.bodyOf(ifAst);
 		assertNotNull(found);
-		assertEquals(-1, found.endLine());
 		assertEquals(-1, found.endColumn());
 		assertEquals(ifAst.getLineNo() + 1, found.lastLine());
 	}
 
 	@Test
-	public void testBodyAtNestedControlBodyStopsAtEnclosingCloseBrace() throws Exception {
+	public void testBodyOfNestedControlBodyStopsAtEnclosingCloseBrace() throws Exception {
 		final var ifAst = findKeyword("if (x > 0)\n\t\tif (y > 0)\n\t\t\t--x;", TokenTypes.LITERAL_IF);
-		final var found = ControlFlowBracesCheck.bodyAt(ifAst, ifAst.getLineNo() - 1, ifAst.getColumnNo());
+		final var found = ControlFlowBracesCheck.bodyOf(ifAst);
 		assertNotNull(found);
-		assertEquals(ifAst.getLineNo() + 1, found.endLine());
 		assertEquals("\t\t\t--x; ".length(), found.endColumn());
 		assertEquals(ifAst.getLineNo() + 1, found.lastLine());
 	}
 
 	@Test
-	public void testElseIfSplitAtLabeledBodyReturnsNull() throws Exception {
+	public void testIsElseIfSplitLabeledBodyReturnsFalse() throws Exception {
 		final var elseAst =
 				findKeyword("if (x > 0)\n\t\t--x;\n\telse\n\t\tlabel: if (y > 0)\n\t\t\t++x;", TokenTypes.LITERAL_ELSE);
-		assertNull(ControlFlowBracesCheck.elseIfSplitAt(elseAst, elseAst.getLineNo() - 1, elseAst.getColumnNo()));
+		assertFalse(ControlFlowBracesCheck.isElseIfSplit(elseAst));
 	}
 
 	@Test
-	public void testElseIfSplitAtLocatesElse() throws Exception {
+	public void testIsElseIfSplitNextLineReturnsTrue() throws Exception {
 		final var elseAst =
 				findKeyword("if (x > 0)\n\t\t--x;\n\telse\n\t\tif (y > 0)\n\t\t\t++x;", TokenTypes.LITERAL_ELSE);
-		assertEquals(
-				elseAst, ControlFlowBracesCheck.elseIfSplitAt(elseAst, elseAst.getLineNo() - 1, elseAst.getColumnNo())
-		);
+		assertTrue(ControlFlowBracesCheck.isElseIfSplit(elseAst));
 	}
 
 	@Test
-	public void testElseIfSplitAtSameLineReturnsNull() throws Exception {
+	public void testIsElseIfSplitSameLineReturnsFalse() throws Exception {
 		final var elseAst = findKeyword("if (x > 0)\n\t\t--x;\n\telse if (y > 0)\n\t\t++x;", TokenTypes.LITERAL_ELSE);
-		assertNull(ControlFlowBracesCheck.elseIfSplitAt(elseAst, elseAst.getLineNo() - 1, elseAst.getColumnNo()));
+		assertFalse(ControlFlowBracesCheck.isElseIfSplit(elseAst));
 	}
 
 	@ParameterizedTest
@@ -318,118 +287,100 @@ public class ControlFlowBracesCheckTierTest {
 	}
 
 	@Test
-	public void testOneLinerBodyAtBodyOnNextLineReturnsNull() throws Exception {
+	public void testOneLinerBodyOfBodyOnNextLineReturnsNull() throws Exception {
 		final var ifAst = findKeyword("if (x > 0)\n\t\t--x;", TokenTypes.LITERAL_IF);
-		assertNull(ControlFlowBracesCheck.oneLinerBodyAt(ifAst, ifAst.getLineNo() - 1, ifAst.getColumnNo()));
+		assertNull(ControlFlowBracesCheck.oneLinerBodyOf(ifAst));
 	}
 
 	@Test
-	public void testOneLinerBodyAtBracedBodyReturnsNull() throws Exception {
+	public void testOneLinerBodyOfBracedBodyReturnsNull() throws Exception {
 		final var ifAst = findKeyword("if (x > 0) { --x; }", TokenTypes.LITERAL_IF);
-		assertNull(ControlFlowBracesCheck.oneLinerBodyAt(ifAst, ifAst.getLineNo() - 1, ifAst.getColumnNo()));
+		assertNull(ControlFlowBracesCheck.oneLinerBodyOf(ifAst));
 	}
 
 	@Test
-	public void testOneLinerBodyAtColumnMissesReturnsNull() throws Exception {
-		final var ifAst = findKeyword("if (x > 0) --x;", TokenTypes.LITERAL_IF);
-		assertNull(ControlFlowBracesCheck.oneLinerBodyAt(ifAst, ifAst.getLineNo() - 1, ifAst.getColumnNo() + 99));
-	}
-
-	@Test
-	public void testOneLinerBodyAtDoKeywordReturnsNull() throws Exception {
+	public void testOneLinerBodyOfDoKeywordReturnsNull() throws Exception {
 		final var doAst = findKeyword("do --x; while (x > 0);", TokenTypes.LITERAL_DO);
-		assertNull(ControlFlowBracesCheck.oneLinerBodyAt(doAst, doAst.getLineNo() - 1, doAst.getColumnNo()));
+		assertNull(ControlFlowBracesCheck.oneLinerBodyOf(doAst));
 	}
 
 	@Test
-	public void testOneLinerBodyAtElseIfChainReturnsNull() throws Exception {
+	public void testOneLinerBodyOfElseIfChainReturnsNull() throws Exception {
 		final var elseAst = findKeyword("if (x > 0) --x; else if (y > 0) --y;", TokenTypes.LITERAL_ELSE);
-		assertNull(ControlFlowBracesCheck.oneLinerBodyAt(elseAst, elseAst.getLineNo() - 1, elseAst.getColumnNo()));
+		assertNull(ControlFlowBracesCheck.oneLinerBodyOf(elseAst));
 	}
 
 	@Test
-	public void testOneLinerBodyAtElseOnNextLineReportsNoElseColumn() throws Exception {
+	public void testOneLinerBodyOfElseOnNextLineReportsBodyEnd() throws Exception {
 		final var body = "if (x > 0) --x;\n\t\telse\n\t\t\t++x;";
 		final var ifAst = findKeyword(body, TokenTypes.LITERAL_IF);
 		final var source = wrap(body);
-		final var found = ControlFlowBracesCheck.oneLinerBodyAt(ifAst, ifAst.getLineNo() - 1, ifAst.getColumnNo());
+		final var found = ControlFlowBracesCheck.oneLinerBodyOf(ifAst);
 		assertNotNull(found);
 		assertEquals(source.indexOf("--x"), found.column());
-		assertEquals(ifAst.getLineNo() - 1, found.endLine());
 		assertEquals(source.indexOf(';') + 1, found.endColumn());
-		assertEquals(-1, found.elseColumn());
 		assertEquals(ifAst.getLineNo() - 1, found.lastLine());
 	}
 
 	@Test
-	public void testOneLinerBodyAtElseWithStatementBodyReportsBody() throws Exception {
+	public void testOneLinerBodyOfElseWithStatementBodyReportsBody() throws Exception {
 		final var body = "if (x > 0) --x; else ++x;";
 		final var elseAst = findKeyword(body, TokenTypes.LITERAL_ELSE);
 		final var source = wrap(body);
-		final var found =
-				ControlFlowBracesCheck.oneLinerBodyAt(elseAst, elseAst.getLineNo() - 1, elseAst.getColumnNo());
+		final var found = ControlFlowBracesCheck.oneLinerBodyOf(elseAst);
 		assertNotNull(found);
 		assertEquals(source.indexOf("++x"), found.column());
 		assertEquals(source.lastIndexOf(';') + 1, found.endColumn());
-		assertEquals(-1, found.elseColumn());
 		assertEquals(elseAst.getLineNo() - 1, found.lastLine());
 	}
 
 	@Test
-	public void testOneLinerBodyAtEmptyStatementReturnsNull() throws Exception {
+	public void testOneLinerBodyOfEmptyStatementReturnsNull() throws Exception {
 		final var ifAst = findKeyword("if (x > 0) ;", TokenTypes.LITERAL_IF);
-		assertNull(ControlFlowBracesCheck.oneLinerBodyAt(ifAst, ifAst.getLineNo() - 1, ifAst.getColumnNo()));
+		assertNull(ControlFlowBracesCheck.oneLinerBodyOf(ifAst));
 	}
 
 	@Test
-	public void testOneLinerBodyAtNestedControlBodyReportsNoEndColumn() throws Exception {
+	public void testOneLinerBodyOfNestedControlBodyReportsNoEndColumn() throws Exception {
 		final var body = "if (x > 0) if (y > 0) --x;\n";
 		final var ifAst = findKeyword(body, TokenTypes.LITERAL_IF);
-		final var found = ControlFlowBracesCheck.oneLinerBodyAt(ifAst, ifAst.getLineNo() - 1, ifAst.getColumnNo());
+		final var found = ControlFlowBracesCheck.oneLinerBodyOf(ifAst);
 		assertNotNull(found);
 		assertEquals(wrap(body).indexOf("if (y"), found.column());
-		assertEquals(-1, found.endLine());
 		assertEquals(-1, found.endColumn());
-		assertEquals(-1, found.elseColumn());
 		assertEquals(ifAst.getLineNo() - 1, found.lastLine());
 	}
 
 	@Test
-	public void testOneLinerBodyAtNestedControlBodyStopsAtEnclosingCloseBrace() throws Exception {
+	public void testOneLinerBodyOfNestedControlBodyStopsAtEnclosingCloseBrace() throws Exception {
 		final var body = "if (x > 0) if (y > 0) --x;";
 		final var ifAst = findKeyword(body, TokenTypes.LITERAL_IF);
-		final var found = ControlFlowBracesCheck.oneLinerBodyAt(ifAst, ifAst.getLineNo() - 1, ifAst.getColumnNo());
+		final var found = ControlFlowBracesCheck.oneLinerBodyOf(ifAst);
 		assertNotNull(found);
-		assertEquals(ifAst.getLineNo() - 1, found.endLine());
 		assertEquals(wrap(body).indexOf('}'), found.endColumn());
-		assertEquals(-1, found.elseColumn());
 		assertEquals(ifAst.getLineNo() - 1, found.lastLine());
 	}
 
 	@Test
-	public void testOneLinerBodyAtReportsBodyEndAndElsePositions() throws Exception {
+	public void testOneLinerBodyOfReportsBodyEnd() throws Exception {
 		final var body = "if (x > 0) --x; else ++x;";
 		final var ifAst = findKeyword(body, TokenTypes.LITERAL_IF);
 		final var source = wrap(body);
-		final var found = ControlFlowBracesCheck.oneLinerBodyAt(ifAst, ifAst.getLineNo() - 1, ifAst.getColumnNo());
+		final var found = ControlFlowBracesCheck.oneLinerBodyOf(ifAst);
 		assertNotNull(found);
 		assertEquals(source.indexOf("--x"), found.column());
-		assertEquals(ifAst.getLineNo() - 1, found.endLine());
 		assertEquals(source.indexOf(';') + 1, found.endColumn());
-		assertEquals(source.indexOf("else"), found.elseColumn());
 		assertEquals(ifAst.getLineNo() - 1, found.lastLine());
 	}
 
 	@Test
-	public void testOneLinerBodyAtSemicolonOnNextLineExtendsLastLine() throws Exception {
+	public void testOneLinerBodyOfSemicolonOnNextLineExtendsLastLine() throws Exception {
 		final var body = "if (x > 0) f(x)\n\t\t\t\t;";
 		final var ifAst = findKeyword(body, TokenTypes.LITERAL_IF);
-		final var found = ControlFlowBracesCheck.oneLinerBodyAt(ifAst, ifAst.getLineNo() - 1, ifAst.getColumnNo());
+		final var found = ControlFlowBracesCheck.oneLinerBodyOf(ifAst);
 		assertNotNull(found);
 		assertEquals(wrap(body).indexOf("f(x)"), found.column());
-		assertEquals(ifAst.getLineNo(), found.endLine());
 		assertEquals("\t\t\t\t;".indexOf(';') + 1, found.endColumn());
-		assertEquals(-1, found.elseColumn());
 		assertEquals(ifAst.getLineNo(), found.lastLine());
 	}
 
@@ -448,7 +399,7 @@ public class ControlFlowBracesCheckTierTest {
 
 	@Test
 	public void testShapeAtLocatesBracedBody() throws Exception {
-		final var doAst = findDoNode("do { x = a.b().c(); } while (x > 0);");
+		final var doAst = findKeyword("do { x = a.b().c(); } while (x > 0);", TokenTypes.LITERAL_DO);
 		final var shape = ControlFlowBracesCheck.shapeAt(doAst, doAst.getLineNo() - 1, doAst.getColumnNo());
 		assertNotNull(shape);
 		assertEquals(ControlFlowBracesCheck.TIER_3, shape.tier());
@@ -456,7 +407,7 @@ public class ControlFlowBracesCheckTierTest {
 
 	@Test
 	public void testShapeAtLocatesExprBody() throws Exception {
-		final var doAst = findDoNode("do --x; while (x > 0);");
+		final var doAst = findKeyword("do --x; while (x > 0);", TokenTypes.LITERAL_DO);
 		final var shape = ControlFlowBracesCheck.shapeAt(doAst, doAst.getLineNo() - 1, doAst.getColumnNo());
 		assertNotNull(shape);
 		assertEquals(ControlFlowBracesCheck.TIER_2, shape.tier());
@@ -469,7 +420,7 @@ public class ControlFlowBracesCheckTierTest {
 	@Test
 	public void testShapeAtNestedDoWhileReportsOuterTerminator() throws Exception {
 		final var body = "do do --x; while (y > 0); while (x > 0);";
-		final var doAst = findDoNode(body);
+		final var doAst = findKeyword(body, TokenTypes.LITERAL_DO);
 		final var shape = ControlFlowBracesCheck.shapeAt(doAst, doAst.getLineNo() - 1, doAst.getColumnNo());
 		assertNotNull(shape);
 		assertEquals(doAst.getLineNo() - 1, shape.whileLine());
@@ -480,7 +431,7 @@ public class ControlFlowBracesCheckTierTest {
 	@Test
 	public void testShapeAtReportsTerminatorCuddledOntoBody() throws Exception {
 		final var body = "do\n\t\t\t--x; while (x > 0);";
-		final var doAst = findDoNode(body);
+		final var doAst = findKeyword(body, TokenTypes.LITERAL_DO);
 		final var shape = ControlFlowBracesCheck.shapeAt(doAst, doAst.getLineNo() - 1, doAst.getColumnNo());
 		assertNotNull(shape);
 		assertEquals(doAst.getLineNo(), shape.whileLine());
@@ -491,7 +442,7 @@ public class ControlFlowBracesCheckTierTest {
 	@Test
 	public void testShapeAtReportsTerminatorOnOwnLine() throws Exception {
 		final var body = "do\n\t\t\t--x;\n\t\twhile (x > 0);";
-		final var doAst = findDoNode(body);
+		final var doAst = findKeyword(body, TokenTypes.LITERAL_DO);
 		final var shape = ControlFlowBracesCheck.shapeAt(doAst, doAst.getLineNo() - 1, doAst.getColumnNo());
 		assertNotNull(shape);
 		assertEquals(doAst.getLineNo() + 1, shape.whileLine());
@@ -501,44 +452,37 @@ public class ControlFlowBracesCheckTierTest {
 
 	@Test
 	public void testShapeAtReturnsNullWhenColumnMisses() throws Exception {
-		final var doAst = findDoNode("do --x; while (x > 0);");
+		final var doAst = findKeyword("do --x; while (x > 0);", TokenTypes.LITERAL_DO);
 		assertNull(ControlFlowBracesCheck.shapeAt(doAst, doAst.getLineNo() - 1, doAst.getColumnNo() + 99));
 	}
 
 	@Test
 	public void testShapeAtReturnsNullWhenLineMisses() throws Exception {
-		final var doAst = findDoNode("do --x; while (x > 0);");
+		final var doAst = findKeyword("do --x; while (x > 0);", TokenTypes.LITERAL_DO);
 		assertNull(ControlFlowBracesCheck.shapeAt(doAst, doAst.getLineNo() + 5, doAst.getColumnNo()));
 	}
 
 	@MethodSource("tierProvider")
 	@ParameterizedTest
 	void testTierClassification(@Nonnull String doWhileCode, int expectedTier) throws Exception {
-		final var doAst = findDoNode(doWhileCode);
-		assertEquals(expectedTier, ControlFlowBracesCheck.determineTier(doAst.getFirstChild()));
+		assertEquals(expectedTier, ControlFlowBracesCheck.determineTier(findDoBody(doWhileCode)));
 	}
 
 	@Test
 	public void testUnwrapRebindsElseBracelessBodyReturnsFalse() throws Exception {
 		final var ifAst = findKeyword("if (x > 0)\n\t\t--y;\n\telse\n\t\t--x;", TokenTypes.LITERAL_IF);
-		assertFalse(ControlFlowBracesCheck.unwrapRebindsElse(ifAst, ifAst.getLineNo() - 1, ifAst.getColumnNo()));
-	}
-
-	@Test
-	public void testUnwrapRebindsElseColumnMissesReturnsFalse() throws Exception {
-		final var ifAst = findKeyword("if (x > 0) { if (y > 0); } else --x;", TokenTypes.LITERAL_IF);
-		assertFalse(ControlFlowBracesCheck.unwrapRebindsElse(ifAst, ifAst.getLineNo() - 1, ifAst.getColumnNo() + 99));
+		assertFalse(ControlFlowBracesCheck.unwrapRebindsElse(ifAst));
 	}
 
 	@Test
 	public void testUnwrapRebindsElseDanglingIfWithEnclosingElse() throws Exception {
 		final var ifAst = findKeyword("if (x > 0) { if (y > 0); } else --x;", TokenTypes.LITERAL_IF);
-		assertTrue(ControlFlowBracesCheck.unwrapRebindsElse(ifAst, ifAst.getLineNo() - 1, ifAst.getColumnNo()));
+		assertTrue(ControlFlowBracesCheck.unwrapRebindsElse(ifAst));
 	}
 
 	@Test
 	public void testUnwrapRebindsElseMultiStatementBlockReturnsFalse() throws Exception {
 		final var ifAst = findKeyword("if (x > 0) { if (y > 0); --y; } else --x;", TokenTypes.LITERAL_IF);
-		assertFalse(ControlFlowBracesCheck.unwrapRebindsElse(ifAst, ifAst.getLineNo() - 1, ifAst.getColumnNo()));
+		assertFalse(ControlFlowBracesCheck.unwrapRebindsElse(ifAst));
 	}
 }

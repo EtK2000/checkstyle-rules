@@ -377,6 +377,51 @@ class InputMultilineCallSuperOver120SliceViolation {
 }
 // === end ===
 
+// === case: super_parenthesized_outer_open_close ===
+class InputMultilineCallSuperParenthesizedOuterOpenCloseSliceViolation {
+	class Base {
+		Base(int a, int b) {}
+	}
+
+	static class Inner extends Base {
+		Inner(InputMultilineCallSuperParenthesizedOuterOpenCloseSliceViolation outer) {
+			(outer).super(1, 2);
+		}
+	}
+}
+// === end ===
+
+// === case: super_parenthesized_outer_shared_line ===
+class InputMultilineCallSuperParenthesizedOuterSharedLineSliceViolation {
+	class Base {
+		Base(int a, int b, int c) {}
+	}
+
+	static class Inner extends Base {
+		Inner(InputMultilineCallSuperParenthesizedOuterSharedLineSliceViolation outer) {
+			(outer).super(1, 2, 3);
+		}
+	}
+}
+// === end ===
+
+// === case: super_parenthesized_outer_ternary_not_on_opening ===
+class InputMultilineCallSuperParenthesizedOuterTernaryNotOnOpeningSliceViolation {
+	class Base {
+		Base(int a) {}
+	}
+
+	static class Inner extends Base {
+		Inner(InputMultilineCallSuperParenthesizedOuterTernaryNotOnOpeningSliceViolation outer, boolean flag) {
+			(outer).super(flag
+					? 1
+					: 2
+			);
+		}
+	}
+}
+// === end ===
+
 // === case: super_shared_line ===
 class InputMultilineCallSuperSharedLineSliceViolation {
 	static class Base {

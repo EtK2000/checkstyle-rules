@@ -9,6 +9,7 @@ import com.etk2000.checkstyle.FieldInitializers.BodyOrder;
 import com.etk2000.checkstyle.SourceComments;
 import com.etk2000.checkstyle.ast.AstText;
 import com.etk2000.checkstyle.ast.DocComments;
+import com.etk2000.checkstyle.format.SpanReformat;
 
 import com.puppycrawl.tools.checkstyle.api.DetailAST;
 import com.puppycrawl.tools.checkstyle.api.TokenTypes;
@@ -139,7 +140,6 @@ final class FieldRewriteVerifier {
 	private static final char BOM = 0xFEFF;
 	/** A rewrite's buffer before it, and after it with and without the runs folded into it. */
 	private static final int MEMO_SIZE = 3;
-	private static final String LEXICAL_BREAKS = "\"'*/\\\n\r";
 	private static final ThreadLocal<List<Memo>> MEMOS = ThreadLocal.withInitial(ArrayList::new);
 
 	/** {@code before} with {@code result} applied, or null for a range outside {@code before}. */
@@ -287,36 +287,6 @@ final class FieldRewriteVerifier {
 	@Nonnull
 	private static String firstLanding(@Nonnull Set<String> names, @Nonnull Run after) {
 		return names.stream().min(Comparator.comparingInt(after.declarationIndexes()::get)).orElseThrow();
-	}
-
-	/**
-	 * True when {@code lines} hold a unicode escape javac would decode into a quote, a backslash,
-	 * a comment delimiter or a line break. javac decodes escapes before it lexes and the parse
-	 * does not, so the two disagree on where a literal or comment ends, and code one of them sees
-	 * the other reads as text. An escape counts when an even number of backslashes precede it.
-	 */
-	@CheckReturnValue
-	private static boolean hidesCodeFromParse(@Nonnull List<String> lines) {
-		for (var line : lines) {
-			var backslashes = 0;
-			for (var i = 0; i < line.length(); ++i) {
-				if (line.charAt(i) != '\\') {
-					backslashes = 0;
-					continue;
-				}
-				var hex = i + 1;
-				while (hex < line.length() && line.charAt(hex) == 'u')
-					++hex;
-				if (backslashes % 2 == 0 && hex > i + 1 && hex + 4 <= line.length()) {
-					final var digits = line.substring(hex, hex + 4);
-					if (digits.chars().allMatch(c -> Character.digit(c, 16) >= 0)
-							&& LEXICAL_BREAKS.indexOf((char) Integer.parseInt(digits, 16)) >= 0)
-						return true;
-				}
-				++backslashes;
-			}
-		}
-		return false;
 	}
 
 	/**
@@ -481,11 +451,15 @@ final class FieldRewriteVerifier {
 		return memo;
 	}
 
-	/** The parse of {@code parsed}, the shared one: the buffer after a rewrite is the one the next fixer call parses. */
+	/**
+	 * The parse of {@code parsed}, the shared one: the buffer after a rewrite is the one the next fixer
+	 * call parses. Null also when it holds an {@linkplain SpanReformat#hasEscapedDelimiter escaped
+	 * delimiter}, since javac may then read as code what the parse reads as text.
+	 */
 	@CheckReturnValue
 	@Nullable
 	private static DetailAST parse(@Nonnull List<String> parsed) {
-		return hidesCodeFromParse(parsed) ? null : FixerAst.parseOrNull(parsed);
+		return SpanReformat.hasEscapedDelimiter(parsed, 0, parsed.size() - 1) ? null : FixerAst.parseOrNull(parsed);
 	}
 
 	/** {@code lines} without a leading byte-order mark, which the parser refuses and which carries no code. */

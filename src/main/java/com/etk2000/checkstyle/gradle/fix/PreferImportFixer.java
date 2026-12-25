@@ -158,7 +158,7 @@ final class PreferImportFixer implements CheckstyleFixer {
 			// directive on what follows it on that line too, which moving it in front of the name changes
 			if (SourceComments.isColumnDirective(comment)
 					|| replaced.start().line() != replaced.end().line()
-							&& (SourceComments.isDirective(comment) || SourceComments.isRangeDirective(comment)))
+							&& SourceComments.isAnyDirective(comment))
 				return new SkipResult(SkipMessages.IMPORT_SKIP_UNMOVABLE_COMMENT);
 			(comment.startsWith("//") ? lineComments : blockComments).add(comment);
 		}

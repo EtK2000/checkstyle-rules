@@ -33,6 +33,20 @@ class InputControlFlowBracesOneLinerAfterStatementBodySpanningLinesSliceViolatio
 }
 // === end ===
 
+// === case: one_liner_after_statement_comment_open_after_body ===
+class InputControlFlowBracesOneLinerAfterStatementCommentOpenAfterBodySliceViolation {
+	void m(boolean flag) {
+		a();
+		if (flag) {
+			b(
+					1
+			); /* a
+				b */
+		}
+	}
+}
+// === end ===
+
 // === case: one_liner_after_statement_for ===
 class InputControlFlowBracesOneLinerAfterStatementForSliceViolation {
 	void m() {
@@ -92,6 +106,19 @@ class InputControlFlowBracesOneLinerBodySpanningLinesSliceViolation {
 			for (var i = 0; i < 10; ++i)
 				System.out.println(i);
 		}
+	}
+}
+// === end ===
+
+// === case: one_liner_comment_open_after_next_statement ===
+class InputControlFlowBracesOneLinerCommentOpenAfterNextStatementSliceViolation {
+	void m(int x, int[] values) {
+		if (x > 0) {
+			for (var value : values)
+				use(value);
+		}
+		done(); /* a
+			b */
 	}
 }
 // === end ===
@@ -382,12 +409,13 @@ class InputControlFlowBracesOneLinerMultiLineBodyThenStatementSliceViolation {
 // === end ===
 
 // === case: one_liner_multi_line_body_unterminated_block_comment ===
-// skip-reason: cannot reshape the body: a block comment or text block does not close on the line it opens
 class InputControlFlowBracesOneLinerMultiLineBodyUnterminatedBlockCommentSliceViolation {
 	void m(int x) {
-		if (x > 0) x = x
-				+ 1; /* multi
-				       line */
+		if (x > 0) {
+			x = x
+					+ 1; /* multi
+					       line */
+		}
 		System.out.println(x);
 	}
 }
@@ -451,13 +479,14 @@ class InputControlFlowBracesOneLinerMultilineHeaderCommentBeforeElseSliceViolati
 // === end ===
 
 // === case: one_liner_multiline_header_comment_open_after_body ===
-// skip-reason: cannot reshape the body: a block comment or text block does not close on the line it opens
 class InputControlFlowBracesOneLinerMultilineHeaderCommentOpenAfterBodySliceViolation {
 	void m(boolean a, boolean b, int x) {
 		if (a
-				&& b) x = x
-				+ 1; /* multi
-				       line */
+				&& b) {
+			x = x
+					+ 1; /* multi
+					       line */
+		}
 	}
 }
 // === end ===

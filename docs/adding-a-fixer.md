@@ -288,7 +288,7 @@ owns the decision; the fixer owns the edit. Concretely:
    locator does not.
 2. **`visitToken` calls the locator and `log()`s**; the fixer calls the same locator and rewrites.
    Neither re-implements the other's test. `PreferExactAssertionCheck.locateAt`,
-   `PreferBulkOperationCheck.classifyAt` and `ControlFlowBracesCheck.bodyAt` are worked examples.
+   `PreferBulkOperationCheck.classifyAt` and `ControlFlowBracesCheck.shapeAt` are worked examples.
 3. **A gate that reads the buffer is re-run by the fixer**, because the check decided against
    checkstyle's own file text while the fixer works on the buffer earlier fixes in the same pass
    have been editing. Expose it as a `public static` both sides call rather than copying it:

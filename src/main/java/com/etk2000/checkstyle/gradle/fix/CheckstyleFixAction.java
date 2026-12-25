@@ -4,6 +4,7 @@ import static java.util.Objects.requireNonNull;
 import static java.util.Objects.requireNonNullElse;
 import static java.util.Objects.requireNonNullElseGet;
 
+import com.etk2000.checkstyle.AbstractLineLimitCheck;
 import com.etk2000.checkstyle.AnnotationOwnLineCheck;
 import com.etk2000.checkstyle.AnnotationSameLineCheck;
 import com.etk2000.checkstyle.ArrayTypeStyleCheck;
@@ -609,10 +610,7 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 			final var checkConfig = new DefaultConfiguration(checkName);
 			if (checkName.equals(FinalLocalVariableCheck.class.getName()))
 				checkConfig.addProperty("validateEnhancedForLoopVariable", "false");
-			if (checkName.equals(LambdaParameterTypeCheck.class.getName())
-					|| checkName.equals(MultilineCallFormattingCheck.class.getName())
-					|| checkName.equals(PreferDirectBooleanReturnCheck.class.getName())
-					|| checkName.equals(PreferExactAssertionCheck.class.getName()))
+			if (hasLineLimit(checkName))
 				checkConfig.addProperty(LineLength.MAX_LINE_LENGTH_PROPERTY, String.valueOf(maxLineLength));
 			if (checkName.equals(JitInefficiencyCheck.class.getName())
 					|| checkName.equals(PreferMathMethodCheck.class.getName())
@@ -1002,7 +1000,6 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 		do {
 			final var changed = new ArrayList<File>();
 			final var unsettled = new HashSet<>(pending);
-			final var wrapped = new ArrayList<File>();
 			var wrapping = false;
 			try {
 				doExecute(
@@ -1024,10 +1021,9 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 				final var allSettled = changed.isEmpty();
 				if (allSettled || passes + 1 >= limit) {
 					wrapping = true;
-					rewrapSettled(
+					final var wrapped = rewrapSettled(
 							without(originals.keySet(), changed),
 							originals,
-							wrapped,
 							rewrapped,
 							unprocessed,
 							wrapChecked,
@@ -1044,7 +1040,7 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 				final var settled = without(originals.keySet(), unsettled);
 				if (!wrapping && !settled.isEmpty() && !ranOutOfMemory(e)) {
 					try {
-						rewrapSettled(settled, originals, wrapped, rewrapped, unprocessed, wrapChecked, checkerConfig);
+						rewrapSettled(settled, originals, rewrapped, unprocessed, wrapChecked, checkerConfig);
 					}
 					catch (CheckstyleException | RuntimeException | Error wrapFailure) {
 						suppress(e, wrapFailure);
@@ -1086,6 +1082,17 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 		if (fixable == total)
 			return "Run ./gradlew " + taskName + " to auto-fix all " + fixable + " violations.";
 		return "Run ./gradlew " + taskName + " to auto-fix " + fixable + " of " + total + " violations.";
+	}
+
+	/** Whether {@code checkName}, a key of {@link #FIXERS}, takes the line limit ({@link AbstractLineLimitCheck}). */
+	@CheckReturnValue
+	private static boolean hasLineLimit(@Nonnull String checkName) {
+		try {
+			return AbstractLineLimitCheck.class.isAssignableFrom(Class.forName(checkName));
+		}
+		catch (ClassNotFoundException e) {
+			throw new IllegalStateException(e);
+		}
 	}
 
 	/**
@@ -1539,16 +1546,16 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 
 	/**
 	 * Wraps the long lines the run's fixes left in each of {@code settled} ({@link LongLineWrap}), adds
-	 * every file it rewrites to {@code wrapped}, and its lines to the file's count in {@code rewrapped}.
-	 * A file of {@code unprocessed} is not tried; one that cannot be read or written is reported and
-	 * added to it. Nor is one of {@code wrapChecked}, which every file found with nothing to wrap is
-	 * added to. Any other failure on a file is thrown once the rest are wrapped, the first one with the
-	 * later ones suppressed, but running out of memory ends the wraps at once.
+	 * them to the file's count in {@code rewrapped}, and returns the files it rewrote. A file of
+	 * {@code unprocessed} is not tried; one that cannot be read or written is reported and added to it.
+	 * Nor is one of {@code wrapChecked}, which every file found with nothing to wrap is added to. Any
+	 * other failure on a file is thrown once the rest are wrapped, the first one with the later ones
+	 * suppressed, but running out of memory ends the wraps at once.
 	 */
-	private static void rewrapSettled(
+	@Nonnull
+	private static List<File> rewrapSettled(
 			@Nonnull Set<File> settled,
 			@Nonnull Map<File, Set<String>> originals,
-			@Nonnull List<File> wrapped,
 			@Nonnull Map<File, Integer> rewrapped,
 			@Nonnull Set<File> unprocessed,
 			@Nonnull Set<File> wrapChecked,
@@ -1556,6 +1563,7 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 	) throws CheckstyleException {
 		final var filters = checkerFilters(checkerConfig);
 		final var maxLineLength = maxLineLengthOf(checkerConfig);
+		final var wrapped = new ArrayList<File>();
 		Throwable failure = null;
 		FixContext.setMaxLineLength(maxLineLength);
 		try {
@@ -1616,6 +1624,7 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 			throw error;
 		if (failure != null)
 			throw (RuntimeException) failure;
+		return wrapped;
 	}
 
 	/**

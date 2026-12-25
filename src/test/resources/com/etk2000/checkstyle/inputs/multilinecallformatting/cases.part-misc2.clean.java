@@ -291,3 +291,33 @@ class InputMultilineCallCleanSuper {
 		}
 	}
 }
+
+class InputMultilineCallCleanSuperParenthesizedOuter {
+	class Base {
+		Base(int a, int b) {}
+	}
+
+	static class CleanSuperCall extends Base {
+		CleanSuperCall(InputMultilineCallCleanSuperParenthesizedOuter outer) {
+			(outer).super(
+					1,
+					2
+			);
+		}
+	}
+
+	class TaskBase {
+		TaskBase(Object task) {}
+	}
+
+	static class CleanSuperWithAnonymousClass extends TaskBase {
+		CleanSuperWithAnonymousClass(InputMultilineCallCleanSuperParenthesizedOuter outer) {
+			(outer).super(new Object() {
+				@Override
+				public String toString() {
+					return "hello";
+				}
+			});
+		}
+	}
+}

@@ -78,21 +78,8 @@ public final class JsonObjectPutCollapse {
 		final var receiver = dot.getFirstChild();
 		if (receiver == null || !isNewJsonObject(receiver))
 			return false;
-		final var elist = ast.findFirstToken(TokenTypes.ELIST);
-		if (elist == null)
-			return false;
-		DetailAST key = null, value = null;
-		for (var child = elist.getFirstChild(); child != null; child = child.getNextSibling()) {
-			if (child.getType() != TokenTypes.COMMA) {
-				if (key == null)
-					key = child;
-				else if (value == null)
-					value = child;
-				else
-					return false;
-			}
-		}
-		return key != null && value != null && isSimpleValue(value);
+		final var arguments = AstQuery.argumentsIn(ast);
+		return arguments.size() == 2 && isSimpleValue(arguments.get(1));
 	}
 
 	@CheckReturnValue

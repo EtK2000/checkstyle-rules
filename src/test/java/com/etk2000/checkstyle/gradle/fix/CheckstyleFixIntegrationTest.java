@@ -501,6 +501,24 @@ public class CheckstyleFixIntegrationTest {
 		assertTrue(output.result().skippedReasons().isEmpty());
 	}
 
+	@ParameterizedTest
+	@ValueSource(strings = {
+			"braced_body_comment_before_close_brace_variants",
+			"close_brace_comment_then_code",
+			"comment_open_after_body_then_code",
+			"comment_open_after_nested_bodies",
+			"comments_beside_both_braces",
+			"one_liner_comment_open_after_body_every_keyword",
+			"open_brace_comment_spans_lines",
+			"own_line_brace_comment_header_has_comment",
+			"own_line_brace_comment_spans_lines",
+			"unnecessary_braces_else_sole_if_comment"
+	})
+	public void testCommentBesideBraceSecondRunChangesNothing(@Nonnull String caseName) throws Exception {
+		final var fixed = TestResources.loadCaseSlice("controlflowbraces", caseName).fixedLines();
+		assertSettles(caseName, fixed, fixed, 1);
+	}
+
 	/**
 	 * ControlFlowBraces refuses the {@code if} and the {@code else} of an {@code if}-{@code else}
 	 * written after {@code do} on its line, where no do-while starts. OneStatementPerLine reports that
@@ -787,6 +805,7 @@ public class CheckstyleFixIntegrationTest {
 			"rewrap_args_nested_outer_fits, 3",
 			"rewrap_args_nested_outer_per_line_inner_fits, 3",
 			"rewrap_args_nested_sole_call_outer_first, 3",
+			"rewrap_args_new_parenthesized_outer, 3",
 			"rewrap_args_new_shared_argument_line_left, 2",
 			"rewrap_args_non_sole_lambda, 3",
 			"rewrap_args_non_sole_new, 3",
@@ -820,6 +839,11 @@ public class CheckstyleFixIntegrationTest {
 			"rewrap_args_sole_list_of, 3",
 			"rewrap_args_sole_new, 3",
 			"rewrap_args_super_one_never_shorter, 2",
+			"rewrap_args_super_parenthesized_outer, 3",
+			"rewrap_args_super_parenthesized_outer_call, 3",
+			"rewrap_args_super_parenthesized_outer_cast, 3",
+			"rewrap_args_super_parenthesized_outer_ternary, 3",
+			"rewrap_args_super_qualified, 3",
 			"rewrap_args_super_shared_argument_line_left, 2",
 			"rewrap_args_super_sole_lambda, 3",
 			"rewrap_args_super_two, 3",
@@ -842,6 +866,7 @@ public class CheckstyleFixIntegrationTest {
 			"rewrap_assign_braceless_for_each, 4",
 			"rewrap_assign_braceless_while, 4",
 			"rewrap_assign_call_split_directly, 3",
+			"rewrap_assign_chained_first_operand, 3",
 			"rewrap_assign_field_at_budget, 2",
 			"rewrap_assign_field_one_over, 3",
 			"rewrap_assign_fits_once_annotation_moves, 3",
@@ -882,12 +907,21 @@ public class CheckstyleFixIntegrationTest {
 			"rewrap_declarators_not_shorter_stays, 2",
 			"rewrap_for_header_calls_left, 2",
 			"rewrap_for_header_ternary_argument_wraps, 3",
+			"rewrap_guard_group_body_call_first, 3",
+			"rewrap_guard_group_long_guard, 3",
+			"rewrap_guard_group_without_body_call, 3",
+			"rewrap_guard_plain_body_call_first, 3",
 			"rewrap_inner_comparison_left, 2",
 			"rewrap_inner_logical_argument_line, 3",
 			"rewrap_inner_logical_call_too_long, 3",
 			"rewrap_inner_logical_calls_side_by_side, 3",
 			"rewrap_inner_logical_conditions, 3",
+			"rewrap_inner_logical_long_tail, 3",
+			"rewrap_inner_logical_long_tail_call_splits, 3",
+			"rewrap_inner_logical_long_tail_left, 2",
 			"rewrap_inner_logical_nested, 3",
+			"rewrap_inner_logical_short_comparison_tail, 3",
+			"rewrap_inner_logical_short_comparison_tail_left, 2",
 			"rewrap_line_from_first_of_several_passes, 4",
 			"rewrap_multiline_header_brace_at_limit, 3",
 			"rewrap_multiline_header_else_if_call, 4",
@@ -985,6 +1019,7 @@ public class CheckstyleFixIntegrationTest {
 			"rewrap_params_varargs_generics, 3",
 			"rewrap_ternary_among_several_fits, 3",
 			"rewrap_ternary_among_several_still_long, 3",
+			"rewrap_ternary_argument_logical_condition, 3",
 			"rewrap_ternary_assignment_break_refused, 3",
 			"rewrap_ternary_block_lambda_body_left, 3",
 			"rewrap_ternary_call_and_in_sole_argument_condition, 3",
@@ -1024,6 +1059,7 @@ public class CheckstyleFixIntegrationTest {
 			"rewrap_ternary_sole_argument_new, 3",
 			"rewrap_ternary_sole_argument_parenthesized_condition, 3",
 			"rewrap_ternary_sole_argument_super, 3",
+			"rewrap_ternary_sole_argument_super_parenthesized_outer, 3",
 			"rewrap_ternary_spread_argument_shared_line_left, 2",
 			"rewrap_ternary_this, 3",
 			"rewrap_ternary_yield_left, 2",

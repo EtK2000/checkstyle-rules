@@ -20,6 +20,29 @@ class InputControlFlowClean {
 			--x;
 	}
 
+	void bracedBodyWithCommentLines(int x) {
+		if (x > 0) {
+			/* g */
+			--x;
+		}
+		if (x > 1) { /* a
+				b */
+			--x;
+		}
+		if (x > 2) {
+			--x;
+			// d
+		}
+		if (x > 3) {
+			--x;
+			/* a
+			   b */ }
+		if (x > 4) {
+			--x; /* a
+
+				b */ }
+	}
+
 	void bracedBodyWithOwnMultiLineBraces(int[] arr) {
 		if (arr != null) {
 			arr = new int[] {

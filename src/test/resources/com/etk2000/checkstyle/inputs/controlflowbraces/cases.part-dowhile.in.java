@@ -1,5 +1,47 @@
 package com.etk2000.checkstyle.inputs.controlflowbraces;
 
+// === case: braced_body_comment_before_close_brace_variants ===
+class InputControlFlowBracesBracedBodyCommentBeforeCloseBraceVariantsSliceViolation {
+	void m(int x, int y) {
+		do { // violation: Remove the unnecessary braces from the single-line control flow body.
+			x = x + y;
+		/* d */ } while (x < 100);
+		do { // g // violation: Remove the unnecessary braces from the single-line control flow body.
+			--x;
+		/* d */ } while (x > 0);
+		do { // violation: Remove the unnecessary braces from the single-line control flow body.
+			--x;
+		/* d */ } /* e */ while (x > 0);
+		--x; do { // violation: Remove the unnecessary braces from the single-line control flow body.
+			--x;
+		/* d */ } while (x > 0);
+	}
+}
+// === end ===
+
+// === case: braced_body_comment_spanning_to_close_brace ===
+// skip-reason: cannot remove the braces: other content shares the brace line
+class InputControlFlowBracesBracedBodyCommentSpanningToCloseBraceSliceViolation {
+	void m(int x) {
+		do { // violation: Remove the unnecessary braces from the single-line control flow body.
+			--x; /* a
+				b */ }
+		while (x > 0);
+	}
+}
+// === end ===
+
+// === case: braced_body_comment_spanning_to_close_brace_and_while ===
+// skip-reason: cannot reshape the body: a block comment or text block does not close on the line it opens
+class InputControlFlowBracesBracedBodyCommentSpanningToCloseBraceAndWhileSliceViolation {
+	void m(int x) {
+		do { // violation: Remove the unnecessary braces from the single-line control flow body.
+			--x; /* a
+				b */ } while (x > 0);
+	}
+}
+// === end ===
+
 // === case: braced_body_do_after_block_comment_splits_line ===
 class InputControlFlowBracesBracedBodyDoAfterBlockCommentSplitsLineSliceViolation {
 	void m(int x) {

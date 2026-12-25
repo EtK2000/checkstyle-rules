@@ -59,7 +59,7 @@ public final class JavaArgListReformatter {
 	@Nullable
 	public static DetailAST firstListChild(@Nonnull DetailAST owner) {
 		return switch (owner.getType()) {
-			case TokenTypes.ANNOTATION -> owner.findFirstToken(TokenTypes.LPAREN).getNextSibling();
+			case TokenTypes.ANNOTATION -> ArgLayoutClassifier.openParen(owner).getNextSibling();
 			case TokenTypes.CTOR_DEF, TokenTypes.METHOD_DEF -> owner.findFirstToken(
 					TokenTypes.PARAMETERS
 			).getFirstChild();
@@ -108,7 +108,7 @@ public final class JavaArgListReformatter {
 			@Nonnull LexerState openState,
 			int baseTabs
 	) {
-		final var rparen = owner.findFirstToken(TokenTypes.RPAREN);
+		final var rparen = ArgLayoutClassifier.closeParen(owner);
 		// getString/computeIfAbsent/put configs never reach the reformatter (they are classified inline-block
 		// and routed elsewhere), so only the structural/name-based configs matter here, hence the empty
 		// contextSpecial predicate
