@@ -2,6 +2,9 @@ package com.etk2000.checkstyle.inputs.prefervar;
 
 import static java.util.Objects.requireNonNull;
 
+import com.etk2000.checkstyle.testhelpers.ClasspathGdxShapedArray;
+import com.etk2000.checkstyle.testhelpers.ClasspathVarargsConstructorBag;
+
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
 import java.io.Closeable;
@@ -15,6 +18,11 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.atomic.AtomicReferenceArray;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -86,6 +94,10 @@ class InputPreferVarClean {
 	static {
 		final var inStaticInit = 5;
 		System.out.println(inStaticInit);
+	}
+
+	static <V> V pick() {
+		return null;
 	}
 
 	final Object[] widenedArrayField = new String[]{"a"};
@@ -172,10 +184,39 @@ class InputPreferVarClean {
 		System.out.println(plain);
 	}
 
-	void diamondWithConstructorArguments() {
-		final var sized = new ArrayList<Object>(16);
-		final var tuned = new HashMap<Object, Object>(8, 0.5f);
-		System.out.println(sized.size() + tuned.size());
+	void diamondWithConstructorArguments(
+			@Nonnull List<String> names,
+			@Nonnull Map<String, Integer> pairs,
+			@Nonnull String seed,
+			@Nonnull String[] labels,
+			@Nonnull ClasspathGdxShapedArray<String> other
+	) {
+		final var copied = new ArrayList<Object>(names);
+		final var copiedPairs = new HashMap<Object, Object>(pairs);
+		final var fromCall = new HashMap<Object, Object>(Map.<String, Integer>of());
+		final var drained = new ArrayBlockingQueue<Object>(4, true, names);
+		final var reference = new AtomicReference<Object>(seed);
+		final var referenceArray = new AtomicReferenceArray<Object>(labels);
+		final var qualifiedCopy = new java.util.ArrayList<Object>(names);
+		final var notAllObject = new ConcurrentHashMap<Object, String>(8, 0.5f);
+		final var annotated = new ArrayBlockingQueue<@Ann Object>(4);
+		final var sorted = new TreeMap<Object, Object>((a, b) -> 0);
+		final var unprovenCapacity = new ArrayList<Object>(pick());
+		final var nullSeed = new AtomicReference<Object>(null);
+		final var classLiteral = new ClasspathGdxShapedArray<Object>(String.class);
+		final var gdxCopy = new ClasspathGdxShapedArray<Object>(other);
+		final var gdxFromArray = new ClasspathGdxShapedArray<Object>(labels);
+		final var gdxRange = new ClasspathGdxShapedArray<Object>(true, labels, 0, 1);
+		final var varargs = new ClasspathVarargsConstructorBag<Object>(4);
+		final var unresolvable = new Widget<Object>(4);
+		final var constructorTypeArguments = new <String> ArrayList<Object>();
+		final var constructorTypeArgumentsWithArguments = new <String> ArrayBlockingQueue<Object>(4);
+		final var anonymous = new HashMap<Object, Object>(8, 0.5f) {
+			@Override
+			public int size() {
+				return 0;
+			}
+		};
 	}
 
 	void explicitArrayInitOfAnotherArrayType() {

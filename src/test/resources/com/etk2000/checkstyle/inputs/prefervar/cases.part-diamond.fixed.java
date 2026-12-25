@@ -169,6 +169,16 @@ class InputPreferVarDiamondVarInVariableNameSliceViolation {
 }
 // === end ===
 
+// === case: qualified_class_and_qualified_object_with_constructor_arguments ===
+// imports: java.util.concurrent.ArrayBlockingQueue
+class InputPreferVarQualifiedClassAndQualifiedObjectWithConstructorArgumentsSliceViolation {
+	void m() {
+		final var qualifiedClass = new ArrayBlockingQueue<>(4);
+		final var qualifiedObject = new ArrayBlockingQueue<>(4);
+	}
+}
+// === end ===
+
 // === case: qualified_new_resolvable_diamond ===
 // imports: java.util.ArrayList
 // imports: java.util.List

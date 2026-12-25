@@ -785,6 +785,25 @@ class InputPreferVarTryWithResourcesNarrowingCloseWarnsSliceViolation {
 }
 // === end ===
 
+// === case: try_with_resources_object_type_args_drop_for_a_constructor_without_type_variables ===
+class InputPreferVarTryWithResourcesObjectTypeArgsDropSliceViolation {
+	static class Res<T> implements AutoCloseable {
+		Res(int n) {
+		}
+
+		@Override
+		public void close() {
+		}
+	}
+
+	void m() {
+		try (Res<Object> res = new Res<>(4)) { // violation: Try-with-resources variable must use 'var' instead of an explicit type.
+			System.out.println(res);
+		}
+	}
+}
+// === end ===
+
 // === case: try_with_resources_qualified_type ===
 class InputPreferVarTryWithResourcesQualifiedTypeSliceViolation {
 	void m() throws Exception {

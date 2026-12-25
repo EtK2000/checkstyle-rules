@@ -34,32 +34,6 @@ class PreferVarFixer implements CheckstyleFixer {
 		return after < line.length() && !Character.isJavaIdentifierPart(line.charAt(after));
 	}
 
-	/**
-	 * Whether the call whose diamond ends at {@code from} takes no arguments. The scan follows the
-	 * masked source onto continuation lines: a call split after its diamond has just as little to
-	 * infer from as one written on a single line, and stopping at the line end would splice the
-	 * declared arguments in only for another pass to strip them back out. Masking blanks comment
-	 * and literal content, so whitespace is the only thing to skip.
-	 */
-	@CheckReturnValue
-	private static boolean emptyArgumentsFollow(@Nonnull List<String> masked, int lineIndex, int from) {
-		var wantOpen = true;
-		for (var index = lineIndex; index < masked.size(); ++index) {
-			final var scan = masked.get(index);
-			for (var pos = index == lineIndex ? from : 0; pos < scan.length(); ++pos) {
-				final var ch = scan.charAt(pos);
-				if (Character.isWhitespace(ch))
-					continue;
-				if (!wantOpen)
-					return ch == ')';
-				if (ch != '(')
-					return false;
-				wantOpen = false;
-			}
-		}
-		return false;
-	}
-
 	@CheckReturnValue
 	private static boolean endsWithOpenParen(@Nonnull String line, @Nonnull String maskedLine) {
 		final var stripped = line.stripTrailing();
@@ -178,8 +152,8 @@ class PreferVarFixer implements CheckstyleFixer {
 	/**
 	 * Replaces {@code <Object>} (or {@code <Object, Object>}, etc.) with
 	 * {@code <>} on a {@code new} expression when the declared type is
-	 * {@code var}. With {@code var}, the diamond operator infers
-	 * {@code Object} by default, so explicit type arguments are redundant.
+	 * {@code var}, once {@link PreferVarCheck#diamondsInferObjectAt} has proven the diamond infers
+	 * {@code Object} there, so explicit type arguments are redundant.
 	 * The check reports only a whole initializer {@code new X<...>()}, so the text after the class
 	 * name is read as its type arguments; anything else there (a space, a comment, the name ending
 	 * the line) never closes into a list of bare {@code Object}s and is left alone.
@@ -234,7 +208,8 @@ class PreferVarFixer implements CheckstyleFixer {
 			int lineIndex,
 			int column,
 			boolean textMultiVarBail,
-			boolean spliceIntoDiamonds
+			boolean spliceIntoDiamonds,
+			boolean dropObjectArguments
 	) {
 		var pos = skipModifiers(line, column);
 
@@ -381,26 +356,22 @@ class PreferVarFixer implements CheckstyleFixer {
 			}
 		}
 
-		// The declared arguments are the only thing pinning a diamond's type, so they move onto
-		// the constructor rather than being dropped along with the type.
-		if (!typeArgs.isEmpty()) {
-			// the only diamond belongs to a nested call, where the declared arguments do not
-			// apply; retyping it would change that call's inferred type
-			if (nestedDiamond && diamonds.isEmpty())
-				return new VarConversion(null, SkipMessages.PREFER_VAR_SKIP_UNREACHABLE_DIAMOND);
-			// a diamond on a continuation line would need a multi-line edit to receive them
-			if (diamondBelow)
-				return new VarConversion(null, SkipMessages.PREFER_VAR_SKIP_UNREACHABLE_DIAMOND);
-		}
-
-		if (typeArgs.isEmpty() || diamonds.isEmpty())
+		// nothing to move: no declared arguments, or all-`Object` ones the diamond infers on its own,
+		// wherever it sits
+		if (typeArgs.isEmpty()
+				|| dropObjectArguments && isAllObjectTypeArgs(typeArgs.substring(1, typeArgs.length() - 1)))
 			return new VarConversion(line.substring(0, typeStart) + "var" + line.substring(pos), null);
 
-		// dropping all-`Object` arguments only holds where every diamond is unconstrained: one
-		// carrying constructor arguments infers from them instead, so `List<Object> l =
-		// new ArrayList<>(strings)` would silently rebind to ArrayList<String>
-		if (isAllObjectTypeArgs(typeArgs.substring(1, typeArgs.length() - 1))
-				&& diamonds.stream().allMatch(diamond -> emptyArgumentsFollow(masked, lineIndex, diamond + 2)))
+		// Otherwise the declared arguments are the only thing pinning a diamond's type, so they move
+		// onto the constructor rather than being dropped along with the type. When the only diamond
+		// belongs to a nested call, they do not apply there, and retyping it would change that call's
+		// inferred type
+		if (nestedDiamond && diamonds.isEmpty())
+			return new VarConversion(null, SkipMessages.PREFER_VAR_SKIP_UNREACHABLE_DIAMOND);
+		// a diamond on a continuation line would need a multi-line edit to receive them
+		if (diamondBelow)
+			return new VarConversion(null, SkipMessages.PREFER_VAR_SKIP_UNREACHABLE_DIAMOND);
+		if (diamonds.isEmpty())
 			return new VarConversion(line.substring(0, typeStart) + "var" + line.substring(pos), null);
 
 		// right-to-left so each splice leaves the earlier indices valid; the type itself is
@@ -549,7 +520,12 @@ class PreferVarFixer implements CheckstyleFixer {
 			);
 		}
 
-		final var diamondResult = fixRedundantObjectTypeArgs(line, maskedLine, charColumn);
+		// the check's own proof decides whether a diamond infers `Object`, re-read on the current text:
+		// a sibling fix in the same pass can hand the constructor an argument that pins it instead
+		final var dropObjectArguments = Boolean.TRUE.equals(FixerAst.withAst(
+				lines, root -> PreferVarCheck.diamondsInferObjectAt(root, lineIndex, column)
+		));
+		final var diamondResult = dropObjectArguments ? fixRedundantObjectTypeArgs(line, maskedLine, charColumn) : null;
 		if (diamondResult != null)
 			return new FixResult(lineIndex, lineIndex, List.of(diamondResult));
 
@@ -582,7 +558,8 @@ class PreferVarFixer implements CheckstyleFixer {
 				lineIndex,
 				charColumn,
 				multiVar == null,
-				spliceIntoDiamonds
+				spliceIntoDiamonds,
+				dropObjectArguments
 		);
 		if (conversion.skipReason() != null)
 			return new SkipResult(conversion.skipReason());

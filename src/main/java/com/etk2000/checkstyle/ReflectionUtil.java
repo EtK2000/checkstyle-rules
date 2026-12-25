@@ -5,6 +5,7 @@ import org.jetbrains.annotations.TestOnly;
 import java.io.BufferedInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
+import java.lang.invoke.MethodType;
 import java.lang.reflect.Executable;
 import java.lang.reflect.Field;
 import java.lang.reflect.GenericArrayType;
@@ -225,6 +226,33 @@ public final class ReflectionUtil {
 	}
 
 	/**
+	 * Whether an argument of the type {@code argumentKey} may be passed to a parameter whose erasure
+	 * is {@code parameterKey} in a loose invocation context (JLS 5.3): a widening, a boxing or an
+	 * unboxing conversion, each followed by a widening one. Yes whenever either type does not load,
+	 * as a type this file declares or a type variable does not, so no constructor that may apply is
+	 * left out.
+	 */
+	@CheckReturnValue
+	static boolean argumentMayApply(@Nonnull String parameterKey, @Nonnull String argumentKey) {
+		try {
+			final var parameter = keyErasure(parameterKey);
+			final var argument = keyErasure(argumentKey);
+			if (parameter == null || argument == null)
+				return true;
+
+			if (!parameter.isPrimitive())
+				return parameter.isAssignableFrom(MethodType.methodType(argument).wrap().returnType());
+
+			final var unboxed = MethodType.methodType(argument).unwrap().returnType();
+			return unboxed == parameter
+					|| unboxed.isPrimitive() && RedundantCastCheck.isWideningPrimitive(unboxed.getName(), parameter.getName());
+		}
+		catch (LinkageError | StackOverflowError | UnsupportedOperationException e) {
+			return true;
+		}
+	}
+
+	/**
 	 * The binary name {@code fqcn} loads as, or null when nothing loads. One nested type has several
 	 * source spellings ({@code java.util.Map.Entry}, {@code java.util.Map$Entry}), and a caller
 	 * comparing two of them as strings needs the single form the JVM gives back.
@@ -429,6 +457,46 @@ public final class ReflectionUtil {
 			case GenericArrayType ga -> collectMethodLevelTypeVars(ga.getGenericComponentType(), typeVars);
 			default -> {
 			}
+		}
+	}
+
+	/**
+	 * The constructors {@code fqcn} declares, whatever their access ({@link ConstructorShape}), or
+	 * null when the class does not load or a constructor's types cannot be read. An inner class's
+	 * constructor takes the enclosing instance as a leading parameter its generic signature may
+	 * leave out, so only the erasures its generic parameter types pair up with, the trailing ones,
+	 * stand for the arguments of a call.
+	 */
+	@CheckReturnValue
+	@Nullable
+	static List<ConstructorShape> constructorShapes(@Nonnull String fqcn) {
+		final var clazz = loadClass(fqcn);
+		if (clazz == null)
+			return null;
+
+		try {
+			final var typeVariables = Set.<TypeVariable<?>>of(clazz.getTypeParameters());
+			final var shapes = new ArrayList<ConstructorShape>();
+			for (var constructor : clazz.getDeclaredConstructors()) {
+				if (constructor.isSynthetic())
+					continue;
+
+				final var erasures = constructor.getParameterTypes();
+				final var generic = constructor.getGenericParameterTypes();
+				var mentions = false;
+				for (var type : generic)
+					mentions |= mentionsTypeVariable(type, typeVariables);
+
+				final var parameters = new ArrayList<String>();
+				for (var i = erasures.length - generic.length; i < erasures.length; ++i)
+					parameters.add(erasures[i].getTypeName());
+				shapes.add(new ConstructorShape(parameters, mentions, constructor.isVarArgs()));
+			}
+			return shapes;
+		}
+		catch (IllegalArgumentException | IndexOutOfBoundsException | LinkageError
+				| MalformedParameterizedTypeException | StackOverflowError | TypeNotPresentException e) {
+			return null;
 		}
 	}
 
@@ -1832,6 +1900,41 @@ public final class ReflectionUtil {
 
 		final var declared = exactSupertypeBindings(clazz, declaring, bindings, false);
 		return declared == null ? Map.of() : declared;
+	}
+
+	/**
+	 * Whether {@code type} mentions one of {@code typeVariables}, directly, through a type argument,
+	 * a wildcard bound or an array component, or through the bound of a type variable it names that
+	 * the constructor or method declares.
+	 */
+	@CheckReturnValue
+	private static boolean mentionsTypeVariable(@Nonnull Type type, @Nonnull Set<TypeVariable<?>> typeVariables) {
+		final var visited = new HashSet<TypeVariable<?>>();
+		final var pending = new ArrayDeque<Type>();
+		pending.push(type);
+		while (!pending.isEmpty()) {
+			switch (pending.pop()) {
+				case GenericArrayType array -> pending.push(array.getGenericComponentType());
+				case ParameterizedType parameterized -> {
+					pending.addAll(List.of(parameterized.getActualTypeArguments()));
+					if (parameterized.getOwnerType() != null)
+						pending.push(parameterized.getOwnerType());
+				}
+				case TypeVariable<?> variable -> {
+					if (typeVariables.contains(variable))
+						return true;
+					if (visited.add(variable))
+						pending.addAll(List.of(variable.getBounds()));
+				}
+				case WildcardType wildcard -> {
+					pending.addAll(List.of(wildcard.getUpperBounds()));
+					pending.addAll(List.of(wildcard.getLowerBounds()));
+				}
+				default -> {
+				}
+			}
+		}
+		return false;
 	}
 
 	/**

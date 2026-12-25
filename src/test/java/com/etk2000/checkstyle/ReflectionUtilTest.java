@@ -4860,6 +4860,12 @@ public class ReflectionUtilTest {
 	}
 
 	@Test
+	public void testArgumentMayApplyPastTheArrayDimensionLimit() {
+		assertTrue(ReflectionUtil.argumentMayApply("int", "java.lang.String" + "[]".repeat(256)));
+		assertFalse(ReflectionUtil.argumentMayApply("int", "java.lang.String" + "[]".repeat(255)));
+	}
+
+	@Test
 	public void testBinaryName() {
 		assertEquals("java.util.List", ReflectionUtil.binaryName("java.util.List"));
 		assertEquals("java.util.Map$Entry", ReflectionUtil.binaryName("java.util.Map.Entry"));

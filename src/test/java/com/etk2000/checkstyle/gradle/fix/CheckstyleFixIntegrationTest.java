@@ -1904,6 +1904,17 @@ public class CheckstyleFixIntegrationTest {
 	}
 
 	@Test
+	public void testPreferVarDropsObjectTypeArgumentsTheConstructorArgumentsCannotInfer() throws Exception {
+		assertSliceFix(
+				"prefervar",
+				"declared_object_type_args_drop_for_a_constructor_without_type_variables_exact",
+				4,
+				false,
+				MIN_SDK
+		);
+	}
+
+	@Test
 	public void testRedundantAnnotationSyntaxKeepsALineCommentAfterValueEq() throws Exception {
 		assertSliceFix(
 				"redundantannotationsyntax",

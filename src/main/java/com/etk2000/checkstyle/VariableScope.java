@@ -163,7 +163,7 @@ public final class VariableScope {
 	 * declared so, a nested interface, enum, record or annotation, or a member of an interface.
 	 */
 	@CheckReturnValue
-	private static boolean isStaticMember(@Nonnull DetailAST declaration) {
+	static boolean isStaticMember(@Nonnull DetailAST declaration) {
 		final var modifiers = declaration.findFirstToken(TokenTypes.MODIFIERS);
 		if (declaration.getType() != TokenTypes.CLASS_DEF
 				|| modifiers != null && modifiers.findFirstToken(TokenTypes.LITERAL_STATIC) != null)

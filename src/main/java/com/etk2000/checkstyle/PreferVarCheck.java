@@ -9,6 +9,7 @@ import com.puppycrawl.tools.checkstyle.api.TokenTypes;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -110,6 +111,36 @@ public class PreferVarCheck extends AbstractResolvingCheck {
 	private static List<DetailAST> conditionalNewArms(@Nonnull DetailAST value) {
 		final var arms = ProvenTypes.conditionalArms(value);
 		return arms == null || arms.stream().anyMatch(arm -> arm.getType() != TokenTypes.LITERAL_NEW) ? null : arms;
+	}
+
+	/**
+	 * The {@link ConstructorShape} of the same-file constructor {@code constructor} of
+	 * {@code classDef}, whose parameters are {@code parameters}, or of a record's canonical one, whose
+	 * components are {@code parameters} and whose {@code constructor} is null. A receiver parameter
+	 * ({@code Outer Outer.this}) names no variable and takes no argument.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static ConstructorShape constructorShape(
+			@Nonnull DetailAST parameters,
+			@Nonnull DetailAST classDef,
+			@Nullable DetailAST constructor,
+			@Nonnull ProvenTypes types
+	) {
+		final var keys = new ArrayList<String>();
+		var mentions = false;
+		var varargs = false;
+		for (var parameter = parameters.getFirstChild(); parameter != null; parameter = parameter.getNextSibling()) {
+			final var type = parameter.findFirstToken(TokenTypes.TYPE);
+			if (type == null || parameter.findFirstToken(TokenTypes.IDENT) == null)
+				continue;
+
+			final var key = types.typeKey(type);
+			keys.add(key == null ? ReflectionUtil.UNKNOWN_TYPE_KEY : key);
+			mentions |= mentionsTypeVariable(type, classDef, constructor);
+			varargs |= parameter.findFirstToken(TokenTypes.ELLIPSIS) != null;
+		}
+		return new ConstructorShape(keys, mentions, varargs);
 	}
 
 	@CheckReturnValue
@@ -269,6 +300,77 @@ public class PreferVarCheck extends AbstractResolvingCheck {
 		return false;
 	}
 
+	/**
+	 * Whether a diamond in {@code literalNew} infers {@code Object} for every type variable of the
+	 * class it constructs, as it does under {@code var}: always without arguments, and with them only
+	 * when no constructor they may select mentions one ({@link ConstructorShape}), so no argument can
+	 * pin it the way {@code new ArrayList<>(strings)} does. The arguments select by their proven
+	 * types, or by their number alone when one is not proven. A varargs constructor takes any number
+	 * of arguments, and an anonymous class body or a class nothing resolves cannot be read. A diamond
+	 * beside constructor type arguments does not compile (JLS 15.9).
+	 */
+	@CheckReturnValue
+	private static boolean diamondInfersObject(@Nonnull DetailAST literalNew, @Nonnull ProvenTypes types) {
+		if (hasConstructorTypeArguments(literalNew))
+			return false;
+
+		final var elist = literalNew.findFirstToken(TokenTypes.ELIST);
+		final var argumentKeys = new ArrayList<String>();
+		for (var child = elist == null ? null : elist.getFirstChild(); child != null; child = child.getNextSibling()) {
+			if (child.getType() == TokenTypes.COMMA)
+				continue;
+
+			final var argument = AstQuery.unwrapParensAndExpr(child);
+			argumentKeys.add(argument == null ? null : types.keyOf(argument));
+		}
+		if (argumentKeys.isEmpty())
+			return true;
+		if (literalNew.findFirstToken(TokenTypes.OBJBLOCK) != null)
+			return false;
+
+		final var key = types.newKey(literalNew, false);
+		if (key == null)
+			return false;
+
+		final var body = types.sameFileBody(key);
+		final var shapes = body == null
+				? ReflectionUtil.constructorShapes(ProvenTypes.base(key))
+				: sameFileConstructorShapes(body, types);
+		if (shapes == null || shapes.stream().anyMatch(ConstructorShape::varargs))
+			return false;
+
+		final var selecting = argumentKeys.contains(null)
+				? Collections.<String>nCopies(argumentKeys.size(), null)
+				: argumentKeys;
+		return shapes.stream().noneMatch(shape -> shape.mentionsTypeVariable() && shape.mayTake(selecting));
+	}
+
+	/**
+	 * Whether every diamond the declaration at {@code (line, column)} (0-based) is initialized with,
+	 * its {@code new} or each arm of a conditional made only of them, infers {@code Object} under
+	 * {@code var} ({@link #diamondInfersObject}).
+	 */
+	@CheckReturnValue
+	public static boolean diamondsInferObjectAt(@Nonnull DetailAST root, int line, int column) {
+		final var token = AstQuery.findNodeAt(root, line, column, node -> node.getFirstChild() == null);
+		for (var node = token; node != null; node = node.getParent()) {
+			if (endsDeclarationClimb(node))
+				return false;
+			if (node.getType() != TokenTypes.VARIABLE_DEF && node.getType() != TokenTypes.RESOURCE)
+				continue;
+
+			final var assign = node.findFirstToken(TokenTypes.ASSIGN);
+			final var value = assign == null ? null : AstQuery.unwrapParensAndExpr(assign.getFirstChild());
+			final var arms = value == null ? null : conditionalNewArms(value);
+			if (arms == null)
+				return false;
+
+			final var types = ProvenTypes.forRoot(root);
+			return arms.stream().allMatch(arm -> diamondInfersObject(arm, types));
+		}
+		return false;
+	}
+
 	@CheckReturnValue
 	private static boolean elementTypeChangesUnderVar(@Nonnull DetailAST loopType, @Nullable DetailAST iterable) {
 		// an array is its own type rather than a conversion of its elements, so `int[]` neither
@@ -328,26 +430,13 @@ public class PreferVarCheck extends AbstractResolvingCheck {
 	}
 
 	/**
-	 * Checks whether the initializer is a {@code new XXX<Object[, Object]...>()}
-	 * constructor call where all class-level type arguments are bare
-	 * {@code Object} or {@code java.lang.Object}. Constructor-level type
-	 * arguments ({@code new <T>Foo()}) are ignored.
+	 * Checks whether {@code literalNew} is a {@code new XXX<Object[, Object]...>(...)} constructor
+	 * call where all class-level type arguments are bare {@code Object} or {@code java.lang.Object}.
 	 */
 	@CheckReturnValue
-	private static boolean hasAllObjectTypeArgs(@Nonnull DetailAST assign) {
-		final var value = AstQuery.unwrapParensAndExpr(assign.getFirstChild());
-		if (value == null || value.getType() != TokenTypes.LITERAL_NEW)
-			return false;
-
-		final var typeArgs = AstQuery.findNewClassTypeArguments(value);
+	private static boolean hasAllObjectTypeArgs(@Nonnull DetailAST literalNew) {
+		final var typeArgs = AstQuery.findNewClassTypeArguments(literalNew);
 		if (typeArgs == null)
-			return false;
-
-		// `<Object>` is only redundant when the diamond would infer Object on its own: a
-		// constructor argument mentioning the type variable pins it instead, so
-		// `new ArrayList<>(strings)` infers ArrayList<String> and the arguments are load-bearing
-		final var constructorArgs = value.findFirstToken(TokenTypes.ELIST);
-		if (constructorArgs == null || constructorArgs.getFirstChild() != null)
 			return false;
 
 		var hasTypeArg = false;
@@ -371,6 +460,13 @@ public class PreferVarCheck extends AbstractResolvingCheck {
 				return false;
 		}
 		return hasTypeArg;
+	}
+
+	/** Whether {@code literalNew} passes constructor type arguments ({@code new <String> Foo()}). */
+	@CheckReturnValue
+	private static boolean hasConstructorTypeArguments(@Nonnull DetailAST literalNew) {
+		final var first = literalNew.getFirstChild();
+		return first != null && first.getType() == TokenTypes.TYPE_ARGUMENTS;
 	}
 
 	@CheckReturnValue
@@ -772,6 +868,45 @@ public class PreferVarCheck extends AbstractResolvingCheck {
 		};
 	}
 
+	/**
+	 * Whether {@code type}, a parameter type of the same-file constructor {@code constructor} (null
+	 * for a record's canonical one), names a type parameter {@code classDef} declares, or an inner
+	 * class of it, whose simple name stands for one qualified by those type parameters
+	 * ({@code Foo<T>.Node}, JLS 8.1.3), directly or through the bound of a type parameter the
+	 * constructor declares, which shadows a class one of its name.
+	 */
+	@CheckReturnValue
+	private static boolean mentionsTypeVariable(
+			@Nonnull DetailAST type,
+			@Nonnull DetailAST classDef,
+			@Nullable DetailAST constructor
+	) {
+		final var body = classDef.findFirstToken(TokenTypes.OBJBLOCK);
+		final var visited = new HashSet<DetailAST>();
+		final var pending = new ArrayDeque<DetailAST>();
+		pending.push(type);
+		while (!pending.isEmpty()) {
+			for (var child = pending.pop().getFirstChild(); child != null; child = child.getNextSibling()) {
+				pending.push(child);
+				if (child.getType() != TokenTypes.IDENT)
+					continue;
+
+				final var own = constructor == null ? null : VariableScope.typeParameter(constructor, child.getText());
+				if (own != null) {
+					if (visited.add(own))
+						pending.push(own);
+				}
+				else {
+					final var member = AstQuery.declaredMember(body, TokenTypes.CLASS_DEF, child.getText());
+					if (VariableScope.typeParameter(classDef, child.getText()) != null
+							|| member != null && !VariableScope.isStaticMember(member))
+						return true;
+				}
+			}
+		}
+		return false;
+	}
+
 	@CheckReturnValue
 	@Nonnull
 	private static List<DetailAST> methodsNamed(@Nonnull DetailAST objBlock, @Nonnull String methodName) {
@@ -957,6 +1092,29 @@ public class PreferVarCheck extends AbstractResolvingCheck {
 			return !check.isVarType(node) && !check.bindsDeclaredType(type, assign);
 		}
 		return false;
+	}
+
+	/**
+	 * The constructors of the same-file class whose body is {@code body} ({@link ConstructorShape}): a
+	 * record's canonical one and each one it declares. The default one takes no arguments, and a
+	 * superclass's constructors are not inherited (JLS 8.8).
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static List<ConstructorShape> sameFileConstructorShapes(
+			@Nonnull DetailAST body,
+			@Nonnull ProvenTypes types
+	) {
+		final var classDef = body.getParent();
+		final var shapes = new ArrayList<ConstructorShape>();
+		final var components = classDef.findFirstToken(TokenTypes.RECORD_COMPONENTS);
+		if (components != null)
+			shapes.add(constructorShape(components, classDef, null, types));
+		for (var member = body.getFirstChild(); member != null; member = member.getNextSibling()) {
+			if (member.getType() == TokenTypes.CTOR_DEF)
+				shapes.add(constructorShape(member.findFirstToken(TokenTypes.PARAMETERS), classDef, member, types));
+		}
+		return shapes;
 	}
 
 	@CheckReturnValue
@@ -1530,7 +1688,9 @@ public class PreferVarCheck extends AbstractResolvingCheck {
 				if (type == null)
 					return;
 
-				if (isVarType(ast) && hasAllObjectTypeArgs(assign)) {
+				final var initializer = AstQuery.unwrapParensAndExpr(assign.getFirstChild());
+				if (isVarType(ast) && initializer != null && initializer.getType() == TokenTypes.LITERAL_NEW
+						&& hasAllObjectTypeArgs(initializer) && diamondInfersObject(initializer, types)) {
 					log(type, MSG_DIAMOND);
 					return;
 				}

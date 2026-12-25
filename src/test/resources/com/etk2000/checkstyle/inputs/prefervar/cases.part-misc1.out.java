@@ -55,12 +55,24 @@ class InputPreferVarParenLineBreakSliceViolation {
 }
 // === end ===
 
-// === case: all_object_arguments_survive_an_argument_on_the_next_line ===
+// === case: all_object_arguments_drop_with_an_argument_on_the_next_line ===
 // imports: java.util.ArrayList
 class InputPreferVarAllObjectArgumentOnNextLineSliceViolation {
 	void m() {
-		final var items = new ArrayList<Object>
+		final var items = new ArrayList<>
 				(4);
+		System.out.println(items);
+	}
+}
+// === end ===
+
+// === case: all_object_arguments_survive_a_pinning_argument_on_the_next_line ===
+// imports: java.util.ArrayList
+// imports: java.util.List
+class InputPreferVarAllObjectPinningArgumentOnNextLineSliceViolation {
+	void m(List<String> names) {
+		final var items = new ArrayList<Object>
+				(names);
 		System.out.println(items);
 	}
 }

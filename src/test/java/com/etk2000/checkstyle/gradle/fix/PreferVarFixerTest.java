@@ -36,6 +36,25 @@ public class PreferVarFixerTest {
 
 	private final CheckstyleFixer fixer = new PreferVarFixer();
 
+	/**
+	 * A sibling fix in the same pass can hand the constructor an argument that pins the type
+	 * variable, so the diamond event is re-read on the current text rather than trusted.
+	 */
+	@Test
+	public void testDiamondEventOnAnArgumentThatNowPinsTheTypeVariableSkips() throws Exception {
+		final var input = new ArrayList<>(
+				FixerTestUtil.strippedSlice(TOPIC, "same_file_primitive_parameter_the_argument_cannot_take")
+		);
+		final var events = BaseCheckTest.runCheckInline(PreferVarCheck.class, String.join("\n", input));
+		assertEquals(1, events.size());
+		final var event = events.getFirst();
+		final var lineIndex = event.getLine() - 1;
+		final var reported = input.get(lineIndex);
+		final var charColumn = CheckstyleFixAction.eventCharIndex(reported, event);
+		input.set(lineIndex, reported.replace("(4, ", "(true, "));
+		assertEquals(new SkipResult(SkipMessages.PREFER_VAR_ALREADY_VAR), fixer.fix(input, lineIndex, charColumn));
+	}
+
 	@Test
 	public void testTryResourceInsideAWrappedExplicitArrayInitializerConverts() throws Exception {
 		assertOnePass(

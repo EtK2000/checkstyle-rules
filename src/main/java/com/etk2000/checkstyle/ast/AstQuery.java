@@ -238,7 +238,7 @@ public final class AstQuery {
 		return count;
 	}
 
-	/** The field or enum constant, as {@code type} says, that the type body {@code objBlock} itself declares as {@code name}. */
+	/** The field, enum constant or member type, as {@code type} says, that the type body {@code objBlock} itself declares as {@code name}. */
 	@CheckReturnValue
 	@Nullable
 	public static DetailAST declaredMember(@Nonnull DetailAST objBlock, int type, @Nonnull String name) {

@@ -1,7 +1,9 @@
 package com.etk2000.checkstyle;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -156,6 +158,27 @@ public class ReflectionUtilMissingDependencyTest {
 			}
 		}
 		assertNotEquals(0, invocations, "no argument shape fits " + method);
+	}
+
+	@Test
+	public void testConstructorNamingAMissingTypeReadsAsUnreadable() {
+		assertNull(ReflectionUtil.constructorShapes("lib.GenericConstructorMissing"));
+		assertNull(ReflectionUtil.constructorShapes("lib.UsesMissing"));
+	}
+
+	/**
+	 * Constructors that cannot be read leave the explicit {@code <Object>} in place, even where the
+	 * arguments select one without type variables, beside the argument-free boundary, whose diamond
+	 * infers {@code Object} whatever the constructors are.
+	 */
+	@Test
+	public void testDiamondOfAClassWithUnreadableConstructorsKeepsItsObjectTypeArguments() throws Exception {
+		assertEquals(
+				List.of("8:Use the diamond operator '<>' instead of explicit '<Object>' with 'var'."),
+				BaseCheckTest.runCheck(PreferVarCheck.class, "prefervar/InputUnreadableConstructors.java").stream()
+						.map(event -> event.getLine() + ":" + event.getMessage())
+						.toList()
+		);
 	}
 
 	@TestFactory

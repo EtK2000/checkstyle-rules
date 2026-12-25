@@ -5,7 +5,8 @@ arguments onto every diamond initializer on the line so nothing is inferred away
 (`List<String> l = new ArrayList<>()` -> `var l = new ArrayList<String>()`; each arm of a ternary or
 single-line switch initializer receives them, since any arm may supply the value). Also converts an
 explicit array initializer to the implicit form and replaces `<Object>` with `<>` on a `var`
-declaration. The implicit form creates an array of the declared type (JLS 10.6), so it is used only
+declaration whose constructor arguments cannot infer another type (see "`<Object>` type
+arguments"). The implicit form creates an array of the declared type (JLS 10.6), so it is used only
 when the `new` creates exactly that type, written the same way or resolving to the same one
 (`final java.lang.String[] a = new String[]{"a"}` and `final String a[] = new String[]{"a"}`
 convert), or under `var` (`final var rows = new int[][]{{1}}` becomes `final int[][] rows = {{1}}`),
@@ -261,6 +262,44 @@ annotation or `final` lines between, is joined onto that line (`try (` / `@Nonnu
 would pass the configured line limit (120 by default), the declaration is converted where it stands
 instead and keeps its own line.
 
+## `<Object>` type arguments
+
+Bare `Object` type arguments (every one written `Object` or `java.lang.Object`) are what a diamond
+infers under `var` unless a constructor argument pins a type variable. So `var q = new
+ArrayBlockingQueue<Object>(4)` is reported and becomes `var q = new ArrayBlockingQueue<>(4)`, and an
+exact declaration drops them rather than moving them onto its diamond (`final
+ArrayBlockingQueue<Object> q = new ArrayBlockingQueue<>(args.length)` -> `final var q = new
+ArrayBlockingQueue<>(args.length)`). The arguments count only the constructors their proven types
+may call, with boxing, unboxing and widening: `new ArrayList<Object>(16)` reaches only
+`ArrayList(int)` and drops them, while `new ArrayList<Object>(names)` reaches
+`ArrayList(Collection<? extends E>)` and keeps them. When an argument's type is not proven (a
+generic `<V> V pick()`, `null`, a lambda, `String.class`), every constructor taking that many
+arguments counts. Boxing counts even where javac would first pick a constructor without it (JLS
+15.12.2), so a same-file `Box(T seed)` beside `Box(int n)` keeps them for `new Box<Object>(4)`, a
+false negative. No constructor counted may mention a type variable of the class in its parameter
+types: directly, in a type argument, a wildcard bound or an array (`T[]`), through the bound of the
+constructor's own type variable (`<U extends T> Box(U value)`), or by naming an inner class of it
+(`Linked(Node node)` in `class Linked<T> { class Node {} }`, where `Node` stands for
+`Linked<T>.Node`, JLS 8.1.3), while a static member class or interface does not. One with an
+unrelated type variable of its own (`<U> Holder(U value)`, `<U extends Comparable<U>> Ranked(U
+value)`) does not pin the class's. A class this file declares is read from its constructors there,
+a record from its components too, and a superclass's constructors are not counted (JLS 8.8). A
+classpath inner class's constructors are read without the enclosing instance they take first, so in
+a subclass of `Outer`, with `Outer.Box<T>` declaring `Box(int capacity)` and `Box(Collection<?
+extends T> items)`, `new Box<Object>(4)` drops them and `new Box<Object>(names)` keeps them. A
+try-with-resources declaration drops them the same way (`try (Res<Object> res = new Res<>(4))` ->
+`try (var res = new Res<>(4))`).
+
+| Pattern | Reason |
+| --- | --- |
+| A constructor counted mentions a type variable (`new ArrayList<Object>(names)`, `new AtomicReference<Object>(seed)`, `new ArrayList<Object>(pick())`, `new ArrayList<Object>(new Rows())` with a same-file `Rows extends ArrayList<String>`, a same-file `Box(T seed)` beside `Box(int n)` with `new Box<Object>(4)`, `Slots(boolean ordered, T seed)` beside `Slots(int n, String label)` with `new Slots<Object>(4, null)`, a classpath inner `Box(Collection<? extends T> items)` with `new Box<Object>(names)`) | The diamond may infer from the argument, so `var` would bind `ArrayList<String>` for `names`. Not reported under `var`, and an exact declaration moves the arguments onto its diamond (`final var copy = new ArrayList<Object>(names)`) |
+| A varargs constructor (`Bag(String... names)` beside `Bag(int n)`, `Bag(T... items)`), on the classpath or in the file | It takes any number of arguments, so their count selects nothing. Kept the same way |
+| A class nothing resolves (`new Widget<Object>(4)` with no `Widget` on the classpath or in the file), or a classpath class whose constructors name a type missing from the classpath | Its constructors cannot be read. Kept the same way |
+| An anonymous class body with arguments (`new HashMap<Object, Object>(8, 0.5f) { ... }`) | Not reported under `var`, and an exact declaration is not reported at all. Without arguments the `<>` rewrite still applies (`new Comparator<Object>() { ... }`) |
+| Constructor type arguments (`new <String> ArrayList<Object>()`) | A diamond beside them does not compile (JLS 15.9). Not reported |
+| A conditional of diamonds declared with `Object` (`final ArrayBlockingQueue<Object> q = flag ? new ArrayBlockingQueue<>(4) : new ArrayBlockingQueue<>(4, true)`) | Not reported, a false negative: a declared `Object` type argument counts as a widening that a non-`new` initializer would lose (see "The initializer binds a different type") |
+| A `var` resource with `Object` type arguments (`try (var res = new Res<Object>(4))`) | Not reported, a false negative: only a local `var` declaration is read for them |
+
 ## Not supported
 
 | Pattern | Reason |
@@ -273,13 +312,13 @@ instead and keeps its own line.
 | Explicit array initializer the current text no longer proves (`no longer creates the declared array type`): one that no longer creates the declared array type (`final Object[] values = new String[]{"a"}` reached with the event of a `String[]` declaration), one a sibling rewrote (`new int[]{1}.clone()`), one whose reported column a sibling shifted off the type, or a buffer that no longer parses | The check's own proof is re-read on the current text with the file's own imports: the text rewrite reads only the spelling, and would make `values` an `Object[]`. The type-to-`var` paths answer a different violation, so the event is skipped rather than handed to them |
 | `<Object>` type arguments wrapped onto a later line (`final var map = new HashMap<Object,` / `Object>();`) | The list does not close on the reported line, and reading to the line end would take `Object` for the whole list and splice away the comma. The declaration already uses `var`, so it is skipped as such |
 | Declared type arguments that wrap onto a later line (`Map<String,` / `Integer> m = ...`) | The `<...>` never closes on the reported line, so consuming to end-of-line would delete the rest of the declaration |
-| Declared type arguments whose diamond sits on a continuation line, or whose only diamond is nested in a call argument | Only a diamond on the reported line can receive them; dropping them binds the constructor to `Object`, and moving them into a nested call would retype that call |
+| Declared type arguments whose diamond sits on a continuation line, or whose only diamond is nested in a call argument | Only a diamond on the reported line can receive them; dropping them binds the constructor to `Object`, and moving them into a nested call would retype that call. Declared arguments that are all `Object` are dropped wherever the diamond sits when it infers `Object` on its own (`final Sized<Object> sized =` / `new Sized<>(n);` with only `Sized(int n)` becomes `final var sized =` / `new Sized<>(n);`) |
 | Declared type arguments on a declaration whose buffer no longer parses | The target cannot be verified: splicing into a chain receiver's diamond retypes that receiver, and dropping them rebinds the variable |
 | Multi-line block comment between the type and the name, or between the name and its `=` | The comment does not close on the reported line, so the declaration shape cannot be confirmed |
 | Multi-variable declaration (`int a = 1, b = 2;`, which the check reports only as a warning) | One `var` cannot serve several declarators |
 | A required conversion of a primitive declaration whose initializer no longer pins its type (`final long y = x;` with `int x`, once a sibling fix removed the `(long)` the check saw) | `var` would make `y` an `int`, so the explicit type stays. On the next run the declaration is reported as a suggestion instead |
 | A required conversion of a reference declaration, a primitive array included, whose initializer no longer proves the declared type (`final List raw = typed;` with `List<String> typed`, once a sibling fix removed the `(List)` the check saw) | `var` would bind `List<String>` rather than the raw `List`, so the explicit type stays. The proof is re-read on the current text with the file's own imports, and for this row and the one above, a re-read that throws or overflows, or a buffer that no longer parses, counts as no proof, so the type stays then too and the conversion is retried on the next pass. In the full pipeline the cast removal already holds the conversion back to the next pass, where it is a suggestion, so this guards a fixer call made on the stale event |
-| Declaration already uses `var` | Nothing to convert: the `<Object>` diamond or explicit-array rewrite did not apply (`var x = factory<Object>()` has no `new`), and the advisory generic-type-info warning never reaches the fixer |
+| Declaration already uses `var` | Nothing to convert: the `<Object>` diamond or explicit-array rewrite did not apply (`var x = factory<Object>()` has no `new`, or a sibling fix in the same pass turned `new Slots<Object>(4, "a")` into `new Slots<Object>(true, "a")`, whose argument now reaches `Slots(boolean ordered, T seed)`; the check's proof is re-read on the current text), and the advisory generic-type-info warning never reaches the fixer |
 | Non-`Object` generic type arguments (`<String>`) | The diamond rewrite only collapses `<Object>` |
 | The type-arguments warning, driven directly (`final String typed = Outer.<String>make();`) | `cannot use 'var': the warning asks for an explicit type in place of the type arguments, not for 'var'`. A fix run never hands a warning to the fixer, so this applies only to a caller that drives the fixer itself, such as an IDE quick fix |
 | Open-paren join: trailing content on the `(` line, a `(` that is only a comment's own trailing character, a `(` line that starts with an annotation, or non-annotation content between the `(` and the declaration | Joining would swallow the clause into a comment or move the declaration inside one |
