@@ -48,9 +48,10 @@ class T {
 // === end ===
 
 // === case: control_flow_brace_on_own_line_for_each_add_all ===
+// imports: java.util.HashSet
 // imports: java.util.List
 class T {
-	void f(List<String> target, List<String> source) {
+	void f(HashSet<String> target, List<String> source) {
 		target.addAll(source);
 	}
 }

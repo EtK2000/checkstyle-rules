@@ -1,5 +1,18 @@
 package com.etk2000.checkstyle.inputs.preferspecificapi;
 
+// === case: as_list_fresh_string_arrays ===
+// imports: java.util.Arrays
+class InputSpecificApiArraysAsListFreshStringArraysSliceViolation {
+	void three() {
+		final var list = Arrays.asList(new String[]{"a", "b", "c"}); // violation (warning) [javaRelease>=9][minSdk>=30]: Consider using 'List.of(...)' instead of 'Arrays.asList(...)'.
+	}
+
+	void two() {
+		final var list = Arrays.asList(new String[]{"a", "b"}); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+	}
+}
+// === end ===
+
 // === case: as_list_multiple_args ===
 // imports: java.util.Arrays
 class InputSpecificApiArraysAsListAsListMultipleArgsSliceViolation {

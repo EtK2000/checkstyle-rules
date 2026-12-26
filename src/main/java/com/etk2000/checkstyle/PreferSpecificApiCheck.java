@@ -194,6 +194,7 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	private static final String LIST_FQCN = "java.util.List";
 	private static final String MSG_ASSERT = "prefer.api.assert";
 	private static final String MSG_METHOD = "prefer.replacement";
+	private static final String MSG_METHOD_WARNING = "prefer.replacement.warning";
 
 	@CheckReturnValue
 	private static int argumentCount(@Nullable DetailAST elist) {
@@ -1495,6 +1496,16 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	}
 
 	/**
+	 * Whether the {@code List.of} that {@code rule} rewrites {@code call} into copies an array the
+	 * replaced call only views ({@link CollectionRewriteSafety#listOfCopiesArray}), which the check
+	 * reports as a warning, so the fixer must leave it.
+	 */
+	@CheckReturnValue
+	public static boolean listOfCopiesArray(@Nonnull ApiRule rule, @Nonnull DetailAST call) {
+		return CollectionRewriteSafety.listOfCopiesArray(rule, call);
+	}
+
+	/**
 	 * The rewrite this check reported at {@code line}:{@code column} (both 0-based, the column
 	 * counting <em>code points</em> as {@link DetailAST#getColumnNo} does), or null when no node
 	 * there carries one.
@@ -2013,6 +2024,15 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 		};
 	}
 
+	private void logCollectionRewrite(
+			@Nonnull ApiRule rule, @Nonnull DetailAST call, @Nonnull String replacement, @Nonnull String replaced
+	) {
+		if (listOfCopiesArray(rule, call))
+			logWarning(call, MSG_METHOD_WARNING, replacement, replaced);
+		else
+			log(call, MSG_METHOD, replacement, replaced);
+	}
+
 	/**
 	 * Whether {@link ProvenTypes} proves {@code expression}'s type to be a class on the classpath
 	 * that has {@code methodName}. A type this file declares, a type variable and an unproven type
@@ -2204,7 +2224,7 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 			final var elist = call.findFirstToken(TokenTypes.ELIST);
 			final var hasArgs = elist != null && elist.getChildCount() > 0;
 			final var argText = hasArgs ? "(...)" : "()";
-			log(call, MSG_METHOD, "List.of" + argText, "Arrays.asList" + argText);
+			logCollectionRewrite(ApiRule.ARRAYS_AS_LIST, call, "List.of" + argText, "Arrays.asList" + argText);
 		}
 	}
 
@@ -2229,12 +2249,13 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 		);
 		for (var call : calls) {
 			final var prefix = collectionsCopyOfReplacement(call, siblingTypes);
-			if (!CollectionRewriteSafety.preservesBehavior(copyOfRule(prefix), call, siblingTypes))
+			final var rule = copyOfRule(prefix);
+			if (!CollectionRewriteSafety.preservesBehavior(rule, call, siblingTypes))
 				continue;
 
 			final var dot = call.findFirstToken(TokenTypes.DOT);
 			final var method = dot.getFirstChild().getNextSibling();
-			log(call, MSG_METHOD, prefix + "(...)", "Collections." + method.getText() + "(...)");
+			logCollectionRewrite(rule, call, prefix + "(...)", "Collections." + method.getText() + "(...)");
 		}
 	}
 

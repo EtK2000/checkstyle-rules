@@ -42,6 +42,10 @@ record CollectionRewriteSafety(@Nonnull ProvenTypes types, @Nonnull Set<String> 
 	 */
 	private record ReadOnlyCall(int arity, boolean provesArgument) {}
 
+	/** The fewest elements {@code List.of} copies its varargs array for; it keeps up to two in fields. */
+	private static final int LIST_OF_COPIED_LENGTH = 3;
+	/** The most elements a fixed-arity {@code List.of} overload takes; more go through its varargs one. */
+	private static final int LIST_OF_FIXED_ARITY = 10;
 	/**
 	 * How deep a proof follows nested expressions, constants, locals and stream steps. A constant
 	 * initialized to itself, which only code that does not compile writes, would otherwise recurse
@@ -178,6 +182,17 @@ record CollectionRewriteSafety(@Nonnull ProvenTypes types, @Nonnull Set<String> 
 		return AstQuery.unwrapParensAndExpr(node.getFirstChild());
 	}
 
+	/** Whether {@code creation}, an array {@code new}, makes a one-dimensional array of a primitive type. */
+	@CheckReturnValue
+	private static boolean isPrimitiveVector(@Nonnull DetailAST creation) {
+		var dimensions = 0;
+		for (var child = creation.getFirstChild(); child != null; child = child.getNextSibling()) {
+			if (child.getType() == TokenTypes.ARRAY_DECLARATOR)
+				++dimensions;
+		}
+		return dimensions == 1 && ProvenTypes.isPrimitive(creation.getFirstChild().getText());
+	}
+
 	@CheckReturnValue
 	@Nonnull
 	private static Kind kindOf(@Nonnull DetailAST call) {
@@ -185,6 +200,40 @@ record CollectionRewriteSafety(@Nonnull ProvenTypes types, @Nonnull Set<String> 
 			case "emptyMap", "singletonMap", "unmodifiableMap" -> Kind.MAP;
 			default -> Kind.COLLECTION;
 		};
+	}
+
+	/**
+	 * Whether the {@code List.of} that {@code rule} rewrites {@code call} into copies an array the
+	 * replaced {@code Arrays.asList}, bare or under {@code unmodifiableList}, only views: either it
+	 * passes more than {@link #LIST_OF_FIXED_ARITY} elements, which only the varargs overload takes,
+	 * or its sole argument is a fresh array of references with {@link #LIST_OF_COPIED_LENGTH} or more
+	 * initializer elements, which {@code List.of} takes as its varargs array. A one-dimensional
+	 * primitive array is a single element of the list instead.
+	 */
+	@CheckReturnValue
+	static boolean listOfCopiesArray(@Nonnull ApiRule rule, @Nonnull DetailAST call) {
+		final var asList = switch (rule) {
+			case ARRAYS_AS_LIST -> call;
+			case UNMODIFIABLE_AS_LIST -> firstOperand(call.findFirstToken(TokenTypes.ELIST));
+			default -> null;
+		};
+		if (asList == null)
+			return false;
+
+		final var arguments = AstQuery.argumentsIn(asList);
+		if (arguments.size() > LIST_OF_FIXED_ARITY)
+			return true;
+		if (arguments.size() != 1)
+			return false;
+
+		final var creation = AstQuery.unwrapParensAndExpr(arguments.getFirst());
+		final var initializer = creation.findFirstToken(TokenTypes.ARRAY_INIT);
+		if (creation.getType() != TokenTypes.LITERAL_NEW || initializer == null || isPrimitiveVector(creation))
+			return false;
+
+		final var elements = initializer.getChildCount() - initializer.getChildCount(TokenTypes.COMMA)
+				- initializer.getChildCount(TokenTypes.RCURLY);
+		return elements >= LIST_OF_COPIED_LENGTH;
 	}
 
 	@CheckReturnValue
@@ -443,12 +492,7 @@ record CollectionRewriteSafety(@Nonnull ProvenTypes types, @Nonnull Set<String> 
 				|| creation.findFirstToken(TokenTypes.ARRAY_DECLARATOR) == null)
 			return false;
 
-		var dimensions = 0;
-		for (var child = creation.getFirstChild(); child != null; child = child.getNextSibling()) {
-			if (child.getType() == TokenTypes.ARRAY_DECLARATOR)
-				++dimensions;
-		}
-		if (dimensions == 1 && ProvenTypes.isPrimitive(creation.getFirstChild().getText()))
+		if (isPrimitiveVector(creation))
 			return true;
 
 		final var initializer = creation.findFirstToken(TokenTypes.ARRAY_INIT);

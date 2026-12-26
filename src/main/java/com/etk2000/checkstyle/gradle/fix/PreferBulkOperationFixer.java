@@ -79,6 +79,8 @@ class PreferBulkOperationFixer implements CheckstyleFixer {
 		);
 		if (op == null)
 			return FixerAst.noTarget(lines, lineIndex, charColumn);
+		if (op.sourceMayBeCopied())
+			return new SkipResult(SkipMessages.PREFER_BULK_SKIP_MAY_COPY);
 
 		final var start = new TextPos(op.startLine(), op.startIndex());
 		final var span = new TextSpan(start, new TextPos(op.endLine(), statementEnd(lines, op)));

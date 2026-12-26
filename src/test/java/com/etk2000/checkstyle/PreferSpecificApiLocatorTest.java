@@ -298,7 +298,7 @@ public class PreferSpecificApiLocatorTest {
 				"rules the corpus never drives, which would leave a dispatch arm unreachable"
 		);
 		assertEquals(
-				3828,
+				3911,
 				located,
 				"reported positions of every rule but the assertion one resolved; update when the corpus grows"
 		);

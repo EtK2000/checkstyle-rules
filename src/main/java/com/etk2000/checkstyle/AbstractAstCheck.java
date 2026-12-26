@@ -46,13 +46,19 @@ abstract class AbstractAstCheck extends AbstractCheck {
 	}
 
 	/**
-	 * Logs a violation at {@code warning} severity regardless of the configured
+	 * Logs a violation at {@code warning} severity in place of the configured
 	 * default, restoring the prior severity afterward so a later {@link #log}
 	 * from the same tree walk keeps its own (typically error) severity. Lets a
 	 * check own its per-violation severity in code rather than relying on
-	 * per-module {@code severity} config.
+	 * per-module {@code severity} config. A configured {@code ignore} stays
+	 * {@code ignore}: the module was silenced, and a warning would raise it.
 	 */
 	protected void logWarning(@Nonnull DetailAST ast, @Nonnull String msgKey, @Nonnull Object... args) {
+		if (getSeverityLevel() == SeverityLevel.IGNORE) {
+			log(ast, msgKey, args);
+			return;
+		}
+
 		final var savedSeverity = getSeverity();
 		try {
 			setSeverity(SeverityLevel.WARNING.getName());

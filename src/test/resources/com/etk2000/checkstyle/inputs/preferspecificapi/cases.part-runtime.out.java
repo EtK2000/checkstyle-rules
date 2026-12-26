@@ -140,6 +140,25 @@ class InputSpecificApiRuntimeAsListForEachIterableSliceViolation {
 }
 // === end ===
 
+// === case: runtime_as_list_fresh_parenthesized_reference_array_warns ===
+// imports: java.util.Arrays
+class InputSpecificApiRuntimeAsListFreshParenthesizedReferenceArraySliceViolation {
+	void m() {
+		final var list = Arrays.asList((new String[]{"a", "b", "c"}));
+	}
+}
+// === end ===
+
+// === case: runtime_as_list_fresh_primitive_array_of_three ===
+// imports: java.util.Arrays
+// imports: java.util.List
+class InputSpecificApiRuntimeAsListFreshPrimitiveArrayOfThreeSliceViolation {
+	void m() {
+		final var one = List.of(new int[]{1, 2, 3});
+	}
+}
+// === end ===
+
 // === case: runtime_as_list_fresh_primitive_arrays ===
 // imports: java.util.Arrays
 // imports: java.util.List
@@ -150,6 +169,25 @@ class InputSpecificApiRuntimeAsListFreshPrimitiveArraysSliceViolation {
 
 	void sized() {
 		final var one = List.of(new int[3]);
+	}
+}
+// === end ===
+
+// === case: runtime_as_list_fresh_reference_array_of_three_warns ===
+// imports: java.util.Arrays
+class InputSpecificApiRuntimeAsListFreshReferenceArrayOfThreeSliceViolation {
+	void m() {
+		final var one = Arrays.asList(new int[][]{{1}, {2}, {3}});
+	}
+}
+// === end ===
+
+// === case: runtime_as_list_fresh_reference_array_of_two ===
+// imports: java.util.Arrays
+// imports: java.util.List
+class InputSpecificApiRuntimeAsListFreshReferenceArrayOfTwoSliceViolation {
+	void m() {
+		final var one = List.of(new int[][]{{1}, {2}});
 	}
 }
 // === end ===
@@ -554,6 +592,46 @@ class InputSpecificApiRuntimeAsListLocalShadowedByNestedFieldSliceViolation {
 				return "cleared";
 			}
 		};
+	}
+}
+// === end ===
+
+// === case: runtime_as_list_ten_and_eleven_elements ===
+// imports: java.util.Arrays
+// imports: java.util.List
+class InputSpecificApiRuntimeAsListTenAndElevenElementsSliceViolation {
+	void eleven() {
+		final var list = Arrays.asList("a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k");
+	}
+
+	void ten() {
+		final var list = List.of("a", "b", "c", "d", "e", "f", "g", "h", "i", "j");
+	}
+}
+// === end ===
+
+// === case: runtime_unmodifiable_as_list_fresh_primitive_array_of_three ===
+// imports: java.util.Arrays
+// imports: java.util.Collections
+// imports: java.util.List
+class InputSpecificApiRuntimeUnmodifiableAsListFreshPrimitiveArrayOfThreeSliceViolation {
+	void m() {
+		final var list = List.of(new int[]{1, 2, 3});
+	}
+}
+// === end ===
+
+// === case: runtime_unmodifiable_as_list_ten_and_eleven_elements ===
+// imports: java.util.Arrays
+// imports: java.util.Collections
+// imports: java.util.List
+class InputSpecificApiRuntimeUnmodifiableAsListTenAndElevenElementsSliceViolation {
+	void eleven() {
+		final var list = Collections.unmodifiableList(Arrays.asList("a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"));
+	}
+
+	void ten() {
+		final var list = List.of("a", "b", "c", "d", "e", "f", "g", "h", "i", "j");
 	}
 }
 // === end ===

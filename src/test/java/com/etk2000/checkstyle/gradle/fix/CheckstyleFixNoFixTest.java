@@ -1783,6 +1783,18 @@ public class CheckstyleFixNoFixTest {
 		);
 	}
 
+	@CsvSource({
+			"preferbulkoperation, for_each_add_all_braceless, PreferBulkOperationCheck",
+			"preferspecificapi, runtime_as_list_fresh_reference_array_of_three_warns, PreferSpecificApiCheck",
+			"preferspecificapi, unmodifiable_as_list_fresh_array_of_three_warns, PreferSpecificApiCheck"
+	})
+	@ParameterizedTest
+	public void testCopyingCollectionRewriteWarningLeftUnfixed(
+			@Nonnull String topic, @Nonnull String caseName, @Nonnull String check
+	) throws Exception {
+		assertSliceUnchangedWithSkips(topic, caseName, "T.java", Map.of(check, List.of(SkipMessages.FIX_SEVERITY)));
+	}
+
 	/** The declared name is respelled as a unicode escape here: the fixture file cannot spell one. */
 	@Test
 	public void testExplicitInitializationEarlierWriteEscapedNameSkipped() throws Exception {

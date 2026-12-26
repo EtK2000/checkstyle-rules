@@ -142,6 +142,7 @@ final class SkipMessages {
 	static final String PREFER_API_ASSERT_SKIP_REPLACEMENT_SHADOWED =
 			get("prefer.api.assert.skip.replacement.shadowed");
 	static final String PREFER_API_SKIP = get("prefer.api.skip");
+	static final String PREFER_API_SKIP_COPY = get("prefer.api.skip.copy");
 	static final String PREFER_ASSERT_SKIP_ANNOTATED_TYPE = get("prefer.assert.skip.annotated.type");
 	static final String PREFER_ASSERT_SKIP_ARITY = get("prefer.assert.skip.arity");
 	static final String PREFER_ASSERT_SKIP_COMPARISON = get("prefer.assert.skip.comparison");
@@ -152,6 +153,7 @@ final class SkipMessages {
 	static final String PREFER_ASSERT_SKIP_RECORD_PATTERN = get("prefer.assert.skip.record.pattern");
 	static final String PREFER_ASSERT_SKIP_UNSLICEABLE = get("prefer.assert.skip.unsliceable");
 	static final String PREFER_BULK_SKIP_COMMENT = get("prefer.bulk.skip.comment");
+	static final String PREFER_BULK_SKIP_MAY_COPY = get("prefer.bulk.skip.may.copy");
 	static final String PREFER_BULK_SKIP_UNMERGEABLE_COMMENT = get("prefer.bulk.skip.unmergeable.comment");
 	static final String PREFER_DO_WHILE_SKIP_NO_TERMINATOR = get("prefer.do.while.skip.no.terminator");
 	static final String PREFER_DO_WHILE_SKIP_UNSLICEABLE = get("prefer.do.while.skip.unsliceable");

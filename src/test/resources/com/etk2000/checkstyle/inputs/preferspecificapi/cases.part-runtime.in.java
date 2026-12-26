@@ -134,6 +134,24 @@ class InputSpecificApiRuntimeAsListForEachIterableSliceViolation {
 }
 // === end ===
 
+// === case: runtime_as_list_fresh_parenthesized_reference_array_warns ===
+// imports: java.util.Arrays
+class InputSpecificApiRuntimeAsListFreshParenthesizedReferenceArraySliceViolation {
+	void m() {
+		final var list = Arrays.asList((new String[]{"a", "b", "c"})); // violation (warning) [javaRelease>=9][minSdk>=30]: Consider using 'List.of(...)' instead of 'Arrays.asList(...)'.
+	}
+}
+// === end ===
+
+// === case: runtime_as_list_fresh_primitive_array_of_three ===
+// imports: java.util.Arrays
+class InputSpecificApiRuntimeAsListFreshPrimitiveArrayOfThreeSliceViolation {
+	void m() {
+		final var one = Arrays.asList(new int[]{1, 2, 3}); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+	}
+}
+// === end ===
+
 // === case: runtime_as_list_fresh_primitive_arrays ===
 // imports: java.util.Arrays
 class InputSpecificApiRuntimeAsListFreshPrimitiveArraysSliceViolation {
@@ -143,6 +161,24 @@ class InputSpecificApiRuntimeAsListFreshPrimitiveArraysSliceViolation {
 
 	void sized() {
 		final var one = Arrays.asList(new int[3]); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+	}
+}
+// === end ===
+
+// === case: runtime_as_list_fresh_reference_array_of_three_warns ===
+// imports: java.util.Arrays
+class InputSpecificApiRuntimeAsListFreshReferenceArrayOfThreeSliceViolation {
+	void m() {
+		final var one = Arrays.asList(new int[][]{{1}, {2}, {3}}); // violation (warning) [javaRelease>=9][minSdk>=30]: Consider using 'List.of(...)' instead of 'Arrays.asList(...)'.
+	}
+}
+// === end ===
+
+// === case: runtime_as_list_fresh_reference_array_of_two ===
+// imports: java.util.Arrays
+class InputSpecificApiRuntimeAsListFreshReferenceArrayOfTwoSliceViolation {
+	void m() {
+		final var one = Arrays.asList(new int[][]{{1}, {2}}); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 }
 // === end ===
@@ -541,6 +577,43 @@ class InputSpecificApiRuntimeAsListLocalShadowedByNestedFieldSliceViolation {
 				return "cleared";
 			}
 		};
+	}
+}
+// === end ===
+
+// === case: runtime_as_list_ten_and_eleven_elements ===
+// imports: java.util.Arrays
+class InputSpecificApiRuntimeAsListTenAndElevenElementsSliceViolation {
+	void eleven() {
+		final var list = Arrays.asList("a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"); // violation (warning) [javaRelease>=9][minSdk>=30]: Consider using 'List.of(...)' instead of 'Arrays.asList(...)'.
+	}
+
+	void ten() {
+		final var list = Arrays.asList("a", "b", "c", "d", "e", "f", "g", "h", "i", "j"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+	}
+}
+// === end ===
+
+// === case: runtime_unmodifiable_as_list_fresh_primitive_array_of_three ===
+// imports: java.util.Arrays
+// imports: java.util.Collections
+class InputSpecificApiRuntimeUnmodifiableAsListFreshPrimitiveArrayOfThreeSliceViolation {
+	void m() {
+		final var list = Collections.unmodifiableList(Arrays.asList(new int[]{1, 2, 3})); // violation [javaRelease>=10][minSdk>=31]: Use 'List.of(...)' instead of 'Collections.unmodifiableList(...)'.
+	}
+}
+// === end ===
+
+// === case: runtime_unmodifiable_as_list_ten_and_eleven_elements ===
+// imports: java.util.Arrays
+// imports: java.util.Collections
+class InputSpecificApiRuntimeUnmodifiableAsListTenAndElevenElementsSliceViolation {
+	void eleven() {
+		final var list = Collections.unmodifiableList(Arrays.asList("a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k")); // violation (warning) [javaRelease>=10][minSdk>=31]: Consider using 'List.of(...)' instead of 'Collections.unmodifiableList(...)'.
+	}
+
+	void ten() {
+		final var list = Collections.unmodifiableList(Arrays.asList("a", "b", "c", "d", "e", "f", "g", "h", "i", "j")); // violation [javaRelease>=10][minSdk>=31]: Use 'List.of(...)' instead of 'Collections.unmodifiableList(...)'.
 	}
 }
 // === end ===

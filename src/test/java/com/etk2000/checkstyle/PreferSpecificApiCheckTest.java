@@ -1066,6 +1066,29 @@ public class PreferSpecificApiCheckTest {
 	}
 
 	/**
+	 * A trailing comma adds no element to a fresh array, so two elements and a comma stay an error
+	 * while three warn. No slice can hold one: NoArrayTrailingComma rejects it in a fixture.
+	 */
+	@Test
+	public void trailingCommaIsNoElement() throws Exception {
+		assertEquals(
+				List.of(
+						"5:error:Use 'List.of(...)' instead of 'Arrays.asList(...)'.",
+						"6:warning:Consider using 'List.of(...)' instead of 'Arrays.asList(...)'."
+				),
+				inlineEventsOf("""
+						import java.util.Arrays;
+
+						class P {
+							void m() {
+								final var two = Arrays.asList(new String[]{"a", "b",});
+								final var three = Arrays.asList(new String[]{"a", "b", "c",});
+							}
+						}""")
+		);
+	}
+
+	/**
 	 * A bare-name receiver whose type nothing proves fails open as an implicitly typed lambda
 	 * parameter, bare or written {@code var}, or an inherited field, and closed as a {@code var}
 	 * local, whose initializer may be of any type.

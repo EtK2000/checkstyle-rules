@@ -357,6 +357,8 @@ class PreferSpecificApiFixer implements CheckstyleFixer {
 		);
 		if (target == null)
 			return FixerAst.noTarget(lines, lineIndex, charColumn);
+		if (PreferSpecificApiCheck.listOfCopiesArray(target.rule(), target.node()))
+			return new SkipResult(SkipMessages.PREFER_API_SKIP_COPY);
 
 		if (target.rule() == ApiRule.REPLACE_ALL && target.replacement() != null) {
 			final var respelled = rewriteRespelledReplaceAll(lines, target);

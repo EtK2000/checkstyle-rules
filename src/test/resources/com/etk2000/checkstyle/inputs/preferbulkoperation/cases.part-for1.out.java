@@ -10,7 +10,8 @@ class InputPreferBulkOperationForEachAddAllAnnotatedTypeWitnessSliceViolation {
 	}
 
 	void m(List<String> target, List<String> source) {
-		target.addAll(source);
+		for (var item : source)
+			target.<@A String>add(item);
 	}
 }
 // === end ===
@@ -25,16 +26,18 @@ class InputPreferBulkOperationForEachAddAllAnonInheritedTargetSliceViolation {
 
 	Base holder = new Base() {
 		void run(List<String> source) {
-			target.addAll(source);
+			for (var item : source)
+				target.add(item);
 		}
 	};
 }
 // === end ===
 
 // === case: for_each_add_all_braced ===
+// imports: java.util.HashSet
 // imports: java.util.List
 class InputPreferBulkOperationForEachAddAllBracedSliceViolation {
-	void m(List<String> target, List<String> source) {
+	void m(HashSet<String> target, List<String> source) {
 		target.addAll(source);
 	}
 }
@@ -44,7 +47,8 @@ class InputPreferBulkOperationForEachAddAllBracedSliceViolation {
 // imports: java.util.List
 class InputPreferBulkOperationForEachAddAllBracelessSliceViolation {
 	void m(List<String> target, List<String> source) {
-		target.addAll(source);
+		for (var item : source)
+			target.add(item);
 	}
 }
 // === end ===
@@ -53,18 +57,8 @@ class InputPreferBulkOperationForEachAddAllBracelessSliceViolation {
 // imports: java.util.List
 class InputPreferBulkOperationForEachAddAllBracelessWithTrailingCommentSliceViolation {
 	void m(List<String> target, List<String> source) {
-		target.addAll(source); // some message
-	}
-}
-// === end ===
-
-// === case: for_each_add_all_dotted_target_type_witness ===
-// imports: java.util.List
-class InputPreferBulkOperationForEachAddAllDottedTargetTypeWitnessSliceViolation {
-	List<String> target;
-
-	void m(List<String> source) {
-		this.target.addAll(source);
+		for (var item : source) // some message
+			target.add(item);
 	}
 }
 // === end ===
@@ -73,7 +67,8 @@ class InputPreferBulkOperationForEachAddAllDottedTargetTypeWitnessSliceViolation
 // imports: java.util.List
 class InputPreferBulkOperationForEachAddAllDoubleParenSourceSliceViolation {
 	void m(List<String> target, List<String> source) {
-		target.addAll(source);
+		for (var item : ((source)))
+			target.add(item);
 	}
 }
 // === end ===
@@ -85,7 +80,8 @@ enum InputPreferBulkOperationForEachAddAllEnumConstantTargetSliceViolation {
 	A {
 		@Override
 		void go(List<String> source) {
-			target.addAll(source);
+			for (var item : source)
+				target.add(item);
 		}
 	};
 
@@ -100,7 +96,8 @@ enum InputPreferBulkOperationForEachAddAllEnumConstantTargetSliceViolation {
 // imports: java.util.List
 class InputPreferBulkOperationForEachAddAllGenericCallSourceSliceViolation {
 	void m(List<String> target, List<String> source) {
-		target.addAll(List.<String>copyOf(source));
+		for (var item : List.<String>copyOf(source))
+			target.add(item);
 	}
 }
 // === end ===
@@ -109,7 +106,31 @@ class InputPreferBulkOperationForEachAddAllGenericCallSourceSliceViolation {
 // imports: java.util.List
 class InputPreferBulkOperationForEachAddAllGenericCallSourceTargetTypeWitnessSliceViolation {
 	void m(List<String> target, List<String> source) {
-		target.addAll(List.<String>copyOf(source));
+		for (var item : List.<String>copyOf(source))
+			target.<String>add(item);
+	}
+}
+// === end ===
+
+// === case: for_each_add_all_list_typed_targets_warns ===
+// imports: java.util.ArrayList
+// imports: java.util.Collection
+// imports: java.util.LinkedList
+// imports: java.util.List
+class InputPreferBulkOperationForEachAddAllListTypedTargetsSliceViolation {
+	void arrayList(ArrayList<String> target, List<String> source) {
+		for (var item : source)
+			target.add(item);
+	}
+
+	void collection(Collection<String> target, List<String> source) {
+		for (var item : source)
+			target.add(item);
+	}
+
+	void linkedList(LinkedList<String> target, List<String> source) {
+		for (var item : source)
+			target.add(item);
 	}
 }
 // === end ===
@@ -119,7 +140,8 @@ class InputPreferBulkOperationForEachAddAllGenericCallSourceTargetTypeWitnessSli
 // imports: java.util.Map
 class InputPreferBulkOperationForEachAddAllMethodCallSourceSliceViolation {
 	void m(List<String> target, Map<String, String> map) {
-		target.addAll(map.values());
+		for (var item : map.values())
+			target.add(item);
 	}
 }
 // === end ===
@@ -128,7 +150,9 @@ class InputPreferBulkOperationForEachAddAllMethodCallSourceSliceViolation {
 // imports: java.util.List
 class InputPreferBulkOperationForEachAddAllMultiLineDottedSourceSliceViolation {
 	void m(List<String> target, List<String> src) {
-		target.addAll(src.subList(0, 1));
+		for (var item : src
+				.subList(0, 1))
+			target.add(item);
 	}
 }
 // === end ===
@@ -141,7 +165,11 @@ class InputPreferBulkOperationForEachAddAllMultiLineParenSourceSliceViolation {
 	}
 
 	void m(List<String> target, int a, int b) {
-		target.addAll(getList(a, b));
+		for (var item : getList(
+				a,
+				b
+		))
+			target.add(item);
 	}
 }
 // === end ===
@@ -150,7 +178,11 @@ class InputPreferBulkOperationForEachAddAllMultiLineParenSourceSliceViolation {
 // imports: java.util.List
 class InputPreferBulkOperationForEachAddAllMultiLineStringLiteralMidSpanSliceViolation {
 	void m(List<String> target, List<String> src) {
-		target.addAll(src.subList("a".length(), 2));
+		for (var item : src.subList(
+				"a".length(),
+				2
+		))
+			target.add(item);
 	}
 }
 // === end ===
@@ -159,7 +191,9 @@ class InputPreferBulkOperationForEachAddAllMultiLineStringLiteralMidSpanSliceVio
 // imports: java.util.List
 class InputPreferBulkOperationForEachAddAllMultiLineSupplementaryEndLineSliceViolation {
 	void m(List<String> target, List<String> src) {
-		target.addAll(src.subList(0, "𝐀".length()));
+		for (var item : src
+				.subList(0, "𝐀".length()))
+			target.add(item);
 	}
 }
 // === end ===
@@ -169,7 +203,8 @@ class InputPreferBulkOperationForEachAddAllMultiLineSupplementaryEndLineSliceVio
 // imports: java.util.Map
 class InputPreferBulkOperationForEachAddAllNestedGenericTypeWitnessSliceViolation {
 	void m(List<Map<String, Integer>> target, List<Map<String, Integer>> source) {
-		target.addAll(source);
+		for (var item : source)
+			target.<Map<String, Integer>>add(item);
 	}
 }
 // === end ===
@@ -182,7 +217,75 @@ class InputPreferBulkOperationForEachAddAllNestedParenSourceSliceViolation {
 	}
 
 	void m(List<String> target, int a, int b) {
-		target.addAll(getList(a, b));
+		for (var item : getList(a, b))
+			target.add(item);
+	}
+}
+// === end ===
+
+// === case: for_each_add_all_non_list_targets ===
+// imports: java.util.ArrayDeque
+// imports: java.util.Deque
+// imports: java.util.EnumSet
+// imports: java.util.HashSet
+// imports: java.util.LinkedHashSet
+// imports: java.util.List
+// imports: java.util.PriorityQueue
+// imports: java.util.Queue
+// imports: java.util.Set
+// imports: java.util.TreeSet
+// imports: java.util.concurrent.CopyOnWriteArraySet
+// imports: java.util.concurrent.TimeUnit
+// imports: javax.print.attribute.standard.JobStateReason
+// imports: javax.print.attribute.standard.JobStateReasons
+class InputPreferBulkOperationForEachAddAllNonListTargetsSliceViolation {
+	void arrayDeque(ArrayDeque<String> target, List<String> source) {
+		target.addAll(source);
+	}
+
+	void copyOnWriteArraySet(CopyOnWriteArraySet<String> target, List<String> source) {
+		for (var item : source)
+			target.add(item);
+	}
+
+	void deque(Deque<String> target, List<String> source) {
+		for (var item : source)
+			target.add(item);
+	}
+
+	void enumSet(EnumSet<TimeUnit> target, List<TimeUnit> source) {
+		target.addAll(source);
+	}
+
+	void hashSet(HashSet<String> target, List<String> source) {
+		target.addAll(source);
+	}
+
+	void jobStateReasons(JobStateReasons target, List<JobStateReason> source) {
+		for (var item : source)
+			target.add(item);
+	}
+
+	void linkedHashSet(LinkedHashSet<String> target, List<String> source) {
+		target.addAll(source);
+	}
+
+	void priorityQueue(PriorityQueue<String> target, List<String> source) {
+		target.addAll(source);
+	}
+
+	void queue(Queue<String> target, List<String> source) {
+		for (var item : source)
+			target.add(item);
+	}
+
+	void set(Set<String> target, List<String> source) {
+		for (var item : source)
+			target.add(item);
+	}
+
+	void treeSet(TreeSet<String> target, List<String> source) {
+		target.addAll(source);
 	}
 }
 // === end ===
@@ -294,6 +397,20 @@ class InputPreferBulkOperationForEachAddAllNotReportedParenthesizedNullLocalTarg
 }
 // === end ===
 
+// === case: for_each_add_all_not_reported_same_file_subclass_target ===
+// imports: java.util.HashSet
+// imports: java.util.List
+class InputPreferBulkOperationForEachAddAllNotReportedSameFileSubclassTargetSliceViolation {
+	static class Names extends HashSet<String> {
+	}
+
+	void m(List<String> source, Names target) {
+		for (var item : source)
+			target.add(item);
+	}
+}
+// === end ===
+
 // === case: for_each_add_all_not_reported_side_effecting_call_target ===
 // imports: java.util.ArrayList
 // imports: java.util.List
@@ -375,9 +492,10 @@ class InputPreferBulkOperationForEachAddAllNotReportedTargetSelectsAFieldNamedLi
 // === end ===
 
 // === case: for_each_add_all_one_liner ===
+// imports: java.util.HashSet
 // imports: java.util.List
 class InputPreferBulkOperationForEachAddAllOneLinerSliceViolation {
-	void m(List<String> target, List<String> source) {
+	void m(HashSet<String> target, List<String> source) {
 		target.addAll(source);
 	}
 }
@@ -387,7 +505,23 @@ class InputPreferBulkOperationForEachAddAllOneLinerSliceViolation {
 // imports: java.util.List
 class InputPreferBulkOperationForEachAddAllParenSourceSliceViolation {
 	void m(List<String> target, List<String> source) {
-		target.addAll(source);
+		for (var item : (source))
+			target.add(item);
+	}
+}
+// === end ===
+
+// === case: for_each_add_all_parenthesized_target ===
+// imports: java.util.HashSet
+// imports: java.util.List
+class InputPreferBulkOperationForEachAddAllParenthesizedTargetSliceViolation {
+	void hashSet(List<String> source, HashSet<String> target) {
+		(target).addAll(source);
+	}
+
+	void list(List<String> source, List<String> target) {
+		for (var item : source)
+			(target).add(item);
 	}
 }
 // === end ===
@@ -400,7 +534,8 @@ class InputPreferBulkOperationForEachAddAllQualifiedTargetTypeWitnessSliceViolat
 	}
 
 	void m(List<String> source) {
-		Holder.list.addAll(source);
+		for (var item : source)
+			Holder.list.<String>add(item);
 	}
 }
 // === end ===
@@ -414,7 +549,8 @@ class InputPreferBulkOperationForEachAddAllQualifiedTypeWitnessSliceViolation {
 	}
 
 	void m(List<Box.Item> target, List<Box.Item> source) {
-		target.addAll(source);
+		for (var item : source)
+			target.<Box.Item>add(item);
 	}
 }
 // === end ===
@@ -427,7 +563,8 @@ class InputPreferBulkOperationForEachAddAllSideEffectingSourceLocalTargetSliceVi
 
 	List<String> reset() {
 		final List<String> copy = new ArrayList<>();
-		copy.addAll(seeded());
+		for (var name : seeded())
+			copy.add(name);
 		return copy;
 	}
 
@@ -442,15 +579,17 @@ class InputPreferBulkOperationForEachAddAllSideEffectingSourceLocalTargetSliceVi
 // imports: java.util.List
 class InputPreferBulkOperationForEachAddAllSpacedTypeWitnessSliceViolation {
 	void m(List<String> target, List<String> source) {
-		target.addAll(source);
+		for (var item : source)
+			target. <String> add(item);
 	}
 }
 // === end ===
 
 // === case: for_each_add_all_supplementary_before_stray_semicolon ===
+// imports: java.util.HashSet
 // imports: java.util.List
 class InputPreferBulkOperationForEachAddAllSupplementaryBeforeStraySemicolonSliceViolation {
-	void m(List<String> target𝐀, List<String> source) {
+	void m(HashSet<String> target𝐀, List<String> source) {
 		target𝐀.addAll(source);
 	}
 }
@@ -460,7 +599,8 @@ class InputPreferBulkOperationForEachAddAllSupplementaryBeforeStraySemicolonSlic
 // imports: java.util.List
 class InputPreferBulkOperationForEachAddAllSupplementaryBeforeTargetSliceViolation {
 	void m(List<String> target𝐀, List<String> source) {
-		target𝐀.addAll(source);
+		for (var item : source)
+			target𝐀.add(item);
 	}
 }
 // === end ===
@@ -469,7 +609,8 @@ class InputPreferBulkOperationForEachAddAllSupplementaryBeforeTargetSliceViolati
 // imports: java.util.List
 class InputPreferBulkOperationForEachAddAllSupplementaryInsideSourceSliceViolation {
 	void m(List<String> target) {
-		target.addAll(List.of("𝐀", "x"));
+		for (var item : List.of("𝐀", "x"))
+			target.add(item);
 	}
 }
 // === end ===
@@ -478,7 +619,8 @@ class InputPreferBulkOperationForEachAddAllSupplementaryInsideSourceSliceViolati
 // imports: java.util.List
 class InputPreferBulkOperationForEachAddAllSupplementaryTrailingOnlySliceViolation {
 	void m(List<String> target, List<String> source) {
-		target.addAll(source); // 𝐀
+		for (var item : source)
+			target.add(item); // 𝐀
 	}
 }
 // === end ===
@@ -487,7 +629,8 @@ class InputPreferBulkOperationForEachAddAllSupplementaryTrailingOnlySliceViolati
 // imports: java.util.List
 class InputPreferBulkOperationForEachAddAllTargetElementOfAParameterSliceViolation {
 	void m(List<Integer>[] buckets, List<Integer> indices, int row) {
-		buckets[row].addAll(indices);
+		for (var index : indices)
+			buckets[row].add(index);
 	}
 }
 // === end ===
@@ -496,7 +639,20 @@ class InputPreferBulkOperationForEachAddAllTargetElementOfAParameterSliceViolati
 // imports: java.util.List
 class InputPreferBulkOperationForEachAddAllTargetTypeWitnessSliceViolation {
 	void m(List<String> target, List<String> source) {
-		target.addAll(source);
+		for (var item : source)
+			target.<String>add(item);
+	}
+}
+// === end ===
+
+// === case: for_each_add_all_warning_beside_collections_add_all ===
+// imports: java.util.Collections
+// imports: java.util.List
+class InputPreferBulkOperationForEachAddAllWarningBesideCollectionsAddAllSliceViolation {
+	void m(List<String> target, List<String> source, String[] names) {
+		for (var item : source)
+			target.add(item);
+		Collections.addAll(target, names);
 	}
 }
 // === end ===

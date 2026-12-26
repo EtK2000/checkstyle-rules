@@ -1,9 +1,22 @@
 package com.etk2000.checkstyle.inputs.preferbulkoperation;
 
+// === case: for_each_add_all_dotted_target_type_witness ===
+// imports: java.util.HashSet
+// imports: java.util.List
+class InputPreferBulkOperationForEachAddAllDottedTargetTypeWitnessSliceViolation {
+	HashSet<String>target;
+
+	void m(List<String> source) {
+		target.addAll(source);
+	}
+}
+// === end ===
+
 // === case: for_each_lambda_add_all_dotted_target ===
+// imports: java.util.HashSet
 // imports: java.util.List
 class InputPreferBulkOperationForEachLambdaAddAllDottedTargetSliceViolation {
-	List<String> other;
+	HashSet<String>other;
 
 	void m(List<String> list) {
 		other.addAll(list);
@@ -52,9 +65,10 @@ class InputPreferBulkOperationForEachLambdaPutAllPreservesTrailingContentSliceVi
 // === end ===
 
 // === case: for_each_method_ref_add_dotted_receiver ===
+// imports: java.util.HashSet
 // imports: java.util.List
 class InputPreferBulkOperationForEachMethodRefAddDottedReceiverSliceViolation {
-	List<String> other;
+	HashSet<String>other;
 
 	void m(List<String> list) {
 		other.addAll(list);

@@ -40,6 +40,29 @@ public class PreferBulkOperationCheckTest {
 	}
 
 	/**
+	 * A check configured with {@code severity="ignore"} keeps its warnings ignored: the warning
+	 * severity only lowers an error, it never raises an ignored violation.
+	 */
+	@Test
+	public void configuredIgnoreSeverityKeepsAWarningIgnored() throws Exception {
+		final var source = String.join(
+				"\n", TestResources.loadCaseSlice("preferbulkoperation", "for_each_add_all_parenthesized_target").inputLines()
+		);
+		assertEquals(
+				List.of("error", "warning"),
+				BaseCheckTest.runCheckInline(PreferBulkOperationCheck.class, source).stream()
+						.map(event -> event.getSeverityLevel().getName())
+						.toList()
+		);
+		assertEquals(
+				List.of("ignore", "ignore"),
+				BaseCheckTest.runCheckInline(PreferBulkOperationCheck.class, source, "severity", "ignore").stream()
+						.map(event -> event.getSeverityLevel().getName())
+						.toList()
+		);
+	}
+
+	/**
 	 * A single-type import names the JDK class outright (JLS 7.5.1), so the sibling homonyms beside
 	 * the file do not take the names and every loop is reported.
 	 */
@@ -51,9 +74,9 @@ public class PreferBulkOperationCheckTest {
 		);
 		assertEquals(
 				List.of(
-						"11:error:Use 'target.addAll(source)' instead of a loop that adds elements one at a time.",
+						"11:warning:Consider using 'target.addAll(source)' instead of a loop that adds elements one at a time, though addAll may copy 'source' into an array first.",
 						"16:error:Use 'Collections.addAll(target, source)' instead of a loop that adds elements one at a time.",
-						"21:error:Use 'target.addAll(source)' instead of a loop that adds elements one at a time.",
+						"21:warning:Consider using 'target.addAll(source)' instead of a loop that adds elements one at a time, though addAll may copy 'source' into an array first.",
 						"26:error:Use 'Arrays.fill(arr, 0)' instead of a loop that assigns a constant."
 				),
 				events.stream().map(event ->
@@ -170,7 +193,9 @@ public class PreferBulkOperationCheckTest {
 				""";
 		assertEquals(List.of(), BaseCheckTest.runCheckInline(PreferBulkOperationCheck.class, source));
 		assertEquals(
-				List.of("12:error:Use 'out.addAll(extras)' instead of a loop that adds elements one at a time."),
+				List.of(
+						"12:warning:Consider using 'out.addAll(extras)' instead of a loop that adds elements one at a time, though addAll may copy 'extras' into an array first."
+				),
 				BaseCheckTest.runCheckInline(
 						PreferBulkOperationCheck.class, source.replace("out = null;", "out = seed;")
 				).stream()

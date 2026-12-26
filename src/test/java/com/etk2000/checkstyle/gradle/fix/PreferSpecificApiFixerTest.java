@@ -5,11 +5,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.etk2000.checkstyle.BaseCheckTest;
 import com.etk2000.checkstyle.PreferSpecificApiCheck;
+import com.etk2000.checkstyle.TestResources;
 import com.puppycrawl.tools.checkstyle.api.AuditEvent;
+import com.puppycrawl.tools.checkstyle.api.SeverityLevel;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -81,6 +84,39 @@ public class PreferSpecificApiFixerTest {
 		final var lineIndex = events.getFirst().getLine() - 1;
 		final var column = CheckstyleFixAction.eventCharIndex(lines.get(lineIndex), events.getFirst());
 		assertEquals(new SkipResult(SkipMessages.PREFER_API_SKIP), fixer.fix(lines, lineIndex, column));
+	}
+
+	/**
+	 * The fixer refuses a rewrite the check only warns about, as the pipeline never hands it one:
+	 * the {@code List.of} it would write copies what the replaced call views. The error beside it
+	 * in each slice, two array elements or ten literal ones, is rewritten.
+	 */
+	@ParameterizedTest
+	@ValueSource(
+			strings = {
+					"as_list_fresh_string_arrays",
+					"runtime_as_list_ten_and_eleven_elements",
+					"unmodifiable_as_list_fresh_string_arrays"
+			}
+	)
+	public void testCopyingCollectionRewriteWarningSkips(@Nonnull String caseName) throws Exception {
+		final var source = FullPipelineRunner.stripViolationComments(
+				String.join("\n", TestResources.loadCaseSlice(TOPIC, caseName).inputLines())
+		);
+		final var lines = List.of(source.split("\n"));
+		final var outcomes = new ArrayList<>();
+		for (var event : BaseCheckTest.runCheckInline(PreferSpecificApiCheck.class, source, "minSdk", "35")) {
+			final var lineIndex = event.getLine() - 1;
+			final var attempt = fixer.fix(lines, lineIndex, CheckstyleFixAction.eventCharIndex(lines.get(lineIndex), event));
+			outcomes.add(List.of(event.getSeverityLevel(), attempt instanceof FixResult ? FixResult.class : attempt));
+		}
+		assertEquals(
+				List.of(
+						List.of(SeverityLevel.WARNING, new SkipResult(SkipMessages.PREFER_API_SKIP_COPY)),
+						List.of(SeverityLevel.ERROR, FixResult.class)
+				),
+				outcomes
+		);
 	}
 
 	@Test

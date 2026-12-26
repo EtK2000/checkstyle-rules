@@ -4,7 +4,8 @@ package com.etk2000.checkstyle.inputs.preferbulkoperation;
 // imports: java.util.List
 class InputPreferBulkOperationAddAllIndexedSliceViolation {
 	void m(List<String> target, List<String> source) {
-		target.addAll(source);
+		for (var i = 0; i < source.size(); ++i)
+			target.add(source.get(i));
 	}
 }
 // === end ===
@@ -13,7 +14,8 @@ class InputPreferBulkOperationAddAllIndexedSliceViolation {
 // imports: java.util.List
 class InputPreferBulkOperationAddAllIndexedBothTypeWitnessSliceViolation {
 	void m(List<String> target, List<String> source) {
-		target.addAll(source);
+		for (var i = 0; i < source.size(); ++i)
+			target.<String>add(source.<String>get(i));
 	}
 }
 // === end ===
@@ -22,7 +24,8 @@ class InputPreferBulkOperationAddAllIndexedBothTypeWitnessSliceViolation {
 // imports: java.util.List
 class InputPreferBulkOperationAddAllIndexedGetTypeWitnessSliceViolation {
 	void m(List<String> target, List<String> source) {
-		target.addAll(source);
+		for (var i = 0; i < source.size(); ++i)
+			target.add(source.<String>get(i));
 	}
 }
 // === end ===
@@ -107,9 +110,20 @@ class InputPreferBulkOperationAddAllIndexedNotReportedTargetReadsTheLoopVariable
 // === end ===
 
 // === case: add_all_indexed_post_inc ===
+// imports: java.util.HashSet
 // imports: java.util.List
 class InputPreferBulkOperationAddAllIndexedPostIncSliceViolation {
-	void m(List<String> target, List<String> source) {
+	void m(HashSet<String> target, List<String> source) {
+		target.addAll(source);
+	}
+}
+// === end ===
+
+// === case: add_all_indexed_set_target ===
+// imports: java.util.HashSet
+// imports: java.util.List
+class InputPreferBulkOperationAddAllIndexedSetTargetSliceViolation {
+	void m(HashSet<String> target, List<String> source) {
 		target.addAll(source);
 	}
 }
@@ -119,7 +133,8 @@ class InputPreferBulkOperationAddAllIndexedPostIncSliceViolation {
 // imports: java.util.List
 class InputPreferBulkOperationAddAllIndexedSourceElementOfAParameterSliceViolation {
 	void m(List<String> target, List<String>[] sources, int row) {
-		target.addAll(sources[row]);
+		for (var i = 0; i < sources[row].size(); ++i)
+			target.add(sources[row].get(i));
 	}
 }
 // === end ===
@@ -128,7 +143,8 @@ class InputPreferBulkOperationAddAllIndexedSourceElementOfAParameterSliceViolati
 // imports: java.util.List
 class InputPreferBulkOperationAddAllIndexedTargetElementOfAParameterSliceViolation {
 	void m(List<String>[] buckets, List<String> source, int row) {
-		buckets[row].addAll(source);
+		for (var i = 0; i < source.size(); ++i)
+			buckets[row].add(source.get(i));
 	}
 }
 // === end ===
@@ -137,7 +153,8 @@ class InputPreferBulkOperationAddAllIndexedTargetElementOfAParameterSliceViolati
 // imports: java.util.List
 class InputPreferBulkOperationAddAllIndexedTargetTypeWitnessSliceViolation {
 	void m(List<String> target, List<String> source) {
-		target.addAll(source);
+		for (var i = 0; i < source.size(); ++i)
+			target.<String>add(source.get(i));
 	}
 }
 // === end ===
@@ -452,9 +469,10 @@ class InputPreferBulkOperationCollectionsAddAllVarargsVarAliasSliceViolation {
 // === end ===
 
 // === case: indexed_add_all_braced ===
+// imports: java.util.HashSet
 // imports: java.util.List
 class InputPreferBulkOperationIndexedAddAllBracedSliceViolation {
-	void m(List<String> target, List<String> source) {
+	void m(HashSet<String> target, List<String> source) {
 		target.addAll(source);
 	}
 }
@@ -464,7 +482,8 @@ class InputPreferBulkOperationIndexedAddAllBracedSliceViolation {
 // imports: java.util.List
 class InputPreferBulkOperationIndexedAddAllParenSourceSliceViolation {
 	void m(List<String> target, List<String> source) {
-		target.addAll(source);
+		for (var i = 0; i < (source).size(); ++i)
+			target.add((source).get(i));
 	}
 }
 // === end ===
@@ -632,7 +651,8 @@ class InputPreferBulkOperationPutAllEntrySetTargetTypeWitnessSliceViolation {
 class InputPreferBulkOperationTypeShadowingAddAllArrayListDeclaredInASiblingClassSliceViolation {
 	static class Holder {
 		void m(ArrayList<String> target, List<String> source) {
-			target.addAll(source);
+			for (var item : source)
+				target.add(item);
 		}
 	}
 
@@ -653,7 +673,8 @@ class InputPreferBulkOperationTypeShadowingAddAllBesideATypeNotNamedArrayListSli
 	}
 
 	void m(ArrayList<String> target, List<String> source) {
-		target.addAll(source);
+		for (var item : source)
+			target.add(item);
 	}
 }
 // === end ===

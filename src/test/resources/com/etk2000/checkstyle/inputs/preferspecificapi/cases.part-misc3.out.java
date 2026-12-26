@@ -504,6 +504,42 @@ class InputSpecificApiCopyOfUnmodifiableAsListBlockCommentSliceViolation {
 }
 // === end ===
 
+// === case: unmodifiable_as_list_fresh_array_of_three_warns ===
+// imports: java.util.Arrays
+// imports: java.util.Collections
+class InputSpecificApiCopyOfUnmodifiableAsListFreshArrayOfThreeSliceViolation {
+	void m() {
+		final var list = Collections.unmodifiableList(Arrays.asList(new int[][]{{1}, {2}, {3}}));
+	}
+}
+// === end ===
+
+// === case: unmodifiable_as_list_fresh_array_of_two ===
+// imports: java.util.Arrays
+// imports: java.util.Collections
+// imports: java.util.List
+class InputSpecificApiCopyOfUnmodifiableAsListFreshArrayOfTwoSliceViolation {
+	void m() {
+		final var list = List.of(new int[][]{{1}, {2}});
+	}
+}
+// === end ===
+
+// === case: unmodifiable_as_list_fresh_string_arrays ===
+// imports: java.util.Arrays
+// imports: java.util.Collections
+// imports: java.util.List
+class InputSpecificApiCopyOfUnmodifiableAsListFreshStringArraysSliceViolation {
+	void three() {
+		final var list = Collections.unmodifiableList(Arrays.asList(new String[]{"a", "b", "c"}));
+	}
+
+	void two() {
+		final var list = List.of(new String[]{"a", "b"});
+	}
+}
+// === end ===
+
 // === case: unmodifiable_as_list_nested_call ===
 // imports: java.util.Arrays
 // imports: java.util.Collections

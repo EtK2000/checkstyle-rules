@@ -93,7 +93,7 @@ beside a `List.size() == 0`, or a `Map.get(0)` beside a `List.get(0)`.
 
 | Pattern | Replacement | Auto-fix |
 | --- | --- | --- |
-| `Arrays.asList(...)` | `List.of(...)` | Yes, when every element is proven non-null, a sole argument is no array but a fresh one, and the list is only read (see "Not flagged by check (runtime behavior)") |
+| `Arrays.asList(...)` | `List.of(...)` | Yes, when every element is proven non-null, there are at most ten of them, a sole argument is no array but a fresh one (a one-dimensional primitive array, or one with at most two elements: `Arrays.asList(new String[]{"a", "b",})` counts two, see "Not supported"), and the list is only read (see "Not flagged by check (runtime behavior)") |
 | `Collections.emptyList()` | `List.of()` | Yes, when the list is only read (same section) |
 | `Collections.emptyMap()` | `Map.of()` | Yes, when the map is only read (same section) |
 | `Collections.emptySet()` | `Set.of()` | Yes, when the set is only read (same section) |
@@ -106,7 +106,7 @@ beside a `List.size() == 0`, or a `Map.get(0)` beside a `List.get(0)`.
 | Pattern | Replacement | Auto-fix |
 | --- | --- | --- |
 | `Collections.unmodifiableList(List.of(...))` / `Collections.unmodifiableList(List.copyOf(list))` | `List.copyOf(...)` | Yes, when the result is only read; any other argument is not reported (see "Not flagged by check (runtime behavior)") |
-| `Collections.unmodifiableList(Arrays.asList(...))` | `List.of(...)` | Yes, when the `Arrays.asList` rewrite would be (proven elements, no array but a fresh one) and the list is only read (same section) |
+| `Collections.unmodifiableList(Arrays.asList(...))` | `List.of(...)` | Yes, when the `Arrays.asList` rewrite would be (at most ten proven elements, no array but a fresh one that is a one-dimensional primitive array or has at most two elements: `Collections.unmodifiableList(Arrays.asList(new int[]{1, 2, 3}))` -> `List.of(new int[]{1, 2, 3})`) and the list is only read (same section) |
 | `Collections.unmodifiableMap(Map.of(...))` / `Map.ofEntries(...)` / `Map.copyOf(map)` | `Map.copyOf(...)` | Yes, when the map is only read; any other argument is not reported (same section) |
 | `Collections.unmodifiableSet(Set.of(...))` / `Set.copyOf(set)` | `Set.copyOf(...)` | Yes, when the set is only read; any other argument is not reported (same section) |
 
@@ -143,6 +143,8 @@ beside a `List.size() == 0`, or a `Map.get(0)` beside a `List.get(0)`.
 
 | Pattern | Reason |
 | --- | --- |
+| `Arrays.asList(new String[]{"a", "b", "c"})`, `Arrays.asList((new String[]{"a", "b", "c"}))`, `Arrays.asList(new int[][]{{1}, {2}, {3}})` and `Collections.unmodifiableList(Arrays.asList(new String[]{"a", "b", "c"}))`: a sole fresh array of references with three or more elements, parenthesized or not | Reported as a warning, never fixed: `Consider using 'List.of(...)' instead of 'Arrays.asList(...)'.` (`... instead of 'Collections.unmodifiableList(...)'.` for the wrapped form). `List.of` takes the array as its varargs array and copies it from three elements on, where `Arrays.asList` only views it. Two elements (`new String[]{"a", "b"}`) are kept without a copy, and a one-dimensional primitive array (`new int[]{1, 2, 3}`) is a single element of the list, so both are fixed. In the full fix run the redundant array creation fix first turns an unparenthesized `new String[]{"a", "b", "c"}` into `"a", "b", "c"`, which is then fixed as a literal list. The fixer, handed one directly, refuses it: `cannot rewrite: List.of would copy the elements the call only views, so the call is only a warning` |
+| `Arrays.asList("a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k")` and `Collections.unmodifiableList(Arrays.asList(...))` around the same eleven elements: more than ten elements | Reported as a warning, never fixed, with the same messages and skip reason. `List.of` has fixed-arity overloads for up to ten elements only, so eleven go through its varargs overload, which copies the array `Arrays.asList` views. Ten elements are fixed |
 | `.indexOf(str) != -1` and its five other comparison forms | `contains` takes the needle, not the comparison, so the edit restructures the expression rather than substituting a span |
 | A call or comparison whose rewritten span crosses a line break (`list.size()\n== 0`, `Collections.sort(\n list\n)`) | the replacement would have to collapse lines, which can push the result past the line limit and contend with the formatting fixers; the reported-but-unfixed shapes include `.stream()` chains, zero-comparisons, `Collections.sort`, `String.format` and `findFirst().isPresent()` broken across lines |
 | `r.get(r.size() - 1)` / `r.remove(r.size() - 1)` where `r` has side effects (`getList().get(getList().size() - 1)`) | the source evaluates `r` twice and `getLast()` evaluates it once, so the rewrite would change how many times the receiver runs |
@@ -151,6 +153,13 @@ beside a `List.size() == 0`, or a `Map.get(0)` beside a `List.get(0)`.
 | An unqualified assertion whose enclosing class, or a class enclosing that one, declares or inherits a method named like the replacement (`static void assertNull(int code)` beside `assertEquals(null, value)`, or a `void assertNull(Object)` the class inherits from `Outer<Object>.Inner`) | the bare replacement would bind to that method rather than to JUnit's (JLS 15.12.1). A static `assertNull` on an interface the class implements is not inherited (JLS 8.4.8), so it does not block the fix |
 | An unqualified assertion whose replacement needs a static import while the file statically imports anything from the other JUnit class (`import static org.junit.Assert.assertNotEquals;` beside `Assertions.assertEquals`), a single static import brings the replacement in from another class, or another static wildcard may declare the replacement and the file already calls it unqualified | the import would make two calls of one name bind to different classes, or move a call that binds elsewhere today |
 | An assertion whose literal is not on the call's line (`assertEquals(` with `true,` and a multi-line `switch` on the lines below) | the rewrite drops the literal's argument from the call's own line |
+
+Known limitation: the literal forms with three to ten elements (`Arrays.asList("a", "b", "c")` ->
+`List.of("a", "b", "c")`) are fixed because a current JDK (27) and Android 36 keep the array a
+fixed-arity `List.of` overload builds, with no copy. Older runtimes copy it: OpenJDK 11's
+`List.of(e1, e2, e3)` copies its elements into a new array (as reported, not verified against the
+JDK 11 sources), and Android releases whose `List.of` came from that code (API 30+) may do the same.
+There the fixed code allocates one extra array of the element references.
 
 ## Proving a `String` receiver
 

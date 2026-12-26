@@ -10,7 +10,7 @@ class InputPreferBulkOperationForEachAddAllAnnotatedTypeWitnessSliceViolation {
 	}
 
 	void m(List<String> target, List<String> source) {
-		for (var item : source) // violation: Use 'target.addAll(source)' instead of a loop that adds elements one at a time.
+		for (var item : source) // violation (warning): Consider using 'target.addAll(source)' instead of a loop that adds elements one at a time, though addAll may copy 'source' into an array first.
 			target.<@A String>add(item);
 	}
 }
@@ -26,7 +26,7 @@ class InputPreferBulkOperationForEachAddAllAnonInheritedTargetSliceViolation {
 
 	Base holder = new Base() {
 		void run(List<String> source) {
-			for (var item : source) // violation: Use 'target.addAll(source)' instead of a loop that adds elements one at a time.
+			for (var item : source) // violation (warning): Consider using 'target.addAll(source)' instead of a loop that adds elements one at a time, though addAll may copy 'source' into an array first.
 				target.add(item);
 		}
 	};
@@ -34,9 +34,10 @@ class InputPreferBulkOperationForEachAddAllAnonInheritedTargetSliceViolation {
 // === end ===
 
 // === case: for_each_add_all_braced ===
+// imports: java.util.HashSet
 // imports: java.util.List
 class InputPreferBulkOperationForEachAddAllBracedSliceViolation {
-	void m(List<String> target, List<String> source) {
+	void m(HashSet<String> target, List<String> source) {
 		for (var item : source) { // violation: Use 'target.addAll(source)' instead of a loop that adds elements one at a time.
 			target.add(item);
 		}
@@ -48,7 +49,7 @@ class InputPreferBulkOperationForEachAddAllBracedSliceViolation {
 // imports: java.util.List
 class InputPreferBulkOperationForEachAddAllBracelessSliceViolation {
 	void m(List<String> target, List<String> source) {
-		for (var item : source) // violation: Use 'target.addAll(source)' instead of a loop that adds elements one at a time.
+		for (var item : source) // violation (warning): Consider using 'target.addAll(source)' instead of a loop that adds elements one at a time, though addAll may copy 'source' into an array first.
 			target.add(item);
 	}
 }
@@ -58,20 +59,8 @@ class InputPreferBulkOperationForEachAddAllBracelessSliceViolation {
 // imports: java.util.List
 class InputPreferBulkOperationForEachAddAllBracelessWithTrailingCommentSliceViolation {
 	void m(List<String> target, List<String> source) {
-		for (var item : source) // some message // violation: Use 'target.addAll(source)' instead of a loop that adds elements one at a time.
+		for (var item : source) // some message // violation (warning): Consider using 'target.addAll(source)' instead of a loop that adds elements one at a time, though addAll may copy 'source' into an array first.
 			target.add(item);
-	}
-}
-// === end ===
-
-// === case: for_each_add_all_dotted_target_type_witness ===
-// imports: java.util.List
-class InputPreferBulkOperationForEachAddAllDottedTargetTypeWitnessSliceViolation {
-	List<String> target;
-
-	void m(List<String> source) {
-		for (var item : source) // violation: Use 'this.target.addAll(source)' instead of a loop that adds elements one at a time.
-			this.target.<String>add(item);
 	}
 }
 // === end ===
@@ -80,7 +69,7 @@ class InputPreferBulkOperationForEachAddAllDottedTargetTypeWitnessSliceViolation
 // imports: java.util.List
 class InputPreferBulkOperationForEachAddAllDoubleParenSourceSliceViolation {
 	void m(List<String> target, List<String> source) {
-		for (var item : ((source))) // violation: Use 'target.addAll(source)' instead of a loop that adds elements one at a time.
+		for (var item : ((source))) // violation (warning): Consider using 'target.addAll(source)' instead of a loop that adds elements one at a time, though addAll may copy 'source' into an array first.
 			target.add(item);
 	}
 }
@@ -93,7 +82,7 @@ enum InputPreferBulkOperationForEachAddAllEnumConstantTargetSliceViolation {
 	A {
 		@Override
 		void go(List<String> source) {
-			for (var item : source) // violation: Use 'target.addAll(source)' instead of a loop that adds elements one at a time.
+			for (var item : source) // violation (warning): Consider using 'target.addAll(source)' instead of a loop that adds elements one at a time, though addAll may copy 'source' into an array first.
 				target.add(item);
 		}
 	};
@@ -109,7 +98,7 @@ enum InputPreferBulkOperationForEachAddAllEnumConstantTargetSliceViolation {
 // imports: java.util.List
 class InputPreferBulkOperationForEachAddAllGenericCallSourceSliceViolation {
 	void m(List<String> target, List<String> source) {
-		for (var item : List.<String>copyOf(source)) // violation: Use 'target.addAll(List.<String>copyOf(source))' instead of a loop that adds elements one at a time.
+		for (var item : List.<String>copyOf(source)) // violation (warning): Consider using 'target.addAll(List.<String>copyOf(source))' instead of a loop that adds elements one at a time, though addAll may copy 'List.<String>copyOf(source)' into an array first.
 			target.add(item);
 	}
 }
@@ -119,8 +108,31 @@ class InputPreferBulkOperationForEachAddAllGenericCallSourceSliceViolation {
 // imports: java.util.List
 class InputPreferBulkOperationForEachAddAllGenericCallSourceTargetTypeWitnessSliceViolation {
 	void m(List<String> target, List<String> source) {
-		for (var item : List.<String>copyOf(source)) // violation: Use 'target.addAll(List.<String>copyOf(source))' instead of a loop that adds elements one at a time.
+		for (var item : List.<String>copyOf(source)) // violation (warning): Consider using 'target.addAll(List.<String>copyOf(source))' instead of a loop that adds elements one at a time, though addAll may copy 'List.<String>copyOf(source)' into an array first.
 			target.<String>add(item);
+	}
+}
+// === end ===
+
+// === case: for_each_add_all_list_typed_targets_warns ===
+// imports: java.util.ArrayList
+// imports: java.util.Collection
+// imports: java.util.LinkedList
+// imports: java.util.List
+class InputPreferBulkOperationForEachAddAllListTypedTargetsSliceViolation {
+	void arrayList(ArrayList<String> target, List<String> source) {
+		for (var item : source) // violation (warning): Consider using 'target.addAll(source)' instead of a loop that adds elements one at a time, though addAll may copy 'source' into an array first.
+			target.add(item);
+	}
+
+	void collection(Collection<String> target, List<String> source) {
+		for (var item : source) // violation (warning): Consider using 'target.addAll(source)' instead of a loop that adds elements one at a time, though addAll may copy 'source' into an array first.
+			target.add(item);
+	}
+
+	void linkedList(LinkedList<String> target, List<String> source) {
+		for (var item : source) // violation (warning): Consider using 'target.addAll(source)' instead of a loop that adds elements one at a time, though addAll may copy 'source' into an array first.
+			target.add(item);
 	}
 }
 // === end ===
@@ -130,7 +142,7 @@ class InputPreferBulkOperationForEachAddAllGenericCallSourceTargetTypeWitnessSli
 // imports: java.util.Map
 class InputPreferBulkOperationForEachAddAllMethodCallSourceSliceViolation {
 	void m(List<String> target, Map<String, String> map) {
-		for (var item : map.values()) // violation: Use 'target.addAll(map.values())' instead of a loop that adds elements one at a time.
+		for (var item : map.values()) // violation (warning): Consider using 'target.addAll(map.values())' instead of a loop that adds elements one at a time, though addAll may copy 'map.values()' into an array first.
 			target.add(item);
 	}
 }
@@ -140,7 +152,7 @@ class InputPreferBulkOperationForEachAddAllMethodCallSourceSliceViolation {
 // imports: java.util.List
 class InputPreferBulkOperationForEachAddAllMultiLineDottedSourceSliceViolation {
 	void m(List<String> target, List<String> src) {
-		for (var item : src // violation: Use 'target.addAll(src.subList(0, 1))' instead of a loop that adds elements one at a time.
+		for (var item : src // violation (warning): Consider using 'target.addAll(src.subList(0, 1))' instead of a loop that adds elements one at a time, though addAll may copy 'src.subList(0, 1)' into an array first.
 				.subList(0, 1))
 			target.add(item);
 	}
@@ -155,7 +167,7 @@ class InputPreferBulkOperationForEachAddAllMultiLineParenSourceSliceViolation {
 	}
 
 	void m(List<String> target, int a, int b) {
-		for (var item : getList( // violation: Use 'target.addAll(getList(a, b))' instead of a loop that adds elements one at a time.
+		for (var item : getList( // violation (warning): Consider using 'target.addAll(getList(a, b))' instead of a loop that adds elements one at a time, though addAll may copy 'getList(a, b)' into an array first.
 				a,
 				b
 		))
@@ -168,7 +180,7 @@ class InputPreferBulkOperationForEachAddAllMultiLineParenSourceSliceViolation {
 // imports: java.util.List
 class InputPreferBulkOperationForEachAddAllMultiLineStringLiteralMidSpanSliceViolation {
 	void m(List<String> target, List<String> src) {
-		for (var item : src.subList( // violation: Use 'target.addAll(src.subList("a".length(), 2))' instead of a loop that adds elements one at a time.
+		for (var item : src.subList( // violation (warning): Consider using 'target.addAll(src.subList("a".length(), 2))' instead of a loop that adds elements one at a time, though addAll may copy 'src.subList("a".length(), 2)' into an array first.
 				"a".length(),
 				2
 		))
@@ -181,7 +193,7 @@ class InputPreferBulkOperationForEachAddAllMultiLineStringLiteralMidSpanSliceVio
 // imports: java.util.List
 class InputPreferBulkOperationForEachAddAllMultiLineSupplementaryEndLineSliceViolation {
 	void m(List<String> target, List<String> src) {
-		for (var item : src // violation: Use 'target.addAll(src.subList(0, "𝐀".length()))' instead of a loop that adds elements one at a time.
+		for (var item : src // violation (warning): Consider using 'target.addAll(src.subList(0, "𝐀".length()))' instead of a loop that adds elements one at a time, though addAll may copy 'src.subList(0, "𝐀".length())' into an array first.
 				.subList(0, "𝐀".length()))
 			target.add(item);
 	}
@@ -193,7 +205,7 @@ class InputPreferBulkOperationForEachAddAllMultiLineSupplementaryEndLineSliceVio
 // imports: java.util.Map
 class InputPreferBulkOperationForEachAddAllNestedGenericTypeWitnessSliceViolation {
 	void m(List<Map<String, Integer>> target, List<Map<String, Integer>> source) {
-		for (var item : source) // violation: Use 'target.addAll(source)' instead of a loop that adds elements one at a time.
+		for (var item : source) // violation (warning): Consider using 'target.addAll(source)' instead of a loop that adds elements one at a time, though addAll may copy 'source' into an array first.
 			target.<Map<String, Integer>>add(item);
 	}
 }
@@ -207,7 +219,80 @@ class InputPreferBulkOperationForEachAddAllNestedParenSourceSliceViolation {
 	}
 
 	void m(List<String> target, int a, int b) {
-		for (var item : getList(a, b)) // violation: Use 'target.addAll(getList(a, b))' instead of a loop that adds elements one at a time.
+		for (var item : getList(a, b)) // violation (warning): Consider using 'target.addAll(getList(a, b))' instead of a loop that adds elements one at a time, though addAll may copy 'getList(a, b)' into an array first.
+			target.add(item);
+	}
+}
+// === end ===
+
+// === case: for_each_add_all_non_list_targets ===
+// imports: java.util.ArrayDeque
+// imports: java.util.Deque
+// imports: java.util.EnumSet
+// imports: java.util.HashSet
+// imports: java.util.LinkedHashSet
+// imports: java.util.List
+// imports: java.util.PriorityQueue
+// imports: java.util.Queue
+// imports: java.util.Set
+// imports: java.util.TreeSet
+// imports: java.util.concurrent.CopyOnWriteArraySet
+// imports: java.util.concurrent.TimeUnit
+// imports: javax.print.attribute.standard.JobStateReason
+// imports: javax.print.attribute.standard.JobStateReasons
+class InputPreferBulkOperationForEachAddAllNonListTargetsSliceViolation {
+	void arrayDeque(ArrayDeque<String> target, List<String> source) {
+		for (var item : source) // violation: Use 'target.addAll(source)' instead of a loop that adds elements one at a time.
+			target.add(item);
+	}
+
+	void copyOnWriteArraySet(CopyOnWriteArraySet<String> target, List<String> source) {
+		for (var item : source) // violation (warning): Consider using 'target.addAll(source)' instead of a loop that adds elements one at a time, though addAll may copy 'source' into an array first.
+			target.add(item);
+	}
+
+	void deque(Deque<String> target, List<String> source) {
+		for (var item : source) // violation (warning): Consider using 'target.addAll(source)' instead of a loop that adds elements one at a time, though addAll may copy 'source' into an array first.
+			target.add(item);
+	}
+
+	void enumSet(EnumSet<TimeUnit> target, List<TimeUnit> source) {
+		for (var item : source) // violation: Use 'target.addAll(source)' instead of a loop that adds elements one at a time.
+			target.add(item);
+	}
+
+	void hashSet(HashSet<String> target, List<String> source) {
+		for (var item : source) // violation: Use 'target.addAll(source)' instead of a loop that adds elements one at a time.
+			target.add(item);
+	}
+
+	void jobStateReasons(JobStateReasons target, List<JobStateReason> source) {
+		for (var item : source) // violation (warning): Consider using 'target.addAll(source)' instead of a loop that adds elements one at a time, though addAll may copy 'source' into an array first.
+			target.add(item);
+	}
+
+	void linkedHashSet(LinkedHashSet<String> target, List<String> source) {
+		for (var item : source) // violation: Use 'target.addAll(source)' instead of a loop that adds elements one at a time.
+			target.add(item);
+	}
+
+	void priorityQueue(PriorityQueue<String> target, List<String> source) {
+		for (var item : source) // violation: Use 'target.addAll(source)' instead of a loop that adds elements one at a time.
+			target.add(item);
+	}
+
+	void queue(Queue<String> target, List<String> source) {
+		for (var item : source) // violation (warning): Consider using 'target.addAll(source)' instead of a loop that adds elements one at a time, though addAll may copy 'source' into an array first.
+			target.add(item);
+	}
+
+	void set(Set<String> target, List<String> source) {
+		for (var item : source) // violation (warning): Consider using 'target.addAll(source)' instead of a loop that adds elements one at a time, though addAll may copy 'source' into an array first.
+			target.add(item);
+	}
+
+	void treeSet(TreeSet<String> target, List<String> source) {
+		for (var item : source) // violation: Use 'target.addAll(source)' instead of a loop that adds elements one at a time.
 			target.add(item);
 	}
 }
@@ -320,6 +405,20 @@ class InputPreferBulkOperationForEachAddAllNotReportedParenthesizedNullLocalTarg
 }
 // === end ===
 
+// === case: for_each_add_all_not_reported_same_file_subclass_target ===
+// imports: java.util.HashSet
+// imports: java.util.List
+class InputPreferBulkOperationForEachAddAllNotReportedSameFileSubclassTargetSliceViolation {
+	static class Names extends HashSet<String> {
+	}
+
+	void m(List<String> source, Names target) {
+		for (var item : source)
+			target.add(item);
+	}
+}
+// === end ===
+
 // === case: for_each_add_all_not_reported_side_effecting_call_target ===
 // imports: java.util.ArrayList
 // imports: java.util.List
@@ -401,9 +500,10 @@ class InputPreferBulkOperationForEachAddAllNotReportedTargetSelectsAFieldNamedLi
 // === end ===
 
 // === case: for_each_add_all_one_liner ===
+// imports: java.util.HashSet
 // imports: java.util.List
 class InputPreferBulkOperationForEachAddAllOneLinerSliceViolation {
-	void m(List<String> target, List<String> source) {
+	void m(HashSet<String> target, List<String> source) {
 		for (var item : source) target.add(item); // violation: Use 'target.addAll(source)' instead of a loop that adds elements one at a time.
 	}
 }
@@ -413,8 +513,24 @@ class InputPreferBulkOperationForEachAddAllOneLinerSliceViolation {
 // imports: java.util.List
 class InputPreferBulkOperationForEachAddAllParenSourceSliceViolation {
 	void m(List<String> target, List<String> source) {
-		for (var item : (source)) // violation: Use 'target.addAll(source)' instead of a loop that adds elements one at a time.
+		for (var item : (source)) // violation (warning): Consider using 'target.addAll(source)' instead of a loop that adds elements one at a time, though addAll may copy 'source' into an array first.
 			target.add(item);
+	}
+}
+// === end ===
+
+// === case: for_each_add_all_parenthesized_target ===
+// imports: java.util.HashSet
+// imports: java.util.List
+class InputPreferBulkOperationForEachAddAllParenthesizedTargetSliceViolation {
+	void hashSet(List<String> source, HashSet<String> target) {
+		for (var item : source) // violation: Use '(target).addAll(source)' instead of a loop that adds elements one at a time.
+			(target).add(item);
+	}
+
+	void list(List<String> source, List<String> target) {
+		for (var item : source) // violation (warning): Consider using '(target).addAll(source)' instead of a loop that adds elements one at a time, though addAll may copy 'source' into an array first.
+			(target).add(item);
 	}
 }
 // === end ===
@@ -427,7 +543,7 @@ class InputPreferBulkOperationForEachAddAllQualifiedTargetTypeWitnessSliceViolat
 	}
 
 	void m(List<String> source) {
-		for (var item : source) // violation: Use 'Holder.list.addAll(source)' instead of a loop that adds elements one at a time.
+		for (var item : source) // violation (warning): Consider using 'Holder.list.addAll(source)' instead of a loop that adds elements one at a time, though addAll may copy 'source' into an array first.
 			Holder.list.<String>add(item);
 	}
 }
@@ -442,7 +558,7 @@ class InputPreferBulkOperationForEachAddAllQualifiedTypeWitnessSliceViolation {
 	}
 
 	void m(List<Box.Item> target, List<Box.Item> source) {
-		for (var item : source) // violation: Use 'target.addAll(source)' instead of a loop that adds elements one at a time.
+		for (var item : source) // violation (warning): Consider using 'target.addAll(source)' instead of a loop that adds elements one at a time, though addAll may copy 'source' into an array first.
 			target.<Box.Item>add(item);
 	}
 }
@@ -456,7 +572,7 @@ class InputPreferBulkOperationForEachAddAllSideEffectingSourceLocalTargetSliceVi
 
 	List<String> reset() {
 		final List<String> copy = new ArrayList<>();
-		for (var name : seeded()) // violation: Use 'copy.addAll(seeded())' instead of a loop that adds elements one at a time.
+		for (var name : seeded()) // violation (warning): Consider using 'copy.addAll(seeded())' instead of a loop that adds elements one at a time, though addAll may copy 'seeded()' into an array first.
 			copy.add(name);
 		return copy;
 	}
@@ -472,16 +588,17 @@ class InputPreferBulkOperationForEachAddAllSideEffectingSourceLocalTargetSliceVi
 // imports: java.util.List
 class InputPreferBulkOperationForEachAddAllSpacedTypeWitnessSliceViolation {
 	void m(List<String> target, List<String> source) {
-		for (var item : source) // violation: Use 'target.addAll(source)' instead of a loop that adds elements one at a time.
+		for (var item : source) // violation (warning): Consider using 'target.addAll(source)' instead of a loop that adds elements one at a time, though addAll may copy 'source' into an array first.
 			target. <String> add(item);
 	}
 }
 // === end ===
 
 // === case: for_each_add_all_supplementary_before_stray_semicolon ===
+// imports: java.util.HashSet
 // imports: java.util.List
 class InputPreferBulkOperationForEachAddAllSupplementaryBeforeStraySemicolonSliceViolation {
-	void m(List<String> target𝐀, List<String> source) {
+	void m(HashSet<String> target𝐀, List<String> source) {
 		for (var item : source) // violation: Use 'target𝐀.addAll(source)' instead of a loop that adds elements one at a time.
 			target𝐀.add(item);;
 	}
@@ -492,7 +609,7 @@ class InputPreferBulkOperationForEachAddAllSupplementaryBeforeStraySemicolonSlic
 // imports: java.util.List
 class InputPreferBulkOperationForEachAddAllSupplementaryBeforeTargetSliceViolation {
 	void m(List<String> target𝐀, List<String> source) {
-		for (var item : source) // violation: Use 'target𝐀.addAll(source)' instead of a loop that adds elements one at a time.
+		for (var item : source) // violation (warning): Consider using 'target𝐀.addAll(source)' instead of a loop that adds elements one at a time, though addAll may copy 'source' into an array first.
 			target𝐀.add(item);
 	}
 }
@@ -502,7 +619,7 @@ class InputPreferBulkOperationForEachAddAllSupplementaryBeforeTargetSliceViolati
 // imports: java.util.List
 class InputPreferBulkOperationForEachAddAllSupplementaryInsideSourceSliceViolation {
 	void m(List<String> target) {
-		for (var item : List.of("𝐀", "x")) // violation: Use 'target.addAll(List.of("𝐀", "x"))' instead of a loop that adds elements one at a time.
+		for (var item : List.of("𝐀", "x")) // violation (warning): Consider using 'target.addAll(List.of("𝐀", "x"))' instead of a loop that adds elements one at a time, though addAll may copy 'List.of("𝐀", "x")' into an array first.
 			target.add(item);
 	}
 }
@@ -512,7 +629,7 @@ class InputPreferBulkOperationForEachAddAllSupplementaryInsideSourceSliceViolati
 // imports: java.util.List
 class InputPreferBulkOperationForEachAddAllSupplementaryTrailingOnlySliceViolation {
 	void m(List<String> target, List<String> source) {
-		for (var item : source) // violation: Use 'target.addAll(source)' instead of a loop that adds elements one at a time.
+		for (var item : source) // violation (warning): Consider using 'target.addAll(source)' instead of a loop that adds elements one at a time, though addAll may copy 'source' into an array first.
 			target.add(item); // 𝐀
 	}
 }
@@ -522,7 +639,7 @@ class InputPreferBulkOperationForEachAddAllSupplementaryTrailingOnlySliceViolati
 // imports: java.util.List
 class InputPreferBulkOperationForEachAddAllTargetElementOfAParameterSliceViolation {
 	void m(List<Integer>[] buckets, List<Integer> indices, int row) {
-		for (var index : indices) // violation: Use 'buckets[row].addAll(indices)' instead of a loop that adds elements one at a time.
+		for (var index : indices) // violation (warning): Consider using 'buckets[row].addAll(indices)' instead of a loop that adds elements one at a time, though addAll may copy 'indices' into an array first.
 			buckets[row].add(index);
 	}
 }
@@ -532,8 +649,20 @@ class InputPreferBulkOperationForEachAddAllTargetElementOfAParameterSliceViolati
 // imports: java.util.List
 class InputPreferBulkOperationForEachAddAllTargetTypeWitnessSliceViolation {
 	void m(List<String> target, List<String> source) {
-		for (var item : source) // violation: Use 'target.addAll(source)' instead of a loop that adds elements one at a time.
+		for (var item : source) // violation (warning): Consider using 'target.addAll(source)' instead of a loop that adds elements one at a time, though addAll may copy 'source' into an array first.
 			target.<String>add(item);
+	}
+}
+// === end ===
+
+// === case: for_each_add_all_warning_beside_collections_add_all ===
+// imports: java.util.List
+class InputPreferBulkOperationForEachAddAllWarningBesideCollectionsAddAllSliceViolation {
+	void m(List<String> target, List<String> source, String[] names) {
+		for (var item : source) // violation (warning): Consider using 'target.addAll(source)' instead of a loop that adds elements one at a time, though addAll may copy 'source' into an array first.
+			target.add(item);
+		for (var name : names) // violation: Use 'Collections.addAll(target, names)' instead of a loop that adds elements one at a time.
+			target.add(name);
 	}
 }
 // === end ===

@@ -501,6 +501,40 @@ class InputSpecificApiCopyOfUnmodifiableAsListBlockCommentSliceViolation {
 }
 // === end ===
 
+// === case: unmodifiable_as_list_fresh_array_of_three_warns ===
+// imports: java.util.Arrays
+// imports: java.util.Collections
+class InputSpecificApiCopyOfUnmodifiableAsListFreshArrayOfThreeSliceViolation {
+	void m() {
+		final var list = Collections.unmodifiableList(Arrays.asList(new int[][]{{1}, {2}, {3}})); // violation (warning) [javaRelease>=10][minSdk>=31]: Consider using 'List.of(...)' instead of 'Collections.unmodifiableList(...)'.
+	}
+}
+// === end ===
+
+// === case: unmodifiable_as_list_fresh_array_of_two ===
+// imports: java.util.Arrays
+// imports: java.util.Collections
+class InputSpecificApiCopyOfUnmodifiableAsListFreshArrayOfTwoSliceViolation {
+	void m() {
+		final var list = Collections.unmodifiableList(Arrays.asList(new int[][]{{1}, {2}})); // violation [javaRelease>=10][minSdk>=31]: Use 'List.of(...)' instead of 'Collections.unmodifiableList(...)'.
+	}
+}
+// === end ===
+
+// === case: unmodifiable_as_list_fresh_string_arrays ===
+// imports: java.util.Arrays
+// imports: java.util.Collections
+class InputSpecificApiCopyOfUnmodifiableAsListFreshStringArraysSliceViolation {
+	void three() {
+		final var list = Collections.unmodifiableList(Arrays.asList(new String[]{"a", "b", "c"})); // violation (warning) [javaRelease>=10][minSdk>=31]: Consider using 'List.of(...)' instead of 'Collections.unmodifiableList(...)'.
+	}
+
+	void two() {
+		final var list = Collections.unmodifiableList(Arrays.asList(new String[]{"a", "b"})); // violation [javaRelease>=10][minSdk>=31]: Use 'List.of(...)' instead of 'Collections.unmodifiableList(...)'.
+	}
+}
+// === end ===
+
 // === case: unmodifiable_as_list_nested_call ===
 // imports: java.util.Arrays
 // imports: java.util.Collections

@@ -42,6 +42,9 @@ public class PreferBulkOperationCheck extends AbstractResolvingCheck {
 	 * {@link #classifyAt}, whose {@code column} parameter is a code-point column because it is
 	 * matched against AST positions.
 	 *
+	 * <p>{@code sourceMayBeCopied} marks an {@link BulkKind#ADD_ALL} whose target's {@code addAll} may
+	 * copy the source into an array first ({@link #addAllMayCopy}), which the check only warns about.
+	 *
 	 * @see LineText#charIndexOfColumn
 	 */
 	public record BulkOp(
@@ -52,7 +55,8 @@ public class PreferBulkOperationCheck extends AbstractResolvingCheck {
 			int startIndex,
 			int endLine,
 			int endIndex,
-			boolean statementForm
+			boolean statementForm,
+			boolean sourceMayBeCopied
 	) {}
 
 	/**
@@ -65,12 +69,29 @@ public class PreferBulkOperationCheck extends AbstractResolvingCheck {
 			@Nonnull String first,
 			@Nonnull String second,
 			@Nullable DetailAST sourceExpr,
-			@Nullable DetailAST targetExpr
+			@Nullable DetailAST targetExpr,
+			boolean sourceMayBeCopied
 	) {
+		KindArgs(
+				@Nonnull BulkKind kind,
+				@Nonnull String first,
+				@Nonnull String second,
+				@Nullable DetailAST sourceExpr,
+				@Nullable DetailAST targetExpr
+		) {
+			this(kind, first, second, sourceExpr, targetExpr, false);
+		}
+
 		@CheckReturnValue
 		@Nonnull
 		KindArgs withKind(@Nonnull BulkKind replacement) {
-			return new KindArgs(replacement, first, second, sourceExpr, targetExpr);
+			return new KindArgs(replacement, first, second, sourceExpr, targetExpr, sourceMayBeCopied);
+		}
+
+		@CheckReturnValue
+		@Nonnull
+		KindArgs withSourceMayBeCopied(boolean mayBeCopied) {
+			return new KindArgs(kind, first, second, sourceExpr, targetExpr, mayBeCopied);
 		}
 	}
 
@@ -90,6 +111,18 @@ public class PreferBulkOperationCheck extends AbstractResolvingCheck {
 	 */
 	private static final Set<String> NARROWING_BOXES =
 			Set.of("java.lang.Byte", "java.lang.Character", "java.lang.Short");
+	/**
+	 * The declared target classes whose {@code addAll} adds the source's elements one at a time
+	 * without copying it into an array first, so the rewrite is reported as an error.
+	 */
+	private static final Set<String> NON_COPYING_ADD_ALL_TARGETS = Set.of(
+			"java.util.ArrayDeque",
+			"java.util.EnumSet",
+			"java.util.HashSet",
+			"java.util.LinkedHashSet",
+			"java.util.PriorityQueue",
+			"java.util.TreeSet"
+	);
 	private static final Set<Integer> UNARY_OPERATORS = Set.of(TokenTypes.UNARY_MINUS, TokenTypes.UNARY_PLUS);
 	private static final String ARRAYS_FQCN = "java.util.Arrays";
 	private static final String COLLECTION_FQCN = "java.util.Collection";
@@ -98,11 +131,23 @@ public class PreferBulkOperationCheck extends AbstractResolvingCheck {
 	private static final String MAP_FQCN = "java.util.Map";
 
 	static final String MSG_ADDALL = "prefer.bulk.addall";
+	private static final String MSG_ADDALL_WARNING = "prefer.bulk.addall.warning";
 	static final String MSG_ARRAYCOPY = "prefer.bulk.arraycopy";
 	static final String MSG_COLLECTIONSADDALL = "prefer.bulk.collectionsaddall";
 	static final String MSG_FILL = "prefer.bulk.fill";
 	static final String MSG_PUTALL = "prefer.bulk.putall";
 	private static final String SYSTEM_FQCN = "java.lang.System";
+
+	/**
+	 * Whether the {@code addAll} of a target declared as {@code targetFqcn} may copy its argument into
+	 * an array before adding, as {@code ArrayList}'s and {@code CopyOnWriteArraySet}'s do: any type
+	 * but one of the {@link #NON_COPYING_ADD_ALL_TARGETS}. A subclass of one of those may override
+	 * {@code addAll}, and an interface may hold any implementation at runtime.
+	 */
+	@CheckReturnValue
+	private static boolean addAllMayCopy(@Nonnull String targetFqcn) {
+		return !NON_COPYING_ADD_ALL_TARGETS.contains(targetFqcn);
+	}
 
 	/**
 	 * Whether the bulk method this opportunity names actually applies to its operands' types: the
@@ -151,7 +196,9 @@ public class PreferBulkOperationCheck extends AbstractResolvingCheck {
 		}
 
 		final var sourceFqcn = resolvedTypeOf(kindArgs.sourceExpr(), scope, filePath);
-		return sourceFqcn != null && ReflectionUtil.acceptsValueOfType(elementsFqcn, sourceFqcn) ? kindArgs : null;
+		return sourceFqcn != null && ReflectionUtil.acceptsValueOfType(elementsFqcn, sourceFqcn)
+				? kindArgs.withSourceMayBeCopied(!isMap && addAllMayCopy(targetFqcn))
+				: null;
 	}
 
 	/**
@@ -661,7 +708,8 @@ public class PreferBulkOperationCheck extends AbstractResolvingCheck {
 				start.index(),
 				end.line(),
 				end.index(),
-				ast.getType() == TokenTypes.LITERAL_FOR
+				ast.getType() == TokenTypes.LITERAL_FOR,
+				gated.sourceMayBeCopied()
 		);
 	}
 
@@ -1293,7 +1341,12 @@ public class PreferBulkOperationCheck extends AbstractResolvingCheck {
 	@Override
 	protected void visitScopedToken(@Nonnull DetailAST ast) {
 		final var op = classify(ast, sourceLines, scope, filePath());
-		if (op != null)
+		if (op == null)
+			return;
+
+		if (op.sourceMayBeCopied())
+			logWarning(ast, MSG_ADDALL_WARNING, op.first(), op.second());
+		else
 			log(ast, messageKey(op.kind()), op.first(), op.second());
 	}
 }
