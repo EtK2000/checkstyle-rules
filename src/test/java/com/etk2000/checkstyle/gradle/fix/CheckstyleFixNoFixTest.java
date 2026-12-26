@@ -2018,6 +2018,13 @@ public class CheckstyleFixNoFixTest {
 	}
 
 	@Test
+	public void testMultilineStackedClosersAlignedWithOpeningLine() throws Exception {
+		assertSourceUnchangedWithSkips(
+				pipelineSource("multiline_stacked_closers_aligned_with_opening_line"), "StackedClosers.java", Map.of()
+		);
+	}
+
+	@Test
 	public void testNoViolations() throws Exception {
 		final var file = tempDir.resolve("Clean.java").toFile();
 		Files.writeString(file.toPath(), pipelineSource("test_no_violations"));

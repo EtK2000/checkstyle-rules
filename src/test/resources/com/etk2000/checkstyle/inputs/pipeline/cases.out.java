@@ -444,6 +444,25 @@ class T {
 }
 // === end ===
 
+// === case: multiline_stacked_closers_aligned_with_opening_line ===
+class T {
+	void addDialog() {
+		stage.addActor(new XDialog(
+				"aaa",
+				"bbb"
+		).fadeIn());
+	}
+
+	Object descendants(Group root) {
+		return root.getChildren().stream()
+				.flatMap(child -> Stream.concat(
+						Stream.of(child),
+						child instanceof Group group ? getAllDescendants(group) : Stream.empty()
+				));
+	}
+}
+// === end ===
+
 // === case: multiple_checks_multiline_header_unwrapped ===
 class T {
 	int x;

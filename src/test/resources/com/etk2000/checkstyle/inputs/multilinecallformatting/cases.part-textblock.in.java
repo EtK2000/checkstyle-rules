@@ -230,3 +230,17 @@ class InputMultilineCallTextBlockParenLineTwoTextBlocksSliceViolation {
 	}
 }
 // === end ===
+
+// === case: text_block_stacked_closer_misaligned_over_120 ===
+class InputMultilineCallTextBlockStackedCloserMisalignedOver120SliceViolation {
+	void m() {
+		stage.addActor(new Dialog(
+				"""
+					aaa
+				bbb
+				""",
+				"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+			).fadeIn()); // violation: Multi-line call/signature must not have arguments on the closing paren line.
+	}
+}
+// === end ===

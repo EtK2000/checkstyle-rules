@@ -172,6 +172,11 @@
   `list.add(new Foo(\n\targ1,\n\targ2\n));`
   For constructor args with method chaining (`new Foo().bar()`), the constructor starts on the
   opening paren line and the closing paren goes on its own line (like braceless lambdas).
+  Exception to both: when the argument's last line starts with a closer whose opener is on the
+  opening paren line, and that line has the same leading whitespace as the opening paren line, the
+  closing paren stacks onto it (`stage.addActor(new Dialog(\n\t\targ\n).fadeIn());`,
+  `.flatMap(v -> Stream.concat(\n\t\ta,\n\t\tb\n));`). A stacked closer at any other indent is a
+  violation, after a plain constructor too (`list.add(new Foo(\n\t\targ\n\t));`).
   Exception ("text block"): when the last argument is a bare text block whose opening `"""` is on
   the opening paren line and whose closing `"""` is on the closing paren line, both stay there
   (`log("""\n\t\ttext\n\t\t""");`, `assertEquals(expected, """\n\t\ttext\n\t\t""");`). A text block

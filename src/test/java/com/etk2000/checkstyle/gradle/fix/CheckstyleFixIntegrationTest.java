@@ -1442,6 +1442,14 @@ public class CheckstyleFixIntegrationTest {
 	}
 
 	@Test
+	public void testMultilineStackedCloserMisalignedOver120Realigned() throws Exception {
+		final var output = assertSliceFix(
+				"multilinecallformatting", "chained_constructor_stacked_closer_misaligned_over_120", 1, false, MIN_SDK
+		);
+		assertTrue(output.result().skippedReasons().isEmpty());
+	}
+
+	@Test
 	public void testMultipleChecksMultilineHeaderUnwrapped() throws Exception {
 		final var output = assertPipelineFix("multiple_checks_multiline_header_unwrapped", 2, false);
 		assertTrue(output.result().skippedReasons().isEmpty());

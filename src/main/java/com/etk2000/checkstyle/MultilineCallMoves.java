@@ -45,10 +45,19 @@ public final class MultilineCallMoves {
 	 * {@link #closingParenMove}. When {@code pullUp}, the {@code )} on {@code rparenLine} joins onto
 	 * {@code argLastLine} (stacking with an inline block's brace or rejoining a single-line ternary).
 	 * Otherwise the {@code )} (and any trailing content) on {@code rparenLine} splits onto its own
-	 * line, indented to match {@code openLine}. All line numbers are 1-based; {@code rparenColumn} is
-	 * the 0-based code-point column of the {@code )} on its line.
+	 * line, indented to match {@code openLine}, unless {@code realign}: the check reported a stacked closer at
+	 * the start of {@code rparenLine}, which it accepts once that line takes the opening line's leading
+	 * whitespace. All line numbers are 1-based; {@code rparenColumn} is the 0-based code-point column of the
+	 * {@code )} on its line.
 	 */
-	public record ClosingParenMove(boolean pullUp, int argLastLine, int rparenLine, int openLine, int rparenColumn) {}
+	public record ClosingParenMove(
+			boolean pullUp,
+			boolean realign,
+			int argLastLine,
+			int rparenLine,
+			int openLine,
+			int rparenColumn
+	) {}
 
 	/**
 	 * A plan for moving a call's argument onto (or off) its opening paren line, computed by
@@ -115,6 +124,7 @@ public final class MultilineCallMoves {
 
 		return new ClosingParenMove(
 				pullUp,
+				violations.getFirst().realign(),
 				AstQuery.lastLine(lastArg),
 				rparen.getLineNo(),
 				ArgLayoutClassifier.openParen(call).getLineNo(),

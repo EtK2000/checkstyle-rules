@@ -42,6 +42,22 @@ class InputMultilineCallAnonClassNotOnOpeningSliceViolation {
 }
 // === end ===
 
+// === case: braceless_lambda_body_call_stacked_closer_one_tab_deeper ===
+class InputMultilineCallBracelessLambdaBodyCallStackedCloserOneTabDeeperSliceViolation {
+	void m() {
+		run(v -> consume(v, v));
+	}
+}
+// === end ===
+
+// === case: braceless_lambda_body_call_stacked_closer_one_tab_shallower ===
+class InputMultilineCallBracelessLambdaBodyCallStackedCloserOneTabShallowerSliceViolation {
+	void m() {
+		run(v -> consume(v, v));
+	}
+}
+// === end ===
+
 // === case: braceless_lambda_closing_on_body_line ===
 // imports: java.util.function.Consumer
 class InputMultilineCallLambdaBracelessClosingOnBodyLineSliceViolation {
@@ -78,6 +94,37 @@ class InputMultilineCallBracelessLambdaOver120SliceViolation {
 	}
 
 	void method(Consumer<Integer> c) {
+	}
+}
+// === end ===
+
+// === case: braceless_lambda_stacked_closer_at_statement_indent ===
+class InputMultilineCallBracelessLambdaStackedCloserAtStatementIndentSliceViolation {
+	Object m(Group root) {
+		return root.getChildren().stream()
+				.flatMap(child -> Stream.concat(
+						Stream.of(child),
+						child instanceof Group group ? getAllDescendants(group) : Stream.empty()
+				));
+	}
+}
+// === end ===
+
+// === case: braceless_lambda_stacked_closer_misaligned_over_120 ===
+class InputMultilineCallBracelessLambdaStackedCloserMisalignedOver120SliceViolation {
+	void m() {
+		run(v -> consume(
+				v,
+				"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+		));
+	}
+}
+// === end ===
+
+// === case: braceless_lambda_stacked_closer_opener_on_later_line ===
+class InputMultilineCallBracelessLambdaStackedCloserOpenerOnLaterLineSliceViolation {
+	void m() {
+		run(v -> consume(v));
 	}
 }
 // === end ===
@@ -131,6 +178,51 @@ class InputMultilineCallChainedConstructorOver120SliceViolation {
 	}
 
 	void method(Object a) {
+	}
+}
+// === end ===
+
+// === case: chained_constructor_stacked_closer_misaligned_over_120 ===
+class InputMultilineCallChainedConstructorStackedCloserMisalignedOver120SliceViolation {
+	void m() {
+		stage.addActor(new Dialog(
+				"aaa",
+				"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+		).fadeIn());
+	}
+}
+// === end ===
+
+// === case: chained_constructor_stacked_closer_one_tab_deeper ===
+class InputMultilineCallChainedConstructorStackedCloserOneTabDeeperSliceViolation {
+	void m() {
+		stage.addActor(new Dialog("aaa", "bbb").fadeIn());
+	}
+}
+// === end ===
+
+// === case: chained_constructor_stacked_closer_one_tab_shallower ===
+class InputMultilineCallChainedConstructorStackedCloserOneTabShallowerSliceViolation {
+	void m() {
+		stage.addActor(new Dialog("aaa", "bbb").fadeIn());
+	}
+}
+// === end ===
+
+// === case: chained_constructor_stacked_closer_opener_on_later_line ===
+class InputMultilineCallChainedConstructorStackedCloserOpenerOnLaterLineSliceViolation {
+	void m() {
+		stage.addActor(new Dialog().with("aaa").fadeIn());
+	}
+}
+// === end ===
+
+// === case: chained_constructor_stacked_closer_outer_chain_misaligned ===
+class InputMultilineCallChainedConstructorStackedCloserOuterChainMisalignedSliceViolation {
+	Object arg;
+
+	void m() {
+		method(new Foo(arg).bar()).baz();
 	}
 }
 // === end ===
@@ -267,6 +359,33 @@ class InputMultilineCallConstructorOwnRparenClosingSliceViolation {
 class InputMultilineCallConstructorPullUpFeasibleExactly120SliceViolation {
 	void m(List<Object> list) {
 		list.add(new ArrayList<>(List.of("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "c")));
+	}
+}
+// === end ===
+
+// === case: constructor_stacked_closer_misaligned_over_120 ===
+class InputMultilineCallConstructorStackedCloserMisalignedOver120SliceViolation {
+	void m() {
+		method(new Dialog(
+				"aaa",
+				"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+		));
+	}
+}
+// === end ===
+
+// === case: constructor_stacked_closer_one_tab_deeper ===
+class InputMultilineCallConstructorStackedCloserOneTabDeeperSliceViolation {
+	void m() {
+		method(new Dialog("aaa", "bbb"));
+	}
+}
+// === end ===
+
+// === case: constructor_stacked_closer_one_tab_shallower ===
+class InputMultilineCallConstructorStackedCloserOneTabShallowerSliceViolation {
+	void m() {
+		method(new Dialog("aaa", "bbb"));
 	}
 }
 // === end ===

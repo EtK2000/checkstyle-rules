@@ -33,9 +33,10 @@ import javax.annotation.Nullable;
  * {@code multiline.lambda.not.on.closing.paren}, {@code multiline.ternary.not.on.closing.paren}):
  * for a plain call, re-lays-out the argument list via {@link JavaArgListReformatter} when it can, else
  * collapses the whole call onto one line when it fits within {@link LineLength#max()}, else
- * pushes the closing {@code )} onto its own line; or pulls it up to stack with an inline block's brace /
- * rejoin a single-line ternary, but only when the closing move is the call's sole violation (otherwise
- * the pipeline could not converge).</li>
+ * re-indents a misaligned stacked closer to the opening line's indent or pushes the closing {@code )}
+ * onto its own line; or pulls it up to stack with an inline block's brace / rejoin a single-line ternary,
+ * but only when the closing move is the call's sole violation (otherwise the pipeline could not
+ * converge).</li>
  * <li>opening-paren moves ({@code multiline.args.on.opening.paren},
  * {@code multiline.lambda.not.on.opening.paren}, {@code multiline.ternary.not.on.opening.paren}):
  * for a plain call, re-lays-out the argument list via {@link JavaArgListReformatter} when it can, else
@@ -315,7 +316,9 @@ final class MultilineCallFormattingFixer implements CheckstyleFixer {
 	 * Collapses the call onto one line when it fits, else pushes its closing {@code )} (and any trailing
 	 * {@code ;}/{@code &#123;}/chain) off the last argument's line onto its own: splits the reported line
 	 * at the {@code )} column, then re-indents the whole call span so the {@code )} and every kept line
-	 * land at their canonical depth.
+	 * land at their canonical depth. A {@link ClosingParenMove#realign} move only gives the stacked closer's
+	 * line the opening line's leading whitespace, the exact text the check compares, so a space-indented
+	 * file or an opening line that begins inside a block comment converges too.
 	 */
 	@CheckReturnValue
 	@Nonnull
@@ -327,6 +330,12 @@ final class MultilineCallFormattingFixer implements CheckstyleFixer {
 			return collapsed;
 
 		final var content = lines.get(rparenIdx);
+		if (move.realign()) {
+			final var realigned = LineText.extractIndent(lines.get(openIdx))
+					+ content.substring(LineText.extractIndent(content).length());
+			return new FixResult(rparenIdx, rparenIdx, List.of(realigned));
+		}
+
 		final var column = LineText.charIndexOfColumn(content, move.rparenColumn());
 		final var left = content.substring(0, column).stripTrailing();
 		final var broken = new ArrayList<>(lines.subList(openIdx, rparenIdx));

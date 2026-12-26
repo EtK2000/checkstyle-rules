@@ -455,6 +455,24 @@ public class MultilineCallFormattingFixerTest {
 	}
 
 	@Test
+	public void fixRealignsAStackedCloserToTheOpeningLinesSpaceIndent() {
+		final var lines = List.of(
+				"class T {",
+				"    void m() {",
+				"        method(new Dialog(",
+				"                \"aaa\",",
+				"                \"" + "b".repeat(105) + "\"",
+				"            ));",
+				"    }",
+				"}"
+		);
+		final var fix = assertInstanceOf(FixResult.class, new MultilineCallFormattingFixer().fix(lines, 5, 13));
+		assertEquals(5, fix.startLine());
+		assertEquals(5, fix.endLine());
+		assertEquals(List.of("        ));"), fix.replacement());
+	}
+
+	@Test
 	public void fixReformatsAnOpenClosePairWhoseStringHasAnEvenBackslashRunBeforeU() {
 		final var notAnEscape = "\"" + "\\" + "\\" + "u0022\"";
 		final var lines =

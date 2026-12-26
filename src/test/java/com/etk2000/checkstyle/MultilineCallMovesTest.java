@@ -4,7 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.etk2000.checkstyle.MultilineCallMoves.ClosingParenMove;
 import com.puppycrawl.tools.checkstyle.JavaParser;
 import com.puppycrawl.tools.checkstyle.api.DetailAST;
 import com.puppycrawl.tools.checkstyle.api.FileContents;
@@ -21,6 +23,16 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 public class MultilineCallMovesTest {
+	@Nonnull
+	private static ClosingParenMove closingParenMoveOfFirstCall(@Nonnull String source) throws Exception {
+		final var root = parse(source);
+		final var rparen = findFirst(root, TokenTypes.METHOD_CALL).findFirstToken(TokenTypes.RPAREN);
+		final var move =
+				MultilineCallMoves.closingParenMove(root, lines(source), rparen.getLineNo() - 1, rparen.getColumnNo());
+		assertNotNull(move);
+		return move;
+	}
+
 	@CheckReturnValue
 	@Nullable
 	private static DetailAST findFirst(@Nullable DetailAST root, int tokenType) {
@@ -74,6 +86,33 @@ public class MultilineCallMovesTest {
 		assertNull(
 				MultilineCallMoves.openingParenMove(root, lines(source), rparen.getLineNo() - 1, rparen.getColumnNo())
 		);
+	}
+
+	@Test
+	public void closingParenMoveComparesRawLeadingWhitespace() throws Exception {
+		final var spacesCloser =
+				"class T {\n\tvoid m() {\n\t\tstage.addActor(new Dialog(\n\t\t\t\t\"aaa\"\n        ).fadeIn());\n\t}\n}\n";
+		final var move = closingParenMoveOfFirstCall(spacesCloser);
+		assertFalse(move.pullUp());
+		assertTrue(move.realign());
+	}
+
+	@Test
+	public void closingParenMoveDoesNotRealignAGenericClosingViolation() throws Exception {
+		final var operatorAfterCloser = "class T {\n\tvoid m() {\n\t\tcheck(map.get(\n\t\t\t\tkey\n\t\t) != null);\n\t}\n}\n";
+		final var move = closingParenMoveOfFirstCall(operatorAfterCloser);
+		assertFalse(move.pullUp());
+		assertFalse(move.realign());
+	}
+
+	@Test
+	public void closingParenMoveRealignsOnlyAStackedCloserFromTheOpeningLine() throws Exception {
+		final var openerOnOpeningLine =
+				"class T {\n\tvoid m() {\n\t\tstage.addActor(new Dialog(\n\t\t\t\t\"aaa\"\n\t\t\t).fadeIn());\n\t}\n}\n";
+		final var openerOnLaterLine = "class T {\n\tvoid m() {\n\t\tstage.addActor(new Dialog()\n"
+				+ "\t\t\t\t.with(\n\t\t\t\t\t\t\"aaa\"\n\t\t).fadeIn());\n\t}\n}\n";
+		assertTrue(closingParenMoveOfFirstCall(openerOnOpeningLine).realign());
+		assertFalse(closingParenMoveOfFirstCall(openerOnLaterLine).realign());
 	}
 
 	@Test

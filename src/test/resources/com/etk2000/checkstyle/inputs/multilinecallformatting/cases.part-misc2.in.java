@@ -191,6 +191,28 @@ class InputMultilineCallOpeningCollapseTextblockFallbackSliceViolation {
 }
 // === end ===
 
+// === case: opening_line_after_block_comment_stacked_closer_over_120 ===
+class InputMultilineCallOpeningLineAfterBlockCommentStackedCloserOver120SliceViolation {
+	void m() {
+		/* note
+	 */ foo(new Dialog(
+				"aaa",
+				"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+	).fadeIn()); // violation: Multi-line call/signature must not have arguments on the closing paren line.
+	}
+}
+// === end ===
+
+// === case: operator_after_stacked_closer ===
+class InputMultilineCallOperatorAfterStackedCloserSliceViolation {
+	void m() {
+		check(map.get(
+				key
+		) != null); // violation: Multi-line call/signature must not have arguments on the closing paren line.
+	}
+}
+// === end ===
+
 // === case: println_first_arg_on_opening ===
 class InputMultilineCallOpeningPrintlnFirstArgOnOpeningSliceViolation {
 	void m() {
@@ -222,6 +244,28 @@ class InputMultilineCallResourceIdBracelessLambdaOnBodyLineSliceViolation {
 	}
 
 	void method(Object a, Consumer<Integer> c) {
+	}
+}
+// === end ===
+
+// === case: resource_id_braceless_lambda_stacked_closer_misaligned ===
+class InputMultilineCallResourceIdBracelessLambdaStackedCloserMisalignedSliceViolation {
+	void m() {
+		method(R.id.button, v -> consume(
+				v,
+				v
+			)); // violation: Multi-line call/signature must not have arguments on the closing paren line.
+	}
+}
+// === end ===
+
+// === case: resource_id_constructor_stacked_closer_misaligned ===
+class InputMultilineCallResourceIdConstructorStackedCloserMisalignedSliceViolation {
+	void m() {
+		method(R.id.button, new Dialog(
+				"aaa",
+				"bbb"
+			)); // violation: Multi-line call/signature must not have arguments on the closing paren line.
 	}
 }
 // === end ===
@@ -359,6 +403,29 @@ class InputMultilineCallMethodCallStackedCallsClosingNotStackedSliceViolation {
 }
 // === end ===
 
+// === case: stacked_closer_misaligned_over_120_trailing_comment ===
+class InputMultilineCallStackedCloserMisalignedOver120TrailingCommentSliceViolation {
+	void m() {
+		stage.addActor(new Dialog(
+				"aaa",
+				"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+			).fadeIn()); // note // violation: Multi-line call/signature must not have arguments on the closing paren line.
+	}
+}
+// === end ===
+
+// === case: stream_constructor_stacked_closer_at_statement_indent ===
+class InputMultilineCallStreamConstructorStackedCloserAtStatementIndentSliceViolation {
+	Object m(Group root) {
+		return root.getChildren().stream()
+				.flatMap(new Wrapper(
+						root,
+						root
+		)); // violation: Multi-line call/signature must not have arguments on the closing paren line.
+	}
+}
+// === end ===
+
 // === case: super_closing ===
 class InputMultilineCallSuperClosingSliceViolation {
 	static class Base {
@@ -490,6 +557,39 @@ class InputMultilineCallThisBracelessLambdaOnBodyLineSliceViolation {
 }
 // === end ===
 
+// === case: this_chained_constructor_stacked_closer_misaligned ===
+class InputMultilineCallThisChainedConstructorStackedCloserMisalignedSliceViolation {
+	void m() {
+		method(this, new Dialog(
+				"aaa",
+				"bbb"
+			).fadeIn()); // violation: Multi-line call/signature must not have arguments on the closing paren line.
+	}
+}
+// === end ===
+
+// === case: this_chained_constructor_stacked_closer_misaligned_over_120 ===
+class InputMultilineCallThisChainedConstructorStackedCloserMisalignedOver120SliceViolation {
+	void m() {
+		method(this, new Dialog(
+				"aaa",
+				"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+			).fadeIn()); // violation: Multi-line call/signature must not have arguments on the closing paren line.
+	}
+}
+// === end ===
+
+// === case: this_constructor_stacked_closer_misaligned ===
+class InputMultilineCallThisConstructorStackedCloserMisalignedSliceViolation {
+	void m() {
+		method(this, new Dialog(
+				"aaa",
+				"bbb"
+			)); // violation: Multi-line call/signature must not have arguments on the closing paren line.
+	}
+}
+// === end ===
+
 // === case: this_lambda_not_on_closing ===
 // imports: java.util.function.Consumer
 class InputMultilineCallThisLambdaNotOnClosingSliceViolation {
@@ -599,6 +699,17 @@ class InputMultilineCallMethodCallThisUnstackedCallsClosingStackedSliceViolation
 
 	Object other(Object... args) {
 		return args[0];
+	}
+}
+// === end ===
+
+// === case: triple_stacked_closer_constructor_misaligned ===
+// imports: java.util.ArrayList
+class InputMultilineCallTripleStackedCloserConstructorMisalignedSliceViolation {
+	void m() {
+		method(new ArrayList<>(wrap(
+				1, 2, 3
+			))); // violation: Multi-line call/signature must not have arguments on the closing paren line.
 	}
 }
 // === end ===

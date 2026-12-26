@@ -30,7 +30,10 @@ import javax.annotation.Nullable;
  * (expression) lambdas that extend past the opening line, the closing paren goes on its own line
  * instead. For constructor calls followed by method chaining (e.g. {@code new Foo().bar()}), the
  * constructor starts on the opening paren line and the closing paren goes on its own line (same
- * rule as braceless lambdas that extend past the opening line).
+ * rule as braceless lambdas that extend past the opening line). Exception to both: when the argument's
+ * last line starts with a closer whose opener is on the opening paren line and has the same leading
+ * whitespace as the opening paren line, the closing paren stacks onto it ({@code ).fadeIn());}). A
+ * stacked closer at any other indent is a violation, after a plain constructor too.
  * <p>
  * Exception ("method call arg"): calls with exactly one argument that is a plain method call.
  * The inner call stays on the opening paren line and closing parens are stacked on the same line.
@@ -76,7 +79,16 @@ import javax.annotation.Nullable;
  * a parameter typed as {@code Context}, or calling directly on one of those methods.
  */
 public class MultilineCallFormattingCheck extends AbstractLineLimitCheck {
-	record LayoutViolation(@Nonnull DetailAST node, @Nonnull String messageKey) {}
+	/**
+	 * A layout violation on {@code node}. {@code realign} marks a closing violation whose {@code )} line starts
+	 * with a {@link #startsWithStackedCloser stacked closer} at the wrong indent, which the fixer re-indents
+	 * instead of splitting.
+	 */
+	record LayoutViolation(@Nonnull DetailAST node, @Nonnull String messageKey, boolean realign) {
+		LayoutViolation(@Nonnull DetailAST node, @Nonnull String messageKey) {
+			this(node, messageKey, false);
+		}
+	}
 
 	static final String MSG_CLOSING = "multiline.args.on.closing.paren";
 	static final String MSG_LAMBDA_NOT_ON_CLOSING = "multiline.lambda.not.on.closing.paren";
@@ -166,6 +178,13 @@ public class MultilineCallFormattingCheck extends AbstractLineLimitCheck {
 	}
 
 	@CheckReturnValue
+	private static boolean isDirectPlainConstructor(@Nonnull DetailAST ast) {
+		final var node = ast.getType() == TokenTypes.EXPR ? ast.getFirstChild() : ast;
+		return node != null && node.getType() == TokenTypes.LITERAL_NEW
+				&& node.findFirstToken(TokenTypes.OBJBLOCK) == null;
+	}
+
+	@CheckReturnValue
 	public static boolean isSingleMethodCallArg(@Nonnull DetailAST ast) {
 		final var arguments = AstQuery.argumentsIn(ast);
 		return arguments.size() == 1 && isDirectMethodCall(arguments.getFirst());
@@ -201,6 +220,31 @@ public class MultilineCallFormattingCheck extends AbstractLineLimitCheck {
 		while (last.getNextSibling().getType() == TokenTypes.RPAREN)
 			last = last.getNextSibling();
 		return last;
+	}
+
+	/**
+	 * Whether {@code closeLineText}, the text of line {@code closeLine}, starts with the closing paren of a
+	 * call or constructor inside {@code arg} whose opening paren is on {@code openLine} (a stacked closer,
+	 * as in {@code ).fadeIn());} closing a {@code new Dialog(} written on the opening paren line).
+	 */
+	@CheckReturnValue
+	private static boolean startsWithStackedCloser(
+			@Nonnull DetailAST arg, int openLine, int closeLine, @Nonnull String closeLineText
+	) {
+		final var closerColumn = LineText.extractIndent(closeLineText).length();
+		final var stack = new ArrayDeque<DetailAST>();
+		stack.push(arg);
+		while (!stack.isEmpty()) {
+			final var node = stack.pop();
+			if (node.getType() == TokenTypes.LITERAL_NEW || node.getType() == TokenTypes.METHOD_CALL) {
+				final var rparen = ArgLayoutClassifier.closeParen(node);
+				if (rparen != null && rparen.getLineNo() == closeLine && rparen.getColumnNo() == closerColumn)
+					return ArgLayoutClassifier.openParen(node).getLineNo() == openLine;
+			}
+			for (var child = node.getFirstChild(); child != null; child = child.getNextSibling())
+				stack.push(child);
+		}
+		return false;
 	}
 
 	final ContextReceiverIndex contextReceivers = new ContextReceiverIndex();
@@ -326,11 +370,17 @@ public class MultilineCallFormattingCheck extends AbstractLineLimitCheck {
 			if (lastArg != null) {
 				if ((isDirectBracelessLambda(lastArg) || containsChainedConstructor(lastArg))
 						&& AstQuery.lastLine(lastArg) != openLine) {
-					if (AstQuery.lastLine(lastArg) == closeLine)
-						out.add(new LayoutViolation(rparen, MSG_CLOSING));
+					if (AstQuery.lastLine(lastArg) == closeLine) {
+						final var stacked = stackedCloser(lastArg, openLine, closeLine);
+						if (!stacked || !indentsMatch(openLine, closeLine))
+							out.add(new LayoutViolation(rparen, MSG_CLOSING, stacked));
+					}
 				}
 				else if (AstQuery.lastLine(lastArg) != closeLine)
 					out.add(new LayoutViolation(rparen, MSG_LAMBDA_NOT_ON_CLOSING));
+				else if (isDirectPlainConstructor(lastArg) && stackedCloser(lastArg, openLine, closeLine)
+						&& !indentsMatch(openLine, closeLine))
+					out.add(new LayoutViolation(rparen, MSG_CLOSING, true));
 			}
 			return out;
 		}
@@ -401,6 +451,13 @@ public class MultilineCallFormattingCheck extends AbstractLineLimitCheck {
 		};
 	}
 
+	/** Whether lines {@code openLine} and {@code closeLine} have the same raw leading whitespace. */
+	@CheckReturnValue
+	private boolean indentsMatch(int openLine, int closeLine) {
+		final var lines = sourceLines();
+		return LineText.extractIndent(lines[closeLine - 1]).equals(LineText.extractIndent(lines[openLine - 1]));
+	}
+
 	/**
 	 * Whether the fixer could pull the first argument of an inline-block configuration onto the {@code (}
 	 * line. A single-physical-line value ({@code lastArg} on one line) has only one clean shape, the whole
@@ -458,6 +515,11 @@ public class MultilineCallFormattingCheck extends AbstractLineLimitCheck {
 		if (cachedLines == null)
 			cachedLines = getLines();
 		return cachedLines;
+	}
+
+	@CheckReturnValue
+	private boolean stackedCloser(@Nonnull DetailAST lastArg, int openLine, int closeLine) {
+		return startsWithStackedCloser(lastArg, openLine, closeLine, sourceLines()[closeLine - 1]);
 	}
 
 	@Override
