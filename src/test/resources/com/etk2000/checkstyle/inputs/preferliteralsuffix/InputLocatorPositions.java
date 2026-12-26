@@ -57,8 +57,8 @@ public class InputLocatorPositions {
 	}
 
 	long sameColumnCastPair(int i, int j) {
-		final long a = (long) i * 100;
-		final long b = (long) j * 200;
+		final var a = (long) i * 100;
+		final var b = (long) j * 200;
 		return a + b;
 	}
 

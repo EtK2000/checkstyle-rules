@@ -19,18 +19,30 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 /**
- * The classpaths a module's source sets compile against, which the checks resolve types from. A
- * Java module's source set's own compile classpath, which for its tests holds the main classes;
- * without the {@code java} plugin, its {@code compileClasspath} or {@code <name>CompileClasspath}
- * configuration. An Android module's {@code <variant>CompileClasspath} and
- * {@code <variant>UnitTestCompileClasspath}, read as their classes jars without the module's own
- * (AGP's copy of those, made for unit tests, is not rebuilt with them), the tests also reading the
- * classes the variant's Java and Kotlin compile tasks write, plus AGP's boot classpath
- * ({@link #bootClasspath}). The variant is {@value #DEFAULT_VARIANT} unless the {@value #VARIANT_PROPERTY} project
- * property names another. Nothing here needs AGP on the plugin's classpath: its extensions and
+ * The classpaths a module's source sets compile against, which the checks resolve types from, the
+ * module's own classes first, so they win over a class of the same name in a jar, as with javac. A
+ * Java module's source set's own classes and compile classpath, which for its tests holds the main
+ * classes; without the {@code java} plugin, its {@code compileClasspath} or
+ * {@code <name>CompileClasspath} configuration. An Android module's {@code <variant>CompileClasspath}
+ * and {@code <variant>UnitTestCompileClasspath}, read as their classes jars without the module's own
+ * (AGP's copy of those, made for unit tests, is not rebuilt with them), after the classes the
+ * variant's Java and Kotlin compile tasks write, its unit tests' own and then the variant's for the
+ * tests, plus AGP's boot classpath ({@link #bootClasspath}). Each set of own classes is built by the
+ * task compiling it, which a task reading {@link #of} so depends on, and is a directory that may be
+ * missing or stale when that task is left out of the build ({@code -x compileJava}), or always for a
+ * fix task, which reads {@link #unbuiltClassesOf} and {@link #dependenciesOf} so it can run before
+ * the compile tasks. The variant is {@value #DEFAULT_VARIANT} unless the {@value #VARIANT_PROPERTY}
+ * project property names another. Nothing here needs AGP on the plugin's classpath: its extensions and
  * tasks are read reflectively and its configurations by name.
  */
 final class ProjectClasspaths {
+	/** Which part of a source set's classpath {@link #resolve} gives: all, its dependencies, or its own classes. */
+	private enum Part {
+		ALL,
+		DEPENDENCIES,
+		OWN
+	}
+
 	private static final Attribute<String> ARTIFACT_TYPE = Attribute.of("artifactType", String.class);
 	/** The tasks compiling a variant's own classes, around its capitalized name. */
 	private static final List<String> COMPILE_TASK_FORMATS = List.of("compile%sJavaWithJavac", "compile%sKotlin");
@@ -85,6 +97,16 @@ final class ProjectClasspaths {
 	}
 
 	/**
+	 * {@link #of} without the module's own classes, which {@link #unbuiltClassesOf} gives: what a fix
+	 * task reads, so it never makes the compile tasks run first.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	static FileCollection dependenciesOf(@Nonnull Project project, @Nonnull String sourceSet) {
+		return project.files((Callable<Object>) () -> resolve(project, sourceSet, Part.DEPENDENCIES));
+	}
+
+	/**
 	 * What the public no-argument {@code name} of {@code target} returns, or null when it has none
 	 * or it fails: an AGP this plugin does not know.
 	 */
@@ -106,19 +128,31 @@ final class ProjectClasspaths {
 	}
 
 	/**
+	 * The directories the sources of the module's own classes on {@link #of} sit in: those of
+	 * {@code sourceSet} ({@link #sourceRoots}), then the main ones for any other source set.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	static FileCollection moduleSourceRoots(@Nonnull Project project, @Nonnull String sourceSet) {
+		return SourceSet.MAIN_SOURCE_SET_NAME.equals(sourceSet)
+				? sourceRoots(project, sourceSet)
+				: project.files(sourceRoots(project, sourceSet), sourceRoots(project, SourceSet.MAIN_SOURCE_SET_NAME));
+	}
+
+	/**
 	 * What the sources of {@code sourceSet} compile against, resolved when the files are asked for,
 	 * and built by the tasks building them. Empty for a name an Android module has no source set of.
 	 */
 	@CheckReturnValue
 	@Nonnull
 	static FileCollection of(@Nonnull Project project, @Nonnull String sourceSet) {
-		return project.files((Callable<Object>) () -> resolve(project, sourceSet));
+		return project.files((Callable<Object>) () -> resolve(project, sourceSet, Part.ALL));
 	}
 
 	/**
-	 * The directories the compile tasks of {@code variant} write its classes to, as providers
-	 * carrying the tasks that build them. A task the module lacks, or one without a
-	 * {@code destinationDirectory}, is left out.
+	 * The directories the compile tasks of {@code variant} ({@code debug}, {@code debugUnitTest})
+	 * write its classes to, as providers carrying the tasks that build them. A task the module lacks,
+	 * or one without a {@code destinationDirectory}, is left out.
 	 */
 	@CheckReturnValue
 	@Nonnull
@@ -133,15 +167,29 @@ final class ProjectClasspaths {
 		return classes;
 	}
 
+	/**
+	 * The {@code part} of {@link #of} for {@code sourceSet}, as file collections and providers
+	 * carrying the tasks that build them.
+	 */
 	@CheckReturnValue
 	@Nonnull
-	private static Object resolve(@Nonnull Project project, @Nonnull String sourceSet) {
+	private static Object resolve(@Nonnull Project project, @Nonnull String sourceSet, @Nonnull Part part) {
+		final var main = SourceSet.MAIN_SOURCE_SET_NAME.equals(sourceSet);
 		final var sourceSets = project.getExtensions().findByType(SourceSetContainer.class);
 		final var javaSourceSet = sourceSets == null ? null : sourceSets.findByName(sourceSet);
-		if (javaSourceSet != null)
-			return javaSourceSet.getCompileClasspath();
+		if (javaSourceSet != null) {
+			final var classes = javaSourceSet.getOutput().getClassesDirs();
+			final var mainSourceSet = main ? null : sourceSets.findByName(SourceSet.MAIN_SOURCE_SET_NAME);
+			return switch (part) {
+				case ALL -> List.of(classes, javaSourceSet.getCompileClasspath());
+				case DEPENDENCIES ->
+						project.getConfigurations().getByName(javaSourceSet.getCompileClasspathConfigurationName());
+				case OWN -> mainSourceSet == null
+						? classes
+						: List.of(classes, mainSourceSet.getOutput().getClassesDirs());
+			};
+		}
 
-		final var main = SourceSet.MAIN_SOURCE_SET_NAME.equals(sourceSet);
 		final var test = SourceSet.TEST_SOURCE_SET_NAME.equals(sourceSet);
 		final var android = isAndroid(project);
 		if (android && !main && !test)
@@ -159,9 +207,14 @@ final class ProjectClasspaths {
 				: owner + "CompileClasspath"
 		);
 		if (!android)
-			return configuration == null ? List.of() : configuration;
+			return configuration == null || part == Part.OWN ? List.of() : configuration;
 		final var classpath = new ArrayList<>();
-		if (configuration != null) {
+		if (part != Part.DEPENDENCIES) {
+			classpath.addAll(ownClasses(project, owner));
+			if (test)
+				classpath.addAll(ownClasses(project, variant));
+		}
+		if (configuration != null && part != Part.OWN) {
 			final var buildTreePath = project.getBuildTreePath();
 			classpath.add(configuration.getIncoming().artifactView(view -> {
 				view.attributes(attributes -> attributes.attribute(ARTIFACT_TYPE, CLASSES_JAR));
@@ -171,8 +224,6 @@ final class ProjectClasspaths {
 				);
 			}).getFiles());
 		}
-		if (test)
-			classpath.addAll(ownClasses(project, variant));
 		return classpath;
 	}
 
@@ -190,6 +241,18 @@ final class ProjectClasspaths {
 					? "src/" + sourceSet + "/java"
 					: javaSourceSet.getAllJava().getSourceDirectories();
 		});
+	}
+
+	/**
+	 * The directories the module's own classes on {@link #of} sit in, nearest first, as plain files
+	 * that build nothing: classes the last compile left, or none on a clean build. A {@code java}
+	 * source set other than {@code main} sees the main classes after its own, as the {@code java}
+	 * plugin compiles it.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	static FileCollection unbuiltClassesOf(@Nonnull Project project, @Nonnull String sourceSet) {
+		return project.files((Callable<Object>) () -> project.files(resolve(project, sourceSet, Part.OWN)).getFiles());
 	}
 
 	private ProjectClasspaths() {

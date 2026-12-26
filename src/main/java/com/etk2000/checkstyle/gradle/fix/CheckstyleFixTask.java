@@ -64,12 +64,35 @@ public abstract class CheckstyleFixTask extends DefaultTask {
 	@Input
 	public abstract Property<String> getMinSdk();
 
+	/**
+	 * The directories of the module's own classes, which the checks resolve types from ahead of
+	 * {@link #getProjectClasspath}. Never an input: they are read as the last compile left them, so
+	 * this task neither runs the compile tasks nor has to run after them.
+	 */
+	@Internal
+	public abstract ConfigurableFileCollection getModuleClasses();
+
+	/**
+	 * The source directories the module's own classes were compiled from, against which a class
+	 * older than its source reads as missing.
+	 */
+	@Internal
+	public abstract ConfigurableFileCollection getModuleSourceRoots();
+
 	/** What the sources compile against, which the checks resolve types from. */
 	@Classpath
 	public abstract ConfigurableFileCollection getProjectClasspath();
 
 	@Internal
 	public abstract DirectoryProperty getSource();
+
+	/** {@link #getModuleClasses} for the test sources. */
+	@Internal
+	public abstract ConfigurableFileCollection getTestModuleClasses();
+
+	/** {@link #getProjectClasspath} for the test sources. */
+	@Classpath
+	public abstract ConfigurableFileCollection getTestProjectClasspath();
 
 	@Internal
 	public abstract DirectoryProperty getTestSource();
@@ -86,8 +109,12 @@ public abstract class CheckstyleFixTask extends DefaultTask {
 		params.getJavaRelease().set(getJavaRelease().map(JavaReleases::normalize));
 		params.getMaxLineLength().set(getMaxLineLength());
 		params.getMinSdk().set(getMinSdk());
+		params.getModuleClasses().from(getModuleClasses());
+		params.getModuleSourceRoots().from(getModuleSourceRoots());
 		params.getProjectClasspath().from(getProjectClasspath());
 		params.getSource().set(getSource());
+		params.getTestModuleClasses().from(getTestModuleClasses());
+		params.getTestProjectClasspath().from(getTestProjectClasspath());
 		if (getDryRun().isPresent()) {
 			params.getDryRun().set(getDryRun());
 			params.getDryRunTaskName().set(getDryRunTaskName());

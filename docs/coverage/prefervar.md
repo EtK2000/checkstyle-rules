@@ -22,16 +22,39 @@ still apply.
 
 A primitive declaration whose initializer the check cannot type is reported as a warning
 (`should use 'var'`) and never fixed, since `var` may bind a narrower type (`long total = count()`
-with an `int` method). One type is proven and converted: a `boolean` whose initializer is proven
-`boolean`, which is a comparison, `!`, `&&`, `||` or `instanceof` (`boolean b = x == y`), a `&`,
-`|` or `^` whose operands are each proven `boolean` or `Boolean` (`flag & boxed`, `boxed | other`:
-JLS 15.22.2 makes it `boolean` either way), a `boolean` name or a call returning `boolean`
-(`boolean b = list.isEmpty()`), a conditional whose arms are `boolean`, or `boolean` and
-`Boolean` (`boolean b = pick ? flag : boxed`, which unboxes either way), or a switch whose arms are
-all `boolean`. A `Boolean` initializer (`boolean b = boxed`), a `&` with an operand proven neither
-(`(flag) & Objects.requireNonNull(boxed)`), a switch mixing `boolean` and `Boolean` arms, and a
-conditional with a parenthesized condition or arm (`(pick) ? flag : boxed`), whose arms are not read,
-stay a warning.
+with an `int` method). An initializer proven to have exactly the declared primitive type is
+converted: a call whose every candidate returns it (`int n = text.length()`,
+`long t = System.nanoTime()`, `double r = sqrt(d)` through a static import, or a method of a class
+another file of the module declares, read from the module's compiled classes), a field
+(`int n = values.length`, `int max = Integer.MAX_VALUE`, `int max = MAX_VALUE` through a static
+import, `int value = super.count`), a name, an implicitly typed lambda parameter included, an array
+element, a conditional or switch whose arms all prove it (`int max = flag ? a : b`, a braced
+switch arm through its `yield`), and arithmetic, shift and bitwise operators through numeric
+promotion (JLS 5.6; `int sum = a + small` and `int negated = -small` with a `short small`,
+`double half = a / 2.0`, `int shifted = a << l` with a `long l`). A widening
+(`long l = text.length()`, `int c = text.charAt(0)`, `double q = a / 2`,
+`int mixed = flag ? a : small`, `long first = values[0]` on an `int[]`), an unboxing
+(`int v = Integer.valueOf(s)`, `int f = ints.get(1)`, `int max = Collections.max(ints)`), overloads
+returning different types (`long m = Math.min(i, l)`, `int a = abs(x)`), and a sign on a narrower
+constant (`short s = -SMALL`, an `int` constant the declaration narrows, JLS 5.2) stay a warning.
+The candidates of a call are the methods javac lets the call see (JLS 6.6): a package-private
+overload counts only from the declaring class's package and a protected one from there or a
+subclass, so `long v = meter.read("ms")`, with a public `long read(Object)` beside a
+package-private `int read(String)`, is a warning in that package and converted elsewhere, where
+only the public one is visible. A module class compiled before its source last changed is read as
+missing ("Type resolution" in the README), so calls on it prove nothing. A `final` local converted
+keeps `final`, so it stays a constant variable (JLS 4.12.4): `final short limit = Lim.S` becomes
+`final var limit = Lim.S`, which a `case limit ->` and `byte b = limit` still accept. A literal
+initializer keeps the literal rules ("Not flagged by check" below). A `boolean` is proven the same
+way: its initializer is proven `boolean`, which is a comparison, `!`, `&&`, `||` or `instanceof`
+(`boolean b = x == y`), a `&`, `|` or `^` whose operands are each proven `boolean` or `Boolean`
+(`flag & boxed`, `boxed | other`: JLS 15.22.2 makes it `boolean` either way), a `boolean` name or
+a call returning `boolean` (`boolean b = list.isEmpty()`), a conditional whose arms are `boolean`,
+or `boolean` and `Boolean` (`boolean b = pick ? flag : boxed`, which unboxes either way), or a
+switch whose arms are all `boolean`. A `Boolean` initializer (`boolean b = boxed`), a `&` with an
+operand proven neither (`(flag) & Objects.requireNonNull(boxed)`), a switch mixing `boolean` and
+`Boolean` arms, and a conditional with a parenthesized condition or arm (`(pick) ? flag : boxed`),
+whose arms are not read, stay a warning.
 
 A primitive array is a reference type, and needs a proven initializer like any other ("Proving the
 declared type" below). `int[][] m = new int[3][3]`, a cast (`(int[]) source`), an `int[]` name, an
@@ -59,6 +82,7 @@ grouped below by what drives them.
 | --- | --- |
 | Boxed declaration whose initializer is not itself the box (`Byte b = 0`, `Integer i = Integer.parseInt(s)`) | `var` binds the primitive. `Integer.valueOf(...)` and `new Integer(...)` still convert |
 | Widening literal (`long x = 1`, `double d = 5f`, `float f = 5.0`) | `var` binds the literal's own type, and no fixer rewrites the literal to carry the suffix |
+| Signed `char` literal into a `char` (`char c = +'a'`) | A sign promotes the `char` to `int` (JLS 5.6.1), so the initializer is an `int` constant the declaration narrows and `var` would bind `int`. `int x = -'a'` is converted, and `char c = 'a'` too |
 | Declared supertype (`Object o = "x"`, `Object o = compute()`) | `var` binds the value's own type. An array of a supertype is its own type rather than a widening, so `Object[] a = new String[0]` stays as written while `Object[] a = list.toArray()` converts |
 | Explicit array creation of another array type (`Object[] a = new String[]{"a"}`, `Number[] n = new Integer[]{1}`, `Object[] rows = new int[][]{{1}}`, `Object[] rows = new Object[][]{{1}}`, `Object o = new int[]{1}`, `Cloneable c = new int[]{1}`, `List<String>[] l = new List[]{list}`) | The `{...}` shorthand would create the declared type instead: `Object[] a = {"a"}` is an `Object[]`, so a later `(String[]) a` throws and storing a non-`String` no longer does, while `Object[] rows = {{1}}` and `List<String>[] l = {list}` do not compile. The declaration takes the same path as any other initializer: silent where the rows above already refuse it (a supertype element, a widening declared type), and otherwise a warning, since `var` would bind the narrower created type (`Object[] rows = new int[][]{{1}}`, `Cloneable c = new int[]{1}`, `Object[] rows = new Object[][]{{1}}`, `List<String>[] l = new List[]{list}`) |
 | Explicit array creation of a wildcard element type (`List<?>[] l = new List<?>[]{list}`) | A wildcard has no proven type, so the creation is not shown to be the declared type and the shorthand is not reported, although `List<?>[] l = {list}` would compile. The wildcard refusal below then leaves the declaration silent. Under `var` the creation names the type itself, so `final var l = new List<?>[]{list}` still becomes `final List<?>[] l = {list}`, and a raw array (`final List[] raws = new List[]{list}`) takes the shorthand |
@@ -214,8 +238,8 @@ parameter), a `var` for-each variable, or a `var` initialized by a call (`var li
 A call none of those resolve stays as written. A class-named receiver that a static import binds to
 a field is that field, not the class (JLS 6.4.2), so `final int code = Objects.hash(new Object[] {"a"})`
 beside `import static com.example.Statics.Objects;` (a classpath field whose `hash` returns
-`Integer`) is not reported, while beside only `import java.util.Objects;` it is the usual warning
-for a primitive local.
+`Integer`) is not reported, while beside only `import java.util.Objects;` it is converted, since
+`java.util.Objects.hash` returns the declared `int`.
 
 A same-file declaration answers only a call made on an enclosing body (bare, or qualified by `this`
 or `super`), and a static import only a bare call: a foreign receiver's same-named method is an
@@ -228,8 +252,11 @@ source file sits beside the checked file with no single-type import of the JDK c
 package declares that class, which takes the name ahead of `java.lang` and every on-demand import
 (JLS 6.4.1), so `long value = Math.abs(input)` beside a `Math.java` whose `abs` returns `int` stays as
 written, where `var` would narrow the local, and so does `long size = Files.size(path)` beside a
-`Files.java` under `import java.nio.file.*;`. With `import java.nio.file.Files;` it is the usual
-warning. Only a `<Name>.java` in the checked file's own directory is looked for. A call's return
+`Files.java` under `import java.nio.file.*;`. Once the module's compiled classes hold that class
+(see "Type resolution" in the README), the name resolves to it and its methods are read like any
+other's: `long value = Math.abs(input)` is then a warning, and `int damage = Math.abs(5L)` is
+converted. With `import java.nio.file.Files;` the JDK's `size` returns the declared `long`, so it is
+converted. Only a `<Name>.java` in the checked file's own directory is looked for. A call's return
 type is proven under the same rule ("Proving the declared type"), so a homonym does not stand in for
 the return type of `other.get("k")` on a classpath receiver.
 

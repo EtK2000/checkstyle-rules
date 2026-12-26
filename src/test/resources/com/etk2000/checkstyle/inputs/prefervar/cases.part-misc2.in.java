@@ -407,7 +407,7 @@ class InputPreferVarInheritedClasspathFieldShadowsAnOuterFieldInAnAnonymousClass
 class InputPreferVarLambdaParameterTypedLocalSliceViolation {
 	void m() {
 		final IntBinaryOperator pick = (a, b) -> {
-			final int first = a; // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
+			final int first = a; // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 			return first + b;
 		};
 		System.out.println(pick);

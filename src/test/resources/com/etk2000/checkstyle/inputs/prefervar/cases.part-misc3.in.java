@@ -257,7 +257,7 @@ class InputPreferVarLiteralMismatchPrimitiveWithNonLiteralExpressionSliceViolati
 		final int fCast = (byte) a; // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		final long lMul = a * b; // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		final long lShift = a << b; // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
-		final long tern = flag ? 1L : 2L; // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
+		final long tern = flag ? 1L : 2L; // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 		final int piParen = (5); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 		final float pfCast = ((float) a); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 	}
@@ -713,7 +713,7 @@ class InputPreferVarSuperFieldInitializerBase {
 
 class InputPreferVarSuperFieldInitializerSliceViolation extends InputPreferVarSuperFieldInitializerBase {
 	void m() {
-		final int value = super.count; // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
+		final int value = super.count; // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 		System.out.println(value);
 	}
 }

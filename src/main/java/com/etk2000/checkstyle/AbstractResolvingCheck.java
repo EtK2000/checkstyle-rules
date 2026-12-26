@@ -27,8 +27,9 @@ abstract class AbstractResolvingCheck extends AbstractMinSdkCheck {
 	 * with {@code packageName} and {@code imports} ({@link ReflectionUtil#resolveClassName}), or null
 	 * when it resolves to nothing. Also null where a source file beside the file declares the simple
 	 * name, or a qualified name's first segment ({@code declaredBeside}), and no single-type import
-	 * names it: a class of the file's own package, which the checkstyle classpath cannot load, takes
-	 * the name ahead of every on-demand import and {@code java.lang} (JLS 6.4.1, 7.5.2).
+	 * names it, unless the simple name resolved to that class of the file's own package: it takes the
+	 * name ahead of every on-demand import and {@code java.lang} (JLS 6.4.1, 7.5.2), and loads only
+	 * when the classpath holds the module's compiled classes.
 	 */
 	@CheckReturnValue
 	@Nullable
@@ -41,7 +42,7 @@ abstract class AbstractResolvingCheck extends AbstractMinSdkCheck {
 		final var fqcn = ReflectionUtil.resolveClassName(name, packageName, imports);
 		final var dot = name.indexOf('.');
 		final var head = dot < 0 ? name : name.substring(0, dot);
-		if (fqcn == null || !declaredBeside.test(head))
+		if (fqcn == null || !declaredBeside.test(head) || fqcn.equals(packageName + '.' + name))
 			return fqcn;
 
 		for (var imported : imports) {

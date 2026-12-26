@@ -23,6 +23,7 @@ import java.net.URLClassLoader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
@@ -44,7 +45,10 @@ public class ProjectTypesTest {
 	private static final String NONNULL = Nonnull.class.getName();
 
 	@Nonnull
-	private static File androidBoot, androidListing, libJar, otherJar, shadowJar;
+	private static File androidBoot, androidListing, libJar, otherJar, shadowJar, staleJar;
+	/** The classes of {@code inputs/projecttypes/module}, a directory as a compile task writes one. */
+	@Nonnull
+	private static Path moduleClasses;
 	@Nonnull
 	@TempDir
 	static Path dir;
@@ -52,6 +56,8 @@ public class ProjectTypesTest {
 	@BeforeAll
 	static void buildJars() throws Exception {
 		libJar = TestJars.jar(dir, "lib");
+		moduleClasses = TestJars.jar(dir, "module").toPath().resolveSibling("module-classes");
+		staleJar = TestJars.jar(dir, "modulestale");
 		otherJar = TestJars.jar(dir, "other");
 		androidBoot = TestJars.jar(dir, "android");
 		androidListing = TestJars.listing(
@@ -229,6 +235,28 @@ public class ProjectTypesTest {
 	}
 
 	@Test
+	public void testDirectoryRecompiledBetweenScopesIsReread() throws Exception {
+		final var recompiled = Files.createDirectories(dir.resolve("recompiled-classes/mod"));
+		final var counter = recompiled.resolve("Counter.class");
+		Files.copy(moduleClasses.resolve("mod/Counter.class"), counter);
+		final var classpath = List.of(recompiled.getParent().toFile());
+		final var first = install(List.of(), classpath);
+		assertEquals("short", ReflectionUtil.getMethodReturnTypeName("mod.Counter", "small", 0));
+		first.close();
+		Files.copy(
+				dir.resolve("modulestale-classes/mod/Counter.class"), counter, StandardCopyOption.REPLACE_EXISTING
+		);
+		install(List.of(), classpath);
+		assertEquals("int", ReflectionUtil.getMethodReturnTypeName("mod.Counter", "small", 0));
+	}
+
+	@Test
+	public void testEarlierDirectoryWinsOverJarCopy() {
+		install(List.of(), List.of(moduleClasses.toFile(), staleJar));
+		assertEquals("short", ReflectionUtil.getMethodReturnTypeName("mod.Counter", "small", 0));
+	}
+
+	@Test
 	public void testFallsBackToPluginLoaderWhenNothingInstalled() {
 		assertSame(ReflectionUtil.class.getClassLoader(), ProjectTypes.current().loader);
 		assertTrue(ReflectionUtil.isResolvableClass("com.etk2000.checkstyle.testhelpers.ClasspathForName"));
@@ -279,6 +307,12 @@ public class ProjectTypesTest {
 		assertTrue(ReflectionUtil.hasMethod("lib.Init", "value"));
 		assertEquals("int", ReflectionUtil.fieldTypeName("lib.Init", "count", "lib"));
 		assertNull(System.getProperty(INIT_PROPERTY));
+	}
+
+	@Test
+	public void testMissingDirectoryEntryIgnored() {
+		install(List.of(), List.of(dir.resolve("absent-classes").toFile(), libJar));
+		assertTrue(ReflectionUtil.isResolvableClass("lib.Thing"));
 	}
 
 	@Test
@@ -419,6 +453,16 @@ public class ProjectTypesTest {
 		final var seen = new AtomicReference<ClassLoader>();
 		runOnOtherThread(() -> seen.set(ProjectTypes.current().loader));
 		assertSame(ReflectionUtil.class.getClassLoader(), seen.get());
+	}
+
+	@Test
+	public void testThrowingStaticInitNeverRuns() {
+		install(List.of(), List.of(moduleClasses.toFile()));
+		for (var lookup = 0; lookup < 2; ++lookup) {
+			assertTrue(ReflectionUtil.hasMethod("mod.Throwing", "value"));
+			assertEquals("int", ReflectionUtil.getMethodReturnTypeName("mod.Throwing", "value", 0));
+			assertEquals("int", ReflectionUtil.fieldTypeName("mod.Throwing", "VALUE", "mod"));
+		}
 	}
 
 	@Test

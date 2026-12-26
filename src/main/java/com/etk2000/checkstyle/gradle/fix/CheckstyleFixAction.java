@@ -139,9 +139,17 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 
 		Property<String> getMinSdk();
 
+		ConfigurableFileCollection getModuleClasses();
+
+		ConfigurableFileCollection getModuleSourceRoots();
+
 		ConfigurableFileCollection getProjectClasspath();
 
 		DirectoryProperty getSource();
+
+		ConfigurableFileCollection getTestModuleClasses();
+
+		ConfigurableFileCollection getTestProjectClasspath();
 
 		DirectoryProperty getTestSource();
 	}
@@ -1921,17 +1929,61 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 		}
 	}
 
+	/**
+	 * Runs over the sources, then over the test sources when set, each against its own classpath,
+	 * so a test source reads its own classes ahead of the main ones, as {@code checkstyleTest} does.
+	 */
 	@Override
 	public void execute() {
 		final var params = getParameters();
-		final var sourceRoots = new ArrayList<File>();
-		sourceRoots.add(params.getSource().get().getAsFile());
-		if (params.getTestSource().isPresent())
-			sourceRoots.add(params.getTestSource().get().getAsFile());
+		final var dryRun = params.getDryRun().getOrElse(false).booleanValue();
+		try {
+			var fixable =
+					run(params.getModuleClasses(), params.getProjectClasspath(), params.getSource().get().getAsFile(), dryRun);
+			if (params.getTestSource().isPresent()) {
+				fixable += run(
+						params.getTestModuleClasses(),
+						params.getTestProjectClasspath(),
+						params.getTestSource().get().getAsFile(),
+						dryRun
+				);
+			}
+			if (!dryRun)
+				return;
+
+			final var hint = computeHint(
+					fixable,
+					params.getDryRunTotal().getOrElse(fixable),
+					params.getDryRunTaskName().getOrElse("checkstyleFix")
+			);
+			if (hint != null)
+				System.out.println(hint);
+		}
+		catch (CheckstyleException | IOException e) {
+			throw new RuntimeException("Checkstyle fix failed", e);
+		}
+	}
+
+	/**
+	 * Checks the sources under {@code root} against {@code moduleClasses}, then
+	 * {@code projectClasspath}, fixing them unless {@code dryRun}, and returns how many violations a
+	 * fix run would fix, counted only when {@code dryRun}.
+	 */
+	@CheckReturnValue
+	private int run(
+			@Nonnull ConfigurableFileCollection moduleClasses,
+			@Nonnull ConfigurableFileCollection projectClasspath,
+			@Nonnull File root,
+			boolean dryRun
+	) throws CheckstyleException, IOException {
+		final var params = getParameters();
+		final var entries = new ArrayList<>(moduleClasses.getFiles());
+		entries.addAll(projectClasspath.getFiles());
 		final var classpath = new ProjectClasspathFile(
 				List.copyOf(params.getBootClasspath().getFiles()),
-				List.copyOf(params.getProjectClasspath().getFiles()),
-				sourceRoots
+				entries,
+				List.of(root),
+				List.copyOf(params.getModuleSourceRoots().getFiles())
 		);
 		// the fixers run after Checker.process has destroyed its ProjectClasspath module, whose scope
 		// nests inside this one and hands the same loader back when it closes
@@ -1948,27 +2000,13 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 			final var classpathConfig = new DefaultConfiguration(ProjectClasspath.class.getName());
 			classpathConfig.addProperty("file", classpathFile.getAbsolutePath());
 			checkerConfig.addChild(classpathConfig);
-			final var dryRun = params.getDryRun().getOrElse(false).booleanValue();
 
 			final var files = new ArrayList<File>();
-			for (var root : sourceRoots)
-				JavaFiles.collect(root.toPath(), files);
-
-			if (dryRun) {
-				final var fixable = doExecute(checkerConfig, true, files)[1];
-				final var hint = computeHint(
-						fixable,
-						params.getDryRunTotal().getOrElse(fixable),
-						params.getDryRunTaskName().getOrElse("checkstyleFix")
-				);
-				if (hint != null)
-					System.out.println(hint);
-			}
-			else
-				fixUntilSettled(checkerConfig, files, MAX_FIX_PASSES, FIXERS, MODULE_ID_FIXERS);
-		}
-		catch (CheckstyleException | IOException e) {
-			throw new RuntimeException("Checkstyle fix failed", e);
+			JavaFiles.collect(root.toPath(), files);
+			if (dryRun)
+				return doExecute(checkerConfig, true, files)[1];
+			fixUntilSettled(checkerConfig, files, MAX_FIX_PASSES, FIXERS, MODULE_ID_FIXERS);
+			return 0;
 		}
 		finally {
 			scope.close();

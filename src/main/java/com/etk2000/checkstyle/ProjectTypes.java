@@ -116,7 +116,8 @@ public final class ProjectTypes {
 		final var urls = Stream.concat(
 				classpath.bootClasspath().stream(), classpath.projectClasspath().stream()
 		).map(ProjectTypes::toUrl).toArray(URL[]::new);
-		return new ProjectTypes(classpath, new URLClassLoader(urls, parentFor(classpath.bootClasspath())));
+		final var parent = parentFor(classpath.bootClasspath());
+		return new ProjectTypes(classpath, new FreshClassLoader(urls, parent, classpath.moduleSourceRoots()));
 	}
 
 	/**

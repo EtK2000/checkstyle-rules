@@ -375,7 +375,6 @@ class InputPreferVarClean {
 		final char ciHex = 0x41;
 		final int ic = 'a';
 		final int icEscape = '\n';
-		final int icNeg = -'a';
 		final int icUnicode = '\u0041';
 		final double dc = 'a';
 		final float fc = 'a';

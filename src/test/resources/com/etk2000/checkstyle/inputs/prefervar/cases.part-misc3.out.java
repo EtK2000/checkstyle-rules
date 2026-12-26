@@ -257,7 +257,7 @@ class InputPreferVarLiteralMismatchPrimitiveWithNonLiteralExpressionSliceViolati
 		final int fCast = (byte) a;
 		final long lMul = a * b;
 		final long lShift = a << b;
-		final long tern = flag ? 1L : 2L;
+		final var tern = flag ? 1L : 2L;
 		final var piParen = (5);
 		final var pfCast = ((float) a);
 	}
@@ -713,7 +713,7 @@ class InputPreferVarSuperFieldInitializerBase {
 
 class InputPreferVarSuperFieldInitializerSliceViolation extends InputPreferVarSuperFieldInitializerBase {
 	void m() {
-		final int value = super.count;
+		final var value = super.count;
 		System.out.println(value);
 	}
 }

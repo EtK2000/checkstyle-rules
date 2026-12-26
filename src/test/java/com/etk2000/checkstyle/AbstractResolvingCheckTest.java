@@ -345,9 +345,13 @@ public class AbstractResolvingCheckTest {
 	 * up by its first segment, which is what the source file beside it would declare. A name with no
 	 * source file beside it, and a file with no path to look beside resolve as reflection resolves
 	 * them. A file in the default package has the same siblings: a class of the unnamed package takes
-	 * the name just as one of a named package does.
+	 * the name just as one of a named package does. A class of the file's own package that the
+	 * classpath holds (the module's own classes) is the class that source file declares, so it keeps
+	 * the name, while a qualified name's first segment is still not looked up there.
 	 */
 	@CsvSource(delimiter = '|', nullValues = "null", value = {
+			"Process         | com.etk2000.checkstyle.testhelpers | | true | com.etk2000.checkstyle.testhelpers.Process",
+			"Process.Inner   | com.etk2000.checkstyle.testhelpers | | true | null",
 			"LinkedList      | p    | java.util.*          | true  | null",
 			"LinkedList      | p    | java.util.LinkedList | true  | java.util.LinkedList",
 			"String          | p    |                      | true  | null",
@@ -374,7 +378,7 @@ public class AbstractResolvingCheckTest {
 			@Nullable String expected,
 			@Nonnull @TempDir Path dir
 	) throws Exception {
-		for (var sibling : List.of("LinkedList.java", "Map.java", "Missing.java", "String.java"))
+		for (var sibling : List.of("LinkedList.java", "Map.java", "Missing.java", "Process.java", "String.java"))
 			Files.writeString(dir.resolve(sibling), "");
 		final var imports = imported == null ? Set.<String>of() : Set.of(imported);
 		final var filePath = withPath ? dir.resolve("Main.java").toString() : null;

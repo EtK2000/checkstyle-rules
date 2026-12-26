@@ -3435,7 +3435,7 @@ public class ReflectionUtilTest {
 		try {
 			if (ReflectionUtil.exactSam("java.util.Comparator", null) == null)
 				++outcomes[1];
-			if (ReflectionUtil.exactMethods("java.util.ArrayList", "get", 1, null, false, true) == null)
+			if (ReflectionUtil.exactMethods("java.util.ArrayList", "get", 1, null, false, true, null) == null)
 				++outcomes[1];
 			if (ReflectionUtil.exactInheritedFieldType("java.lang.System", "out", null, null) == null)
 				++outcomes[1];
@@ -5022,13 +5022,13 @@ public class ReflectionUtilTest {
 	public void testDeclaresMethodNamedAndExactMethodsReadAProtectedOverload() {
 		assertTrue(ReflectionUtil.declaresMethodNamed("java.util.AbstractList", "removeRange"));
 		final var methods = ReflectionUtil.exactMethods(
-				"java.util.AbstractList", "removeRange", 2, List.of("java.lang.String"), false, true
+				"java.util.AbstractList", "removeRange", 2, List.of("java.lang.String"), false, true, null
 		);
 		assertEquals(List.of(new ExactMethod(List.of("int", "int"), "void", false)), methods);
 		assertEquals(
 				List.of(),
 				ReflectionUtil.exactMethods(
-						"java.util.AbstractList", "removeRange", 2, List.of("java.lang.String"), false, false
+						"java.util.AbstractList", "removeRange", 2, List.of("java.lang.String"), false, false, null
 				)
 		);
 	}
@@ -5053,21 +5053,21 @@ public class ReflectionUtilTest {
 		);
 		assertFalse(ReflectionUtil.hasUnreadableMembers(api.getName()), "getMethods() must still read the probe");
 		assertNull(ReflectionUtil.declaresMethodNamed(api.getName(), "pick"));
-		assertNull(ReflectionUtil.exactMethods(api.getName(), "pick", 1, null, false, true));
-		assertNull(ReflectionUtil.exactMethods(api.getName(), "pick", 1, null, false, false));
-		assertNull(ReflectionUtil.inheritsMethodNamed(api.getName(), "pick", Set.of()));
+		assertNull(ReflectionUtil.exactMethods(api.getName(), "pick", 1, null, false, true, null));
+		assertNull(ReflectionUtil.exactMethods(api.getName(), "pick", 1, null, false, false, null));
+		assertNull(ReflectionUtil.inheritsMethodNamed(api.getName(), "pick", Set.of(), null));
 	}
 
 	@Test
 	public void testDeclaresMethodNamedKeepsAnInterfaceOwnStaticThatNoImplementorInherits() {
 		final var iface = "com.etk2000.checkstyle.testhelpers.ClasspathStringLabelInterface";
 		assertEquals(true, ReflectionUtil.declaresMethodNamed(iface, "label"));
-		assertEquals(false, ReflectionUtil.inheritsMethodNamed(iface, "label", Set.of()));
+		assertEquals(false, ReflectionUtil.inheritsMethodNamed(iface, "label", Set.of(), null));
 		assertEquals(
 				List.of(new ExactMethod(List.of(), "java.lang.String", false)),
-				ReflectionUtil.exactMethods(iface, "label", 0, null, true, false)
+				ReflectionUtil.exactMethods(iface, "label", 0, null, true, false, null)
 		);
-		assertEquals(List.of(), ReflectionUtil.exactMethods(iface, "label", 0, null, true, true));
+		assertEquals(List.of(), ReflectionUtil.exactMethods(iface, "label", 0, null, true, true, null));
 	}
 
 	@Test
@@ -5447,7 +5447,7 @@ public class ReflectionUtilTest {
 				sub.getDeclaredMethods().length,
 				"getDeclaredMethods() must still read the subinterface, so only hasUnreadableMembers decides"
 		);
-		assertNull(ReflectionUtil.exactMethods(sub.getName(), "item", 0, null, false, true));
+		assertNull(ReflectionUtil.exactMethods(sub.getName(), "item", 0, null, false, true, null));
 		assertNull(ReflectionUtil.declaresMethodNamed(sub.getName(), "item"));
 	}
 
@@ -5457,10 +5457,10 @@ public class ReflectionUtilTest {
 		final var overlong = defineLongNamed(dir, "InputLongNameForge", "B", ProvenTypes.MAX_KEY_LENGTH - "[".length());
 		assertEquals(
 				List.of(new ExactMethod(List.of(), fitting.getName() + "[]", false)),
-				ReflectionUtil.exactMethods(fitting.getName(), "selves", 0, null, false, true)
+				ReflectionUtil.exactMethods(fitting.getName(), "selves", 0, null, false, true, null)
 		);
 		assertNull(
-				ReflectionUtil.exactMethods(overlong.getName(), "selves", 0, null, false, true),
+				ReflectionUtil.exactMethods(overlong.getName(), "selves", 0, null, false, true, null),
 				"the element name fits, only the array suffix overflows"
 		);
 	}
@@ -5470,12 +5470,12 @@ public class ReflectionUtilTest {
 		final var string = List.of("java.lang.String");
 		assertEquals(
 				List.of(new ExactMethod(List.of(), doubledKey("java.lang.String", 7), false)),
-				ReflectionUtil.exactMethods(DoublingSam7.class.getName(), "get", 0, string, false, true)
+				ReflectionUtil.exactMethods(DoublingSam7.class.getName(), "get", 0, string, false, true, null)
 		);
-		assertNull(ReflectionUtil.exactMethods(DoublingSam8.class.getName(), "get", 0, string, false, true));
+		assertNull(ReflectionUtil.exactMethods(DoublingSam8.class.getName(), "get", 0, string, false, true, null));
 		assertEquals(
 				List.of(new ExactMethod(List.of(), "java.lang.Object", false)),
-				ReflectionUtil.exactMethods(DoublingSam8.class.getName(), "get", 0, null, false, true)
+				ReflectionUtil.exactMethods(DoublingSam8.class.getName(), "get", 0, null, false, true, null)
 		);
 	}
 
@@ -5484,10 +5484,10 @@ public class ReflectionUtilTest {
 		final var fits = "a".repeat(ProvenTypes.MAX_KEY_LENGTH - "[]".length());
 		assertEquals(
 				List.of(new ExactMethod(List.of(), fits + "[]", false)),
-				ReflectionUtil.exactMethods(ArrayReturnSam.class.getName(), "get", 0, List.of(fits), false, true)
+				ReflectionUtil.exactMethods(ArrayReturnSam.class.getName(), "get", 0, List.of(fits), false, true, null)
 		);
 		assertNull(
-				ReflectionUtil.exactMethods(ArrayReturnSam.class.getName(), "get", 0, List.of(fits + "a"), false, true)
+				ReflectionUtil.exactMethods(ArrayReturnSam.class.getName(), "get", 0, List.of(fits + "a"), false, true, null)
 		);
 	}
 
@@ -5497,9 +5497,9 @@ public class ReflectionUtilTest {
 		final var overlong = defineLongNamed(dir, "InputLongNameForge", "O", ProvenTypes.MAX_KEY_LENGTH + 1);
 		assertEquals(
 				List.of(new ExactMethod(List.of(), fitting.getName(), false)),
-				ReflectionUtil.exactMethods(fitting.getName(), "self", 0, null, false, true)
+				ReflectionUtil.exactMethods(fitting.getName(), "self", 0, null, false, true, null)
 		);
-		assertNull(ReflectionUtil.exactMethods(overlong.getName(), "self", 0, null, false, true));
+		assertNull(ReflectionUtil.exactMethods(overlong.getName(), "self", 0, null, false, true, null));
 	}
 
 	@Test
@@ -5507,10 +5507,10 @@ public class ReflectionUtilTest {
 		final var fits = "a".repeat(ProvenTypes.MAX_KEY_LENGTH - "java.util.List<>".length());
 		assertEquals(
 				List.of(new ExactMethod(List.of("java.util.List<" + fits + ">"), "void", false)),
-				ReflectionUtil.exactMethods(ListParamSam.class.getName(), "accept", 1, List.of(fits), false, true)
+				ReflectionUtil.exactMethods(ListParamSam.class.getName(), "accept", 1, List.of(fits), false, true, null)
 		);
 		assertNull(
-				ReflectionUtil.exactMethods(ListParamSam.class.getName(), "accept", 1, List.of(fits + "a"), false, true)
+				ReflectionUtil.exactMethods(ListParamSam.class.getName(), "accept", 1, List.of(fits + "a"), false, true, null)
 		);
 	}
 
@@ -5519,10 +5519,10 @@ public class ReflectionUtilTest {
 		final var fits = "a".repeat(ProvenTypes.MAX_KEY_LENGTH);
 		assertEquals(
 				List.of(new ExactMethod(List.of(), fits, false)),
-				ReflectionUtil.exactMethods(DoublingSam0.class.getName(), "get", 0, List.of(fits), false, true)
+				ReflectionUtil.exactMethods(DoublingSam0.class.getName(), "get", 0, List.of(fits), false, true, null)
 		);
 		assertNull(
-				ReflectionUtil.exactMethods(DoublingSam0.class.getName(), "get", 0, List.of(fits + "a"), false, true)
+				ReflectionUtil.exactMethods(DoublingSam0.class.getName(), "get", 0, List.of(fits + "a"), false, true, null)
 		);
 	}
 
@@ -5530,16 +5530,16 @@ public class ReflectionUtilTest {
 	public void testExactMethodsKeepsAMemberNoRawUseErases() {
 		final var strings = "java.util.List<java.lang.String>";
 		final var box = List.of(new ExactMethod(List.of(strings), strings, false));
-		assertEquals(box, ReflectionUtil.exactMethods(RawStaticListChild.class.getName(), "m", 1, null, true, false));
-		assertEquals(box, ReflectionUtil.exactMethods(RawStaticListChild.class.getName(), "m", 1, null, false, false));
-		assertEquals(box, ReflectionUtil.exactMethods(StaticListBox.class.getName(), "m", 1, null, false, false));
+		assertEquals(box, ReflectionUtil.exactMethods(RawStaticListChild.class.getName(), "m", 1, null, true, false, null));
+		assertEquals(box, ReflectionUtil.exactMethods(RawStaticListChild.class.getName(), "m", 1, null, false, false, null));
+		assertEquals(box, ReflectionUtil.exactMethods(StaticListBox.class.getName(), "m", 1, null, false, false, null));
 		assertEquals(
 				List.of(new ExactMethod(List.of(strings), "void", false)),
-				ReflectionUtil.exactMethods(GenericOverStringListSink.class.getName(), "m", 1, null, false, true)
+				ReflectionUtil.exactMethods(GenericOverStringListSink.class.getName(), "m", 1, null, false, true, null)
 		);
 		assertEquals(
 				List.of(new ExactMethod(List.of(), strings, false)),
-				ReflectionUtil.exactMethods(RawNestedGrandchild.class.getName(), "get", 0, null, false, true)
+				ReflectionUtil.exactMethods(RawNestedGrandchild.class.getName(), "get", 0, null, false, true, null)
 		);
 	}
 
@@ -5548,7 +5548,7 @@ public class ReflectionUtilTest {
 		assertEquals(
 				List.of(new ExactMethod(List.of("java.util.Collection<*>"), "boolean", false)),
 				ReflectionUtil.exactMethods(
-						"java.util.Collection", "addAll", 1, List.of("java.lang.String"), false, false
+						"java.util.Collection", "addAll", 1, List.of("java.lang.String"), false, false, null
 				)
 		);
 	}
@@ -5558,11 +5558,11 @@ public class ReflectionUtilTest {
 	public void testExactMethodsReadARawInnerClassAsItsErasure() {
 		assertEquals(
 				List.of(new ExactMethod(List.of(), "java.util.List", false)),
-				ReflectionUtil.exactMethods(GenericOuter.Inner.class.getName(), "get", 0, null, false, true)
+				ReflectionUtil.exactMethods(GenericOuter.Inner.class.getName(), "get", 0, null, false, true, null)
 		);
 		assertEquals(
 				List.of(new ExactMethod(List.of(), "java.util.List<java.lang.String>", false)),
-				ReflectionUtil.exactMethods(GenericOuter.Inner.class.getName(), "get", 0, List.of(), false, true)
+				ReflectionUtil.exactMethods(GenericOuter.Inner.class.getName(), "get", 0, List.of(), false, true, null)
 		);
 	}
 
@@ -5570,19 +5570,19 @@ public class ReflectionUtilTest {
 	public void testExactMethodsReadARawReachedMemberAsItsErasure() {
 		assertEquals(
 				List.of(new ExactMethod(List.of("java.lang.Object"), "void", false)),
-				ReflectionUtil.exactMethods(RawStringBoxMidChild.class.getName(), "m", 1, null, false, false)
+				ReflectionUtil.exactMethods(RawStringBoxMidChild.class.getName(), "m", 1, null, false, false, null)
 		);
 		assertEquals(
 				List.of(new ExactMethod(List.of("java.util.List"), "void", false)),
-				ReflectionUtil.exactMethods(RawStringListBoxChild.class.getName(), "m", 1, null, false, false)
+				ReflectionUtil.exactMethods(RawStringListBoxChild.class.getName(), "m", 1, null, false, false, null)
 		);
 		assertEquals(
 				List.of(new ExactMethod(List.of("java.util.List"), "java.util.List", false)),
-				ReflectionUtil.exactMethods(RawStaticListChild.class.getName(), "i", 1, null, false, false)
+				ReflectionUtil.exactMethods(RawStaticListChild.class.getName(), "i", 1, null, false, false, null)
 		);
 		assertEquals(
 				List.of(new ExactMethod(List.of(), "java.util.List", false)),
-				ReflectionUtil.exactMethods(RawInnerGrandchild.class.getName(), "get", 0, null, false, true)
+				ReflectionUtil.exactMethods(RawInnerGrandchild.class.getName(), "get", 0, null, false, true, null)
 		);
 	}
 
@@ -5600,7 +5600,7 @@ public class ReflectionUtilTest {
 	) throws Exception {
 		final var api = defineForged(dir, probe, variant, forges);
 		assertEquals(
-				expected, ReflectionUtil.exactMethods(api.getName(), "pick", argCount, typeArguments, statics, false)
+				expected, ReflectionUtil.exactMethods(api.getName(), "pick", argCount, typeArguments, statics, false, null)
 		);
 	}
 
@@ -5609,13 +5609,13 @@ public class ReflectionUtilTest {
 		final var unknown = ReflectionUtil.UNKNOWN_TYPE_KEY;
 		assertEquals(
 				List.of(new ExactMethod(List.of(unknown), "java.util.Optional<" + unknown + '>', false)),
-				ReflectionUtil.exactMethods("java.util.Optional", "of", 1, null, true, false)
+				ReflectionUtil.exactMethods("java.util.Optional", "of", 1, null, true, false, null)
 		);
 	}
 
 	@Test
 	public void testExactMethodsUnknownClass() {
-		assertNull(ReflectionUtil.exactMethods("com.nonexistent.FakeClass", "size", 0, null, false, true));
+		assertNull(ReflectionUtil.exactMethods("com.nonexistent.FakeClass", "size", 0, null, false, true, null));
 	}
 
 	@MethodSource("exactSamProvider")
@@ -5686,7 +5686,7 @@ public class ReflectionUtilTest {
 		assertEquals(
 				List.of(maps),
 				ReflectionUtil.exactMethods(
-						WildDoublingSam8.class.getName(), "m", 1, List.of("java.lang.String"), false, true
+						WildDoublingSam8.class.getName(), "m", 1, List.of("java.lang.String"), false, true, null
 				)
 		);
 	}
@@ -5957,7 +5957,7 @@ public class ReflectionUtilTest {
 		final var sam = new ExactMethod(List.of("java.util.List<java.lang.String>"), "java.lang.String", false);
 		assertTrue(ReflectionUtil.isFunctionalInterface(api.getName()));
 		assertEquals(sam, ReflectionUtil.exactSam(api.getName(), null));
-		assertEquals(List.of(sam), ReflectionUtil.exactMethods(api.getName(), "pick", 1, null, false, true));
+		assertEquals(List.of(sam), ReflectionUtil.exactMethods(api.getName(), "pick", 1, null, false, true, null));
 	}
 
 	/**
@@ -6222,7 +6222,7 @@ public class ReflectionUtilTest {
 		assertThrows(thrown, api.getMethods()[0]::getGenericParameterTypes);
 		assertFalse(ReflectionUtil.isFunctionalInterface(api.getName()));
 		assertNull(ReflectionUtil.exactSam(api.getName(), null));
-		assertNull(ReflectionUtil.exactMethods(api.getName(), "pick", 1, null, false, true));
+		assertNull(ReflectionUtil.exactMethods(api.getName(), "pick", 1, null, false, true, null));
 	}
 
 	@Test
@@ -6870,14 +6870,14 @@ public class ReflectionUtilTest {
 		assertEquals(
 				expected,
 				ReflectionUtil.inheritsMethodNamed(
-						"com.etk2000.checkstyle.testhelpers." + helper, "assertTrue", ignoredDeclarers
+						"com.etk2000.checkstyle.testhelpers." + helper, "assertTrue", ignoredDeclarers, null
 				)
 		);
 	}
 
 	@Test
 	public void testInheritsMethodNamedUnloadableIsUnknown() {
-		assertNull(ReflectionUtil.inheritsMethodNamed("com.nonexistent.FakeClass", "assertTrue", Set.of()));
+		assertNull(ReflectionUtil.inheritsMethodNamed("com.nonexistent.FakeClass", "assertTrue", Set.of(), null));
 	}
 
 	@CsvSource({
@@ -7294,7 +7294,7 @@ public class ReflectionUtilTest {
 		assertTrue(ReflectionUtil.hasMethod(api.getName(), "pick"), "getMethods() must still read the probe");
 		assertFalse(ReflectionUtil.isFunctionalInterface(api.getName()));
 		assertNull(ReflectionUtil.exactSam(api.getName(), null));
-		assertNull(ReflectionUtil.exactMethods(api.getName(), "pick", 1, null, false, true));
+		assertNull(ReflectionUtil.exactMethods(api.getName(), "pick", 1, null, false, true, null));
 	}
 
 	@ParameterizedTest
@@ -8053,14 +8053,14 @@ public class ReflectionUtilTest {
 		assertNull(bare.getMethods()[0].getGenericParameterTypes()[0]);
 		assertFalse(ReflectionUtil.isFunctionalInterface(bare.getName()));
 		assertNull(ReflectionUtil.exactSam(bare.getName(), null));
-		assertNull(ReflectionUtil.exactMethods(bare.getName(), "pick", 1, null, false, true));
+		assertNull(ReflectionUtil.exactMethods(bare.getName(), "pick", 1, null, false, true, null));
 
 		final var argument = defineForged(dir, wild, "UV3", wildListForge("TZ;"));
 		assertNull(
 				((ParameterizedType) argument.getMethods()[0].getGenericParameterTypes()[0]).getActualTypeArguments()[0]
 		);
 		assertNull(ReflectionUtil.exactSam(argument.getName(), null));
-		assertNull(ReflectionUtil.exactMethods(argument.getName(), "pick", 1, null, false, true));
+		assertNull(ReflectionUtil.exactMethods(argument.getName(), "pick", 1, null, false, true, null));
 	}
 
 	@MethodSource("forgedSignatureProvider")

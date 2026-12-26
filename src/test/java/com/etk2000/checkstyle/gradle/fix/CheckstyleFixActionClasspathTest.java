@@ -41,7 +41,7 @@ public class CheckstyleFixActionClasspathTest {
 	private static final String AT_BUDGET = "rewrap_assign_field_at_budget";
 
 	@Nonnull
-	private static File libJar;
+	private static File libJar, moduleClasses, staleClasses;
 	@Nonnull
 	@TempDir
 	static Path dir;
@@ -49,12 +49,18 @@ public class CheckstyleFixActionClasspathTest {
 	@CheckReturnValue
 	@Nonnull
 	private static CheckstyleFixAction action(@Nonnull Project project, @Nonnull File source) {
+		return action(project, source, libJar);
+	}
+
+	@CheckReturnValue
+	@Nonnull
+	private static CheckstyleFixAction action(@Nonnull Project project, @Nonnull File source, @Nonnull File classpath) {
 		final var params = project.getObjects().newInstance(Params.class);
 		params.getClasspathFile().set(new File(source.getParentFile(), "classpath.txt"));
 		params.getJavaRelease().set(String.valueOf(Integer.MAX_VALUE));
 		params.getMaxLineLength().set(String.valueOf(LineLength.DEFAULT_MAX_LINE_LENGTH));
 		params.getMinSdk().set(String.valueOf(Integer.MAX_VALUE));
-		params.getProjectClasspath().from(libJar);
+		params.getProjectClasspath().from(classpath);
 		params.getSource().set(source);
 		return new CheckstyleFixAction() {
 			@Nonnull
@@ -72,8 +78,10 @@ public class CheckstyleFixActionClasspathTest {
 	}
 
 	@BeforeAll
-	static void buildJar() throws Exception {
+	static void buildClasspaths() throws Exception {
 		libJar = TestJars.jar(dir, "bag");
+		moduleClasses = TestJars.jar(dir, "module").toPath().resolveSibling("module-classes").toFile();
+		staleClasses = TestJars.jar(dir, "modulestale").toPath().resolveSibling("modulestale-classes").toFile();
 	}
 
 	@Test
@@ -86,6 +94,30 @@ public class CheckstyleFixActionClasspathTest {
 		final var action = action(project, source.toFile());
 		action.getParameters().getConfigDirectory().set(configDirectory.toFile());
 		assertThrows(RuntimeException.class, action::execute);
+		assertPluginLoaderRestored();
+	}
+
+	/**
+	 * The module's own classes type the locals through a receiver another of its files declares and
+	 * through {@code mod.Math}, which a sibling file takes from {@code java.lang.Math}.
+	 */
+	@Test
+	public void testActionFixesPrimitiveLocalsFromModuleClasses() throws Exception {
+		final var module = TestJars.source("module/mod");
+		final var source = Files.createDirectories(dir.resolve("module/src/mod"));
+		try (var files = Files.list(module)) {
+			for (var file : files.toList())
+				Files.copy(file, source.resolve(file.getFileName()));
+		}
+		final var project = ProjectBuilder.builder().withProjectDir(dir.resolve("module").toFile()).build();
+		action(project, source.getParent().toFile(), moduleClasses).execute();
+		assertEquals(
+				Files.readString(module.resolve("InputModuleHolder.java"))
+						.replace("final int damage", "final var damage")
+						.replace("final int absolute", "final var absolute")
+						.replace("final int thrown", "final var thrown"),
+				Files.readString(source.resolve("InputModuleHolder.java"))
+		);
 		assertPluginLoaderRestored();
 	}
 
@@ -114,6 +146,33 @@ public class CheckstyleFixActionClasspathTest {
 		final var thrown = assertThrows(IllegalArgumentException.class, action::execute);
 		assertEquals("maxLineLength must be a positive integer, got " + maxLineLength, thrown.getMessage());
 		assertEquals(pipelineSource(AT_BUDGET), Files.readString(file));
+		assertPluginLoaderRestored();
+	}
+
+	/**
+	 * The test sources resolve against the test classes, here a {@code Counter} whose {@code small()}
+	 * returns {@code int}, ahead of the main ones, whose {@code small()} returns {@code short}, and
+	 * never against the main sources' classpath, which lacks them.
+	 */
+	@Test
+	public void testActionResolvesTestSourcesAgainstTheTestClasses() throws Exception {
+		final var main = Files.createDirectories(dir.resolve("split/src/main/java"));
+		final var test = Files.createDirectories(dir.resolve("split/src/test/java/mod"));
+		final var holder = TestJars.source("module/mod/InputModuleHolder.java");
+		final var file = Files.copy(holder, test.resolve(holder.getFileName()));
+		final var project = ProjectBuilder.builder().withProjectDir(dir.resolve("split").toFile()).build();
+		final var action = action(project, main.toFile(), moduleClasses);
+		action.getParameters().getTestModuleClasses().from(staleClasses, moduleClasses);
+		action.getParameters().getTestSource().set(test.getParent().toFile());
+		action.execute();
+		assertEquals(
+				Files.readString(holder)
+						.replace("final int damage", "final var damage")
+						.replace("final int narrow", "final var narrow")
+						.replace("final int absolute", "final var absolute")
+						.replace("final int thrown", "final var thrown"),
+				Files.readString(file)
+		);
 		assertPluginLoaderRestored();
 	}
 

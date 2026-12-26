@@ -2041,6 +2041,11 @@ public class CheckstyleFixIntegrationTest {
 	}
 
 	@Test
+	public void testPreferVarPrimitiveMethodReturn() throws Exception {
+		assertSliceFix("prefervar", "primitive_local_method_int_into_int_converts", 1, false, MIN_SDK);
+	}
+
+	@Test
 	public void testRedundantAnnotationSyntaxKeepsALineCommentAfterValueEq() throws Exception {
 		assertSliceFix(
 				"redundantannotationsyntax",

@@ -43,6 +43,23 @@ public class ProjectClasspathFileTest {
 	}
 
 	@Test
+	public void testModuleSourceRootsFollowTheSourceRoots() throws Exception {
+		final var classpath = new ProjectClasspathFile(
+				List.of(),
+				List.of(new File("/p/classes")),
+				List.of(new File("/p/src/test/java")),
+				List.of(new File("/p/src/test/java"), new File("/p/src/main/java"))
+		);
+		final var file = dir.resolve("out/classpath.txt");
+		classpath.write(file);
+		assertEquals(
+				"project\t/p/classes\nsource\t/p/src/test/java\nmodule\t/p/src/test/java\nmodule\t/p/src/main/java\n",
+				Files.readString(file)
+		);
+		assertEquals(classpath, ProjectClasspathFile.read(file));
+	}
+
+	@Test
 	public void testPathKeepsTabsAfterTheFirst() throws Exception {
 		final var file = Files.writeString(dir.resolve("classpath.txt"), "project\t/odd\tname.jar\n");
 		assertEquals(

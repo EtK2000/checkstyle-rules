@@ -145,6 +145,29 @@ public final class ReflectionUtil {
 	}
 
 	/**
+	 * Whether code in {@code fromPackage} ({@code ""} for the default package) may call
+	 * {@code method} through its class or a subclass, as javac decides it (JLS 6.6.1, 6.6.2): a
+	 * public one, a protected one from a subclass ({@code inherited}) or the declaring class's
+	 * package, and a package-private one from that package. Null {@code fromPackage}, a caller whose
+	 * package is unknown, sees the public ones, the protected ones from a subclass, and, looking for
+	 * {@code statics}, every non-private one. A private method is never called from another class.
+	 */
+	@CheckReturnValue
+	private static boolean accessible(
+			@Nonnull Method method, boolean statics, boolean inherited, @Nullable String fromPackage
+	) {
+		final var modifiers = method.getModifiers();
+		if (Modifier.isPublic(modifiers))
+			return true;
+		if (Modifier.isPrivate(modifiers))
+			return false;
+		if (fromPackage == null)
+			return statics || inherited && Modifier.isProtected(modifiers);
+		return inherited && Modifier.isProtected(modifiers)
+				|| method.getDeclaringClass().getPackageName().equals(fromPackage);
+	}
+
+	/**
 	 * Whether one of {@code candidates}, the abstract methods of one SAM signature, is
 	 * return-type-substitutable for every other (JLS 9.9) when the returns that load erase to
 	 * {@code narrowest} or wider, whatever the interface's type variables that {@code keys} leaves
@@ -287,25 +310,27 @@ public final class ReflectionUtil {
 	}
 
 	/**
-	 * The methods a call through {@code clazz} may bind to. With {@code statics}, its static methods
-	 * and those it inherits from a superclass. Otherwise its public methods, plus a superclass's
-	 * protected ones when {@code inherited}, which a call made from inside a subclass reaches. A
-	 * superinterface's static method is no member of {@code clazz} (JLS 8.4.8), nor, when
-	 * {@code inherited}, of a subclass of the interface {@code clazz} itself, and a bridge or
-	 * synthetic method restates a signature the real one carries, so none of these is listed.
+	 * The methods a call through {@code clazz} from code in {@code fromPackage} may bind to
+	 * ({@link #accessible}). With {@code statics}, its static methods and those it inherits from a
+	 * superclass. Otherwise its public methods, then the other ones of it and its superclasses that
+	 * the caller, a subclass when {@code inherited}, may call, nearest first. A superinterface's
+	 * static method is no member of {@code clazz} (JLS 8.4.8), nor, when {@code inherited}, of a
+	 * subclass of the interface {@code clazz} itself, and a bridge or synthetic method restates a
+	 * signature the real one carries, so none of these is listed.
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static List<Method> callableMethods(@Nonnull Class<?> clazz, boolean statics, boolean inherited) {
+	private static List<Method> callableMethods(
+			@Nonnull Class<?> clazz, boolean statics, boolean inherited, @Nullable String fromPackage
+	) {
 		final var methods = new ArrayList<Method>();
 		if (!statics)
 			methods.addAll(List.of(methodsOf(clazz)));
 		for (var owner = clazz; owner != null; owner = owner.getSuperclass()) {
 			for (var method : declaredMethodsOf(owner)) {
 				final var modifiers = method.getModifiers();
-				final var wanted = statics
-						? Modifier.isStatic(modifiers) && !Modifier.isPrivate(modifiers)
-						: inherited && Modifier.isProtected(modifiers);
+				final var wanted = (statics ? Modifier.isStatic(modifiers) : !Modifier.isPublic(modifiers))
+						&& accessible(method, statics, inherited, fromPackage);
 				if (wanted)
 					methods.add(method);
 			}
@@ -696,7 +721,7 @@ public final class ReflectionUtil {
 	static Boolean declaresMethodNamed(@Nonnull String fqcn, @Nonnull String methodName) {
 		final var clazz = loadClass(fqcn);
 		// an interface has no superclass, so reading it as inherited would only drop its own statics
-		return clazz == null ? null : hasMethodNamed(fqcn, clazz, methodName, !clazz.isInterface(), Set.of());
+		return clazz == null ? null : hasMethodNamed(fqcn, clazz, methodName, !clazz.isInterface(), Set.of(), null);
 	}
 
 	/**
@@ -902,7 +927,8 @@ public final class ReflectionUtil {
 
 	/**
 	 * Each method named {@code methodName} that a call of {@code argCount} arguments through
-	 * {@code fqcn} may select ({@link #callableMethods}), its types read as keys: the binary name,
+	 * {@code fqcn}, made in {@code fromPackage} (null for the default package), may select
+	 * ({@link #callableMethods}), its types read as keys: the binary name,
 	 * then any type arguments between angle brackets, then a {@code []} per array dimension. A class
 	 * type variable reads what {@code typeArguments}, in order, binds {@code fqcn}'s type parameters
 	 * to, carried up through the supertypes to the class declaring the method; anything else that
@@ -928,7 +954,8 @@ public final class ReflectionUtil {
 			int argCount,
 			@Nullable List<String> typeArguments,
 			boolean statics,
-			boolean inherited
+			boolean inherited,
+			@Nullable String fromPackage
 	) {
 		final var clazz = loadClass(fqcn);
 		if (clazz == null)
@@ -940,7 +967,8 @@ public final class ReflectionUtil {
 
 			final var raw = typeArguments == null && !statics && readsRaw(clazz);
 			final var methods = new ArrayList<ExactMethod>();
-			for (var method : nearestOverloads(callableMethods(clazz, statics, inherited), methodName, argCount)) {
+			final var callable = callableMethods(clazz, statics, inherited, fromPackage == null ? "" : fromPackage);
+			for (var method : nearestOverloads(callable, methodName, argCount)) {
 				if (method.isVarArgs() != readsAsVarargs(method) || !signatureAcceptsArgCount(method, argCount))
 					return null;
 
@@ -1369,9 +1397,9 @@ public final class ReflectionUtil {
 	}
 
 	/**
-	 * Whether {@link #callableMethods} of {@code clazz}, loaded from {@code fqcn}, holds a method named
-	 * {@code methodName} that a class outside {@code ignoredDeclarers} declares. Null when its members
-	 * cannot be read.
+	 * Whether {@link #callableMethods} of {@code clazz}, loaded from {@code fqcn}, for a caller in
+	 * {@code fromPackage}, holds a method named {@code methodName} that a class outside
+	 * {@code ignoredDeclarers} declares. Null when its members cannot be read.
 	 */
 	@CheckReturnValue
 	@Nullable
@@ -1380,13 +1408,14 @@ public final class ReflectionUtil {
 			@Nonnull Class<?> clazz,
 			@Nonnull String methodName,
 			boolean inherited,
-			@Nonnull Set<String> ignoredDeclarers
+			@Nonnull Set<String> ignoredDeclarers,
+			@Nullable String fromPackage
 	) {
 		try {
 			if (hasUnreadableMembers(fqcn) || declaredMethodsUnreadable(clazz))
 				return null;
 
-			for (var method : callableMethods(clazz, false, inherited)) {
+			for (var method : callableMethods(clazz, false, inherited, fromPackage)) {
 				if (method.getName().equals(methodName)
 						&& !ignoredDeclarers.contains(method.getDeclaringClass().getName()))
 					return true;
@@ -1550,19 +1579,25 @@ public final class ReflectionUtil {
 	}
 
 	/**
-	 * Whether a subclass of {@code fqcn} inherits a method named {@code methodName} of any arity
-	 * ({@link #callableMethods}), which is what makes the class the one a bare call of that name
-	 * binds in (JLS 15.12.1). An interface's static method is never inherited (JLS 8.4.8), and one a
-	 * class in {@code ignoredDeclarers} declares does not count. Null when the class does not load or
-	 * its members cannot be read, since an unread member may be that one.
+	 * Whether a subclass of {@code fqcn} in {@code fromPackage} (null for the default package)
+	 * inherits a method named {@code methodName} of any arity ({@link #callableMethods}), which is
+	 * what makes the class the one a bare call of that name binds in (JLS 15.12.1). An interface's
+	 * static method is never inherited (JLS 8.4.8), and one a class in {@code ignoredDeclarers}
+	 * declares does not count. Null when the class does not load or its members cannot be read, since
+	 * an unread member may be that one.
 	 */
 	@CheckReturnValue
 	@Nullable
 	static Boolean inheritsMethodNamed(
-			@Nonnull String fqcn, @Nonnull String methodName, @Nonnull Set<String> ignoredDeclarers
+			@Nonnull String fqcn,
+			@Nonnull String methodName,
+			@Nonnull Set<String> ignoredDeclarers,
+			@Nullable String fromPackage
 	) {
 		final var clazz = loadClass(fqcn);
-		return clazz == null ? null : hasMethodNamed(fqcn, clazz, methodName, true, ignoredDeclarers);
+		return clazz == null
+				? null
+				: hasMethodNamed(fqcn, clazz, methodName, true, ignoredDeclarers, fromPackage == null ? "" : fromPackage);
 	}
 
 	/** Whether {@code fqcn} loads ({@link #loadClass}) as an annotation type. */
@@ -2670,7 +2705,7 @@ public final class ReflectionUtil {
 			return null;
 
 		final var packageName = fromPackage == null ? "" : fromPackage;
-		for (var method : callableMethods(clazz, true, false)) {
+		for (var method : callableMethods(clazz, true, false, null)) {
 			if (method.getName().equals(methodName)
 					&& (Modifier.isPublic(method.getModifiers())
 							|| method.getDeclaringClass().getPackageName().equals(packageName)))

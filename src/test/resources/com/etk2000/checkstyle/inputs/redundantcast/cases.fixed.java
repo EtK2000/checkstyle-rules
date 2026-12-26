@@ -25,6 +25,16 @@ class InputRedundantCastMultiLineSubjectBelowSliceViolation {
 }
 // === end ===
 
+// === case: same_type_cast_field ===
+class InputRedundantCastSameTypeFieldRefSliceViolation {
+	int sameField;
+
+	void m() {
+		final var x = sameField;
+	}
+}
+// === end ===
+
 // === case: same_type_cast_foreach ===
 // imports: java.util.List
 class InputRedundantCastSameTypeForeachSliceViolation {
@@ -56,7 +66,7 @@ class InputRedundantCastSameTypeParameterSliceViolation {
 class InputRedundantCastSameTypeVarIntSliceViolation {
 	void m() {
 		final var x = 5;
-		final int y = x;
+		final var y = x;
 	}
 }
 // === end ===
@@ -88,7 +98,15 @@ class InputRedundantCastSameTypeNestedSliceViolation {
 class InputRedundantCastSiblingDoubleSliceViolation {
 	void m() {
 		final var x = 5;
-		final double d = x * 1.5;
+		final var d = x * 1.5;
+	}
+}
+// === end ===
+
+// === case: sibling_double_literal_long_cast ===
+class InputRedundantCastSiblingDoubleLongCastSliceViolation {
+	void m(int x) {
+		final var d = x * 1.5;
 	}
 }
 // === end ===
@@ -97,7 +115,7 @@ class InputRedundantCastSiblingDoubleSliceViolation {
 class InputRedundantCastSiblingFloatSliceViolation {
 	void m() {
 		final var x = 5;
-		final float d = x * 1.5f;
+		final var d = x * 1.5f;
 	}
 }
 // === end ===
@@ -106,7 +124,7 @@ class InputRedundantCastSiblingFloatSliceViolation {
 class InputRedundantCastSiblingLongLiteralSliceViolation {
 	void m() {
 		final var x = 5;
-		final long y = x * 100L;
+		final var y = x * 100L;
 	}
 }
 // === end ===
@@ -116,7 +134,7 @@ class InputRedundantCastSiblingLongVarSliceViolation {
 	void m() {
 		final var x = 5;
 		final long y = 10;
-		final long z = x * y;
+		final var z = x * y;
 	}
 }
 // === end ===

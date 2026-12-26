@@ -298,9 +298,9 @@ public final class ProvenTypes {
 	}
 
 	/**
-	 * The methods a call of {@code methodName} with {@code arity} arguments may bind to through the
-	 * classpath class {@code fqcn} written with {@code typeArguments}, unknown when they cannot be
-	 * read.
+	 * The methods a call of {@code methodName} with {@code arity} arguments, made in
+	 * {@code fromPackage}, may bind to through the classpath class {@code fqcn} written with
+	 * {@code typeArguments}, unknown when they cannot be read.
 	 */
 	@CheckReturnValue
 	@Nonnull
@@ -309,9 +309,11 @@ public final class ProvenTypes {
 			@Nonnull String methodName,
 			int arity,
 			@Nullable List<String> typeArguments,
-			boolean statics
+			boolean statics,
+			@Nullable String fromPackage
 	) {
-		final var methods = ReflectionUtil.exactMethods(fqcn, methodName, arity, typeArguments, statics, false);
+		final var methods =
+				ReflectionUtil.exactMethods(fqcn, methodName, arity, typeArguments, statics, false, fromPackage);
 		return methods == null ? UNKNOWN_CANDIDATES : new Candidates(methods, !methods.isEmpty(), false);
 	}
 
@@ -320,14 +322,23 @@ public final class ProvenTypes {
 		LAST_ROOT_BESIDE.remove();
 	}
 
-	/**
-	 * Every arm of a conditional or switch-expression {@code value}, nested ones flattened, or null
-	 * when one cannot be read: a parenthesized arm, which a rewrite of the arms cannot reach, or a
-	 * colon-form switch, which yields through statements.
-	 */
+	/** {@link #conditionalArms(DetailAST, boolean)} refusing a braced rule body. */
 	@CheckReturnValue
 	@Nullable
 	static List<DetailAST> conditionalArms(@Nonnull DetailAST value) {
+		return conditionalArms(value, false);
+	}
+
+	/**
+	 * Every arm of a conditional or switch-expression {@code value}, nested ones flattened, or null
+	 * when one cannot be read: a parenthesized arm, which a rewrite of the arms cannot reach, or a
+	 * colon-form switch, which yields through statements. With {@code yields}, a braced rule body's
+	 * arms are the values its {@code yield} statements give, unless it holds a switch of its own,
+	 * whose {@code yield}s may leave either; without, such a body cannot be read.
+	 */
+	@CheckReturnValue
+	@Nullable
+	static List<DetailAST> conditionalArms(@Nonnull DetailAST value, boolean yields) {
 		final var arms = new ArrayList<DetailAST>();
 		final var pending = new ArrayDeque<DetailAST>();
 		pending.push(value);
@@ -363,9 +374,10 @@ public final class ProvenTypes {
 				sawRule = true;
 				final var arrow = rule.findFirstToken(TokenTypes.LAMBDA);
 				final var body = arrow == null ? null : arrow.getNextSibling();
-				if (body == null || body.getType() == TokenTypes.SLIST)
+				if (body == null || body.getType() == TokenTypes.SLIST && (!yields || !pushYields(body, pending)))
 					return null;
-				pending.push(body);
+				if (body.getType() != TokenTypes.SLIST)
+					pending.push(body);
 			}
 			if (!sawRule)
 				return null;
@@ -793,6 +805,34 @@ public final class ProvenTypes {
 		return names;
 	}
 
+	/**
+	 * Pushes onto {@code arms} the value of every {@code yield} of the braced rule body {@code block},
+	 * past the lambda and class bodies inside it, whose {@code yield}s are their own. False when a
+	 * switch nested in it may take a {@code yield} for itself or pass it on.
+	 */
+	@CheckReturnValue
+	private static boolean pushYields(@Nonnull DetailAST block, @Nonnull Deque<DetailAST> arms) {
+		final var pending = new ArrayDeque<DetailAST>();
+		pending.push(block);
+		while (!pending.isEmpty()) {
+			final var node = pending.pop();
+			switch (node.getType()) {
+				case TokenTypes.LAMBDA, TokenTypes.OBJBLOCK -> {
+					continue;
+				}
+				case TokenTypes.LITERAL_SWITCH -> {
+					return false;
+				}
+				case TokenTypes.LITERAL_YIELD -> arms.push(node.getFirstChild());
+				default -> {
+					for (var child = node.getFirstChild(); child != null; child = child.getNextSibling())
+						pending.push(child);
+				}
+			}
+		}
+		return true;
+	}
+
 	/** {@link #readAs(String, Reading)} over every type the instance method {@code method} declares. */
 	@CheckReturnValue
 	@Nonnull
@@ -1108,7 +1148,7 @@ public final class ProvenTypes {
 	@CheckReturnValue
 	@Nullable
 	private String armsKey(@Nonnull DetailAST conditional) {
-		final var arms = conditionalArms(conditional);
+		final var arms = conditionalArms(conditional, true);
 		if (arms == null)
 			return null;
 
@@ -1160,7 +1200,7 @@ public final class ProvenTypes {
 
 		final var methods = new ArrayList<ExactMethod>();
 		for (var owner : singles.isEmpty() ? onDemand : singles) {
-			final var found = ReflectionUtil.exactMethods(owner, methodName, arity, null, true, false);
+			final var found = ReflectionUtil.exactMethods(owner, methodName, arity, null, true, false, packageName);
 			if (found == null)
 				return UNKNOWN_CANDIDATES;
 
@@ -1345,9 +1385,9 @@ public final class ProvenTypes {
 
 				final var reading = readingOf(level, supertype, base);
 				final var methods = ReflectionUtil.exactMethods(
-						base, methodName, arity, classpathArguments(bound, base, reading), statics, true
+						base, methodName, arity, classpathArguments(bound, base, reading), statics, true, packageName
 				);
-				final var declares = ReflectionUtil.inheritsMethodNamed(base, methodName, ignoredDeclarers);
+				final var declares = ReflectionUtil.inheritsMethodNamed(base, methodName, ignoredDeclarers, packageName);
 				if (methods == null || declares == null)
 					return new Candidates(List.of(), named, true);
 				named |= declares;
@@ -2181,7 +2221,7 @@ public final class ProvenTypes {
 		if (receiver.endsWith("[]")) {
 			return "clone".equals(methodName) && arity == 0
 					? new Candidates(List.of(new ExactMethod(List.of(), receiver, false)), true, false)
-					: classpathCandidates(OBJECT_FQCN, methodName, arity, null, false);
+					: classpathCandidates(OBJECT_FQCN, methodName, arity, null, false, packageName);
 		}
 
 		final var base = base(receiver);
@@ -2190,7 +2230,7 @@ public final class ProvenTypes {
 
 		final var body = base.startsWith("#") ? declarations.get(base) : null;
 		return body == null
-				? classpathCandidates(base, methodName, arity, arguments(receiver), statics)
+				? classpathCandidates(base, methodName, arity, arguments(receiver), statics, packageName)
 				: candidates(receiverLevel(body, arguments(receiver)), methodName, arity, statics, false);
 	}
 

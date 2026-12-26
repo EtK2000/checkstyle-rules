@@ -1,5 +1,6 @@
 package com.etk2000.checkstyle.gradle;
 
+import static java.util.stream.Collectors.toSet;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -23,6 +24,7 @@ import org.gradle.api.artifacts.transform.TransformParameters.None;
 import org.gradle.api.artifacts.FileCollectionDependency;
 import org.gradle.api.attributes.Attribute;
 import org.gradle.api.file.DirectoryProperty;
+import org.gradle.api.file.FileCollection;
 import org.gradle.api.file.FileSystemLocation;
 import org.gradle.api.file.RegularFile;
 import org.gradle.api.internal.project.ProjectInternal;
@@ -46,12 +48,13 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import javax.annotation.CheckReturnValue;
@@ -136,10 +139,24 @@ public class ProjectClasspathsTest {
 
 	@CheckReturnValue
 	@Nonnull
+	private static Set<String> buildDependencyNames(@Nonnull FileCollection files) {
+		return files.getBuildDependencies().getDependencies(null).stream().map(Task::getName).collect(toSet());
+	}
+
+	@CheckReturnValue
+	@Nonnull
 	private static Set<Task> checkstyleDependenciesOfCheck(@Nonnull Project project) {
 		return Set.copyOf(project.getTasks().getByName("check").getTaskDependencies().getDependencies(null).stream()
 				.filter(Checkstyle.class::isInstance)
 				.toList());
+	}
+
+	@CheckReturnValue
+	@Nonnull
+	private static List<File> classesOf(@Nonnull Project project, @Nonnull String sourceSet) {
+		return List.copyOf(project.getExtensions().getByType(SourceSetContainer.class).getByName(
+				sourceSet
+		).getOutput().getClassesDirs().getFiles());
 	}
 
 	/** The classpath file {@code task} hands Checkstyle once its actions before the check have run, as it reads back. */
@@ -149,6 +166,12 @@ public class ProjectClasspathsTest {
 		return ProjectClasspathFile.read(
 				Path.of((String) runtimeProperties(task).get(CheckstylePlugin.PROJECT_CLASSPATH_FILE_PROPERTY))
 		);
+	}
+
+	@CheckReturnValue
+	@Nonnull
+	private static Set<String> dependencyNames(@Nonnull Task task) {
+		return task.getTaskDependencies().getDependencies(task).stream().map(Task::getName).collect(toSet());
 	}
 
 	/** Maps a Kotlin DSL {@code configProperties = mapOf(...)} can hand the extension, with the limit each leaves. */
@@ -243,8 +266,15 @@ public class ProjectClasspathsTest {
 	@CheckReturnValue
 	@Nonnull
 	private Project javaPluginProject(@Nonnull Action<Project> configure) throws Exception {
+		return javaPluginProject("java", configure);
+	}
+
+	/** {@link #javaPluginProject(Action)} applying {@code plugin}, which brings the {@code java} one. */
+	@CheckReturnValue
+	@Nonnull
+	private Project javaPluginProject(@Nonnull String plugin, @Nonnull Action<Project> configure) throws Exception {
 		final var project = project("javaplugin");
-		project.getPluginManager().apply("java");
+		project.getPluginManager().apply(plugin);
 		new CheckstylePlugin().apply(project);
 		configure.execute(project);
 		((ProjectInternal) project).evaluate();
@@ -400,6 +430,50 @@ public class ProjectClasspathsTest {
 		assertEquals(Set.of(libClasses), ProjectClasspaths.of(app, SourceSet.TEST_SOURCE_SET_NAME).getFiles());
 	}
 
+	@ParameterizedTest
+	@ValueSource(strings = {"Debug", "Release"})
+	public void testAndroidMainClasspathHoldsVariantClasses(@Nonnull String variant) throws Exception {
+		final var project = androidProject(project("app"), new FakeAndroidComponents(null));
+		if ("Release".equals(variant))
+			project.getExtensions().getExtraProperties().set(ProjectClasspaths.VARIANT_PROPERTY, "release");
+		final var dependency = jar("main-dep");
+		project.getDependencies().add(variant.toLowerCase(Locale.ROOT) + "CompileClasspath", project.files(dependency));
+		final var classes = new HashMap<String, File>();
+		for (var name : List.of("Debug", "Release")) {
+			classes.put(name + "Java", compileTask(project, "compile" + name + "JavaWithJavac", JavaCompile.class));
+			classes.put(name + "Kotlin", compileTask(project, "compile" + name + "Kotlin", FakeKotlinCompile.class));
+		}
+		final var main = ProjectClasspaths.of(project, SourceSet.MAIN_SOURCE_SET_NAME);
+		assertEquals(
+				List.of(classes.get(variant + "Java"), classes.get(variant + "Kotlin"), dependency),
+				List.copyOf(main.getFiles())
+		);
+		assertEquals(
+				Set.of("compile" + variant + "JavaWithJavac", "compile" + variant + "Kotlin"),
+				buildDependencyNames(main)
+		);
+		final var unbuilt = ProjectClasspaths.unbuiltClassesOf(project, SourceSet.MAIN_SOURCE_SET_NAME);
+		assertEquals(List.of(classes.get(variant + "Java"), classes.get(variant + "Kotlin")), List.copyOf(unbuilt.getFiles()));
+		assertEquals(Set.of(), buildDependencyNames(unbuilt));
+		final var dependencies = ProjectClasspaths.dependenciesOf(project, SourceSet.MAIN_SOURCE_SET_NAME);
+		assertEquals(List.of(dependency), List.copyOf(dependencies.getFiles()));
+		assertEquals(Set.of(), buildDependencyNames(dependencies));
+	}
+
+	/** A compile task without a {@code destinationDirectory}, an AGP or Kotlin plugin this one does not know, writes no classes it reads. */
+	@Test
+	public void testAndroidMainClasspathSkipsACompileTaskWithoutADestination() throws Exception {
+		final var project = androidProject(project("app"), new FakeAndroidComponents(null));
+		final var dependency = jar("main-dep");
+		project.getDependencies().add("debugCompileClasspath", project.files(dependency));
+		final var javaClasses = compileTask(project, "compileDebugJavaWithJavac", JavaCompile.class);
+		project.getTasks().register("compileDebugKotlin", DefaultTask.class);
+		assertEquals(
+				List.of(javaClasses, dependency),
+				List.copyOf(ProjectClasspaths.of(project, SourceSet.MAIN_SOURCE_SET_NAME).getFiles())
+		);
+	}
+
 	@Test
 	public void testAndroidMissingVariantYieldsEmptyClasspath() throws Exception {
 		final var project = project("app");
@@ -428,15 +502,26 @@ public class ProjectClasspathsTest {
 		project.getDependencies().add("debugUnitTestCompileClasspath", project.files(unitTest));
 		final var javaClasses = compileTask(project, "compileDebugJavaWithJavac", JavaCompile.class);
 		final var kotlinClasses = compileTask(project, "compileDebugKotlin", FakeKotlinCompile.class);
+		final var unitTestJavaClasses = compileTask(project, "compileDebugUnitTestJavaWithJavac", JavaCompile.class);
+		final var unitTestKotlinClasses = compileTask(project, "compileDebugUnitTestKotlin", FakeKotlinCompile.class);
 		final var test = ProjectClasspaths.of(project, SourceSet.TEST_SOURCE_SET_NAME);
-		assertEquals(Set.of(unitTest, javaClasses, kotlinClasses), test.getFiles());
 		assertEquals(
-				Set.of("compileDebugJavaWithJavac", "compileDebugKotlin"),
-				test.getBuildDependencies().getDependencies(null).stream().map(Task::getName).collect(
-						Collectors.toSet()
-				)
+				List.of(unitTestJavaClasses, unitTestKotlinClasses, javaClasses, kotlinClasses, unitTest),
+				List.copyOf(test.getFiles())
 		);
-		assertEquals(Set.of(), ProjectClasspaths.of(project, SourceSet.MAIN_SOURCE_SET_NAME).getFiles());
+		assertEquals(
+				Set.of(
+						"compileDebugJavaWithJavac",
+						"compileDebugKotlin",
+						"compileDebugUnitTestJavaWithJavac",
+						"compileDebugUnitTestKotlin"
+				),
+				buildDependencyNames(test)
+		);
+		assertEquals(
+				List.of(javaClasses, kotlinClasses),
+				List.copyOf(ProjectClasspaths.of(project, SourceSet.MAIN_SOURCE_SET_NAME).getFiles())
+		);
 	}
 
 	@Test
@@ -471,6 +556,7 @@ public class ProjectClasspathsTest {
 				new ProjectClasspathFile(
 						List.of(),
 						List.of(dir.resolve("lib.jar").toFile(), dir.resolve("other.jar").toFile()),
+						List.of(project.file("src/main/java")),
 						List.of(project.file("src/main/java"))
 				),
 				ProjectClasspathFile.read(HandProjectClasspath.fileOf(task).toPath())
@@ -485,9 +571,11 @@ public class ProjectClasspathsTest {
 				HandProjectClasspath.fileOf(task).getAbsolutePath(),
 				runtimeProperties(task).get(CheckstylePlugin.PROJECT_CLASSPATH_FILE_PROPERTY)
 		);
+		final var classpath = ProjectClasspathFile.read(HandProjectClasspath.fileOf(task).toPath());
+		assertEquals(List.of(project.file("src/test/java")), classpath.sourceRoots());
 		assertEquals(
-				List.of(project.file("src/test/java")),
-				ProjectClasspathFile.read(HandProjectClasspath.fileOf(task).toPath()).sourceRoots()
+				List.of(project.file("src/test/java"), project.file("src/main/java")),
+				classpath.moduleSourceRoots()
 		);
 	}
 
@@ -554,12 +642,12 @@ public class ProjectClasspathsTest {
 				tasks.getByName("checkstyleFixTest").getProjectClasspath().getFiles()
 		);
 		assertEquals(
-				Set.of(
-						dir.resolve("lib.jar").toFile(),
-						dir.resolve("other.jar").toFile(),
-						dir.resolve("testlib.jar").toFile()
-				),
+				Set.of(dir.resolve("lib.jar").toFile(), dir.resolve("other.jar").toFile()),
 				tasks.getByName("checkstyleFixHint").getProjectClasspath().getFiles()
+		);
+		assertEquals(
+				Set.of(dir.resolve("testlib.jar").toFile()),
+				tasks.getByName("checkstyleFixHint").getTestProjectClasspath().getFiles()
 		);
 		assertEquals(Set.of(), tasks.getByName("checkstyleFix").getBootClasspath().getFiles());
 	}
@@ -630,6 +718,7 @@ public class ProjectClasspathsTest {
 				project.provider(() -> "17"),
 				project.files(),
 				project.files(),
+				project.files(),
 				project.getGradle().getSharedServices().registerIfAbsent(
 						UnreadableConsumersWarning.class.getName(),
 						UnreadableConsumersWarning.class
@@ -689,6 +778,30 @@ public class ProjectClasspathsTest {
 				List.of(project.file("src/main/java")),
 				classpathFileOf(project.getTasks().named("checkstyleExtra", Checkstyle.class).get()).sourceRoots()
 		);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"application", "java", "java-library"})
+	public void testJavaMainClasspathHoldsMainOutput(@Nonnull String plugin) throws Exception {
+		final var lib = jar("main-lib");
+		final var project = javaPluginProject(
+				plugin,
+				p -> {
+					p.getDependencies().add("implementation", p.files(lib));
+					p.getTasks().register("checkstyleExtra", Checkstyle.class);
+				}
+		);
+		final var expected = new ArrayList<>(classesOf(project, SourceSet.MAIN_SOURCE_SET_NAME));
+		expected.add(lib);
+		for (var name : List.of("checkstyleExtra", "checkstyleMain")) {
+			final var task = project.getTasks().named(name, Checkstyle.class).get();
+			assertEquals(expected, classpathFileOf(task).projectClasspath(), name);
+			assertTrue(dependencyNames(task).contains("compileJava"), name);
+		}
+		final var fix = project.getTasks().named("checkstyleFix", CheckstyleFixTask.class).get();
+		assertEquals(classesOf(project, SourceSet.MAIN_SOURCE_SET_NAME), List.copyOf(fix.getModuleClasses().getFiles()));
+		assertEquals(List.of(lib), List.copyOf(fix.getProjectClasspath().getFiles()));
+		assertFalse(dependencyNames(fix).contains("compileJava"), dependencyNames(fix).toString());
 	}
 
 	/**
@@ -809,8 +922,10 @@ public class ProjectClasspathsTest {
 			p.getExtensions().getByType(SourceSetContainer.class).create("integration");
 			p.getDependencies().add("integrationImplementation", p.files(integrationJar));
 		});
+		final var expected = new ArrayList<>(classesOf(project, "integration"));
+		expected.add(integrationJar);
 		assertEquals(
-				List.of(integrationJar),
+				expected,
 				classpathFileOf(
 						project.getTasks().named("checkstyleIntegration", Checkstyle.class).get()
 				).projectClasspath()
@@ -833,7 +948,31 @@ public class ProjectClasspathsTest {
 				task.getTaskDependencies().getDependencies(task).toString()
 		);
 		final var fixTest = project.getTasks().named("checkstyleFixTest", CheckstyleFixTask.class).get();
-		assertTrue(fixTest.getProjectClasspath().getFiles().containsAll(main.getOutput().getClassesDirs().getFiles()));
+		assertTrue(fixTest.getModuleClasses().getFiles().containsAll(main.getOutput().getClassesDirs().getFiles()));
+	}
+
+	@Test
+	public void testJavaTestClasspathHoldsTestOutput() throws Exception {
+		final var project = javaPluginProject(p -> {
+		});
+		final var main = project.getExtensions().getByType(SourceSetContainer.class).getByName(
+				SourceSet.MAIN_SOURCE_SET_NAME
+		).getOutput().getFiles();
+		final var expected = new ArrayList<>(classesOf(project, SourceSet.TEST_SOURCE_SET_NAME));
+		expected.addAll(main);
+		final var checkstyleTest = project.getTasks().named("checkstyleTest", Checkstyle.class).get();
+		assertEquals(expected, classpathFileOf(checkstyleTest).projectClasspath());
+		assertTrue(dependencyNames(checkstyleTest).contains("compileTestJava"));
+		final var testClasses = new ArrayList<>(classesOf(project, SourceSet.TEST_SOURCE_SET_NAME));
+		testClasses.addAll(classesOf(project, SourceSet.MAIN_SOURCE_SET_NAME));
+		final var fixTest = project.getTasks().named("checkstyleFixTest", CheckstyleFixTask.class).get();
+		assertEquals(testClasses, List.copyOf(fixTest.getModuleClasses().getFiles()));
+		assertEquals(Set.of(), fixTest.getProjectClasspath().getFiles());
+		assertEquals(Set.of(), dependencyNames(fixTest));
+		final var hint = project.getTasks().named("checkstyleFixHint", CheckstyleFixTask.class).get();
+		assertEquals(classesOf(project, SourceSet.MAIN_SOURCE_SET_NAME), List.copyOf(hint.getModuleClasses().getFiles()));
+		assertEquals(testClasses, List.copyOf(hint.getTestModuleClasses().getFiles()));
+		assertEquals(Set.of(), dependencyNames(hint));
 	}
 
 	@Test
@@ -1200,7 +1339,8 @@ public class ProjectClasspathsTest {
 				"project\t" + dir.resolve("lib.jar").toFile().getAbsolutePath() + "\nproject\t" + dir.resolve(
 						"other.jar"
 				).toFile().getAbsolutePath()
-						+ "\nsource\t" + project.file("src/main/java").getAbsolutePath() + "\n",
+						+ "\nsource\t" + project.file("src/main/java").getAbsolutePath()
+						+ "\nmodule\t" + project.file("src/main/java").getAbsolutePath() + "\n",
 				Files.readString(HandProjectClasspath.fileOf(task).toPath())
 		);
 	}

@@ -233,6 +233,50 @@ class InputJitInefficiencyStringConcatCuddledElseNoSpaceBailsSliceViolation {
 }
 // === end ===
 
+// === case: string_concat_decl_with_gap ===
+// imports: java.util.List
+class InputJitInefficiencyStringConcatDeclWithGapSliceViolation {
+	void m(List<String> list) {
+		final var sb = new StringBuilder();
+		final var x = compute();
+		log("start");
+		for (var v : list)
+			sb.append(v);
+		final var s = sb.toString();
+		System.out.println(s);
+	}
+
+	private int compute() {
+		return 0;
+	}
+
+	private void log(String x) {
+	}
+}
+// === end ===
+
+// === case: string_concat_decl_with_gap_string_mentions_var_passes ===
+// imports: java.util.List
+class InputJitInefficiencyStringConcatDeclWithGapStringMentionsVarPassesSliceViolation {
+	void m(List<String> list) {
+		final var sb = new StringBuilder();
+		final var x = compute();
+		log("track s now");
+		for (var v : list)
+			sb.append(v);
+		final var s = sb.toString();
+		System.out.println(s);
+	}
+
+	private int compute() {
+		return 0;
+	}
+
+	private void log(String x) {
+	}
+}
+// === end ===
+
 // === case: string_concat_do_while_cuddled_terminator_decoy_while_below ===
 // skip-reason: cannot rewrite the string concatenation in a loop: it may never run, but the rewrite reads the target up front, which can throw or turn null into "null"
 class InputJitInefficiencyStringConcatDoWhileCuddledTerminatorDecoyWhileBelowSliceViolation {

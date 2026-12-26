@@ -7,3 +7,18 @@ class InputPreferLiteralSuffixCastInForConditionSliceViolation {
 	}
 }
 // === end ===
+
+// === case: cast_inside_block_lambda ===
+class InputPreferLiteralSuffixCastInsideBlockLambdaSliceViolation {
+	interface Calc {
+		long value();
+	}
+
+	Calc m(int x) {
+		return () -> {
+			final var base = x * 100L;
+			return base + 1;
+		};
+	}
+}
+// === end ===

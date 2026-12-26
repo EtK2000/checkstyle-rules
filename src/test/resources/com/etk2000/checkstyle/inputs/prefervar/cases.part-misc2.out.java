@@ -407,7 +407,7 @@ class InputPreferVarInheritedClasspathFieldShadowsAnOuterFieldInAnAnonymousClass
 class InputPreferVarLambdaParameterTypedLocalSliceViolation {
 	void m() {
 		final IntBinaryOperator pick = (a, b) -> {
-			final int first = a;
+			final var first = a;
 			return first + b;
 		};
 		System.out.println(pick);

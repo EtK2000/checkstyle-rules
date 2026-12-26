@@ -2,11 +2,13 @@ package com.etk2000.checkstyle.gradle;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.etk2000.checkstyle.TestJars;
 
 import org.gradle.testkit.runner.BuildResult;
+import org.gradle.testkit.runner.BuildTask;
 import org.gradle.testkit.runner.GradleRunner;
 import org.gradle.testkit.runner.TaskOutcome;
 import org.junit.jupiter.api.BeforeAll;
@@ -171,18 +173,53 @@ public class ProjectClasspathTestKitTest {
 				Holder(Bag bag, HashMultiset<String> multiset, ArrayDeque<String> deque) {}
 			}
 			""";
+	/** A {@code java} module whose checks read only its own classes, which no dependency carries. */
+	private static final String MODULE_BUILD = """
+			plugins {
+				id 'java'
+				id 'com.etk2000.checkstyle'
+			}
+
+			repositories {
+				mavenCentral()
+			}
+
+			checkstyle {
+				ignoreFailures = true
+			}
+			""";
+	private static final String MODULE_COUNTER = """
+			package demo;
+
+			public class Counter {
+				public int count() {
+					return 1;
+				}
+			}
+			""";
+	private static final String MODULE_HOLDER = """
+			package demo;
+
+			class Holder {
+				int total(Counter counter) {
+					final int count = counter.count();
+					return count;
+				}
+			}
+			""";
 
 	@Nonnull
-	private static BuildResult byNameReuse, byNameRun, cacheReuse, javaPluginAfterReuse, lateMapFix, lateMapReuse, multiModuleCacheReuse, relocated,
-			sdkInstalled, sdkInstalledReuse, sdkMissing, sdkMissingAgain;
+	private static BuildResult byNameReuse, byNameRun, cacheReuse, javaPluginAfterReuse, lateMapFix, lateMapReuse, moduleCheck, moduleCycle,
+			moduleFix, moduleUncompiled, multiModuleCacheReuse, relocated, sdkInstalled, sdkInstalledReuse, sdkMissing, sdkMissingAgain;
 	@Nonnull
 	private static List<String> androidReport, cacheReuseReport, javaPluginAfterMainReport, javaPluginAfterTestReport, javaPluginMainReport,
-			javaPluginTestRemoveReport, javaPluginTestReport, javaReport, lateMapReport, sdkInstalledReport, sdkInstalledReuseReport, sdkMissingReport;
+			javaPluginTestRemoveReport, javaPluginTestReport, javaReport, lateMapReport, moduleReport, moduleUncompiledReport,
+			sdkInstalledReport, sdkInstalledReuseReport, sdkMissingReport;
 	@Nonnull
 	@TempDir
 	static Path dir;
 	@Nonnull
-	private static String androidFixed, javaFixed;
+	private static String androidFixed, javaFixed, moduleFixed;
 
 	@CheckReturnValue
 	@Nonnull
@@ -268,6 +305,28 @@ public class ProjectClasspathTestKitTest {
 		javaPluginAfterTestReport = errors(javaPluginAfter, "test", "PreferCollectionInterfaceCheck");
 		javaPluginAfterReuse =
 				build(javaPluginAfter, "checkstyleMain", "checkstyleTest", "--configuration-cache", "--rerun-tasks");
+
+		final var moduleSources = Map.of(
+				"src/main/java/demo/Counter.java", MODULE_COUNTER,
+				"src/main/java/demo/Holder.java", MODULE_HOLDER
+		);
+		final var module = consumer("module", "", MODULE_BUILD, moduleSources);
+		moduleCheck = build(module, "checkstyleMain");
+		moduleReport = errors(module, "main", "PreferVarCheck");
+		moduleFix = build(module, "checkstyleFix");
+		moduleFixed = Files.readString(module.resolve("src/main/java/demo/Holder.java"));
+		final var uncompiled = consumer("module-uncompiled", "", MODULE_BUILD, moduleSources);
+		moduleUncompiled = build(uncompiled, "checkstyleMain", "-x", "compileJava");
+		moduleUncompiledReport = errors(uncompiled, "main", "PreferVarCheck");
+		moduleCycle = build(
+				consumer(
+						"module-cycle",
+						"",
+						MODULE_BUILD + "\ntasks.named('compileJava') {\n\tdependsOn 'checkstyleFix'\n}\n",
+						moduleSources
+				),
+				"compileJava"
+		);
 
 		final var byName = consumer(
 				"by-name",
@@ -418,6 +477,15 @@ public class ProjectClasspathTestKitTest {
 	}
 
 	@Test
+	public void testCheckstyleWithoutCompiledOutputIsQuiet() {
+		assertEquals(
+				TaskOutcome.SUCCESS, moduleUncompiled.task(":checkstyleMain").getOutcome(), moduleUncompiled.getOutput()
+		);
+		assertNull(moduleUncompiled.task(":compileJava"), moduleUncompiled.getOutput());
+		assertEquals(List.of(), moduleUncompiledReport);
+	}
+
+	@Test
 	public void testConfigurationCacheReuse() {
 		assertTrue(cacheReuse.getOutput().contains("Reusing configuration cache."), cacheReuse.getOutput());
 		assertEquals(javaReport, cacheReuseReport);
@@ -428,6 +496,27 @@ public class ProjectClasspathTestKitTest {
 	public void testConsumerTaskPropertyReachesTheCheck() {
 		assertEquals(List.of(), javaPluginMainReport);
 		assertEquals(List.of("7: Use '.removeFirst()' instead of '.remove(0)'."), javaPluginTestRemoveReport);
+	}
+
+	/** A fix task builds nothing, so a build making the compile task depend on it has no cycle. */
+	@Test
+	public void testFixTaskRunsBeforeTheCompileTaskDependingOnIt() {
+		final var ran = List.of(":checkstyleFix", ":compileJava");
+		assertEquals(
+				ran,
+				moduleCycle.getTasks().stream().map(BuildTask::getPath).filter(ran::contains).toList(),
+				moduleCycle.getOutput()
+		);
+		assertEquals(TaskOutcome.SUCCESS, moduleCycle.task(":compileJava").getOutcome(), moduleCycle.getOutput());
+	}
+
+	@Test
+	public void testJavaMainSourcesResolveMainClasses() {
+		assertEquals(TaskOutcome.SUCCESS, moduleCheck.task(":compileJava").getOutcome(), moduleCheck.getOutput());
+		assertNull(moduleCheck.task(":compileTestJava"), moduleCheck.getOutput());
+		assertEquals(List.of("5: Local variable must use 'var' instead of an explicit type."), moduleReport);
+		assertNull(moduleFix.task(":compileJava"), moduleFix.getOutput());
+		assertTrue(moduleFixed.contains("\t\tfinal var count = counter.count();\n"), moduleFixed);
 	}
 
 	/** Applied after this plugin, the {@code java} plugin's tasks are the checkstyle tasks, the top-level {@code tasks.named} configuring its own. */

@@ -306,7 +306,7 @@ class InputPreferVarTryResourceInsideAPrimitiveLocalInitializerConvertsSliceViol
 	}
 
 	void m() {
-		final int length = measure(() -> { // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
+		final int length = measure(() -> { // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 			try (Scanner scanner = new Scanner("a")) { // violation [javaRelease>=10]: Try-with-resources variable must use 'var' instead of an explicit type.
 				return scanner.next().length();
 			}

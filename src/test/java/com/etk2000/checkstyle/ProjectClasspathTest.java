@@ -17,11 +17,14 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.parallel.Isolated;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -34,8 +37,13 @@ import javax.annotation.Nullable;
 /** Installs {@link ProjectTypes}, which every class calling into {@link ReflectionUtil} reads, so it runs alone. */
 @Isolated
 public class ProjectClasspathTest {
+	private static final Path MODULE_HOLDER = TestJars.source("module/mod/InputModuleHolder.java");
+
 	@Nonnull
 	private static File androidBoot, libJar;
+	/** The classes of {@code inputs/projecttypes/module}, {@code modulehomonyms} and {@code modulestale}, as compile tasks write them. */
+	@Nonnull
+	private static Path homonymClasses, moduleClasses, staleClasses;
 	@Nonnull
 	@TempDir
 	static Path dir;
@@ -43,16 +51,55 @@ public class ProjectClasspathTest {
 	@BeforeAll
 	static void buildJars() throws Exception {
 		libJar = TestJars.jar(dir, "bag");
+		homonymClasses = TestJars.jar(dir, "modulehomonyms").toPath().resolveSibling("modulehomonyms-classes");
+		moduleClasses =TestJars.jar(dir, "module").toPath().resolveSibling("module-classes");
+		staleClasses = TestJars.jar(dir, "modulestale").toPath().resolveSibling("modulestale-classes");
 		androidBoot = TestJars.listing(dir, "android", "java/lang/Object.class", "java/util/List.class");
+	}
+
+	/**
+	 * A source root holding the source of {@code modulestale}'s {@code Counter}, which says
+	 * {@code short small()} where the class says {@code int small()}, last changed
+	 * {@code afterCompile} millis after the class was written.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static File counterSourceRoot(long afterCompile) throws Exception {
+		final var root = Files.createTempDirectory(dir, "sources");
+		final var source = Files.createDirectories(root.resolve("mod")).resolve("Counter.java");
+		Files.copy(TestJars.source("module/mod/Counter.java"), source);
+		final var compiled = Files.getLastModifiedTime(staleClasses.resolve("mod/Counter.class")).toMillis();
+		Files.setLastModifiedTime(source, FileTime.fromMillis(compiled + afterCompile));
+		return root.toFile();
+	}
+
+	@CheckReturnValue
+	@Nonnull
+	private static List<String> describe(@Nonnull List<AuditEvent> events) {
+		return events.stream().map(event ->
+				event.getLine() + " " + event.getSeverityLevel() + " " + event.getMessage()
+		).toList();
 	}
 
 	@CheckReturnValue
 	@Nonnull
 	private static List<AuditEvent> runChecker(@Nonnull String classpathFile) throws Exception {
+		return runChecker(
+				classpathFile,
+				PreferCollectionInterfaceCheck.class,
+				TestJars.source("InputProjectTypesBagHolder.java")
+		);
+	}
+
+	@CheckReturnValue
+	@Nonnull
+	private static List<AuditEvent> runChecker(
+			@Nonnull String classpathFile, @Nonnull Class<?> check, @Nonnull Path source
+	) throws Exception {
 		final var classpath = new DefaultConfiguration(ProjectClasspath.class.getName());
 		classpath.addProperty("file", classpathFile);
 		final var treeWalker = new DefaultConfiguration(TreeWalker.class.getName());
-		treeWalker.addChild(new DefaultConfiguration(PreferCollectionInterfaceCheck.class.getName()));
+		treeWalker.addChild(new DefaultConfiguration(check.getName()));
 		final var config = new DefaultConfiguration("Checker");
 		config.addChild(classpath);
 		config.addChild(treeWalker);
@@ -89,7 +136,7 @@ public class ProjectClasspathTest {
 			}
 		});
 		try {
-			checker.process(List.of(TestJars.source("InputProjectTypesBagHolder.java").toFile()));
+			checker.process(List.of(source.toFile()));
 		}
 		finally {
 			checker.destroy();
@@ -151,6 +198,92 @@ public class ProjectClasspathTest {
 		begin(write(new ProjectClasspathFile(List.of(androidBoot), List.of(libJar))));
 		assertTrue(ReflectionUtil.isResolvableClass("java.util.List"));
 		assertFalse(ReflectionUtil.isResolvableClass("java.awt.Point"));
+	}
+
+	/**
+	 * A module class compiled before its source last changed ({@code -x compileJava}, or a fix task,
+	 * which never compiles) reads as missing, so the calls on it prove nothing and stay silent.
+	 */
+	@Test
+	public void testCheckerIgnoresOwnClassOlderThanItsSource() throws Exception {
+		final var classpath = new ProjectClasspathFile(
+				List.of(), List.of(staleClasses.toFile()), List.of(), List.of(counterSourceRoot(10_000L))
+		);
+		assertEquals(List.of(), describe(runChecker(write(classpath), PreferVarCheck.class, MODULE_HOLDER)));
+	}
+
+	/** A module class written after its source last changed is read as it stands, here {@code int small()}. */
+	@Test
+	public void testCheckerReadsOwnClassNewerThanItsSource() throws Exception {
+		final var classpath = new ProjectClasspathFile(
+				List.of(), List.of(staleClasses.toFile()), List.of(), List.of(counterSourceRoot(-10_000L))
+		);
+		assertEquals(
+				List.of(
+						"5 error Local variable must use 'var' instead of an explicit type.",
+						"6 error Local variable must use 'var' instead of an explicit type."
+				),
+				describe(runChecker(write(classpath), PreferVarCheck.class, MODULE_HOLDER))
+		);
+	}
+
+	/**
+	 * A class a sibling source file declares, which takes its simple name from the JDK class of that
+	 * name (JLS 6.4.1), is read from the module's classes once they hold it ({@code withClasses}),
+	 * and leaves the call unproven, so never fixed, while they do not ({@code withoutClasses}, empty
+	 * for no report).
+	 */
+	@CsvSource(delimiter = '|', value = {
+			"PreferBulkOperationCheck | bulk/InputBulkHolder.java | 7 warning Consider using 'target.addAll(source)' instead of a loop that adds elements one at a time, though addAll may copy 'source' into an array first. | ''",
+			"PreferLiteralSuffixCheck | literal/InputLiteralHolder.java | 5 error Use 'L' suffix on '100' instead of a cast. | ''",
+			"PreferStandardCharsetsCheck | charsets/InputCharsetsHolder.java | 5 error Use 'StandardCharsets.UTF_8' instead of \"UTF-8\". | 5 warning Consider 'StandardCharsets.UTF_8' instead of the charset name \"UTF-8\" where a 'Charset' overload accepts it.",
+			"RedundantArrayCreationCheck | array/InputArrayHolder.java | 5 error Remove the redundant array creation for the varargs parameter of 'get'. | ''",
+			"RedundantNumericSuffixCheck | numeric/InputNumericHolder.java | 5 error Remove the redundant 'L' suffix. | ''"
+	})
+	@ParameterizedTest
+	public void testCheckerReadsSiblingHomonymFromModuleClasses(
+			@Nonnull String check, @Nonnull String holder, @Nonnull String withClasses, @Nonnull String withoutClasses
+	) throws Exception {
+		final var checkClass = Class.forName(ProjectClasspathTest.class.getPackageName() + '.' + check);
+		final var source = TestJars.source("modulehomonyms/" + holder);
+		assertEquals(
+				List.of(withClasses),
+				describe(runChecker(
+						write(new ProjectClasspathFile(List.of(), List.of(homonymClasses.toFile()))), checkClass, source
+				))
+		);
+		assertEquals(
+				withoutClasses.isEmpty() ? List.of() : List.of(withoutClasses),
+				describe(runChecker(write(new ProjectClasspathFile(List.of(), List.of())), checkClass, source))
+		);
+	}
+
+	/**
+	 * Types declared in other files of the module, the holder's own package included, resolve from
+	 * its classes directory; a class whose static initializer throws among them, which the lookups
+	 * never run.
+	 */
+	@Test
+	public void testCheckerResolvesModuleClassFromOutputDir() throws Exception {
+		final var events = runChecker(
+				write(new ProjectClasspathFile(List.of(), List.of(moduleClasses.toFile()))),
+				PreferVarCheck.class,
+				MODULE_HOLDER
+		);
+		assertEquals(
+				List.of(
+						"5 error Local variable must use 'var' instead of an explicit type.",
+						"6 warning Local variable should use 'var' instead of an explicit type.",
+						"7 error Local variable must use 'var' instead of an explicit type.",
+						"8 warning Local variable should use 'var' instead of an explicit type.",
+						"9 error Local variable must use 'var' instead of an explicit type."
+				),
+				describe(events)
+		);
+		assertEquals(
+				List.of(),
+				runChecker(write(new ProjectClasspathFile(List.of(), List.of())), PreferVarCheck.class, MODULE_HOLDER)
+		);
 	}
 
 	@Test

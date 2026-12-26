@@ -2267,6 +2267,24 @@ public class CheckstyleFixNoFixTest {
 	}
 
 	@Test
+	public void testPreferVarPrimitiveWideningMethodWarnsUnfixed() throws Exception {
+		assertSliceUnchangedWithSkips(
+				"prefervar",
+				"primitive_local_method_widening_warns",
+				"WideningWarn.java",
+				Map.of(
+						"PreferVarCheck",
+						List.of(
+								SkipMessages.FIX_SEVERITY,
+								SkipMessages.FIX_SEVERITY,
+								SkipMessages.FIX_SEVERITY,
+								SkipMessages.FIX_SEVERITY
+						)
+				)
+		);
+	}
+
+	@Test
 	public void testPreferVarReceiverOverloadWarningNotFixed() throws Exception {
 		assertSliceUnchangedWithSkips(
 				"prefervar",

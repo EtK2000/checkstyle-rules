@@ -1,10 +1,10 @@
 package com.etk2000.checkstyle.inputs.prefervar;
 
-// === case: jdk_receiver_returning_the_declared_primitive_warns ===
+// === case: jdk_receiver_returning_the_declared_primitive_converts ===
 // imports: java.util.Objects
-class InputPreferVarJdkReceiverReturningTheDeclaredPrimitiveWarnsSliceViolation {
+class InputPreferVarJdkReceiverReturningTheDeclaredPrimitiveConvertsSliceViolation {
 	int code() {
-		final int code = Objects.hash(new Object[] {"a"}); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final int code = Objects.hash(new Object[] {"a"}); // violation: Local variable must use 'var' instead of an explicit type.
 
 		return code;
 	}

@@ -21,11 +21,11 @@ import javax.annotation.Nonnull;
 
 /**
  * Hands a checkstyle task its {@link ProjectClasspathFile}, as the run starts: writes
- * {@code bootClasspath}, {@code projectClasspath} and {@code sourceRoots} to a file in the task's
- * temporary directory, and passes its path in the config properties, the extension's as they stand
- * then with the task's own over them. Set this late, a property the consumer gives the task or adds
- * to the extension after the plugin is applied is kept, and the file's absolute path stays out of
- * the inputs the build cache keys on, since those are read before any action runs; the classpath
+ * {@code bootClasspath}, {@code projectClasspath}, {@code sourceRoots} and {@code moduleSourceRoots}
+ * to a file in the task's temporary directory, and passes its path in the config properties, the
+ * extension's as they stand then with the task's own over them. Set this late, a property the
+ * consumer gives the task or adds to the extension after the plugin is applied is kept, and the
+ * file's absolute path stays out of the inputs the build cache keys on, since those are read before any action runs; the classpath
  * itself is an input of its own ({@link CheckstylePlugin}). {@code extensionProperties} reads
  * whichever map the extension holds when the task runs, since the plugin replaces the map once the
  * module is evaluated and a script may replace it again, the {@code minSdk} the plugin resolved
@@ -39,6 +39,7 @@ record HandProjectClasspath(
 		@Nonnull Provider<String> javaRelease,
 		@Nonnull FileCollection projectClasspath,
 		@Nonnull FileCollection sourceRoots,
+		@Nonnull FileCollection moduleSourceRoots,
 		@Nonnull Provider<UnreadableConsumersWarning> warning,
 		@Nonnull Provider<Boolean> warnWithoutMinSdk
 ) implements Action<Task> {
@@ -63,7 +64,8 @@ record HandProjectClasspath(
 			new ProjectClasspathFile(
 					List.copyOf(bootClasspath.getFiles()),
 					List.copyOf(projectClasspath.getFiles()),
-					List.copyOf(sourceRoots.getFiles())
+					List.copyOf(sourceRoots.getFiles()),
+					List.copyOf(moduleSourceRoots.getFiles())
 			).write(file.toPath());
 		}
 		catch (IOException e) {

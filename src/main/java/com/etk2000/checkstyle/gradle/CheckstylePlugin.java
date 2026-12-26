@@ -373,6 +373,19 @@ public class CheckstylePlugin implements Plugin<Project> {
 		}
 	}
 
+	/**
+	 * Gives the fix task {@code task} the classpath of {@code sourceSet}: its own classes as the last
+	 * compile left them, which build nothing, so a build making a compile task depend on a fix task
+	 * has no cycle, then what it compiles against.
+	 */
+	private static void fixClasspath(
+			@Nonnull Project project, @Nonnull CheckstyleFixTask task, @Nonnull String sourceSet
+	) {
+		task.getModuleClasses().from(ProjectClasspaths.unbuiltClassesOf(project, sourceSet));
+		task.getModuleSourceRoots().from(ProjectClasspaths.moduleSourceRoots(project, sourceSet));
+		task.getProjectClasspath().from(ProjectClasspaths.dependenciesOf(project, sourceSet));
+	}
+
 	/** The lower of the levels {@code first} and {@code second} hold, either one when the other holds none. */
 	@CheckReturnValue
 	@Nonnull
@@ -468,8 +481,6 @@ public class CheckstylePlugin implements Plugin<Project> {
 		final var classpaths = new HashMap<String, FileCollection>();
 		final Function<String, FileCollection> classpathOf =
 				sourceSet -> classpaths.computeIfAbsent(sourceSet, name -> ProjectClasspaths.of(project, name));
-		final var mainClasspath = classpathOf.apply(SourceSet.MAIN_SOURCE_SET_NAME);
-		final var testClasspath = classpathOf.apply(SourceSet.TEST_SOURCE_SET_NAME);
 		final var sourceSetOfTask = new HashMap<String, String>();
 		final Action<AppliedPlugin> mapSourceSetTasks = java -> project.getExtensions().getByType(
 				SourceSetContainer.class
@@ -497,6 +508,7 @@ public class CheckstylePlugin implements Plugin<Project> {
 					release,
 					projectClasspath,
 					ProjectClasspaths.sourceRoots(project, sourceSet),
+					ProjectClasspaths.moduleSourceRoots(project, sourceSet),
 					warning,
 					warnWithoutMinSdk
 			));
@@ -539,7 +551,7 @@ public class CheckstylePlugin implements Plugin<Project> {
 				task -> {
 					task.setDescription("Auto-fix simple checkstyle violations in main sources.");
 					task.setGroup("verification");
-					task.getProjectClasspath().from(mainClasspath);
+					fixClasspath(project, task, SourceSet.MAIN_SOURCE_SET_NAME);
 					task.getSource().set(project.file("src/main/java"));
 				}
 		);
@@ -563,7 +575,7 @@ public class CheckstylePlugin implements Plugin<Project> {
 					task.setGroup("verification");
 					task.getJavaRelease().set(taskRelease.apply(CHECKSTYLE_TEST, SourceSet.TEST_SOURCE_SET_NAME));
 					task.getMinSdk().set(taskMinSdk.apply(CHECKSTYLE_TEST));
-					task.getProjectClasspath().from(testClasspath);
+					fixClasspath(project, task, SourceSet.TEST_SOURCE_SET_NAME);
 					task.onlyIf(t -> testDir.exists());
 					task.getSource().set(testDir);
 				}
@@ -578,8 +590,7 @@ public class CheckstylePlugin implements Plugin<Project> {
 					task.mustRunAfter(CHECKSTYLE_MAIN, CHECKSTYLE_TEST);
 					task.getOutputs().upToDateWhen(t -> false);
 					task.getDryRun().set(true);
-					// one run counts main and test sources together, so it sees what either compiles against,
-					// and suggests only what both compile at and run on
+					// one count covers main and test sources, so it suggests only what both compile at and run on
 					task.getJavaRelease().set(lower(
 							project,
 							taskRelease.apply(CHECKSTYLE_MAIN, SourceSet.MAIN_SOURCE_SET_NAME),
@@ -588,7 +599,17 @@ public class CheckstylePlugin implements Plugin<Project> {
 					task.getMinSdk().set(
 							lower(project, taskMinSdk.apply(CHECKSTYLE_MAIN), taskMinSdk.apply(CHECKSTYLE_TEST))
 					);
-					task.getProjectClasspath().from(mainClasspath, testClasspath);
+					// each source set's files resolve against what it compiles against, as its checkstyle task does
+					fixClasspath(project, task, SourceSet.MAIN_SOURCE_SET_NAME);
+					task.getTestModuleClasses().from(
+							ProjectClasspaths.unbuiltClassesOf(project, SourceSet.TEST_SOURCE_SET_NAME)
+					);
+					task.getTestProjectClasspath().from(
+							ProjectClasspaths.dependenciesOf(project, SourceSet.TEST_SOURCE_SET_NAME)
+					);
+					task.getModuleSourceRoots().setFrom(
+							ProjectClasspaths.moduleSourceRoots(project, SourceSet.TEST_SOURCE_SET_NAME)
+					);
 					task.getSource().set(project.file("src/main/java"));
 					final var testSrcDir = project.file("src/test/java");
 					if (testSrcDir.isDirectory())

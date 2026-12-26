@@ -971,13 +971,18 @@ public class PreferVarCheck extends AbstractResolvingCheck {
 		final var value = unwrapInitializerValue(assign);
 		if (value != null && ProvenTypes.BOOLEAN.equals(declaredType) && ProvenTypes.BOOLEAN.equals(types.keyOf(value)))
 			return PrimitiveVarAction.ERROR;
-		final var inferredType = inferredLiteralType(value);
+		final var literalType = inferredLiteralType(value);
+		// a sign promotes a char to int (JLS 5.6.1), so `+'a'` is an int constant the declaration narrows
+		final var inferredType = "char".equals(literalType)
+				&& value != AstQuery.unwrapParensAndExpr(assign.getFirstChild()) ? "int" : literalType;
 
 		if (inferredType == null) {
-			final var parseType = knownParseReturnType(assign);
-			if (declaredType.equals(parseType))
-				return PrimitiveVarAction.ERROR;
-			return PrimitiveVarAction.WARN;
+			// a sign promotes its operand (JLS 5.6.1), so `-SHORT_CONSTANT` is an int narrowed to the declared short
+			final var initializer = AstQuery.unwrapParensAndExpr(assign.getFirstChild());
+			final var proven = initializer != null && declaredType.equals(types.keyOf(initializer));
+			return proven || declaredType.equals(knownParseReturnType(assign))
+					? PrimitiveVarAction.ERROR
+					: PrimitiveVarAction.WARN;
 		}
 
 		if (inferredType.equals(declaredType))
@@ -1375,9 +1380,10 @@ public class PreferVarCheck extends AbstractResolvingCheck {
 	 * <ul>
 	 *   <li>{@code SKIP}: the literal's own type differs from the declared one, so {@code var}
 	 *       would retype the variable ({@code long x = 1}, {@code double d = 5f})</li>
-	 *   <li>{@code WARN}: a non-literal initializer whose type cannot be verified here, unless a
-	 *       known parse method already pins it ({@code int i = Integer.parseInt(s)} is
-	 *       {@code ERROR})</li>
+	 *   <li>{@code WARN}: a non-literal initializer whose type cannot be verified here, unless its
+	 *       proven type ({@link ProvenTypes#keyOf}) is exactly the declared one, or a known parse
+	 *       method pins it ({@code int n = text.length()} and {@code int i = Integer.parseInt(s)}
+	 *       are {@code ERROR}, while {@code long n = text.length()} widens)</li>
 	 *   <li>{@code ERROR}: safe to flag (the initializer's own type is the declared type)</li>
 	 * </ul>
 	 * For non-primitive types, returns {@code SKIP} when {@code var} would bind a

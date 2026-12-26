@@ -306,7 +306,7 @@ class InputPreferVarTryResourceInsideAPrimitiveLocalInitializerConvertsSliceViol
 	}
 
 	void m() {
-		final int length = measure(() -> {
+		final var length = measure(() -> {
 			try (var scanner = new Scanner("a")) {
 				return scanner.next().length();
 			}

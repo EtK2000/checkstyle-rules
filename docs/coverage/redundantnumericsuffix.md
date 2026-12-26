@@ -74,13 +74,14 @@ through [ExplicitInitialization](explicitinitialization.md), and fields of one t
 | A `d` arm of a conditional or switch whose target is not `double`, or beside an arm that is not proven a `byte`, `char`, `short`, `int`, `long` or `double` (`(float) (flag ? 1d : wide)` on a `long wide`, `double d = flag ? 16777217d : narrow` on a `float narrow`, the same as a switch arm) | Without the suffix the conditional takes the other arms' type first (JLS 15.25): `flag ? 16777217 : narrow` rounds `16777217` through `float`, and `(float) (flag ? 1 : wide)` converts `wide` to `float` directly instead of through `double`. `double doubleArm = flag ? 1d : i` on an `int i` is reported and fixed |
 | A `yield` inside a switch block arm (`default -> { ...; yield 1L; }` in a `long` method's `return`) | Only an arm's direct value hands the target down; a `yield` statement does not |
 | An annotation default or value built by arithmetic (`default 1L << 2`, `@GatedDefaults(1L + 1)`, `default "a" + 1L`) or an `f` arm for a non-`float` element (`@GatedDefaults(NEVER ? 1f : 16777217)`) | Same operand and arm rules as above |
-| A field target read through a type a `<Name>.java` source file beside the checked file declares, with no single-type import of the JDK type (`point.x = 5L` on a `Point2D.Double point` beside `Point2D.java` under `java.awt.geom.*`) | The file's own package declares that type, which takes the name ahead of every on-demand import and `java.lang` (JLS 6.4.1, 7.5.2) and which the classpath cannot read, so the target is unproven: there `x` may be an `Object` the suffix decides the box of. With `import java.awt.geom.Point2D;` the suffix is reported as usual |
+| A field target read through a type a `<Name>.java` source file beside the checked file declares, with no single-type import of the JDK type (`point.x = 5L` on a `Point2D.Double point` beside `Point2D.java` under `java.awt.geom.*`) | The file's own package declares that type, which takes the name ahead of every on-demand import and `java.lang` (JLS 6.4.1, 7.5.2). Until the module's compiled classes hold it ("Type resolution" in the README), the target is unproven: there `x` may be an `Object` the suffix decides the box of. Once they do, its own field decides, so a `long x` is reported as usual. With `import java.awt.geom.Point2D;` the suffix is reported as usual |
 
 Known limitation: a class that this file's package declares in another file shadows a type of the
 same simple name that an import-on-demand or `java.lang` brings in (JLS 6.4.1), and the check reads
 one file at a time. Only a `<Name>.java` in the checked file's own directory is looked for, so a
 same-package class in another source root, or one declared in a file named after another class, is
-never seen. A target whose type the check proves through such a name (a field read through a
-receiver of that type, or a lambda's functional interface) is still read as the imported type there.
+seen only once the module's compiled classes hold it. Until then, a target whose type the check
+proves through such a name (a field read through a receiver of that type, or a lambda's functional
+interface) is still read as the imported type there.
 
 Part of [auto-fix coverage](../auto-fix-coverage.md).

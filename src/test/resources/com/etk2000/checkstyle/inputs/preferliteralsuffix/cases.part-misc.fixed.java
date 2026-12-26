@@ -35,6 +35,44 @@ class InputPreferLiteralSuffixFoldedLineOverBudgetOnlyAfterTabExpansionSliceViol
 }
 // === end ===
 
+// === case: lambda_argument_call_subject ===
+class InputPreferLiteralSuffixLambdaArgumentCallSubjectSliceViolation {
+	interface IntCalc {
+		int value();
+	}
+
+	void m() {
+		final var y = run(() -> 1) * 100L;
+	}
+
+	int run(IntCalc c) {
+		return c.value();
+	}
+}
+// === end ===
+
+// === case: method_reference_argument_call_subject ===
+class InputPreferLiteralSuffixMethodReferenceArgumentCallSubjectSliceViolation {
+	interface IntCalc {
+		int value();
+	}
+
+	static class Ints {
+		static int one() {
+			return 1;
+		}
+	}
+
+	void m() {
+		final var y = run(Ints::one) * 100L;
+	}
+
+	int run(IntCalc c) {
+		return c.value();
+	}
+}
+// === end ===
+
 // === case: multi_line_ternary ===
 class InputPreferLiteralSuffixMultiLineTernarySliceViolation {
 	long m(boolean flag, int x) {

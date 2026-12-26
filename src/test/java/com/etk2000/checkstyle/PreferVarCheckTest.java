@@ -421,7 +421,8 @@ public class PreferVarCheckTest {
 
 	/**
 	 * A single-type import names the JDK class outright (JLS 7.5.1), so the sibling {@code Files.java}
-	 * beside the file does not take the name and the local is reported.
+	 * beside the file does not take the name, and the local is reported as the {@code long} the JDK's
+	 * {@code Files.size} returns proves it.
 	 */
 	@Test
 	public void testExplicitImportBeatsSiblingHomonym() throws Exception {
@@ -429,7 +430,7 @@ public class PreferVarCheckTest {
 				PreferVarCheck.class, "prefervar/siblinghomonym/InputExplicitImportBeatsSiblingHomonym.java"
 		);
 		assertEquals(
-				List.of("14:warning:Local variable should use 'var' instead of an explicit type."),
+				List.of("14:error:Local variable must use 'var' instead of an explicit type."),
 				events.stream().map(event ->
 						event.getLine() + ":" + event.getSeverityLevel() + ":" + event.getMessage()
 				).toList()
@@ -645,6 +646,28 @@ public class PreferVarCheckTest {
 	}
 
 	@Test
+	public void testPrimitiveTypeUnpinnedAtExactMethodReturnIsPinned() throws Exception {
+		final var root = parseSlice("primitive_local_method_int_into_int_converts");
+		final var at = typePosition(locate(root, node -> varDefNamed(node, "n")));
+		assertFalse(PreferVarCheck.primitiveTypeUnpinnedAt(root, at[0], at[1]));
+	}
+
+	/** {@code -SMALL} is an int constant the declared short narrows, though {@code SMALL} itself is a short. */
+	@Test
+	public void testPrimitiveTypeUnpinnedAtNegatedNarrowConstantIsUnpinned() throws Exception {
+		final var root = parseSlice("primitive_local_negated_narrow_constant_warns");
+		final var at = typePosition(locate(root, node -> varDefNamed(node, "negated")));
+		assertTrue(PreferVarCheck.primitiveTypeUnpinnedAt(root, at[0], at[1]));
+	}
+
+	@Test
+	public void testPrimitiveTypeUnpinnedAtSamePackageReceiverIsPinned() throws Exception {
+		final var root = parseSlice("primitive_local_module_class_receiver_same_package_converts");
+		final var at = typePosition(locate(root, node -> varDefNamed(node, "damage")));
+		assertFalse(PreferVarCheck.primitiveTypeUnpinnedAt(root, at[0], at[1]));
+	}
+
+	@Test
 	public void testPrimitiveTypeUnpinnedAtTryResourceInsideAPrimitiveLocalInitializer() throws Exception {
 		final var root = parseSlice("try_resource_inside_a_primitive_local_initializer_converts");
 		final var at = typePosition(locate(root, node -> node.getType() == TokenTypes.RESOURCE));
@@ -652,9 +675,23 @@ public class PreferVarCheckTest {
 	}
 
 	@Test
+	public void testPrimitiveTypeUnpinnedAtUnboxingIsUnpinned() throws Exception {
+		final var root = parseSlice("primitive_local_method_unboxing_warns");
+		final var at = typePosition(locate(root, node -> varDefNamed(node, "v")));
+		assertTrue(PreferVarCheck.primitiveTypeUnpinnedAt(root, at[0], at[1]));
+	}
+
+	@Test
 	public void testPrimitiveTypeUnpinnedAtUnresolvedPosition() throws Exception {
 		final var root = parseFixture();
 		assertFalse(PreferVarCheck.primitiveTypeUnpinnedAt(root, 0, 0));
+	}
+
+	@Test
+	public void testPrimitiveTypeUnpinnedAtWideningMethodReturnIsUnpinned() throws Exception {
+		final var root = parseSlice("primitive_local_method_widening_warns");
+		final var at = typePosition(locate(root, node -> varDefNamed(node, "l")));
+		assertTrue(PreferVarCheck.primitiveTypeUnpinnedAt(root, at[0], at[1]));
 	}
 
 	@Test
