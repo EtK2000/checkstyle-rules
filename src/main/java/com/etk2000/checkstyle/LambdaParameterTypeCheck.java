@@ -43,6 +43,7 @@ public class LambdaParameterTypeCheck extends AbstractLineLimitCheck {
 			boolean anyAnnotated
 	) {}
 
+	private static final int JAVA_VAR_LAMBDA_PARAMETERS = 11;
 	static final String MSG_IMPLICIT = "lambda.param.use.implicit";
 	static final String MSG_PARENS = "lambda.param.unnecessary.parens";
 	static final String MSG_VAR = "lambda.param.use.var";
@@ -342,6 +343,7 @@ public class LambdaParameterTypeCheck extends AbstractLineLimitCheck {
 		return declaration != null && declaration.getType() == TokenTypes.VARIABLE_DEF && isVarType(declaration);
 	}
 
+	private int javaRelease = Integer.MAX_VALUE;
 	private List<String> maskedLines = List.of(), sourceLines = List.of();
 
 	@Override
@@ -366,6 +368,15 @@ public class LambdaParameterTypeCheck extends AbstractLineLimitCheck {
 	@Override
 	public int[] getDefaultTokens() {
 		return new int[]{TokenTypes.LAMBDA};
+	}
+
+	/**
+	 * Called by Checkstyle via reflection when {@code javaRelease} is set in the config: below
+	 * {@value #JAVA_VAR_LAMBDA_PARAMETERS} a lambda parameter cannot be {@code var}, so an annotated
+	 * one is not told to use it.
+	 */
+	public void setJavaRelease(int javaRelease) {
+		this.javaRelease = AbstractJavaReleaseCheck.positiveJavaRelease(javaRelease);
 	}
 
 	@Override
@@ -398,7 +409,7 @@ public class LambdaParameterTypeCheck extends AbstractLineLimitCheck {
 				continue;
 
 			if (anyAnnotated) {
-				if (!isVarType(param))
+				if (!isVarType(param) && javaRelease >= JAVA_VAR_LAMBDA_PARAMETERS)
 					log(param, MSG_VAR, AstDisplay.parameterTypeText(param));
 			}
 			else

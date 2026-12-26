@@ -9,12 +9,12 @@ the check does, so it supports exactly the calls the check reports and no others
 
 Candidate classes and their minimum API levels:
 
-| Class | Methods | minSdk |
-| --- | --- | --- |
-| `java.util.Objects` | `isNull`, `nonNull`, `requireNonNull` | 19 |
-| `java.util.Objects` | `requireNonNullElse`, `requireNonNullElseGet` | 30 |
-| `java.util.stream.Collectors` | every public static method except `toList` and `toUnmodifiableList` | 24 |
-| `java.util.function.Predicate` | `not` | 33 |
+| Class | Methods | minSdk | javaRelease |
+| --- | --- | --- | --- |
+| `java.util.Objects` | `isNull`, `nonNull`, `requireNonNull` | 19 | 7 |
+| `java.util.Objects` | `requireNonNullElse`, `requireNonNullElseGet` | 30 | 9 |
+| `java.util.stream.Collectors` | every public static method except `toList` and `toUnmodifiableList` | 24 | 8 |
+| `java.util.function.Predicate` | `not` | 33 | 11 |
 
 `Collectors.toList` and `Collectors.toUnmodifiableList` are excluded here because
 `PreferSpecificApiCheck` rewrites them to `stream.toList()` instead.

@@ -35,7 +35,7 @@ class InputSpecificApiRuntimeAsListLocalViewNotReportedSliceViolation {
 // imports: java.util.List
 class InputSpecificApiRuntimeAsListMultiDeclaratorSliceViolation {
 	void m() {
-		final List<String> first = Arrays.asList("a"), second = Arrays.asList("b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'. // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final List<String> first = Arrays.asList("a"), second = Arrays.asList("b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'. // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 }
 // === end ===
@@ -54,7 +54,7 @@ class InputSpecificApiRuntimeAsListMultiDeclaratorAliasNotReportedSliceViolation
 // imports: java.util.Arrays
 class InputSpecificApiRuntimeAsListParenthesizedReceiverSliceViolation {
 	void m() {
-		System.out.println((Arrays.asList("a", "b")).size()); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		System.out.println((Arrays.asList("a", "b")).size()); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 }
 // === end ===
@@ -75,7 +75,7 @@ class InputSpecificApiRuntimeAsListProvenElementsSliceViolation {
 
 	class Inner {
 		void outerThis() {
-			final var one = Arrays.asList(InputSpecificApiRuntimeAsListProvenElementsSliceViolation.this, "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+			final var one = Arrays.asList(InputSpecificApiRuntimeAsListProvenElementsSliceViolation.this, "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 		}
 	}
 
@@ -87,197 +87,197 @@ class InputSpecificApiRuntimeAsListProvenElementsSliceViolation {
 	int count;
 
 	void booleanLiteral() {
-		final var one = Arrays.asList(true, "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(true, "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void castLambda() {
-		final var one = Arrays.asList((Runnable) () -> System.out.println("run"), "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList((Runnable) () -> System.out.println("run"), "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void castLiteral() {
-		final var one = Arrays.asList((Object) "a", "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList((Object) "a", "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void charLiteral() {
-		final var one = Arrays.asList('a', "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList('a', "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void classLiteral() {
-		final var one = Arrays.asList(String.class, "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(String.class, "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void classpathConstant() {
-		final var one = Arrays.asList(JarFile.MANIFEST_NAME, "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(JarFile.MANIFEST_NAME, "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void comparison(int n) {
-		final var one = Arrays.asList(n > 1, "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(n > 1, "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void compoundAssignment(String text) {
-		final var one = Arrays.asList(text += "x", "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(text += "x", "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void constant() {
-		final var one = Arrays.asList(CONSTANT, "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(CONSTANT, "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void constantAlias() {
-		final var one = Arrays.asList(CONSTANT_ALIAS, "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(CONSTANT_ALIAS, "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void constantChoice() {
-		final var one = Arrays.asList(CONSTANT_CHOICE, "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(CONSTANT_CHOICE, "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void constantSum() {
-		final var one = Arrays.asList(CONSTANT_SUM, "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(CONSTANT_SUM, "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void doubleLiteral() {
-		final var one = Arrays.asList(1.5, "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(1.5, "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void enumConstant() {
-		final var one = Arrays.asList(TimeUnit.SECONDS, "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(TimeUnit.SECONDS, "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void finalLocal() {
 		final var local = "x";
-		final var one = Arrays.asList(local, "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(local, "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void floatLiteral() {
-		final var one = Arrays.asList(1.5f, "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(1.5f, "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void hexLiteral() {
-		final var one = Arrays.asList(0xFF, "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(0xFF, "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void instanceofTest(Object o) {
-		final var one = Arrays.asList(o instanceof String, "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(o instanceof String, "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void integerValueOf() {
-		final var one = Arrays.asList(Integer.valueOf(1), "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(Integer.valueOf(1), "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void intersectionCast() {
-		final var one = Arrays.asList((Runnable & Serializable) () -> System.out.println("run"), "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList((Runnable & Serializable) () -> System.out.println("run"), "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void intLiteral() {
-		final var one = Arrays.asList(1, "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(1, "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void longLiteral() {
-		final var one = Arrays.asList(1L, "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(1L, "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void methodReference() {
-		final var one = Arrays.asList((Runnable) System.out::println, "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList((Runnable) System.out::println, "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void negation(boolean flag) {
-		final var one = Arrays.asList(!flag, "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(!flag, "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void negative() {
-		final var one = Arrays.asList(-1, "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(-1, "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void nestedTernary(boolean flag, boolean other) {
-		final var one = Arrays.asList(flag ? (other ? "a" : "b") : "c", "d"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(flag ? (other ? "a" : "b") : "c", "d"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void newArray() {
-		final var one = Arrays.asList(new int[0], "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(new int[0], "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void newObject() {
-		final var one = Arrays.asList(new StringBuilder(), "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(new StringBuilder(), "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void parenthesized() {
-		final var one = Arrays.asList(("a"), "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(("a"), "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void patternVariable(Object o) {
 		if (o instanceof String text) {
-			final var one = Arrays.asList(text, "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+			final var one = Arrays.asList(text, "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 		}
 	}
 
 	void prefixIncrement() {
 		var i = 1;
-		final var one = Arrays.asList(++i, "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(++i, "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void primitiveCall(String s) {
-		final var one = Arrays.asList(s.length(), "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(s.length(), "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void primitiveConstants() {
-		final var one = Arrays.asList(Double.NaN, Integer.MIN_VALUE); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(Double.NaN, Integer.MIN_VALUE); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void primitiveField() {
-		final var one = Arrays.asList(count, "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(count, "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void primitiveParameter(int n) {
-		final var one = Arrays.asList(n, "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(n, "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void sameFileConstant() {
-		final var one = Arrays.asList(Names.FIRST, "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(Names.FIRST, "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void sameFileEnumConstant() {
-		final var one = Arrays.asList(Color.RED, "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(Color.RED, "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void singleClassLiteral() {
-		final var one = Arrays.asList(String.class); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(String.class); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void singleNewObject() {
-		final var one = Arrays.asList(new StringBuilder()); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(new StringBuilder()); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void singleThis() {
-		final var one = Arrays.asList(this); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(this); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void stringConcat(String s) {
-		final var one = Arrays.asList("a" + s, "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList("a" + s, "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void stringJoin() {
-		final var one = Arrays.asList(String.join(",", "a"), "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(String.join(",", "a"), "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void stringValueOf() {
-		final var one = Arrays.asList(String.valueOf(1), "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(String.valueOf(1), "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void sum(int n) {
-		final var one = Arrays.asList(n + 1, "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(n + 1, "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void ternaryLiterals(boolean flag) {
-		final var one = Arrays.asList(flag ? "a" : "c", "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(flag ? "a" : "c", "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void textBlock() {
 		final var one = Arrays.asList("b", """
 				a
-				"""); // violation [minSdk>=30] @opener: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+				"""); // violation [javaRelease>=9][minSdk>=30] @opener: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void thisReference() {
-		final var one = Arrays.asList(this, "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(this, "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 }
 // === end ===
@@ -304,7 +304,7 @@ class InputSpecificApiRuntimeAsListReceiverNullQueryNotReportedSliceViolation {
 // imports: java.util.Arrays
 class InputSpecificApiRuntimeAsListReceiverSizeSliceViolation {
 	void m() {
-		System.out.println(Arrays.asList("a", "b").size()); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		System.out.println(Arrays.asList("a", "b").size()); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 }
 // === end ===
@@ -351,7 +351,7 @@ class InputSpecificApiRuntimeAsListSingleArrayNotReportedSliceViolation {
 // imports: java.util.Arrays
 class InputSpecificApiRuntimeAsListStringJoinSliceViolation {
 	void m() {
-		final var joined = String.join(",", Arrays.asList("a", "b")); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var joined = String.join(",", Arrays.asList("a", "b")); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 }
 // === end ===
@@ -672,19 +672,19 @@ class InputSpecificApiRuntimeCollectHazardsNotReportedSliceViolation {
 // imports: java.util.stream.Stream
 class InputSpecificApiRuntimeCollectNullFreeStreamsSliceViolation {
 	void boxed() {
-		final var kept = IntStream.range(0, 3).boxed().collect(Collectors.toUnmodifiableList()); // violation [minSdk>=34]: Use '.toList()' instead of '.collect(Collectors.toUnmodifiableList())'.
+		final var kept = IntStream.range(0, 3).boxed().collect(Collectors.toUnmodifiableList()); // violation [javaRelease>=16][minSdk>=34]: Use '.toList()' instead of '.collect(Collectors.toUnmodifiableList())'.
 	}
 
 	void filterNonNull(List<String> names) {
-		final var kept = names.stream().filter(Objects::nonNull).collect(Collectors.toUnmodifiableList()); // violation [minSdk>=34]: Use '.toList()' instead of '.collect(Collectors.toUnmodifiableList())'.
+		final var kept = names.stream().filter(Objects::nonNull).collect(Collectors.toUnmodifiableList()); // violation [javaRelease>=16][minSdk>=34]: Use '.toList()' instead of '.collect(Collectors.toUnmodifiableList())'.
 	}
 
 	void stepsAfterFilter(List<String> names) {
-		final var kept = names.stream().filter(Objects::nonNull).distinct().sorted().collect(Collectors.toUnmodifiableList()); // violation [minSdk>=34]: Use '.toList()' instead of '.collect(Collectors.toUnmodifiableList())'.
+		final var kept = names.stream().filter(Objects::nonNull).distinct().sorted().collect(Collectors.toUnmodifiableList()); // violation [javaRelease>=16][minSdk>=34]: Use '.toList()' instead of '.collect(Collectors.toUnmodifiableList())'.
 	}
 
 	void streamOfLiterals() {
-		final var kept = Stream.of("a", "b").collect(Collectors.toUnmodifiableList()); // violation [minSdk>=34]: Use '.toList()' instead of '.collect(Collectors.toUnmodifiableList())'.
+		final var kept = Stream.of("a", "b").collect(Collectors.toUnmodifiableList()); // violation [javaRelease>=16][minSdk>=34]: Use '.toList()' instead of '.collect(Collectors.toUnmodifiableList())'.
 	}
 }
 // === end ===
@@ -694,7 +694,7 @@ class InputSpecificApiRuntimeCollectNullFreeStreamsSliceViolation {
 // imports: java.util.List
 class InputSpecificApiRuntimeCopyOfListFactorySourceSliceViolation {
 	int m() {
-		return Collections.unmodifiableList(List.of("a", "b")).size(); // violation [minSdk>=31]: Use 'List.copyOf(...)' instead of 'Collections.unmodifiableList(...)'.
+		return Collections.unmodifiableList(List.of("a", "b")).size(); // violation [javaRelease>=10][minSdk>=31]: Use 'List.copyOf(...)' instead of 'Collections.unmodifiableList(...)'.
 	}
 }
 // === end ===
@@ -757,11 +757,11 @@ class InputSpecificApiRuntimeCopyOfListHazardsNotReportedSliceViolation {
 // imports: java.util.Map
 class InputSpecificApiRuntimeCopyOfMapFactorySourcesSliceViolation {
 	int mapOf() {
-		return Collections.unmodifiableMap(Map.of("k", "v")).size(); // violation [minSdk>=31]: Use 'Map.copyOf(...)' instead of 'Collections.unmodifiableMap(...)'.
+		return Collections.unmodifiableMap(Map.of("k", "v")).size(); // violation [javaRelease>=10][minSdk>=31]: Use 'Map.copyOf(...)' instead of 'Collections.unmodifiableMap(...)'.
 	}
 
 	String mapOfEntries() {
-		return Collections.unmodifiableMap(Map.ofEntries(Map.entry("k", "v"))).get("k"); // violation [minSdk>=31]: Use 'Map.copyOf(...)' instead of 'Collections.unmodifiableMap(...)'.
+		return Collections.unmodifiableMap(Map.ofEntries(Map.entry("k", "v"))).get("k"); // violation [javaRelease>=10][minSdk>=31]: Use 'Map.copyOf(...)' instead of 'Collections.unmodifiableMap(...)'.
 	}
 }
 // === end ===
@@ -790,7 +790,7 @@ class InputSpecificApiRuntimeCopyOfMapHazardsNotReportedSliceViolation {
 // imports: java.util.Set
 class InputSpecificApiRuntimeCopyOfSetFactorySourceSliceViolation {
 	boolean m() {
-		return Collections.unmodifiableSet(Set.of("a", "b")).contains("a"); // violation [minSdk>=31]: Use 'Set.copyOf(...)' instead of 'Collections.unmodifiableSet(...)'.
+		return Collections.unmodifiableSet(Set.of("a", "b")).contains("a"); // violation [javaRelease>=10][minSdk>=31]: Use 'Set.copyOf(...)' instead of 'Collections.unmodifiableSet(...)'.
 	}
 }
 // === end ===

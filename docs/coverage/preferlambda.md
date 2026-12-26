@@ -29,6 +29,7 @@ through [PreferImport](preferimport.md) and stays an anonymous class.
 | Pattern | Reason |
 | --- | --- |
 | An anonymous subclass of an abstract class (`new AbstractClass() { void doWork() { ... } }`) | A lambda can only implement an interface |
+| Any anonymous class below `javaRelease` 8 (`new Runnable() { public void run() { ... } }`) | Lambdas are Java 8 |
 | An anonymous annotation implementation (`new Override() { ... }`) | An annotation type is not a functional interface |
 | A body with a member besides the one method (a field `int count;` next to `run()`) | A lambda has nowhere to put it |
 | A body with more than one method (`new Iterator<String>() { hasNext(); next(); }`) | Not a single-method implementation |

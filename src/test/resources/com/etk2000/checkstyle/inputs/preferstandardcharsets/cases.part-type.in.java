@@ -4,7 +4,7 @@ package com.etk2000.checkstyle.inputs.preferstandardcharsets;
 // imports: com.nonexistent.Base
 class InputStandardCharsetsTypeShadowingGetBytesInAClassWithAnUnreadableSupertypeSliceViolation extends Base {
 	byte[] m(String text) throws Exception {
-		return text.getBytes("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of "UTF-8".
+		return text.getBytes("UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of "UTF-8".
 	}
 }
 // === end ===
@@ -15,7 +15,7 @@ class InputStandardCharsetsTypeShadowingGetBytesOnALiteralBesideANestedStringCla
 	}
 
 	byte[] m() throws Exception {
-		return "x".getBytes("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of "UTF-8".
+		return "x".getBytes("UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of "UTF-8".
 	}
 }
 // === end ===
@@ -29,7 +29,7 @@ class InputStandardCharsetsTypeShadowingGetBytesOnANestedStringClassWarnsSliceVi
 	}
 
 	Object m(String text) {
-		return text.getBytes("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		return text.getBytes("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 	}
 }
 // === end ===
@@ -46,7 +46,7 @@ class InputStandardCharsetsTypeShadowingGetBytesOnANewNestedStringWarnsSliceViol
 	}
 
 	Object m(char[] chars) {
-		return new String(chars).getBytes("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		return new String(chars).getBytes("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 	}
 }
 // === end ===
@@ -57,7 +57,7 @@ class InputStandardCharsetsTypeShadowingGetBytesOnANewStringBesideATypeNotNamedS
 	}
 
 	Object m(char[] chars) throws Exception {
-		return new String(chars).getBytes("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of "UTF-8".
+		return new String(chars).getBytes("UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of "UTF-8".
 	}
 }
 // === end ===
@@ -77,7 +77,7 @@ class InputStandardCharsetsTypeShadowingGetBytesOnAParameterInAParameterizedInne
 		}
 
 		byte[] m(String text) throws Exception {
-			return text.getBytes("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of "UTF-8".
+			return text.getBytes("UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of "UTF-8".
 		}
 	}
 }
@@ -101,7 +101,7 @@ class InputStandardCharsetsTypeShadowingGetBytesOnAParameterInAParameterizedInne
 		}
 
 		Object m(String text) {
-			return text.getBytes("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+			return text.getBytes("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 		}
 	}
 }
@@ -113,7 +113,7 @@ record InputStandardCharsetsTypeShadowingGetBytesOnARecordComponentBesideATypeNo
 	}
 
 	byte[] m() throws Exception {
-		return text.getBytes("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of "UTF-8".
+		return text.getBytes("UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of "UTF-8".
 	}
 }
 // === end ===
@@ -127,7 +127,7 @@ record InputStandardCharsetsTypeShadowingGetBytesOnARecordComponentTypedByANeste
 	}
 
 	Object m() {
-		return text.getBytes("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		return text.getBytes("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 	}
 }
 // === end ===
@@ -140,7 +140,7 @@ class InputStandardCharsetsTypeShadowingGetBytesOnAThisFieldReadAfterALocalStrin
 		class String {
 		}
 
-		return this.text.getBytes("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of "UTF-8".
+		return this.text.getBytes("UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of "UTF-8".
 	}
 }
 // === end ===
@@ -161,7 +161,7 @@ class InputStandardCharsetsTypeShadowingGetBytesOnAnInheritedFieldTypedInAnOuter
 
 	static class Sub extends Outer.Base {
 		Object m() {
-			return text.getBytes("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+			return text.getBytes("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 		}
 	}
 }
@@ -174,7 +174,7 @@ class InputStandardCharsetsTypeShadowingGetBytesOnAnOuterFieldReadInAnInnerClass
 		}
 
 		byte[] bytes() throws Exception {
-			return text.getBytes("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of "UTF-8".
+			return text.getBytes("UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of "UTF-8".
 		}
 	}
 
@@ -188,7 +188,7 @@ class InputStandardCharsetsTypeShadowingGetBytesOnAnOuterFieldReadInAnInnerClass
 // imports: java.io.PrintStream
 class InputStandardCharsetsTypeShadowingNewPrintStreamInAClassWithAnUnreadableSupertypeSliceViolation extends Base {
 	Object m(OutputStream out) throws Exception {
-		return new PrintStream(out, true, "UTF-8"); // violation [minSdk>=33]: Use 'StandardCharsets.UTF_8' instead of "UTF-8".
+		return new PrintStream(out, true, "UTF-8"); // violation [javaRelease>=10][minSdk>=33]: Use 'StandardCharsets.UTF_8' instead of "UTF-8".
 	}
 }
 // === end ===
@@ -199,7 +199,7 @@ class InputStandardCharsetsTypeShadowingNewStringBesideATypeNotNamedStringSliceV
 	}
 
 	Object m(byte[] data) throws Exception {
-		return new String(data, "UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of "UTF-8".
+		return new String(data, "UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of "UTF-8".
 	}
 }
 // === end ===
@@ -208,7 +208,7 @@ class InputStandardCharsetsTypeShadowingNewStringBesideATypeNotNamedStringSliceV
 // imports: com.etk2000.checkstyle.testhelpers.ClasspathPlainField
 class InputStandardCharsetsTypeShadowingNewStringInAClassWithAReadableSupertypeWithoutTheMemberSliceViolation extends ClasspathPlainField {
 	Object m(byte[] data) throws Exception {
-		return new String(data, "UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of "UTF-8".
+		return new String(data, "UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of "UTF-8".
 	}
 }
 // === end ===
@@ -217,7 +217,7 @@ class InputStandardCharsetsTypeShadowingNewStringInAClassWithAReadableSupertypeW
 // imports: com.nonexistent.Base
 class InputStandardCharsetsTypeShadowingNewStringInAClassWithAnUnreadableSupertypeSliceViolation extends Base {
 	Object m(byte[] data) throws Exception {
-		return new String(data, "UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of "UTF-8".
+		return new String(data, "UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of "UTF-8".
 	}
 }
 // === end ===
@@ -227,7 +227,7 @@ class InputStandardCharsetsTypeShadowingNewStringInAClassWithAnUnreadableSuperty
 class InputStandardCharsetsTypeShadowingNewStringInANestedClassOfAClassWithAnUnreadableSupertypeSliceViolation extends Base {
 	static class Inner {
 		Object m(byte[] data) throws Exception {
-			return new String(data, "UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of "UTF-8".
+			return new String(data, "UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of "UTF-8".
 		}
 	}
 }
@@ -238,7 +238,7 @@ class InputStandardCharsetsTypeShadowingNewStringInANestedClassOfAClassWithAnUnr
 class InputStandardCharsetsTypeShadowingNewStringInAnAnonymousClassInsideAClassWithAnUnreadableSupertypeSliceViolation extends Base {
 	final Object helper = new Object() {
 		Object m(byte[] data) throws Exception {
-			return new String(data, "UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of "UTF-8".
+			return new String(data, "UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of "UTF-8".
 		}
 	};
 }
@@ -247,7 +247,7 @@ class InputStandardCharsetsTypeShadowingNewStringInAnAnonymousClassInsideAClassW
 // === case: type_shadowing_new_string_local_string_class_declared_after_the_call ===
 class InputStandardCharsetsTypeShadowingNewStringLocalStringClassDeclaredAfterTheCallSliceViolation {
 	Object m(byte[] data) throws Exception {
-		final var text = new String(data, "UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of "UTF-8".
+		final var text = new String(data, "UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of "UTF-8".
 		class String {
 		}
 
@@ -260,7 +260,7 @@ class InputStandardCharsetsTypeShadowingNewStringLocalStringClassDeclaredAfterTh
 // imports: com.etk2000.checkstyle.testhelpers.ClasspathJdkNamedMembers.StringHolder
 class InputStandardCharsetsTypeShadowingNewStringOfAClasspathSupertypeMemberWarnsSliceViolation extends StringHolder {
 	Object m(byte[] data) {
-		return new String(data, "UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		return new String(data, "UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 	}
 }
 // === end ===
@@ -273,7 +273,7 @@ class InputStandardCharsetsTypeShadowingNewStringOfALocalStringClassWarnsSliceVi
 			}
 		}
 
-		return new String(data, "UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		return new String(data, "UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 	}
 }
 // === end ===
@@ -286,7 +286,7 @@ class InputStandardCharsetsTypeShadowingNewStringOfANestedStringClassWarnsSliceV
 	}
 
 	Object m(byte[] data) {
-		return new String(data, "UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		return new String(data, "UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 	}
 }
 // === end ===
@@ -295,7 +295,7 @@ class InputStandardCharsetsTypeShadowingNewStringOfANestedStringClassWarnsSliceV
 class InputStandardCharsetsTypeShadowingNewStringStringDeclaredInASiblingClassSliceViolation {
 	static class Holder {
 		Object m(byte[] data) throws Exception {
-			return new String(data, "UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of "UTF-8".
+			return new String(data, "UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of "UTF-8".
 		}
 	}
 
@@ -311,7 +311,7 @@ class InputStandardCharsetsTypeShadowingNewStringStringDeclaredInASiblingClassSl
 // imports: com.nonexistent.Base
 class InputStandardCharsetsTypeShadowingStringVariableGetBytesInAClassWithAnUnreadableSupertypeSliceViolation extends Base {
 	byte[] m(String text, String charsetName) throws Exception {
-		return text.getBytes(charsetName); // violation [minSdk>=19]: Use a 'StandardCharsets' constant instead of String variable 'charsetName'.
+		return text.getBytes(charsetName); // violation [javaRelease>=7][minSdk>=19]: Use a 'StandardCharsets' constant instead of String variable 'charsetName'.
 	}
 }
 // === end ===
@@ -321,7 +321,7 @@ class InputStandardCharsetsTypeShadowingStringVariableGetBytesInAClassWithAnUnre
 // imports: com.nonexistent.Base
 class InputStandardCharsetsTypeShadowingStringVariableNewStringInAClassWithAnUnreadableSupertypeSliceViolation extends Base {
 	String m(byte[] data, String charsetName) throws Exception {
-		return new String(data, charsetName); // violation [minSdk>=19]: Use a 'StandardCharsets' constant instead of String variable 'charsetName'.
+		return new String(data, charsetName); // violation [javaRelease>=7][minSdk>=19]: Use a 'StandardCharsets' constant instead of String variable 'charsetName'.
 	}
 }
 // === end ===

@@ -49,7 +49,7 @@ checkstyle {
 	toolVersion = checkstyleVersion
 	configFile = file('src/main/resources/com/etk2000/checkstyle/checkstyle.xml')
 	configDirectory = file('config/checkstyle')
-	configProperties = ['minSdk': String.valueOf(Integer.MAX_VALUE)]
+	configProperties = ['javaRelease': String.valueOf(Integer.MAX_VALUE), 'minSdk': String.valueOf(Integer.MAX_VALUE)]
 }
 
 processResources {
@@ -111,7 +111,7 @@ tasks.register('checkstyleTestResources', Checkstyle) {
 	classpath = files()
 	configFile = file('config/checkstyle/checkstyle-test-resources.xml')
 	configDirectory = file('config/checkstyle')
-	configProperties = ['minSdk': String.valueOf(Integer.MAX_VALUE)]
+	configProperties = ['javaRelease': String.valueOf(Integer.MAX_VALUE), 'minSdk': String.valueOf(Integer.MAX_VALUE)]
 }
 
 tasks.register('checkstyleImportControl', Checkstyle) {

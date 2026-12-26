@@ -51,8 +51,8 @@ import javax.annotation.Nullable;
  *   <li>Only flags when the same {@code <Class>.<method>} appears at least
  *       {@link #setMinOccurrences minOccurrences} times in the file
  *       (default {@code 2}).</li>
- *   <li>Per-method {@code minSdk} gating skips methods unavailable on the
- *       target Android API level.</li>
+ *   <li>Per-method {@code minSdk} and {@code javaRelease} gating skips methods
+ *       unavailable on the target Android API level or Java release.</li>
  * </ul>
  *
  * <p>Known limitations (fall through to the loud compile-error fallback on
@@ -78,11 +78,11 @@ public class PreferStaticImportCheck extends AbstractMinSdkCheck {
 	) {}
 
 	private static final int DEFAULT_MIN_OCCURRENCES = 2;
-	private static final int MIN_SDK_COLLECTORS = 24;
-	private static final int MIN_SDK_OBJECTS = 19;
-	private static final int MIN_SDK_OBJECTS_ELSE = 30;
-	private static final int MIN_SDK_PREDICATE_NOT = 33;
-	private static final Map<String, Map<String, Integer>> CANDIDATES_BY_FQCN = buildCandidates();
+	private static final ApiLevel API_COLLECTORS = new ApiLevel(24, 8);
+	private static final ApiLevel API_OBJECTS = new ApiLevel(19, 7);
+	private static final ApiLevel API_OBJECTS_ELSE = new ApiLevel(30, 9);
+	private static final ApiLevel API_PREDICATE_NOT = new ApiLevel(33, 11);
+	private static final Map<String, Map<String, ApiLevel>> CANDIDATES_BY_FQCN = buildCandidates();
 	private static final Map<String, Set<String>> CANDIDATE_OWNERS_BY_METHOD = buildOwnersByMethod(CANDIDATES_BY_FQCN);
 	/**
 	 * The candidate classes keyed by simple name, so {@code PreferStaticImportFixer} resolves the
@@ -93,20 +93,20 @@ public class PreferStaticImportCheck extends AbstractMinSdkCheck {
 
 	@CheckReturnValue
 	@Nonnull
-	private static Map<String, Map<String, Integer>> buildCandidates() {
-		final var map = new HashMap<String, Map<String, Integer>>();
+	private static Map<String, Map<String, ApiLevel>> buildCandidates() {
+		final var map = new HashMap<String, Map<String, ApiLevel>>();
 
-		map.put("java.util.function.Predicate", Map.of("not", MIN_SDK_PREDICATE_NOT));
+		map.put("java.util.function.Predicate", Map.of("not", API_PREDICATE_NOT));
 
-		final var objects = new HashMap<String, Integer>();
-		objects.put("isNull", MIN_SDK_OBJECTS);
-		objects.put("nonNull", MIN_SDK_OBJECTS);
-		objects.put("requireNonNull", MIN_SDK_OBJECTS);
-		objects.put("requireNonNullElse", MIN_SDK_OBJECTS_ELSE);
-		objects.put("requireNonNullElseGet", MIN_SDK_OBJECTS_ELSE);
+		final var objects = new HashMap<String, ApiLevel>();
+		objects.put("isNull", API_OBJECTS);
+		objects.put("nonNull", API_OBJECTS);
+		objects.put("requireNonNull", API_OBJECTS);
+		objects.put("requireNonNullElse", API_OBJECTS_ELSE);
+		objects.put("requireNonNullElseGet", API_OBJECTS_ELSE);
 		map.put("java.util.Objects", Map.copyOf(objects));
 
-		final var collectors = new HashMap<String, Integer>();
+		final var collectors = new HashMap<String, ApiLevel>();
 		for (var method : Collectors.class.getDeclaredMethods()) {
 			if (!Modifier.isStatic(method.getModifiers()))
 				continue;
@@ -115,7 +115,7 @@ public class PreferStaticImportCheck extends AbstractMinSdkCheck {
 			final var name = method.getName();
 			if ("toList".equals(name) || "toUnmodifiableList".equals(name))
 				continue;
-			collectors.putIfAbsent(name, MIN_SDK_COLLECTORS);
+			collectors.putIfAbsent(name, API_COLLECTORS);
 		}
 		map.put("java.util.stream.Collectors", Map.copyOf(collectors));
 
@@ -124,7 +124,9 @@ public class PreferStaticImportCheck extends AbstractMinSdkCheck {
 
 	@CheckReturnValue
 	@Nonnull
-	private static Map<String, Set<String>> buildOwnersByMethod(@Nonnull Map<String, Map<String, Integer>> candidates) {
+	private static Map<String, Set<String>> buildOwnersByMethod(
+			@Nonnull Map<String, Map<String, ApiLevel>> candidates
+	) {
 		final var map = new HashMap<String, Set<String>>();
 		for (var entry : candidates.entrySet()) {
 			for (var method : entry.getValue().keySet())
@@ -139,7 +141,7 @@ public class PreferStaticImportCheck extends AbstractMinSdkCheck {
 	/** Package-private rather than private so a test can hand it a colliding table of its own. */
 	@CheckReturnValue
 	@Nonnull
-	static Map<String, String> buildSimpleToFqcn(@Nonnull Map<String, Map<String, Integer>> candidates) {
+	static Map<String, String> buildSimpleToFqcn(@Nonnull Map<String, ? extends Map<String, ?>> candidates) {
 		final var map = new HashMap<String, String>();
 		for (var fqcn : candidates.keySet()) {
 			// the surviving entry would be whichever the hash order put last: the check would go quiet
@@ -349,7 +351,7 @@ public class PreferStaticImportCheck extends AbstractMinSdkCheck {
 		final var fqcn = target.fqcn();
 		final var simpleClass = receiver.getText();
 		final var simpleMethod = target.simpleMethod();
-		if (!minSdkAtLeast(CANDIDATES_BY_FQCN.get(fqcn).get(simpleMethod)))
+		if (!available(CANDIDATES_BY_FQCN.get(fqcn).get(simpleMethod)))
 			return;
 
 		if (!imports.contains(fqcn)) {

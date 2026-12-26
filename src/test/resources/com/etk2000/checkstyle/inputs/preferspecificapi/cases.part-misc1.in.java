@@ -4,7 +4,7 @@ package com.etk2000.checkstyle.inputs.preferspecificapi;
 // imports: java.util.Arrays
 class InputSpecificApiArraysAsListAsListMultipleArgsSliceViolation {
 	void asListMultipleArgs() {
-		final var list = Arrays.asList("a", "b", "c"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var list = Arrays.asList("a", "b", "c"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 }
 // === end ===
@@ -13,7 +13,7 @@ class InputSpecificApiArraysAsListAsListMultipleArgsSliceViolation {
 // imports: java.util.Arrays
 class InputSpecificApiArraysAsListAsListNoArgsSliceViolation {
 	void asListNoArgs() {
-		final var list = Arrays.asList(); // violation [minSdk>=30]: Use 'List.of()' instead of 'Arrays.asList()'.
+		final var list = Arrays.asList(); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of()' instead of 'Arrays.asList()'.
 	}
 }
 // === end ===
@@ -22,7 +22,7 @@ class InputSpecificApiArraysAsListAsListNoArgsSliceViolation {
 // imports: java.util.Arrays
 class InputSpecificApiArraysAsListAsListPatternInStringNotAnchoredSliceViolation {
 	void m() {
-		final var list = "Arrays.asList(" + Arrays.asList("s"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var list = "Arrays.asList(" + Arrays.asList("s"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 }
 // === end ===
@@ -31,7 +31,7 @@ class InputSpecificApiArraysAsListAsListPatternInStringNotAnchoredSliceViolation
 // imports: java.util.Arrays
 class InputSpecificApiArraysAsListAsListSingleArgSliceViolation {
 	void asListSingleArg() {
-		final var list = Arrays.asList("s"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var list = Arrays.asList("s"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 }
 // === end ===
@@ -41,7 +41,7 @@ class InputSpecificApiArraysAsListAsListSingleArgSliceViolation {
 class InputSpecificApiArraysAsListAsListTextBlockContinuationSliceViolation {
 	String m() {
 		return """
-				""" + Arrays.asList("a").toString(); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+				""" + Arrays.asList("a").toString(); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 }
 // === end ===
@@ -50,7 +50,7 @@ class InputSpecificApiArraysAsListAsListTextBlockContinuationSliceViolation {
 // imports: java.util.List
 class InputSpecificApiReflectionChainedCallGetZeroSliceViolation {
 	void chainedCallGetZero() {
-		System.out.println(getList().get(0)); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+		System.out.println(getList().get(0)); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 	}
 
 	List<String> getList() {
@@ -78,7 +78,7 @@ class InputSpecificApiIndexOfChainedCallIndexOfContainsSliceViolation {
 // imports: java.util.List
 class InputSpecificApiReflectionChainedCallResolvedGetZeroSliceViolation {
 	void chainedCallResolvedGetZero(List<String> list) {
-		System.out.println(Collections.synchronizedList(list).get(0)); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+		System.out.println(Collections.synchronizedList(list).get(0)); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 	}
 }
 // === end ===
@@ -97,7 +97,7 @@ class InputSpecificApiIndexOfCharChainedCallResolvedIndexOfCharSliceViolation {
 // imports: java.util.List
 class InputSpecificApiReflectionChainedCallResolvedRemoveFirstSliceViolation {
 	void chainedCallResolvedRemoveFirst(List<String> list) {
-		Collections.synchronizedList(list).remove(0); // violation [minSdk>=35]: Use '.removeFirst()' instead of '.remove(0)'.
+		Collections.synchronizedList(list).remove(0); // violation [javaRelease>=21][minSdk>=35]: Use '.removeFirst()' instead of '.remove(0)'.
 	}
 }
 // === end ===
@@ -105,7 +105,7 @@ class InputSpecificApiReflectionChainedCallResolvedRemoveFirstSliceViolation {
 // === case: char_sequence_length_equals_zero ===
 class InputSpecificApiIsEmptyCharSequenceLengthEqualsZeroSliceViolation {
 	void m(CharSequence cs) {
-		if (cs.length() == 0) // violation [minSdk>=35]: Use '.isEmpty()' instead of '.length() == 0'.
+		if (cs.length() == 0) // violation [javaRelease>=15][minSdk>=35]: Use '.isEmpty()' instead of '.length() == 0'.
 			System.out.println("empty");
 	}
 }
@@ -153,7 +153,7 @@ class InputSpecificApiIndexOfCharCleanVariableArgSliceViolation {
 // imports: java.util.stream.Stream
 class InputSpecificApiToListCollectPatternInStringNotAnchoredSliceViolation {
 	void m() {
-		final var result = ".collect(Collectors.toUnmodifiableList())" + Stream.of("a").collect(Collectors.toUnmodifiableList()); // violation [minSdk>=34]: Use '.toList()' instead of '.collect(Collectors.toUnmodifiableList())'.
+		final var result = ".collect(Collectors.toUnmodifiableList())" + Stream.of("a").collect(Collectors.toUnmodifiableList()); // violation [javaRelease>=16][minSdk>=34]: Use '.toList()' instead of '.collect(Collectors.toUnmodifiableList())'.
 	}
 }
 // === end ===
@@ -178,7 +178,7 @@ class InputSpecificApiToListCollectToUnmodifiableListSliceViolation {
 	void collectToUnmodifiableList(List<String> list) {
 		final var result = list.stream()
 				.filter(Objects::nonNull)
-				.collect(Collectors.toUnmodifiableList()); // violation [minSdk>=34]: Use '.toList()' instead of '.collect(Collectors.toUnmodifiableList())'.
+				.collect(Collectors.toUnmodifiableList()); // violation [javaRelease>=16][minSdk>=34]: Use '.toList()' instead of '.collect(Collectors.toUnmodifiableList())'.
 	}
 }
 // === end ===
@@ -215,7 +215,7 @@ class InputSpecificApiIndexOfCharDoubleQuoteEscapeSliceViolation {
 // imports: java.util.Collections
 class InputSpecificApiCollectionsEmptyEmptyListSliceViolation {
 	void emptyList() {
-		final var list = Collections.emptyList(); // violation [minSdk>=30]: Use 'List.of()' instead of 'Collections.emptyList()'.
+		final var list = Collections.emptyList(); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of()' instead of 'Collections.emptyList()'.
 	}
 }
 // === end ===
@@ -224,7 +224,7 @@ class InputSpecificApiCollectionsEmptyEmptyListSliceViolation {
 // imports: java.util.Collections
 class InputSpecificApiCollectionsEmptyEmptyListPatternInStringNotAnchoredSliceViolation {
 	void m() {
-		final var x = "Collections.emptyList()" + Collections.emptyList(); // violation [minSdk>=30]: Use 'List.of()' instead of 'Collections.emptyList()'.
+		final var x = "Collections.emptyList()" + Collections.emptyList(); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of()' instead of 'Collections.emptyList()'.
 	}
 }
 // === end ===
@@ -233,7 +233,7 @@ class InputSpecificApiCollectionsEmptyEmptyListPatternInStringNotAnchoredSliceVi
 // imports: java.util.Collections
 class InputSpecificApiCollectionsEmptyEmptyMapSliceViolation {
 	void emptyMap() {
-		final var map = Collections.emptyMap(); // violation [minSdk>=30]: Use 'Map.of()' instead of 'Collections.emptyMap()'.
+		final var map = Collections.emptyMap(); // violation [javaRelease>=9][minSdk>=30]: Use 'Map.of()' instead of 'Collections.emptyMap()'.
 	}
 }
 // === end ===
@@ -242,7 +242,7 @@ class InputSpecificApiCollectionsEmptyEmptyMapSliceViolation {
 // imports: java.util.Collections
 class InputSpecificApiCollectionsEmptyEmptySetSliceViolation {
 	void emptySet() {
-		final var set = Collections.emptySet(); // violation [minSdk>=30]: Use 'Set.of()' instead of 'Collections.emptySet()'.
+		final var set = Collections.emptySet(); // violation [javaRelease>=9][minSdk>=30]: Use 'Set.of()' instead of 'Collections.emptySet()'.
 	}
 }
 // === end ===
@@ -254,7 +254,7 @@ class InputSpecificApiEnumConstantReceiverChainedCallReturningAListSliceViolatio
 		LIGHT;
 
 		int first() {
-			return LIGHT.items().get(0).length(); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+			return LIGHT.items().get(0).length(); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 		}
 
 		List<String> items() {
@@ -495,7 +495,7 @@ class InputSpecificApiEnumConstantReceiverVarLocalPartnerSliceViolation {
 
 		static int ends(List<String> source) {
 			final var names = List.copyOf(source);
-			return names.get(0).length() + names.get(names.size() - 1).length(); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'. // violation [minSdk>=35]: Use '.getLast()' instead of '.get(size() - 1)'.
+			return names.get(0).length() + names.get(names.size() - 1).length(); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'. // violation [javaRelease>=21][minSdk>=35]: Use '.getLast()' instead of '.get(size() - 1)'.
 		}
 	}
 }
@@ -521,7 +521,7 @@ class InputSpecificApiEnumConstantStringReadsSliceViolation {
 		LIGHT;
 
 		static boolean blank() {
-			return LIGHT.text.equals("") || LIGHT.name().strip().isEmpty(); // violation: Use '.isEmpty()' instead of '.equals("")'. // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+			return LIGHT.text.equals("") || LIGHT.name().strip().isEmpty(); // violation: Use '.isEmpty()' instead of '.equals("")'. // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 		}
 
 		final String text = "";
@@ -740,7 +740,7 @@ class InputSpecificApiIndexOfCharEscapeNewlineSliceViolation {
 class InputSpecificApiForEachVarReceiverGetZeroListElementSliceViolation {
 	void first(List<List<String>> rows) {
 		for (var row : rows)
-			System.out.println(row.get(0)); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+			System.out.println(row.get(0)); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 	}
 }
 // === end ===
@@ -770,7 +770,7 @@ class InputSpecificApiForEachVarReceiverGetZeroNotReportedUnprovenIterableSliceV
 // === case: format_block_comment ===
 class InputSpecificApiStringFormatFormatBlockCommentSliceViolation {
 	void formatBlockComment(String name) {
-		final var s = String.format("Hi %s", name /* ) */); // violation [minSdk>=34]: Use '.formatted(...)' instead of 'String.format(...)'.
+		final var s = String.format("Hi %s", name /* ) */); // violation [javaRelease>=15][minSdk>=34]: Use '.formatted(...)' instead of 'String.format(...)'.
 	}
 }
 // === end ===
@@ -778,7 +778,7 @@ class InputSpecificApiStringFormatFormatBlockCommentSliceViolation {
 // === case: format_char_literal_in_args ===
 class InputSpecificApiStringFormatFormatCharLiteralInArgsSliceViolation {
 	void formatCharLiteralInArgs() {
-		final var s = String.format("%c", ')'); // violation [minSdk>=34]: Use '.formatted(...)' instead of 'String.format(...)'.
+		final var s = String.format("%c", ')'); // violation [javaRelease>=15][minSdk>=34]: Use '.formatted(...)' instead of 'String.format(...)'.
 	}
 }
 // === end ===
@@ -786,7 +786,7 @@ class InputSpecificApiStringFormatFormatCharLiteralInArgsSliceViolation {
 // === case: format_escaped_quotes ===
 class InputSpecificApiStringFormatFormatEscapedQuotesSliceViolation {
 	void formatEscapedQuotes(String name) {
-		final var s = String.format("Say \"hi\"", name); // violation [minSdk>=34]: Use '.formatted(...)' instead of 'String.format(...)'.
+		final var s = String.format("Say \"hi\"", name); // violation [javaRelease>=15][minSdk>=34]: Use '.formatted(...)' instead of 'String.format(...)'.
 	}
 }
 // === end ===
@@ -794,7 +794,7 @@ class InputSpecificApiStringFormatFormatEscapedQuotesSliceViolation {
 // === case: format_nested_parens ===
 class InputSpecificApiStringFormatFormatNestedParensSliceViolation {
 	void formatNestedParens() {
-		final var s = String.format("Hello %s", getName()); // violation [minSdk>=34]: Use '.formatted(...)' instead of 'String.format(...)'.
+		final var s = String.format("Hello %s", getName()); // violation [javaRelease>=15][minSdk>=34]: Use '.formatted(...)' instead of 'String.format(...)'.
 	}
 
 	String getName() {
@@ -806,7 +806,7 @@ class InputSpecificApiStringFormatFormatNestedParensSliceViolation {
 // === case: format_non_literal_first_rejected ===
 class InputSpecificApiStringFormatNonLiteralFirstRejectedSliceViolation {
 	void m(String fmt, String a) {
-		final var s = String.format(fmt, a) + String.format("%s", a); // violation [minSdk>=34]: Use '.formatted(...)' instead of 'String.format(...)'.
+		final var s = String.format(fmt, a) + String.format("%s", a); // violation [javaRelease>=15][minSdk>=34]: Use '.formatted(...)' instead of 'String.format(...)'.
 	}
 }
 // === end ===
@@ -814,7 +814,7 @@ class InputSpecificApiStringFormatNonLiteralFirstRejectedSliceViolation {
 // === case: format_one_arg ===
 class InputSpecificApiStringFormatFormatOneArgSliceViolation {
 	void formatOneArg(String name) {
-		final var s = String.format("Hello %s", name); // violation [minSdk>=34]: Use '.formatted(...)' instead of 'String.format(...)'.
+		final var s = String.format("Hello %s", name); // violation [javaRelease>=15][minSdk>=34]: Use '.formatted(...)' instead of 'String.format(...)'.
 	}
 }
 // === end ===
@@ -822,7 +822,7 @@ class InputSpecificApiStringFormatFormatOneArgSliceViolation {
 // === case: format_pattern_in_string_not_anchored ===
 class InputSpecificApiStringFormatFormatPatternInStringNotAnchoredSliceViolation {
 	void m(int n) {
-		final var s = "String.format(" + String.format("%d", n); // violation [minSdk>=34]: Use '.formatted(...)' instead of 'String.format(...)'.
+		final var s = "String.format(" + String.format("%d", n); // violation [javaRelease>=15][minSdk>=34]: Use '.formatted(...)' instead of 'String.format(...)'.
 	}
 }
 // === end ===
@@ -830,7 +830,7 @@ class InputSpecificApiStringFormatFormatPatternInStringNotAnchoredSliceViolation
 // === case: format_single_literal ===
 class InputSpecificApiStringFormatFormatSingleLiteralSliceViolation {
 	void formatSingleLiteral() {
-		final var s = String.format("literal"); // violation [minSdk>=34]: Use 'the value directly' instead of 'String.format(value)'.
+		final var s = String.format("literal"); // violation [javaRelease>=15][minSdk>=34]: Use 'the value directly' instead of 'String.format(value)'.
 	}
 }
 // === end ===
@@ -838,7 +838,7 @@ class InputSpecificApiStringFormatFormatSingleLiteralSliceViolation {
 // === case: format_string_literal_paren ===
 class InputSpecificApiStringFormatFormatStringLiteralParenSliceViolation {
 	void formatStringLiteralParen(String name) {
-		final var s = String.format("Result (%s)", name); // violation [minSdk>=34]: Use '.formatted(...)' instead of 'String.format(...)'.
+		final var s = String.format("Result (%s)", name); // violation [javaRelease>=15][minSdk>=34]: Use '.formatted(...)' instead of 'String.format(...)'.
 	}
 }
 // === end ===
@@ -846,7 +846,7 @@ class InputSpecificApiStringFormatFormatStringLiteralParenSliceViolation {
 // === case: format_strip_empty_literal ===
 class InputSpecificApiStringFormatFormatStripEmptyLiteralSliceViolation {
 	void formatStripEmptyLiteral() {
-		final var s = String.format(""); // violation [minSdk>=34]: Use 'the value directly' instead of 'String.format(value)'.
+		final var s = String.format(""); // violation [javaRelease>=15][minSdk>=34]: Use 'the value directly' instead of 'String.format(value)'.
 	}
 }
 // === end ===
@@ -854,7 +854,7 @@ class InputSpecificApiStringFormatFormatStripEmptyLiteralSliceViolation {
 // === case: format_strip_escape_backslash ===
 class InputSpecificApiStringFormatFormatStripEscapeBackslashSliceViolation {
 	void formatStripEscapeBackslash() {
-		final var s = String.format("dir\\"); // violation [minSdk>=34]: Use 'the value directly' instead of 'String.format(value)'.
+		final var s = String.format("dir\\"); // violation [javaRelease>=15][minSdk>=34]: Use 'the value directly' instead of 'String.format(value)'.
 	}
 }
 // === end ===
@@ -862,7 +862,7 @@ class InputSpecificApiStringFormatFormatStripEscapeBackslashSliceViolation {
 // === case: format_strip_escape_newline ===
 class InputSpecificApiStringFormatFormatStripEscapeNewlineSliceViolation {
 	void formatStripEscapeNewline() {
-		final var s = String.format("a\nb"); // violation [minSdk>=34]: Use 'the value directly' instead of 'String.format(value)'.
+		final var s = String.format("a\nb"); // violation [javaRelease>=15][minSdk>=34]: Use 'the value directly' instead of 'String.format(value)'.
 	}
 }
 // === end ===
@@ -870,7 +870,7 @@ class InputSpecificApiStringFormatFormatStripEscapeNewlineSliceViolation {
 // === case: format_strip_escape_space ===
 class InputSpecificApiStringFormatFormatStripEscapeSpaceSliceViolation {
 	void formatStripEscapeSpace() {
-		final var s = String.format("\s"); // violation [minSdk>=34]: Use 'the value directly' instead of 'String.format(value)'.
+		final var s = String.format("\s"); // violation [javaRelease>=15][minSdk>=34]: Use 'the value directly' instead of 'String.format(value)'.
 	}
 }
 // === end ===
@@ -878,7 +878,7 @@ class InputSpecificApiStringFormatFormatStripEscapeSpaceSliceViolation {
 // === case: format_strip_escaped_apostrophe ===
 class InputSpecificApiStringFormatFormatStripEscapedApostropheSliceViolation {
 	void formatStripEscapedApostrophe() {
-		final var s = String.format("it\'s"); // violation [minSdk>=34]: Use 'the value directly' instead of 'String.format(value)'.
+		final var s = String.format("it\'s"); // violation [javaRelease>=15][minSdk>=34]: Use 'the value directly' instead of 'String.format(value)'.
 	}
 }
 // === end ===
@@ -886,7 +886,7 @@ class InputSpecificApiStringFormatFormatStripEscapedApostropheSliceViolation {
 // === case: format_strip_escaped_quotes ===
 class InputSpecificApiStringFormatFormatStripEscapedQuotesSliceViolation {
 	void formatStripEscapedQuotes() {
-		final var s = String.format("say \"hi\""); // violation [minSdk>=34]: Use 'the value directly' instead of 'String.format(value)'.
+		final var s = String.format("say \"hi\""); // violation [javaRelease>=15][minSdk>=34]: Use 'the value directly' instead of 'String.format(value)'.
 	}
 }
 // === end ===
@@ -894,7 +894,7 @@ class InputSpecificApiStringFormatFormatStripEscapedQuotesSliceViolation {
 // === case: format_strip_octal_dollar ===
 class InputSpecificApiStringFormatFormatStripOctalDollarSliceViolation {
 	void formatStripOctalDollar() {
-		final var s = String.format("\044"); // violation [minSdk>=34]: Use 'the value directly' instead of 'String.format(value)'.
+		final var s = String.format("\044"); // violation [javaRelease>=15][minSdk>=34]: Use 'the value directly' instead of 'String.format(value)'.
 	}
 }
 // === end ===
@@ -902,7 +902,7 @@ class InputSpecificApiStringFormatFormatStripOctalDollarSliceViolation {
 // === case: format_strip_unicode_dollar ===
 class InputSpecificApiStringFormatFormatStripUnicodeDollarSliceViolation {
 	void formatStripUnicodeDollar() {
-		final var s = String.format("\u0024"); // violation [minSdk>=34]: Use 'the value directly' instead of 'String.format(value)'.
+		final var s = String.format("\u0024"); // violation [javaRelease>=15][minSdk>=34]: Use 'the value directly' instead of 'String.format(value)'.
 	}
 }
 // === end ===
@@ -910,7 +910,7 @@ class InputSpecificApiStringFormatFormatStripUnicodeDollarSliceViolation {
 // === case: format_strip_unicode_escaped_backslash_newline ===
 class InputSpecificApiStringFormatFormatStripUnicodeEscapedBackslashNewlineSliceViolation {
 	void m() {
-		final var s = String.format("\u005cn"); // violation [minSdk>=34]: Use 'the value directly' instead of 'String.format(value)'.
+		final var s = String.format("\u005cn"); // violation [javaRelease>=15][minSdk>=34]: Use 'the value directly' instead of 'String.format(value)'.
 	}
 }
 // === end ===
@@ -918,7 +918,7 @@ class InputSpecificApiStringFormatFormatStripUnicodeEscapedBackslashNewlineSlice
 // === case: format_trailing_backslash_in_literal ===
 class InputSpecificApiStringFormatFormatTrailingBackslashInLiteralSliceViolation {
 	void formatTrailingBackslashInLiteral(String path) {
-		final var s = String.format("dir\\", path); // violation [minSdk>=34]: Use '.formatted(...)' instead of 'String.format(...)'.
+		final var s = String.format("dir\\", path); // violation [javaRelease>=15][minSdk>=34]: Use '.formatted(...)' instead of 'String.format(...)'.
 	}
 }
 // === end ===
@@ -926,7 +926,7 @@ class InputSpecificApiStringFormatFormatTrailingBackslashInLiteralSliceViolation
 // === case: format_two_args ===
 class InputSpecificApiStringFormatFormatTwoArgsSliceViolation {
 	void formatTwoArgs(String name, int age) {
-		final var s = String.format("Hello %s, age %d", name, age); // violation [minSdk>=34]: Use '.formatted(...)' instead of 'String.format(...)'.
+		final var s = String.format("Hello %s, age %d", name, age); // violation [javaRelease>=15][minSdk>=34]: Use '.formatted(...)' instead of 'String.format(...)'.
 	}
 }
 // === end ===

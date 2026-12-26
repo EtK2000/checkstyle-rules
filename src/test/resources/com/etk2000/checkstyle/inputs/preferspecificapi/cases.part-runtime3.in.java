@@ -51,20 +51,20 @@ class InputSpecificApiRuntimeEmptyListHazardsNotReportedSliceViolation {
 // imports: java.util.Collections
 class InputSpecificApiRuntimeEmptyListReadsSliceViolation {
 	void containsLiteral() {
-		System.out.println(Collections.emptyList().contains("a")); // violation [minSdk>=30]: Use 'List.of()' instead of 'Collections.emptyList()'.
+		System.out.println(Collections.emptyList().contains("a")); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of()' instead of 'Collections.emptyList()'.
 	}
 
 	void copyIntoArrayList() {
-		final var copy = new ArrayList<>(Collections.emptyList()); // violation [minSdk>=30]: Use 'List.of()' instead of 'Collections.emptyList()'.
+		final var copy = new ArrayList<>(Collections.emptyList()); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of()' instead of 'Collections.emptyList()'.
 	}
 
 	void forEach() {
-		for (var name : Collections.emptyList()) // violation [minSdk>=30]: Use 'List.of()' instead of 'Collections.emptyList()'.
+		for (var name : Collections.emptyList()) // violation [javaRelease>=9][minSdk>=30]: Use 'List.of()' instead of 'Collections.emptyList()'.
 			System.out.println(name);
 	}
 
 	void isEmpty() {
-		System.out.println(Collections.emptyList().isEmpty()); // violation [minSdk>=30]: Use 'List.of()' instead of 'Collections.emptyList()'.
+		System.out.println(Collections.emptyList().isEmpty()); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of()' instead of 'Collections.emptyList()'.
 	}
 }
 // === end ===
@@ -137,47 +137,47 @@ class InputSpecificApiRuntimeEmptyMapHazardsNotReportedSliceViolation {
 // imports: java.util.TreeMap
 class InputSpecificApiRuntimeEmptyMapReadsSliceViolation {
 	void containsKeyLiteral() {
-		System.out.println(Collections.emptyMap().containsKey("k")); // violation [minSdk>=30]: Use 'Map.of()' instead of 'Collections.emptyMap()'.
+		System.out.println(Collections.emptyMap().containsKey("k")); // violation [javaRelease>=9][minSdk>=30]: Use 'Map.of()' instead of 'Collections.emptyMap()'.
 	}
 
 	void containsValueLiteral() {
-		System.out.println(Collections.emptyMap().containsValue("v")); // violation [minSdk>=30]: Use 'Map.of()' instead of 'Collections.emptyMap()'.
+		System.out.println(Collections.emptyMap().containsValue("v")); // violation [javaRelease>=9][minSdk>=30]: Use 'Map.of()' instead of 'Collections.emptyMap()'.
 	}
 
 	void copyIntoHashMap() {
-		final var copy = new HashMap<>(Collections.emptyMap()); // violation [minSdk>=30]: Use 'Map.of()' instead of 'Collections.emptyMap()'.
+		final var copy = new HashMap<>(Collections.emptyMap()); // violation [javaRelease>=9][minSdk>=30]: Use 'Map.of()' instead of 'Collections.emptyMap()'.
 	}
 
 	void copyIntoLinkedHashMap() {
-		final var copy = new LinkedHashMap<>(Collections.emptyMap()); // violation [minSdk>=30]: Use 'Map.of()' instead of 'Collections.emptyMap()'.
+		final var copy = new LinkedHashMap<>(Collections.emptyMap()); // violation [javaRelease>=9][minSdk>=30]: Use 'Map.of()' instead of 'Collections.emptyMap()'.
 	}
 
 	void copyIntoTreeMap() {
-		final var copy = new TreeMap<>(Collections.emptyMap()); // violation [minSdk>=30]: Use 'Map.of()' instead of 'Collections.emptyMap()'.
+		final var copy = new TreeMap<>(Collections.emptyMap()); // violation [javaRelease>=9][minSdk>=30]: Use 'Map.of()' instead of 'Collections.emptyMap()'.
 	}
 
 	void forEach() {
-		Collections.emptyMap().forEach((key, value) -> System.out.println(key)); // violation [minSdk>=30]: Use 'Map.of()' instead of 'Collections.emptyMap()'.
+		Collections.emptyMap().forEach((key, value) -> System.out.println(key)); // violation [javaRelease>=9][minSdk>=30]: Use 'Map.of()' instead of 'Collections.emptyMap()'.
 	}
 
 	void getLiteral() {
-		System.out.println(Collections.emptyMap().get("k")); // violation [minSdk>=30]: Use 'Map.of()' instead of 'Collections.emptyMap()'.
+		System.out.println(Collections.emptyMap().get("k")); // violation [javaRelease>=9][minSdk>=30]: Use 'Map.of()' instead of 'Collections.emptyMap()'.
 	}
 
 	void getOrDefaultLiteral() {
-		System.out.println(Collections.emptyMap().getOrDefault("k", null)); // violation [minSdk>=30]: Use 'Map.of()' instead of 'Collections.emptyMap()'.
+		System.out.println(Collections.emptyMap().getOrDefault("k", null)); // violation [javaRelease>=9][minSdk>=30]: Use 'Map.of()' instead of 'Collections.emptyMap()'.
 	}
 
 	void hashCodeValue() {
-		System.out.println(Collections.emptyMap().hashCode()); // violation [minSdk>=30]: Use 'Map.of()' instead of 'Collections.emptyMap()'.
+		System.out.println(Collections.emptyMap().hashCode()); // violation [javaRelease>=9][minSdk>=30]: Use 'Map.of()' instead of 'Collections.emptyMap()'.
 	}
 
 	void isEmpty() {
-		System.out.println(Collections.emptyMap().isEmpty()); // violation [minSdk>=30]: Use 'Map.of()' instead of 'Collections.emptyMap()'.
+		System.out.println(Collections.emptyMap().isEmpty()); // violation [javaRelease>=9][minSdk>=30]: Use 'Map.of()' instead of 'Collections.emptyMap()'.
 	}
 
 	void toStringValue() {
-		final var text = Collections.emptyMap().toString(); // violation [minSdk>=30]: Use 'Map.of()' instead of 'Collections.emptyMap()'.
+		final var text = Collections.emptyMap().toString(); // violation [javaRelease>=9][minSdk>=30]: Use 'Map.of()' instead of 'Collections.emptyMap()'.
 	}
 }
 // === end ===
@@ -208,15 +208,15 @@ class InputSpecificApiRuntimeEmptySetHazardsNotReportedSliceViolation {
 // imports: java.util.HashSet
 class InputSpecificApiRuntimeEmptySetReadsSliceViolation {
 	void containsLiteral() {
-		System.out.println(Collections.emptySet().contains("a")); // violation [minSdk>=30]: Use 'Set.of()' instead of 'Collections.emptySet()'.
+		System.out.println(Collections.emptySet().contains("a")); // violation [javaRelease>=9][minSdk>=30]: Use 'Set.of()' instead of 'Collections.emptySet()'.
 	}
 
 	void copyIntoHashSet() {
-		final var copy = new HashSet<>(Collections.emptySet()); // violation [minSdk>=30]: Use 'Set.of()' instead of 'Collections.emptySet()'.
+		final var copy = new HashSet<>(Collections.emptySet()); // violation [javaRelease>=9][minSdk>=30]: Use 'Set.of()' instead of 'Collections.emptySet()'.
 	}
 
 	void forEach() {
-		for (var name : Collections.emptySet()) // violation [minSdk>=30]: Use 'Set.of()' instead of 'Collections.emptySet()'.
+		for (var name : Collections.emptySet()) // violation [javaRelease>=9][minSdk>=30]: Use 'Set.of()' instead of 'Collections.emptySet()'.
 			System.out.println(name);
 	}
 }
@@ -231,19 +231,19 @@ class InputSpecificApiRuntimeEmptySetReadsSliceViolation {
 // imports: java.util.List
 class InputSpecificApiRuntimeJunitAssertionsSliceViolation {
 	void actual(List<String> names) {
-		assertEquals(names, Collections.emptyList()); // violation [minSdk>=30]: Use 'List.of()' instead of 'Collections.emptyList()'.
+		assertEquals(names, Collections.emptyList()); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of()' instead of 'Collections.emptyList()'.
 	}
 
 	void expected(List<String> names) {
-		assertEquals(Arrays.asList("a", "b"), names); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		assertEquals(Arrays.asList("a", "b"), names); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void iterable(List<String> names) {
-		assertIterableEquals(Arrays.asList("a", "b"), names); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		assertIterableEquals(Arrays.asList("a", "b"), names); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void qualified(List<String> names) {
-		Assert.assertEquals(Arrays.asList("a", "b"), names); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		Assert.assertEquals(Arrays.asList("a", "b"), names); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 }
 // === end ===
@@ -374,16 +374,16 @@ class InputSpecificApiRuntimeSingletonListHazardsNotReportedSliceViolation {
 // imports: java.util.Collections
 class InputSpecificApiRuntimeSingletonListReadsSliceViolation {
 	void containsLiteral() {
-		System.out.println(Collections.singletonList("a").contains("b")); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Collections.singletonList(...)'.
+		System.out.println(Collections.singletonList("a").contains("b")); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Collections.singletonList(...)'.
 	}
 
 	void forEach() {
-		for (var name : Collections.singletonList("a")) // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Collections.singletonList(...)'.
+		for (var name : Collections.singletonList("a")) // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Collections.singletonList(...)'.
 			System.out.println(name);
 	}
 
 	void receiverSize() {
-		System.out.println(Collections.singletonList("a").size()); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Collections.singletonList(...)'.
+		System.out.println(Collections.singletonList("a").size()); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Collections.singletonList(...)'.
 	}
 }
 // === end ===
@@ -434,11 +434,11 @@ class InputSpecificApiRuntimeSingletonMapHazardsNotReportedSliceViolation {
 // imports: java.util.Collections
 class InputSpecificApiRuntimeSingletonMapReadsSliceViolation {
 	void forEach() {
-		Collections.singletonMap("k", "v").forEach((key, value) -> System.out.println(key)); // violation [minSdk>=30]: Use 'Map.of(...)' instead of 'Collections.singletonMap(...)'.
+		Collections.singletonMap("k", "v").forEach((key, value) -> System.out.println(key)); // violation [javaRelease>=9][minSdk>=30]: Use 'Map.of(...)' instead of 'Collections.singletonMap(...)'.
 	}
 
 	void getLiteral() {
-		System.out.println(Collections.singletonMap("k", "v").get("k")); // violation [minSdk>=30]: Use 'Map.of(...)' instead of 'Collections.singletonMap(...)'.
+		System.out.println(Collections.singletonMap("k", "v").get("k")); // violation [javaRelease>=9][minSdk>=30]: Use 'Map.of(...)' instead of 'Collections.singletonMap(...)'.
 	}
 }
 // === end ===
@@ -448,15 +448,15 @@ class InputSpecificApiRuntimeSingletonMapReadsSliceViolation {
 // imports: java.util.HashSet
 class InputSpecificApiRuntimeSingletonReadsSliceViolation {
 	void containsLiteral() {
-		System.out.println(Collections.singleton("a").contains("a")); // violation [minSdk>=30]: Use 'Set.of(...)' instead of 'Collections.singleton(...)'.
+		System.out.println(Collections.singleton("a").contains("a")); // violation [javaRelease>=9][minSdk>=30]: Use 'Set.of(...)' instead of 'Collections.singleton(...)'.
 	}
 
 	void copyIntoHashSet() {
-		final var copy = new HashSet<>(Collections.singleton("a")); // violation [minSdk>=30]: Use 'Set.of(...)' instead of 'Collections.singleton(...)'.
+		final var copy = new HashSet<>(Collections.singleton("a")); // violation [javaRelease>=9][minSdk>=30]: Use 'Set.of(...)' instead of 'Collections.singleton(...)'.
 	}
 
 	void forEach() {
-		for (var name : Collections.singleton("a")) // violation [minSdk>=30]: Use 'Set.of(...)' instead of 'Collections.singleton(...)'.
+		for (var name : Collections.singleton("a")) // violation [javaRelease>=9][minSdk>=30]: Use 'Set.of(...)' instead of 'Collections.singleton(...)'.
 			System.out.println(name);
 	}
 }
@@ -476,7 +476,7 @@ class InputSpecificApiRuntimeStaticImportedAsListNotReportedSliceViolation {
 // imports: java.util.Collections
 class InputSpecificApiRuntimeTwoSafeCallsOnOneLineSliceViolation {
 	void m() {
-		final var text = "x" + Arrays.asList("a") + Collections.emptyList(); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'. // violation [minSdk>=30]: Use 'List.of()' instead of 'Collections.emptyList()'.
+		final var text = "x" + Arrays.asList("a") + Collections.emptyList(); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'. // violation [javaRelease>=9][minSdk>=30]: Use 'List.of()' instead of 'Collections.emptyList()'.
 	}
 }
 // === end ===
@@ -528,20 +528,20 @@ class InputSpecificApiRuntimeUnmodifiableAsListHazardsNotReportedSliceViolation 
 // imports: java.util.Collections
 class InputSpecificApiRuntimeUnmodifiableAsListReadsSliceViolation {
 	void containsLiteral() {
-		System.out.println(Collections.unmodifiableList(Arrays.asList("a", "b")).contains("c")); // violation [minSdk>=31]: Use 'List.of(...)' instead of 'Collections.unmodifiableList(...)'.
+		System.out.println(Collections.unmodifiableList(Arrays.asList("a", "b")).contains("c")); // violation [javaRelease>=10][minSdk>=31]: Use 'List.of(...)' instead of 'Collections.unmodifiableList(...)'.
 	}
 
 	void empty() {
-		final var none = Collections.unmodifiableList(Arrays.asList()); // violation [minSdk>=31]: Use 'List.of(...)' instead of 'Collections.unmodifiableList(...)'.
+		final var none = Collections.unmodifiableList(Arrays.asList()); // violation [javaRelease>=10][minSdk>=31]: Use 'List.of(...)' instead of 'Collections.unmodifiableList(...)'.
 	}
 
 	void forEach() {
-		for (var name : Collections.unmodifiableList(Arrays.asList("a", "b"))) // violation [minSdk>=31]: Use 'List.of(...)' instead of 'Collections.unmodifiableList(...)'.
+		for (var name : Collections.unmodifiableList(Arrays.asList("a", "b"))) // violation [javaRelease>=10][minSdk>=31]: Use 'List.of(...)' instead of 'Collections.unmodifiableList(...)'.
 			System.out.println(name);
 	}
 
 	void receiverSize() {
-		System.out.println(Collections.unmodifiableList(Arrays.asList("a", "b")).size()); // violation [minSdk>=31]: Use 'List.of(...)' instead of 'Collections.unmodifiableList(...)'.
+		System.out.println(Collections.unmodifiableList(Arrays.asList("a", "b")).size()); // violation [javaRelease>=10][minSdk>=31]: Use 'List.of(...)' instead of 'Collections.unmodifiableList(...)'.
 	}
 }
 // === end ===

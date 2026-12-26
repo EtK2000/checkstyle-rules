@@ -1,5 +1,7 @@
 package com.etk2000.checkstyle.gradle.fix;
 
+import com.etk2000.checkstyle.gradle.JavaReleases;
+
 import org.gradle.api.DefaultTask;
 import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.DirectoryProperty;
@@ -54,6 +56,9 @@ public abstract class CheckstyleFixTask extends DefaultTask {
 	public abstract Property<Integer> getDryRunTotal();
 
 	@Input
+	public abstract Property<String> getJavaRelease();
+
+	@Input
 	public abstract Property<String> getMaxLineLength();
 
 	@Input
@@ -78,6 +83,7 @@ public abstract class CheckstyleFixTask extends DefaultTask {
 		params.getClasspathFile().set(new File(getTemporaryDir(), CLASSPATH_FILE_NAME));
 		if (getConfigDirectory().isPresent())
 			params.getConfigDirectory().set(getConfigDirectory());
+		params.getJavaRelease().set(getJavaRelease().map(JavaReleases::normalize));
 		params.getMaxLineLength().set(getMaxLineLength());
 		params.getMinSdk().set(getMinSdk());
 		params.getProjectClasspath().from(getProjectClasspath());

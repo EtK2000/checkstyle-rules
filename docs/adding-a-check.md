@@ -2,13 +2,14 @@
 
 ## 1. Check class
 
-In `src/main/java/com/etk2000/checkstyle/`, create a public class extending one of three bases.
+In `src/main/java/com/etk2000/checkstyle/`, create a public class extending one of four bases.
 Pick the narrowest that fits:
 
 | Base | Use when | Gives you |
 | ---- | -------- | --------- |
 | `AbstractAstCheck` | the default | `getAcceptableTokens`/`getRequiredTokens` delegating to `getDefaultTokens`, plus `logWarning` |
-| `AbstractMinSdkCheck` | the check suggests an API that needs a minimum Android API level | the reflective `minSdk` property and `minSdkAtLeast(int)` |
+| `AbstractJavaReleaseCheck` | the check suggests syntax that needs a minimum Java release | the reflective `javaRelease` property and `javaReleaseAtLeast(int)` |
+| `AbstractMinSdkCheck` | the check suggests an API that needs a minimum Android API level and Java release | the `minSdk` and `javaRelease` properties, `minSdkAtLeast(int)` and `available(ApiLevel)` |
 | `AbstractResolvingCheck` | the check resolves simple type names against the file's imports or package | a per-file import/package scope, `resolve(String)` (memoized for the file) and `receiverTypeName(DetailAST)` |
 
 ```java
@@ -105,25 +106,32 @@ When adding a general-purpose utility, put it in whichever sibling owns that con
 the matching `Ast*Test`, rather than keeping it private in the check class. This prevents
 duplication when another check needs the same logic.
 
-### MinSdk gating
+### Version gating
 
-If the suggested API requires a minimum Android SDK version, extend `AbstractMinSdkCheck` (or
-`AbstractResolvingCheck`, which extends it). It owns the `minSdk` property and its `final` setter,
-which rejects a non-positive level. Don't declare your own. Gate each suggestion on a named
-constant whose Javadoc says which API it unlocks:
+If the suggested API needs a minimum Android SDK version, extend `AbstractMinSdkCheck` (or
+`AbstractResolvingCheck`, which extends it). It owns the `minSdk` and `javaRelease` properties and
+their `final` setters, which reject a non-positive value. Don't declare your own. Gate each
+suggestion on a named `ApiLevel` constant, the Android level and the Java release that added the
+API, whose Javadoc says which API it unlocks:
 
 ```java
-private static final int MIN_SDK_STANDARD_CHARSETS = 19;
+private static final ApiLevel API_STANDARD_CHARSETS = new ApiLevel(19, 7);
 
-if (minSdkAtLeast(MIN_SDK_STANDARD_CHARSETS))
+if (available(API_STANDARD_CHARSETS))
     log(...);
 ```
 
-Configure the property in **both** XML files:
+A check suggesting syntax rather than an API (`var`, records) extends `AbstractJavaReleaseCheck`
+and gates on `javaReleaseAtLeast(int)` alone. A check that already extends another base
+(`LambdaParameterTypeCheck` extends `AbstractLineLimitCheck`) keeps its own `javaRelease` field,
+and its setter passes the value through `AbstractJavaReleaseCheck.positiveJavaRelease`.
+
+Configure each property the check reads in **both** XML files:
 
 `src/main/resources/com/etk2000/checkstyle/checkstyle.xml`:
 ```xml
 <module name="com.etk2000.checkstyle.MyNewCheck">
+    <property name="javaRelease" value="${javaRelease}" />
     <property name="minSdk" value="${minSdk}" />
 </module>
 ```
@@ -131,12 +139,18 @@ Configure the property in **both** XML files:
 `config/checkstyle/checkstyle-test-resources.xml` (same entry, same location alphabetically):
 ```xml
 <module name="com.etk2000.checkstyle.MyNewCheck">
+    <property name="javaRelease" value="${javaRelease}" />
     <property name="minSdk" value="${minSdk}" />
 </module>
 ```
 
-Forgetting the test-resources config means the check runs on test resource files with
-`minSdk = Integer.MAX_VALUE` (all gates open), which may not match the intended behavior.
+Forgetting the test-resources config means the check runs on test resource files with both at
+`Integer.MAX_VALUE` (all gates open), which may not match the intended behavior.
+`CheckstyleFixUtilTest` holds both files to every check with the property's setter, fixable or not,
+except a resolving check that inherits a setter it gates nothing on, which its
+`UNGATED_INHERITORS` lists. A fixable check also goes in
+`CheckstyleFixAction.JAVA_RELEASE_GATED_CHECKS` / `MIN_SDK_GATED_CHECKS`, which the same test holds
+to the shipped config.
 
 ## 2. Message key
 
@@ -247,7 +261,9 @@ Marker predicates are mandatory under variant registration: every
 the gate (`// violation [minSdk>=19]: ...`) so the marker is inactive
 under the gated-off variant. Without the predicate the
 `violations` dynamic test for the gated-off variant fails with
-"expected N, got 0". For each variant, add a sibling
+"expected N, got 0". A marker gated on both carries both predicates, which must all hold
+(`// violation [javaRelease>=15][minSdk>=34]: ...`); an entry without a `javaRelease` property
+reads it as the newest release. For each fixable variant, add a sibling
 `cases.out.<variant>.java` holding the expected post-fix output (for the
 gated-off variant the Fixed slices are byte-identical to the Violation
 slices).

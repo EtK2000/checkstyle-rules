@@ -15,6 +15,30 @@ import javax.annotation.Nonnull;
 
 public class AbstractMinSdkCheckTest {
 	@Test
+	public void availableAtBothLevels() {
+		final var check = new PreferMathMethodCheck();
+		check.setJavaRelease(15);
+		check.setMinSdk(34);
+		assertTrue(check.available(new ApiLevel(34, 15)));
+	}
+
+	@Test
+	public void availableNeedsTheJavaRelease() {
+		final var check = new PreferMathMethodCheck();
+		check.setJavaRelease(14);
+		check.setMinSdk(34);
+		assertFalse(check.available(new ApiLevel(34, 15)));
+	}
+
+	@Test
+	public void availableNeedsTheMinSdk() {
+		final var check = new PreferMathMethodCheck();
+		check.setJavaRelease(15);
+		check.setMinSdk(33);
+		assertFalse(check.available(new ApiLevel(34, 15)));
+	}
+
+	@Test
 	public void maxIntMinSdkIsAccepted() {
 		final var check = new PreferMathMethodCheck();
 		assertDoesNotThrow(() -> check.setMinSdk(Integer.MAX_VALUE));

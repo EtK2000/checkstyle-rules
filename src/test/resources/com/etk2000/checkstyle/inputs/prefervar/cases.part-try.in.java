@@ -11,7 +11,7 @@ class InputPreferVarNarrowingResourceFactoryWarnsSliceViolation {
 	}
 
 	void m() throws IOException {
-		try (Closeable reader = openReader()) { // violation (warning): Try-with-resources variable should use 'var' instead of an explicit type.
+		try (Closeable reader = openReader()) { // violation (warning) [javaRelease>=10]: Try-with-resources variable should use 'var' instead of an explicit type.
 			System.out.println(reader);
 		}
 	}
@@ -27,7 +27,7 @@ class InputPreferVarSuperFieldTryResourceBase {
 
 class InputPreferVarSuperFieldTryResourceSliceViolation extends InputPreferVarSuperFieldTryResourceBase {
 	void m() throws IOException {
-		try (Reader open = super.reader) { // violation: Try-with-resources variable must use 'var' instead of an explicit type.
+		try (Reader open = super.reader) { // violation [javaRelease>=10]: Try-with-resources variable must use 'var' instead of an explicit type.
 			System.out.println(open);
 		}
 	}
@@ -53,7 +53,7 @@ class InputPreferVarTryExistingVariableNarrowingLocalWarnsSliceViolation {
 	}
 
 	void m() throws IOException {
-		final Closeable existing = openReader(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Closeable existing = openReader(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		try (existing) {
 			System.out.println(use(existing));
 		}
@@ -75,7 +75,7 @@ class InputPreferVarTryResourceAnnotatedQualifiedGenericTypeConvertsSliceViolati
 	}
 
 	void m() {
-		try (@Marker Outer.Res<String> res = new Outer.Res<>()) { // violation: Try-with-resources variable must use 'var' instead of an explicit type.
+		try (@Marker Outer.Res<String> res = new Outer.Res<>()) { // violation [javaRelease>=10]: Try-with-resources variable must use 'var' instead of an explicit type.
 			System.out.println(res);
 		}
 	}
@@ -101,7 +101,7 @@ class InputPreferVarTryResourceAnnotatedWarnsSliceViolation {
 	}
 
 	void m() throws IOException {
-		try (@Deprecated Closeable c = openReader()) { // violation (warning): Try-with-resources variable should use 'var' instead of an explicit type.
+		try (@Deprecated Closeable c = openReader()) { // violation (warning) [javaRelease>=10]: Try-with-resources variable should use 'var' instead of an explicit type.
 			System.out.println(use(c));
 		}
 	}
@@ -127,7 +127,7 @@ class InputPreferVarTryResourceBothOfTwoNarrowWarnSliceViolation {
 	}
 
 	void m() throws IOException {
-		try (Closeable a = openReader(); Closeable b = openReader()) { // violation (warning): Try-with-resources variable should use 'var' instead of an explicit type. // violation (warning): Try-with-resources variable should use 'var' instead of an explicit type.
+		try (Closeable a = openReader(); Closeable b = openReader()) { // violation (warning) [javaRelease>=10]: Try-with-resources variable should use 'var' instead of an explicit type. // violation (warning) [javaRelease>=10]: Try-with-resources variable should use 'var' instead of an explicit type.
 			System.out.println(use(a) + use(b));
 		}
 	}
@@ -149,7 +149,7 @@ class InputPreferVarTryResourceCallOnADeclaredVariableConvertsSliceViolation {
 	static Holder holder = new Holder();
 
 	void m() throws IOException {
-		try (BufferedReader reader = holder.open()) { // violation: Try-with-resources variable must use 'var' instead of an explicit type.
+		try (BufferedReader reader = holder.open()) { // violation [javaRelease>=10]: Try-with-resources variable must use 'var' instead of an explicit type.
 			System.out.println(reader.read());
 		}
 	}
@@ -166,7 +166,7 @@ class InputPreferVarTryResourceCallOnAVariableOfAnImportedUnloadableClassIsNotRe
 		try (BufferedReader reader = registry.open()) {
 			System.out.println(reader.read());
 		}
-		try (BufferedReader other = new BufferedReader(new StringReader(""))) { // violation: Try-with-resources variable must use 'var' instead of an explicit type.
+		try (BufferedReader other = new BufferedReader(new StringReader(""))) { // violation [javaRelease>=10]: Try-with-resources variable must use 'var' instead of an explicit type.
 			System.out.println(other.read());
 		}
 	}
@@ -201,7 +201,7 @@ class InputPreferVarTryResourceFirstOfTwoNarrowsWarnsSliceViolation {
 	}
 
 	void m() throws IOException {
-		try (Closeable a = openReader(); Wrapper b = new Wrapper(null)) { // violation (warning): Try-with-resources variable should use 'var' instead of an explicit type. // violation: Try-with-resources variable must use 'var' instead of an explicit type.
+		try (Closeable a = openReader(); Wrapper b = new Wrapper(null)) { // violation (warning) [javaRelease>=10]: Try-with-resources variable should use 'var' instead of an explicit type. // violation [javaRelease>=10]: Try-with-resources variable must use 'var' instead of an explicit type.
 			System.out.println(use(a) + b);
 		}
 	}
@@ -217,7 +217,7 @@ class InputPreferVarTryResourceImportedClasspathCallConvertsSliceViolation {
 	static Path path;
 
 	void m() throws IOException {
-		try (InputStream in = Files.newInputStream(path)) { // violation: Try-with-resources variable must use 'var' instead of an explicit type.
+		try (InputStream in = Files.newInputStream(path)) { // violation [javaRelease>=10]: Try-with-resources variable must use 'var' instead of an explicit type.
 			System.out.println(in.read());
 		}
 	}
@@ -254,13 +254,13 @@ class InputPreferVarTryResourceInitializerReadingAFieldALaterResourceShadowsWarn
 	Field source;
 
 	void earlier() {
-		try (Opener source = new Opener(); Res second = source.open()) { // violation: Try-with-resources variable must use 'var' instead of an explicit type. // violation: Try-with-resources variable must use 'var' instead of an explicit type.
+		try (Opener source = new Opener(); Res second = source.open()) { // violation [javaRelease>=10]: Try-with-resources variable must use 'var' instead of an explicit type. // violation [javaRelease>=10]: Try-with-resources variable must use 'var' instead of an explicit type.
 			System.out.println(second);
 		}
 	}
 
 	void later() {
-		try (Res first = source.open(); Opener source = new Opener()) { // violation (warning): Try-with-resources variable should use 'var' instead of an explicit type. // violation: Try-with-resources variable must use 'var' instead of an explicit type.
+		try (Res first = source.open(); Opener source = new Opener()) { // violation (warning) [javaRelease>=10]: Try-with-resources variable should use 'var' instead of an explicit type. // violation [javaRelease>=10]: Try-with-resources variable must use 'var' instead of an explicit type.
 			System.out.println(first);
 		}
 	}
@@ -271,7 +271,7 @@ class InputPreferVarTryResourceInitializerReadingAFieldALaterResourceShadowsWarn
 // imports: java.util.Scanner
 class InputPreferVarTryResourceInsideAFieldInitializerLambdaConvertsSliceViolation {
 	final Runnable task = () -> {
-		try (Scanner scanner = new Scanner("a")) { // violation: Try-with-resources variable must use 'var' instead of an explicit type.
+		try (Scanner scanner = new Scanner("a")) { // violation [javaRelease>=10]: Try-with-resources variable must use 'var' instead of an explicit type.
 			System.out.println(scanner.next());
 		}
 	};
@@ -287,8 +287,8 @@ class InputPreferVarTryResourceInsideAMultiVariableLocalInitializerConvertsSlice
 	}
 
 	void m() {
-		final Runnable first = () -> { // violation (warning): Local variable should use 'var' instead of an explicit type.
-			try (Pair<String, Integer> pair = new Pair<>()) { // violation: Try-with-resources variable must use 'var' instead of an explicit type.
+		final Runnable first = () -> { // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
+			try (Pair<String, Integer> pair = new Pair<>()) { // violation [javaRelease>=10]: Try-with-resources variable must use 'var' instead of an explicit type.
 				System.out.println(pair);
 			}
 		}, second = first;
@@ -306,8 +306,8 @@ class InputPreferVarTryResourceInsideAPrimitiveLocalInitializerConvertsSliceViol
 	}
 
 	void m() {
-		final int length = measure(() -> { // violation (warning): Local variable should use 'var' instead of an explicit type.
-			try (Scanner scanner = new Scanner("a")) { // violation: Try-with-resources variable must use 'var' instead of an explicit type.
+		final int length = measure(() -> { // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
+			try (Scanner scanner = new Scanner("a")) { // violation [javaRelease>=10]: Try-with-resources variable must use 'var' instead of an explicit type.
 				return scanner.next().length();
 			}
 		});
@@ -323,7 +323,7 @@ class InputPreferVarTryResourceInsideAWrappedExplicitArrayInitializerConvertsSli
 	void m() {
 		final Runnable[] tasks = // violation: Use an implicit array initializer ('Type[] x = {...}') instead of 'new Type[]{...}'.
 				new Runnable[]{() -> {
-					try (Scanner scanner = new Scanner("a")) { // violation: Try-with-resources variable must use 'var' instead of an explicit type.
+					try (Scanner scanner = new Scanner("a")) { // violation [javaRelease>=10]: Try-with-resources variable must use 'var' instead of an explicit type.
 						System.out.println(scanner.next());
 					}
 				}};
@@ -346,7 +346,7 @@ class InputPreferVarTryResourceInsideAWrappedReferenceLocalInitializerConvertsSl
 
 	void m() {
 		final Runnable task = wrap(() -> {
-			try (Pair<String, Integer> pair = new Pair<>()) { // violation: Try-with-resources variable must use 'var' instead of an explicit type.
+			try (Pair<String, Integer> pair = new Pair<>()) { // violation [javaRelease>=10]: Try-with-resources variable must use 'var' instead of an explicit type.
 				System.out.println(pair);
 			}
 		});
@@ -361,7 +361,7 @@ class InputPreferVarTryResourceJoinExactlyAtLineBudgetSliceViolation {
 	void m() throws Exception {
 		try (
 				@SuppressWarnings("aLongSuppressionTokenNameUsedToFills")
-				ByteArrayInputStream in = new ByteArrayInputStream(new byte[0])) { // violation: Try-with-resources variable must use 'var' instead of an explicit type.
+				ByteArrayInputStream in = new ByteArrayInputStream(new byte[0])) { // violation [javaRelease>=10]: Try-with-resources variable must use 'var' instead of an explicit type.
 			System.out.println(in.read());
 		}
 	}
@@ -374,7 +374,7 @@ class InputPreferVarTryResourceJoinOverLineBudgetFallsBackSliceViolation {
 	void m() throws Exception {
 		try (
 				@SuppressWarnings("aLongSuppressionTokenNameUsedToFillIt")
-				ByteArrayInputStream in = new ByteArrayInputStream(new byte[0])) { // violation: Try-with-resources variable must use 'var' instead of an explicit type.
+				ByteArrayInputStream in = new ByteArrayInputStream(new byte[0])) { // violation [javaRelease>=10]: Try-with-resources variable must use 'var' instead of an explicit type.
 			System.out.println(in.read());
 		}
 	}
@@ -404,7 +404,7 @@ class InputPreferVarTryResourceNarrowingToASameFileTypeWarnsSliceViolation {
 	}
 
 	void m() throws IOException {
-		try (Closeable value = create()) { // violation (warning): Try-with-resources variable should use 'var' instead of an explicit type.
+		try (Closeable value = create()) { // violation (warning) [javaRelease>=10]: Try-with-resources variable should use 'var' instead of an explicit type.
 			System.out.println(take(value));
 		}
 	}
@@ -419,7 +419,7 @@ class InputPreferVarTryResourceQualifiedClasspathCallConvertsSliceViolation {
 	static Path path;
 
 	void m() throws IOException {
-		try (InputStream in = java.nio.file.Files.newInputStream(path)) { // violation: Try-with-resources variable must use 'var' instead of an explicit type.
+		try (InputStream in = java.nio.file.Files.newInputStream(path)) { // violation [javaRelease>=10]: Try-with-resources variable must use 'var' instead of an explicit type.
 			System.out.println(in.read());
 		}
 	}
@@ -445,7 +445,7 @@ class InputPreferVarTryResourceQualifiedTypeWarnsSliceViolation {
 	}
 
 	void m() throws IOException {
-		try (java.io.Closeable c = openReader()) { // violation (warning): Try-with-resources variable should use 'var' instead of an explicit type.
+		try (java.io.Closeable c = openReader()) { // violation (warning) [javaRelease>=10]: Try-with-resources variable should use 'var' instead of an explicit type.
 			System.out.println(use(c));
 		}
 	}
@@ -475,7 +475,7 @@ class InputPreferVarTryResourceReferencedByALaterResourceConstructorWarnsSliceVi
 	}
 
 	void m() throws IOException {
-		try (Closeable a = openReader(); SinkResource sink = new SinkResource(a)) { // violation (warning): Try-with-resources variable should use 'var' instead of an explicit type. // violation: Try-with-resources variable must use 'var' instead of an explicit type.
+		try (Closeable a = openReader(); SinkResource sink = new SinkResource(a)) { // violation (warning) [javaRelease>=10]: Try-with-resources variable should use 'var' instead of an explicit type. // violation [javaRelease>=10]: Try-with-resources variable must use 'var' instead of an explicit type.
 			System.out.println(sink);
 		}
 	}
@@ -510,8 +510,8 @@ class InputPreferVarTryResourceReferencedByANestedTryWarnsSliceViolation {
 	}
 
 	void m() throws IOException {
-		try (Closeable a = openReader()) { // violation (warning): Try-with-resources variable should use 'var' instead of an explicit type.
-			try (Wrapper b = new Wrapper(null)) { // violation: Try-with-resources variable must use 'var' instead of an explicit type.
+		try (Closeable a = openReader()) { // violation (warning) [javaRelease>=10]: Try-with-resources variable should use 'var' instead of an explicit type.
+			try (Wrapper b = new Wrapper(null)) { // violation [javaRelease>=10]: Try-with-resources variable must use 'var' instead of an explicit type.
 				System.out.println(use(a) + b);
 			}
 		}
@@ -540,7 +540,7 @@ class InputPreferVarTryResourceUseAfterTheTryIsAnotherVariableSliceViolation {
 	}
 
 	void m() throws IOException {
-		try (Closeable c = openReader()) { // violation (warning): Try-with-resources variable should use 'var' instead of an explicit type.
+		try (Closeable c = openReader()) { // violation (warning) [javaRelease>=10]: Try-with-resources variable should use 'var' instead of an explicit type.
 			System.out.println(c);
 		}
 		System.out.println(use(c));
@@ -567,7 +567,7 @@ class InputPreferVarTryResourceUseInANestedLambdaWarnsSliceViolation {
 	}
 
 	void m() throws IOException {
-		try (Closeable c = openReader()) { // violation (warning): Try-with-resources variable should use 'var' instead of an explicit type.
+		try (Closeable c = openReader()) { // violation (warning) [javaRelease>=10]: Try-with-resources variable should use 'var' instead of an explicit type.
 			final Runnable task = () -> System.out.println(use(c));
 			task.run();
 		}
@@ -596,7 +596,7 @@ class InputPreferVarTryResourceUseInCatchIsAnotherVariableSliceViolation {
 	}
 
 	void m() throws IOException {
-		try (Closeable c = openReader()) { // violation (warning): Try-with-resources variable should use 'var' instead of an explicit type.
+		try (Closeable c = openReader()) { // violation (warning) [javaRelease>=10]: Try-with-resources variable should use 'var' instead of an explicit type.
 			System.out.println(c);
 		}
 		catch (IOException e) {
@@ -627,7 +627,7 @@ class InputPreferVarTryResourceUseInFinallyIsAnotherVariableSliceViolation {
 	}
 
 	void m() throws IOException {
-		try (Closeable c = openReader()) { // violation (warning): Try-with-resources variable should use 'var' instead of an explicit type.
+		try (Closeable c = openReader()) { // violation (warning) [javaRelease>=10]: Try-with-resources variable should use 'var' instead of an explicit type.
 			System.out.println(c);
 		}
 		finally {
@@ -641,7 +641,7 @@ class InputPreferVarTryResourceUseInFinallyIsAnotherVariableSliceViolation {
 // imports: java.io.ByteArrayInputStream
 class InputPreferVarTryWithResourcesSliceViolation {
 	void m() throws Exception {
-		try (ByteArrayInputStream in = new ByteArrayInputStream(new byte[0])) { // violation: Try-with-resources variable must use 'var' instead of an explicit type.
+		try (ByteArrayInputStream in = new ByteArrayInputStream(new byte[0])) { // violation [javaRelease>=10]: Try-with-resources variable must use 'var' instead of an explicit type.
 			System.out.println(in.read());
 		}
 	}
@@ -653,7 +653,7 @@ class InputPreferVarTryWithResourcesSliceViolation {
 // imports: javax.annotation.Nonnull
 class InputPreferVarTryWithResourcesAnnotatedSliceViolation {
 	void m() throws Exception {
-		try (@Nonnull ByteArrayInputStream in = new ByteArrayInputStream(new byte[0])) { // violation: Try-with-resources variable must use 'var' instead of an explicit type.
+		try (@Nonnull ByteArrayInputStream in = new ByteArrayInputStream(new byte[0])) { // violation [javaRelease>=10]: Try-with-resources variable must use 'var' instead of an explicit type.
 			System.out.println(in.read());
 		}
 	}
@@ -667,7 +667,7 @@ class InputPreferVarTryResAnnotationOnPreviousLineSliceViolation {
 	void m() throws Exception {
 		try (
 				@Nonnull
-				ByteArrayInputStream in = new ByteArrayInputStream(new byte[0])) { // violation: Try-with-resources variable must use 'var' instead of an explicit type.
+				ByteArrayInputStream in = new ByteArrayInputStream(new byte[0])) { // violation [javaRelease>=10]: Try-with-resources variable must use 'var' instead of an explicit type.
 			System.out.println(in.read());
 		}
 	}
@@ -678,7 +678,7 @@ class InputPreferVarTryResAnnotationOnPreviousLineSliceViolation {
 // imports: java.util.Scanner
 class InputPreferVarTryWithResourcesBodyAssignsAnArrayOnTheSameLineSliceViolation {
 	void m(Scanner in, String[] a) throws Exception {
-		try (Scanner sc = in) { a = new String[]{"b"}; } // violation: Try-with-resources variable must use 'var' instead of an explicit type.
+		try (Scanner sc = in) { a = new String[]{"b"}; } // violation [javaRelease>=10]: Try-with-resources variable must use 'var' instead of an explicit type.
 		System.out.println(a.length);
 	}
 }
@@ -696,7 +696,7 @@ class InputPreferVarTryWithResourcesConditionalArmCannotTakeWarnsSliceViolation 
 	}
 
 	void m(boolean flag) throws Exception {
-		try (Src<String, Integer> armCannotTake = flag ? new Src<>() : new MyPair<>()) { // violation (warning): Try-with-resources variable should use 'var' instead of an explicit type.
+		try (Src<String, Integer> armCannotTake = flag ? new Src<>() : new MyPair<>()) { // violation (warning) [javaRelease>=10]: Try-with-resources variable should use 'var' instead of an explicit type.
 			System.out.println(armCannotTake);
 		}
 	}
@@ -708,7 +708,7 @@ class InputPreferVarTryWithResourcesConditionalArmCannotTakeWarnsSliceViolation 
 // imports: java.io.InputStream
 class InputPreferVarTryWithResourcesDeclaredSupertypeWarnsSliceViolation {
 	void m() throws Exception {
-		try (InputStream in = new ByteArrayInputStream(new byte[0])) { // violation (warning): Try-with-resources variable should use 'var' instead of an explicit type.
+		try (InputStream in = new ByteArrayInputStream(new byte[0])) { // violation (warning) [javaRelease>=10]: Try-with-resources variable should use 'var' instead of an explicit type.
 			System.out.println(in.read());
 		}
 	}
@@ -724,7 +724,7 @@ class InputPreferVarTryWithResourcesDiamondSliceViolation {
 	}
 
 	void m() throws Exception {
-		try (Pair<String, Integer> p = new Pair<>()) { // violation: Try-with-resources variable must use 'var' instead of an explicit type.
+		try (Pair<String, Integer> p = new Pair<>()) { // violation [javaRelease>=10]: Try-with-resources variable must use 'var' instead of an explicit type.
 			System.out.println(p);
 		}
 	}
@@ -739,7 +739,7 @@ class InputPreferVarTryWithResourcesFactoryInitializerSliceViolation {
 	}
 
 	void m() throws Exception {
-		try (ByteArrayInputStream in = open()) { // violation: Try-with-resources variable must use 'var' instead of an explicit type.
+		try (ByteArrayInputStream in = open()) { // violation [javaRelease>=10]: Try-with-resources variable must use 'var' instead of an explicit type.
 			System.out.println(in.read());
 		}
 	}
@@ -755,7 +755,7 @@ class InputPreferVarTryWithResourcesGenericTypeArgumentsSliceViolation {
 	}
 
 	void m() throws Exception {
-		try (Pair<String, Integer> p = new Pair<String, Integer>()) { // violation: Try-with-resources variable must use 'var' instead of an explicit type.
+		try (Pair<String, Integer> p = new Pair<String, Integer>()) { // violation [javaRelease>=10]: Try-with-resources variable must use 'var' instead of an explicit type.
 			System.out.println(p);
 		}
 	}
@@ -766,7 +766,7 @@ class InputPreferVarTryWithResourcesGenericTypeArgumentsSliceViolation {
 // imports: java.io.ByteArrayInputStream
 class InputPreferVarTryMixedRefAndDeclSliceViolation {
 	void m(ByteArrayInputStream existing) throws Exception {
-		try (existing; ByteArrayInputStream in = new ByteArrayInputStream(new byte[0])) { // violation: Try-with-resources variable must use 'var' instead of an explicit type.
+		try (existing; ByteArrayInputStream in = new ByteArrayInputStream(new byte[0])) { // violation [javaRelease>=10]: Try-with-resources variable must use 'var' instead of an explicit type.
 			System.out.println(existing.read() + in.read());
 		}
 	}
@@ -778,7 +778,7 @@ class InputPreferVarTryMixedRefAndDeclSliceViolation {
 // imports: java.io.StringReader
 class InputPreferVarTryWithResourcesNarrowingCloseWarnsSliceViolation {
 	void m(String text) throws Exception {
-		try (Reader reader = new StringReader(text)) { // violation (warning): Try-with-resources variable should use 'var' instead of an explicit type.
+		try (Reader reader = new StringReader(text)) { // violation (warning) [javaRelease>=10]: Try-with-resources variable should use 'var' instead of an explicit type.
 			System.out.println(reader.read());
 		}
 	}
@@ -797,7 +797,7 @@ class InputPreferVarTryWithResourcesObjectTypeArgsDropSliceViolation {
 	}
 
 	void m() {
-		try (Res<Object> res = new Res<>(4)) { // violation: Try-with-resources variable must use 'var' instead of an explicit type.
+		try (Res<Object> res = new Res<>(4)) { // violation [javaRelease>=10]: Try-with-resources variable must use 'var' instead of an explicit type.
 			System.out.println(res);
 		}
 	}
@@ -807,7 +807,7 @@ class InputPreferVarTryWithResourcesObjectTypeArgsDropSliceViolation {
 // === case: try_with_resources_qualified_type ===
 class InputPreferVarTryWithResourcesQualifiedTypeSliceViolation {
 	void m() throws Exception {
-		try (java.io.ByteArrayInputStream s = new java.io.ByteArrayInputStream(new byte[0])) { // violation: Try-with-resources variable must use 'var' instead of an explicit type.
+		try (java.io.ByteArrayInputStream s = new java.io.ByteArrayInputStream(new byte[0])) { // violation [javaRelease>=10]: Try-with-resources variable must use 'var' instead of an explicit type.
 			s.read();
 		}
 	}
@@ -819,8 +819,8 @@ class InputPreferVarTryWithResourcesQualifiedTypeSliceViolation {
 class InputPreferVarTryTwoDeclarationsSliceViolation {
 	void m() throws Exception {
 		try (
-				ByteArrayInputStream a = new ByteArrayInputStream(new byte[0]); // violation: Try-with-resources variable must use 'var' instead of an explicit type.
-				ByteArrayInputStream b = new ByteArrayInputStream(new byte[0])) { // violation: Try-with-resources variable must use 'var' instead of an explicit type.
+				ByteArrayInputStream a = new ByteArrayInputStream(new byte[0]); // violation [javaRelease>=10]: Try-with-resources variable must use 'var' instead of an explicit type.
+				ByteArrayInputStream b = new ByteArrayInputStream(new byte[0])) { // violation [javaRelease>=10]: Try-with-resources variable must use 'var' instead of an explicit type.
 			System.out.println(a.read() + b.read());
 		}
 	}
@@ -839,7 +839,7 @@ class InputPreferVarTryWithResourcesWhoseClassCannotTakeTheDeclaredArgumentsWarn
 	}
 
 	void m() throws Exception {
-		try (Src<String, Integer> pair = new MyPair<>()) { // violation (warning): Try-with-resources variable should use 'var' instead of an explicit type.
+		try (Src<String, Integer> pair = new MyPair<>()) { // violation (warning) [javaRelease>=10]: Try-with-resources variable should use 'var' instead of an explicit type.
 			System.out.println(pair);
 		}
 	}

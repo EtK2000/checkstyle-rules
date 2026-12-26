@@ -10,6 +10,8 @@ import org.gradle.testfixtures.ProjectBuilder;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.io.File;
 import java.util.Set;
@@ -69,6 +71,18 @@ public class CheckstyleFixTaskTest {
 		final var params = project.getObjects().newInstance(CheckstyleFixAction.Params.class);
 		task.populate(params);
 		assertEquals(configDirectory, params.getConfigDirectory().get().getAsFile());
+	}
+
+	/** A task given {@code 1.8} by hand hands the worker 8, the number Checkstyle reads. */
+	@CsvSource({"1.8, 8", "17, 17", "2147483647, 2147483647"})
+	@ParameterizedTest
+	public void testPopulatePassesTheJavaReleaseAsANumber(@Nonnull String release, @Nonnull String expected) {
+		final var project = project();
+		final var task = project.getTasks().register("fix", CheckstyleFixTask.class).get();
+		task.getJavaRelease().set(release);
+		final var params = project.getObjects().newInstance(CheckstyleFixAction.Params.class);
+		task.populate(params);
+		assertEquals(expected, params.getJavaRelease().get());
 	}
 
 	@Test

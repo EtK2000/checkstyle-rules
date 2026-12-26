@@ -12,9 +12,11 @@ import javax.annotation.Nullable;
 /**
  * Checkstyle check that flags {@code instanceof} checks where the checked type
  * is subsequently cast to, preferring pattern matching
- * ({@code x instanceof Foo f}) instead.
+ * ({@code x instanceof Foo f}) instead. Silent below Java 16, which finalized
+ * pattern matching for {@code instanceof}.
  */
-public class PreferPatternMatchingInstanceofCheck extends AbstractAstCheck {
+public class PreferPatternMatchingInstanceofCheck extends AbstractJavaReleaseCheck {
+	private static final int JAVA_PATTERN_INSTANCEOF = 16;
 	private static final String MSG_KEY = "prefer.pattern.instanceof";
 
 	/**
@@ -97,7 +99,7 @@ public class PreferPatternMatchingInstanceofCheck extends AbstractAstCheck {
 
 	@Override
 	public void visitToken(@Nonnull DetailAST ast) {
-		if (ast.findFirstToken(TokenTypes.PATTERN_VARIABLE_DEF) != null)
+		if (!javaReleaseAtLeast(JAVA_PATTERN_INSTANCEOF) || ast.findFirstToken(TokenTypes.PATTERN_VARIABLE_DEF) != null)
 			return;
 
 		final var expr = ast.getFirstChild();

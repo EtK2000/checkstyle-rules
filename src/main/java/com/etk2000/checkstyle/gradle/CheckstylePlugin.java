@@ -10,13 +10,18 @@ import org.gradle.api.Plugin;
 import org.gradle.api.Project;
 import org.gradle.api.Task;
 import org.gradle.api.artifacts.Configuration;
+import org.gradle.api.configuration.BuildFeatures;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.file.RegularFileProperty;
+import org.gradle.api.logging.Logging;
 import org.gradle.api.plugins.AppliedPlugin;
 import org.gradle.api.plugins.JavaBasePlugin;
 import org.gradle.api.plugins.quality.Checkstyle;
 import org.gradle.api.plugins.quality.CheckstyleExtension;
+import org.gradle.api.provider.Property;
 import org.gradle.api.provider.Provider;
+import org.gradle.api.services.BuildService;
+import org.gradle.api.services.BuildServiceParameters.None;
 import org.gradle.api.tasks.ClasspathNormalizer;
 import org.gradle.api.tasks.OutputFile;
 import org.gradle.api.tasks.SourceSet;
@@ -36,15 +41,38 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 import java.util.concurrent.Callable;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BiFunction;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+import javax.inject.Inject;
 
 public class CheckstylePlugin implements Plugin<Project> {
+	/** Reads the module graph {@link ConsumerMinSdk} walks once per build, however many modules ask. */
+	public abstract static class ConsumerGraph implements BuildService<None> {
+		private boolean read;
+		@Nullable
+		private ConsumerMinSdk graph;
+
+		/** The graph of {@code root}'s build, null when this Gradle cannot read it. */
+		@CheckReturnValue
+		@Nullable
+		synchronized ConsumerMinSdk of(@Nonnull Project root) {
+			if (!read) {
+				graph = ConsumerMinSdk.read(root);
+				read = true;
+			}
+			return graph;
+		}
+	}
+
 	@DisableCachingByDefault(
 			because = "Extracts a static resource from the plugin JAR; no trackable inputs to cache against"
 	)
@@ -72,6 +100,22 @@ public class CheckstylePlugin implements Plugin<Project> {
 		public abstract RegularFileProperty getOutputFile();
 	}
 
+	/** The build's features, which Gradle only hands a type it instantiates. */
+	public abstract static class Features {
+		@Inject
+		public abstract BuildFeatures getBuildFeatures();
+	}
+
+	/** Logs {@link #CONSUMER_MIN_SDK_UNREADABLE} once per build, however many modules hit it. */
+	public abstract static class UnreadableConsumersWarning implements BuildService<None> {
+		private final AtomicBoolean warned = new AtomicBoolean();
+
+		void warnOnce() {
+			if (warned.compareAndSet(false, true))
+				Logging.getLogger(CheckstylePlugin.class).warn(CONSUMER_MIN_SDK_UNREADABLE);
+		}
+	}
+
 	private static final Pattern MANIFEST_MIN_SDK = Pattern.compile(
 			"android:minSdkVersion\\s*=\\s*\"(\\d+)\""
 	);
@@ -84,10 +128,17 @@ public class CheckstylePlugin implements Plugin<Project> {
 	/** What Gradle's checkstyle plugin names a source set's checkstyle task after. */
 	private static final String CHECKSTYLE_TASK_VERB = "checkstyle";
 	private static final String CHECKSTYLE_TEST = "checkstyleTest";
+	static final String CONSUMER_MIN_SDK_UNREADABLE = "com.etk2000.checkstyle: Isolated Projects, configure-on-demand,"
+			+ " an included build, a dependency substitution rule or a Gradle before 8.11 keeps the plugin from reading"
+			+ " which Android modules depend on a library, so a library without its own minSdk in"
+			+ " checkstyle.configProperties is checked with no Android API limit";
 	private static final String FIX_HINT = "checkstyleFixHint";
+	static final String JAVA_RELEASE = "javaRelease";
 	static final String MIN_SDK = "minSdk";
 	/** The config property the bundled {@code checkstyle.xml} reads its {@link HandProjectClasspath} file from. */
 	static final String PROJECT_CLASSPATH_FILE_PROPERTY = "projectClasspathFile";
+	/** The minSdk or Java release of a module nothing limits: every gate open. */
+	static final String UNLIMITED = String.valueOf(Integer.MAX_VALUE);
 	private static final String CHECKSTYLE_VERSION;
 
 	static {
@@ -123,6 +174,40 @@ public class CheckstylePlugin implements Plugin<Project> {
 	}
 
 	/**
+	 * Lowers {@code project}'s minSdk to that of the Android modules depending on it
+	 * ({@link ConsumerMinSdk}): in {@code resolvedMinSdk}, the fallback for a map without one, and in
+	 * the extension's map while it is still {@code ownProperties}, the map the plugin put its own
+	 * {@code ownMinSdk} in, holding it, since a value the build put there replaces the derived one.
+	 * When the other modules cannot be read ({@link #consumersUnreadable}) the own value stands, and a
+	 * library left without any limit sets {@code warnWithoutMinSdk}, so a task running without one
+	 * warns.
+	 */
+	private static void applyConsumerMinSdk(
+			@Nonnull Project project,
+			@Nonnull CheckstyleExtension extension,
+			@Nonnull String ownMinSdk,
+			@Nullable Map<String, Object> ownProperties,
+			@Nonnull Property<String> resolvedMinSdk,
+			@Nonnull Property<Boolean> warnWithoutMinSdk
+	) {
+		final var configured = extension.getConfigProperties();
+		final var ownStands = configured != null && configured == ownProperties
+				&& ownMinSdk.equals(configured.get(MIN_SDK));
+		final var derived = consumersUnreadable(project) ? null : lowestConsumerMinSdk(project);
+		if (derived == null) {
+			final var explicit = !ownStands && configured != null && configured.get(MIN_SDK) != null;
+			warnWithoutMinSdk.set(UNLIMITED.equals(ownMinSdk) && !explicit);
+			return;
+		}
+
+		if (derived.equals(ownMinSdk))
+			return;
+		resolvedMinSdk.set(derived);
+		if (ownStands)
+			ownProperties.put(MIN_SDK, derived);
+	}
+
+	/**
 	 * Keeps a task that ran without Android types, since AGP gave no boot classpath, from being
 	 * cached, taken as up to date or stored in the configuration cache, so the next build asks AGP
 	 * again.
@@ -131,6 +216,27 @@ public class CheckstylePlugin implements Plugin<Project> {
 		task.getOutputs().doNotCacheIf(BOOT_CLASSPATH_UNAVAILABLE, t -> true);
 		task.getOutputs().upToDateWhen(t -> false);
 		task.notCompatibleWithConfigurationCache(BOOT_CLASSPATH_UNAVAILABLE);
+	}
+
+	/**
+	 * What {@code name} is for the checkstyle task {@code taskName} as it runs
+	 * ({@link HandProjectClasspath}): the task's own value, else the one {@code properties} hold,
+	 * absent when neither holds one.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static Provider<String> checkstyleTaskProperty(
+			@Nonnull Project project,
+			@Nonnull String taskName,
+			@Nonnull Provider<Map<String, Object>> properties,
+			@Nonnull String name
+	) {
+		return project.getProviders().provider(() -> {
+			final var task = project.getTasks().findByName(taskName);
+			final var own = task instanceof Checkstyle checkstyle ? checkstyle.getConfigProperties() : null;
+			final var value = own == null || own.get(name) == null ? properties.get().get(name) : own.get(name);
+			return value == null ? null : String.valueOf(value);
+		});
 	}
 
 	/**
@@ -161,6 +267,27 @@ public class CheckstylePlugin implements Plugin<Project> {
 			final var value = values.get(name);
 			return value == null ? null : String.valueOf(value);
 		});
+	}
+
+	/**
+	 * Whether the build keeps this plugin from reading the other modules: Isolated Projects forbids
+	 * it, configure-on-demand left a module unconfigured, which may be an Android one depending on
+	 * this one, and a build included in another cannot see the modules of the build including it.
+	 */
+	@CheckReturnValue
+	private static boolean consumersUnreadable(@Nonnull Project project) {
+		final var gradle = project.getGradle();
+		final BooleanSupplier isolatedProjects = () -> project.getObjects().newInstance(Features.class)
+				.getBuildFeatures().getIsolatedProjects().getActive().getOrElse(false);
+		if (gradle.getParent() != null || orUnreadable(isolatedProjects))
+			return true;
+		if (!gradle.getStartParameter().isConfigureOnDemand())
+			return false;
+		for (var each : project.getRootProject().getAllprojects()) {
+			if (!each.getState().getExecuted())
+				return true;
+		}
+		return false;
 	}
 
 	/**
@@ -246,6 +373,47 @@ public class CheckstylePlugin implements Plugin<Project> {
 		}
 	}
 
+	/** The lower of the levels {@code first} and {@code second} hold, either one when the other holds none. */
+	@CheckReturnValue
+	@Nonnull
+	private static Provider<String> lower(
+			@Nonnull Project project, @Nonnull Provider<String> first, @Nonnull Provider<String> second
+	) {
+		return project.getProviders().provider(() -> {
+			final var firstLevel = first.getOrNull();
+			final var secondLevel = second.getOrNull();
+			if (firstLevel == null || secondLevel == null)
+				return firstLevel == null ? secondLevel : firstLevel;
+			return JavaReleases.lower(firstLevel, secondLevel);
+		});
+	}
+
+	/** {@link ConsumerMinSdk#lowest} for {@code project}, null when its build's graph cannot be read. */
+	@CheckReturnValue
+	@Nullable
+	private static String lowestConsumerMinSdk(@Nonnull Project project) {
+		final var graph = project.getGradle().getSharedServices().registerIfAbsent(
+				ConsumerGraph.class.getName(),
+				ConsumerGraph.class
+		).get().of(project.getRootProject());
+		return graph == null ? null : graph.lowest(project);
+	}
+
+	/**
+	 * What {@code unreadable} answers, true when this Gradle lacks an API it calls: the build's
+	 * features are Gradle 8.5.
+	 */
+	@CheckReturnValue
+	@VisibleForTesting
+	static boolean orUnreadable(@Nonnull BooleanSupplier unreadable) {
+		try {
+			return unreadable.getAsBoolean();
+		}
+		catch (NoClassDefFoundError | NoSuchMethodError e) {
+			return true;
+		}
+	}
+
 	@VisibleForTesting
 	static String readMinSdkFromManifest(@Nonnull Project project) {
 		final var manifest = new File(project.getProjectDir(), "src/main/AndroidManifest.xml");
@@ -268,14 +436,19 @@ public class CheckstylePlugin implements Plugin<Project> {
 	 * source set's or one the consumer registers, resolve types from what the sources it checks
 	 * compile against: a {@code java} source set's checkstyle task from that source set's, the
 	 * plugin's own {@value #CHECKSTYLE_TEST} from the test sources', any other from the main
-	 * sources'. Each source set's classpath is built once, and shared by every task reading it.
+	 * sources'. Each source set's classpath is built once, and shared by every task reading it. A fix
+	 * task runs at the {@code minSdk} and {@code javaRelease} of the checkstyle task it mirrors:
+	 * {@code checkstyleFixTest} {@value #CHECKSTYLE_TEST}'s, the hint task the lower of both
+	 * tasks', any other {@value #CHECKSTYLE_MAIN}'s. Every task warns once {@code warnWithoutMinSdk}
+	 * is set and it runs without an Android API limit.
 	 */
 	private static void registerTasks(
 			@Nonnull Project project,
 			@Nonnull String extractTaskName,
 			@Nonnull Configuration checkstyleConfig,
 			@Nonnull CheckstyleExtension extension,
-			@Nonnull Provider<String> resolvedMinSdk
+			@Nonnull Provider<String> resolvedMinSdk,
+			@Nonnull Provider<Boolean> warnWithoutMinSdk
 	) {
 		// read when queried rather than now, since a build assigning configProperties replaces the map
 		final var properties = project.getProviders().provider(() -> configProperties(extension, resolvedMinSdk));
@@ -305,33 +478,60 @@ public class CheckstylePlugin implements Plugin<Project> {
 		);
 		project.getPluginManager().withPlugin("java", mapSourceSetTasks);
 
+		final Function<String, Provider<String>> releaseOf =
+				sourceSet -> project.getProviders().provider(() -> JavaReleases.of(project, sourceSet));
+		final var explicitRelease = configProperty(properties, JAVA_RELEASE).map(JavaReleases::normalize);
+		final var warning = project.getGradle().getSharedServices().registerIfAbsent(
+				UnreadableConsumersWarning.class.getName(),
+				UnreadableConsumersWarning.class
+		);
 		project.getTasks().withType(Checkstyle.class).configureEach(task -> {
 			final var sourceSet = sourceSetOfTask.getOrDefault(task.getName(), SourceSet.MAIN_SOURCE_SET_NAME);
 			final var projectClasspath = classpathOf.apply(sourceSet);
+			final var release = releaseOf.apply(sourceSet);
 			task.dependsOn(extractTaskName);
+			task.usesService(warning);
 			task.doFirst(new HandProjectClasspath(
-					properties, bootClasspath, projectClasspath, ProjectClasspaths.sourceRoots(project, sourceSet)
+					bootClasspath,
+					properties,
+					release,
+					projectClasspath,
+					ProjectClasspaths.sourceRoots(project, sourceSet),
+					warning,
+					warnWithoutMinSdk
 			));
 			task.getInputs().files(bootClasspath, projectClasspath).withPropertyName("projectClasspath").withNormalizer(
 					ClasspathNormalizer.class
 			);
 			// the task's own config properties, already an input, lack it once a script drops it from the extension's
 			task.getInputs().property(MIN_SDK, configProperty(properties, MIN_SDK)).optional(true);
+			task.getInputs().property(JAVA_RELEASE, explicitRelease.orElse(release));
 			if (CHECKSTYLE_MAIN.equals(task.getName()) || CHECKSTYLE_TEST.equals(task.getName()))
 				task.finalizedBy(FIX_HINT);
 		});
 
 		final var configDirectory = extension.getConfigDirectory();
+		final BiFunction<String, String, Provider<String>> taskRelease = (taskName, sourceSet) ->
+				checkstyleTaskProperty(project, taskName, properties, JAVA_RELEASE).map(JavaReleases::normalize)
+						.orElse(releaseOf.apply(sourceSet));
+		final Function<String, Provider<String>> taskMinSdk =
+				taskName -> checkstyleTaskProperty(project, taskName, properties, MIN_SDK);
 		project.getTasks().withType(CheckstyleFixTask.class).configureEach(task -> {
 			task.getBootClasspath().from(bootClasspath);
 			task.getCheckstyleClasspath().from(checkstyleConfig);
 			task.getConfigDirectory().set(configDirectory);
+			task.getJavaRelease().convention(taskRelease.apply(CHECKSTYLE_MAIN, SourceSet.MAIN_SOURCE_SET_NAME));
 			task.getMaxLineLength().set(
 					configProperty(properties, LineLength.MAX_LINE_LENGTH_PROPERTY).orElse(
 							String.valueOf(LineLength.DEFAULT_MAX_LINE_LENGTH)
 					)
 			);
-			task.getMinSdk().set(configProperty(properties, MIN_SDK));
+			task.getMinSdk().convention(taskMinSdk.apply(CHECKSTYLE_MAIN));
+			task.usesService(warning);
+			task.doFirst(t -> {
+				if (warnWithoutMinSdk.get() && withoutMinSdk(task.getMinSdk().getOrNull()))
+					warning.get().warnOnce();
+			});
 		});
 		project.getTasks().register(
 				"checkstyleFix",
@@ -361,6 +561,8 @@ public class CheckstylePlugin implements Plugin<Project> {
 				task -> {
 					task.setDescription("Auto-fix simple checkstyle violations in test sources.");
 					task.setGroup("verification");
+					task.getJavaRelease().set(taskRelease.apply(CHECKSTYLE_TEST, SourceSet.TEST_SOURCE_SET_NAME));
+					task.getMinSdk().set(taskMinSdk.apply(CHECKSTYLE_TEST));
 					task.getProjectClasspath().from(testClasspath);
 					task.onlyIf(t -> testDir.exists());
 					task.getSource().set(testDir);
@@ -376,7 +578,16 @@ public class CheckstylePlugin implements Plugin<Project> {
 					task.mustRunAfter(CHECKSTYLE_MAIN, CHECKSTYLE_TEST);
 					task.getOutputs().upToDateWhen(t -> false);
 					task.getDryRun().set(true);
-					// one run counts main and test sources together, so it sees what either compiles against
+					// one run counts main and test sources together, so it sees what either compiles against,
+					// and suggests only what both compile at and run on
+					task.getJavaRelease().set(lower(
+							project,
+							taskRelease.apply(CHECKSTYLE_MAIN, SourceSet.MAIN_SOURCE_SET_NAME),
+							taskRelease.apply(CHECKSTYLE_TEST, SourceSet.TEST_SOURCE_SET_NAME)
+					));
+					task.getMinSdk().set(
+							lower(project, taskMinSdk.apply(CHECKSTYLE_MAIN), taskMinSdk.apply(CHECKSTYLE_TEST))
+					);
 					task.getProjectClasspath().from(mainClasspath, testClasspath);
 					task.getSource().set(project.file("src/main/java"));
 					final var testSrcDir = project.file("src/test/java");
@@ -464,11 +675,23 @@ public class CheckstylePlugin implements Plugin<Project> {
 		}
 	}
 
+	/**
+	 * {@code project}'s own minSdk: the lowest its {@code android.defaultConfig} and product flavors
+	 * set, since a flavor's code runs at the flavor's, else its manifest's, else
+	 * {@link #UNLIMITED}.
+	 */
 	@VisibleForTesting
 	static String resolveMinSdk(@Nonnull Project project) {
 		final var android = project.getExtensions().findByName("android");
 		final var defaultConfig = android == null ? null : ProjectClasspaths.getter(android, "getDefaultConfig");
-		final var minSdk = defaultConfig == null ? null : ProjectClasspaths.getter(defaultConfig, "getMinSdk");
+		var minSdk = defaultConfig == null ? null : ProjectClasspaths.getter(defaultConfig, "getMinSdk");
+		if (android != null && ProjectClasspaths.getter(android, "getProductFlavors") instanceof Iterable<?> flavors) {
+			for (var flavor : flavors) {
+				final var flavorMinSdk = ProjectClasspaths.getter(flavor, "getMinSdk");
+				if (flavorMinSdk instanceof Integer level && (!(minSdk instanceof Integer lowest) || level < lowest))
+					minSdk = level;
+			}
+		}
 		if (minSdk != null)
 			return minSdk.toString();
 
@@ -476,8 +699,7 @@ public class CheckstylePlugin implements Plugin<Project> {
 		if (manifestMinSdk != null)
 			return manifestMinSdk;
 
-		// non-Android: assume latest Java (all APIs available)
-		return String.valueOf(Integer.MAX_VALUE);
+		return UNLIMITED;
 	}
 
 	@CheckReturnValue
@@ -489,6 +711,12 @@ public class CheckstylePlugin implements Plugin<Project> {
 		if (mainFixable <= 0 && testFixable > 0)
 			return "checkstyleFixTest";
 		return "checkstyleFixAll";
+	}
+
+	/** Whether a task given {@code minSdk} runs with no Android API limit. */
+	@CheckReturnValue
+	static boolean withoutMinSdk(@Nullable Object minSdk) {
+		return minSdk == null || UNLIMITED.equals(String.valueOf(minSdk));
 	}
 
 	@Override
@@ -520,12 +748,17 @@ public class CheckstylePlugin implements Plugin<Project> {
 		addDependencies(project, checkstyleConfig);
 
 		final var resolvedMinSdk = project.getObjects().property(String.class);
+		final var warnWithoutMinSdk = project.getObjects().property(Boolean.class).convention(false);
+		final var ownMinSdk = new AtomicReference<String>();
+		final var ownProperties = new AtomicReference<Map<String, Object>>();
 		project.afterEvaluate(p -> {
 			// a Kotlin DSL mapOf(...) hands the extension an immutable map, so the copy replaces it
 			final var properties = configProperties(ext, resolvedMinSdk);
 			resolveMaxLineLength(properties);
 			final var minSdk = resolveMinSdk(p);
-			properties.put(MIN_SDK, minSdk);
+			final var scriptMinSdk = properties.putIfAbsent(MIN_SDK, minSdk);
+			ownMinSdk.set(minSdk);
+			ownProperties.set(scriptMinSdk == null ? properties : null);
 			resolvedMinSdk.set(minSdk);
 			ext.setConfigProperties(properties);
 			// once the script ran, so a task it configures has its own properties by the time this looks
@@ -533,7 +766,11 @@ public class CheckstylePlugin implements Plugin<Project> {
 					failOnTaskMaxLineLength(task, configProperties(ext, resolvedMinSdk))
 			);
 		});
+		// the Android modules depending on this one are only all known once every module is evaluated
+		project.getGradle().projectsEvaluated(gradle -> {
+			applyConsumerMinSdk(project, ext, ownMinSdk.get(), ownProperties.get(), resolvedMinSdk, warnWithoutMinSdk);
+		});
 
-		registerTasks(project, extractTask.getName(), checkstyleConfig, ext, resolvedMinSdk);
+		registerTasks(project, extractTask.getName(), checkstyleConfig, ext, resolvedMinSdk, warnWithoutMinSdk);
 	}
 }

@@ -49,6 +49,7 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -65,6 +66,30 @@ public class CheckstyleFixUtilTest {
 	// one check per fix, so a blame message names which fix it means
 	private static final List<Class<?>> SOURCE_CLASSES =
 			List.of(Object.class, Number.class, Integer.class, Long.class, Short.class);
+	/**
+	 * Checks that inherit a version property's setter from a resolving base, which every resolving
+	 * check extends, but gate nothing on it.
+	 */
+	private static final Map<String, Set<String>> UNGATED_INHERITORS = Map.of(
+			"javaRelease",
+			Set.of(
+					"PreferBulkOperationCheck",
+					"PreferCollectionInterfaceCheck",
+					"PreferLiteralSuffixCheck",
+					"RedundantArrayCreationCheck",
+					"RedundantNumericSuffixCheck"
+			),
+			"minSdk",
+			Set.of(
+					"PreferBulkOperationCheck",
+					"PreferCollectionInterfaceCheck",
+					"PreferLambdaCheck",
+					"PreferLiteralSuffixCheck",
+					"PreferVarCheck",
+					"RedundantArrayCreationCheck",
+					"RedundantNumericSuffixCheck"
+			)
+	);
 	private static final SkipResult REFUSES = new SkipResult("the stub fixer refuses");
 	private static final CheckstyleFixer BREAKS =
 			(lines, lineIndex, column) -> new FixResult(lineIndex, lineIndex, List.of("\tint x = (;"));
@@ -193,13 +218,19 @@ public class CheckstyleFixUtilTest {
 	private static Map<String, String> maxLineLengthsByModule(
 			@Nonnull Configuration config
 	) throws CheckstyleException {
-		final var found = new HashMap<String, String>();
+		return valuesByModule(config, LineLength.MAX_LINE_LENGTH_PROPERTY);
+	}
+
+	/** The name of every module under {@code config}, at any depth. */
+	@CheckReturnValue
+	@Nonnull
+	private static Set<String> moduleNames(@Nonnull Configuration config) {
+		final var names = new HashSet<String>();
 		for (var child : config.getChildren()) {
-			if (List.of(child.getPropertyNames()).contains(LineLength.MAX_LINE_LENGTH_PROPERTY))
-				found.put(child.getName(), child.getProperty(LineLength.MAX_LINE_LENGTH_PROPERTY));
-			found.putAll(maxLineLengthsByModule(child));
+			names.add(child.getName());
+			names.addAll(moduleNames(child));
 		}
-		return found;
+		return names;
 	}
 
 	@CheckReturnValue
@@ -263,6 +294,21 @@ public class CheckstyleFixUtilTest {
 				Arguments.of("own line rewritten in place", 2, 2, new FixResult(1, 1, List.of("B")), 2, 6, false),
 				Arguments.of("line below grows", 4, 0, new FixResult(3, 3, List.of("D", "D2")), 2, 0, true)
 		);
+	}
+
+	/** {@code property}'s value on each module under {@code config} that sets it, at any depth. */
+	@CheckReturnValue
+	@Nonnull
+	private static Map<String, String> valuesByModule(
+			@Nonnull Configuration config, @Nonnull String property
+	) throws CheckstyleException {
+		final var found = new HashMap<String, String>();
+		for (var child : config.getChildren()) {
+			if (List.of(child.getPropertyNames()).contains(property))
+				found.put(child.getName(), child.getProperty(property));
+			found.putAll(valuesByModule(child, property));
+		}
+		return found;
 	}
 
 	@Test
@@ -1122,6 +1168,41 @@ public class CheckstyleFixUtilTest {
 		final var lines = new ArrayList<>(FIVE_FIELDS);
 		assertEquals(2, applyBottomUp(lines, List.of(BREAKS, restores(5))).fixCount());
 		assertEquals(FIVE_FIELDS, lines);
+	}
+
+	/**
+	 * Each fixable check the shipped config gates on {@code property} gets it, at the value given, and
+	 * no other does.
+	 */
+	@ParameterizedTest
+	@ValueSource(strings = {"javaRelease", "minSdk"})
+	public void testCreateCheckerConfigGatesMatchTheShippedConfig(@Nonnull String property) throws Exception {
+		final var fixConfig =
+				CheckstyleFixAction.createCheckerConfig("19", "7", LineLength.DEFAULT_MAX_LINE_LENGTH, null);
+		final var shippedUrl = CheckstyleFixAction.class.getResource("/com/etk2000/checkstyle/checkstyle.xml");
+		assertNotNull(shippedUrl);
+		final var shipped = valuesByModule(
+				ConfigurationLoader.loadConfiguration(
+						new InputSource(shippedUrl.toExternalForm()),
+						name -> switch (name) {
+							case "javaRelease" -> "7";
+							case "minSdk" -> "19";
+							default -> "";
+						},
+						ConfigurationLoader.IgnoredModulesOptions.EXECUTE
+				),
+				property
+		);
+		final var fixAction = valuesByModule(fixConfig, property);
+		shipped.keySet().retainAll(moduleNames(fixConfig));
+		assertEquals(shipped, fixAction);
+		assertEquals(
+				"javaRelease".equals(property)
+						? CheckstyleFixAction.JAVA_RELEASE_GATED_CHECKS
+						: CheckstyleFixAction.MIN_SDK_GATED_CHECKS,
+				fixAction.keySet()
+		);
+		assertEquals(Set.of("javaRelease".equals(property) ? "7" : "19"), Set.copyOf(fixAction.values()));
 	}
 
 	@Test
@@ -2569,6 +2650,35 @@ public class CheckstyleFixUtilTest {
 		assertEquals(List.of(11, 8, 2), calls);
 		assertEquals(2, result.fixCount());
 		assertTrue(result.needsAnotherPass());
+	}
+
+	/**
+	 * Every module of the shipped config and of the test-resources one whose check takes
+	 * {@code property} is handed it, fixable or not, but those that only inherit its setter and gate
+	 * nothing on it ({@link #UNGATED_INHERITORS}), which neither config hands it.
+	 */
+	@ParameterizedTest
+	@ValueSource(strings = {"javaRelease", "minSdk"})
+	public void testShippedConfigsHandEveryGatedCheckItsVersion(@Nonnull String property) throws Exception {
+		final var setter = "set" + Character.toUpperCase(property.charAt(0)) + property.substring(1);
+		for (var config : List.of(
+				shippedConfig(null),
+				ConfigurationLoader.loadConfiguration(
+						"config/checkstyle/checkstyle-test-resources.xml",
+						name -> "",
+						ConfigurationLoader.IgnoredModulesOptions.EXECUTE
+				)
+		)) {
+			final var expected = new HashSet<String>();
+			for (var module : moduleNames(config)) {
+				if (!module.startsWith("com.etk2000.checkstyle.")
+						|| UNGATED_INHERITORS.get(property).contains(module.substring(module.lastIndexOf('.') + 1)))
+					continue;
+				if (Stream.of(Class.forName(module).getMethods()).anyMatch(method -> method.getName().equals(setter)))
+					expected.add(module);
+			}
+			assertEquals(expected, valuesByModule(config, property).keySet());
+		}
 	}
 
 	@Test

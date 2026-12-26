@@ -51,6 +51,7 @@ public class CheckstyleFixActionClasspathTest {
 	private static CheckstyleFixAction action(@Nonnull Project project, @Nonnull File source) {
 		final var params = project.getObjects().newInstance(Params.class);
 		params.getClasspathFile().set(new File(source.getParentFile(), "classpath.txt"));
+		params.getJavaRelease().set(String.valueOf(Integer.MAX_VALUE));
 		params.getMaxLineLength().set(String.valueOf(LineLength.DEFAULT_MAX_LINE_LENGTH));
 		params.getMinSdk().set(String.valueOf(Integer.MAX_VALUE));
 		params.getProjectClasspath().from(libJar);

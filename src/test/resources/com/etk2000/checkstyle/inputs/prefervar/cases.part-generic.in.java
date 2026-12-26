@@ -54,7 +54,7 @@ class InputPreferVarCallOnAnInheritedNonGenericMethodSliceBase {
 
 class InputPreferVarCallOnAnInheritedNonGenericMethodSliceViolation extends InputPreferVarCallOnAnInheritedNonGenericMethodSliceBase {
 	void m() {
-		final String value = base(); // violation: Local variable must use 'var' instead of an explicit type.
+		final String value = base(); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 		System.out.println(value);
 	}
 }
@@ -77,7 +77,7 @@ class InputPreferVarChainViolation {
 // imports: java.util.Optional
 class InputPreferVarFinalClassShortcutRawGenericClasspathClassWarnsSliceViolation {
 	void m() {
-		Optional raw = Optional.of("a"); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		Optional raw = Optional.of("a"); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		raw = Optional.of(1);
 		System.out.println(raw);
 	}
@@ -116,8 +116,8 @@ class InputPreferVarGenericReturnInferableFromAParameterWarnsSliceViolation {
 	}
 
 	void m() {
-		final List<String> names = wrap("a"); // violation (warning): Local variable should use 'var' instead of an explicit type.
-		final Map<String, Integer> counts = pair("a", 1); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<String> names = wrap("a"); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
+		final Map<String, Integer> counts = pair("a", 1); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(names.getFirst().length() + counts.get("a"));
 	}
 }
@@ -258,7 +258,7 @@ class InputPreferVarGenericReturnNotMentioningItsTypeVariableConvertsSliceViolat
 	}
 
 	void m() {
-		final List<String> names = labels(); // violation: Local variable must use 'var' instead of an explicit type.
+		final List<String> names = labels(); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 		System.out.println(names.getFirst().length());
 	}
 }
@@ -271,7 +271,7 @@ class InputPreferVarGenericReturnOnAQualifiedThisCallSliceViolation {
 			void m() {
 				final String name = Outer.this.find("k");
 				final var any = Outer.this.find("j"); // violation (warning): Consider using an explicit type ('var' with 'find' loses generic type information).
-				final String label = Outer.this.label(); // violation: Local variable must use 'var' instead of an explicit type.
+				final String label = Outer.this.label(); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 				System.out.println(name.length() + label.length() + any.hashCode());
 			}
 		}
@@ -326,7 +326,7 @@ class InputPreferVarGenericReturnOnAnEnclosingTypeQualifiedCallSliceViolation {
 				final String qualified = InputPreferVarGenericReturnOnAnEnclosingTypeQualifiedCallSliceViolation.Outer.make();
 				final var any = Outer.make(); // violation (warning): Consider using an explicit type ('var' with 'make' loses generic type information).
 				final String typed = Outer.<String>make(); // violation (warning): Consider using an explicit type instead of type arguments on 'make'.
-				final String label = Outer.label(); // violation: Local variable must use 'var' instead of an explicit type.
+				final String label = Outer.label(); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 				System.out.println(name + qualified + any + typed + label);
 			}
 		}
@@ -357,7 +357,7 @@ class InputPreferVarGenericReturnOnAnInterfaceSuperCallSliceViolation implements
 	void m() {
 		final String name = InputPreferVarGenericReturnInterfaceSuperSliceSource.super.pick();
 		final var any = InputPreferVarGenericReturnInterfaceSuperSliceSource.super.pick(); // violation (warning): Consider using an explicit type ('var' with 'pick' loses generic type information).
-		final String label = InputPreferVarGenericReturnInterfaceSuperSliceSource.super.plain(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final String label = InputPreferVarGenericReturnInterfaceSuperSliceSource.super.plain(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(name.length() + label.length() + any.hashCode());
 	}
 }
@@ -399,7 +399,7 @@ class InputPreferVarInheritedNonGenericCallSliceBase {
 
 class InputPreferVarInheritedNonGenericCallConvertsSliceViolation extends InputPreferVarInheritedNonGenericCallSliceBase {
 	void m() {
-		final String value = base(); // violation: Local variable must use 'var' instead of an explicit type.
+		final String value = base(); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 		System.out.println(value);
 	}
 }
@@ -412,7 +412,7 @@ class InputPreferVarLocalClassInsideAGenericClassConvertsSliceViolation {
 			class Local {
 			}
 
-			final Local local = new Local(); // violation: Local variable must use 'var' instead of an explicit type.
+			final Local local = new Local(); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 			System.out.println(local);
 		}
 	}
@@ -422,7 +422,7 @@ class InputPreferVarLocalClassInsideAGenericClassConvertsSliceViolation {
 // === case: non_generic_call_with_a_conditional_argument_of_agreeing_arms_converts ===
 class InputPreferVarNonGenericCallWithAConditionalArgumentOfAgreeingArmsConvertsSliceViolation {
 	void m(boolean flag, Object first, Object second) {
-		final String text = String.valueOf(flag ? first : second); // violation: Local variable must use 'var' instead of an explicit type.
+		final String text = String.valueOf(flag ? first : second); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 		System.out.println(text);
 	}
 }
@@ -435,7 +435,7 @@ class InputPreferVarNonGenericCallWithAConditionalArgumentOfAnUnprovenArmWarnsSl
 	}
 
 	void m(boolean flag, Object first) {
-		final String text = String.valueOf(flag ? first : make()); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final String text = String.valueOf(flag ? first : make()); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(text);
 	}
 }
@@ -444,7 +444,7 @@ class InputPreferVarNonGenericCallWithAConditionalArgumentOfAnUnprovenArmWarnsSl
 // === case: non_generic_call_with_a_conditional_argument_of_disagreeing_arms_warns ===
 class InputPreferVarNonGenericCallWithAConditionalArgumentOfDisagreeingArmsWarnsSliceViolation {
 	void m(boolean flag, char[] chars, String text) {
-		final String joined = String.valueOf(flag ? chars : text); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final String joined = String.valueOf(flag ? chars : text); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(joined);
 	}
 }
@@ -453,7 +453,7 @@ class InputPreferVarNonGenericCallWithAConditionalArgumentOfDisagreeingArmsWarns
 // === case: non_generic_call_with_a_switch_argument_of_agreeing_arms_converts ===
 class InputPreferVarNonGenericCallWithASwitchArgumentOfAgreeingArmsConvertsSliceViolation {
 	void m(int kind, Object first, Object second) {
-		final String text = String.valueOf(switch (kind) { case 1 -> first; default -> second; }); // violation: Local variable must use 'var' instead of an explicit type.
+		final String text = String.valueOf(switch (kind) { case 1 -> first; default -> second; }); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 		System.out.println(text);
 	}
 }
@@ -466,7 +466,7 @@ class InputPreferVarNonGenericCallWithASwitchArgumentOfAnUnprovenArmWarnsSliceVi
 	}
 
 	void m(int kind, Object first) {
-		final String text = String.valueOf(switch (kind) { case 1 -> first; default -> make(); }); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final String text = String.valueOf(switch (kind) { case 1 -> first; default -> make(); }); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(text);
 	}
 }
@@ -479,7 +479,7 @@ class InputPreferVarGenericReturnNonGenericMethodSliceViolation {
 	}
 
 	void m() {
-		final String s = nonGeneric(); // violation: Local variable must use 'var' instead of an explicit type.
+		final String s = nonGeneric(); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 	}
 }
 // === end ===
@@ -519,7 +519,7 @@ class InputPreferVarReflectionStaticCallGenericVarSliceViolation {
 // === case: static_call_non_generic ===
 class InputPreferVarReflectionStaticCallNonGenericSliceViolation {
 	void m() {
-		final String s = String.valueOf(42); // violation: Local variable must use 'var' instead of an explicit type.
+		final String s = String.valueOf(42); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 	}
 }
 // === end ===
@@ -539,7 +539,7 @@ class InputPreferVarStaticImportGenericReturnVarSliceViolation {
 // imports: java.util.List
 class InputPreferVarStaticImportNonGenericCallSliceViolation {
 	void m() {
-		final List<String> names = asList("a", "b"); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<String> names = asList("a", "b"); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(names);
 	}
 }
@@ -572,9 +572,9 @@ class InputPreferVarStaticMemberTypesOfAGenericClassWrittenQualifiedConvertSlice
 	}
 
 	void m(Api<String> api, Outer<String> strings) {
-		final Api.Member member = api.member(); // violation: Local variable must use 'var' instead of an explicit type.
-		final Outer.Mode mode = strings.mode(); // violation: Local variable must use 'var' instead of an explicit type.
-		final Outer.Nested nested = strings.nested(); // violation: Local variable must use 'var' instead of an explicit type.
+		final Api.Member member = api.member(); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
+		final Outer.Mode mode = strings.mode(); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
+		final Outer.Nested nested = strings.nested(); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 		System.out.println(member);
 		System.out.println(mode);
 		System.out.println(nested);
@@ -596,7 +596,7 @@ class InputPreferVarReflectionTypeArgsOnReflectionGenericSliceViolation {
 // imports: java.util.Map
 class InputPreferVarWrappedGenericTypeDoesNotCloseOnLineSliceViolation {
 	void m(Map<String, Integer> src) {
-		final Map<String, // violation: Local variable must use 'var' instead of an explicit type.
+		final Map<String, // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 				Integer> lookup = src;
 		System.out.println(lookup);
 	}

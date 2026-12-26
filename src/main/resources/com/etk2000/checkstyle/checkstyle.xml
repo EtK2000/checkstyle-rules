@@ -115,11 +115,13 @@
 
 		<!-- Custom: JIT-unfriendly patterns and unnecessary allocations -->
 		<module name="com.etk2000.checkstyle.JitInefficiencyCheck">
+			<property name="javaRelease" value="${javaRelease}" />
 			<property name="minSdk" value="${minSdk}" />
 		</module>
 
 		<!-- Custom: Lambda parameters should use implicit types (or var with annotations) -->
 		<module name="com.etk2000.checkstyle.LambdaParameterTypeCheck">
+			<property name="javaRelease" value="${javaRelease}" />
 			<property name="maxLineLength" value="${maxLineLength}" default="120" />
 		</module>
 
@@ -135,6 +137,7 @@
 		<!-- Custom: For-each loops and try-with-resources must use var -->
 		<module name="com.etk2000.checkstyle.PreferVarCheck">
 			<property name="allowedMethods" value="findViewById,findViewWithTag,getArgument,getSystemService,requireViewById" />
+			<property name="javaRelease" value="${javaRelease}" />
 		</module>
 
 		<!-- Custom: Methods sorted alphabetically within their section -->
@@ -159,11 +162,13 @@
 
 		<!-- Custom: Prefer StandardCharsets constants over charset name strings -->
 		<module name="com.etk2000.checkstyle.PreferStandardCharsetsCheck">
+			<property name="javaRelease" value="${javaRelease}" />
 			<property name="minSdk" value="${minSdk}" />
 		</module>
 
 		<!-- Custom: Prefer static imports for well-known utility methods -->
 		<module name="com.etk2000.checkstyle.PreferStaticImportCheck">
+			<property name="javaRelease" value="${javaRelease}" />
 			<property name="minSdk" value="${minSdk}" />
 		</module>
 
@@ -180,19 +185,25 @@
 
 		<!-- Custom: Prefer specific API methods over generic ones -->
 		<module name="com.etk2000.checkstyle.PreferSpecificApiCheck">
+			<property name="javaRelease" value="${javaRelease}" />
 			<property name="minSdk" value="${minSdk}" />
 		</module>
 
 		<!-- Custom: Prefer Math.max/min/abs/clamp over manual ternary comparisons -->
 		<module name="com.etk2000.checkstyle.PreferMathMethodCheck">
+			<property name="javaRelease" value="${javaRelease}" />
 			<property name="minSdk" value="${minSdk}" />
 		</module>
 
 		<!-- Custom: Prefer pattern matching instanceof over cast-after-check -->
-		<module name="com.etk2000.checkstyle.PreferPatternMatchingInstanceofCheck" />
+		<module name="com.etk2000.checkstyle.PreferPatternMatchingInstanceofCheck">
+			<property name="javaRelease" value="${javaRelease}" />
+		</module>
 
 		<!-- Custom: Prefer record classes over classes with all final fields -->
-		<module name="com.etk2000.checkstyle.PreferRecordCheck" />
+		<module name="com.etk2000.checkstyle.PreferRecordCheck">
+			<property name="javaRelease" value="${javaRelease}" />
+		</module>
 
 		<!-- Custom: Record component layout and brace formatting -->
 		<module name="com.etk2000.checkstyle.RecordFormattingCheck" />
@@ -217,7 +228,9 @@
 		</module>
 
 		<!-- Custom: Prefer lambda expression over anonymous functional interface -->
-		<module name="com.etk2000.checkstyle.PreferLambdaCheck" />
+		<module name="com.etk2000.checkstyle.PreferLambdaCheck">
+			<property name="javaRelease" value="${javaRelease}" />
+		</module>
 
 		<!-- Custom: No blank line between consecutive single-line switch cases -->
 		<module name="com.etk2000.checkstyle.NoBlankLineBetweenSingleCasesCheck" />

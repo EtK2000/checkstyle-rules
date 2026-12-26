@@ -78,7 +78,7 @@ public class PreferMathMethodCheck extends AbstractMinSdkCheck {
 			@Nullable DetailAST zeroLiteral
 	) {}
 
-	private static final int MIN_SDK_CLAMP = 35;
+	private static final ApiLevel API_CLAMP = new ApiLevel(35, 21);
 	private static final String MSG_METHOD = "prefer.replacement";
 	/**
 	 * Message key for the if-else form. Public so {@code PreferMathMethodFixer}
@@ -568,8 +568,9 @@ public class PreferMathMethodCheck extends AbstractMinSdkCheck {
 	 * <p>{@code line} is 0-based and {@code column} counts code points, per the convention in
 	 * {@code docs/adding-a-fixer.md}. The position must be the construct's own start: a ternary's
 	 * {@code ?} or a call's name, which is where this check logs. The clamp shape is classified
-	 * without consulting {@code minSdk}, because the gate belongs to {@link #visitMethodCall},
-	 * which decides whether to report at all, and a fixer only runs on a reported position.
+	 * without consulting {@code minSdk} or {@code javaRelease}, because the gate belongs to
+	 * {@link #visitMethodCall}, which decides whether to report at all, and a fixer only runs on a
+	 * reported position.
 	 *
 	 * <p>The if-else shape is absent here because it rewrites statements rather than an expression;
 	 * {@link #ifTargetAt} answers for it.
@@ -674,7 +675,7 @@ public class PreferMathMethodCheck extends AbstractMinSdkCheck {
 	}
 
 	private void visitMethodCall(@Nonnull DetailAST ast) {
-		if (!minSdkAtLeast(MIN_SDK_CLAMP))
+		if (!available(API_CLAMP))
 			return;
 
 		final var target = checkClamp(ast);

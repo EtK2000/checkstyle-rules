@@ -5,8 +5,8 @@ package com.etk2000.checkstyle.inputs.preferstaticimport;
 // imports: java.util.stream.*
 class InputPreferStaticImportWildcardCollectorsToSetTwoUsesSliceViolation {
 	Set<String> collectorsTwoUses(Stream<String> a, Stream<String> b) {
-		final var x = a.collect(Collectors.toSet()); // violation [minSdk>=24]: Replace 'Collectors.toSet' with a static import of 'toSet'.
-		final var y = b.collect(Collectors.toSet()); // violation [minSdk>=24]: Replace 'Collectors.toSet' with a static import of 'toSet'.
+		final var x = a.collect(Collectors.toSet()); // violation [javaRelease>=8][minSdk>=24]: Replace 'Collectors.toSet' with a static import of 'toSet'.
+		final var y = b.collect(Collectors.toSet()); // violation [javaRelease>=8][minSdk>=24]: Replace 'Collectors.toSet' with a static import of 'toSet'.
 		x.addAll(y);
 		return x;
 	}
@@ -17,8 +17,8 @@ class InputPreferStaticImportWildcardCollectorsToSetTwoUsesSliceViolation {
 // imports: java.util.*
 class InputPreferStaticImportWildcardObjectsRequireNonNullTwoUsesSliceViolation {
 	Object objectsTwoUses(Object a, Object b) {
-		final var x = Objects.requireNonNull(a); // violation [minSdk>=19]: Replace 'Objects.requireNonNull' with a static import of 'requireNonNull'.
-		final var y = Objects.requireNonNull(b); // violation [minSdk>=19]: Replace 'Objects.requireNonNull' with a static import of 'requireNonNull'.
+		final var x = Objects.requireNonNull(a); // violation [javaRelease>=7][minSdk>=19]: Replace 'Objects.requireNonNull' with a static import of 'requireNonNull'.
+		final var y = Objects.requireNonNull(b); // violation [javaRelease>=7][minSdk>=19]: Replace 'Objects.requireNonNull' with a static import of 'requireNonNull'.
 		return x.toString() + y.toString();
 	}
 }
@@ -30,8 +30,8 @@ class InputPreferStaticImportWildcardObjectsRequireNonNullTwoUsesSliceViolation 
 class InputPreferStaticImportWildcardPredicateNotTwoUsesSliceViolation {
 	List<String> predicateTwoUses(List<String> list) {
 		return list.stream()
-				.filter(Predicate.not(String::isEmpty)) // violation [minSdk>=33]: Replace 'Predicate.not' with a static import of 'not'.
-				.filter(Predicate.not(String::isBlank)) // violation [minSdk>=33]: Replace 'Predicate.not' with a static import of 'not'.
+				.filter(Predicate.not(String::isEmpty)) // violation [javaRelease>=11][minSdk>=33]: Replace 'Predicate.not' with a static import of 'not'.
+				.filter(Predicate.not(String::isBlank)) // violation [javaRelease>=11][minSdk>=33]: Replace 'Predicate.not' with a static import of 'not'.
 				.toList();
 	}
 }

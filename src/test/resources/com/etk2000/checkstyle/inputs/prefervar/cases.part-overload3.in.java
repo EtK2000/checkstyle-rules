@@ -13,7 +13,7 @@ class InputPreferVarOverloadSelectionUnchangedUnderVarSliceViolation {
 	}
 
 	void m() {
-		final List<String> items = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<String> items = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		take(items);
 	}
 }
@@ -32,7 +32,7 @@ class InputPreferVarReassignedAndPassedToAnOverloadConvertsSliceViolation {
 	}
 
 	void m(boolean flag) {
-		ArrayList<String> items = new ArrayList<>(); // violation: Local variable must use 'var' instead of an explicit type.
+		ArrayList<String> items = new ArrayList<>(); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 		if (flag)
 			items = new ArrayList<>();
 		take(items);
@@ -54,7 +54,7 @@ class InputPreferVarReassignedAndPassedToAnOverloadOverAWiderDeclarationWarnsSli
 	}
 
 	void m(boolean flag) {
-		List<String> items = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		List<String> items = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		if (flag)
 			items = new LinkedList<>();
 		take(items);
@@ -84,7 +84,7 @@ class InputPreferVarSameFileArrayNarrowingOverloadWarnsSliceViolation {
 	}
 
 	void m() {
-		final Closeable[] value = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Closeable[] value = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(take(value));
 	}
 }
@@ -112,7 +112,7 @@ class InputPreferVarSameFileConstructorOverloadWarnsSliceViolation {
 	}
 
 	void m() {
-		final Closeable value = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Closeable value = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(new Sink(value));
 	}
 }
@@ -142,7 +142,7 @@ class InputPreferVarSameFileDoubleNestedQualifiedParameterOverloadWarnsSliceViol
 	}
 
 	void m() {
-		final Closeable value = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Closeable value = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(take(value));
 	}
 }
@@ -172,7 +172,7 @@ class InputPreferVarSameFileEnumTypeOverloadWarnsSliceViolation {
 	}
 
 	void m() {
-		final Closeable value = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Closeable value = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(take(value));
 	}
 }
@@ -199,7 +199,7 @@ class InputPreferVarSameFileGenericDeclaredTypeOverloadWarnsSliceViolation {
 	}
 
 	void m() {
-		final Holder<String> value = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Holder<String> value = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(take(value));
 	}
 }
@@ -227,7 +227,7 @@ class InputPreferVarSameFileGenericTypeOverloadWarnsSliceViolation {
 	}
 
 	void m() {
-		final Closeable value = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Closeable value = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(take(value));
 	}
 }
@@ -255,7 +255,7 @@ class InputPreferVarSameFileInnerNonStaticClassOverloadWarnsSliceViolation {
 	}
 
 	void m() {
-		final Closeable value = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Closeable value = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(take(value));
 	}
 }
@@ -279,7 +279,7 @@ class InputPreferVarSameFileNarrowingLocalClassConstructorOverloadWarnsSliceViol
 			}
 		}
 
-		final Closeable value = flag ? new LocalStream() : new LocalStream(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Closeable value = flag ? new LocalStream() : new LocalStream(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(new LocalSink(value));
 	}
 }
@@ -307,7 +307,7 @@ class InputPreferVarSameFileNarrowingNestedClassOverloadWarnsSliceViolation {
 	}
 
 	void m() {
-		final Closeable value = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Closeable value = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(take(value));
 	}
 }
@@ -329,7 +329,7 @@ class InputPreferVarSameFileNarrowingTopLevelClassOverloadWarnsSliceViolation {
 	}
 
 	void m() {
-		final Closeable value = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Closeable value = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(take(value));
 	}
 }
@@ -362,7 +362,7 @@ class InputPreferVarSameFileNarrowingViaExtendsOverloadWarnsSliceViolation {
 	}
 
 	void m() {
-		final Base value = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Base value = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(take(value));
 	}
 }
@@ -393,7 +393,7 @@ class InputPreferVarSameFileNarrowingViaInterfaceExtendsOverloadWarnsSliceViolat
 	}
 
 	void m() {
-		final Closeable value = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Closeable value = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(take(value));
 	}
 }
@@ -420,7 +420,7 @@ class InputPreferVarSameFileNarrowingViaInterfaceOverloadWarnsSliceViolation {
 	}
 
 	void m() {
-		final Shape value = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Shape value = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(take(value));
 	}
 }
@@ -450,7 +450,7 @@ class InputPreferVarSameFileNarrowingViaTransitiveSupertypeOverloadWarnsSliceVio
 	}
 
 	void m() {
-		final Shape value = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Shape value = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(take(value));
 	}
 }
@@ -478,7 +478,7 @@ class InputPreferVarSameFileRecordTypeOverloadWarnsSliceViolation {
 	}
 
 	void m() {
-		final Closeable value = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Closeable value = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(take(value));
 	}
 }
@@ -509,7 +509,7 @@ class InputPreferVarSameFileSealedInterfaceOverloadWarnsSliceViolation {
 	}
 
 	void m() {
-		final Closeable value = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Closeable value = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(take(value));
 	}
 }
@@ -538,7 +538,7 @@ class InputPreferVarSameFileTypeExtendingAClasspathTypeOverloadWarnsSliceViolati
 	}
 
 	void m() {
-		final BufferedReader value = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final BufferedReader value = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(take(value));
 	}
 }
@@ -566,7 +566,7 @@ class InputPreferVarSameFileTypeShadowingAClasspathNameOverloadWarnsSliceViolati
 	}
 
 	void m() {
-		final Closeable value = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Closeable value = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(take(value));
 	}
 }
@@ -591,7 +591,7 @@ class InputPreferVarTryResourceConstructorOverloadWarnsSliceViolation {
 	}
 
 	void m() throws IOException {
-		try (Closeable c = openReader()) { // violation (warning): Try-with-resources variable should use 'var' instead of an explicit type.
+		try (Closeable c = openReader()) { // violation (warning) [javaRelease>=10]: Try-with-resources variable should use 'var' instead of an explicit type.
 			System.out.println(new Sink(c));
 		}
 	}
@@ -617,7 +617,7 @@ class InputPreferVarTryResourceOverloadSelectionChangesWarnsSliceViolation {
 	}
 
 	void m() throws IOException {
-		try (Closeable c = openReader()) { // violation (warning): Try-with-resources variable should use 'var' instead of an explicit type.
+		try (Closeable c = openReader()) { // violation (warning) [javaRelease>=10]: Try-with-resources variable should use 'var' instead of an explicit type.
 			System.out.println(use(c));
 		}
 	}
@@ -643,7 +643,7 @@ class InputPreferVarTryResourceOverloadSelectionIgnoresADifferentAritySliceViola
 	}
 
 	void m() throws IOException {
-		try (Closeable c = openReader()) { // violation (warning): Try-with-resources variable should use 'var' instead of an explicit type.
+		try (Closeable c = openReader()) { // violation (warning) [javaRelease>=10]: Try-with-resources variable should use 'var' instead of an explicit type.
 			System.out.println(describe(c));
 		}
 	}
@@ -669,7 +669,7 @@ class InputPreferVarTryResourceOverloadSelectionThroughATernaryWarnsSliceViolati
 	}
 
 	void m(boolean flag) throws IOException {
-		try (Closeable c = openReader()) { // violation (warning): Try-with-resources variable should use 'var' instead of an explicit type.
+		try (Closeable c = openReader()) { // violation (warning) [javaRelease>=10]: Try-with-resources variable should use 'var' instead of an explicit type.
 			System.out.println(use(flag ? c : null));
 		}
 	}
@@ -695,7 +695,7 @@ class InputPreferVarTryResourceOverloadSelectionUnchangedWarnsSliceViolation {
 	}
 
 	void m() throws IOException {
-		try (Closeable c = openReader()) { // violation (warning): Try-with-resources variable should use 'var' instead of an explicit type.
+		try (Closeable c = openReader()) { // violation (warning) [javaRelease>=10]: Try-with-resources variable should use 'var' instead of an explicit type.
 			System.out.println(describe(c));
 		}
 	}

@@ -273,7 +273,7 @@ class InputPreferVarExplicitArrayInitGenericTypeWithTwoWildcardsSliceViolation {
 // imports: java.util.List
 class InputPreferVarExplicitArrayInitListOfSliceViolation {
 	void m() {
-		final Object[] a = List.of(new Object[]{"a"}).toArray(); // violation: Local variable must use 'var' instead of an explicit type.
+		final Object[] a = List.of(new Object[]{"a"}).toArray(); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 	}
 }
 // === end ===
@@ -281,7 +281,7 @@ class InputPreferVarExplicitArrayInitListOfSliceViolation {
 // === case: explicit_array_init_method_call_arg ===
 class InputPreferVarExplicitArrayInitMethodCallArgSliceViolation {
 	void m() {
-		final String result = String.join(",", new String[]{"a", "b"}); // violation: Local variable must use 'var' instead of an explicit type.
+		final String result = String.join(",", new String[]{"a", "b"}); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 	}
 }
 // === end ===
@@ -289,7 +289,7 @@ class InputPreferVarExplicitArrayInitMethodCallArgSliceViolation {
 // === case: explicit_array_init_method_call_arg_non_final_local ===
 class InputPreferVarExplicitArrayInitMethodCallArgNonFinalLocalSliceViolation {
 	void m() {
-		String result = String.join(",", new String[]{"a", "b"}); // violation: Local variable must use 'var' instead of an explicit type.
+		String result = String.join(",", new String[]{"a", "b"}); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 	}
 }
 // === end ===
@@ -298,7 +298,7 @@ class InputPreferVarExplicitArrayInitMethodCallArgNonFinalLocalSliceViolation {
 // imports: java.util.List
 class InputPreferVarExplicitArrayInitMultiArgMethodCallSliceViolation {
 	void m() {
-		final Object[] a = List.of(new int[]{1}, new int[]{2}).toArray(); // violation: Local variable must use 'var' instead of an explicit type.
+		final Object[] a = List.of(new int[]{1}, new int[]{2}).toArray(); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 	}
 }
 // === end ===
@@ -322,9 +322,9 @@ class InputPreferVarExplicitArrayInitMultiSpaceSliceViolation {
 // === case: explicit_array_init_multi_var_warns ===
 class InputPreferVarExplicitArrayInitMultiVarWarnsSliceViolation {
 	void m() {
-		final int[] same = new int[]{1}, other = new int[]{2}; // violation (warning): Local variable should use 'var' instead of an explicit type.
-		final Object[] wide = new String[]{"a"}, boxes = new Integer[]{1}; // violation (warning): Local variable should use 'var' instead of an explicit type.
-		for (int[] a = new int[]{1}, b = new int[]{2}; a.length < b.length; ++a[0]) // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final int[] same = new int[]{1}, other = new int[]{2}; // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
+		final Object[] wide = new String[]{"a"}, boxes = new Integer[]{1}; // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
+		for (int[] a = new int[]{1}, b = new int[]{2}; a.length < b.length; ++a[0]) // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 			System.out.println(a[0]);
 		System.out.println(same.length + other.length + wide.length + boxes.length);
 	}
@@ -395,9 +395,9 @@ class InputPreferVarExplicitArrayInitParenthesizedTypedSliceViolation {
 // === case: explicit_array_init_primitive_element_into_a_supertype_warns ===
 class InputPreferVarExplicitArrayInitPrimitiveElementIntoASupertypeWarnsSliceViolation {
 	void m() {
-		final Object[] rows = new int[][]{{1}}; // violation (warning): Local variable should use 'var' instead of an explicit type.
-		final Object cStyleRows[] = new int[][]{{1}}; // violation (warning): Local variable should use 'var' instead of an explicit type.
-		final Cloneable cloneable = new int[]{1}; // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Object[] rows = new int[][]{{1}}; // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
+		final Object cStyleRows[] = new int[][]{{1}}; // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
+		final Cloneable cloneable = new int[]{1}; // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(rows.length + cStyleRows.length + cloneable.hashCode());
 	}
 }
@@ -489,8 +489,8 @@ class InputPreferVarExplicitArrayInitSplitAcrossLinesSliceViolation {
 // === case: explicit_array_init_supertype_element_with_more_dimensions_warns ===
 class InputPreferVarExplicitArrayInitSupertypeElementWithMoreDimensionsWarnsSliceViolation {
 	void m() {
-		final Object[] rows = new Object[][]{{1}}; // violation (warning): Local variable should use 'var' instead of an explicit type.
-		final Object cStyleRows[] = new Object[][]{{1}}; // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Object[] rows = new Object[][]{{1}}; // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
+		final Object cStyleRows[] = new Object[][]{{1}}; // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(rows.length + cStyleRows.length);
 	}
 }
@@ -519,7 +519,7 @@ class InputPreferVarExplicitArrayInitSupplementaryVarNameSliceViolation {
 // === case: explicit_array_init_ternary ===
 class InputPreferVarExplicitArrayInitTernarySliceViolation {
 	void m(boolean cond) {
-		final int[] a = cond ? new int[]{1} : new int[]{2}; // violation: Local variable must use 'var' instead of an explicit type.
+		final int[] a = cond ? new int[]{1} : new int[]{2}; // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 	}
 }
 // === end ===
@@ -583,7 +583,7 @@ class InputPreferVarExplicitArrayInitVarToStringSliceViolation {
 // imports: java.util.Map
 class InputPreferVarExplicitTypeArgumentsInInitializerSliceViolation {
 	void m() {
-		final Map<String, Integer> counts = new HashMap<String, Integer>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Map<String, Integer> counts = new HashMap<String, Integer>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(counts);
 	}
 }
@@ -593,7 +593,7 @@ class InputPreferVarExplicitTypeArgumentsInInitializerSliceViolation {
 // imports: java.util.HashMap
 class InputPreferVarExplicitTypeArgumentsInInitializerExactSliceViolation {
 	void m() {
-		final HashMap<String, Integer> counts = new HashMap<String, Integer>(); // violation: Local variable must use 'var' instead of an explicit type.
+		final HashMap<String, Integer> counts = new HashMap<String, Integer>(); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 		System.out.println(counts);
 	}
 }

@@ -66,7 +66,7 @@ public class FullPipelineRegressionTest {
 
 	private static final Path INPUTS_ROOT = Path.of("src/test/resources/com/etk2000/checkstyle/inputs");
 	private static final Pattern ANY_VIOLATION_MARKER =
-			Pattern.compile("// violation(?:\\s*\\((warning)\\))?(?:\\s*\\[[^\\]]+\\])?(?:\\s*@opener)?\\s*:");
+			Pattern.compile("// violation(?:\\s*\\((warning)\\))?(?:\\s*\\[[^\\]]+\\])*(?:\\s*@opener)?\\s*:");
 	private static final Pattern COMPARED_OUT_FILE =
 			Pattern.compile("cases\\.(?:part-[a-z0-9]+\\.)?out\\.(?:.+\\.)?java");
 	static final String CASE_END_MARKER = "// === end ===";

@@ -5,7 +5,7 @@ package com.etk2000.checkstyle.inputs.preferspecificapi;
 class InputSpecificApiTypeShadowingArraysAsListArraysDeclaredInASiblingClassSliceViolation {
 	static class Holder {
 		int names() {
-			return Arrays.asList("a", "b").size(); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+			return Arrays.asList("a", "b").size(); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 		}
 	}
 
@@ -27,7 +27,7 @@ class InputSpecificApiTypeShadowingArraysAsListBesideATypeNotNamedArraysSliceVio
 	}
 
 	int names() {
-		return Arrays.asList("a", "b").size(); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		return Arrays.asList("a", "b").size(); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 }
 // === end ===
@@ -41,7 +41,7 @@ class InputSpecificApiTypeShadowingArraysAsListClasspathParameterizedInnerSupert
 	}
 
 	int names() {
-		return Arrays.asList("a", "b").size(); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		return Arrays.asList("a", "b").size(); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 }
 // === end ===
@@ -51,7 +51,7 @@ class InputSpecificApiTypeShadowingArraysAsListClasspathParameterizedInnerSupert
 // imports: java.util.Arrays
 class InputSpecificApiTypeShadowingArraysAsListInAClassWithAReadableSupertypeWithoutTheMemberSliceViolation extends ClasspathPlainField {
 	int names() {
-		return Arrays.asList("a", "b").size(); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		return Arrays.asList("a", "b").size(); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 }
 // === end ===
@@ -61,7 +61,7 @@ class InputSpecificApiTypeShadowingArraysAsListInAClassWithAReadableSupertypeWit
 // imports: java.util.Arrays
 class InputSpecificApiTypeShadowingArraysAsListInAClassWithAnUnreadableSupertypeSliceViolation extends Base {
 	int names() {
-		return Arrays.asList("a", "b").size(); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		return Arrays.asList("a", "b").size(); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 }
 // === end ===
@@ -151,7 +151,7 @@ class InputSpecificApiTypeShadowingArraysAsListSingleStaticImportOfAnotherFieldO
 	}
 
 	int names() {
-		return Arrays.asList("a", "b").size(); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		return Arrays.asList("a", "b").size(); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 }
 // === end ===
@@ -161,7 +161,7 @@ class InputSpecificApiTypeShadowingArraysAsListSingleStaticImportOfAnotherFieldO
 // imports: java.util.Arrays
 class InputSpecificApiTypeShadowingArraysAsListStaticOnDemandImportOfAClassWithoutAFieldNamedArraysSliceViolation {
 	int names() {
-		return Arrays.asList("a", "b").size(); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		return Arrays.asList("a", "b").size(); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 }
 // === end ===
@@ -183,7 +183,7 @@ class InputSpecificApiTypeShadowingArraysAsListStaticOnDemandImportOfASameFileCl
 	}
 
 	int names() {
-		return Arrays.asList("a", "b").size(); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		return Arrays.asList("a", "b").size(); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 }
 // === end ===
@@ -201,7 +201,7 @@ class InputSpecificApiTypeShadowingCollectToListBesideATypeNotNamedCollectorsSli
 	}
 
 	int copy(List<String> names) {
-		return names.stream().filter(Objects::nonNull).collect(Collectors.toUnmodifiableList()).size(); // violation [minSdk>=34]: Use '.toList()' instead of '.collect(Collectors.toUnmodifiableList())'.
+		return names.stream().filter(Objects::nonNull).collect(Collectors.toUnmodifiableList()).size(); // violation [javaRelease>=16][minSdk>=34]: Use '.toList()' instead of '.collect(Collectors.toUnmodifiableList())'.
 	}
 }
 // === end ===
@@ -213,7 +213,7 @@ class InputSpecificApiTypeShadowingCollectToListBesideATypeNotNamedCollectorsSli
 class InputSpecificApiTypeShadowingCollectToListCollectorsDeclaredInASiblingClassSliceViolation {
 	static class Holder {
 		int copy(List<String> names) {
-			return names.stream().filter(Objects::nonNull).collect(Collectors.toUnmodifiableList()).size(); // violation [minSdk>=34]: Use '.toList()' instead of '.collect(Collectors.toUnmodifiableList())'.
+			return names.stream().filter(Objects::nonNull).collect(Collectors.toUnmodifiableList()).size(); // violation [javaRelease>=16][minSdk>=34]: Use '.toList()' instead of '.collect(Collectors.toUnmodifiableList())'.
 		}
 	}
 
@@ -231,7 +231,7 @@ class InputSpecificApiTypeShadowingCollectToListCollectorsDeclaredInASiblingClas
 // imports: java.util.stream.Collectors
 class InputSpecificApiTypeShadowingCollectToListInAClassWithAnUnreadableSupertypeSliceViolation extends Base {
 	int copy(List<String> names) {
-		return names.stream().filter(Objects::nonNull).collect(Collectors.toUnmodifiableList()).size(); // violation [minSdk>=34]: Use '.toList()' instead of '.collect(Collectors.toUnmodifiableList())'.
+		return names.stream().filter(Objects::nonNull).collect(Collectors.toUnmodifiableList()).size(); // violation [javaRelease>=16][minSdk>=34]: Use '.toList()' instead of '.collect(Collectors.toUnmodifiableList())'.
 	}
 }
 // === end ===
@@ -280,7 +280,7 @@ class InputSpecificApiTypeShadowingCollectToListNotReportedVariableNamedCollecto
 class InputSpecificApiTypeShadowingCollectToListSingleStaticImportOfAMethodNamedCollectorsSliceViolation {
 	int copy(List<String> names) {
 		System.out.println(Collectors());
-		return names.stream().filter(Objects::nonNull).collect(Collectors.toUnmodifiableList()).size(); // violation [minSdk>=34]: Use '.toList()' instead of '.collect(Collectors.toUnmodifiableList())'.
+		return names.stream().filter(Objects::nonNull).collect(Collectors.toUnmodifiableList()).size(); // violation [javaRelease>=16][minSdk>=34]: Use '.toList()' instead of '.collect(Collectors.toUnmodifiableList())'.
 	}
 }
 // === end ===
@@ -296,7 +296,7 @@ class InputSpecificApiTypeShadowingCollectionsEmptyListBesideATypeNotNamedCollec
 	}
 
 	int names() {
-		return Collections.emptyList().size(); // violation [minSdk>=30]: Use 'List.of()' instead of 'Collections.emptyList()'.
+		return Collections.emptyList().size(); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of()' instead of 'Collections.emptyList()'.
 	}
 }
 // === end ===
@@ -306,7 +306,7 @@ class InputSpecificApiTypeShadowingCollectionsEmptyListBesideATypeNotNamedCollec
 class InputSpecificApiTypeShadowingCollectionsEmptyListCollectionsDeclaredInASiblingClassSliceViolation {
 	static class Holder {
 		int names() {
-			return Collections.emptyList().size(); // violation [minSdk>=30]: Use 'List.of()' instead of 'Collections.emptyList()'.
+			return Collections.emptyList().size(); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of()' instead of 'Collections.emptyList()'.
 		}
 	}
 
@@ -322,7 +322,7 @@ class InputSpecificApiTypeShadowingCollectionsEmptyListCollectionsDeclaredInASib
 // imports: java.util.Collections
 class InputSpecificApiTypeShadowingCollectionsEmptyListInAClassWithAnUnreadableSupertypeSliceViolation extends Base {
 	int names() {
-		return Collections.emptyList().size(); // violation [minSdk>=30]: Use 'List.of()' instead of 'Collections.emptyList()'.
+		return Collections.emptyList().size(); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of()' instead of 'Collections.emptyList()'.
 	}
 }
 // === end ===
@@ -459,7 +459,7 @@ class InputSpecificApiTypeShadowingCollectionsSortBesideATypeNotNamedCollections
 	}
 
 	void order(List<String> names) {
-		Collections.sort(names); // violation [minSdk>=24]: Use '.sort(...)' instead of 'Collections.sort(...)'.
+		Collections.sort(names); // violation [javaRelease>=8][minSdk>=24]: Use '.sort(...)' instead of 'Collections.sort(...)'.
 	}
 }
 // === end ===
@@ -470,7 +470,7 @@ class InputSpecificApiTypeShadowingCollectionsSortBesideATypeNotNamedCollections
 class InputSpecificApiTypeShadowingCollectionsSortCollectionsDeclaredInASiblingClassSliceViolation {
 	static class Holder {
 		void order(List<String> names) {
-			Collections.sort(names); // violation [minSdk>=24]: Use '.sort(...)' instead of 'Collections.sort(...)'.
+			Collections.sort(names); // violation [javaRelease>=8][minSdk>=24]: Use '.sort(...)' instead of 'Collections.sort(...)'.
 		}
 	}
 
@@ -487,7 +487,7 @@ class InputSpecificApiTypeShadowingCollectionsSortCollectionsDeclaredInASiblingC
 // imports: java.util.List
 class InputSpecificApiTypeShadowingCollectionsSortInAClassWithAnUnreadableSupertypeSliceViolation extends Base {
 	void order(List<String> names) {
-		Collections.sort(names); // violation [minSdk>=24]: Use '.sort(...)' instead of 'Collections.sort(...)'.
+		Collections.sort(names); // violation [javaRelease>=8][minSdk>=24]: Use '.sort(...)' instead of 'Collections.sort(...)'.
 	}
 }
 // === end ===
@@ -519,7 +519,7 @@ class InputSpecificApiTypeShadowingCollectionsUnmodifiableListBesideATypeNotName
 	}
 
 	int names() {
-		return Collections.unmodifiableList(Arrays.asList("a", "b")).size(); // violation [minSdk>=31]: Use 'List.of(...)' instead of 'Collections.unmodifiableList(...)'.
+		return Collections.unmodifiableList(Arrays.asList("a", "b")).size(); // violation [javaRelease>=10][minSdk>=31]: Use 'List.of(...)' instead of 'Collections.unmodifiableList(...)'.
 	}
 }
 // === end ===
@@ -530,7 +530,7 @@ class InputSpecificApiTypeShadowingCollectionsUnmodifiableListBesideATypeNotName
 class InputSpecificApiTypeShadowingCollectionsUnmodifiableListCollectionsDeclaredInASiblingClassSliceViolation {
 	static class Holder {
 		int names() {
-			return Collections.unmodifiableList(Arrays.asList("a", "b")).size(); // violation [minSdk>=31]: Use 'List.of(...)' instead of 'Collections.unmodifiableList(...)'.
+			return Collections.unmodifiableList(Arrays.asList("a", "b")).size(); // violation [javaRelease>=10][minSdk>=31]: Use 'List.of(...)' instead of 'Collections.unmodifiableList(...)'.
 		}
 	}
 
@@ -547,7 +547,7 @@ class InputSpecificApiTypeShadowingCollectionsUnmodifiableListCollectionsDeclare
 // imports: java.util.Collections
 class InputSpecificApiTypeShadowingCollectionsUnmodifiableListInAClassWithAnUnreadableSupertypeSliceViolation extends Base {
 	int names() {
-		return Collections.unmodifiableList(Arrays.asList("a", "b")).size(); // violation [minSdk>=31]: Use 'List.of(...)' instead of 'Collections.unmodifiableList(...)'.
+		return Collections.unmodifiableList(Arrays.asList("a", "b")).size(); // violation [javaRelease>=10][minSdk>=31]: Use 'List.of(...)' instead of 'Collections.unmodifiableList(...)'.
 	}
 }
 // === end ===
@@ -757,7 +757,7 @@ class InputSpecificApiTypeShadowingGetZeroBesideATypeNotNamedListSliceViolation 
 	}
 
 	String first(List<String> items) {
-		return items.get(0); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+		return items.get(0); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 	}
 }
 // === end ===
@@ -767,7 +767,7 @@ class InputSpecificApiTypeShadowingGetZeroBesideATypeNotNamedListSliceViolation 
 // imports: java.util.List
 class InputSpecificApiTypeShadowingGetZeroInAClassWithAnUnreadableSupertypeSliceViolation extends Base {
 	String first(List<String> items) {
-		return items.get(0); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+		return items.get(0); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 	}
 }
 // === end ===
@@ -777,7 +777,7 @@ class InputSpecificApiTypeShadowingGetZeroInAClassWithAnUnreadableSupertypeSlice
 class InputSpecificApiTypeShadowingGetZeroListDeclaredInASiblingClassSliceViolation {
 	static class Holder {
 		String first(List<String> items) {
-			return items.get(0); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+			return items.get(0); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 		}
 	}
 
@@ -792,7 +792,7 @@ class InputSpecificApiTypeShadowingGetZeroListDeclaredInASiblingClassSliceViolat
 // imports: java.util.List
 class InputSpecificApiTypeShadowingGetZeroLocalListClassDeclaredAfterTheCallSliceViolation {
 	String first(List<String> items) {
-		final var head = items.get(0); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+		final var head = items.get(0); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 		class List {
 		}
 

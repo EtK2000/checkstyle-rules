@@ -15,9 +15,10 @@ import javax.annotation.Nonnull;
  * A class is eligible when all instance fields are final without inline
  * initializers, it does not extend another class, has no instance initializers,
  * no custom equals/hashCode/toString with {@code @Override}, and constructors
- * only do simple field assignments.
+ * only do simple field assignments. Silent below Java 16, which finalized records.
  */
-public class PreferRecordCheck extends AbstractAstCheck {
+public class PreferRecordCheck extends AbstractJavaReleaseCheck {
+	private static final int JAVA_RECORDS = 16;
 	private static final Set<String> RECORD_OVERRIDE_METHODS = Set.of("equals", "hashCode", "toString");
 	private static final String MSG_KEY = "prefer.record";
 	private static final String MSG_KEY_WARNING = "prefer.record.warning";
@@ -126,6 +127,9 @@ public class PreferRecordCheck extends AbstractAstCheck {
 
 	@Override
 	public void visitToken(@Nonnull DetailAST ast) {
+		if (!javaReleaseAtLeast(JAVA_RECORDS))
+			return;
+
 		// skip abstract classes (records can't be abstract)
 		final var modifiers = ast.findFirstToken(TokenTypes.MODIFIERS);
 		if (modifiers != null && modifiers.findFirstToken(TokenTypes.ABSTRACT) != null)

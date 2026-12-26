@@ -1,6 +1,8 @@
 # PreferSpecificApiCheck auto-fix coverage
 
-Detection paths grouped by minSdk gate. Patterns that require structural changes are skipped.
+Detection paths grouped by version gate: the Android API level (`minSdk`) and the Java release
+(`javaRelease`) that added the replacement, both of which must hold. Patterns that require
+structural changes are skipped.
 
 For the assert rules, a static import for the replacement method is added only when the call is
 unqualified (resolves via a static import). Qualified calls (`org.junit.Assert.assertEquals(...)`,
@@ -62,7 +64,7 @@ left unfixed.
 A line carrying several candidates rewrites only the one the check accepted: a `File.length() == 0`
 beside a `List.size() == 0`, or a `Map.get(0)` beside a `List.get(0)`.
 
-## No minSdk gate
+## No version gate
 
 | Pattern | Replacement | Auto-fix |
 | --- | --- | --- |
@@ -74,12 +76,12 @@ beside a `List.size() == 0`, or a `Map.get(0)` beside a `List.get(0)`.
 | `.indexOf("x")` / `.lastIndexOf("x")` (length-1) | `.indexOf('x')` / `.lastIndexOf('x')` | Yes, when the receiver declares the `char` overload (see "Not flagged by check"), and the one character has a char spelling |
 | `.keySet().contains(k)` | `.containsKey(k)` | Yes |
 | `.replaceAll("literal", "replacement")` | `.replace("literal", "replacement")` | Yes, when the receiver is proven to be a `String` (see "Proving a `String` receiver" below). A `\` escaping a character is dropped and `$0` (with any `0`s after it) becomes the pattern, since that is what `replaceAll` inserts: `replaceAll("x", "a\\\\b")` becomes `replace("x", "a\\b")` and `replaceAll("foo", "[$0]")` becomes `replace("foo", "[foo]")`. Every other spelling is kept as written. A text block or a concatenation of literals is rewritten only when it spells no `\` or `$` (see "Not flagged by check (`replaceAll` replacement)") |
-| `.size() == 0` / `.length() == 0` etc. | `.isEmpty()` / `!.isEmpty()` | Yes (any receiver shape outside grouping parens), including a `trim()` receiver (`s.trim().length() == 0` becomes `s.trim().isEmpty()`). A `CharSequence` receiver that is not a `String` is only reported at API 35+ |
+| `.size() == 0` / `.length() == 0` etc. | `.isEmpty()` / `!.isEmpty()` | Yes (any receiver shape outside grouping parens), including a `trim()` receiver (`s.trim().length() == 0` becomes `s.trim().isEmpty()`). A `CharSequence` receiver that is not a `String` is only reported at API 35+ and Java 15+ |
 | `.stream().count()` | `.size()` | Yes |
 | `.stream().findFirst().isPresent()` | `!receiver.isEmpty()` | Yes (any receiver shape outside grouping parens) |
 | `.values().contains(v)` | `.containsValue(v)` | Yes |
 
-## API 24+ (MIN_SDK_FOR_EACH)
+## API 24+, Java 8+ (`List.sort`, `Iterable.forEach`)
 
 | Pattern | Replacement | Auto-fix |
 | --- | --- | --- |
@@ -87,7 +89,7 @@ beside a `List.size() == 0`, or a `Map.get(0)` beside a `List.get(0)`.
 | `Collections.sort(list, cmp)` | `list.sort(cmp)` | Yes, same parenthesization |
 | `.stream().forEach(...)` | `.forEach(...)` | Yes |
 
-## API 30+ (MIN_SDK_COLLECTION_FACTORY)
+## API 30+, Java 9+ (`List.of`, `Set.of`, `Map.of`)
 
 | Pattern | Replacement | Auto-fix |
 | --- | --- | --- |
@@ -99,7 +101,7 @@ beside a `List.size() == 0`, or a `Map.get(0)` beside a `List.get(0)`.
 | `Collections.singletonList(x)` | `List.of(x)` | Yes, when `x` is proven non-null and no array, and the list is only read (same section) |
 | `Collections.singletonMap(k, v)` | `Map.of(k, v)` | Yes, when `k` and `v` are proven non-null and the map is only read (same section) |
 
-## API 31+ (MIN_SDK_COPY_OF)
+## API 31+, Java 10+ (`List.copyOf`, `Set.copyOf`, `Map.copyOf`)
 
 | Pattern | Replacement | Auto-fix |
 | --- | --- | --- |
@@ -108,7 +110,7 @@ beside a `List.size() == 0`, or a `Map.get(0)` beside a `List.get(0)`.
 | `Collections.unmodifiableMap(Map.of(...))` / `Map.ofEntries(...)` / `Map.copyOf(map)` | `Map.copyOf(...)` | Yes, when the map is only read; any other argument is not reported (same section) |
 | `Collections.unmodifiableSet(Set.of(...))` / `Set.copyOf(set)` | `Set.copyOf(...)` | Yes, when the set is only read; any other argument is not reported (same section) |
 
-## API 33+ (MIN_SDK_IS_BLANK / MIN_SDK_TO_ARRAY_GENERATOR)
+## API 33+, Java 11+ (`String.isBlank`, `Collection.toArray(IntFunction)`)
 
 | Pattern | Replacement | Auto-fix |
 | --- | --- | --- |
@@ -119,15 +121,15 @@ beside a `List.size() == 0`, or a `Map.get(0)` beside a `List.get(0)`.
 | `.strip().length() != 0` / `> 0` | `!receiver.isBlank()` | Yes, same receiver gate |
 | Reversed strip forms (`0 != ...` etc.) | `.isBlank()` or negated | Yes, same receiver gate |
 
-## API 34+ (MIN_SDK_FORMATTED)
+## API 34+ (`String.formatted`: Java 15+, `Stream.toList`: Java 16+)
 
 | Pattern | Replacement | Auto-fix |
 | --- | --- | --- |
-| `String.format("literal", args)` | `"literal".formatted(args)` | Yes |
-| `String.format("literal")` (single argument, a string literal whose decoded characters hold no `%`) | the literal directly | Yes |
-| `.collect(Collectors.toUnmodifiableList())` | `.toList()` | Yes, when the stream is proven to hold no null, the list is only read, and a local it initializes is written `var` or with the stream's own element type (see "Not flagged by check (runtime behavior)") |
+| `String.format("literal", args)` | `"literal".formatted(args)` | Yes, from Java 15 |
+| `String.format("literal")` (single argument, a string literal whose decoded characters hold no `%`) | the literal directly | Yes, from Java 15 |
+| `.collect(Collectors.toUnmodifiableList())` | `.toList()` | From Java 16. Yes, when the stream is proven to hold no null, the list is only read, and a local it initializes is written `var` or with the stream's own element type (see "Not flagged by check (runtime behavior)") |
 
-## API 35+ (MIN_SDK_GET_FIRST_LAST)
+## API 35+, Java 21+ (`getFirst`, `getLast`, `removeFirst`, `removeLast`)
 
 | Pattern | Replacement | Auto-fix |
 | --- | --- | --- |

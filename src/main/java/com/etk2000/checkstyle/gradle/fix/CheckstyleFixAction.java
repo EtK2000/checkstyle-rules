@@ -133,6 +133,8 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 
 		Property<Integer> getDryRunTotal();
 
+		Property<String> getJavaRelease();
+
 		Property<String> getMaxLineLength();
 
 		Property<String> getMinSdk();
@@ -149,6 +151,24 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 	// file that never settles without cutting a slow one short
 	static final int MAX_FIX_PASSES = 6;
 	private static final List<String> LAST_IMPORT_GROUPS = List.of("java", "javax");
+	/** The fixable checks the bundled config hands {@code javaRelease}. */
+	static final Set<String> JAVA_RELEASE_GATED_CHECKS = Set.of(
+			JitInefficiencyCheck.class.getName(),
+			LambdaParameterTypeCheck.class.getName(),
+			PreferMathMethodCheck.class.getName(),
+			PreferSpecificApiCheck.class.getName(),
+			PreferStandardCharsetsCheck.class.getName(),
+			PreferStaticImportCheck.class.getName(),
+			PreferVarCheck.class.getName()
+	);
+	/** The fixable checks the bundled config hands {@code minSdk}. */
+	static final Set<String> MIN_SDK_GATED_CHECKS = Set.of(
+			JitInefficiencyCheck.class.getName(),
+			PreferMathMethodCheck.class.getName(),
+			PreferSpecificApiCheck.class.getName(),
+			PreferStandardCharsetsCheck.class.getName(),
+			PreferStaticImportCheck.class.getName()
+	);
 	private static final String ALLOWED_METHODS =
 			"findViewById,findViewWithTag,getArgument,getSystemService,requireViewById";
 	private static final String BLANK_LINE_AFTER_BREAK_ID = "BlankLineAfterBreak";
@@ -592,17 +612,26 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 		return createCheckerConfig(minSdk, LineLength.DEFAULT_MAX_LINE_LENGTH, null);
 	}
 
-	/**
-	 * The Checker the fix pipeline runs: every fixable check, each that measures a line held to
-	 * {@code maxLineLength}, with the user's {@code suppressions.xml} from {@code configDirectory}
-	 * applied when there is one, as the bundled config applies it, so a file {@code checkstyle}
-	 * reports clean is never rewritten.
-	 */
 	@CheckReturnValue
 	@Nonnull
 	@VisibleForTesting
 	static DefaultConfiguration createCheckerConfig(
 			@Nonnull String minSdk, int maxLineLength, @Nullable File configDirectory
+	) {
+		return createCheckerConfig(minSdk, String.valueOf(Integer.MAX_VALUE), maxLineLength, configDirectory);
+	}
+
+	/**
+	 * The Checker the fix pipeline runs: every fixable check, each that measures a line held to
+	 * {@code maxLineLength}, each gated on a platform given {@code minSdk} and {@code javaRelease}, with
+	 * the user's {@code suppressions.xml} from {@code configDirectory} applied when there is one, as
+	 * the bundled config applies it, so a file {@code checkstyle} reports clean is never rewritten.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	@VisibleForTesting
+	static DefaultConfiguration createCheckerConfig(
+			@Nonnull String minSdk, @Nonnull String javaRelease, int maxLineLength, @Nullable File configDirectory
 	) {
 		final var treeWalkerConfig = new DefaultConfiguration(TreeWalker.class.getName());
 		treeWalkerConfig.addProperty("tabWidth", String.valueOf(LineLength.TAB_WIDTH));
@@ -612,11 +641,9 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 				checkConfig.addProperty("validateEnhancedForLoopVariable", "false");
 			if (hasLineLimit(checkName))
 				checkConfig.addProperty(LineLength.MAX_LINE_LENGTH_PROPERTY, String.valueOf(maxLineLength));
-			if (checkName.equals(JitInefficiencyCheck.class.getName())
-					|| checkName.equals(PreferMathMethodCheck.class.getName())
-					|| checkName.equals(PreferSpecificApiCheck.class.getName())
-					|| checkName.equals(PreferStandardCharsetsCheck.class.getName())
-					|| checkName.equals(PreferStaticImportCheck.class.getName()))
+			if (JAVA_RELEASE_GATED_CHECKS.contains(checkName))
+				checkConfig.addProperty("javaRelease", javaRelease);
+			if (MIN_SDK_GATED_CHECKS.contains(checkName))
 				checkConfig.addProperty("minSdk", minSdk);
 			if (checkName.equals(PreferImportCheck.class.getName()))
 				checkConfig.addProperty("ignoredAnnotations", PreferImportCheck.DEFAULT_IGNORED_ANNOTATIONS);
@@ -1914,6 +1941,7 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 			classpath.write(classpathFile.toPath());
 			final var checkerConfig = createCheckerConfig(
 					params.getMinSdk().get(),
+					params.getJavaRelease().get(),
 					LineLength.parseMaxLineLength(params.getMaxLineLength().get()),
 					params.getConfigDirectory().isPresent() ? params.getConfigDirectory().get().getAsFile() : null
 			);

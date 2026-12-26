@@ -8,8 +8,8 @@ class InputLambdaParamMultilineAnnotatedBothLinesSliceViolation {
 	@interface B {}
 
 	void m() {
-		final Comparator<String> c = (@A String x, // violation: Annotated lambda parameter must use 'var' instead of 'String'.
-				@B String y) -> x.compareTo(y); // violation: Annotated lambda parameter must use 'var' instead of 'String'.
+		final Comparator<String> c = (@A String x, // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'.
+				@B String y) -> x.compareTo(y); // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'.
 	}
 }
 // === end ===
@@ -20,8 +20,8 @@ class InputLambdaParamMultilineAnnotatedOnFirstLineSliceViolation {
 	@interface A {}
 
 	void m() {
-		final Comparator<String> c = (@A String x, // violation: Annotated lambda parameter must use 'var' instead of 'String'.
-				String y) -> x.compareTo(y); // violation: Annotated lambda parameter must use 'var' instead of 'String'.
+		final Comparator<String> c = (@A String x, // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'.
+				String y) -> x.compareTo(y); // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'.
 	}
 }
 // === end ===
@@ -32,8 +32,8 @@ class InputLambdaParamMultilineAnnotatedOnSecondLineSliceViolation {
 	@interface A {}
 
 	void m() {
-		final Comparator<String> c = (String x, // violation: Annotated lambda parameter must use 'var' instead of 'String'.
-				@A String y) -> x.compareTo(y); // violation: Annotated lambda parameter must use 'var' instead of 'String'.
+		final Comparator<String> c = (String x, // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'.
+				@A String y) -> x.compareTo(y); // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'.
 	}
 }
 // === end ===
@@ -141,7 +141,7 @@ class InputLambdaParamMultilineBudgetWidestLastLineAtEqualityAnnotatedSliceViola
 
 	void m() {
 		final Comparator<Map<Character, String>> c = (
-				@A Map<Character, String> firstParameterPaddedTo37CharactersAbc, @B Map<Character, String> secondParameterPaddedTo37CharsAbcdefg) -> 0; // violation: Annotated lambda parameter must use 'var' instead of 'Map<Character, String>'. // violation: Annotated lambda parameter must use 'var' instead of 'Map<Character, String>'.
+				@A Map<Character, String> firstParameterPaddedTo37CharactersAbc, @B Map<Character, String> secondParameterPaddedTo37CharsAbcdefg) -> 0; // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'Map<Character, String>'. // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'Map<Character, String>'.
 	}
 }
 // === end ===
@@ -286,7 +286,7 @@ class InputLambdaParamMultilineSingleAnnotatedParamSliceViolation {
 
 	void m() {
 		final UnaryOperator<String> u = (
-				@A String x) -> x; // violation: Annotated lambda parameter must use 'var' instead of 'String'.
+				@A String x) -> x; // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'.
 	}
 }
 // === end ===
@@ -309,8 +309,8 @@ class InputLambdaParamMultilineStringLiteralMaskingToItselfSliceViolation {
 	}
 
 	void m() {
-		final Comparator<String> c = (@A(" ") String x, // violation: Annotated lambda parameter must use 'var' instead of 'String'.
-				@A(" ") String y) -> x.compareTo(y); // violation: Annotated lambda parameter must use 'var' instead of 'String'.
+		final Comparator<String> c = (@A(" ") String x, // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'.
+				@A(" ") String y) -> x.compareTo(y); // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'.
 	}
 }
 // === end ===
@@ -338,9 +338,9 @@ class InputLambdaParamMultilineThreeParamsFirstAnnotatedSliceViolation {
 	}
 
 	void m() {
-		final Tri t = (@A String a, // violation: Annotated lambda parameter must use 'var' instead of 'String'.
-				String b, // violation: Annotated lambda parameter must use 'var' instead of 'String'.
-				String c) -> a + b + c; // violation: Annotated lambda parameter must use 'var' instead of 'String'.
+		final Tri t = (@A String a, // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'.
+				String b, // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'.
+				String c) -> a + b + c; // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'.
 	}
 }
 // === end ===
@@ -354,9 +354,9 @@ class InputLambdaParamMultilineThreeParamsLastAnnotatedSliceViolation {
 	}
 
 	void m() {
-		final Tri t = (String a, // violation: Annotated lambda parameter must use 'var' instead of 'String'.
-				String b, // violation: Annotated lambda parameter must use 'var' instead of 'String'.
-				@A String c) -> a + b + c; // violation: Annotated lambda parameter must use 'var' instead of 'String'.
+		final Tri t = (String a, // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'.
+				String b, // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'.
+				@A String c) -> a + b + c; // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'.
 	}
 }
 // === end ===
@@ -370,9 +370,9 @@ class InputLambdaParamMultilineThreeParamsMiddleAnnotatedSliceViolation {
 	}
 
 	void m() {
-		final Tri t = (String a, // violation: Annotated lambda parameter must use 'var' instead of 'String'.
-				@A String b, // violation: Annotated lambda parameter must use 'var' instead of 'String'.
-				String c) -> a + b + c; // violation: Annotated lambda parameter must use 'var' instead of 'String'.
+		final Tri t = (String a, // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'.
+				@A String b, // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'.
+				String c) -> a + b + c; // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'.
 	}
 }
 // === end ===

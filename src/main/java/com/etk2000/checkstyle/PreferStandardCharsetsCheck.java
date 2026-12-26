@@ -29,7 +29,8 @@ import javax.annotation.Nullable;
  *   <li>Known charset-accepting methods/constructors (discovered via
  *       reflection) called with any non-{@code StandardCharsets} argument
  *       (string literals, String-typed variables, fields, parameters), when
- *       the {@code Charset} overload exists at {@code minSdk}</li>
+ *       the {@code Charset} overload exists at {@code minSdk} and
+ *       {@code javaRelease}</li>
  *   <li>{@code Charset.forName} called with one charset name literal, through
  *       a receiver resolving to {@code java.nio.charset.Charset} or a single
  *       static import of {@code forName}</li>
@@ -38,30 +39,31 @@ import javax.annotation.Nullable;
  *       {@code Charset} overload accepts the constant there</li>
  * </ul>
  *
- * <p>Respects {@code minSdk}: {@code StandardCharsets} requires Android
- * API 19+, so the check is suppressed when {@code minSdk < 19}, and an
- * overload added later on Android is only suggested from its own level.</p>
+ * <p>Respects {@code minSdk} and {@code javaRelease}: {@code StandardCharsets}
+ * requires Android API 19+ and Java 7, so the check is suppressed below
+ * either, and an overload added later is only suggested from its own level
+ * and release.</p>
  */
 public class PreferStandardCharsetsCheck extends AbstractResolvingCheck {
-	private static final int MIN_SDK_STANDARD_CHARSETS = 19;
+	private static final ApiLevel API_STANDARD_CHARSETS = new ApiLevel(19, 7);
 	private static final Map<String, String> CHARSET_MAP = buildCharsetMap();
 	/**
-	 * The Android API level of every JDK {@code Charset} overload newer than
-	 * {@link #MIN_SDK_STANDARD_CHARSETS} whose {@code String} sibling takes a
-	 * charset name, keyed by the declaring class and the method name
-	 * ({@code new} for a constructor). From the SDK's {@code api-versions.xml}.
+	 * The Android API level and Java release of every JDK {@code Charset} overload newer than
+	 * {@link #API_STANDARD_CHARSETS} whose {@code String} sibling takes a charset name, keyed by the
+	 * declaring class and the method name ({@code new} for a constructor). The levels come from the
+	 * SDK's {@code api-versions.xml}, the releases from the JDK's {@code @since} tags.
 	 */
-	private static final Map<String, Integer> CHARSET_OVERLOAD_MIN_SDK = Map.of(
-			"java.io.ByteArrayOutputStream#toString", 33,
-			"java.io.PrintStream#new", 33,
-			"java.io.PrintWriter#new", 33,
-			"java.net.URLDecoder#decode", 33,
-			"java.net.URLEncoder#encode", 33,
-			"java.nio.channels.Channels#newReader", 33,
-			"java.nio.channels.Channels#newWriter", 33,
-			"java.util.Formatter#new", 34,
-			"java.util.Properties#storeToXML", 35,
-			"java.util.Scanner#new", 34
+	private static final Map<String, ApiLevel> CHARSET_OVERLOAD_API = Map.of(
+			"java.io.ByteArrayOutputStream#toString", new ApiLevel(33, 10),
+			"java.io.PrintStream#new", new ApiLevel(33, 10),
+			"java.io.PrintWriter#new", new ApiLevel(33, 10),
+			"java.net.URLDecoder#decode", new ApiLevel(33, 10),
+			"java.net.URLEncoder#encode", new ApiLevel(33, 10),
+			"java.nio.channels.Channels#newReader", new ApiLevel(33, 11),
+			"java.nio.channels.Channels#newWriter", new ApiLevel(33, 11),
+			"java.util.Formatter#new", new ApiLevel(34, 10),
+			"java.util.Properties#storeToXML", new ApiLevel(35, 10),
+			"java.util.Scanner#new", new ApiLevel(34, 10)
 	);
 	/**
 	 * Checked exceptions a charset-name overload throws and its {@code Charset} overload does not: a
@@ -554,11 +556,14 @@ public class PreferStandardCharsetsCheck extends AbstractResolvingCheck {
 		return false;
 	}
 
-	/** Whether the {@code Charset} overload behind {@code call}'s {@code parameter} exists at {@code minSdk}. */
+	/**
+	 * Whether the {@code Charset} overload behind {@code call}'s {@code parameter} exists at
+	 * {@code minSdk} and {@code javaRelease}.
+	 */
 	@CheckReturnValue
 	private boolean isOverloadAvailable(@Nonnull CharsetParameter parameter, @Nonnull DetailAST call) {
 		final var key = parameter.overloadOwner() + '#' + callName(call);
-		return minSdkAtLeast(CHARSET_OVERLOAD_MIN_SDK.getOrDefault(key, MIN_SDK_STANDARD_CHARSETS));
+		return available(CHARSET_OVERLOAD_API.getOrDefault(key, API_STANDARD_CHARSETS));
 	}
 
 	/**
@@ -606,22 +611,27 @@ public class PreferStandardCharsetsCheck extends AbstractResolvingCheck {
 	 * check cannot load or read ({@link ReflectionUtil#readsExecutables}), read off its name alone: a
 	 * loaded class's own overloads answer instead, and none taking a {@code Charset} there means the
 	 * base level. A method of a name ({@code encode}), or a constructor of a simple class name
-	 * ({@code PrintStream}), that a later Android {@code Charset} overload has, waits for the latest
-	 * such level, since any of them may be the one called.
+	 * ({@code PrintStream}), that a later {@code Charset} overload has, waits for the latest such
+	 * level and release, since any of them may be the one called.
 	 */
 	@CheckReturnValue
 	private boolean isUnresolvedOverloadAvailable(@Nonnull DetailAST call, @Nullable String callName) {
 		final var className = call.getType() == TokenTypes.LITERAL_NEW ? AstText.findNewClassName(call) : null;
 		final var simpleClassName = className == null ? null : className.substring(className.lastIndexOf('.') + 1);
-		var level = MIN_SDK_STANDARD_CHARSETS;
-		for (var entry : CHARSET_OVERLOAD_MIN_SDK.entrySet()) {
+		var level = API_STANDARD_CHARSETS;
+		for (var entry : CHARSET_OVERLOAD_API.entrySet()) {
 			final var key = entry.getKey();
 			final var owner = key.substring(key.lastIndexOf('.', key.indexOf('#')) + 1, key.indexOf('#'));
 			final var member = key.substring(key.indexOf('#') + 1);
-			if (member.equals(callName) && (simpleClassName == null || owner.equals(simpleClassName)))
-				level = Math.max(level, entry.getValue());
+			if (member.equals(callName) && (simpleClassName == null || owner.equals(simpleClassName))) {
+				final var overload = entry.getValue();
+				level = new ApiLevel(
+						Math.max(level.minSdk(), overload.minSdk()),
+						Math.max(level.javaRelease(), overload.javaRelease())
+				);
+			}
 		}
-		return minSdkAtLeast(level);
+		return available(level);
 	}
 
 	private void visitCall(@Nonnull DetailAST ast) {
@@ -684,7 +694,7 @@ public class PreferStandardCharsetsCheck extends AbstractResolvingCheck {
 
 	@Override
 	protected void visitScopedToken(@Nonnull DetailAST ast) {
-		if (minSdkAtLeast(MIN_SDK_STANDARD_CHARSETS))
+		if (available(API_STANDARD_CHARSETS))
 			visitCall(ast);
 	}
 }

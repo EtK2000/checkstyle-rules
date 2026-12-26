@@ -4,7 +4,7 @@ package com.etk2000.checkstyle.inputs.prefervar;
 // imports: java.util.ArrayList
 class InputPreferVarExactForInitDiamondConvertsSliceViolation {
 	void m(boolean flag) {
-		for (ArrayList<String> items = new ArrayList<>(); flag; flag = false) // violation: Local variable must use 'var' instead of an explicit type.
+		for (ArrayList<String> items = new ArrayList<>(); flag; flag = false) // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 			System.out.println(items);
 	}
 }
@@ -14,7 +14,7 @@ class InputPreferVarExactForInitDiamondConvertsSliceViolation {
 // imports: java.util.List
 class InputPreferVarForEachSliceViolation {
 	void m(List<String> list) {
-		for (String item : list) // violation: For-each variable must use 'var' instead of an explicit type.
+		for (String item : list) // violation [javaRelease>=10]: For-each variable must use 'var' instead of an explicit type.
 			System.out.println(item);
 	}
 }
@@ -25,7 +25,7 @@ class InputPreferVarForEachSliceViolation {
 // imports: javax.annotation.Nonnull
 class InputPreferVarForEachAnnotatedSliceViolation {
 	void m(List<String> list) {
-		for (@Nonnull String item : list) // violation: For-each variable must use 'var' instead of an explicit type.
+		for (@Nonnull String item : list) // violation [javaRelease>=10]: For-each variable must use 'var' instead of an explicit type.
 			System.out.println(item);
 	}
 }
@@ -38,7 +38,7 @@ class InputPreferVarForEachAnnotationAndFinalOnPrevLineSliceViolation {
 	void m(List<String> list) {
 		for (
 				@Nonnull final
-				String item : list) // violation: For-each variable must use 'var' instead of an explicit type.
+				String item : list) // violation [javaRelease>=10]: For-each variable must use 'var' instead of an explicit type.
 			System.out.println(item);
 	}
 }
@@ -51,7 +51,7 @@ class InputPreferVarForEachAnnotationAndFinalOnVarLineSliceViolation {
 	void m(List<String> list) {
 		for (
 				@Nonnull
-				final String item : list) // violation: For-each variable must use 'var' instead of an explicit type.
+				final String item : list) // violation [javaRelease>=10]: For-each variable must use 'var' instead of an explicit type.
 			System.out.println(item);
 	}
 }
@@ -64,7 +64,7 @@ class InputPreferVarForEachAnnotationOnPreviousLineSliceViolation {
 	void m(List<String> list) {
 		for (
 				@Nonnull
-				String item : list) // violation: For-each variable must use 'var' instead of an explicit type.
+				String item : list) // violation [javaRelease>=10]: For-each variable must use 'var' instead of an explicit type.
 			System.out.println(item);
 	}
 }
@@ -76,7 +76,7 @@ class InputPreferVarForEachBlankBetweenParenAndDeclSliceViolation {
 	void m(List<String> list) {
 		for (
 
-				String item : list) // violation: For-each variable must use 'var' instead of an explicit type.
+				String item : list) // violation [javaRelease>=10]: For-each variable must use 'var' instead of an explicit type.
 			System.out.println(item);
 	}
 }
@@ -85,7 +85,7 @@ class InputPreferVarForEachBlankBetweenParenAndDeclSliceViolation {
 // === case: for_each_boxed_element_type_over_a_matching_array ===
 class InputPreferVarForEachBoxedElementTypeOverAMatchingArraySliceViolation {
 	void m(Integer[] counts) {
-		for (Integer count : counts) // violation: For-each variable must use 'var' instead of an explicit type.
+		for (Integer count : counts) // violation [javaRelease>=10]: For-each variable must use 'var' instead of an explicit type.
 			System.out.println(count);
 	}
 }
@@ -97,7 +97,7 @@ class InputPreferVarForEachBoxedElementTypeOverAMatchingArraySliceViolation {
 // imports: java.util.List
 class InputPreferVarForEachCloseableOverInputStreamsWarnsSliceViolation {
 	void m(List<InputStream> streams) {
-		for (Closeable stream : streams) // violation (warning): For-each variable should use 'var' instead of an explicit type.
+		for (Closeable stream : streams) // violation (warning) [javaRelease>=10]: For-each variable should use 'var' instead of an explicit type.
 			System.out.println(stream);
 	}
 }
@@ -108,7 +108,7 @@ class InputPreferVarForEachCloseableOverInputStreamsWarnsSliceViolation {
 // imports: java.util.List
 class InputPreferVarForEachCollectionOverListsWarnsSliceViolation {
 	void m(List<List<String>> lists) {
-		for (Collection<String> values : lists) // violation (warning): For-each variable should use 'var' instead of an explicit type.
+		for (Collection<String> values : lists) // violation (warning) [javaRelease>=10]: For-each variable should use 'var' instead of an explicit type.
 			System.out.println(values);
 	}
 }
@@ -118,7 +118,7 @@ class InputPreferVarForEachCollectionOverListsWarnsSliceViolation {
 // imports: java.util.List
 class InputPreferVarForEachElementOfAGenericCallWarnsSliceViolation {
 	void m() {
-		for (String item : List.of("a", "b")) // violation (warning): For-each variable should use 'var' instead of an explicit type.
+		for (String item : List.of("a", "b")) // violation (warning) [javaRelease>=10]: For-each variable should use 'var' instead of an explicit type.
 			System.out.println(item);
 	}
 }
@@ -128,7 +128,7 @@ class InputPreferVarForEachElementOfAGenericCallWarnsSliceViolation {
 // imports: java.util.List
 class InputPreferVarForEachFinalSliceViolation {
 	void m(List<String> l) {
-		for (final String i : l) // violation: For-each variable must use 'var' instead of an explicit type.
+		for (final String i : l) // violation [javaRelease>=10]: For-each variable must use 'var' instead of an explicit type.
 			System.out.println(i);
 	}
 }
@@ -140,7 +140,7 @@ class InputPreferVarForEachFinalOnlyPrevLineSliceViolation {
 	void m(List<String> list) {
 		for (
 				final
-				String item : list) // violation: For-each variable must use 'var' instead of an explicit type.
+				String item : list) // violation [javaRelease>=10]: For-each variable must use 'var' instead of an explicit type.
 			System.out.println(item);
 	}
 }
@@ -151,7 +151,7 @@ class InputPreferVarForEachFinalOnlyPrevLineSliceViolation {
 // imports: java.util.Map
 class InputPreferVarForEachFinalQualifiedGenericElementTypeConvertsSliceViolation {
 	void m(List<Map.Entry<String, Integer>> entries) {
-		for (final java.util.Map.Entry<String, Integer> entry : entries) // violation: For-each variable must use 'var' instead of an explicit type.
+		for (final java.util.Map.Entry<String, Integer> entry : entries) // violation [javaRelease>=10]: For-each variable must use 'var' instead of an explicit type.
 			System.out.println(entry);
 	}
 }
@@ -162,7 +162,7 @@ class InputPreferVarForEachFinalQualifiedGenericElementTypeConvertsSliceViolatio
 // imports: java.util.Map.Entry
 class InputPreferVarForEachGenericTypeSliceViolation {
 	void m(Map<String, Integer> map) {
-		for (Entry<String, Integer> entry : map.entrySet()) // violation: For-each variable must use 'var' instead of an explicit type.
+		for (Entry<String, Integer> entry : map.entrySet()) // violation [javaRelease>=10]: For-each variable must use 'var' instead of an explicit type.
 			System.out.println(entry);
 	}
 }
@@ -173,7 +173,7 @@ class InputPreferVarForEachGenericTypeSliceViolation {
 // imports: java.util.List
 class InputPreferVarForEachInputStreamOverInputStreamsConvertsSliceViolation {
 	void m(List<InputStream> streams) {
-		for (InputStream stream : streams) // violation: For-each variable must use 'var' instead of an explicit type.
+		for (InputStream stream : streams) // violation [javaRelease>=10]: For-each variable must use 'var' instead of an explicit type.
 			System.out.println(stream);
 	}
 }
@@ -200,7 +200,7 @@ class InputPreferVarForEachIterableReadingAFieldItsVariableShadowsWarnsSliceViol
 	Node item;
 
 	void m() {
-		for (Item item : item.children()) // violation (warning): For-each variable should use 'var' instead of an explicit type.
+		for (Item item : item.children()) // violation (warning) [javaRelease>=10]: For-each variable should use 'var' instead of an explicit type.
 			System.out.println(item);
 	}
 }
@@ -218,7 +218,7 @@ class InputPreferVarForEachIterableReadingAFieldOfItsVariableTypeConvertsSliceVi
 	Item item;
 
 	void m() {
-		for (Item item : item.children()) // violation: For-each variable must use 'var' instead of an explicit type.
+		for (Item item : item.children()) // violation [javaRelease>=10]: For-each variable must use 'var' instead of an explicit type.
 			System.out.println(item);
 	}
 }
@@ -231,7 +231,7 @@ class InputPreferVarForEachJoinExactlyAtLineBudgetSliceViolation {
 
 	void m() {
 		for (
-				String item : itemsHeldInAFieldWhoseNameIsLongEnoughToFillTheJoinedForEachHeaderExactlyUpToTheLineBudgetLimit) // violation: For-each variable must use 'var' instead of an explicit type.
+				String item : itemsHeldInAFieldWhoseNameIsLongEnoughToFillTheJoinedForEachHeaderExactlyUpToTheLineBudgetLimit) // violation [javaRelease>=10]: For-each variable must use 'var' instead of an explicit type.
 			System.out.println(item);
 	}
 }
@@ -244,7 +244,7 @@ class InputPreferVarForEachJoinOverLineBudgetFallsBackSliceViolation {
 
 	void m() {
 		for (
-				String item : itemsHeldInAFieldWhoseNameIsLongEnoughToFillTheJoinedForEachHeaderExactlyUpToTheLineBudgetLimits) // violation: For-each variable must use 'var' instead of an explicit type.
+				String item : itemsHeldInAFieldWhoseNameIsLongEnoughToFillTheJoinedForEachHeaderExactlyUpToTheLineBudgetLimits) // violation [javaRelease>=10]: For-each variable must use 'var' instead of an explicit type.
 			System.out.println(item);
 	}
 }
@@ -255,7 +255,7 @@ class InputPreferVarForEachJoinOverLineBudgetFallsBackSliceViolation {
 class InputPreferVarForEachOpenParenPrevLineSliceViolation {
 	void m(List<String> list) {
 		for (
-				String item : list) // violation: For-each variable must use 'var' instead of an explicit type.
+				String item : list) // violation [javaRelease>=10]: For-each variable must use 'var' instead of an explicit type.
 			System.out.println(item);
 	}
 }
@@ -266,7 +266,7 @@ class InputPreferVarForEachOpenParenPrevLineSliceViolation {
 class InputPreferVarForEachOpenParenWithTrailingCommentSliceViolation {
 	void m(List<String> list) {
 		for ( // header
-				String item : list) // violation: For-each variable must use 'var' instead of an explicit type.
+				String item : list) // violation [javaRelease>=10]: For-each variable must use 'var' instead of an explicit type.
 			System.out.println(item);
 	}
 }
@@ -276,7 +276,7 @@ class InputPreferVarForEachOpenParenWithTrailingCommentSliceViolation {
 // imports: java.util.List
 class InputPreferVarForEachPrimitiveArrayElementTypeSliceViolation {
 	void m(List<int[]> intRows) {
-		for (int[] row : intRows) // violation: For-each variable must use 'var' instead of an explicit type.
+		for (int[] row : intRows) // violation [javaRelease>=10]: For-each variable must use 'var' instead of an explicit type.
 			System.out.println(row.length);
 	}
 }
@@ -285,7 +285,7 @@ class InputPreferVarForEachPrimitiveArrayElementTypeSliceViolation {
 // === case: for_each_primitive_element_type_over_an_array ===
 class InputPreferVarForEachPrimitiveElementTypeOverAnArraySliceViolation {
 	void m(int[] sizes) {
-		for (int size : sizes) // violation: For-each variable must use 'var' instead of an explicit type.
+		for (int size : sizes) // violation [javaRelease>=10]: For-each variable must use 'var' instead of an explicit type.
 			System.out.println(size);
 	}
 }
@@ -295,9 +295,9 @@ class InputPreferVarForEachPrimitiveElementTypeOverAnArraySliceViolation {
 // imports: java.util.List
 class InputPreferVarForEachQualifiedElementTypeConvertsSliceViolation {
 	void m(String[] names, List<String[]> rows) {
-		for (java.lang.String name : names) // violation: For-each variable must use 'var' instead of an explicit type.
+		for (java.lang.String name : names) // violation [javaRelease>=10]: For-each variable must use 'var' instead of an explicit type.
 			System.out.println(name);
-		for (java.lang.String[] row : rows) // violation: For-each variable must use 'var' instead of an explicit type.
+		for (java.lang.String[] row : rows) // violation [javaRelease>=10]: For-each variable must use 'var' instead of an explicit type.
 			System.out.println(row.length);
 	}
 }
@@ -307,7 +307,7 @@ class InputPreferVarForEachQualifiedElementTypeConvertsSliceViolation {
 // imports: java.util.List
 class InputPreferVarForEachReferenceArrayElementTypeSliceViolation {
 	void m(List<String[]> rows) {
-		for (String[] row : rows) // violation: For-each variable must use 'var' instead of an explicit type.
+		for (String[] row : rows) // violation [javaRelease>=10]: For-each variable must use 'var' instead of an explicit type.
 			System.out.println(row.length);
 	}
 }
@@ -321,7 +321,7 @@ class InputPreferVarForEachTwoAnnotationsPrevLinesSliceViolation {
 		for (
 				@Nonnull
 				@SuppressWarnings("unused")
-				String item : list) // violation: For-each variable must use 'var' instead of an explicit type.
+				String item : list) // violation [javaRelease>=10]: For-each variable must use 'var' instead of an explicit type.
 			System.out.println(item);
 	}
 }
@@ -332,7 +332,7 @@ class InputPreferVarForEachTwoAnnotationsPrevLinesSliceViolation {
 class InputPreferVarForEachVarElementCopyConvertsSliceViolation {
 	void m(List<List<String>> rows) {
 		for (var row : rows) {
-			final List<String> copy = row; // violation: Local variable must use 'var' instead of an explicit type.
+			final List<String> copy = row; // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 			System.out.println(copy);
 		}
 	}
@@ -344,7 +344,7 @@ class InputPreferVarForEachVarElementCopyConvertsSliceViolation {
 class InputPreferVarForEachVarWildcardElementCopyWarnsSliceViolation {
 	void m(List<? extends List<String>> rows) {
 		for (var row : rows) {
-			final List<String> copy = row; // violation (warning): Local variable should use 'var' instead of an explicit type.
+			final List<String> copy = row; // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 			System.out.println(copy);
 		}
 	}
@@ -356,7 +356,7 @@ class InputPreferVarForEachVarWildcardElementCopyWarnsSliceViolation {
 // imports: java.util.List
 class InputPreferVarForEachWildcardElementWarnsSliceViolation {
 	void m(List<? extends InputStream> streams) {
-		for (InputStream stream : streams) // violation (warning): For-each variable should use 'var' instead of an explicit type.
+		for (InputStream stream : streams) // violation (warning) [javaRelease>=10]: For-each variable should use 'var' instead of an explicit type.
 			System.out.println(stream);
 	}
 }
@@ -368,7 +368,7 @@ class InputPreferVarForEachWildcardElementWarnsSliceViolation {
 // imports: java.util.List
 class InputPreferVarForInitReassignedBeyondTheConstructedTypeSliceViolation {
 	void m(boolean flag) {
-		for (List<String> items = new ArrayList<>(); flag; flag = false) { // violation (warning): Local variable should use 'var' instead of an explicit type.
+		for (List<String> items = new ArrayList<>(); flag; flag = false) { // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 			items = new LinkedList<>();
 			System.out.println(items);
 		}
@@ -381,7 +381,7 @@ class InputPreferVarForInitReassignedBeyondTheConstructedTypeSliceViolation {
 // imports: java.util.List
 class InputPreferVarForInitReassignedToTheConstructedTypeSliceViolation {
 	void m(boolean flag) {
-		for (List<String> items = new ArrayList<>(); flag; flag = false) { // violation (warning): Local variable should use 'var' instead of an explicit type.
+		for (List<String> items = new ArrayList<>(); flag; flag = false) { // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 			items = new ArrayList<>();
 			System.out.println(items);
 		}
@@ -392,7 +392,7 @@ class InputPreferVarForInitReassignedToTheConstructedTypeSliceViolation {
 // === case: for_loop_init ===
 class InputPreferVarForLoopInitSliceViolation {
 	void m() {
-		for (int i = 0; i < 10; ++i) // violation: Local variable must use 'var' instead of an explicit type.
+		for (int i = 0; i < 10; ++i) // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 			System.out.println(i);
 	}
 }
@@ -403,7 +403,7 @@ class InputPreferVarForLoopInitSliceViolation {
 // imports: java.util.List
 class InputPreferVarNarrowingForInitWarnsSliceViolation {
 	void m(boolean flag) {
-		for (List<String> items = new ArrayList<>(); flag; flag = false) // violation (warning): Local variable should use 'var' instead of an explicit type.
+		for (List<String> items = new ArrayList<>(); flag; flag = false) // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 			System.out.println(items);
 	}
 }
@@ -418,7 +418,7 @@ class InputPreferVarSuperFieldForEachBase {
 
 class InputPreferVarSuperFieldForEachSliceViolation extends InputPreferVarSuperFieldForEachBase {
 	void m() {
-		for (String name : super.names) // violation: For-each variable must use 'var' instead of an explicit type.
+		for (String name : super.names) // violation [javaRelease>=10]: For-each variable must use 'var' instead of an explicit type.
 			System.out.println(name);
 	}
 }

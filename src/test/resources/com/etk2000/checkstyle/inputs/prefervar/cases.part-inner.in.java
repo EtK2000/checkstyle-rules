@@ -13,7 +13,7 @@ class InputPreferVarInheritedClasspathFieldShadowsAnOuterFieldInANamedInnerClass
 
 		@Override
 		public int read() throws IOException {
-			final Closeable source = in; // violation (warning): Local variable should use 'var' instead of an explicit type.
+			final Closeable source = in; // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 			System.out.println(source);
 			return super.read();
 		}
@@ -36,7 +36,7 @@ class InputPreferVarInnerClassOfAGenericClassInheritedWarnsSliceViolation {
 
 	static class Strings extends Outer<String> {
 		void m() {
-			final Inner mine = inner(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+			final Inner mine = inner(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 			System.out.println(mine);
 		}
 	}
@@ -54,7 +54,7 @@ class InputPreferVarInnerClassOfAGenericClassWrittenInsideAClassNestedInARawSubc
 				void use() {
 					new Object() {
 						void nested() {
-							Inner copy = given; // violation (warning): Local variable should use 'var' instead of an explicit type.
+							Inner copy = given; // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 							copy = new Outer<Integer>().new Inner();
 							System.out.println(copy);
 						}
@@ -79,16 +79,16 @@ class InputPreferVarInnerClassOfAGenericClassWrittenInsideARawSubclassBesideAnot
 			void run(Inner given, MidInner givenMid) {
 				new Outer() {
 					void use() {
-						final Inner copy = given; // violation (warning): Local variable should use 'var' instead of an explicit type.
-						final MidInner kept = givenMid; // violation: Local variable must use 'var' instead of an explicit type.
+						final Inner copy = given; // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
+						final MidInner kept = givenMid; // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 						System.out.println(copy);
 						System.out.println(kept);
 					}
 				};
 				new Outer() {
 					void use() {
-						final MidInner kept = givenMid; // violation: Local variable must use 'var' instead of an explicit type.
-						final Inner copy = given; // violation (warning): Local variable should use 'var' instead of an explicit type.
+						final MidInner kept = givenMid; // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
+						final Inner copy = given; // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 						System.out.println(copy);
 						System.out.println(kept);
 					}
@@ -115,12 +115,12 @@ class InputPreferVarInnerClassOfAGenericClassWrittenInsideARawSubclassWarnsSlice
 		void run(Inner given, Raw raw) {
 			new Outer() {
 				void use() {
-					Inner copy = given; // violation (warning): Local variable should use 'var' instead of an explicit type.
+					Inner copy = given; // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 					copy = new Outer<Integer>().new Inner();
 					System.out.println(copy);
 				}
 			};
-			final Inner held = raw.held; // violation (warning): Local variable should use 'var' instead of an explicit type.
+			final Inner held = raw.held; // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 			System.out.println(held.value());
 		}
 	}
@@ -140,17 +140,17 @@ class InputPreferVarInnerClassOfAGenericClassWrittenInsideASubclassOfItsOwnTypeC
 		void run(Inner given, Typed typed) {
 			new Outer<T>() {
 				void use() {
-					final Inner copy = given; // violation: Local variable must use 'var' instead of an explicit type.
+					final Inner copy = given; // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 					System.out.println(copy);
 				}
 			};
 			new Object() {
 				void use() {
-					final Inner copy = given; // violation: Local variable must use 'var' instead of an explicit type.
+					final Inner copy = given; // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 					System.out.println(copy);
 				}
 			};
-			final Inner held = typed.held; // violation: Local variable must use 'var' instead of an explicit type.
+			final Inner held = typed.held; // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 			System.out.println(held);
 		}
 	}
@@ -171,7 +171,7 @@ class InputPreferVarInnerClassOfAGenericClassWrittenInsideASubclassWithAnUnresol
 		}
 
 		void run(Typed typed) {
-			final Inner held = typed.held; // violation (warning): Local variable should use 'var' instead of an explicit type.
+			final Inner held = typed.held; // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 			System.out.println(held);
 		}
 	}
@@ -187,7 +187,7 @@ class InputPreferVarInnerClassOfAGenericClassWrittenInsideASubclassWithOtherType
 		void run() {
 			new Outer<String>() {
 				void use() {
-					final Inner made = new Inner(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+					final Inner made = new Inner(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 					System.out.println(made);
 				}
 			};
@@ -210,7 +210,7 @@ class InputPreferVarInnerClassOfAGenericClassWrittenInsideAnIndirectSubclassWarn
 		}
 
 		void run(Typed typed) {
-			final Inner held = typed.held; // violation (warning): Local variable should use 'var' instead of an explicit type.
+			final Inner held = typed.held; // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 			System.out.println(held);
 		}
 	}
@@ -230,9 +230,9 @@ class InputPreferVarInnerClassOfAGenericClassWrittenInsideItConvertsSliceViolati
 		}
 
 		void m() {
-			final Inner called = inner(); // violation: Local variable must use 'var' instead of an explicit type.
-			final Inner created = new Inner(); // violation: Local variable must use 'var' instead of an explicit type.
-			final Inner read = field; // violation: Local variable must use 'var' instead of an explicit type.
+			final Inner called = inner(); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
+			final Inner created = new Inner(); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
+			final Inner read = field; // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 			System.out.println(called);
 			System.out.println(created);
 			System.out.println(read);
@@ -258,10 +258,10 @@ class InputPreferVarInnerClassOfAGenericClassWrittenRawWarnsSliceViolation {
 	}
 
 	void m() {
-		final Outer<String> strings = new Outer<>(); // violation: Local variable must use 'var' instead of an explicit type.
-		Outer.Inner raw = strings.inner(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Outer<String> strings = new Outer<>(); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
+		Outer.Inner raw = strings.inner(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		raw = new Outer<Integer>().inner();
-		final Outer.Inner read = strings.field; // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Outer.Inner read = strings.field; // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(raw.value());
 		System.out.println(read.value());
 	}
@@ -280,7 +280,7 @@ class InputPreferVarInnerClassOfAGenericRecordWrittenRawWarnsSliceViolation {
 	}
 
 	void m(Pair<String> pair) {
-		final Pair.Inner inner = pair.inner(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Pair.Inner inner = pair.inner(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(inner);
 	}
 }
@@ -298,7 +298,7 @@ class InputPreferVarInnerClassOfANonGenericClassWrittenQualifiedConvertsSliceVio
 	}
 
 	void m(Plain plain) {
-		final Plain.Inner inner = plain.inner(); // violation: Local variable must use 'var' instead of an explicit type.
+		final Plain.Inner inner = plain.inner(); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 		System.out.println(inner);
 	}
 }
@@ -316,7 +316,7 @@ class InputPreferVarInnerClassOfAnInnerClassOfAGenericClassWrittenInsideItConver
 			}
 
 			void m() {
-				final Deeper own = deeper(); // violation: Local variable must use 'var' instead of an explicit type.
+				final Deeper own = deeper(); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 				System.out.println(own);
 			}
 		}
@@ -338,7 +338,7 @@ class InputPreferVarInnerClassOfAnInnerClassOfAGenericClassWrittenRawWarnsSliceV
 	}
 
 	void m(Outer<String>.Inner typed) {
-		final Outer.Inner.Deeper deeper = typed.deeper(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Outer.Inner.Deeper deeper = typed.deeper(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(deeper);
 	}
 }
@@ -363,8 +363,8 @@ class InputPreferVarRawInnerOfGenericSupertypeMemberReadsItsErasureWarnsSliceVio
 		}
 
 		void m() {
-			final List<String> names = names(); // violation: Local variable must use 'var' instead of an explicit type.
-			final List<String> copy = field; // violation: Local variable must use 'var' instead of an explicit type.
+			final List<String> names = names(); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
+			final List<String> copy = field; // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 			System.out.println(names);
 			System.out.println(copy);
 		}
@@ -376,8 +376,8 @@ class InputPreferVarRawInnerOfGenericSupertypeMemberReadsItsErasureWarnsSliceVio
 		}
 
 		void m() {
-			final List<String> names = names(); // violation (warning): Local variable should use 'var' instead of an explicit type.
-			final List<String> copy = field; // violation (warning): Local variable should use 'var' instead of an explicit type.
+			final List<String> names = names(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
+			final List<String> copy = field; // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 			System.out.println(names);
 			System.out.println(copy);
 		}

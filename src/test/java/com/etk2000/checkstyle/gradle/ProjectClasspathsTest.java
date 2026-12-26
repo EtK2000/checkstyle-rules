@@ -7,11 +7,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.etk2000.checkstyle.ProjectClasspathFile;
+import com.etk2000.checkstyle.gradle.CheckstylePlugin.UnreadableConsumersWarning;
 import com.etk2000.checkstyle.gradle.fix.CheckstyleFixTask;
 
 import org.gradle.api.Action;
 import org.gradle.api.DefaultTask;
 import org.gradle.api.GradleException;
+import org.gradle.api.JavaVersion;
 import org.gradle.api.Project;
 import org.gradle.api.Task;
 import org.gradle.api.artifacts.transform.InputArtifact;
@@ -181,6 +183,13 @@ public class ProjectClasspathsTest {
 				Arguments.of(Collections.singletonMap("custom", "x"), "120"),
 				Arguments.of(Map.of("maxLineLength", 100), "100")
 		);
+	}
+
+	/** Spellings of release 8 a build script may hand {@code javaRelease}. */
+	@CheckReturnValue
+	@Nonnull
+	private static Stream<Object> oneDotEights() {
+		return Stream.of(JavaVersion.VERSION_1_8, "1.8");
 	}
 
 	@CheckReturnValue
@@ -512,6 +521,7 @@ public class ProjectClasspathsTest {
 		assertEquals(
 				Map.of(
 						"custom", "x",
+						"javaRelease", String.valueOf(Integer.MAX_VALUE),
 						"maxLineLength", "120",
 						"minSdk", String.valueOf(Integer.MAX_VALUE),
 						CheckstylePlugin.PROJECT_CLASSPATH_FILE_PROPERTY, HandProjectClasspath.fileOf(task).getAbsolutePath()
@@ -578,6 +588,36 @@ public class ProjectClasspathsTest {
 		);
 	}
 
+	/**
+	 * Each fix task runs at the values of the checkstyle task it mirrors, a task's own over the
+	 * extension's: the hint task at the lower of both, a fix task the build registers at
+	 * {@code checkstyleMain}'s.
+	 */
+	@Test
+	public void testFixTasksMirrorTheirCheckstyleTasks() throws Exception {
+		final var project = javaProject(p -> {
+			p.getExtensions().getByType(CheckstyleExtension.class).getConfigProperties().put("javaRelease", "21");
+			p.getTasks().named(
+					"checkstyleMain",
+					Checkstyle.class,
+					task -> task.setConfigProperties(Map.of("javaRelease", "17", "minSdk", "30"))
+			);
+			p.getTasks().named(
+					"checkstyleTest", Checkstyle.class, task -> task.setConfigProperties(Map.of("minSdk", "26"))
+			);
+			p.getTasks().register("checkstyleFixExtra", CheckstyleFixTask.class);
+		});
+		final var tasks = project.getTasks().withType(CheckstyleFixTask.class);
+		for (var name : List.of("checkstyleFix", "checkstyleFixExtra")) {
+			assertEquals("17", tasks.getByName(name).getJavaRelease().get(), name);
+			assertEquals("30", tasks.getByName(name).getMinSdk().get(), name);
+		}
+		assertEquals("21", tasks.getByName("checkstyleFixTest").getJavaRelease().get());
+		assertEquals("26", tasks.getByName("checkstyleFixTest").getMinSdk().get());
+		assertEquals("17", tasks.getByName("checkstyleFixHint").getJavaRelease().get());
+		assertEquals("26", tasks.getByName("checkstyleFixHint").getMinSdk().get());
+	}
+
 	@Test
 	public void testHandProjectClasspathGivesTheExtensionMapToATaskWithoutOwnProperties() throws Exception {
 		final var project = project("bare");
@@ -585,13 +625,21 @@ public class ProjectClasspathsTest {
 		task.setConfigProperties(null);
 		assertNull(task.getConfigProperties());
 		new HandProjectClasspath(
+				project.files(),
 				project.provider(() -> Map.of("maxLineLength", "120")),
+				project.provider(() -> "17"),
 				project.files(),
 				project.files(),
-				project.files()
+				project.getGradle().getSharedServices().registerIfAbsent(
+						UnreadableConsumersWarning.class.getName(),
+						UnreadableConsumersWarning.class
+				),
+				project.provider(() -> false)
 		).execute(task);
 		assertEquals(
 				Map.of(
+						"javaRelease",
+						"17",
 						"maxLineLength",
 						"120",
 						CheckstylePlugin.PROJECT_CLASSPATH_FILE_PROPERTY,
@@ -669,6 +717,75 @@ public class ProjectClasspathsTest {
 				Set.copyOf(classpathFileOf(checkstyleTest).sourceRoots())
 		);
 		assertEquals(Set.of(checkstyleMain, checkstyleTest), checkstyleDependenciesOfCheck(project));
+	}
+
+	/** Gradle spells release 8 {@code 1.8}, which Checkstyle cannot read as a number. */
+	@MethodSource("oneDotEights")
+	@ParameterizedTest
+	public void testJavaReleaseExplicitOneDotEightReadsAsEight(@Nonnull Object release) throws Exception {
+		final var project = javaPluginProject(p -> {
+			p.getExtensions().getByType(CheckstyleExtension.class).getConfigProperties().put("javaRelease", release);
+			p.getTasks().named(
+					"checkstyleTest", Checkstyle.class, task -> task.setConfigProperties(Map.of("javaRelease", release))
+			);
+		});
+		assertEquals(
+				"8",
+				runtimeProperties(project.getTasks().named("checkstyleMain", Checkstyle.class).get()).get("javaRelease")
+		);
+		assertEquals(
+				"8",
+				runtimeProperties(project.getTasks().named("checkstyleTest", Checkstyle.class).get()).get("javaRelease")
+		);
+		// reading a fix task's release realizes the checkstyle task it mirrors, which adds to the container
+		for (var task : List.copyOf(project.getTasks().withType(CheckstyleFixTask.class)))
+			assertEquals("8", task.getJavaRelease().get(), task.getName());
+	}
+
+	@Test
+	public void testJavaReleaseExplicitOnTheExtensionWins() throws Exception {
+		final var project = javaPluginProject(p -> {
+			p.getExtensions().getByType(CheckstyleExtension.class).getConfigProperties().put("javaRelease", "8");
+			p.getTasks().named("compileJava", JavaCompile.class, task -> task.getOptions().getRelease().set(11));
+		});
+		assertEquals(
+				"8",
+				runtimeProperties(project.getTasks().named("checkstyleMain", Checkstyle.class).get()).get("javaRelease")
+		);
+		for (var task : List.copyOf(project.getTasks().withType(CheckstyleFixTask.class)))
+			assertEquals("8", task.getJavaRelease().get(), task.getName());
+	}
+
+	@Test
+	public void testJavaReleaseExplicitOnTheTaskWins() throws Exception {
+		final var project = javaPluginProject(p -> {
+			p.getTasks().named("compileJava", JavaCompile.class, task -> task.getOptions().getRelease().set(11));
+			p.getTasks().named(
+					"checkstyleMain", Checkstyle.class, task -> task.setConfigProperties(Map.of("javaRelease", "9"))
+			);
+		});
+		assertEquals(
+				"9",
+				runtimeProperties(project.getTasks().named("checkstyleMain", Checkstyle.class).get()).get("javaRelease")
+		);
+	}
+
+	@Test
+	public void testJavaReleasePerSourceSetReachesCheckAndFixTasks() throws Exception {
+		final var project = javaPluginProject(p -> {
+			p.getTasks().named("compileJava", JavaCompile.class, task -> task.getOptions().getRelease().set(17));
+			p.getTasks().named("compileTestJava", JavaCompile.class, task -> task.getOptions().getRelease().set(11));
+		});
+		final var main = project.getTasks().named("checkstyleMain", Checkstyle.class).get();
+		final var test = project.getTasks().named("checkstyleTest", Checkstyle.class).get();
+		assertEquals("17", runtimeProperties(main).get("javaRelease"));
+		assertEquals("11", runtimeProperties(test).get("javaRelease"));
+		assertEquals("17", main.getInputs().getProperties().get("javaRelease"));
+		assertEquals("11", test.getInputs().getProperties().get("javaRelease"));
+		final var fixes = project.getTasks().withType(CheckstyleFixTask.class);
+		assertEquals("17", fixes.getByName("checkstyleFix").getJavaRelease().get());
+		assertEquals("11", fixes.getByName("checkstyleFixTest").getJavaRelease().get());
+		assertEquals("11", fixes.getByName("checkstyleFixHint").getJavaRelease().get());
 	}
 
 	/** A source set's own source directories, a custom one included, are the roots its checkstyle task lists. */
@@ -751,6 +868,7 @@ public class ProjectClasspathsTest {
 		assertFixTasksGet(project, maxLineLength, "21");
 		final var task = project.getTasks().named("checkstyleMain", Checkstyle.class).get();
 		final var expected = late == null ? new HashMap<String, Object>() : new HashMap<>(late);
+		expected.put("javaRelease", String.valueOf(Integer.MAX_VALUE));
 		expected.put("minSdk", "21");
 		expected.put(
 				CheckstylePlugin.PROJECT_CLASSPATH_FILE_PROPERTY, HandProjectClasspath.fileOf(task).getAbsolutePath()
@@ -813,6 +931,7 @@ public class ProjectClasspathsTest {
 		assertEquals(
 				Map.of(
 						"custom", "x",
+						"javaRelease", String.valueOf(Integer.MAX_VALUE),
 						"late", "y",
 						"minSdk", String.valueOf(Integer.MAX_VALUE),
 						CheckstylePlugin.PROJECT_CLASSPATH_FILE_PROPERTY, HandProjectClasspath.fileOf(task).getAbsolutePath()
@@ -913,13 +1032,13 @@ public class ProjectClasspathsTest {
 	}
 
 	@Test
-	public void testScriptBodyMinSdkIsStillOverwritten() throws Exception {
+	public void testScriptBodyMinSdkWins() throws Exception {
 		final var project = manifestProject(p ->
 				p.getExtensions().getByType(CheckstyleExtension.class).getConfigProperties().put("minSdk", "19")
 		);
-		assertFixTasksGet(project, "120", "21");
+		assertFixTasksGet(project, "120", "19");
 		assertEquals(
-				"21",
+				"19",
 				runtimeProperties(project.getTasks().named("checkstyleMain", Checkstyle.class).get()).get("minSdk")
 		);
 	}
@@ -939,6 +1058,7 @@ public class ProjectClasspathsTest {
 		assertEquals(
 				Map.of(
 						"extra", "x",
+						"javaRelease", String.valueOf(Integer.MAX_VALUE),
 						"maxLineLength", maxLineLength,
 						"minSdk", String.valueOf(Integer.MAX_VALUE),
 						CheckstylePlugin.PROJECT_CLASSPATH_FILE_PROPERTY, HandProjectClasspath.fileOf(task).getAbsolutePath()
@@ -959,6 +1079,7 @@ public class ProjectClasspathsTest {
 		assertEquals(
 				Map.of(
 						"custom", "x",
+						"javaRelease", String.valueOf(Integer.MAX_VALUE),
 						"minSdk", "21",
 						"own", "y",
 						CheckstylePlugin.PROJECT_CLASSPATH_FILE_PROPERTY, HandProjectClasspath.fileOf(task).getAbsolutePath()
@@ -1038,7 +1159,10 @@ public class ProjectClasspathsTest {
 						"checkstyleMain", Checkstyle.class, task -> task.setConfigProperties(Map.of("minSdk", "34"))
 				)
 		);
-		assertFixTasksGet(project, "120", "21");
+		final var tasks = project.getTasks().withType(CheckstyleFixTask.class);
+		assertEquals("34", tasks.getByName("checkstyleFix").getMinSdk().get());
+		assertEquals("21", tasks.getByName("checkstyleFixTest").getMinSdk().get());
+		assertEquals("21", tasks.getByName("checkstyleFixHint").getMinSdk().get());
 		assertEquals(
 				"34",
 				runtimeProperties(project.getTasks().named("checkstyleMain", Checkstyle.class).get()).get("minSdk")

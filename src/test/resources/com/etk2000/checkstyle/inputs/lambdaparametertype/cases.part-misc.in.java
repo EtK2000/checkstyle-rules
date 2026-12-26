@@ -11,7 +11,7 @@ class InputLambdaParamAnnotationArgCharCloseParenSliceViolation {
 	}
 
 	void m() {
-		final F c = (@A(')') int a, int y) -> {}; // violation: Annotated lambda parameter must use 'var' instead of 'int'. // violation: Annotated lambda parameter must use 'var' instead of 'int'.
+		final F c = (@A(')') int a, int y) -> {}; // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'int'. // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'int'.
 	}
 }
 // === end ===
@@ -24,7 +24,7 @@ class InputLambdaParamAnnotationArgCloseParenSliceViolation {
 	}
 
 	void m() {
-		final BiConsumer<String, String> c = (@A(")") String x, String y) -> {}; // violation: Annotated lambda parameter must use 'var' instead of 'String'. // violation: Annotated lambda parameter must use 'var' instead of 'String'.
+		final BiConsumer<String, String> c = (@A(")") String x, String y) -> {}; // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'. // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'.
 	}
 }
 // === end ===
@@ -37,7 +37,7 @@ class InputLambdaParamAnnotationArgCommaStringSliceViolation {
 	}
 
 	void m() {
-		final BiConsumer<String, String> c = (@A("a,b") String x, String y) -> {}; // violation: Annotated lambda parameter must use 'var' instead of 'String'. // violation: Annotated lambda parameter must use 'var' instead of 'String'.
+		final BiConsumer<String, String> c = (@A("a,b") String x, String y) -> {}; // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'. // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'.
 	}
 }
 // === end ===
@@ -50,7 +50,7 @@ class InputLambdaParamAnnotationArgOpenParenSliceViolation {
 	}
 
 	void m() {
-		final BiConsumer<String, String> c = (@A("(") String x, String y) -> {}; // violation: Annotated lambda parameter must use 'var' instead of 'String'. // violation: Annotated lambda parameter must use 'var' instead of 'String'.
+		final BiConsumer<String, String> c = (@A("(") String x, String y) -> {}; // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'. // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'.
 	}
 }
 // === end ===
@@ -63,7 +63,7 @@ class InputLambdaParamAnnotationArgStringArrowSliceViolation {
 	}
 
 	void m() {
-		final ObjIntConsumer<String> c = (@A(") ->") String x, int y) -> {}; // violation: Annotated lambda parameter must use 'var' instead of 'String'. // violation: Annotated lambda parameter must use 'var' instead of 'int'.
+		final ObjIntConsumer<String> c = (@A(") ->") String x, int y) -> {}; // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'. // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'int'.
 	}
 }
 // === end ===
@@ -74,7 +74,7 @@ class InputLambdaParamBlockCommentBeforeAnnotationSliceViolation {
 	@interface A {}
 
 	void m(List<String> list) {
-		list.forEach((/* c */ @A String x) -> System.out.println(x)); // violation: Annotated lambda parameter must use 'var' instead of 'String'.
+		list.forEach((/* c */ @A String x) -> System.out.println(x)); // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'.
 	}
 }
 // === end ===
@@ -114,7 +114,7 @@ class InputLambdaParamBlockCommentTrailingNameAnnotatedSliceViolation {
 	@interface A {}
 
 	void m(List<String> list) {
-		list.forEach((@A String x /* c */) -> System.out.println(x)); // violation: Annotated lambda parameter must use 'var' instead of 'String'.
+		list.forEach((@A String x /* c */) -> System.out.println(x)); // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'.
 	}
 }
 // === end ===
@@ -168,7 +168,7 @@ class InputLambdaParamNestedInnerAnnotationArgParenSliceViolation {
 	}
 
 	void m(List<List<String>> lists) {
-		lists.forEach(inner -> inner.forEach((@A(")") String y) -> System.out.println(y))); // violation: Annotated lambda parameter must use 'var' instead of 'String'.
+		lists.forEach(inner -> inner.forEach((@A(")") String y) -> System.out.println(y))); // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'.
 	}
 }
 // === end ===
@@ -223,7 +223,7 @@ class InputLambdaParamReplaceTypeWithVarAllPrimitiveTypesSliceViolation {
 	}
 
 	void m() {
-		final F f = (@A boolean a, byte b, char c, double d, float e, long g, short h) -> 0; // violation: Annotated lambda parameter must use 'var' instead of 'boolean'. // violation: Annotated lambda parameter must use 'var' instead of 'byte'. // violation: Annotated lambda parameter must use 'var' instead of 'char'. // violation: Annotated lambda parameter must use 'var' instead of 'double'. // violation: Annotated lambda parameter must use 'var' instead of 'float'. // violation: Annotated lambda parameter must use 'var' instead of 'long'. // violation: Annotated lambda parameter must use 'var' instead of 'short'.
+		final F f = (@A boolean a, byte b, char c, double d, float e, long g, short h) -> 0; // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'boolean'. // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'byte'. // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'char'. // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'double'. // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'float'. // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'long'. // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'short'.
 	}
 }
 // === end ===
@@ -234,7 +234,7 @@ class InputLambdaParamReplaceVarAnnotatedSliceViolation {
 	@interface A {}
 
 	void m(List<String> list) {
-		list.forEach((@A String x) -> System.out.println(x)); // violation: Annotated lambda parameter must use 'var' instead of 'String'.
+		list.forEach((@A String x) -> System.out.println(x)); // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'.
 	}
 }
 // === end ===
@@ -247,7 +247,7 @@ class InputLambdaParamReplaceVarAnnotationWithArgsSliceViolation {
 	}
 
 	void m() {
-		final BiConsumer<String, String> c = (@A("v") String x, String y) -> {}; // violation: Annotated lambda parameter must use 'var' instead of 'String'. // violation: Annotated lambda parameter must use 'var' instead of 'String'.
+		final BiConsumer<String, String> c = (@A("v") String x, String y) -> {}; // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'. // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'.
 	}
 }
 // === end ===
@@ -266,7 +266,7 @@ class InputLambdaParamReplaceVarAnnotationWithCommaArgsSliceViolation {
 	}
 
 	void m() {
-		final F c = (@A(x = 1, y = 2) Map<String, Integer> m, Integer x) -> 0; // violation: Annotated lambda parameter must use 'var' instead of 'Map<String, Integer>'. // violation: Annotated lambda parameter must use 'var' instead of 'Integer'.
+		final F c = (@A(x = 1, y = 2) Map<String, Integer> m, Integer x) -> 0; // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'Map<String, Integer>'. // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'Integer'.
 	}
 }
 // === end ===
@@ -279,7 +279,7 @@ class InputLambdaParamReplaceVarBothParamsAnnotatedSliceViolation {
 	@interface B {}
 
 	void m(List<String> list) {
-		list.sort((@A String x, @B String y) -> x.compareTo(y)); // violation: Annotated lambda parameter must use 'var' instead of 'String'. // violation: Annotated lambda parameter must use 'var' instead of 'String'.
+		list.sort((@A String x, @B String y) -> x.compareTo(y)); // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'. // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'.
 	}
 }
 // === end ===
@@ -290,7 +290,7 @@ class InputLambdaParamReplaceVarCStyleAnnotatedSliceViolation {
 	@interface A {}
 
 	void m() {
-		final BiConsumer<int[], String> c = (@A int a[], String y) -> {}; // violation: Annotated lambda parameter must use 'var' instead of 'int[]'. // violation: Annotated lambda parameter must use 'var' instead of 'String'.
+		final BiConsumer<int[], String> c = (@A int a[], String y) -> {}; // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'int[]'. // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'.
 	}
 }
 // === end ===
@@ -301,7 +301,7 @@ class InputLambdaParamReplaceVarCStyleBothSliceViolation {
 	@interface A {}
 
 	void m() {
-		final BiConsumer<int[], int[]> c = (@A int a[], int b[]) -> {}; // violation: Annotated lambda parameter must use 'var' instead of 'int[]'. // violation: Annotated lambda parameter must use 'var' instead of 'int[]'.
+		final BiConsumer<int[], int[]> c = (@A int a[], int b[]) -> {}; // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'int[]'. // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'int[]'.
 	}
 }
 // === end ===
@@ -312,7 +312,7 @@ class InputLambdaParamReplaceVarCStyleMultidimSliceViolation {
 	@interface A {}
 
 	void m() {
-		final BiConsumer<int[][], String> c = (@A int a[][], String y) -> {}; // violation: Annotated lambda parameter must use 'var' instead of 'int[][]'. // violation: Annotated lambda parameter must use 'var' instead of 'String'.
+		final BiConsumer<int[][], String> c = (@A int a[][], String y) -> {}; // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'int[][]'. // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'.
 	}
 }
 // === end ===
@@ -323,7 +323,7 @@ class InputLambdaParamReplaceVarCStyleNonAnnotatedSliceViolation {
 	@interface A {}
 
 	void m() {
-		final BiConsumer<String, int[]> c = (@A String x, int b[]) -> {}; // violation: Annotated lambda parameter must use 'var' instead of 'String'. // violation: Annotated lambda parameter must use 'var' instead of 'int[]'.
+		final BiConsumer<String, int[]> c = (@A String x, int b[]) -> {}; // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'. // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'int[]'.
 	}
 }
 // === end ===
@@ -334,7 +334,7 @@ class InputLambdaParamReplaceVarCStyleNonAnnotatedMultidimSliceViolation {
 	@interface A {}
 
 	void m() {
-		final BiConsumer<String, int[][]> c = (@A String x, int b[][]) -> {}; // violation: Annotated lambda parameter must use 'var' instead of 'String'. // violation: Annotated lambda parameter must use 'var' instead of 'int[][]'.
+		final BiConsumer<String, int[][]> c = (@A String x, int b[][]) -> {}; // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'. // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'int[][]'.
 	}
 }
 // === end ===
@@ -345,7 +345,7 @@ class InputLambdaParamReplaceVarFirstParamAnnotatedMultiSliceViolation {
 	@interface A {}
 
 	void m(List<String> list) {
-		list.sort((@A String x, String y) -> x.compareTo(y)); // violation: Annotated lambda parameter must use 'var' instead of 'String'. // violation: Annotated lambda parameter must use 'var' instead of 'String'.
+		list.sort((@A String x, String y) -> x.compareTo(y)); // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'. // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'.
 	}
 }
 // === end ===
@@ -356,7 +356,7 @@ class InputLambdaParamReplaceVarJavaStyleAnnotatedSliceViolation {
 	@interface A {}
 
 	void m() {
-		final BiConsumer<int[], String> c = (@A int[] a, String y) -> {}; // violation: Annotated lambda parameter must use 'var' instead of 'int[]'. // violation: Annotated lambda parameter must use 'var' instead of 'String'.
+		final BiConsumer<int[], String> c = (@A int[] a, String y) -> {}; // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'int[]'. // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'.
 	}
 }
 // === end ===
@@ -367,7 +367,7 @@ class InputLambdaParamReplaceVarJavaStyleNonAnnotatedSliceViolation {
 	@interface A {}
 
 	void m() {
-		final BiConsumer<String, int[]> c = (@A String x, int[] b) -> {}; // violation: Annotated lambda parameter must use 'var' instead of 'String'. // violation: Annotated lambda parameter must use 'var' instead of 'int[]'.
+		final BiConsumer<String, int[]> c = (@A String x, int[] b) -> {}; // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'. // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'int[]'.
 	}
 }
 // === end ===
@@ -380,7 +380,7 @@ class InputLambdaParamReplaceVarMultiAnnotationSliceViolation {
 	@interface B {}
 
 	void m(List<String> list) {
-		list.forEach((@A @B String x) -> System.out.println(x)); // violation: Annotated lambda parameter must use 'var' instead of 'String'.
+		list.forEach((@A @B String x) -> System.out.println(x)); // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'.
 	}
 }
 // === end ===
@@ -397,7 +397,7 @@ class InputLambdaParamReplaceTypeWithVarQualifiedTypeSliceViolation {
 		class Inner {}
 
 		void m() {
-			final F f = (@A Outer.Inner o) -> 0; // violation: Annotated lambda parameter must use 'var' instead of 'Outer.Inner'.
+			final F f = (@A Outer.Inner o) -> 0; // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'Outer.Inner'.
 		}
 	}
 }
@@ -417,7 +417,7 @@ class InputLambdaParamReplaceTypeWithVarQualifiedTypeInGroupSliceViolation {
 		}
 
 		void m() {
-			final F f = (@A Outer.Mid o, Outer.Mid.Leaf p) -> 0; // violation: Annotated lambda parameter must use 'var' instead of 'Outer.Mid'. // violation: Annotated lambda parameter must use 'var' instead of 'Outer.Mid.Leaf'.
+			final F f = (@A Outer.Mid o, Outer.Mid.Leaf p) -> 0; // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'Outer.Mid'. // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'Outer.Mid.Leaf'.
 		}
 	}
 }
@@ -429,7 +429,7 @@ class InputLambdaParamReplaceVarSecondParamAnnotatedMultiSliceViolation {
 	@interface A {}
 
 	void m(List<String> list) {
-		list.sort((String x, @A String y) -> x.compareTo(y)); // violation: Annotated lambda parameter must use 'var' instead of 'String'. // violation: Annotated lambda parameter must use 'var' instead of 'String'.
+		list.sort((String x, @A String y) -> x.compareTo(y)); // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'. // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'.
 	}
 }
 // === end ===
@@ -443,7 +443,7 @@ class InputLambdaParamReplaceVarThreeParamsLastSliceViolation {
 	}
 
 	void m() {
-		final F f = (String a, String b, @A String c) -> a + b + c; // violation: Annotated lambda parameter must use 'var' instead of 'String'. // violation: Annotated lambda parameter must use 'var' instead of 'String'. // violation: Annotated lambda parameter must use 'var' instead of 'String'.
+		final F f = (String a, String b, @A String c) -> a + b + c; // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'. // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'. // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'.
 	}
 }
 // === end ===
@@ -457,7 +457,7 @@ class InputLambdaParamReplaceVarThreeParamsMiddleSliceViolation {
 	}
 
 	void m() {
-		final F f = (String a, @A String b, String c) -> a + b + c; // violation: Annotated lambda parameter must use 'var' instead of 'String'. // violation: Annotated lambda parameter must use 'var' instead of 'String'. // violation: Annotated lambda parameter must use 'var' instead of 'String'.
+		final F f = (String a, @A String b, String c) -> a + b + c; // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'. // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'. // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String'.
 	}
 }
 // === end ===
@@ -471,7 +471,7 @@ class InputLambdaParamReplaceVarVarargsSliceViolation {
 	}
 
 	void m() {
-		final F f = (@A String... parts) -> parts.length; // violation: Annotated lambda parameter must use 'var' instead of 'String...'.
+		final F f = (@A String... parts) -> parts.length; // violation [javaRelease>=11]: Annotated lambda parameter must use 'var' instead of 'String...'.
 	}
 }
 // === end ===

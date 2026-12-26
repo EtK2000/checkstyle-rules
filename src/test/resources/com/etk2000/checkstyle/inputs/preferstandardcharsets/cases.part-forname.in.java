@@ -5,8 +5,8 @@ package com.etk2000.checkstyle.inputs.preferstandardcharsets;
 // imports: java.util.List
 class InputStandardCharsetsForNameAndLiteralOnOneLineSliceViolation {
 	List<Object> m(byte[] data, Charset fallback) throws Exception {
-		final var a = List.of(Charset.forName("UTF-8"), new String(data, "US-ASCII")); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'. // violation [minSdk>=19]: Use 'StandardCharsets.US_ASCII' instead of "US-ASCII".
-		return List.of(new String(data, "UTF-8"), Charset.forName("US-ASCII"), a, fallback); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of "UTF-8". // violation [minSdk>=19]: Use 'StandardCharsets.US_ASCII' instead of 'Charset.forName("US-ASCII")'.
+		final var a = List.of(Charset.forName("UTF-8"), new String(data, "US-ASCII")); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'. // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.US_ASCII' instead of "US-ASCII".
+		return List.of(new String(data, "UTF-8"), Charset.forName("US-ASCII"), a, fallback); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of "UTF-8". // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.US_ASCII' instead of 'Charset.forName("US-ASCII")'.
 	}
 }
 // === end ===
@@ -17,7 +17,7 @@ class InputStandardCharsetsForNameAndLiteralOnOneLineSliceViolation {
 class InputStandardCharsetsForNameArgumentOnItsOwnLineSliceViolation {
 	Charset m() {
 		return Charset.forName(
-				"UTF-8" // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+				"UTF-8" // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
 		);
 	}
 }
@@ -27,7 +27,7 @@ class InputStandardCharsetsForNameArgumentOnItsOwnLineSliceViolation {
 // imports: java.nio.charset.Charset
 class InputStandardCharsetsForNameAsCharsetArgumentSliceViolation {
 	String m(byte[] data, Charset fallback) {
-		return new String(data, Charset.forName("UTF-8")); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+		return new String(data, Charset.forName("UTF-8")); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
 	}
 }
 // === end ===
@@ -36,7 +36,7 @@ class InputStandardCharsetsForNameAsCharsetArgumentSliceViolation {
 // imports: java.nio.charset.Charset
 class InputStandardCharsetsForNameChainedSliceViolation {
 	Charset m() {
-		final var name = Charset.forName("UTF-8").name(); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+		final var name = Charset.forName("UTF-8").name(); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
 		return Charset.forName(name);
 	}
 }
@@ -46,7 +46,7 @@ class InputStandardCharsetsForNameChainedSliceViolation {
 // imports: java.nio.charset.Charset
 class InputStandardCharsetsForNameChainedStatementSliceViolation {
 	void m(Charset fallback) {
-		Charset.forName("UTF-8").aliases(); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+		Charset.forName("UTF-8").aliases(); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
 	}
 }
 // === end ===
@@ -56,11 +56,11 @@ class InputStandardCharsetsForNameChainedStatementSliceViolation {
 // imports: java.nio.charset.Charset
 class InputStandardCharsetsForNameCommentInsideCallSliceViolation {
 	void m(Charset fallback) {
-		final var a = Charset.forName(/* c */ "UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
-		final var b = Charset.forName("UTF-8" /* c */); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
-		final var c = Charset./* c */forName("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
-		final var d = Charset /* c */.forName("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
-		final var e = Charset.forName /* c */("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+		final var a = Charset.forName(/* c */ "UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+		final var b = Charset.forName("UTF-8" /* c */); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+		final var c = Charset./* c */forName("UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+		final var d = Charset /* c */.forName("UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+		final var e = Charset.forName /* c */("UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
 	}
 }
 // === end ===
@@ -70,7 +70,7 @@ class InputStandardCharsetsForNameCommentInsideCallSliceViolation {
 // imports: java.util.List
 class InputStandardCharsetsForNameCommentLikeSiblingLiteralsSliceViolation {
 	List<Object> m(Charset fallback) {
-		return List.of("/*", Charset.forName("UTF-8"), "*/", fallback); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+		return List.of("/*", Charset.forName("UTF-8"), "*/", fallback); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
 	}
 }
 // === end ===
@@ -79,9 +79,9 @@ class InputStandardCharsetsForNameCommentLikeSiblingLiteralsSliceViolation {
 // imports: java.nio.charset.Charset
 class InputStandardCharsetsForNameCommentsOutsideCallSliceViolation {
 	void m(Charset fallback) {
-		final var a = /* d */ Charset.forName("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
-		final var b = Charset.forName("UTF-8") /* c */.name(); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
-		final var c = Charset.forName("UTF-8"); /* trailing */ // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+		final var a = /* d */ Charset.forName("UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+		final var b = Charset.forName("UTF-8") /* c */.name(); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+		final var c = Charset.forName("UTF-8"); /* trailing */ // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
 	}
 }
 // === end ===
@@ -90,14 +90,14 @@ class InputStandardCharsetsForNameCommentsOutsideCallSliceViolation {
 // imports: java.nio.charset.Charset
 class InputStandardCharsetsForNameEveryConstantAndAliasSliceViolation {
 	void m(Charset fallback) {
-		final var a = Charset.forName("US-ASCII"); // violation [minSdk>=19]: Use 'StandardCharsets.US_ASCII' instead of 'Charset.forName("US-ASCII")'.
-		final var b = Charset.forName("ISO-8859-1"); // violation [minSdk>=19]: Use 'StandardCharsets.ISO_8859_1' instead of 'Charset.forName("ISO-8859-1")'.
-		final var c = Charset.forName("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
-		final var d = Charset.forName("UTF-16BE"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_16BE' instead of 'Charset.forName("UTF-16BE")'.
-		final var e = Charset.forName("UTF-16LE"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_16LE' instead of 'Charset.forName("UTF-16LE")'.
-		final var f = Charset.forName("UTF-16"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_16' instead of 'Charset.forName("UTF-16")'.
-		final var g = Charset.forName("latin1"); // violation [minSdk>=19]: Use 'StandardCharsets.ISO_8859_1' instead of 'Charset.forName("latin1")'.
-		final var h = Charset.forName("utf8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("utf8")'.
+		final var a = Charset.forName("US-ASCII"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.US_ASCII' instead of 'Charset.forName("US-ASCII")'.
+		final var b = Charset.forName("ISO-8859-1"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.ISO_8859_1' instead of 'Charset.forName("ISO-8859-1")'.
+		final var c = Charset.forName("UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+		final var d = Charset.forName("UTF-16BE"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_16BE' instead of 'Charset.forName("UTF-16BE")'.
+		final var e = Charset.forName("UTF-16LE"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_16LE' instead of 'Charset.forName("UTF-16LE")'.
+		final var f = Charset.forName("UTF-16"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_16' instead of 'Charset.forName("UTF-16")'.
+		final var g = Charset.forName("latin1"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.ISO_8859_1' instead of 'Charset.forName("latin1")'.
+		final var h = Charset.forName("utf8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("utf8")'.
 	}
 }
 // === end ===
@@ -106,9 +106,9 @@ class InputStandardCharsetsForNameEveryConstantAndAliasSliceViolation {
 // imports: java.nio.charset.Charset
 // imports: java.util.function.Supplier
 class InputStandardCharsetsForNameFieldInitializerAndLambdaSliceViolation {
-	static final Charset DEFAULT = Charset.forName("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+	static final Charset DEFAULT = Charset.forName("UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
 
-	final Supplier<String> supplier = () -> Charset.forName("US-ASCII").name(); // violation [minSdk>=19]: Use 'StandardCharsets.US_ASCII' instead of 'Charset.forName("US-ASCII")'.
+	final Supplier<String> supplier = () -> Charset.forName("US-ASCII").name(); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.US_ASCII' instead of 'Charset.forName("US-ASCII")'.
 }
 // === end ===
 
@@ -119,11 +119,11 @@ class InputStandardCharsetsForNameFieldNamedForNameAndMethodNamedCharsetSliceVio
 	final Object forName = "field";
 
 	Charset Charset() {
-		return forName("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+		return forName("UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
 	}
 
 	Charset m() {
-		return Charset.forName("US-ASCII"); // violation [minSdk>=19]: Use 'StandardCharsets.US_ASCII' instead of 'Charset.forName("US-ASCII")'.
+		return Charset.forName("US-ASCII"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.US_ASCII' instead of 'Charset.forName("US-ASCII")'.
 	}
 }
 // === end ===
@@ -131,7 +131,7 @@ class InputStandardCharsetsForNameFieldNamedForNameAndMethodNamedCharsetSliceVio
 // === case: for_name_fully_qualified_receiver ===
 class InputStandardCharsetsForNameFullyQualifiedReceiverSliceViolation {
 	Object m() {
-		return java.nio.charset.Charset.forName("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+		return java.nio.charset.Charset.forName("UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
 	}
 }
 // === end ===
@@ -143,24 +143,24 @@ class InputStandardCharsetsForNameInsideEachTypeKindSliceViolation {
 		A;
 
 		Charset m() {
-			return Charset.forName("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+			return Charset.forName("UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
 		}
 	}
 
 	interface InInterface {
 		default Charset m() {
-			return Charset.forName("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+			return Charset.forName("UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
 		}
 	}
 
 	record InRecord() {
 		Charset m() {
-			return Charset.forName("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+			return Charset.forName("UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
 		}
 	}
 
 	@interface InAnnotation {
-		Charset DEFAULT = Charset.forName("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+		Charset DEFAULT = Charset.forName("UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
 	}
 }
 // === end ===
@@ -169,7 +169,7 @@ class InputStandardCharsetsForNameInsideEachTypeKindSliceViolation {
 // imports: java.nio.charset.Charset
 class InputStandardCharsetsForNameLocalClassDeclaredAfterCallSliceViolation {
 	Object m(Charset fallback) {
-		final var charset = Charset.forName("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+		final var charset = Charset.forName("UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
 		class Charset {
 			Object name() {
 				return "local";
@@ -188,7 +188,7 @@ class InputStandardCharsetsForNameLocalClassNamedInItsMemberHeaderSliceViolation
 		class Local {
 			class Inner extends Local {
 				Charset charset() {
-					return Charset.forName("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+					return Charset.forName("UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
 				}
 			}
 		}
@@ -200,7 +200,7 @@ class InputStandardCharsetsForNameLocalClassNamedInItsMemberHeaderSliceViolation
 // imports: java.nio.charset.Charset
 class InputStandardCharsetsForNameNestedSliceViolation {
 	Charset m() {
-		return Charset.forName(Charset.forName("UTF-8").name()); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+		return Charset.forName(Charset.forName("UTF-8").name()); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
 	}
 }
 // === end ===
@@ -210,7 +210,7 @@ class InputStandardCharsetsForNameNestedSliceViolation {
 // imports: java.util.List
 class InputStandardCharsetsForNameParenCharLiteralsSliceViolation {
 	List<Object> m(Charset fallback) {
-		return List.of('(', Charset.forName("UTF-8"), ')', fallback); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+		return List.of('(', Charset.forName("UTF-8"), ')', fallback); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
 	}
 }
 // === end ===
@@ -220,7 +220,7 @@ class InputStandardCharsetsForNameParenCharLiteralsSliceViolation {
 class InputStandardCharsetsForNameQualifierSplitAcrossLinesSliceViolation {
 	Object m() {
 		return java.nio.charset
-				.Charset.forName("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+				.Charset.forName("UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
 	}
 }
 // === end ===
@@ -231,7 +231,7 @@ class InputStandardCharsetsForNameQualifierSplitAcrossLinesSliceViolation {
 class InputStandardCharsetsForNameReceiverOnItsOwnLineSliceViolation {
 	Charset m() {
 		return Charset
-				.forName("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+				.forName("UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
 	}
 }
 // === end ===
@@ -245,7 +245,7 @@ class InputStandardCharsetsForNameSiblingMemberDeclaresCharsetSliceViolation {
 	}
 
 	Charset m() {
-		return Charset.forName("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+		return Charset.forName("UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
 	}
 }
 // === end ===
@@ -256,39 +256,39 @@ class InputStandardCharsetsForNameSiblingMemberDeclaresCharsetSliceViolation {
 // imports: java.util.function.Supplier
 class InputStandardCharsetsForNameStatementPositionsSliceViolation {
 	static {
-		Charset.forName("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+		Charset.forName("UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
 	}
 
 	final Runnable block = () -> {
-		Charset.forName("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+		Charset.forName("UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
 	};
-	final Runnable runnable = () -> Charset.forName("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
-	final Supplier<Charset> supplier = () -> Charset.forName("US-ASCII"); // violation [minSdk>=19]: Use 'StandardCharsets.US_ASCII' instead of 'Charset.forName("US-ASCII")'.
+	final Runnable runnable = () -> Charset.forName("UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+	final Supplier<Charset> supplier = () -> Charset.forName("US-ASCII"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.US_ASCII' instead of 'Charset.forName("US-ASCII")'.
 
 	void m(boolean flag, int value) {
-		Charset.forName("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+		Charset.forName("UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
 		if (flag)
-			Charset.forName("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+			Charset.forName("UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
 		else
-			Charset.forName("US-ASCII"); // violation [minSdk>=19]: Use 'StandardCharsets.US_ASCII' instead of 'Charset.forName("US-ASCII")'.
+			Charset.forName("US-ASCII"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.US_ASCII' instead of 'Charset.forName("US-ASCII")'.
 		while (flag)
-			Charset.forName("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
-		for (Charset.forName("UTF-8"); flag; Charset.forName("US-ASCII")) // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'. // violation [minSdk>=19]: Use 'StandardCharsets.US_ASCII' instead of 'Charset.forName("US-ASCII")'.
+			Charset.forName("UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+		for (Charset.forName("UTF-8"); flag; Charset.forName("US-ASCII")) // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'. // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.US_ASCII' instead of 'Charset.forName("US-ASCII")'.
 			System.out.println(value);
 		for (var i = 0; i < value; ++i)
-			Charset.forName("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+			Charset.forName("UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
 		for (var item : new int[]{value})
-			Charset.forName("US-ASCII"); // violation [minSdk>=19]: Use 'StandardCharsets.US_ASCII' instead of 'Charset.forName("US-ASCII")'.
-		do Charset.forName("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+			Charset.forName("US-ASCII"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.US_ASCII' instead of 'Charset.forName("US-ASCII")'.
+		do Charset.forName("UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
 		while (flag);
-		label: Charset.forName("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+		label: Charset.forName("UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
 		switch (value) {
-			case 1 -> Charset.forName("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+			case 1 -> Charset.forName("UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
 			default -> System.out.println(value);
 		}
 		switch (value) {
 			case 1:
-				Charset.forName("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+				Charset.forName("UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
 			case 2:
 				System.out.println(value);
 				break;
@@ -305,7 +305,7 @@ class InputStandardCharsetsForNameStatementPositionsSliceViolation {
 // imports: static java.nio.charset.Charset.forName
 class InputStandardCharsetsForNameStaticImportSliceViolation {
 	Charset m() {
-		return forName("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+		return forName("UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
 	}
 }
 // === end ===
@@ -315,7 +315,7 @@ class InputStandardCharsetsForNameStaticImportSliceViolation {
 // imports: java.util.List
 class InputStandardCharsetsForNameTwoOnOneLineSliceViolation {
 	List<Charset> m(Charset fallback) {
-		return List.of(Charset.forName("UTF-8"), Charset.forName("US-ASCII"), fallback); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'. // violation [minSdk>=19]: Use 'StandardCharsets.US_ASCII' instead of 'Charset.forName("US-ASCII")'.
+		return List.of(Charset.forName("UTF-8"), Charset.forName("US-ASCII"), fallback); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'. // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.US_ASCII' instead of 'Charset.forName("US-ASCII")'.
 	}
 }
 // === end ===
@@ -324,7 +324,7 @@ class InputStandardCharsetsForNameTwoOnOneLineSliceViolation {
 // imports: java.nio.charset.Charset
 class InputStandardCharsetsForNameUtf8SliceViolation {
 	Charset m() {
-		return Charset.forName("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+		return Charset.forName("UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
 	}
 }
 // === end ===
@@ -333,9 +333,9 @@ class InputStandardCharsetsForNameUtf8SliceViolation {
 // imports: java.nio.charset.Charset
 class InputStandardCharsetsForNameWhitespaceInsideCallSliceViolation {
 	void m(Charset fallback) {
-		final var a = Charset.forName( "UTF-8" ); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
-		final var b = Charset . forName("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
-		final var c = Charset.forName ("UTF-8"); // violation [minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+		final var a = Charset.forName( "UTF-8" ); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+		final var b = Charset . forName("UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
+		final var c = Charset.forName ("UTF-8"); // violation [javaRelease>=7][minSdk>=19]: Use 'StandardCharsets.UTF_8' instead of 'Charset.forName("UTF-8")'.
 	}
 }
 // === end ===

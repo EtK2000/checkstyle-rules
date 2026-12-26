@@ -38,10 +38,18 @@ public class BaseCheckTest {
 			@Nonnull String message
 	) {}
 
+	/**
+	 * What a marker predicate reads for a property an entry leaves unset, where the check's default
+	 * opens every gate: an entry without {@code javaRelease} runs at the newest release.
+	 */
+	private static final Map<String, String> MARKER_PROPERTY_DEFAULTS =
+			Map.of("javaRelease", String.valueOf(Integer.MAX_VALUE));
+	private static final Pattern PREDICATE_GROUP = Pattern.compile("\\[([^\\]]+)\\]");
 	private static final Pattern PREDICATE_PATTERN =
 			Pattern.compile("^\\s*(\\w+)\\s*(>=|<=|==|!=|>|<)\\s*([^=\\s]\\S*?)\\s*$");
+	/** A marker, with any number of {@code [predicate]} groups that must all hold. */
 	static final Pattern VIOLATION_MARKER =
-			Pattern.compile("// violation(?:\\s*\\((warning)\\))?(?:\\s*\\[([^\\]]+)\\])?(?:\\s*@(opener))?\\s*:");
+			Pattern.compile("// violation(?:\\s*\\((warning)\\))?((?:\\s*\\[[^\\]]+\\])*)(?:\\s*@(opener))?\\s*:");
 	private static final String CHECK_SUFFIX = "Check";
 
 	public static void assertCheckMatchesMarkers(
@@ -160,9 +168,7 @@ public class BaseCheckTest {
 	}
 
 	@CheckReturnValue
-	private static boolean evaluatePredicate(@Nullable String predicate, @Nonnull Map<String, String> properties) {
-		if (predicate == null)
-			return true;
+	private static boolean evaluatePredicate(@Nonnull String predicate, @Nonnull Map<String, String> properties) {
 		final var m = PREDICATE_PATTERN.matcher(predicate);
 		if (!m.matches()) {
 			throw new IllegalStateException(
@@ -172,7 +178,7 @@ public class BaseCheckTest {
 		final var key = m.group(1);
 		final var op = m.group(2);
 		final var rhsRaw = m.group(3);
-		final var lhsRaw = properties.get(key);
+		final var lhsRaw = properties.getOrDefault(key, MARKER_PROPERTY_DEFAULTS.get(key));
 		if (lhsRaw == null)
 			return false;
 		final var lhsInt = tryParseInt(lhsRaw);
@@ -316,7 +322,8 @@ public class BaseCheckTest {
 				final var curr = matches.get(j);
 				final var msgStart = curr.end();
 				final var msgEnd = j + 1 < matches.size() ? matches.get(j + 1).start() : line.length();
-				if (!evaluatePredicate(curr.group(2), properties))
+				final var predicates = PREDICATE_GROUP.matcher(curr.group(2)).results();
+				if (!predicates.allMatch(predicate -> evaluatePredicate(predicate.group(1), properties)))
 					continue;
 				final var severity = curr.group(1) != null ? SeverityLevel.WARNING : SeverityLevel.ERROR;
 				final var violationLine = "opener".equals(curr.group(3)) ? openerLine[i] : i;

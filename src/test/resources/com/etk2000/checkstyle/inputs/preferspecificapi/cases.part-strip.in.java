@@ -3,7 +3,7 @@ package com.etk2000.checkstyle.inputs.preferspecificapi;
 // === case: strip_is_blank_array_element_receiver ===
 class InputSpecificApiStripIsBlankArrayElementReceiverSliceViolation {
 	boolean m(String[] names) {
-		return names[0].strip().isEmpty(); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+		return names[0].strip().isEmpty(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 	}
 }
 // === end ===
@@ -12,7 +12,7 @@ class InputSpecificApiStripIsBlankArrayElementReceiverSliceViolation {
 // imports: com.etk2000.checkstyle.testhelpers.ClasspathDocSource
 class InputSpecificApiStripIsBlankBareCallBesideAClasspathOverloadOfAnotherAritySliceViolation extends ClasspathDocSource {
 	boolean m() {
-		return text("a", "b").strip().isEmpty(); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+		return text("a", "b").strip().isEmpty(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 	}
 
 	String text(String first, String second) {
@@ -25,7 +25,7 @@ class InputSpecificApiStripIsBlankBareCallBesideAClasspathOverloadOfAnotherArity
 // imports: com.etk2000.checkstyle.testhelpers.ClasspathValueSource
 class InputSpecificApiStripIsBlankBareCallInheritedFromAClasspathSupertypeReturningATypeVariableSliceViolation extends ClasspathValueSource<String> {
 	boolean m() {
-		return value().strip().isEmpty(); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+		return value().strip().isEmpty(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 	}
 }
 // === end ===
@@ -34,7 +34,7 @@ class InputSpecificApiStripIsBlankBareCallInheritedFromAClasspathSupertypeReturn
 // imports: com.etk2000.checkstyle.testhelpers.ClasspathDocSource
 class InputSpecificApiStripIsBlankBareCallInheritedFromAClasspathSupertypeReturningStringSliceViolation extends ClasspathDocSource {
 	boolean m() {
-		return label().strip().isEmpty(); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+		return label().strip().isEmpty(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 	}
 }
 // === end ===
@@ -43,7 +43,7 @@ class InputSpecificApiStripIsBlankBareCallInheritedFromAClasspathSupertypeReturn
 // imports: java.util.ArrayList
 class InputSpecificApiStripIsBlankBareCallInheritedFromAJdkSupertypeReturningItsStringTypeArgumentSliceViolation extends ArrayList<String> {
 	boolean m() {
-		return get(0).strip().isEmpty(); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+		return get(0).strip().isEmpty(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 	}
 }
 // === end ===
@@ -51,7 +51,7 @@ class InputSpecificApiStripIsBlankBareCallInheritedFromAJdkSupertypeReturningIts
 // === case: strip_is_blank_bare_call_inherited_from_a_jdk_supertype_returning_string ===
 class InputSpecificApiStripIsBlankBareCallInheritedFromAJdkSupertypeReturningStringSliceViolation extends Thread {
 	boolean m() {
-		return getName().strip().isEmpty(); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+		return getName().strip().isEmpty(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 	}
 }
 // === end ===
@@ -60,7 +60,7 @@ class InputSpecificApiStripIsBlankBareCallInheritedFromAJdkSupertypeReturningStr
 class InputSpecificApiStripIsBlankBareCallOnAClasspathOverrideNarrowedToStringSliceViolation {
 	abstract static class Narrowed implements CharSequence {
 		boolean m() {
-			return subSequence(0, 1).strip().isEmpty(); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+			return subSequence(0, 1).strip().isEmpty(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 		}
 
 		@Override
@@ -74,7 +74,7 @@ class InputSpecificApiStripIsBlankBareCallOnAClasspathOverrideNarrowedToStringSl
 // === case: strip_is_blank_cast_receiver ===
 class InputSpecificApiStripIsBlankCastReceiverSliceViolation {
 	boolean m(Object value) {
-		return ((String) value).strip().isEmpty(); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+		return ((String) value).strip().isEmpty(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 	}
 }
 // === end ===
@@ -83,7 +83,7 @@ class InputSpecificApiStripIsBlankCastReceiverSliceViolation {
 // skip-reason: cannot rewrite: unrecognized API pattern
 class InputSpecificApiStripIsBlankConcatenationReceiverSliceViolation {
 	boolean m(String a, String b) {
-		return (a + b).strip().length() == 0; // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().length() == 0'.
+		return (a + b).strip().length() == 0; // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().length() == 0'.
 	}
 }
 // === end ===
@@ -95,7 +95,7 @@ class InputSpecificApiStripIsBlankFieldReadThroughASameFileVariableSliceViolatio
 	}
 
 	boolean m(Holder holder) {
-		return holder.name.strip().isEmpty(); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+		return holder.name.strip().isEmpty(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 	}
 }
 // === end ===
@@ -110,7 +110,7 @@ class InputSpecificApiStripIsBlankInheritedSameFileCallReturningStringSliceViola
 
 	static class Derived extends Base {
 		boolean m() {
-			return source().strip().isEmpty(); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+			return source().strip().isEmpty(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 		}
 	}
 }
@@ -123,7 +123,7 @@ class InputSpecificApiStripIsBlankMethodReceiverSliceViolation {
 	}
 
 	void stripIsBlankMethodReceiver() {
-		if (getText().strip().isEmpty()) // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+		if (getText().strip().isEmpty()) // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 			return;
 	}
 }
@@ -132,7 +132,7 @@ class InputSpecificApiStripIsBlankMethodReceiverSliceViolation {
 // === case: strip_is_blank_new_string_receiver ===
 class InputSpecificApiStripIsBlankNewStringReceiverSliceViolation {
 	boolean m(char[] chars) {
-		return new String(chars).strip().isEmpty(); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+		return new String(chars).strip().isEmpty(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 	}
 }
 // === end ===
@@ -142,7 +142,7 @@ class InputSpecificApiStripIsBlankNewStringReceiverSliceViolation {
 class InputSpecificApiStripIsBlankOuterFieldReadInAClasspathSubclassOfAnotherFieldSliceViolation {
 	class Inner extends ClasspathDocField {
 		boolean blank() {
-			return label.strip().isEmpty(); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+			return label.strip().isEmpty(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 		}
 	}
 
@@ -153,7 +153,7 @@ class InputSpecificApiStripIsBlankOuterFieldReadInAClasspathSubclassOfAnotherFie
 // === case: strip_is_blank_pattern_variable_receiver ===
 class InputSpecificApiStripIsBlankPatternVariableReceiverSliceViolation {
 	boolean m(Object value) {
-		return value instanceof String text && text.strip().isEmpty(); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+		return value instanceof String text && text.strip().isEmpty(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 	}
 }
 // === end ===
@@ -161,7 +161,7 @@ class InputSpecificApiStripIsBlankPatternVariableReceiverSliceViolation {
 // === case: strip_is_blank_qualified_string_parameter ===
 class InputSpecificApiStripIsBlankQualifiedStringParameterSliceViolation {
 	boolean m(java.lang.String s) {
-		return s.strip().isEmpty(); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+		return s.strip().isEmpty(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 	}
 }
 // === end ===
@@ -170,7 +170,7 @@ class InputSpecificApiStripIsBlankQualifiedStringParameterSliceViolation {
 class InputSpecificApiStripIsBlankRecordComponentAccessorReturningStringSliceViolation {
 	record Named(String name) {
 		boolean m() {
-			return name().strip().isEmpty(); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+			return name().strip().isEmpty(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 		}
 	}
 }
@@ -189,7 +189,7 @@ class InputSpecificApiStripIsBlankSameFileCallBesideAnOverloadOfAnotherAritySlic
 	}
 
 	boolean m() {
-		return source().strip().isEmpty(); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+		return source().strip().isEmpty(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 	}
 
 	String source() {
@@ -212,7 +212,7 @@ class InputSpecificApiStripIsBlankSameFileCallOnACovariantNoArgumentOverrideBesi
 
 	static class Derived extends Base implements Runnable {
 		boolean m() {
-			return source().strip().isEmpty(); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+			return source().strip().isEmpty(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 		}
 
 		@Override
@@ -237,7 +237,7 @@ class InputSpecificApiStripIsBlankSameFileCallOnACovariantOverrideBesideAClasspa
 
 	static class Derived extends Base implements Runnable {
 		boolean m() {
-			return source("k").strip().isEmpty(); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+			return source("k").strip().isEmpty(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 		}
 
 		@Override
@@ -263,7 +263,7 @@ class InputSpecificApiStripIsBlankSameFileCallOnACovariantOverrideInAnAnonymousS
 	Base derived() {
 		return new Base() {
 			boolean m() {
-				return source("k").strip().isEmpty(); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+				return source("k").strip().isEmpty(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 			}
 
 			@Override
@@ -285,7 +285,7 @@ class InputSpecificApiStripIsBlankSameFileCallOnACovariantOverrideOfAPrimitiveBe
 
 	static class Derived extends Base implements Runnable {
 		boolean m() {
-			return source(1).strip().isEmpty(); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+			return source(1).strip().isEmpty(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 		}
 
 		@Override
@@ -320,7 +320,7 @@ class InputSpecificApiStripIsBlankSameFileCallOnACovariantOverrideOfASameFilePar
 
 	static class Leaf extends Derived {
 		boolean m(Key key) {
-			return source(key).strip().isEmpty(); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+			return source(key).strip().isEmpty(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 		}
 	}
 }
@@ -343,7 +343,7 @@ class InputSpecificApiStripIsBlankSameFileCallOnACovariantOverrideOfAnEnclosingT
 
 	class Leaf extends Derived {
 		boolean m(T key) {
-			return source(key).strip().isEmpty(); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+			return source(key).strip().isEmpty(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 		}
 	}
 }
@@ -366,7 +366,7 @@ class InputSpecificApiStripIsBlankSameFileCallOnACovariantOverrideReturningStrin
 
 	static class Leaf extends Derived {
 		boolean m() {
-			return source("k").strip().isEmpty(); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+			return source("k").strip().isEmpty(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 		}
 	}
 }
@@ -382,7 +382,7 @@ class InputSpecificApiStripIsBlankSameFileCallOnAnOverrideOfAClassTypeVariableRe
 
 	static class Derived<T> extends Base<T> {
 		boolean m(T key) {
-			return source(key).strip().isEmpty(); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+			return source(key).strip().isEmpty(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 		}
 
 		@Override
@@ -396,7 +396,7 @@ class InputSpecificApiStripIsBlankSameFileCallOnAnOverrideOfAClassTypeVariableRe
 // === case: strip_is_blank_same_file_call_returning_string ===
 class InputSpecificApiStripIsBlankSameFileCallReturningStringSliceViolation {
 	boolean m() {
-		return source().strip().isEmpty(); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+		return source().strip().isEmpty(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 	}
 
 	String source() {
@@ -408,7 +408,7 @@ class InputSpecificApiStripIsBlankSameFileCallReturningStringSliceViolation {
 // === case: strip_is_blank_same_file_overloads_all_returning_string ===
 class InputSpecificApiStripIsBlankSameFileOverloadsAllReturningStringSliceViolation {
 	boolean m() {
-		return text(1).strip().isEmpty(); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+		return text(1).strip().isEmpty(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 	}
 
 	String text(int index) {
@@ -425,7 +425,7 @@ class InputSpecificApiStripIsBlankSameFileOverloadsAllReturningStringSliceViolat
 class InputSpecificApiStripIsBlankSameFileReceiverParameterCallReturningStringSliceViolation {
 	static class Row {
 		boolean m() {
-			return source().strip().isEmpty(); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+			return source().strip().isEmpty(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 		}
 
 		String source(Row this) {
@@ -442,9 +442,9 @@ class InputSpecificApiStripIsBlankSameFileVarargsCallReturningStringSliceViolati
 	}
 
 	void m() {
-		System.out.println(join().strip().isEmpty()); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
-		System.out.println(join("a").strip().isEmpty()); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
-		System.out.println(join("a", "b").strip().isEmpty()); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+		System.out.println(join().strip().isEmpty()); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+		System.out.println(join("a").strip().isEmpty()); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+		System.out.println(join("a", "b").strip().isEmpty()); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 	}
 }
 // === end ===
@@ -452,7 +452,7 @@ class InputSpecificApiStripIsBlankSameFileVarargsCallReturningStringSliceViolati
 // === case: strip_is_blank_static_factory_chain_receiver ===
 class InputSpecificApiStripIsBlankStaticFactoryChainReceiverSliceViolation {
 	boolean m(int value) {
-		return String.valueOf(value).strip().isEmpty(); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+		return String.valueOf(value).strip().isEmpty(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 	}
 }
 // === end ===
@@ -460,7 +460,7 @@ class InputSpecificApiStripIsBlankStaticFactoryChainReceiverSliceViolation {
 // === case: strip_is_blank_string_literal_receiver ===
 class InputSpecificApiStripIsBlankStringLiteralReceiverSliceViolation {
 	boolean m() {
-		return "  ".strip().isEmpty(); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+		return "  ".strip().isEmpty(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 	}
 }
 // === end ===
@@ -468,7 +468,7 @@ class InputSpecificApiStripIsBlankStringLiteralReceiverSliceViolation {
 // === case: strip_is_blank_super_call_on_a_classpath_supertype ===
 class InputSpecificApiStripIsBlankSuperCallOnAClasspathSupertypeSliceViolation extends Thread {
 	boolean m() {
-		return super.getName().strip().isEmpty(); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+		return super.getName().strip().isEmpty(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 	}
 }
 // === end ===
@@ -490,7 +490,7 @@ class InputSpecificApiStripIsBlankSuperCallOnACovariantOverrideReturningStringSl
 
 	static class Leaf extends Derived {
 		boolean m() {
-			return super.source("k").strip().isEmpty(); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+			return super.source("k").strip().isEmpty(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 		}
 	}
 }
@@ -506,7 +506,7 @@ class InputSpecificApiStripIsBlankSuperCallReturningStringSliceViolation {
 
 	static class Derived extends Base {
 		boolean m() {
-			return super.source().strip().isEmpty(); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+			return super.source().strip().isEmpty(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 		}
 	}
 }
@@ -515,7 +515,7 @@ class InputSpecificApiStripIsBlankSuperCallReturningStringSliceViolation {
 // === case: strip_is_blank_super_call_without_a_same_file_declaration ===
 class InputSpecificApiStripIsBlankSuperCallWithoutASameFileDeclarationSliceViolation {
 	boolean m() {
-		return super.toString().strip().isEmpty(); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+		return super.toString().strip().isEmpty(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 	}
 }
 // === end ===
@@ -523,7 +523,7 @@ class InputSpecificApiStripIsBlankSuperCallWithoutASameFileDeclarationSliceViola
 // === case: strip_is_blank_this_qualified_same_file_call_returning_string ===
 class InputSpecificApiStripIsBlankThisQualifiedSameFileCallReturningStringSliceViolation {
 	boolean m(String source) {
-		return this.source().strip().isEmpty(); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+		return this.source().strip().isEmpty(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 	}
 
 	String source() {
@@ -537,7 +537,7 @@ class InputSpecificApiStripIsBlankThisQualifiedStringFieldSliceViolation {
 	String name = "";
 
 	boolean m(String name) {
-		return this.name.strip().isEmpty(); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+		return this.name.strip().isEmpty(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 	}
 }
 // === end ===
@@ -547,7 +547,7 @@ class InputSpecificApiStripIsBlankThisQualifiedStringFieldSliceViolation {
 class InputSpecificApiStripIsBlankVarForEachVariableSliceViolation {
 	void stripIsEmptyOnAVarForEachVariable(List<String> names) {
 		for (var name : names)
-			System.out.println(name.strip().isEmpty()); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+			System.out.println(name.strip().isEmpty()); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 	}
 }
 // === end ===
@@ -556,7 +556,7 @@ class InputSpecificApiStripIsBlankVarForEachVariableSliceViolation {
 class InputSpecificApiStripIsBlankVarLocalReceiverSliceViolation {
 	boolean m() {
 		final var text = source();
-		return text.strip().isEmpty(); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+		return text.strip().isEmpty(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 	}
 
 	String source() {
@@ -569,7 +569,7 @@ class InputSpecificApiStripIsBlankVarLocalReceiverSliceViolation {
 class InputSpecificApiStripIsBlankVarLocalWithALiteralInitializerSliceViolation {
 	boolean m() {
 		final var text = "  ";
-		return text.strip().isEmpty(); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+		return text.strip().isEmpty(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 	}
 }
 // === end ===
@@ -578,7 +578,7 @@ class InputSpecificApiStripIsBlankVarLocalWithALiteralInitializerSliceViolation 
 class InputSpecificApiStripIsBlankVarLocalWithAProvenCallInitializerSliceViolation {
 	boolean m(int value) {
 		final var text = String.valueOf(value);
-		return text.strip().isEmpty(); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+		return text.strip().isEmpty(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 	}
 }
 // === end ===
@@ -586,7 +586,7 @@ class InputSpecificApiStripIsBlankVarLocalWithAProvenCallInitializerSliceViolati
 // === case: strip_is_empty ===
 class InputSpecificApiStripIsBlankStripIsEmptySliceViolation {
 	void stripIsEmpty(String s) {
-		if (s.strip().isEmpty()) // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+		if (s.strip().isEmpty()) // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 			System.out.println("blank");
 	}
 }
@@ -595,7 +595,7 @@ class InputSpecificApiStripIsBlankStripIsEmptySliceViolation {
 // === case: strip_is_empty_already_negated ===
 class InputSpecificApiStripIsEmptyAlreadyNegatedSliceViolation {
 	boolean m(String s) {
-		return !s.strip().isEmpty(); // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+		return !s.strip().isEmpty(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 	}
 }
 // === end ===
@@ -603,7 +603,7 @@ class InputSpecificApiStripIsEmptyAlreadyNegatedSliceViolation {
 // === case: strip_is_empty_pattern_in_string_not_anchored ===
 class InputSpecificApiStripIsBlankStripIsEmptyPatternInStringNotAnchoredSliceViolation {
 	void m(String s) {
-		if (".strip().isEmpty()".isEmpty() || s.strip().isEmpty()) // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
+		if (".strip().isEmpty()".isEmpty() || s.strip().isEmpty()) // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'.
 			System.out.println("x");
 	}
 }
@@ -612,7 +612,7 @@ class InputSpecificApiStripIsBlankStripIsEmptyPatternInStringNotAnchoredSliceVio
 // === case: strip_length_equals_zero ===
 class InputSpecificApiStripIsBlankStripLengthEqualsZeroSliceViolation {
 	void stripLengthEqualsZero(String s) {
-		if (s.strip().length() == 0) // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().length() == 0'.
+		if (s.strip().length() == 0) // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().length() == 0'.
 			System.out.println("blank");
 	}
 }
@@ -621,7 +621,7 @@ class InputSpecificApiStripIsBlankStripLengthEqualsZeroSliceViolation {
 // === case: strip_length_greater_equal_one ===
 class InputSpecificApiStripIsBlankStripLengthGreaterEqualOneSliceViolation {
 	void stripLengthGreaterEqualOne(String s) {
-		if (s.strip().length() >= 1) // violation [minSdk>=33]: Use '!.isBlank()' instead of '.strip().length() >= 1'.
+		if (s.strip().length() >= 1) // violation [javaRelease>=11][minSdk>=33]: Use '!.isBlank()' instead of '.strip().length() >= 1'.
 			System.out.println("not blank");
 	}
 }
@@ -630,7 +630,7 @@ class InputSpecificApiStripIsBlankStripLengthGreaterEqualOneSliceViolation {
 // === case: strip_length_greater_than_zero ===
 class InputSpecificApiStripIsBlankStripLengthGreaterThanZeroSliceViolation {
 	void stripLengthGreaterThanZero(String s) {
-		if (s.strip().length() > 0) // violation [minSdk>=33]: Use '!.isBlank()' instead of '.strip().length() > 0'.
+		if (s.strip().length() > 0) // violation [javaRelease>=11][minSdk>=33]: Use '!.isBlank()' instead of '.strip().length() > 0'.
 			System.out.println("not blank");
 	}
 }
@@ -643,7 +643,7 @@ class InputSpecificApiStripLengthGreaterThanZeroMethodReceiverSliceViolation {
 	}
 
 	void stripLengthGreaterThanZeroMethodReceiver() {
-		if (getText().strip().length() > 0) // violation [minSdk>=33]: Use '!.isBlank()' instead of '.strip().length() > 0'.
+		if (getText().strip().length() > 0) // violation [javaRelease>=11][minSdk>=33]: Use '!.isBlank()' instead of '.strip().length() > 0'.
 			return;
 	}
 }
@@ -656,7 +656,7 @@ class InputSpecificApiStripLengthGreaterThanZeroOnAFieldReadThroughASameFileVari
 	}
 
 	boolean m(Holder holder) {
-		return holder.name.strip().length() > 0; // violation [minSdk>=33]: Use '!.isBlank()' instead of '.strip().length() > 0'.
+		return holder.name.strip().length() > 0; // violation [javaRelease>=11][minSdk>=33]: Use '!.isBlank()' instead of '.strip().length() > 0'.
 	}
 }
 // === end ===
@@ -664,7 +664,7 @@ class InputSpecificApiStripLengthGreaterThanZeroOnAFieldReadThroughASameFileVari
 // === case: strip_length_in_compound_reversed_condition ===
 class InputSpecificApiStripIsBlankStripLengthInCompoundReversedConditionSliceViolation {
 	void m(String s, int x) {
-		if (0 != x && 0 != s.strip().length()) // violation [minSdk>=33]: Use '!.isBlank()' instead of '0 != .strip().length()'.
+		if (0 != x && 0 != s.strip().length()) // violation [javaRelease>=11][minSdk>=33]: Use '!.isBlank()' instead of '0 != .strip().length()'.
 			System.out.println("not blank");
 	}
 }
@@ -673,7 +673,7 @@ class InputSpecificApiStripIsBlankStripLengthInCompoundReversedConditionSliceVio
 // === case: strip_length_less_equal_zero ===
 class InputSpecificApiStripIsBlankStripLengthLessEqualZeroSliceViolation {
 	void stripLengthLessEqualZero(String s) {
-		if (s.strip().length() <= 0) // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().length() <= 0'.
+		if (s.strip().length() <= 0) // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().length() <= 0'.
 			System.out.println("blank");
 	}
 }
@@ -682,7 +682,7 @@ class InputSpecificApiStripIsBlankStripLengthLessEqualZeroSliceViolation {
 // === case: strip_length_less_than_one ===
 class InputSpecificApiStripIsBlankStripLengthLessThanOneSliceViolation {
 	void stripLengthLessThanOne(String s) {
-		if (s.strip().length() < 1) // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().length() < 1'.
+		if (s.strip().length() < 1) // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().length() < 1'.
 			System.out.println("blank");
 	}
 }
@@ -691,7 +691,7 @@ class InputSpecificApiStripIsBlankStripLengthLessThanOneSliceViolation {
 // === case: strip_length_multiple_occurrences_first_rejected ===
 class InputSpecificApiStripLengthMultipleOccurrencesFirstRejectedSliceViolation {
 	void stripLengthMultipleOccurrencesFirstRejected(String a, String b) {
-		if (a.strip().length() == 0xF || b.strip().length() == 0) // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().length() == 0'.
+		if (a.strip().length() == 0xF || b.strip().length() == 0) // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().length() == 0'.
 			return;
 	}
 }
@@ -700,7 +700,7 @@ class InputSpecificApiStripLengthMultipleOccurrencesFirstRejectedSliceViolation 
 // === case: strip_length_not_equals_zero ===
 class InputSpecificApiStripIsBlankStripLengthNotEqualsZeroSliceViolation {
 	void stripLengthNotEqualsZero(String s) {
-		if (s.strip().length() != 0) // violation [minSdk>=33]: Use '!.isBlank()' instead of '.strip().length() != 0'.
+		if (s.strip().length() != 0) // violation [javaRelease>=11][minSdk>=33]: Use '!.isBlank()' instead of '.strip().length() != 0'.
 			System.out.println("not blank");
 	}
 }
@@ -709,7 +709,7 @@ class InputSpecificApiStripIsBlankStripLengthNotEqualsZeroSliceViolation {
 // === case: strip_length_reversed_first_rejected_second_accepted ===
 class InputSpecificApiStripLengthReversedFirstRejectedSecondAcceptedSliceViolation {
 	void stripLengthReversedFirstRejectedSecondAccepted(String s, int idx10) {
-		if (idx10 == 0 && 0 == s.strip().length()) // violation [minSdk>=33]: Use '.isBlank()' instead of '0 == .strip().length()'.
+		if (idx10 == 0 && 0 == s.strip().length()) // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '0 == .strip().length()'.
 			return;
 	}
 }
@@ -722,7 +722,7 @@ class InputSpecificApiStripLengthReversedMethodReceiverSliceViolation {
 	}
 
 	void stripLengthReversedMethodReceiver() {
-		if (0 == getText().strip().length()) // violation [minSdk>=33]: Use '.isBlank()' instead of '0 == .strip().length()'.
+		if (0 == getText().strip().length()) // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '0 == .strip().length()'.
 			return;
 	}
 }

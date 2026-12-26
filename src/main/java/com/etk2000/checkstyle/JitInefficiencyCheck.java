@@ -67,7 +67,7 @@ public class JitInefficiencyCheck extends AbstractMinSdkCheck {
 			@Nullable DetailAST argument
 	) {}
 
-	private static final int MIN_SDK_CHAR_SEQUENCE_IS_EMPTY = 35;
+	private static final ApiLevel API_CHAR_SEQUENCE_IS_EMPTY = new ApiLevel(35, 15);
 	private static final Set<String> BOXED_NUMERIC_TYPES = Set.of(
 			"Byte", "Double", "Float", "Integer", "Long", "Short"
 	);
@@ -967,7 +967,8 @@ public class JitInefficiencyCheck extends AbstractMinSdkCheck {
 	/**
 	 * Whether the outermost loop around {@code site}, within its method, calls {@code isEmpty()} on the
 	 * accumulator {@code lhs} names. The StringBuilder rewrite reads that through the builder, and
-	 * {@code StringBuilder.isEmpty()} is {@code CharSequence.isEmpty}, which Android only has from API 35.
+	 * {@code StringBuilder.isEmpty()} is {@code CharSequence.isEmpty}, which exists only from Android API
+	 * 35 and Java 15.
 	 */
 	@CheckReturnValue
 	private static boolean loopReadsIsEmpty(@Nonnull DetailAST site, @Nonnull DetailAST lhs) {
@@ -1352,7 +1353,7 @@ public class JitInefficiencyCheck extends AbstractMinSdkCheck {
 		// reported, but as a warning the fix pipeline leaves alone, rather than rewritten into a call
 		// the platform lacks
 		if (detection.category() == JitInefficiencyCategory.STRING_CONCAT_IN_LOOP
-				&& !minSdkAtLeast(MIN_SDK_CHAR_SEQUENCE_IS_EMPTY)
+				&& !available(API_CHAR_SEQUENCE_IS_EMPTY)
 				&& detection.argument() != null
 				&& loopReadsIsEmpty(ast, detection.argument()))
 			logWarning(ast, detection.category().checkMessageKey(), detection.logArgs());

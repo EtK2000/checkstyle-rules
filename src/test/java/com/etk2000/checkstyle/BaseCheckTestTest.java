@@ -1080,9 +1080,33 @@ public class BaseCheckTestTest {
 	}
 
 	@Test
-	public void parseViolationMarkersPredicateDoubleBracketsDoesNotMatch() {
+	public void parseViolationMarkersPredicateDoubleBracketsBothHoldKeepsMarker() {
 		final var lines = List.of("x; // violation [minSdk>=35][delta>=0]: msg");
-		assertEquals(List.of(), BaseCheckTest.parseViolationMarkers(lines, Map.of("minSdk", "35", "delta", "0")));
+		assertEquals(
+				List.of(new BaseCheckTest.ExpectedViolation(1, SeverityLevel.ERROR, "msg")),
+				BaseCheckTest.parseViolationMarkers(lines, Map.of("minSdk", "35", "delta", "0"))
+		);
+	}
+
+	@Test
+	public void parseViolationMarkersPredicateDoubleBracketsFirstFailsDropsMarker() {
+		final var lines = List.of("x; // violation [minSdk>=35][delta>=0]: msg");
+		assertEquals(List.of(), BaseCheckTest.parseViolationMarkers(lines, Map.of("minSdk", "34", "delta", "0")));
+	}
+
+	@Test
+	public void parseViolationMarkersPredicateDoubleBracketsSecondFailsDropsMarker() {
+		final var lines = List.of("x; // violation [minSdk>=35][delta>=0]: msg");
+		assertEquals(List.of(), BaseCheckTest.parseViolationMarkers(lines, Map.of("minSdk", "35", "delta", "-1")));
+	}
+
+	@Test
+	public void parseViolationMarkersPredicateDoubleBracketsWithWarningAndSpacing() {
+		final var lines = List.of("x; // violation (warning) [javaRelease<15] [minSdk>=35]: msg");
+		assertEquals(
+				List.of(new BaseCheckTest.ExpectedViolation(1, SeverityLevel.WARNING, "msg")),
+				BaseCheckTest.parseViolationMarkers(lines, Map.of("javaRelease", "14", "minSdk", "35"))
+		);
 	}
 
 	@Test
@@ -1533,6 +1557,15 @@ public class BaseCheckTestTest {
 	}
 
 	@Test
+	public void parseViolationMarkersPredicateUnboundJavaReleaseReadsAsNewest() {
+		final var lines = List.of("x; // violation [javaRelease>=21]: newest // violation [javaRelease<21]: older");
+		assertEquals(
+				List.of(new BaseCheckTest.ExpectedViolation(1, SeverityLevel.ERROR, "newest")),
+				BaseCheckTest.parseViolationMarkers(lines, Map.of("minSdk", "35"))
+		);
+	}
+
+	@Test
 	public void parseViolationMarkersPredicateUnboundPropertyDropsMarker() {
 		final var lines = List.of("x; // violation [minSdk>=35]: msg");
 		assertEquals(List.of(), BaseCheckTest.parseViolationMarkers(lines, Map.of()));
@@ -1898,6 +1931,13 @@ public class BaseCheckTestTest {
 			assertEquals(viaRunCheck.get(i).getLine(), viaRunCheckOnFiles.get(i).getLine());
 			assertEquals(viaRunCheck.get(i).getMessage(), viaRunCheckOnFiles.get(i).getMessage());
 		}
+	}
+
+	@Test
+	public void stripViolationMarkersDoublePredicateMarkerStripped() {
+		assertEquals(
+				"\tx();", BaseCheckTest.stripViolationMarkers("\tx(); // violation [javaRelease>=15][minSdk>=34]: msg")
+		);
 	}
 
 	@Test

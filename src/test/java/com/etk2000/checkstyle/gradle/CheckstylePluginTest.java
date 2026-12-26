@@ -881,6 +881,7 @@ public class CheckstylePluginTest {
 		final var emptyConfigLoc = Files.createDirectory(tempDir.resolve("empty-config-loc"));
 		final var properties = new Properties();
 		properties.setProperty("config_loc", emptyConfigLoc.toString());
+		properties.setProperty("javaRelease", "21");
 		properties.setProperty("minSdk", "35");
 
 		final var shipped = CheckstylePlugin.class.getResource("/com/etk2000/checkstyle/checkstyle.xml");
@@ -925,6 +926,7 @@ public class CheckstylePluginTest {
 	) throws Exception {
 		final var properties = new Properties();
 		properties.setProperty("config_loc", Files.createDirectory(tempDir.resolve("config-loc")).toString());
+		properties.setProperty("javaRelease", "21");
 		if (maxLineLength != null)
 			properties.setProperty("maxLineLength", maxLineLength);
 		properties.setProperty("minSdk", "35");

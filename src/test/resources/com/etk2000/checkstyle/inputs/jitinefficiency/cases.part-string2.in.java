@@ -549,7 +549,7 @@ class InputJitInefficiencyStringConcatMidLoopReadIsEmptySliceViolation {
 	void m(List<String> list) {
 		String s = "z";
 		for (var x : list)
-			s = s + s.isEmpty() + x; // violation [minSdk>=35]: Use a 'StringBuilder' instead of string concatenation inside a loop (it allocates a new String on every iteration). // violation (warning) [minSdk<35]: Use a 'StringBuilder' instead of string concatenation inside a loop (it allocates a new String on every iteration).
+			s = s + s.isEmpty() + x; // violation [javaRelease>=15][minSdk>=35]: Use a 'StringBuilder' instead of string concatenation inside a loop (it allocates a new String on every iteration). // violation (warning) [minSdk<35]: Use a 'StringBuilder' instead of string concatenation inside a loop (it allocates a new String on every iteration). // violation (warning) [javaRelease<15][minSdk>=35]: Use a 'StringBuilder' instead of string concatenation inside a loop (it allocates a new String on every iteration).
 		System.out.println(s);
 	}
 }
@@ -575,7 +575,7 @@ class InputJitInefficiencyStringConcatMidLoopReadIsEmptyOnFieldBailsSliceViolati
 
 	void m(List<String> list) {
 		for (var x : list)
-			s = s + s.isEmpty() + x; // violation [minSdk>=35]: Use a 'StringBuilder' instead of string concatenation inside a loop (it allocates a new String on every iteration). // violation (warning) [minSdk<35]: Use a 'StringBuilder' instead of string concatenation inside a loop (it allocates a new String on every iteration).
+			s = s + s.isEmpty() + x; // violation [javaRelease>=15][minSdk>=35]: Use a 'StringBuilder' instead of string concatenation inside a loop (it allocates a new String on every iteration). // violation (warning) [minSdk<35]: Use a 'StringBuilder' instead of string concatenation inside a loop (it allocates a new String on every iteration). // violation (warning) [javaRelease<15][minSdk>=35]: Use a 'StringBuilder' instead of string concatenation inside a loop (it allocates a new String on every iteration).
 	}
 }
 // === end ===
@@ -586,7 +586,7 @@ class InputJitInefficiencyStringConcatMidLoopReadIsEmptyPlusAssignSliceViolation
 	void m(List<String> list) {
 		String s = "z";
 		for (var x : list)
-			s += s.isEmpty() ? x : x.trim(); // violation [minSdk>=35]: Use a 'StringBuilder' instead of string concatenation inside a loop (it allocates a new String on every iteration). // violation (warning) [minSdk<35]: Use a 'StringBuilder' instead of string concatenation inside a loop (it allocates a new String on every iteration).
+			s += s.isEmpty() ? x : x.trim(); // violation [javaRelease>=15][minSdk>=35]: Use a 'StringBuilder' instead of string concatenation inside a loop (it allocates a new String on every iteration). // violation (warning) [minSdk<35]: Use a 'StringBuilder' instead of string concatenation inside a loop (it allocates a new String on every iteration). // violation (warning) [javaRelease<15][minSdk>=35]: Use a 'StringBuilder' instead of string concatenation inside a loop (it allocates a new String on every iteration).
 		System.out.println(s);
 	}
 }

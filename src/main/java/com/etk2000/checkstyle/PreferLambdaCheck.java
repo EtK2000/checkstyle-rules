@@ -16,6 +16,7 @@ import javax.annotation.Nonnull;
  * (fields, inner types, etc.).
  */
 public class PreferLambdaCheck extends AbstractResolvingCheck {
+	private static final int JAVA_LAMBDAS = 8;
 	private static final String MSG = "prefer.lambda";
 
 	@CheckReturnValue
@@ -95,7 +96,7 @@ public class PreferLambdaCheck extends AbstractResolvingCheck {
 
 	@Override
 	protected void visitScopedToken(@Nonnull DetailAST ast) {
-		if (ast.getType() == TokenTypes.LITERAL_NEW)
+		if (ast.getType() == TokenTypes.LITERAL_NEW && javaReleaseAtLeast(JAVA_LAMBDAS))
 			checkAnonymousClass(ast);
 	}
 }

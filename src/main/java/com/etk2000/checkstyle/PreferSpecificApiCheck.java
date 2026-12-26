@@ -151,15 +151,15 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 			@Nonnull DetailAST argument
 	) {}
 
-	private static final int MIN_SDK_CHAR_SEQUENCE_IS_EMPTY = 35;
-	private static final int MIN_SDK_COLLECTION_FACTORY = 30;
-	private static final int MIN_SDK_COPY_OF = 31;
-	private static final int MIN_SDK_FOR_EACH = 24;
-	private static final int MIN_SDK_FORMATTED = 34;
-	private static final int MIN_SDK_GET_FIRST_LAST = 35;
-	private static final int MIN_SDK_IS_BLANK = 33;
-	private static final int MIN_SDK_STREAM_TO_LIST = 34;
-	private static final int MIN_SDK_TO_ARRAY_GENERATOR = 33;
+	private static final ApiLevel API_CHAR_SEQUENCE_IS_EMPTY = new ApiLevel(35, 15);
+	private static final ApiLevel API_COLLECTION_FACTORY = new ApiLevel(30, 9);
+	private static final ApiLevel API_COPY_OF = new ApiLevel(31, 10);
+	private static final ApiLevel API_FOR_EACH = new ApiLevel(24, 8);
+	private static final ApiLevel API_FORMATTED = new ApiLevel(34, 15);
+	private static final ApiLevel API_GET_FIRST_LAST = new ApiLevel(35, 21);
+	private static final ApiLevel API_IS_BLANK = new ApiLevel(33, 11);
+	private static final ApiLevel API_STREAM_TO_LIST = new ApiLevel(34, 16);
+	private static final ApiLevel API_TO_ARRAY_GENERATOR = new ApiLevel(33, 11);
 	private static final List<String> INT_INT_PARAMETERS = List.of("int", "int");
 	private static final List<String> INT_PARAMETER = List.of("int");
 	/** The annotation members that name the exceptions a test method has to throw ({@link #expectsApart}). */
@@ -1499,7 +1499,7 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	 * counting <em>code points</em> as {@link DetailAST#getColumnNo} does), or null when no node
 	 * there carries one.
 	 *
-	 * <p>Deliberately re-applies none of the check's refusal gates: the minSdk floors, the
+	 * <p>Deliberately re-applies none of the check's refusal gates: the minSdk and javaRelease floors, the
 	 * reflective receiver checks, the refusal of a positional call whose exceptions are caught apart
 	 * ({@link #catchesIndexErrorApart}) and {@code visitMethodScope}'s scope-wide suppression of a
 	 * {@code get(0)} whose receiver indexes elsewhere. The fixer runs only where the check already
@@ -2100,7 +2100,7 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 	/**
 	 * Whether {@code methodCall}'s receiver names a {@link List}. That is the only JDK interface
 	 * where {@code remove(int)} is positional by contract, and the one that guarantees
-	 * {@code removeFirst()}/{@code removeLast()} at the API level {@link #MIN_SDK_GET_FIRST_LAST}
+	 * {@code removeFirst()}/{@code removeLast()} at the API level {@link #API_GET_FIRST_LAST}
 	 * already asserts, so it answers both halves of the question the rewrite asks:
 	 * {@code java.awt.Container} and {@code javax.swing.DefaultListModel} declare a positional
 	 * {@code remove(int)} without declaring the method the rewrite binds to.
@@ -2375,32 +2375,32 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 		visitStreamCount(ast);
 		visitStreamFindFirstIsPresent(ast);
 
-		if (minSdkAtLeast(MIN_SDK_FOR_EACH)) {
+		if (available(API_FOR_EACH)) {
 			visitCollectionsSort(ast);
 			visitStreamForEach(ast);
 		}
 
-		if (minSdkAtLeast(MIN_SDK_COLLECTION_FACTORY)) {
+		if (available(API_COLLECTION_FACTORY)) {
 			visitArraysAsList(ast);
 			visitCollectionsFactory(ast);
 		}
 
-		if (minSdkAtLeast(MIN_SDK_COPY_OF))
+		if (available(API_COPY_OF))
 			visitCollectionsCopyOf(ast);
 
-		if (minSdkAtLeast(MIN_SDK_IS_BLANK))
+		if (available(API_IS_BLANK))
 			visitStripIsBlank(ast);
 
-		if (minSdkAtLeast(MIN_SDK_TO_ARRAY_GENERATOR))
+		if (available(API_TO_ARRAY_GENERATOR))
 			visitToArrayNewZero(ast);
 
-		if (minSdkAtLeast(MIN_SDK_FORMATTED))
+		if (available(API_FORMATTED))
 			visitStringFormat(ast);
 
-		if (minSdkAtLeast(MIN_SDK_STREAM_TO_LIST))
+		if (available(API_STREAM_TO_LIST))
 			visitCollectToList(ast);
 
-		if (!minSdkAtLeast(MIN_SDK_GET_FIRST_LAST))
+		if (!available(API_GET_FIRST_LAST))
 			return;
 
 		final var getCalls = AstQuery.collectMatching(ast, n -> n.getType() == TokenTypes.METHOD_CALL && isGetCall(n));
@@ -2513,7 +2513,7 @@ public class PreferSpecificApiCheck extends AbstractResolvingCheck {
 			if (sizeCall == null || !receiverHasMethod(sizeCall, "isEmpty"))
 				continue;
 
-			if (!minSdkAtLeast(MIN_SDK_CHAR_SEQUENCE_IS_EMPTY) && receiverIsCharSequenceNotString(sizeCall))
+			if (!available(API_CHAR_SEQUENCE_IS_EMPTY) && receiverIsCharSequenceNotString(sizeCall))
 				continue;
 
 			final var replacement = isEmptyReplacement(comparison);

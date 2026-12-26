@@ -28,7 +28,7 @@ class InputSpecificApiPatternReceiverChainGetZeroNotReportedFlowPatternHidesALis
 class InputSpecificApiPatternReceiverGetLastListPatternSliceViolation {
 	Object last(Object o) {
 		if (o instanceof List<?> m)
-			return m.get(m.size() - 1); // violation [minSdk>=35]: Use '.getLast()' instead of '.get(size() - 1)'.
+			return m.get(m.size() - 1); // violation [javaRelease>=21][minSdk>=35]: Use '.getLast()' instead of '.get(size() - 1)'.
 		return null;
 	}
 }
@@ -56,7 +56,7 @@ class InputSpecificApiPatternReceiverGetZeroAfterADoWhileSliceViolation {
 		var o = it.next();
 		do o = it.next();
 		while (!(o instanceof List<?> m));
-		return m.get(0); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+		return m.get(0); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 	}
 }
 // === end ===
@@ -68,7 +68,7 @@ class InputSpecificApiPatternReceiverGetZeroAfterAForLoopSliceViolation {
 	Object first(Iterator<Object> it) {
 		for (var o = it.next(); !(o instanceof List<?> m); o = it.next())
 			System.out.println(o);
-		return m.get(0); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+		return m.get(0); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 	}
 }
 // === end ===
@@ -82,7 +82,7 @@ class InputSpecificApiPatternReceiverGetZeroAfterALabeledNegatedEarlyReturnSlice
 	Object first(Object o) {
 		check: if (!(o instanceof List<?> m))
 			return null;
-		return m.get(0); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+		return m.get(0); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 	}
 }
 // === end ===
@@ -95,7 +95,7 @@ class InputSpecificApiPatternReceiverGetZeroAfterAWhileLoopSliceViolation {
 		var o = it.next();
 		while (!(o instanceof List<?> m))
 			o = it.next();
-		return m.get(0); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+		return m.get(0); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 	}
 }
 // === end ===
@@ -116,7 +116,7 @@ class InputSpecificApiPatternReceiverGetZeroAfterAWhileLoopWithAnInnerLabeledBre
 				o = it.next();
 			}
 		}
-		return m.get(0); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+		return m.get(0); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 	}
 }
 // === end ===
@@ -126,7 +126,7 @@ class InputSpecificApiPatternReceiverGetZeroAfterAWhileLoopWithAnInnerLabeledBre
 class InputSpecificApiPatternReceiverGetZeroCapitalizedListPatternInScopeSliceViolation {
 	Object first(Object o) {
 		if (o instanceof List<?> List)
-			return List.get(0); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+			return List.get(0); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 		return null;
 	}
 }
@@ -138,7 +138,7 @@ class InputSpecificApiPatternReceiverGetZeroCapitalizedListPatternInScopeSliceVi
 class InputSpecificApiPatternReceiverGetZeroForConditionPatternSliceViolation {
 	void first(Iterator<Object> it) {
 		for (var o = it.next(); o instanceof List<?> m; o = it.next())
-			System.out.println(m.get(0)); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+			System.out.println(m.get(0)); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 	}
 }
 // === end ===
@@ -151,7 +151,7 @@ class InputSpecificApiPatternReceiverGetZeroInScopeListPatternHidesAMapFieldSlic
 
 	Object first(Object o) {
 		if (o instanceof List<?> value)
-			return value.get(0); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+			return value.get(0); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 		return null;
 	}
 }
@@ -162,7 +162,7 @@ class InputSpecificApiPatternReceiverGetZeroInScopeListPatternHidesAMapFieldSlic
 class InputSpecificApiPatternReceiverGetZeroListPatternSliceViolation {
 	Object first(Object o) {
 		if (o instanceof List<?> m)
-			return m.get(0); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+			return m.get(0); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 		return null;
 	}
 }
@@ -174,7 +174,7 @@ class InputSpecificApiPatternReceiverGetZeroNegatedEarlyReturnSliceViolation {
 	Object first(Object o) {
 		if (!(o instanceof List<?> m))
 			return null;
-		return m.get(0); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+		return m.get(0); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 	}
 }
 // === end ===
@@ -389,7 +389,7 @@ class InputSpecificApiPatternReceiverGetZeroRecordPatternComponentSliceViolation
 
 	Object first(Object o) {
 		if (o instanceof Box(List<?> m))
-			return m.get(0); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+			return m.get(0); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 		return null;
 	}
 }
@@ -402,7 +402,7 @@ class InputSpecificApiPatternReceiverGetZeroReportedFieldBesideAPatternInAnother
 	private List<String> value;
 
 	Object first() {
-		return value.get(0); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+		return value.get(0); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 	}
 
 	Object size(Object o) {
@@ -418,7 +418,7 @@ class InputSpecificApiPatternReceiverGetZeroReportedFieldBesideAPatternInAnother
 class InputSpecificApiPatternReceiverGetZeroSwitchCasePatternSliceViolation {
 	Object first(Object o) {
 		return switch (o) {
-			case List<?> m -> m.get(0); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+			case List<?> m -> m.get(0); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 			default -> null;
 		};
 	}
@@ -432,7 +432,7 @@ class InputSpecificApiPatternReceiverGetZeroVarComponentOfAParameterizedRecordSl
 
 	Object first(Box<String> o) {
 		if (o instanceof Box<String>(var m))
-			return m.get(0); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+			return m.get(0); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 		return null;
 	}
 }
@@ -445,7 +445,7 @@ class InputSpecificApiPatternReceiverGetZeroVarRecordComponentSliceViolation {
 
 	Object first(Object o) {
 		if (o instanceof Box(var m))
-			return m.get(0); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+			return m.get(0); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 		return null;
 	}
 }
@@ -483,7 +483,7 @@ class InputSpecificApiPatternReceiverIndexOfNotReportedStringBuilderPatternSlice
 class InputSpecificApiPatternReceiverLengthZeroStringBuilderPatternSliceViolation {
 	Object empty(Object o) {
 		if (o instanceof StringBuilder m)
-			return m.length() == 0; // violation [minSdk>=35]: Use '.isEmpty()' instead of '.length() == 0'.
+			return m.length() == 0; // violation [javaRelease>=15][minSdk>=35]: Use '.isEmpty()' instead of '.length() == 0'.
 		return null;
 	}
 }
@@ -504,7 +504,7 @@ class InputSpecificApiPatternReceiverLengthZeroStringPatternSliceViolation {
 class InputSpecificApiPatternReceiverRemoveLastListPatternSliceViolation {
 	Object last(Object o) {
 		if (o instanceof List<?> m)
-			return m.remove(m.size() - 1); // violation [minSdk>=35]: Use '.removeLast()' instead of '.remove(size() - 1)'.
+			return m.remove(m.size() - 1); // violation [javaRelease>=21][minSdk>=35]: Use '.removeLast()' instead of '.remove(size() - 1)'.
 		return null;
 	}
 }
@@ -515,7 +515,7 @@ class InputSpecificApiPatternReceiverRemoveLastListPatternSliceViolation {
 class InputSpecificApiPatternReceiverRemoveZeroListPatternSliceViolation {
 	Object first(Object o) {
 		if (o instanceof List<?> m)
-			return m.remove(0); // violation [minSdk>=35]: Use '.removeFirst()' instead of '.remove(0)'.
+			return m.remove(0); // violation [javaRelease>=21][minSdk>=35]: Use '.removeFirst()' instead of '.remove(0)'.
 		return null;
 	}
 }

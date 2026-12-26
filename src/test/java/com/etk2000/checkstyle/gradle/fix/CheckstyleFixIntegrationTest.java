@@ -280,6 +280,9 @@ public class CheckstyleFixIntegrationTest {
 	@Nonnull
 	@TempDir
 	Path tempDir;
+	/** The Java release every check of the test runs at, lowered only by {@link #assertJavaReleaseGate}. */
+	@Nonnull
+	private String javaRelease = String.valueOf(Integer.MAX_VALUE);
 
 	@Nonnull
 	private FixOutput assertFullFix(
@@ -299,6 +302,35 @@ public class CheckstyleFixIntegrationTest {
 				() -> assertEquals(expectedNeedsAnotherPass, output.result().needsAnotherPass(), "needsAnotherPass")
 		);
 		return output;
+	}
+
+	/** {@link #assertMinSdkGate(String, String, String, String)} for the Java release, at an unlimited minSdk. */
+	private void assertJavaReleaseGate(
+			@Nonnull String topic, @Nonnull String caseName, @Nonnull String belowRelease, @Nonnull String atRelease
+	) throws Exception {
+		assertJavaReleaseGate(
+				caseName,
+				FixerTestUtil.strippedSlice(topic, caseName),
+				TestResources.loadCaseSlice(topic, caseName).fixedLines(),
+				belowRelease,
+				atRelease
+		);
+	}
+
+	private void assertJavaReleaseGate(
+			@Nonnull String caseName,
+			@Nonnull List<String> inputLines,
+			@Nonnull List<String> fixedLines,
+			@Nonnull String belowRelease,
+			@Nonnull String atRelease
+	) throws Exception {
+		final var input = String.join("\n", inputLines);
+		final var file = tempDir.resolve(caseName + ".java").toFile();
+		Files.writeString(file.toPath(), input);
+		javaRelease = belowRelease;
+		assertEquals(input, runFixAndGetResult(file, MIN_SDK).content());
+		javaRelease = atRelease;
+		assertEquals(String.join("\n", fixedLines), runFixAndGetResult(file, MIN_SDK).content());
 	}
 
 	private void assertMinSdkGate(
@@ -453,7 +485,7 @@ public class CheckstyleFixIntegrationTest {
 
 	@Nonnull
 	private List<AuditEvent> runChecks(@Nonnull File file, @Nonnull String minSdk) throws Exception {
-		return FullPipelineRunner.runChecks(file, minSdk);
+		return FullPipelineRunner.runChecks(file, minSdk, javaRelease);
 	}
 
 	@Nonnull
@@ -1264,6 +1296,92 @@ public class CheckstyleFixIntegrationTest {
 	void testImportCascadeBlankLine(@Nonnull String caseName, int expectedPasses) throws Exception {
 		final var slice = TestResources.loadCaseSlice(PIPELINE_TOPIC, caseName);
 		assertSettles(caseName, slice.inputLines(), slice.fixedLines(), expectedPasses);
+	}
+
+	@CsvSource({
+			"prefermathmethod, clamp_cast_arg, 20, 21",
+			"preferspecificapi, as_list_multiple_args, 8, 9",
+			"preferspecificapi, chained_call_get_zero, 20, 21",
+			"preferspecificapi, chained_call_resolved_remove_first, 20, 21",
+			"preferspecificapi, char_sequence_length_equals_zero, 14, 15",
+			"preferspecificapi, collect_to_unmodifiable_list, 15, 16",
+			"preferspecificapi, format_one_arg, 14, 15",
+			"preferspecificapi, get_size_minus_one, 20, 21",
+			"preferspecificapi, remove_last, 20, 21",
+			"preferspecificapi, sort_beside_a_surviving_collections_call, 7, 8",
+			"preferspecificapi, to_array_string, 10, 11",
+			"preferspecificapi, unmodifiable_as_list, 9, 10",
+			"preferstandardcharsets, for_name_utf_8, 6, 7",
+			"preferstandardcharsets, specific_scanner_path_keeps_io_exception, 9, 10",
+			"prefervar, for_each, 9, 10"
+	})
+	@ParameterizedTest
+	public void testJavaReleaseGatesTheFix(
+			@Nonnull String topic, @Nonnull String caseName, @Nonnull String belowRelease, @Nonnull String atRelease
+	) throws Exception {
+		assertJavaReleaseGate(topic, caseName, belowRelease, atRelease);
+	}
+
+	/**
+	 * A {@code StringBuilder} has {@code isEmpty} from Java 15, so below it the loop's {@code isEmpty}
+	 * read keeps the concatenation. The local is {@code var}, which PreferVar leaves alone at both.
+	 */
+	@Test
+	public void testJavaReleaseGatesTheJitIsEmptyFix() throws Exception {
+		assertJavaReleaseGate(
+				"jit_is_empty",
+				List.of(
+						"import java.util.List;",
+						"class T {",
+						"\tvoid m(List<String> list) {",
+						"\t\tvar s = \"z\";",
+						"\t\tfor (var x : list)",
+						"\t\t\ts = s + s.isEmpty() + x;",
+						"\t\tSystem.out.println(s);",
+						"\t}",
+						"}"
+				),
+				List.of(
+						"import java.util.List;",
+						"class T {",
+						"\tvoid m(List<String> list) {",
+						"\t\tfinal var sb = new StringBuilder();",
+						"\t\tsb.append(\"z\");",
+						"\t\tfor (var x : list)",
+						"\t\t\tsb.append(sb.isEmpty()).append(x);",
+						"\t\tfinal var s = sb.toString();",
+						"\t\tSystem.out.println(s);",
+						"\t}",
+						"}"
+				),
+				"14",
+				"15"
+		);
+	}
+
+	/** {@code Predicate.not} is Java 11, so below it both qualified calls stay. */
+	@Test
+	public void testJavaReleaseGatesThePredicateNotStaticImport() throws Exception {
+		assertJavaReleaseGate(
+				"predicate_not",
+				FixerTestUtil.strippedSlice("preferstaticimport", "predicate_not_two_uses"),
+				List.of(
+						"import static java.util.function.Predicate.not;",
+						"",
+						"import java.util.List;",
+						"import java.util.function.Predicate;",
+						"class InputPreferStaticImportPredicateNotTwoUsesSliceViolation {",
+						"\tList<String> twoUses(List<String> list) {",
+						"\t\treturn list.stream()",
+						"\t\t\t\t.filter(not(String::isEmpty))",
+						"\t\t\t\t.filter(not(s -> s.startsWith(\"#\")))",
+						"\t\t\t\t.toList();",
+						"\t}",
+						"}"
+				),
+				"10",
+				"11"
+		);
 	}
 
 	@Test

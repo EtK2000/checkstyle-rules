@@ -1,13 +1,20 @@
 package com.etk2000.checkstyle;
 
 import javax.annotation.CheckReturnValue;
+import javax.annotation.Nonnull;
 
 /**
- * Base for checks that suggest APIs unavailable below some Android API level.
+ * Base for checks that suggest APIs unavailable below some Android API level or Java release.
  * Owns the {@code minSdk} property so the gating checks share one declaration.
  */
-abstract class AbstractMinSdkCheck extends AbstractAstCheck {
+abstract class AbstractMinSdkCheck extends AbstractJavaReleaseCheck {
 	private int minSdk = Integer.MAX_VALUE;
+
+	/** Whether both the target platform and the Java release offer an API added at {@code level}. */
+	@CheckReturnValue
+	protected final boolean available(@Nonnull ApiLevel level) {
+		return minSdkAtLeast(level.minSdk()) && javaReleaseAtLeast(level.javaRelease());
+	}
 
 	/**
 	 * Whether the configured target platform is new enough to offer an API

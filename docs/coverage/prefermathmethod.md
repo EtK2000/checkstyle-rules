@@ -47,7 +47,7 @@ A qualified receiver such as `MyMath.max(` is not taken for a `Math.max(` clamp.
 | `0x0F > 0 ? 0x0F : -0x0F` (a hex literal as the abs operand) | `Math.abs(0x0F)` | Yes |
 | Chained `a > b ? a : b > c ? b : c`, inner ternary reported | `Math.max(b, c)` | Yes, the inner ternary is rewritten in place |
 
-## Clamp (minSdk >= 35)
+## Clamp (minSdk >= 35, javaRelease >= 21)
 
 | Pattern | Replacement | Auto-fix |
 | --- | --- | --- |

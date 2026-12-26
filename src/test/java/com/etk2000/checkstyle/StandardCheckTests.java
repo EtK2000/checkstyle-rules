@@ -117,6 +117,9 @@ public class StandardCheckTests {
 		}
 	}
 
+	/** The PreferStaticImport fixtures whose cases are gated on a Java release. */
+	private static final List<String> JAVA_GATED_STATIC_IMPORT_KEYS =
+			List.of("chained", "collectors", "objects", "predicate", "wildcard");
 	private static final List<Entry> ENTRIES = List.of(
 			new Entry(AnnotationOwnLineCheck.class, true),
 			new Entry(AnnotationSameLineCheck.class, true),
@@ -135,8 +138,12 @@ public class StandardCheckTests {
 			new Entry(FinalLocalVariableCheck.class, true),
 			new Entry(InfiniteEmptyLoopCheck.class),
 			new Entry(InstanceofBeforeCastCheck.class),
+			new Entry(JitInefficiencyCheck.class, false, Map.of("javaRelease", "14", "minSdk", "2147483647")),
+			new Entry(JitInefficiencyCheck.class, false, Map.of("javaRelease", "15", "minSdk", "2147483647")),
 			new Entry(JitInefficiencyCheck.class, true, Map.of("minSdk", "34")),
 			new Entry(JitInefficiencyCheck.class, true, Map.of("minSdk", "35"), List.of("staticimportbindings")),
+			new Entry(LambdaParameterTypeCheck.class, false, Map.of("javaRelease", "10", "maxLineLength", "120")),
+			new Entry(LambdaParameterTypeCheck.class, false, Map.of("javaRelease", "11", "maxLineLength", "120")),
 			// one under the default: a slice measured at exactly 120 stops reporting, so its markers carry [maxLineLength>=120]
 			new Entry(LambdaParameterTypeCheck.class, true, Map.of("maxLineLength", "119")),
 			new Entry(LambdaParameterTypeCheck.class, true, Map.of("maxLineLength", "120")),
@@ -192,12 +199,36 @@ public class StandardCheckTests {
 			new Entry(PreferImportCheck.class, true, Map.of("ignoredAnnotations", "")),
 			new Entry(PreferImportCheck.class, true, Map.of("ignoredAnnotations", "com.example.Alias")),
 			new Entry(PreferLambdaCheck.class),
+			new Entry(PreferLambdaCheck.class, false, Map.of("javaRelease", "7")),
+			new Entry(PreferLambdaCheck.class, false, Map.of("javaRelease", "8")),
 			new Entry(PreferLiteralSuffixCheck.class, true),
+			new Entry(PreferMathMethodCheck.class, false, Map.of("javaRelease", "20", "minSdk", "2147483647")),
+			new Entry(PreferMathMethodCheck.class, false, Map.of("javaRelease", "21", "minSdk", "2147483647")),
 			new Entry(PreferMathMethodCheck.class, true, Map.of("minSdk", "34")),
 			new Entry(PreferMathMethodCheck.class, true, Map.of("minSdk", "35")),
 			new Entry(PreferPatternMatchingInstanceofCheck.class),
+			new Entry(PreferPatternMatchingInstanceofCheck.class, false, Map.of("javaRelease", "15")),
+			new Entry(PreferPatternMatchingInstanceofCheck.class, false, Map.of("javaRelease", "16")),
 			new Entry(PreferPrefixIncrementCheck.class, true),
 			new Entry(PreferRecordCheck.class),
+			new Entry(PreferRecordCheck.class, false, Map.of("javaRelease", "15")),
+			new Entry(PreferRecordCheck.class, false, Map.of("javaRelease", "16")),
+			new Entry(PreferSpecificApiCheck.class, false, Map.of("javaRelease", "10", "minSdk", "2147483647")),
+			new Entry(PreferSpecificApiCheck.class, false, Map.of("javaRelease", "11", "minSdk", "2147483647")),
+			new Entry(PreferSpecificApiCheck.class, false, Map.of("javaRelease", "14", "minSdk", "2147483647")),
+			new Entry(PreferSpecificApiCheck.class, false, Map.of("javaRelease", "14", "minSdk", "34")),
+			new Entry(PreferSpecificApiCheck.class, false, Map.of("javaRelease", "15", "minSdk", "2147483647")),
+			new Entry(PreferSpecificApiCheck.class, false, Map.of("javaRelease", "15", "minSdk", "33")),
+			new Entry(PreferSpecificApiCheck.class, false, Map.of("javaRelease", "15", "minSdk", "34")),
+			new Entry(PreferSpecificApiCheck.class, false, Map.of("javaRelease", "16", "minSdk", "2147483647")),
+			new Entry(PreferSpecificApiCheck.class, false, Map.of("javaRelease", "17", "minSdk", "21")),
+			new Entry(PreferSpecificApiCheck.class, false, Map.of("javaRelease", "17", "minSdk", "2147483647")),
+			new Entry(PreferSpecificApiCheck.class, false, Map.of("javaRelease", "20", "minSdk", "2147483647")),
+			new Entry(PreferSpecificApiCheck.class, false, Map.of("javaRelease", "21", "minSdk", "2147483647")),
+			new Entry(PreferSpecificApiCheck.class, false, Map.of("javaRelease", "21", "minSdk", "35")),
+			new Entry(PreferSpecificApiCheck.class, false, Map.of("javaRelease", "7", "minSdk", "2147483647")),
+			new Entry(PreferSpecificApiCheck.class, false, Map.of("javaRelease", "8", "minSdk", "2147483647")),
+			new Entry(PreferSpecificApiCheck.class, false, Map.of("javaRelease", "9", "minSdk", "2147483647")),
 			new Entry(PreferSpecificApiCheck.class, false, Map.of("minSdk", "23")),
 			new Entry(PreferSpecificApiCheck.class, false, Map.of("minSdk", "24")),
 			new Entry(PreferSpecificApiCheck.class, false, Map.of("minSdk", "29")),
@@ -212,12 +243,53 @@ public class StandardCheckTests {
 					Map.of("minSdk", "35"),
 					List.of("importshadows", "junit5", "staticimportbindings")
 			),
+			new Entry(PreferStandardCharsetsCheck.class, false, Map.of("javaRelease", "10", "minSdk", "2147483647")),
+			new Entry(PreferStandardCharsetsCheck.class, false, Map.of("javaRelease", "11", "minSdk", "2147483647")),
+			new Entry(PreferStandardCharsetsCheck.class, false, Map.of("javaRelease", "6", "minSdk", "2147483647")),
+			new Entry(PreferStandardCharsetsCheck.class, false, Map.of("javaRelease", "7", "minSdk", "2147483647")),
+			new Entry(PreferStandardCharsetsCheck.class, false, Map.of("javaRelease", "9", "minSdk", "2147483647")),
 			new Entry(PreferStandardCharsetsCheck.class, true, Map.of("minSdk", "18"), List.of("staticimportbindings")),
 			new Entry(PreferStandardCharsetsCheck.class, true, Map.of("minSdk", "19"), List.of("staticimportbindings")),
 			new Entry(PreferStandardCharsetsCheck.class, true, Map.of("minSdk", "32")),
 			new Entry(PreferStandardCharsetsCheck.class, true, Map.of("minSdk", "33")),
 			new Entry(PreferStandardCharsetsCheck.class, true, Map.of("minSdk", "34")),
 			new Entry(PreferStandardCharsetsCheck.class, true, Map.of("minSdk", "35"), List.of("staticimportbindings")),
+			new Entry(
+					PreferStaticImportCheck.class,
+					false,
+					Map.of("javaRelease", "10", "minSdk", "2147483647"),
+					JAVA_GATED_STATIC_IMPORT_KEYS
+			),
+			new Entry(
+					PreferStaticImportCheck.class,
+					false,
+					Map.of("javaRelease", "11", "minSdk", "2147483647"),
+					JAVA_GATED_STATIC_IMPORT_KEYS
+			),
+			new Entry(
+					PreferStaticImportCheck.class,
+					false,
+					Map.of("javaRelease", "6", "minSdk", "2147483647"),
+					JAVA_GATED_STATIC_IMPORT_KEYS
+			),
+			new Entry(
+					PreferStaticImportCheck.class,
+					false,
+					Map.of("javaRelease", "7", "minSdk", "2147483647"),
+					JAVA_GATED_STATIC_IMPORT_KEYS
+			),
+			new Entry(
+					PreferStaticImportCheck.class,
+					false,
+					Map.of("javaRelease", "8", "minSdk", "2147483647"),
+					JAVA_GATED_STATIC_IMPORT_KEYS
+			),
+			new Entry(
+					PreferStaticImportCheck.class,
+					false,
+					Map.of("javaRelease", "9", "minSdk", "2147483647"),
+					JAVA_GATED_STATIC_IMPORT_KEYS
+			),
 			new Entry(PreferStaticImportCheck.class, true, Map.of("minOccurrences", "1")),
 			new Entry(PreferStaticImportCheck.class, true, Map.of("minSdk", "18"), List.of("objects")),
 			// exactly at MIN_SDK_OBJECTS: the fixed output matches the minSdk-29 row byte for byte,
@@ -252,6 +324,8 @@ public class StandardCheckTests {
 			new Entry(PreferStaticImportConstantCheck.class, true),
 			new Entry(PreferVarCheck.class, true, List.of("staticimportbindings")),
 			new Entry(PreferVarCheck.class, false, Map.of("allowedMethods", "genericMethod")),
+			new Entry(PreferVarCheck.class, false, Map.of("javaRelease", "10")),
+			new Entry(PreferVarCheck.class, false, Map.of("javaRelease", "9")),
 			new Entry(RecordFormattingCheck.class, true),
 			new Entry(RedundantAnnotationSyntaxCheck.class, true),
 			new Entry(RedundantArrayCreationCheck.class, true),

@@ -4,7 +4,7 @@ package com.etk2000.checkstyle.inputs.preferspecificapi;
 // imports: java.util.Arrays
 class InputSpecificApiRuntimeAsListConcatOfTwoCallsSliceViolation {
 	void m(String s) {
-		System.out.println("x" + Arrays.asList("a") + Arrays.asList(s)); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		System.out.println("x" + Arrays.asList("a") + Arrays.asList(s)); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 }
 // === end ===
@@ -70,7 +70,7 @@ class InputSpecificApiRuntimeAsListLocalReadByAnotherInitializerSliceViolation {
 		final var local = "x";
 		final var copy = local;
 		System.out.println(copy);
-		final var one = Arrays.asList(local, "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var one = Arrays.asList(local, "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 }
 // === end ===
@@ -79,7 +79,7 @@ class InputSpecificApiRuntimeAsListLocalReadByAnotherInitializerSliceViolation {
 // imports: java.util.Arrays
 class InputSpecificApiRuntimeAsListLocalReadInClassBodiesSliceViolation {
 	Object anonymousClass() {
-		final var names = Arrays.asList("a", "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var names = Arrays.asList("a", "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 		return new Object() {
 			@Override
 			public String toString() {
@@ -89,7 +89,7 @@ class InputSpecificApiRuntimeAsListLocalReadInClassBodiesSliceViolation {
 	}
 
 	void localClass() {
-		final var names = Arrays.asList("a", "b"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var names = Arrays.asList("a", "b"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 		class Printer {
 			void print() {
 				System.out.println(names.size());
@@ -118,15 +118,15 @@ class InputSpecificApiRuntimeAsListNameAPatternBindsElsewhereNotReportedSliceVio
 // imports: java.util.stream.Stream
 class InputSpecificApiRuntimeCollectBoxedAndFilteredStreamsSliceViolation {
 	void doubles() {
-		final var kept = DoubleStream.of(1.5).boxed().collect(Collectors.toUnmodifiableList()); // violation [minSdk>=34]: Use '.toList()' instead of '.collect(Collectors.toUnmodifiableList())'.
+		final var kept = DoubleStream.of(1.5).boxed().collect(Collectors.toUnmodifiableList()); // violation [javaRelease>=16][minSdk>=34]: Use '.toList()' instead of '.collect(Collectors.toUnmodifiableList())'.
 	}
 
 	void filterLambda() {
-		final var kept = Stream.of("a", "b").filter(s -> !s.isEmpty()).collect(Collectors.toUnmodifiableList()); // violation [minSdk>=34]: Use '.toList()' instead of '.collect(Collectors.toUnmodifiableList())'.
+		final var kept = Stream.of("a", "b").filter(s -> !s.isEmpty()).collect(Collectors.toUnmodifiableList()); // violation [javaRelease>=16][minSdk>=34]: Use '.toList()' instead of '.collect(Collectors.toUnmodifiableList())'.
 	}
 
 	void longs() {
-		final var kept = LongStream.range(0, 3).boxed().collect(Collectors.toUnmodifiableList()); // violation [minSdk>=34]: Use '.toList()' instead of '.collect(Collectors.toUnmodifiableList())'.
+		final var kept = LongStream.range(0, 3).boxed().collect(Collectors.toUnmodifiableList()); // violation [javaRelease>=16][minSdk>=34]: Use '.toList()' instead of '.collect(Collectors.toUnmodifiableList())'.
 	}
 }
 // === end ===
@@ -168,7 +168,7 @@ class InputSpecificApiRuntimeEnumConstantReadInsideAndOutsideItsEnumSliceViolati
 	}
 
 	int outside() {
-		return Arrays.asList(Mode.A, Mode.B).size(); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		return Arrays.asList(Mode.A, Mode.B).size(); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 }
 // === end ===
@@ -205,7 +205,7 @@ class InputSpecificApiRuntimeGetCaughtApartFromArrayIndexNotReportedSliceViolati
 class InputSpecificApiRuntimeGetCaughtAsIndexOutOfBoundsSliceViolation {
 	void m() {
 		try {
-			System.out.println(Arrays.asList("a", "b").get(5)); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+			System.out.println(Arrays.asList("a", "b").get(5)); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 		}
 		catch (IndexOutOfBoundsException e) {
 			System.out.println("index");
@@ -221,11 +221,11 @@ class InputSpecificApiRuntimeGetCaughtAsIndexOutOfBoundsSliceViolation {
 // imports: java.util.List
 class InputSpecificApiRuntimeJunitOtherSpellingsSliceViolation {
 	void junit4StaticImport(List<String> names) {
-		assertEquals(Arrays.asList("a", "b"), names); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		assertEquals(Arrays.asList("a", "b"), names); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 
 	void jupiterQualified(List<String> names) {
-		Assertions.assertEquals(Arrays.asList("a", "b"), names); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		Assertions.assertEquals(Arrays.asList("a", "b"), names); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 }
 // === end ===
@@ -235,12 +235,12 @@ class InputSpecificApiRuntimeJunitOtherSpellingsSliceViolation {
 // imports: java.util.Map
 class InputSpecificApiRuntimeMapLocalsReadSliceViolation {
 	void emptyContainsKey() {
-		final Map<String, String> none = Collections.emptyMap(); // violation [minSdk>=30]: Use 'Map.of()' instead of 'Collections.emptyMap()'.
+		final Map<String, String> none = Collections.emptyMap(); // violation [javaRelease>=9][minSdk>=30]: Use 'Map.of()' instead of 'Collections.emptyMap()'.
 		System.out.println(none.containsKey("k"));
 	}
 
 	void singletonGet() {
-		final Map<String, String> one = Collections.singletonMap("k", "v"); // violation [minSdk>=30]: Use 'Map.of(...)' instead of 'Collections.singletonMap(...)'.
+		final Map<String, String> one = Collections.singletonMap("k", "v"); // violation [javaRelease>=9][minSdk>=30]: Use 'Map.of(...)' instead of 'Collections.singletonMap(...)'.
 		System.out.println(one.get("k"));
 	}
 }

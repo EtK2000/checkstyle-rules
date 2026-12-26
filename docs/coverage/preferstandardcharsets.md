@@ -11,18 +11,22 @@ import, and replaces a whole `Charset.forName("name")` call with that constant.
 | `Charset.forName("name")` with one argument, the receiver resolving to `java.nio.charset.Charset` (simple or fully qualified), or a bare `forName("name")` through `import static java.nio.charset.Charset.forName` | Yes, the whole call becomes `StandardCharsets.X`, including when spaces sit inside the call or a call chain follows it (`Charset.forName("UTF-8").name()` becomes `StandardCharsets.UTF_8.name()`) |
 | Any name or alias the `StandardCharsets` constants answer to (`"latin1"`, `"utf8"`, any case) | Yes, as the constant's own name |
 
-## Which overloads count at which `minSdk`
+## Which overloads count at which `minSdk` and `javaRelease`
 
 Android added several `Charset` overloads after `StandardCharsets` (API 19). Below its level, a
 call is not reported at all, neither its literal nor a `String` variable passed there, because the
 overload the advice points at does not exist yet.
 
-| `minSdk` | Overloads |
-| --- | --- |
-| 19 | `String.getBytes`, `new String(byte[], ...)`, `InputStreamReader`, `OutputStreamWriter` |
-| 33 | `ByteArrayOutputStream.toString`, `PrintStream(File or String, ...)`, `PrintStream(OutputStream, boolean, ...)`, `PrintWriter(File or String, ...)`, `URLEncoder.encode`, `URLDecoder.decode`, `Channels.newReader`, `Channels.newWriter` |
-| 34 | `Formatter(File, OutputStream or String, ..., Locale)`, `Scanner(File, InputStream, ReadableByteChannel or Path, ...)` |
-| 35 | `Properties.storeToXML(OutputStream, String, ...)`, also through a JDK subclass such as `java.security.Provider` |
+Each level also needs the Java release that added the overload (`javaRelease`), 7 for
+`StandardCharsets` itself.
+
+| `minSdk` | `javaRelease` | Overloads |
+| --- | --- | --- |
+| 19 | 7 | `String.getBytes`, `new String(byte[], ...)`, `InputStreamReader`, `OutputStreamWriter` |
+| 33 | 10 | `ByteArrayOutputStream.toString`, `PrintStream(File or String, ...)`, `PrintStream(OutputStream, boolean, ...)`, `PrintWriter(File or String, ...)`, `URLEncoder.encode`, `URLDecoder.decode` |
+| 33 | 11 | `Channels.newReader`, `Channels.newWriter` |
+| 34 | 10 | `Formatter(File, OutputStream or String, ..., Locale)`, `Scanner(File, InputStream, ReadableByteChannel or Path, ...)` |
+| 35 | 10 | `Properties.storeToXML(OutputStream, String, ...)`, also through a JDK subclass such as `java.security.Provider` |
 
 ## Not supported
 

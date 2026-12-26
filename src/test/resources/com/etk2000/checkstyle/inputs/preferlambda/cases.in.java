@@ -11,7 +11,7 @@ package com.etk2000.checkstyle.inputs.preferlambda;
 // imports: java.util.function.Supplier
 class InputPreferLambdaViolation {
 	void covariantDiamond() {
-		final ClasspathObjectStringDiamond d = new ClasspathObjectStringDiamond() { // violation: Use a lambda expression instead of anonymous 'ClasspathObjectStringDiamond'.
+		final ClasspathObjectStringDiamond d = new ClasspathObjectStringDiamond() { // violation [javaRelease>=8]: Use a lambda expression instead of anonymous 'ClasspathObjectStringDiamond'.
 			@Override
 			public String m() {
 				return "covariant";
@@ -20,7 +20,7 @@ class InputPreferLambdaViolation {
 	}
 
 	void genericArrayDiamond() {
-		final ClasspathListArrayDiamond d = new ClasspathListArrayDiamond() { // violation: Use a lambda expression instead of anonymous 'ClasspathListArrayDiamond'.
+		final ClasspathListArrayDiamond d = new ClasspathListArrayDiamond() { // violation [javaRelease>=8]: Use a lambda expression instead of anonymous 'ClasspathListArrayDiamond'.
 			@Override
 			public List<String>[] m() {
 				return null;
@@ -29,19 +29,19 @@ class InputPreferLambdaViolation {
 	}
 
 	void lambdaCandidates() {
-		final Runnable r = new Runnable() { // violation: Use a lambda expression instead of anonymous 'Runnable'.
+		final Runnable r = new Runnable() { // violation [javaRelease>=8]: Use a lambda expression instead of anonymous 'Runnable'.
 			@Override
 			public void run() {
 				System.out.println("hello");
 			}
 		};
-		final Supplier<String> s = new Supplier<>() { // violation: Use a lambda expression instead of anonymous 'Supplier'.
+		final Supplier<String> s = new Supplier<>() { // violation [javaRelease>=8]: Use a lambda expression instead of anonymous 'Supplier'.
 			@Override
 			public String get() {
 				return "world";
 			}
 		};
-		final var t = new Thread(new Runnable() { // violation: Use a lambda expression instead of anonymous 'Runnable'.
+		final var t = new Thread(new Runnable() { // violation [javaRelease>=8]: Use a lambda expression instead of anonymous 'Runnable'.
 			@Override
 			public void run() {
 				System.out.println("argument");
@@ -50,7 +50,7 @@ class InputPreferLambdaViolation {
 	}
 
 	void paramSubstitutedDiamond() {
-		final ClasspathParamSubstitutedDiamond d = new ClasspathParamSubstitutedDiamond() { // violation: Use a lambda expression instead of anonymous 'ClasspathParamSubstitutedDiamond'.
+		final ClasspathParamSubstitutedDiamond d = new ClasspathParamSubstitutedDiamond() { // violation [javaRelease>=8]: Use a lambda expression instead of anonymous 'ClasspathParamSubstitutedDiamond'.
 			@Override
 			public void m(String value) {
 				System.out.println(value);
@@ -59,7 +59,7 @@ class InputPreferLambdaViolation {
 	}
 
 	void qualifiedAnonymousClass() {
-		final Runnable r = new java.lang.Runnable() { // violation: Use a lambda expression instead of anonymous 'java.lang.Runnable'.
+		final Runnable r = new java.lang.Runnable() { // violation [javaRelease>=8]: Use a lambda expression instead of anonymous 'java.lang.Runnable'.
 			@Override
 			public void run() {
 				System.out.println("qualified");
@@ -68,7 +68,7 @@ class InputPreferLambdaViolation {
 	}
 
 	void qualifiedThis() {
-		final Runnable r = new Runnable() { // violation: Use a lambda expression instead of anonymous 'Runnable'.
+		final Runnable r = new Runnable() { // violation [javaRelease>=8]: Use a lambda expression instead of anonymous 'Runnable'.
 			@Override
 			public void run() {
 				System.out.println(InputPreferLambdaViolation.this.toString());
@@ -77,7 +77,7 @@ class InputPreferLambdaViolation {
 	}
 
 	void rawArrayDiamond() {
-		final ClasspathRawListArrayDiamond d = new ClasspathRawListArrayDiamond() { // violation: Use a lambda expression instead of anonymous 'ClasspathRawListArrayDiamond'.
+		final ClasspathRawListArrayDiamond d = new ClasspathRawListArrayDiamond() { // violation [javaRelease>=8]: Use a lambda expression instead of anonymous 'ClasspathRawListArrayDiamond'.
 			@Override
 			public List<String>[] m() {
 				return null;
@@ -86,7 +86,7 @@ class InputPreferLambdaViolation {
 	}
 
 	void sharedTypeVariableDiamond() {
-		final ClasspathSharedBoxDiamond<String> s = new ClasspathSharedBoxDiamond<>() { // violation: Use a lambda expression instead of anonymous 'ClasspathSharedBoxDiamond'.
+		final ClasspathSharedBoxDiamond<String> s = new ClasspathSharedBoxDiamond<>() { // violation [javaRelease>=8]: Use a lambda expression instead of anonymous 'ClasspathSharedBoxDiamond'.
 			@Override
 			public String m() {
 				return "shared";
@@ -95,7 +95,7 @@ class InputPreferLambdaViolation {
 	}
 
 	void wildcardArgumentDiamond() {
-		final ClasspathWildcardListDiamond d = new ClasspathWildcardListDiamond() { // violation: Use a lambda expression instead of anonymous 'ClasspathWildcardListDiamond'.
+		final ClasspathWildcardListDiamond d = new ClasspathWildcardListDiamond() { // violation [javaRelease>=8]: Use a lambda expression instead of anonymous 'ClasspathWildcardListDiamond'.
 			@Override
 			public List<Integer> m() {
 				return null;
@@ -112,7 +112,7 @@ class InputPreferLambdaTypeShadowingBesideATypeNotNamedRunnableSliceViolation {
 	}
 
 	Runnable m() {
-		return new Runnable() { // violation: Use a lambda expression instead of anonymous 'Runnable'.
+		return new Runnable() { // violation [javaRelease>=8]: Use a lambda expression instead of anonymous 'Runnable'.
 			@Override
 			public void run() {
 				System.out.println("x");
@@ -130,7 +130,7 @@ class InputPreferLambdaTypeShadowingInAClassWithAReadableSupertypeWithoutTheMemb
 	}
 
 	void m() {
-		execute(new Runnable() { // violation: Use a lambda expression instead of anonymous 'Runnable'.
+		execute(new Runnable() { // violation [javaRelease>=8]: Use a lambda expression instead of anonymous 'Runnable'.
 			@Override
 			public void run() {
 				System.out.println("x");
@@ -148,7 +148,7 @@ class InputPreferLambdaTypeShadowingInAClassWithAnUnreadableSupertypeSliceViolat
 	}
 
 	void m() {
-		execute(new Runnable() { // violation: Use a lambda expression instead of anonymous 'Runnable'.
+		execute(new Runnable() { // violation [javaRelease>=8]: Use a lambda expression instead of anonymous 'Runnable'.
 			@Override
 			public void run() {
 				System.out.println("x");
@@ -167,7 +167,7 @@ class InputPreferLambdaTypeShadowingInANestedClassOfAClassWithAnUnreadableSupert
 		}
 
 		void m() {
-			execute(new Runnable() { // violation: Use a lambda expression instead of anonymous 'Runnable'.
+			execute(new Runnable() { // violation [javaRelease>=8]: Use a lambda expression instead of anonymous 'Runnable'.
 				@Override
 				public void run() {
 					System.out.println("x");
@@ -187,7 +187,7 @@ class InputPreferLambdaTypeShadowingInAnAnonymousClassInsideAClassWithAnUnreadab
 
 	final Object helper = new Object() {
 		void m() {
-			execute(new Runnable() { // violation: Use a lambda expression instead of anonymous 'Runnable'.
+			execute(new Runnable() { // violation [javaRelease>=8]: Use a lambda expression instead of anonymous 'Runnable'.
 				@Override
 				public void run() {
 					System.out.println("x");
@@ -205,7 +205,7 @@ class InputPreferLambdaTypeShadowingLocalRunnableClassDeclaredAfterTheCallSliceV
 	}
 
 	void m() {
-		execute(new Runnable() { // violation: Use a lambda expression instead of anonymous 'Runnable'.
+		execute(new Runnable() { // violation [javaRelease>=8]: Use a lambda expression instead of anonymous 'Runnable'.
 			@Override
 			public void run() {
 				System.out.println("x");
@@ -313,7 +313,7 @@ class InputPreferLambdaTypeShadowingParameterizedInnerSupertypeBesideATypeNotNam
 		}
 
 		Runnable m() {
-			return new Runnable() { // violation: Use a lambda expression instead of anonymous 'Runnable'.
+			return new Runnable() { // violation [javaRelease>=8]: Use a lambda expression instead of anonymous 'Runnable'.
 				@Override
 				public void run() {
 					System.out.println("x");
@@ -328,7 +328,7 @@ class InputPreferLambdaTypeShadowingParameterizedInnerSupertypeBesideATypeNotNam
 class InputPreferLambdaTypeShadowingRunnableDeclaredInASiblingClassSliceViolation {
 	static class Holder {
 		Runnable m() {
-			return new Runnable() { // violation: Use a lambda expression instead of anonymous 'Runnable'.
+			return new Runnable() { // violation [javaRelease>=8]: Use a lambda expression instead of anonymous 'Runnable'.
 				@Override
 				public void run() {
 					System.out.println("x");

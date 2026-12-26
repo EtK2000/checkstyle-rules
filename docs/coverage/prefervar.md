@@ -16,6 +16,10 @@ receiver or indexed (`final int[] copy = new int[]{1, 2}.clone()`, `new int[][]{
 line or with the `}` and the `.clone()` on later lines) has no `{...}` shorthand, so a proven one
 converts the declared type instead (`final var copy = new int[]{1, 2}.clone()`).
 
+Below `javaRelease` 10, which added `var`, no local, for-each or try-with-resources declaration is
+reported or converted. The diamond, explicit-array and type-argument rules do not need `var` and
+still apply.
+
 A primitive declaration whose initializer the check cannot type is reported as a warning
 (`should use 'var'`) and never fixed, since `var` may bind a narrower type (`long total = count()`
 with an `int` method). One type is proven and converted: a `boolean` whose initializer is proven

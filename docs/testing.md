@@ -18,8 +18,9 @@ check should land in `ENTRIES`. Each check has:
 `BaseCheckTest.runCheck()` is the underlying primitive that loads a
 resource file, runs the check, and returns the raw violation list.
 `StandardCheckTests` calls it internally via `assertCheckMatchesMarkers`,
-which parses the file's `// violation:` markers (honouring `[minSdk>=N]`
-and other predicates) and asserts an exact 1:1 match against the check's
+which parses the file's `// violation:` markers (honouring `[minSdk>=N]`,
+`[javaRelease>=N]` and other predicates, every one of a `[a][b]` marker)
+and asserts an exact 1:1 match against the check's
 output (count + line + severity + message). Do not call `runCheck()`
 directly in a new test to assert violation absence under a different
 property combination. Register that combination as another `ENTRIES`

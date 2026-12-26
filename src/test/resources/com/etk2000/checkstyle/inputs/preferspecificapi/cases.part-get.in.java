@@ -5,7 +5,7 @@ package com.etk2000.checkstyle.inputs.preferspecificapi;
 // imports: static org.junit.jupiter.api.Assertions.assertThrows
 class InputSpecificApiGetFirstAssertThrowsRuntimeExceptionSliceViolation {
 	void m(List<String> list) {
-		assertThrows(RuntimeException.class, () -> list.get(0)); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+		assertThrows(RuntimeException.class, () -> list.get(0)); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 	}
 }
 // === end ===
@@ -18,12 +18,12 @@ class InputSpecificApiGetFirstExpectedRuntimeExceptionAnnotationSliceViolation {
 
 	@Test(expected = RuntimeException.class)
 	public void m() {
-		System.out.println(items.get(0)); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+		System.out.println(items.get(0)); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 	}
 
 	@Test(timeout = 100)
 	public void timed() {
-		System.out.println(items.get(0)); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+		System.out.println(items.get(0)); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 	}
 }
 // === end ===
@@ -33,7 +33,7 @@ class InputSpecificApiGetFirstExpectedRuntimeExceptionAnnotationSliceViolation {
 class InputSpecificApiGetFirstFinallyWithoutCatchSliceViolation {
 	String m(List<String> list) {
 		try {
-			return list.get(0); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+			return list.get(0); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 		}
 		finally {
 			list.clear();
@@ -50,7 +50,7 @@ class InputSpecificApiGetFirstInTheCatchOfAnIndexOutOfBoundsTrySliceViolation {
 			return list.toString();
 		}
 		catch (IndexOutOfBoundsException e) {
-			return list.get(0); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+			return list.get(0); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 		}
 	}
 }
@@ -62,7 +62,7 @@ class InputSpecificApiGetFirstInTheCatchOfAnIndexOutOfBoundsTrySliceViolation {
 class InputSpecificApiGetFirstIndexOutOfBoundsAndNoSuchElementCaughtSliceViolation {
 	String m(List<String> list) {
 		try {
-			return list.get(0); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+			return list.get(0); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 		}
 		catch (IndexOutOfBoundsException | NoSuchElementException e) {
 			return null;
@@ -77,7 +77,7 @@ class InputSpecificApiGetFirstInnerRuntimeExceptionCaughtInsideAnIndexOutOfBound
 	String m(List<String> list) {
 		try {
 			try {
-				return list.get(0); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+				return list.get(0); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 			}
 			catch (RuntimeException e) {
 				return null;
@@ -99,7 +99,7 @@ class InputSpecificApiGetFirstLambdaBesideANonExceptionClassLiteralSliceViolatio
 	}
 
 	String n(List<String> list) {
-		return m(String.class, () -> list.get(0)); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+		return m(String.class, () -> list.get(0)); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 	}
 }
 // === end ===
@@ -109,7 +109,7 @@ class InputSpecificApiGetFirstLambdaBesideANonExceptionClassLiteralSliceViolatio
 class InputSpecificApiGetFirstLambdaInATryCatchingRuntimeExceptionSliceViolation {
 	List<String> m(List<String> lines, List<String> header) {
 		try {
-			return lines.stream().map(line -> header.get(0) + line).toList(); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+			return lines.stream().map(line -> header.get(0) + line).toList(); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 		}
 		catch (RuntimeException e) {
 			return List.of();
@@ -409,7 +409,7 @@ class InputSpecificApiGetFirstNotReportedStreamMapLambdaInAnIndexOutOfBoundsTryS
 class InputSpecificApiGetFirstRuntimeExceptionCaughtSliceViolation {
 	String m(List<String> list) {
 		try {
-			return list.get(0); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+			return list.get(0); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 		}
 		catch (RuntimeException e) {
 			return null;
@@ -425,7 +425,7 @@ class InputSpecificApiGetLastForeignReceiverRejectedSliceViolation {
 	Map<Integer, String> map;
 
 	boolean getLastForeignReceiverRejected(List<String> list) {
-		return map.get(map.size() - 1) == list.get(list.size() - 1); // violation [minSdk>=35]: Use '.getLast()' instead of '.get(size() - 1)'.
+		return map.get(map.size() - 1) == list.get(list.size() - 1); // violation [javaRelease>=21][minSdk>=35]: Use '.getLast()' instead of '.get(size() - 1)'.
 	}
 }
 // === end ===
@@ -463,7 +463,7 @@ class InputSpecificApiGetLastNotReportedLambdaInAnIndexOutOfBoundsTrySliceViolat
 // skip-reason: cannot rewrite: unrecognized API pattern
 class InputSpecificApiGetLastSideEffectReceiverSliceViolation {
 	String getLastSideEffectReceiver() {
-		return getList().get(getList().size() - 1); // violation [minSdk>=35]: Use '.getLast()' instead of '.get(size() - 1)'.
+		return getList().get(getList().size() - 1); // violation [javaRelease>=21][minSdk>=35]: Use '.getLast()' instead of '.get(size() - 1)'.
 	}
 
 	List<String> getList() {
@@ -476,7 +476,7 @@ class InputSpecificApiGetLastSideEffectReceiverSliceViolation {
 // imports: java.util.List
 class InputSpecificApiGetSizeMinusOneSliceViolation {
 	void getSizeMinusOne(List<String> list) {
-		System.out.println(list.get(list.size() - 1)); // violation [minSdk>=35]: Use '.getLast()' instead of '.get(size() - 1)'.
+		System.out.println(list.get(list.size() - 1)); // violation [javaRelease>=21][minSdk>=35]: Use '.getLast()' instead of '.get(size() - 1)'.
 	}
 }
 // === end ===
@@ -485,7 +485,7 @@ class InputSpecificApiGetSizeMinusOneSliceViolation {
 // imports: java.util.List
 class InputSpecificApiGetSizeMinusOnePatternInStringNotAnchoredSliceViolation {
 	void m(List<String> list) {
-		final var s = "list.get(list.size() - 1)" + list.get(list.size() - 1); // violation [minSdk>=35]: Use '.getLast()' instead of '.get(size() - 1)'.
+		final var s = "list.get(list.size() - 1)" + list.get(list.size() - 1); // violation [javaRelease>=21][minSdk>=35]: Use '.getLast()' instead of '.get(size() - 1)'.
 	}
 }
 // === end ===
@@ -494,7 +494,7 @@ class InputSpecificApiGetSizeMinusOnePatternInStringNotAnchoredSliceViolation {
 // imports: java.util.List
 class InputSpecificApiGetZeroSliceViolation {
 	void getZero(List<String> list) {
-		System.out.println(list.get(0)); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+		System.out.println(list.get(0)); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 	}
 }
 // === end ===
@@ -504,7 +504,7 @@ class InputSpecificApiGetZeroSliceViolation {
 // imports: java.util.Map
 class InputSpecificApiGetZeroForeignReceiverRejectedSliceViolation {
 	String m(List<String> list, Map<Integer, String> map) {
-		return map.get(0) + list.get(0); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+		return map.get(0) + list.get(0); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 	}
 }
 // === end ===
@@ -524,7 +524,7 @@ class InputSpecificApiGetZeroLocalShadowingAStaticImportedEnumConstantSliceViola
 
 	int m(List<String> names) {
 		final var warm = names;
-		return warm.get(0).length(); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+		return warm.get(0).length(); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 	}
 }
 // === end ===
@@ -606,7 +606,7 @@ class InputSpecificApiGetZeroNotReportedStaticOnDemandImportedSameFileEnumConsta
 // imports: java.util.List
 class InputSpecificApiGetZeroPatternInStringNotAnchoredSliceViolation {
 	void m(List<String> list) {
-		final var s = ".get(0)" + list.get(0); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+		final var s = ".get(0)" + list.get(0); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 	}
 }
 // === end ===

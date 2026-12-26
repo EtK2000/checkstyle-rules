@@ -40,7 +40,7 @@ public final class FullPipelineRunner {
 	}
 
 	private static final Pattern VIOLATION_MARKER_PREFIX =
-			Pattern.compile("// violation(?:\\s*\\(warning\\))?(?:\\s*\\[[^\\]]+\\])?(?:\\s*@opener)?\\s*:");
+			Pattern.compile("// violation(?:\\s*\\(warning\\))?(?:\\s*\\[[^\\]]+\\])*(?:\\s*@opener)?\\s*:");
 	static final String MIN_SDK = String.valueOf(Integer.MAX_VALUE);
 	static final String PIPELINE_TOPIC = "pipeline";
 	static final String TRAILING_WHITESPACE_CASE = "trailing_whitespace_after_a_text_block_opener";
@@ -85,8 +85,16 @@ public final class FullPipelineRunner {
 	@CheckReturnValue
 	@Nonnull
 	public static List<AuditEvent> runChecks(@Nonnull File file, @Nonnull String minSdk) throws Exception {
+		return runChecks(file, minSdk, String.valueOf(Integer.MAX_VALUE));
+	}
+
+	@CheckReturnValue
+	@Nonnull
+	public static List<AuditEvent> runChecks(
+			@Nonnull File file, @Nonnull String minSdk, @Nonnull String javaRelease
+	) throws Exception {
 		return CheckerCache.process(
-				CheckstyleFixAction.createCheckerConfig(minSdk),
+				CheckstyleFixAction.createCheckerConfig(minSdk, javaRelease, LineLength.DEFAULT_MAX_LINE_LENGTH, null),
 				FullPipelineRunner.class.getClassLoader(),
 				file
 		);

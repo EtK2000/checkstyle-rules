@@ -12,7 +12,7 @@ class InputPreferVarReceiverSameFileClasspathSupertypeListWarnsSliceViolation {
 	}
 
 	void m() {
-		final List<Integer> ids = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<Integer> ids = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(ids.remove(1));
 	}
 }
@@ -30,7 +30,7 @@ class InputPreferVarReceiverSameFileClasspathSupertypeOverloadWarnsSliceViolatio
 	}
 
 	void m() {
-		final Collection<Integer> ids = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Collection<Integer> ids = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(ids.remove(1));
 	}
 }
@@ -50,7 +50,7 @@ class InputPreferVarReceiverSameFileClasspathSupertypeSameSimpleNameOverloadWarn
 	}
 
 	void m(TimerTask task) {
-		final Timer timer = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Timer timer = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		timer.schedule(task, new java.sql.Date(0));
 	}
 }
@@ -75,7 +75,7 @@ class InputPreferVarReceiverSameFileConcreteOverloadOfAPassedThroughTypeVariable
 	}
 
 	void m() {
-		final Box<String> box = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Box<String> box = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(box.put("x"));
 	}
 }
@@ -105,7 +105,7 @@ class InputPreferVarReceiverSameFileDefaultMethodOverloadWarnsSliceViolation {
 	}
 
 	void m() {
-		final Shape shape = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Shape shape = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(shape.draw("x"));
 	}
 }
@@ -130,7 +130,7 @@ class InputPreferVarReceiverSameFileDifferentArityWarnsSliceViolation {
 	}
 
 	void m() {
-		final Base item = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Base item = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(item.use("x"));
 	}
 }
@@ -156,7 +156,7 @@ class InputPreferVarReceiverSameFileErasedOverrideOfAChainedMethodTypeVariableWa
 	}
 
 	void m() {
-		final Base item = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Base item = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(item.accept("x"));
 	}
 }
@@ -182,7 +182,7 @@ class InputPreferVarReceiverSameFileErasedOverrideOfAMethodTypeVariableWarnsSlic
 	}
 
 	void m() {
-		final Base item = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Base item = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(item.accept("x"));
 	}
 }
@@ -206,7 +206,7 @@ class InputPreferVarReceiverSameFileGenericOverrideWarnsSliceViolation {
 	}
 
 	void m() {
-		final Box<Integer> box = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Box<Integer> box = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		box.put(1);
 	}
 }
@@ -235,7 +235,7 @@ class InputPreferVarReceiverSameFileInterfaceObjectOverrideWarnsSliceViolation {
 	}
 
 	void m(Object other) {
-		final Shape shape = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Shape shape = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(shape.toString() + shape.equals(other));
 	}
 }
@@ -263,7 +263,7 @@ class InputPreferVarReceiverSameFileInterfaceOverloadWarnsSliceViolation {
 	}
 
 	void m() {
-		final Shape shape = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Shape shape = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(shape.draw("x"));
 	}
 }
@@ -291,7 +291,7 @@ class InputPreferVarReceiverSameFileInterfaceStaticIsNotInheritedWarnsSliceViola
 	}
 
 	void m() {
-		final Base item = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Base item = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(item.use("x"));
 	}
 }
@@ -322,7 +322,7 @@ class InputPreferVarReceiverSameFileInterfaceStaticOnTheDeclaredTypeIsNotInherit
 	}
 
 	void m() {
-		final Base item = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Base item = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(item.use("x"));
 	}
 }
@@ -347,7 +347,7 @@ class InputPreferVarReceiverSameFileIntersectionBoundTypeVariableOverloadWarnsSl
 	}
 
 	void m() {
-		final Base item = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Base item = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(item.accept("x"));
 	}
 }
@@ -372,7 +372,7 @@ class InputPreferVarReceiverSameFileMethodTypeVariableOverloadWarnsSliceViolatio
 	}
 
 	void m() {
-		final Base item = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Base item = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(item.accept("x"));
 	}
 }
@@ -398,7 +398,7 @@ class InputPreferVarReceiverSameFileMethodTypeVariableOverrideWarnsSliceViolatio
 	}
 
 	void m() {
-		final Base item = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Base item = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(item.accept("x"));
 	}
 }
@@ -426,7 +426,7 @@ class InputPreferVarReceiverSameFileNewOverloadBesideAnUnresolvableSupertypeWarn
 	}
 
 	void m() {
-		final Shape shape = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Shape shape = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(shape.draw("x"));
 	}
 }
@@ -451,7 +451,7 @@ class InputPreferVarReceiverSameFileNewOverloadWarnsSliceViolation {
 	}
 
 	void m() {
-		final Base item = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Base item = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(item.use("x"));
 	}
 }
@@ -482,7 +482,7 @@ class InputPreferVarReceiverSameFileOverloadBesideAConcreteSupertypeArgumentWarn
 	}
 
 	void m() {
-		final Box<Animal> box = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Box<Animal> box = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(box.put(new Dog()));
 	}
 }
@@ -507,7 +507,7 @@ class InputPreferVarReceiverSameFileOverloadOfADifferentEnclosingTypeVariableWar
 	}
 
 	void m() {
-		final Base base = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Base base = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(base.put(null));
 	}
 }
@@ -533,7 +533,7 @@ class InputPreferVarReceiverSameFileOverloadOfAShadowingEnclosingTypeVariableWar
 		}
 
 		void m() {
-			final Base base = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+			final Base base = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 			System.out.println(base.put(null));
 		}
 	}
@@ -559,7 +559,7 @@ class InputPreferVarReceiverSameFileOverloadOfATypeVariableArrayThroughAnUnresol
 	}
 
 	void m() {
-		final Box<String> box = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Box<String> box = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(box.put("x"));
 	}
 }
@@ -584,7 +584,7 @@ class InputPreferVarReceiverSameFileOverloadOfAnEnclosingTypeVariableParameterWa
 	}
 
 	void m() {
-		final Box box = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Box box = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(box.put(null));
 	}
 }
@@ -609,7 +609,7 @@ class InputPreferVarReceiverSameFileOverloadOfAnEnclosingTypeVariableSupertypeAr
 	}
 
 	void m() {
-		final Base<A> base = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Base<A> base = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(base.put(null));
 	}
 }
@@ -640,7 +640,7 @@ class InputPreferVarReceiverSameFileOverloadOnASameFileParameterTypeWarnsSliceVi
 	}
 
 	void m() {
-		final Base item = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Base item = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(item.use(new Circle()));
 	}
 }
@@ -668,7 +668,7 @@ class InputPreferVarReceiverSameFileOverloadOnTheDeclaredTypeWarnsSliceViolation
 	}
 
 	void m() {
-		final Middle item = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Middle item = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(item.use("x"));
 	}
 }
@@ -682,7 +682,7 @@ class InputPreferVarReceiverSameFileOverloadThroughAQualifiedInnerSupertypeWarns
 		}
 
 		void m() {
-			final Inner<Integer> inner = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+			final Inner<Integer> inner = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 			System.out.println(inner.put(null));
 		}
 	}
@@ -726,7 +726,7 @@ class InputPreferVarReceiverSameFileOverloadWithAReceiverParameterWarnsSliceViol
 	}
 
 	void m() {
-		final Base item = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Base item = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(item.use("x"));
 	}
 }
@@ -748,7 +748,7 @@ class InputPreferVarReceiverSameFileOverrideOfAClasspathConcreteArgumentWarnsSli
 	}
 
 	void m() {
-		final List<String> names = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<String> names = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(names.add("x"));
 	}
 }
@@ -767,7 +767,7 @@ class InputPreferVarReceiverSameFileOverrideOfAClasspathMemberTypeParameterWarns
 	}
 
 	void m() {
-		final Thread thread = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Thread thread = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		thread.setUncaughtExceptionHandler(null);
 	}
 }
@@ -799,7 +799,7 @@ class InputPreferVarReceiverSameFileOverrideOfASameFileTypeArgumentWarnsSliceVio
 	}
 
 	void m() {
-		final Box<Animal> box = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Box<Animal> box = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(box.put(new Dog()));
 	}
 }
@@ -825,7 +825,7 @@ class InputPreferVarReceiverSameFileOverrideOfAnEnclosingTypeVariableSupertypeAr
 	}
 
 	void m() {
-		final Base<A> base = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Base<A> base = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(base.put(null));
 	}
 }
@@ -851,7 +851,7 @@ class InputPreferVarReceiverSameFileOverrideOfAnEnclosingTypeVariableWarnsSliceV
 	}
 
 	void m() {
-		final Base base = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Base base = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(base.put(null));
 	}
 }

@@ -13,7 +13,7 @@ class InputPreferVarOverloadSelectionIgnoresAVarargsOverloadSliceViolation {
 	}
 
 	void m() {
-		final List<String> items = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<String> items = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		take(items);
 	}
 }
@@ -35,7 +35,7 @@ class InputPreferVarOverloadSelectionIgnoresAnUnrelatedSameFileParameterTypeSlic
 	}
 
 	void m() {
-		final List<String> items = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<String> items = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		take(items);
 	}
 }
@@ -63,7 +63,7 @@ class InputPreferVarOverloadSelectionOnATypeVariableParameterWarnsSliceViolation
 	}
 
 	void m() {
-		final Closeable value = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Closeable value = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(take(value));
 	}
 }
@@ -91,7 +91,7 @@ class InputPreferVarOverloadSelectionOnAnArrayAcceptingBothWarnsSliceViolation {
 	}
 
 	void m() {
-		final Closeable[] value = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Closeable[] value = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(take(value));
 	}
 }
@@ -118,7 +118,7 @@ class InputPreferVarOverloadSelectionOnAnUnboundedMethodTypeVariableWarnsSliceVi
 	}
 
 	void m() {
-		final Shape value = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Shape value = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(take(value));
 	}
 }
@@ -137,7 +137,7 @@ class InputPreferVarOverloadSelectionSeesACapturedUseSliceViolation {
 	}
 
 	void m() {
-		final List<String> items = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<String> items = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		final Runnable task = new Runnable() {
 			@Override
 			public void run() {
@@ -171,7 +171,7 @@ class InputPreferVarOverloadSelectionSkipsAGenuinelyUnresolvableParameterTypeSli
 	}
 
 	void m() {
-		final Closeable value = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Closeable value = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(take(value));
 	}
 }
@@ -188,7 +188,7 @@ class InputPreferVarOverloadSelectionThroughACastWarnsSliceViolation {
 	}
 
 	void m() {
-		final List<String> items = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<String> items = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		take((List<String>) items);
 	}
 }
@@ -209,7 +209,7 @@ class InputPreferVarOverloadSelectionThroughAGenericIdentityCallWarnsSliceViolat
 	}
 
 	void m() {
-		final List<String> items = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<String> items = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		take(same(items));
 	}
 }
@@ -226,7 +226,7 @@ class InputPreferVarOverloadSelectionThroughANestedTernaryWarnsSliceViolation {
 	}
 
 	void m(boolean first, boolean second) {
-		final List<String> items = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<String> items = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		take(first ? null : second ? null : items);
 	}
 }
@@ -247,7 +247,7 @@ class InputPreferVarOverloadSelectionThroughANonGenericWrapperWarnsSliceViolatio
 	}
 
 	void m() {
-		final List<String> items = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<String> items = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		take(wrap(items));
 	}
 }
@@ -264,7 +264,7 @@ class InputPreferVarOverloadSelectionThroughAParenthesizedArgumentWarnsSliceViol
 	}
 
 	void m() {
-		final List<String> items = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<String> items = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		take((items));
 	}
 }
@@ -281,7 +281,7 @@ class InputPreferVarOverloadSelectionThroughAParenthesizedNestedTernaryWarnsSlic
 	}
 
 	void m(boolean first, boolean second) {
-		final List<String> items = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<String> items = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		take(first ? (second ? items : null) : null);
 	}
 }
@@ -298,7 +298,7 @@ class InputPreferVarOverloadSelectionThroughAParenthesizedTernaryArmWarnsSliceVi
 	}
 
 	void m(boolean flag) {
-		final List<String> items = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<String> items = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		take(flag ? (items) : null);
 	}
 }
@@ -315,7 +315,7 @@ class InputPreferVarOverloadSelectionThroughAParenthesizedTernaryWarnsSliceViola
 	}
 
 	void m(boolean flag) {
-		final List<String> items = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<String> items = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		take((flag ? items : null));
 	}
 }
@@ -332,7 +332,7 @@ class InputPreferVarOverloadSelectionThroughATernaryFalseArmWarnsSliceViolation 
 	}
 
 	void m(boolean flag) {
-		final List<String> items = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<String> items = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		take(flag ? null : items);
 	}
 }
@@ -349,7 +349,7 @@ class InputPreferVarOverloadSelectionThroughATernaryInALambdaWarnsSliceViolation
 	}
 
 	void m(boolean flag) {
-		final List<String> items = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<String> items = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		final Runnable task = () -> take(flag ? items : null);
 		task.run();
 	}
@@ -371,7 +371,7 @@ class InputPreferVarOverloadSelectionThroughATernaryInAWrapperWarnsSliceViolatio
 	}
 
 	void m(boolean flag) {
-		final List<String> items = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<String> items = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		take(same(flag ? items : null));
 	}
 }
@@ -391,7 +391,7 @@ class InputPreferVarOverloadSelectionThroughATernaryOnASuperQualifiedCallWarnsSl
 
 	static class Child extends Base {
 		void m(boolean flag) {
-			final List<String> items = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+			final List<String> items = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 			super.take(flag ? items : null);
 		}
 	}
@@ -403,7 +403,7 @@ class InputPreferVarOverloadSelectionThroughATernaryOnASuperQualifiedCallWarnsSl
 // imports: java.util.List
 class InputPreferVarOverloadSelectionThroughATernaryOnAThisConstructorCallWarnsSliceViolation {
 	void m(boolean flag) {
-		final List<String> items = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<String> items = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		class Sink {
 			Sink() {
 				this(flag ? items : null);
@@ -432,7 +432,7 @@ class InputPreferVarOverloadSelectionThroughATernaryTrueArmWarnsSliceViolation {
 	}
 
 	void m(boolean flag) {
-		final List<String> items = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<String> items = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		take(flag ? items : null);
 	}
 }
@@ -449,7 +449,7 @@ class InputPreferVarOverloadSelectionThroughATernaryWithADeclaredTypeArmWarnsSli
 	}
 
 	void m(boolean flag, List<String> other) {
-		final List<String> items = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<String> items = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		take(flag ? items : other);
 	}
 }
@@ -466,7 +466,7 @@ class InputPreferVarOverloadSelectionThroughATernaryWithAParenthesizedConditionW
 	}
 
 	void m(boolean flag) {
-		final List<String> items = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<String> items = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		take((flag) ? items : null);
 	}
 }
@@ -487,7 +487,7 @@ class InputPreferVarOverloadSelectionThroughAWrapperAtALaterArgumentWarnsSliceVi
 	}
 
 	void m() {
-		final List<String> items = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<String> items = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		take(1, same(items));
 	}
 }
@@ -508,7 +508,7 @@ class InputPreferVarOverloadSelectionThroughAWrapperInATernaryArmWarnsSliceViola
 	}
 
 	void m(boolean flag) {
-		final List<String> items = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<String> items = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		take(flag ? same(items) : null);
 	}
 }
@@ -531,7 +531,7 @@ class InputPreferVarOverloadSelectionThroughAWrapperOnASuperConstructorCallWarns
 	}
 
 	void m() {
-		final List<String> items = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<String> items = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		class Sink extends Base {
 			Sink() {
 				super(same(items));
@@ -555,7 +555,7 @@ class InputPreferVarOverloadSelectionThroughRequireNonNullWarnsSliceViolation {
 	}
 
 	void m() {
-		final List<String> items = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<String> items = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		take(Objects.requireNonNull(items));
 	}
 }
@@ -576,7 +576,7 @@ class InputPreferVarOverloadSelectionThroughTwoWrappersWarnsSliceViolation {
 	}
 
 	void m() {
-		final List<String> items = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<String> items = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		take(same(same(items)));
 	}
 }
@@ -595,7 +595,7 @@ class InputPreferVarOverloadSelectionUnchangedOnAConstructorArgumentSliceViolati
 	}
 
 	void m() {
-		final List<String> items = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<String> items = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(new Sink(items));
 	}
 }
@@ -613,7 +613,7 @@ class InputPreferVarOverloadSelectionUnchangedOnARecordCanonicalConstructorSlice
 	}
 
 	void m() {
-		final List<String> items = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<String> items = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(new Sink(items));
 	}
 }
@@ -632,7 +632,7 @@ class InputPreferVarOverloadSelectionUnchangedOnASuperConstructorCallSliceViolat
 	}
 
 	void m() {
-		final List<String> items = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<String> items = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		class Sink extends Base {
 			Sink() {
 				super(items);
@@ -649,7 +649,7 @@ class InputPreferVarOverloadSelectionUnchangedOnASuperConstructorCallSliceViolat
 // imports: java.util.List
 class InputPreferVarOverloadSelectionUnchangedOnAThisConstructorCallSliceViolation {
 	void m() {
-		final List<String> items = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<String> items = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		class Sink {
 			Sink() {
 				this(items);
@@ -678,7 +678,7 @@ class InputPreferVarOverloadSelectionUnchangedThroughATernarySliceViolation {
 	}
 
 	void m(boolean flag) {
-		final List<String> items = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<String> items = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		take(flag ? items : null);
 	}
 }
@@ -699,7 +699,7 @@ class InputPreferVarOverloadSelectionUnchangedThroughAWrapperSliceViolation {
 	}
 
 	void m() {
-		final List<String> items = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<String> items = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		take(same(items));
 	}
 }

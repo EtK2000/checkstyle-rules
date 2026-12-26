@@ -744,7 +744,7 @@ class InputSpecificApiTypeShadowingRemoveZeroBesideATypeNotNamedListSliceViolati
 	}
 
 	void drop(List<String> items) {
-		items.remove(0); // violation [minSdk>=35]: Use '.removeFirst()' instead of '.remove(0)'.
+		items.remove(0); // violation [javaRelease>=21][minSdk>=35]: Use '.removeFirst()' instead of '.remove(0)'.
 	}
 }
 // === end ===
@@ -772,7 +772,7 @@ class InputSpecificApiTypeShadowingStringFormatBesideATypeNotNamedStringSliceVio
 	}
 
 	Object text(Object value) {
-		return String.format("a %s", value); // violation [minSdk>=34]: Use '.formatted(...)' instead of 'String.format(...)'.
+		return String.format("a %s", value); // violation [javaRelease>=15][minSdk>=34]: Use '.formatted(...)' instead of 'String.format(...)'.
 	}
 }
 // === end ===
@@ -781,7 +781,7 @@ class InputSpecificApiTypeShadowingStringFormatBesideATypeNotNamedStringSliceVio
 // imports: com.nonexistent.Base
 class InputSpecificApiTypeShadowingStringFormatInAClassWithAnUnreadableSupertypeSliceViolation extends Base {
 	Object text(Object value) {
-		return String.format("a %s", value); // violation [minSdk>=34]: Use '.formatted(...)' instead of 'String.format(...)'.
+		return String.format("a %s", value); // violation [javaRelease>=15][minSdk>=34]: Use '.formatted(...)' instead of 'String.format(...)'.
 	}
 }
 // === end ===
@@ -789,7 +789,7 @@ class InputSpecificApiTypeShadowingStringFormatInAClassWithAnUnreadableSupertype
 // === case: type_shadowing_string_format_local_string_class_declared_after_the_call ===
 class InputSpecificApiTypeShadowingStringFormatLocalStringClassDeclaredAfterTheCallSliceViolation {
 	Object text(Object value) {
-		final var text = String.format("a %s", value); // violation [minSdk>=34]: Use '.formatted(...)' instead of 'String.format(...)'.
+		final var text = String.format("a %s", value); // violation [javaRelease>=15][minSdk>=34]: Use '.formatted(...)' instead of 'String.format(...)'.
 		class String {
 		}
 
@@ -806,7 +806,7 @@ class InputSpecificApiTypeShadowingStringFormatLocalStringClassInAnotherMethodSl
 	}
 
 	Object text(Object value) {
-		return String.format("a %s", value); // violation [minSdk>=34]: Use '.formatted(...)' instead of 'String.format(...)'.
+		return String.format("a %s", value); // violation [javaRelease>=15][minSdk>=34]: Use '.formatted(...)' instead of 'String.format(...)'.
 	}
 }
 // === end ===
@@ -857,7 +857,7 @@ class InputSpecificApiTypeShadowingStringFormatNotReportedVariableNamedStringSli
 class InputSpecificApiTypeShadowingStringFormatStringDeclaredInASiblingClassSliceViolation {
 	static class Holder {
 		Object text(Object value) {
-			return String.format("a %s", value); // violation [minSdk>=34]: Use '.formatted(...)' instead of 'String.format(...)'.
+			return String.format("a %s", value); // violation [javaRelease>=15][minSdk>=34]: Use '.formatted(...)' instead of 'String.format(...)'.
 		}
 	}
 

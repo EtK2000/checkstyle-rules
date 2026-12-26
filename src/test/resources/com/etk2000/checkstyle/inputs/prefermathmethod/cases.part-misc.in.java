@@ -192,7 +192,7 @@ class InputPreferMathMethodTernaryAbsZeroUnderscoreSliceViolation {
 // === case: clamp_after_foreign_max ===
 class InputPreferMathMethodClampAfterForeignMaxSliceViolation {
 	int m(int p, int q, int value) {
-		return MyMath.max(p, q) + Math.max(0, Math.min(255, value)); // violation [minSdk>=35]: Use 'Math.clamp(value, 0, 255)' instead of 'Math.max(0, Math.min(255, value))'.
+		return MyMath.max(p, q) + Math.max(0, Math.min(255, value)); // violation [javaRelease>=21][minSdk>=35]: Use 'Math.clamp(value, 0, 255)' instead of 'Math.max(0, Math.min(255, value))'.
 	}
 }
 // === end ===
@@ -208,7 +208,7 @@ class InputPreferMathMethodClampBoundsOutOfOrderNotReportedSliceViolation {
 // === case: clamp_cast_arg ===
 class InputPreferMathMethodClampCastArgSliceViolation {
 	int m(long value) {
-		return Math.max(0, Math.min(255, (int) value)); // violation [minSdk>=35]: Use 'Math.clamp((int) value, 0, 255)' instead of 'Math.max(0, Math.min(255, (int) value))'.
+		return Math.max(0, Math.min(255, (int) value)); // violation [javaRelease>=21][minSdk>=35]: Use 'Math.clamp((int) value, 0, 255)' instead of 'Math.max(0, Math.min(255, (int) value))'.
 	}
 }
 // === end ===
@@ -216,7 +216,7 @@ class InputPreferMathMethodClampCastArgSliceViolation {
 // === case: clamp_comment_paren_in_arg ===
 class InputPreferMathMethodClampCommentParenInArgSliceViolation {
 	int m(int value) {
-		return Math.max(0 /* ) */, Math.min(255, value)); // violation [minSdk>=35]: Use 'Math.clamp(value, 0, 255)' instead of 'Math.max(0, Math.min(255, value))'.
+		return Math.max(0 /* ) */, Math.min(255, value)); // violation [javaRelease>=21][minSdk>=35]: Use 'Math.clamp(value, 0, 255)' instead of 'Math.max(0, Math.min(255, value))'.
 	}
 }
 // === end ===
@@ -224,7 +224,7 @@ class InputPreferMathMethodClampCommentParenInArgSliceViolation {
 // === case: clamp_double_bounds ===
 class InputPreferMathMethodClampDoubleBoundsSliceViolation {
 	double m(double value) {
-		return Math.max(0.5, Math.min(1.5, value)); // violation [minSdk>=35]: Use 'Math.clamp(value, 0.5, 1.5)' instead of 'Math.max(0.5, Math.min(1.5, value))'.
+		return Math.max(0.5, Math.min(1.5, value)); // violation [javaRelease>=21][minSdk>=35]: Use 'Math.clamp(value, 0.5, 1.5)' instead of 'Math.max(0.5, Math.min(1.5, value))'.
 	}
 }
 // === end ===
@@ -232,7 +232,7 @@ class InputPreferMathMethodClampDoubleBoundsSliceViolation {
 // === case: clamp_equal_bounds ===
 class InputPreferMathMethodClampEqualBoundsSliceViolation {
 	int m(int value) {
-		return Math.max(5, Math.min(5, value)); // violation [minSdk>=35]: Use 'Math.clamp(value, 5, 5)' instead of 'Math.max(5, Math.min(5, value))'.
+		return Math.max(5, Math.min(5, value)); // violation [javaRelease>=21][minSdk>=35]: Use 'Math.clamp(value, 5, 5)' instead of 'Math.max(5, Math.min(5, value))'.
 	}
 }
 // === end ===
@@ -240,7 +240,7 @@ class InputPreferMathMethodClampEqualBoundsSliceViolation {
 // === case: clamp_float_bounds ===
 class InputPreferMathMethodClampFloatBoundsSliceViolation {
 	float m(float value) {
-		return Math.max(0.5f, Math.min(1.5f, value)); // violation [minSdk>=35]: Use 'Math.clamp(value, 0.5f, 1.5f)' instead of 'Math.max(0.5f, Math.min(1.5f, value))'.
+		return Math.max(0.5f, Math.min(1.5f, value)); // violation [javaRelease>=21][minSdk>=35]: Use 'Math.clamp(value, 0.5f, 1.5f)' instead of 'Math.max(0.5f, Math.min(1.5f, value))'.
 	}
 }
 // === end ===
@@ -256,7 +256,7 @@ class InputPreferMathMethodClampForeignReceiverWithTernarySliceViolation {
 // === case: clamp_grouping_paren_arg ===
 class InputPreferMathMethodClampGroupingParenArgSliceViolation {
 	int m(int value) {
-		return Math.max(0, Math.min(255, (value + 1))); // violation [minSdk>=35]: Use 'Math.clamp((value + 1), 0, 255)' instead of 'Math.max(0, Math.min(255, (value + 1)))'.
+		return Math.max(0, Math.min(255, (value + 1))); // violation [javaRelease>=21][minSdk>=35]: Use 'Math.clamp((value + 1), 0, 255)' instead of 'Math.max(0, Math.min(255, (value + 1)))'.
 	}
 }
 // === end ===
@@ -264,7 +264,7 @@ class InputPreferMathMethodClampGroupingParenArgSliceViolation {
 // === case: clamp_hex_bounds ===
 class InputPreferMathMethodClampHexBoundsSliceViolation {
 	int m(int value) {
-		return Math.max(0x0, Math.min(0xFF, value)); // violation [minSdk>=35]: Use 'Math.clamp(value, 0x0, 0xFF)' instead of 'Math.max(0x0, Math.min(0xFF, value))'.
+		return Math.max(0x0, Math.min(0xFF, value)); // violation [javaRelease>=21][minSdk>=35]: Use 'Math.clamp(value, 0x0, 0xFF)' instead of 'Math.max(0x0, Math.min(0xFF, value))'.
 	}
 }
 // === end ===
@@ -272,7 +272,7 @@ class InputPreferMathMethodClampHexBoundsSliceViolation {
 // === case: clamp_literal_paren_in_arg ===
 class InputPreferMathMethodClampLiteralParenInArgSliceViolation {
 	int m(String s) {
-		return Math.max(0, Math.min(255, s.indexOf(')'))); // violation [minSdk>=35]: Use 'Math.clamp(s.indexOf(')'), 0, 255)' instead of 'Math.max(0, Math.min(255, s.indexOf(')')))'.
+		return Math.max(0, Math.min(255, s.indexOf(')'))); // violation [javaRelease>=21][minSdk>=35]: Use 'Math.clamp(s.indexOf(')'), 0, 255)' instead of 'Math.max(0, Math.min(255, s.indexOf(')')))'.
 	}
 }
 // === end ===
@@ -280,7 +280,7 @@ class InputPreferMathMethodClampLiteralParenInArgSliceViolation {
 // === case: clamp_max_min ===
 class InputPreferMathMethodClampMaxMinSliceViolation {
 	int m(int value) {
-		return Math.max(0, Math.min(255, value)); // violation [minSdk>=35]: Use 'Math.clamp(value, 0, 255)' instead of 'Math.max(0, Math.min(255, value))'.
+		return Math.max(0, Math.min(255, value)); // violation [javaRelease>=21][minSdk>=35]: Use 'Math.clamp(value, 0, 255)' instead of 'Math.max(0, Math.min(255, value))'.
 	}
 }
 // === end ===
@@ -288,7 +288,7 @@ class InputPreferMathMethodClampMaxMinSliceViolation {
 // === case: clamp_max_min_nested_inner_arg ===
 class InputPreferMathMethodClampMaxMinNestedInnerArgSliceViolation {
 	int m(int a, int b) {
-		return Math.max(0, Math.min(255, foo(a, b))); // violation [minSdk>=35]: Use 'Math.clamp(foo(a, b), 0, 255)' instead of 'Math.max(0, Math.min(255, foo(a, b)))'.
+		return Math.max(0, Math.min(255, foo(a, b))); // violation [javaRelease>=21][minSdk>=35]: Use 'Math.clamp(foo(a, b), 0, 255)' instead of 'Math.max(0, Math.min(255, foo(a, b)))'.
 	}
 }
 // === end ===
@@ -304,7 +304,7 @@ class InputPreferMathMethodClampMaxMinNestedOuterArgSliceViolation {
 // === case: clamp_max_min_reversed_args ===
 class InputPreferMathMethodClampMaxMinReversedArgsSliceViolation {
 	int m(int value) {
-		return Math.max(Math.min(255, value), 0); // violation [minSdk>=35]: Use 'Math.clamp(value, 0, 255)' instead of 'Math.max(Math.min(255, value), 0)'.
+		return Math.max(Math.min(255, value), 0); // violation [javaRelease>=21][minSdk>=35]: Use 'Math.clamp(value, 0, 255)' instead of 'Math.max(Math.min(255, value), 0)'.
 	}
 }
 // === end ===
@@ -312,7 +312,7 @@ class InputPreferMathMethodClampMaxMinReversedArgsSliceViolation {
 // === case: clamp_max_min_reversed_nested_arg ===
 class InputPreferMathMethodClampMaxMinReversedNestedArgSliceViolation {
 	int m(int a, int b) {
-		return Math.max(Math.min(255, foo(a, b)), 0); // violation [minSdk>=35]: Use 'Math.clamp(foo(a, b), 0, 255)' instead of 'Math.max(Math.min(255, foo(a, b)), 0)'.
+		return Math.max(Math.min(255, foo(a, b)), 0); // violation [javaRelease>=21][minSdk>=35]: Use 'Math.clamp(foo(a, b), 0, 255)' instead of 'Math.max(Math.min(255, foo(a, b)), 0)'.
 	}
 }
 // === end ===
@@ -320,7 +320,7 @@ class InputPreferMathMethodClampMaxMinReversedNestedArgSliceViolation {
 // === case: clamp_max_min_value_first ===
 class InputPreferMathMethodClampMaxMinValueFirstSliceViolation {
 	int m(int value) {
-		return Math.max(0, Math.min(value, 255)); // violation [minSdk>=35]: Use 'Math.clamp(value, 0, 255)' instead of 'Math.max(0, Math.min(value, 255))'.
+		return Math.max(0, Math.min(value, 255)); // violation [javaRelease>=21][minSdk>=35]: Use 'Math.clamp(value, 0, 255)' instead of 'Math.max(0, Math.min(value, 255))'.
 	}
 }
 // === end ===
@@ -328,7 +328,7 @@ class InputPreferMathMethodClampMaxMinValueFirstSliceViolation {
 // === case: clamp_max_min_value_first_reversed_args ===
 class InputPreferMathMethodClampMaxMinValueFirstReversedArgsSliceViolation {
 	int m(int value) {
-		return Math.max(Math.min(value, 255), 0); // violation [minSdk>=35]: Use 'Math.clamp(value, 0, 255)' instead of 'Math.max(Math.min(value, 255), 0)'.
+		return Math.max(Math.min(value, 255), 0); // violation [javaRelease>=21][minSdk>=35]: Use 'Math.clamp(value, 0, 255)' instead of 'Math.max(Math.min(value, 255), 0)'.
 	}
 }
 // === end ===
@@ -336,7 +336,7 @@ class InputPreferMathMethodClampMaxMinValueFirstReversedArgsSliceViolation {
 // === case: clamp_min_max ===
 class InputPreferMathMethodClampMinMaxSliceViolation {
 	int m(int value) {
-		return Math.min(255, Math.max(0, value)); // violation [minSdk>=35]: Use 'Math.clamp(value, 0, 255)' instead of 'Math.min(255, Math.max(0, value))'.
+		return Math.min(255, Math.max(0, value)); // violation [javaRelease>=21][minSdk>=35]: Use 'Math.clamp(value, 0, 255)' instead of 'Math.min(255, Math.max(0, value))'.
 	}
 }
 // === end ===
@@ -344,7 +344,7 @@ class InputPreferMathMethodClampMinMaxSliceViolation {
 // === case: clamp_min_max_nested_inner_arg ===
 class InputPreferMathMethodClampMinMaxNestedInnerArgSliceViolation {
 	int m(int a, int b) {
-		return Math.min(255, Math.max(0, foo(a, b))); // violation [minSdk>=35]: Use 'Math.clamp(foo(a, b), 0, 255)' instead of 'Math.min(255, Math.max(0, foo(a, b)))'.
+		return Math.min(255, Math.max(0, foo(a, b))); // violation [javaRelease>=21][minSdk>=35]: Use 'Math.clamp(foo(a, b), 0, 255)' instead of 'Math.min(255, Math.max(0, foo(a, b)))'.
 	}
 }
 // === end ===
@@ -352,7 +352,7 @@ class InputPreferMathMethodClampMinMaxNestedInnerArgSliceViolation {
 // === case: clamp_min_max_reversed_args ===
 class InputPreferMathMethodClampMinMaxReversedArgsSliceViolation {
 	int m(int value) {
-		return Math.min(Math.max(0, value), 255); // violation [minSdk>=35]: Use 'Math.clamp(value, 0, 255)' instead of 'Math.min(Math.max(0, value), 255)'.
+		return Math.min(Math.max(0, value), 255); // violation [javaRelease>=21][minSdk>=35]: Use 'Math.clamp(value, 0, 255)' instead of 'Math.min(Math.max(0, value), 255)'.
 	}
 }
 // === end ===
@@ -360,7 +360,7 @@ class InputPreferMathMethodClampMinMaxReversedArgsSliceViolation {
 // === case: clamp_min_max_reversed_nested_arg ===
 class InputPreferMathMethodClampMinMaxReversedNestedArgSliceViolation {
 	int m(int a, int b) {
-		return Math.min(Math.max(0, foo(a, b)), 255); // violation [minSdk>=35]: Use 'Math.clamp(foo(a, b), 0, 255)' instead of 'Math.min(Math.max(0, foo(a, b)), 255)'.
+		return Math.min(Math.max(0, foo(a, b)), 255); // violation [javaRelease>=21][minSdk>=35]: Use 'Math.clamp(foo(a, b), 0, 255)' instead of 'Math.min(Math.max(0, foo(a, b)), 255)'.
 	}
 }
 // === end ===
@@ -368,7 +368,7 @@ class InputPreferMathMethodClampMinMaxReversedNestedArgSliceViolation {
 // === case: clamp_min_max_value_first ===
 class InputPreferMathMethodClampMinMaxValueFirstSliceViolation {
 	int m(int value) {
-		return Math.min(255, Math.max(value, 0)); // violation [minSdk>=35]: Use 'Math.clamp(value, 0, 255)' instead of 'Math.min(255, Math.max(value, 0))'.
+		return Math.min(255, Math.max(value, 0)); // violation [javaRelease>=21][minSdk>=35]: Use 'Math.clamp(value, 0, 255)' instead of 'Math.min(255, Math.max(value, 0))'.
 	}
 }
 // === end ===
@@ -376,7 +376,7 @@ class InputPreferMathMethodClampMinMaxValueFirstSliceViolation {
 // === case: clamp_min_max_value_first_reversed_args ===
 class InputPreferMathMethodClampMinMaxValueFirstReversedArgsSliceViolation {
 	int m(int value) {
-		return Math.min(Math.max(value, 0), 255); // violation [minSdk>=35]: Use 'Math.clamp(value, 0, 255)' instead of 'Math.min(Math.max(value, 0), 255)'.
+		return Math.min(Math.max(value, 0), 255); // violation [javaRelease>=21][minSdk>=35]: Use 'Math.clamp(value, 0, 255)' instead of 'Math.min(Math.max(value, 0), 255)'.
 	}
 }
 // === end ===
@@ -384,7 +384,7 @@ class InputPreferMathMethodClampMinMaxValueFirstReversedArgsSliceViolation {
 // === case: clamp_negative_bound ===
 class InputPreferMathMethodClampNegativeBoundSliceViolation {
 	int m(int value) {
-		return Math.max(-1, Math.min(1, value)); // violation [minSdk>=35]: Use 'Math.clamp(value, -1, 1)' instead of 'Math.max(-1, Math.min(1, value))'.
+		return Math.max(-1, Math.min(1, value)); // violation [javaRelease>=21][minSdk>=35]: Use 'Math.clamp(value, -1, 1)' instead of 'Math.max(-1, Math.min(1, value))'.
 	}
 }
 // === end ===
@@ -412,7 +412,7 @@ class InputPreferMathMethodClampNonLiteralBoundNotReportedSliceViolation {
 // === case: clamp_string_paren_in_arg ===
 class InputPreferMathMethodClampStringParenInArgSliceViolation {
 	int m() {
-		return Math.max(0, Math.min(255, "(".length())); // violation [minSdk>=35]: Use 'Math.clamp("(".length(), 0, 255)' instead of 'Math.max(0, Math.min(255, "(".length()))'.
+		return Math.max(0, Math.min(255, "(".length())); // violation [javaRelease>=21][minSdk>=35]: Use 'Math.clamp("(".length(), 0, 255)' instead of 'Math.max(0, Math.min(255, "(".length()))'.
 	}
 }
 // === end ===
@@ -420,7 +420,7 @@ class InputPreferMathMethodClampStringParenInArgSliceViolation {
 // === case: clamp_ternary_arg ===
 class InputPreferMathMethodClampTernaryArgSliceViolation {
 	int m(int a, int b, boolean cond) {
-		return Math.max(0, Math.min(255, cond ? a : b)); // violation [minSdk>=35]: Use 'Math.clamp(cond ? a : b, 0, 255)' instead of 'Math.max(0, Math.min(255, cond ? a : b))'.
+		return Math.max(0, Math.min(255, cond ? a : b)); // violation [javaRelease>=21][minSdk>=35]: Use 'Math.clamp(cond ? a : b, 0, 255)' instead of 'Math.max(0, Math.min(255, cond ? a : b))'.
 	}
 }
 // === end ===
@@ -428,7 +428,7 @@ class InputPreferMathMethodClampTernaryArgSliceViolation {
 // === case: clamp_zero_signs ===
 class InputPreferMathMethodClampZeroSignsSliceViolation {
 	double m(double value) {
-		return Math.max(-0.0, Math.min(0.0, value)); // violation [minSdk>=35]: Use 'Math.clamp(value, -0.0, 0.0)' instead of 'Math.max(-0.0, Math.min(0.0, value))'.
+		return Math.max(-0.0, Math.min(0.0, value)); // violation [javaRelease>=21][minSdk>=35]: Use 'Math.clamp(value, -0.0, 0.0)' instead of 'Math.max(-0.0, Math.min(0.0, value))'.
 	}
 }
 // === end ===

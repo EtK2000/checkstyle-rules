@@ -3,7 +3,7 @@ package com.etk2000.checkstyle.inputs.prefervar;
 // === case: call_on_a_bounded_class_type_variable_receiver ===
 class InputPreferVarCallOnABoundedClassTypeVariableReceiverSliceViolation<C extends CharSequence> {
 	void m(C sequence) {
-		final String text = sequence.toString(); // violation: Local variable must use 'var' instead of an explicit type.
+		final String text = sequence.toString(); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 		System.out.println(text);
 	}
 }
@@ -12,7 +12,7 @@ class InputPreferVarCallOnABoundedClassTypeVariableReceiverSliceViolation<C exte
 // === case: call_on_a_cast_receiver ===
 class InputPreferVarCallOnACastReceiverSliceViolation {
 	void m(Object value) {
-		final String text = ((CharSequence) value).toString(); // violation: Local variable must use 'var' instead of an explicit type.
+		final String text = ((CharSequence) value).toString(); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 		System.out.println(text);
 	}
 }
@@ -62,7 +62,7 @@ class InputPreferVarCallOnAMultiCatchParameterReceiverSliceViolation {
 			m();
 		}
 		catch (IllegalStateException | IllegalArgumentException e) {
-			final String message = e.getMessage(); // violation: Local variable must use 'var' instead of an explicit type.
+			final String message = e.getMessage(); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 			System.out.println(message);
 		}
 	}
@@ -72,7 +72,7 @@ class InputPreferVarCallOnAMultiCatchParameterReceiverSliceViolation {
 // === case: call_on_a_new_receiver ===
 class InputPreferVarCallOnANewReceiverSliceViolation {
 	void m() {
-		final String text = new StringBuilder().toString(); // violation: Local variable must use 'var' instead of an explicit type.
+		final String text = new StringBuilder().toString(); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 		System.out.println(text);
 	}
 }
@@ -81,7 +81,7 @@ class InputPreferVarCallOnANewReceiverSliceViolation {
 // === case: call_on_a_primitive_array_receiver ===
 class InputPreferVarCallOnAPrimitiveArrayReceiverSliceViolation {
 	void m(int[] values) {
-		final int[] copy = values.clone(); // violation: Local variable must use 'var' instead of an explicit type.
+		final int[] copy = values.clone(); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 		System.out.println(copy.length);
 	}
 }
@@ -93,7 +93,7 @@ class InputPreferVarCallOnAReceiverTypedWithASameFileClassSliceViolation {
 	}
 
 	void m(Holder holder) {
-		final String text = holder.toString(); // violation: Local variable must use 'var' instead of an explicit type.
+		final String text = holder.toString(); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 		System.out.println(text);
 	}
 }
@@ -102,7 +102,7 @@ class InputPreferVarCallOnAReceiverTypedWithASameFileClassSliceViolation {
 // === case: call_on_a_super_receiver ===
 class InputPreferVarCallOnASuperReceiverSliceViolation {
 	void m() {
-		final String text = super.toString(); // violation: Local variable must use 'var' instead of an explicit type.
+		final String text = super.toString(); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 		System.out.println(text);
 	}
 }
@@ -111,7 +111,7 @@ class InputPreferVarCallOnASuperReceiverSliceViolation {
 // === case: call_on_a_text_block_receiver ===
 class InputPreferVarCallOnATextBlockReceiverSliceViolation {
 	void m() {
-		final String text = """ // violation: Local variable must use 'var' instead of an explicit type.
+		final String text = """ // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 				hello""".trim();
 		System.out.println(text);
 	}
@@ -121,7 +121,7 @@ class InputPreferVarCallOnATextBlockReceiverSliceViolation {
 // === case: call_on_a_type_variable_receiver ===
 class InputPreferVarCallOnATypeVariableReceiverSliceViolation {
 	<T> void m(T value) {
-		final String text = value.toString(); // violation: Local variable must use 'var' instead of an explicit type.
+		final String text = value.toString(); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 		System.out.println(text);
 	}
 }
@@ -133,7 +133,7 @@ class InputPreferVarCallOnAnEnumConstantReceiverSliceViolation {
 		LIGHT;
 
 		static void m() {
-			final String label = LIGHT.name(); // violation: Local variable must use 'var' instead of an explicit type.
+			final String label = LIGHT.name(); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 			System.out.println(label);
 		}
 	}
@@ -143,7 +143,7 @@ class InputPreferVarCallOnAnEnumConstantReceiverSliceViolation {
 // === case: call_on_an_indexed_receiver ===
 class InputPreferVarCallOnAnIndexedReceiverSliceViolation {
 	void m(String[] rows) {
-		final String first = rows[0].trim(); // violation: Local variable must use 'var' instead of an explicit type.
+		final String first = rows[0].trim(); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 		System.out.println(first);
 	}
 }
@@ -157,7 +157,7 @@ class InputPreferVarCallOnAnUnresolvableReceiverIgnoresASameFileHomonymSliceViol
 
 	void m() {
 		final String foreign = Registry.lookup("k");
-		final String own = lookup("k"); // violation: Local variable must use 'var' instead of an explicit type.
+		final String own = lookup("k"); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 		System.out.println(foreign + own);
 	}
 }
@@ -168,7 +168,7 @@ class InputPreferVarCallOnAnUnresolvableReceiverIgnoresASameFileHomonymSliceViol
 class InputPreferVarCallOnAnUnresolvableReceiverIgnoresAStaticImportHomonymSliceViolation {
 	void m() {
 		final String foreign = Registry.valueOf(1);
-		final String imported = valueOf(2); // violation: Local variable must use 'var' instead of an explicit type.
+		final String imported = valueOf(2); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 		System.out.println(foreign + imported);
 	}
 }
@@ -184,7 +184,7 @@ class InputPreferVarDiamondOnChainReceiverSliceViolation {
 	}
 
 	void m() {
-		final List<String> values = new Holder<>().names(); // violation: Local variable must use 'var' instead of an explicit type.
+		final List<String> values = new Holder<>().names(); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 		System.out.println(values);
 	}
 }
@@ -200,7 +200,7 @@ class InputPreferVarExactCallOnACastReceiverConvertsSliceViolation {
 	}
 
 	void m(Object source) {
-		final List<String> names = ((Holder) source).names(); // violation: Local variable must use 'var' instead of an explicit type.
+		final List<String> names = ((Holder) source).names(); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 		System.out.println(names);
 	}
 }
@@ -216,7 +216,7 @@ class InputPreferVarExactCallOnAWrittenTypeReceiverConvertsSliceViolation {
 	}
 
 	void m(Holder holder) {
-		final List<String> names = holder.names(); // violation: Local variable must use 'var' instead of an explicit type.
+		final List<String> names = holder.names(); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 		System.out.println(names);
 	}
 }
@@ -225,9 +225,9 @@ class InputPreferVarExactCallOnAWrittenTypeReceiverConvertsSliceViolation {
 // === case: explicit_array_creation_used_as_a_receiver_converts ===
 class InputPreferVarExplicitArrayCreationUsedAsAReceiverConvertsSliceViolation {
 	void m() {
-		final int[] copy = new int[]{1, 2}.clone(); // violation: Local variable must use 'var' instead of an explicit type.
-		final int[] row = new int[][]{{1}}[0]; // violation: Local variable must use 'var' instead of an explicit type.
-		final String[] names = new String[]{"a"}.clone(); // violation: Local variable must use 'var' instead of an explicit type.
+		final int[] copy = new int[]{1, 2}.clone(); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
+		final int[] row = new int[][]{{1}}[0]; // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
+		final String[] names = new String[]{"a"}.clone(); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 		System.out.println(copy.length + row.length + names.length);
 	}
 }
@@ -236,9 +236,9 @@ class InputPreferVarExplicitArrayCreationUsedAsAReceiverConvertsSliceViolation {
 // === case: explicit_array_creation_used_as_a_receiver_on_a_later_line_converts ===
 class InputPreferVarExplicitArrayCreationUsedAsAReceiverOnALaterLineConvertsSliceViolation {
 	void m() {
-		final int[] split = new int[]{1, 2} // violation: Local variable must use 'var' instead of an explicit type.
+		final int[] split = new int[]{1, 2} // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 				.clone();
-		final int[] wrapped = new int[]{ // violation: Local variable must use 'var' instead of an explicit type.
+		final int[] wrapped = new int[]{ // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 			1, 2
 		}.clone();
 		System.out.println(split.length + wrapped.length);
@@ -251,7 +251,7 @@ class InputPreferVarExplicitArrayCreationUsedAsAReceiverOnALaterLineConvertsSlic
 // imports: java.util.List
 class InputPreferVarForLoopInitReferenceTypeOnATypedReceiverSliceViolation {
 	void m(List<String> list) {
-		for (Iterator<String> it = list.iterator(); it.hasNext(); ) // violation: Local variable must use 'var' instead of an explicit type.
+		for (Iterator<String> it = list.iterator(); it.hasNext(); ) // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 			System.out.println(it.next());
 	}
 }
@@ -285,9 +285,9 @@ class InputPreferVarInnerClassOfAGenericClassReadThroughARawReceiverWarnsSliceVi
 		}
 
 		void m(Outer raw) {
-			final Inner called = raw.inner(); // violation (warning): Local variable should use 'var' instead of an explicit type.
-			final Inner read = raw.field; // violation (warning): Local variable should use 'var' instead of an explicit type.
-			final Inner created = raw.new Inner(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+			final Inner called = raw.inner(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
+			final Inner read = raw.field; // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
+			final Inner created = raw.new Inner(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 			System.out.println(called.value());
 			System.out.println(read.value());
 			System.out.println(created.value());
@@ -302,7 +302,7 @@ class InputPreferVarInnerClassOfAGenericClassReadThroughARawReceiverWarnsSliceVi
 class InputPreferVarOverloadSelectionChangesOnAMethodWithAReceiverParameterWarnsSliceViolation {
 	static class Taker {
 		void m() {
-			final List<String> items = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+			final List<String> items = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 			System.out.println(take(items));
 		}
 
@@ -328,7 +328,7 @@ class InputPreferVarOverloadSelectionClimbsAReceiverChainWarnsSliceViolation {
 	}
 
 	void m() {
-		final List<String> items = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<String> items = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		take(items.subList(0, 1));
 	}
 }
@@ -349,7 +349,7 @@ class InputPreferVarOverloadSelectionClimbsAWrapperUsedAsReceiverWarnsSliceViola
 	}
 
 	void m() {
-		final List<String> items = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<String> items = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		take(same(items).subList(0, 1));
 	}
 }
@@ -370,7 +370,7 @@ class InputPreferVarOverloadSelectionIgnoresAForeignReceiverAfterATernarySliceVi
 	final Sink sink = new Sink();
 
 	void m(boolean flag) {
-		final List<String> items = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<String> items = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		sink.take(flag ? items : null);
 	}
 }
@@ -390,7 +390,7 @@ class InputPreferVarOverloadSelectionIgnoresAForeignReceiverSliceViolation {
 	}
 
 	void m(Map<String, String> other) {
-		final List<String> items = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<String> items = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(other.getOrDefault("k", "v") + items.size());
 	}
 }
@@ -414,9 +414,9 @@ class InputPreferVarOverloadSelectionIgnoresASameFileHomonymOfAForeignReceiverCa
 	}
 
 	void m(Map<String, List<String>> other) {
-		final List<String> values = other.get("k"); // violation: Local variable must use 'var' instead of an explicit type.
+		final List<String> values = other.get("k"); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 		take(values);
-		final List<String> own = get("k"); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<String> own = get("k"); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		take(own);
 	}
 }
@@ -450,7 +450,7 @@ class InputPreferVarOverloadSelectionThroughACovariantReceiverChainWarnsSliceVio
 	}
 
 	void m() {
-		final Base item = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Base item = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(pass(item.self()));
 	}
 }
@@ -475,7 +475,7 @@ class InputPreferVarOverloadSelectionThroughAForeignReceiverWrapperWarnsSliceVio
 	}
 
 	void m() {
-		final List<String> items = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final List<String> items = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		take(HOLDER.same(items));
 	}
 }
@@ -484,7 +484,7 @@ class InputPreferVarOverloadSelectionThroughAForeignReceiverWrapperWarnsSliceVio
 // === case: primitive_array_field_of_an_unresolvable_receiver_warns ===
 class InputPreferVarPrimitiveArrayFieldOfAnUnresolvableReceiverWarnsSliceViolation {
 	void m(Holder holder) {
-		final int[] values = holder.values; // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final int[] values = holder.values; // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(values.length);
 	}
 }
@@ -511,19 +511,19 @@ class InputPreferVarRawReceiverMemberReadsItsErasureWarnsSliceViolation {
 	}
 
 	void parameterized(Base<Integer> base) {
-		final List<String> names = base.names(); // violation: Local variable must use 'var' instead of an explicit type.
-		final List<String> field = base.field; // violation: Local variable must use 'var' instead of an explicit type.
-		final List<String> wrapped = base.wrap(1); // violation: Local variable must use 'var' instead of an explicit type.
+		final List<String> names = base.names(); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
+		final List<String> field = base.field; // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
+		final List<String> wrapped = base.wrap(1); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 		System.out.println(names);
 		System.out.println(field);
 		System.out.println(wrapped);
 	}
 
 	void raw(Base base) {
-		final List<String> names = base.names(); // violation (warning): Local variable should use 'var' instead of an explicit type.
-		final List<String> field = base.field; // violation (warning): Local variable should use 'var' instead of an explicit type.
-		final List<String> wrapped = base.wrap(1); // violation (warning): Local variable should use 'var' instead of an explicit type.
-		final String name = base.name(); // violation: Local variable must use 'var' instead of an explicit type.
+		final List<String> names = base.names(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
+		final List<String> field = base.field; // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
+		final List<String> wrapped = base.wrap(1); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
+		final String name = base.name(); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 		System.out.println(names);
 		System.out.println(field);
 		System.out.println(wrapped);
@@ -531,8 +531,8 @@ class InputPreferVarRawReceiverMemberReadsItsErasureWarnsSliceViolation {
 	}
 
 	void wildcard(Base<?> base) {
-		final List<String> names = base.names(); // violation: Local variable must use 'var' instead of an explicit type.
-		final List<String> field = base.field; // violation: Local variable must use 'var' instead of an explicit type.
+		final List<String> names = base.names(); // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
+		final List<String> field = base.field; // violation [javaRelease>=10]: Local variable must use 'var' instead of an explicit type.
 		System.out.println(names);
 		System.out.println(field);
 	}
@@ -550,7 +550,7 @@ class InputPreferVarReceiverAndArgumentWarnOnceSliceViolation {
 	}
 
 	void m() {
-		final Collection<Integer> ids = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Collection<Integer> ids = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(ids.remove(1));
 		take(ids);
 	}
@@ -574,7 +574,7 @@ class InputPreferVarReceiverCallBesideASameNamedFieldWarnsSliceViolation {
 	}
 
 	void m() {
-		final Base item = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Base item = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(item.label());
 	}
 }
@@ -601,7 +601,7 @@ class InputPreferVarReceiverCallOnAFieldReadThroughItWarnsSliceViolation {
 	}
 
 	void m() {
-		final Base item = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Base item = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(item.next.use("x"));
 	}
 }
@@ -612,7 +612,7 @@ class InputPreferVarReceiverCallOnAFieldReadThroughItWarnsSliceViolation {
 // imports: java.util.Collection
 class InputPreferVarReceiverCastWarnsSliceViolation {
 	void m() {
-		final Collection<Integer> ids = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Collection<Integer> ids = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(((Collection<Integer>) ids).remove(1));
 	}
 }
@@ -646,7 +646,7 @@ class InputPreferVarReceiverChainedCallOnACovariantOverrideWarnsSliceViolation {
 	}
 
 	void m() {
-		final Base item = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Base item = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(item.self().take("x"));
 	}
 }
@@ -658,7 +658,7 @@ class InputPreferVarReceiverChainedCallOnACovariantOverrideWarnsSliceViolation {
 // imports: java.util.Optional
 class InputPreferVarReceiverChainedCallThroughAWrapperWarnsSliceViolation {
 	void m() {
-		final Collection<Integer> ids = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Collection<Integer> ids = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(Optional.of(ids).get().remove(1));
 	}
 }
@@ -693,7 +693,7 @@ class InputPreferVarReceiverChainedCallWithoutANewOverloadWarnsSliceViolation {
 	}
 
 	void m() {
-		final Base item = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Base item = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(item.self().use("x"));
 	}
 }
@@ -708,7 +708,7 @@ class InputPreferVarReceiverClasspathClassNewOverloadWarnsSliceViolation {
 	}
 
 	void m(Timestamp other) {
-		final Date stamp = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Date stamp = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(stamp.compareTo(other));
 	}
 }
@@ -723,7 +723,7 @@ class InputPreferVarReceiverClasspathClassOverrideWarnsSliceViolation {
 	}
 
 	void m() {
-		final Date stamp = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Date stamp = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(stamp.getTime());
 	}
 }
@@ -734,7 +734,7 @@ class InputPreferVarReceiverClasspathClassOverrideWarnsSliceViolation {
 // imports: java.util.Collection
 class InputPreferVarReceiverCollectionAddWarnsSliceViolation {
 	void m() {
-		final Collection<Integer> ids = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Collection<Integer> ids = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(ids.add(1));
 	}
 }
@@ -745,7 +745,7 @@ class InputPreferVarReceiverCollectionAddWarnsSliceViolation {
 // imports: java.util.Collection
 class InputPreferVarReceiverCollectionRemoveIntWarnsSliceViolation {
 	void m() {
-		final Collection<Integer> ids = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Collection<Integer> ids = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(ids.remove(1));
 	}
 }
@@ -770,7 +770,7 @@ class InputPreferVarReceiverDeclaredTypeWithAnUnresolvableSupertypeWarnsSliceVio
 	}
 
 	void m() {
-		final Base item = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Base item = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(item.use("x"));
 	}
 }
@@ -781,7 +781,7 @@ class InputPreferVarReceiverDeclaredTypeWithAnUnresolvableSupertypeWarnsSliceVio
 // imports: java.util.Collection
 class InputPreferVarReceiverDefaultMethodOverrideWarnsSliceViolation {
 	void m() {
-		final Collection<Integer> ids = new ArrayList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Collection<Integer> ids = new ArrayList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(ids.removeIf(id -> id > 1));
 	}
 }
@@ -792,7 +792,7 @@ class InputPreferVarReceiverDefaultMethodOverrideWarnsSliceViolation {
 // imports: java.util.LinkedList
 class InputPreferVarReceiverDequeRemoveIntWarnsSliceViolation {
 	void m() {
-		final Deque<Integer> pending = new LinkedList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Deque<Integer> pending = new LinkedList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(pending.remove(1));
 	}
 }
@@ -803,7 +803,7 @@ class InputPreferVarReceiverDequeRemoveIntWarnsSliceViolation {
 // imports: java.util.LinkedList
 class InputPreferVarReceiverDequeRemoveWithoutArgumentsWarnsSliceViolation {
 	void m() {
-		final Deque<Integer> pending = new LinkedList<>(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Deque<Integer> pending = new LinkedList<>(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(pending.remove());
 	}
 }
@@ -832,7 +832,7 @@ class InputPreferVarReceiverEveryChainedCallCountsWarnsSliceViolation {
 	}
 
 	void m() {
-		final Base item = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Base item = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		System.out.println(item.self().use("x"));
 	}
 }
@@ -853,7 +853,7 @@ class InputPreferVarReceiverFieldHidingOnWriteWarnsSliceViolation {
 	}
 
 	void m() {
-		final Base item = create(); // violation (warning): Local variable should use 'var' instead of an explicit type.
+		final Base item = create(); // violation (warning) [javaRelease>=10]: Local variable should use 'var' instead of an explicit type.
 		item.name = "x";
 	}
 }

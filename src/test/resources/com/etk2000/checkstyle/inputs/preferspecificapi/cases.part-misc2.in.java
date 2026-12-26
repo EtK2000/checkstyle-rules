@@ -249,7 +249,7 @@ class InputSpecificApiIndexOfCharIndexOfSingleCharSliceViolation {
 // imports: java.util.List
 class InputSpecificApiReflectionInheritedListFieldGetZeroSliceViolation extends InputSpecificApiInheritedListBase {
 	void inheritedListFieldGetZero() {
-		System.out.println(inheritedList.get(0)); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+		System.out.println(inheritedList.get(0)); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 	}
 }
 
@@ -305,7 +305,7 @@ class InputSpecificApiLambdaParameterGetZeroNotReportedOnAProvenMapSliceViolatio
 // imports: java.util.function.Function
 class InputSpecificApiLambdaParameterGetZeroOnAProvenListSliceViolation {
 	Object first() {
-		final Function<List<String>, String> f = l -> l.get(0); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+		final Function<List<String>, String> f = l -> l.get(0); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 		return f;
 	}
 }
@@ -467,7 +467,7 @@ class InputSpecificApiIsEmptyLengthReversedFirstRejectedSecondAcceptedSliceViola
 class InputSpecificApiReflectionListLocalGetZeroSliceViolation {
 	void listLocalGetZero() {
 		final var list = List.of("a");
-		System.out.println(list.get(0)); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+		System.out.println(list.get(0)); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 	}
 }
 // === end ===
@@ -543,7 +543,7 @@ class InputSpecificApiIsEmptyOneGreaterThanSizeSliceViolation {
 // === case: one_greater_than_strip_length ===
 class InputSpecificApiStripIsBlankOneGreaterThanStripLengthSliceViolation {
 	void oneGreaterThanStripLength(String s) {
-		if (1 > s.strip().length()) // violation [minSdk>=33]: Use '.isBlank()' instead of '1 > .strip().length()'.
+		if (1 > s.strip().length()) // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '1 > .strip().length()'.
 			System.out.println("blank");
 	}
 }
@@ -561,7 +561,7 @@ class InputSpecificApiTrimIsBlankOneGreaterThanTrimLengthSliceViolation {
 // === case: one_less_equal_strip_length ===
 class InputSpecificApiStripIsBlankOneLessEqualStripLengthSliceViolation {
 	void oneLessEqualStripLength(String s) {
-		if (1 <= s.strip().length()) // violation [minSdk>=33]: Use '!.isBlank()' instead of '1 <= .strip().length()'.
+		if (1 <= s.strip().length()) // violation [javaRelease>=11][minSdk>=33]: Use '!.isBlank()' instead of '1 <= .strip().length()'.
 			System.out.println("not blank");
 	}
 }
@@ -650,7 +650,7 @@ class InputSpecificApiAssertQualifiedAssertionsAssertEqualsSliceViolation {
 // imports: java.util.List
 class InputSpecificApiRemoveRemoveFirstSliceViolation {
 	void removeFirst(List<String> list) {
-		list.remove(0); // violation [minSdk>=35]: Use '.removeFirst()' instead of '.remove(0)'.
+		list.remove(0); // violation [javaRelease>=21][minSdk>=35]: Use '.removeFirst()' instead of '.remove(0)'.
 	}
 }
 // === end ===
@@ -677,7 +677,7 @@ class InputSpecificApiRemoveRemoveFirstLaterLocalDoesNotHideListFieldSliceViolat
 	private final List<String> items = new ArrayList<>();
 
 	void removeFirstLaterLocalDoesNotHideListField() {
-		items.remove(0); // violation [minSdk>=35]: Use '.removeFirst()' instead of '.remove(0)'.
+		items.remove(0); // violation [javaRelease>=21][minSdk>=35]: Use '.removeFirst()' instead of '.remove(0)'.
 		final var items = new Container();
 		System.out.println(items);
 	}
@@ -712,7 +712,7 @@ class InputSpecificApiRemoveFirstNotReportedIndexOutOfBoundsCaughtSliceViolation
 // imports: java.util.List
 class InputSpecificApiRemoveRemoveFirstPatternInStringNotAnchoredSliceViolation {
 	void m(List<String> list) {
-		final var s = ".remove(0)" + list.remove(0); // violation [minSdk>=35]: Use '.removeFirst()' instead of '.remove(0)'.
+		final var s = ".remove(0)" + list.remove(0); // violation [javaRelease>=21][minSdk>=35]: Use '.removeFirst()' instead of '.remove(0)'.
 	}
 }
 // === end ===
@@ -735,7 +735,7 @@ class InputSpecificApiRemoveRemoveFirstUppercaseContainerParameterSliceViolation
 // imports: java.util.List
 class InputSpecificApiRemoveRemoveFirstUppercaseListParameterSliceViolation {
 	void removeFirstUppercaseListParameter(List<String> List) {
-		List.remove(0); // violation [minSdk>=35]: Use '.removeFirst()' instead of '.remove(0)'.
+		List.remove(0); // violation [javaRelease>=21][minSdk>=35]: Use '.removeFirst()' instead of '.remove(0)'.
 	}
 }
 // === end ===
@@ -759,7 +759,7 @@ class InputSpecificApiRemoveRemoveFirstUppercasePatternVariableSliceViolation {
 // imports: java.util.List
 class InputSpecificApiRemoveRemoveLastSliceViolation {
 	void removeLast(List<String> list) {
-		list.remove(list.size() - 1); // violation [minSdk>=35]: Use '.removeLast()' instead of '.remove(size() - 1)'.
+		list.remove(list.size() - 1); // violation [javaRelease>=21][minSdk>=35]: Use '.removeLast()' instead of '.remove(size() - 1)'.
 	}
 }
 // === end ===
@@ -792,7 +792,7 @@ class InputSpecificApiRemoveLastNotReportedIndexOutOfBoundsCaughtSliceViolation 
 // imports: java.util.List
 class InputSpecificApiRemoveRemoveLastPatternInStringNotAnchoredSliceViolation {
 	void m(List<String> list) {
-		final var s = "list.remove(list.size() - 1)" + list.remove(list.size() - 1); // violation [minSdk>=35]: Use '.removeLast()' instead of '.remove(size() - 1)'.
+		final var s = "list.remove(list.size() - 1)" + list.remove(list.size() - 1); // violation [javaRelease>=21][minSdk>=35]: Use '.removeLast()' instead of '.remove(size() - 1)'.
 	}
 }
 // === end ===
@@ -804,7 +804,7 @@ class InputSpecificApiReflectionShadowingInverseGetZeroSliceViolation {
 	private final Map<Integer, String> shared = Map.of();
 
 	void shadowingInverseGetZero(List<List<String>> lists) {
-		lists.forEach((List<String> shared) -> System.out.println(shared.get(0))); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+		lists.forEach((List<String> shared) -> System.out.println(shared.get(0))); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 	}
 }
 // === end ===
@@ -822,7 +822,7 @@ class InputSpecificApiIndexOfCharSingleQuoteSliceViolation {
 // imports: java.util.Collections
 class InputSpecificApiCollectionsEmptySingletonSliceViolation {
 	void singleton() {
-		final var set = Collections.singleton("a"); // violation [minSdk>=30]: Use 'Set.of(...)' instead of 'Collections.singleton(...)'.
+		final var set = Collections.singleton("a"); // violation [javaRelease>=9][minSdk>=30]: Use 'Set.of(...)' instead of 'Collections.singleton(...)'.
 	}
 }
 // === end ===
@@ -831,7 +831,7 @@ class InputSpecificApiCollectionsEmptySingletonSliceViolation {
 // imports: java.util.Collections
 class InputSpecificApiCollectionsEmptySingletonListSliceViolation {
 	void singletonList() {
-		final var list = Collections.singletonList("a"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Collections.singletonList(...)'.
+		final var list = Collections.singletonList("a"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Collections.singletonList(...)'.
 	}
 }
 // === end ===
@@ -840,7 +840,7 @@ class InputSpecificApiCollectionsEmptySingletonListSliceViolation {
 // imports: java.util.Collections
 class InputSpecificApiCollectionsEmptySingletonMapSliceViolation {
 	void singletonMap() {
-		final var map = Collections.singletonMap("k", "v"); // violation [minSdk>=30]: Use 'Map.of(...)' instead of 'Collections.singletonMap(...)'.
+		final var map = Collections.singletonMap("k", "v"); // violation [javaRelease>=9][minSdk>=30]: Use 'Map.of(...)' instead of 'Collections.singletonMap(...)'.
 	}
 }
 // === end ===
@@ -919,7 +919,7 @@ class InputSpecificApiSizeZeroSpaceBeforeDotSliceViolation {
 // imports: java.util.List
 class InputSpecificApiSortBesideASurvivingCollectionsCallSliceViolation {
 	void sortBesideASurvivingCollectionsCall(List<String> list) {
-		Collections.sort(list); // violation [minSdk>=24]: Use '.sort(...)' instead of 'Collections.sort(...)'.
+		Collections.sort(list); // violation [javaRelease>=8][minSdk>=24]: Use '.sort(...)' instead of 'Collections.sort(...)'.
 		Collections.reverse(list);
 	}
 }
@@ -930,7 +930,7 @@ class InputSpecificApiSortBesideASurvivingCollectionsCallSliceViolation {
 // imports: java.util.List
 class InputSpecificApiSortCastArgumentParenthesizedSliceViolation {
 	void sortCastArgumentParenthesized(Object o) {
-		Collections.sort((List<String>) o); // violation [minSdk>=24]: Use '.sort(...)' instead of 'Collections.sort(...)'.
+		Collections.sort((List<String>) o); // violation [javaRelease>=8][minSdk>=24]: Use '.sort(...)' instead of 'Collections.sort(...)'.
 	}
 }
 // === end ===
@@ -940,7 +940,7 @@ class InputSpecificApiSortCastArgumentParenthesizedSliceViolation {
 // imports: java.util.List
 class InputSpecificApiCollectionsSortSortNoComparatorSliceViolation {
 	void sortNoComparator(List<String> list) {
-		Collections.sort(list); // violation [minSdk>=24]: Use '.sort(...)' instead of 'Collections.sort(...)'.
+		Collections.sort(list); // violation [javaRelease>=8][minSdk>=24]: Use '.sort(...)' instead of 'Collections.sort(...)'.
 	}
 }
 // === end ===

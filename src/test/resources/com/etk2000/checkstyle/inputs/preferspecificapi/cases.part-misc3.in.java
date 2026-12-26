@@ -9,7 +9,7 @@ class InputSpecificApiCollectionsSortSortNoComparatorNestedArgSliceViolation {
 	}
 
 	void sortNoComparatorNestedArg() {
-		Collections.sort(getList()); // violation [minSdk>=24]: Use '.sort(...)' instead of 'Collections.sort(...)'.
+		Collections.sort(getList()); // violation [javaRelease>=8][minSdk>=24]: Use '.sort(...)' instead of 'Collections.sort(...)'.
 	}
 }
 // === end ===
@@ -19,7 +19,7 @@ class InputSpecificApiCollectionsSortSortNoComparatorNestedArgSliceViolation {
 // imports: java.util.List
 class InputSpecificApiCollectionsSortSortPatternInCommentNotAnchoredSliceViolation {
 	void m(List<String> list) {
-		/* Collections.sort( */ Collections.sort(list); // violation [minSdk>=24]: Use '.sort(...)' instead of 'Collections.sort(...)'.
+		/* Collections.sort( */ Collections.sort(list); // violation [javaRelease>=8][minSdk>=24]: Use '.sort(...)' instead of 'Collections.sort(...)'.
 	}
 }
 // === end ===
@@ -30,7 +30,7 @@ class InputSpecificApiCollectionsSortSortPatternInCommentNotAnchoredSliceViolati
 // imports: java.util.List
 class InputSpecificApiCollectionsSortSortWithBlockCommentSliceViolation {
 	void sortWithBlockComment(List<String> list, Comparator<String> cmp) {
-		Collections.sort(list, cmp /* ) */); // violation [minSdk>=24]: Use '.sort(...)' instead of 'Collections.sort(...)'.
+		Collections.sort(list, cmp /* ) */); // violation [javaRelease>=8][minSdk>=24]: Use '.sort(...)' instead of 'Collections.sort(...)'.
 	}
 }
 // === end ===
@@ -41,7 +41,7 @@ class InputSpecificApiCollectionsSortSortWithBlockCommentSliceViolation {
 // imports: java.util.List
 class InputSpecificApiCollectionsSortSortWithComparatorSliceViolation {
 	void sortWithComparator(List<String> list) {
-		Collections.sort(list, Comparator.naturalOrder()); // violation [minSdk>=24]: Use '.sort(...)' instead of 'Collections.sort(...)'.
+		Collections.sort(list, Comparator.naturalOrder()); // violation [javaRelease>=8][minSdk>=24]: Use '.sort(...)' instead of 'Collections.sort(...)'.
 	}
 }
 // === end ===
@@ -51,7 +51,7 @@ class InputSpecificApiCollectionsSortSortWithComparatorSliceViolation {
 // imports: java.util.List
 class InputSpecificApiCollectionsSortSortWithComparatorCharLiteralSliceViolation {
 	void sortWithComparatorCharLiteral(List<String> list) {
-		Collections.sort(list, (a, b) -> Character.compare(a.charAt(0), '(')); // violation [minSdk>=24]: Use '.sort(...)' instead of 'Collections.sort(...)'.
+		Collections.sort(list, (a, b) -> Character.compare(a.charAt(0), '(')); // violation [javaRelease>=8][minSdk>=24]: Use '.sort(...)' instead of 'Collections.sort(...)'.
 	}
 }
 // === end ===
@@ -61,7 +61,7 @@ class InputSpecificApiCollectionsSortSortWithComparatorCharLiteralSliceViolation
 // imports: java.util.List
 class InputSpecificApiCollectionsSortSortWithLambdaComparatorSliceViolation {
 	void sortWithLambdaComparator(List<String> list) {
-		Collections.sort(list, (a, b) -> a.compareTo(b)); // violation [minSdk>=24]: Use '.sort(...)' instead of 'Collections.sort(...)'.
+		Collections.sort(list, (a, b) -> a.compareTo(b)); // violation [javaRelease>=8][minSdk>=24]: Use '.sort(...)' instead of 'Collections.sort(...)'.
 	}
 }
 // === end ===
@@ -71,7 +71,7 @@ class InputSpecificApiCollectionsSortSortWithLambdaComparatorSliceViolation {
 // imports: java.util.List
 class InputSpecificApiCollectionsSortSortWithStringLiteralParenSliceViolation {
 	void sortWithStringLiteralParen(List<String> list) {
-		Collections.sort(list, (a, b) -> a.replace("(", ")").compareTo(b)); // violation [minSdk>=24]: Use '.sort(...)' instead of 'Collections.sort(...)'.
+		Collections.sort(list, (a, b) -> a.replace("(", ")").compareTo(b)); // violation [javaRelease>=8][minSdk>=24]: Use '.sort(...)' instead of 'Collections.sort(...)'.
 	}
 }
 // === end ===
@@ -80,7 +80,7 @@ class InputSpecificApiCollectionsSortSortWithStringLiteralParenSliceViolation {
 // imports: java.util.Arrays
 class InputSpecificApiArraysAsListStaticInitScopeSliceViolation {
 	static {
-		final var list = Arrays.asList("a"); // violation [minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
+		final var list = Arrays.asList("a"); // violation [javaRelease>=9][minSdk>=30]: Use 'List.of(...)' instead of 'Arrays.asList(...)'.
 	}
 }
 // === end ===
@@ -173,7 +173,7 @@ class InputSpecificApiStreamStreamFindFirstIsPresentPatternInStringNotAnchoredSl
 // imports: java.util.List
 class InputSpecificApiStreamStreamForEachSliceViolation {
 	void streamForEach(List<String> list) {
-		list.stream().forEach(System.out::println); // violation [minSdk>=24]: Use '.forEach(...)' instead of '.stream().forEach(...)'.
+		list.stream().forEach(System.out::println); // violation [javaRelease>=8][minSdk>=24]: Use '.forEach(...)' instead of '.stream().forEach(...)'.
 	}
 }
 // === end ===
@@ -182,7 +182,7 @@ class InputSpecificApiStreamStreamForEachSliceViolation {
 // imports: java.util.List
 class InputSpecificApiStreamStreamForEachPatternInCommentNotAnchoredSliceViolation {
 	void m(List<String> list) {
-		/* .stream().forEach( */ list.stream().forEach(System.out::println); // violation [minSdk>=24]: Use '.forEach(...)' instead of '.stream().forEach(...)'.
+		/* .stream().forEach( */ list.stream().forEach(System.out::println); // violation [javaRelease>=8][minSdk>=24]: Use '.forEach(...)' instead of '.stream().forEach(...)'.
 	}
 }
 // === end ===
@@ -266,7 +266,7 @@ class InputSpecificApiSuperFieldNotHiddenSliceViolation {
 
 	static class Leaf extends Middle {
 		boolean blank() {
-			return super.label.equals("") || super.label.strip().isEmpty() || super.label.replaceAll("x", "y") != null; // violation: Use '.isEmpty()' instead of '.equals("")'. // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'. // violation: Use '.replace(...)' instead of '.replaceAll(...)'.
+			return super.label.equals("") || super.label.strip().isEmpty() || super.label.replaceAll("x", "y") != null; // violation: Use '.isEmpty()' instead of '.equals("")'. // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().isEmpty()'. // violation: Use '.replace(...)' instead of '.replaceAll(...)'.
 		}
 	}
 
@@ -282,7 +282,7 @@ class InputSpecificApiReflectionThisQualifiedFieldGetZeroSliceViolation {
 	private final List<String> items = List.of("a");
 
 	void thisQualifiedFieldGetZero(Map<Integer, String> items) {
-		System.out.println(this.items.get(0)); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+		System.out.println(this.items.get(0)); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 	}
 }
 // === end ===
@@ -303,7 +303,7 @@ class InputSpecificApiIsEmptyThisQualifiedFieldSizeZeroSliceViolation {
 // imports: java.util.List
 class InputSpecificApiToArrayToArrayIntegerSliceViolation {
 	void toArrayInteger(List<Integer> list) {
-		final var arr = list.toArray(new Integer[0]); // violation [minSdk>=33]: Use 'Integer[]::new' instead of 'new Integer[0]'.
+		final var arr = list.toArray(new Integer[0]); // violation [javaRelease>=11][minSdk>=33]: Use 'Integer[]::new' instead of 'new Integer[0]'.
 	}
 }
 // === end ===
@@ -316,7 +316,7 @@ class InputSpecificApiToArrayToArrayMethodReceiverSliceViolation {
 	}
 
 	void toArrayMethodReceiver() {
-		final var arr = getList().toArray(new String[0]); // violation [minSdk>=33]: Use 'String[]::new' instead of 'new String[0]'.
+		final var arr = getList().toArray(new String[0]); // violation [javaRelease>=11][minSdk>=33]: Use 'String[]::new' instead of 'new String[0]'.
 	}
 }
 // === end ===
@@ -325,7 +325,7 @@ class InputSpecificApiToArrayToArrayMethodReceiverSliceViolation {
 // imports: java.util.List
 class InputSpecificApiToArrayNonZeroFirstRejectedSliceViolation {
 	int m(List<String> a, List<String> b) {
-		return a.toArray(new String[5]).length + b.toArray(new String[0]).length; // violation [minSdk>=33]: Use 'String[]::new' instead of 'new String[0]'.
+		return a.toArray(new String[5]).length + b.toArray(new String[0]).length; // violation [javaRelease>=11][minSdk>=33]: Use 'String[]::new' instead of 'new String[0]'.
 	}
 }
 // === end ===
@@ -334,7 +334,7 @@ class InputSpecificApiToArrayNonZeroFirstRejectedSliceViolation {
 // imports: java.util.List
 class InputSpecificApiToArrayToArrayPatternInStringNotAnchoredSliceViolation {
 	void m(List<String> list) {
-		final var s = ".toArray(new String[0])" + list.toArray(new String[0]); // violation [minSdk>=33]: Use 'String[]::new' instead of 'new String[0]'.
+		final var s = ".toArray(new String[0])" + list.toArray(new String[0]); // violation [javaRelease>=11][minSdk>=33]: Use 'String[]::new' instead of 'new String[0]'.
 	}
 }
 // === end ===
@@ -343,7 +343,7 @@ class InputSpecificApiToArrayToArrayPatternInStringNotAnchoredSliceViolation {
 // imports: java.util.List
 class InputSpecificApiToArrayToArrayQualifiedSliceViolation {
 	void toArrayQualified(List<String> list) {
-		final var arr = list.toArray(new java.lang.String[0]); // violation [minSdk>=33]: Use 'java.lang.String[]::new' instead of 'new java.lang.String[0]'.
+		final var arr = list.toArray(new java.lang.String[0]); // violation [javaRelease>=11][minSdk>=33]: Use 'java.lang.String[]::new' instead of 'new java.lang.String[0]'.
 	}
 }
 // === end ===
@@ -352,7 +352,7 @@ class InputSpecificApiToArrayToArrayQualifiedSliceViolation {
 // imports: java.util.List
 class InputSpecificApiToArrayToArrayStringSliceViolation {
 	void toArrayString(List<String> list) {
-		final var arr = list.toArray(new String[0]); // violation [minSdk>=33]: Use 'String[]::new' instead of 'new String[0]'.
+		final var arr = list.toArray(new String[0]); // violation [javaRelease>=11][minSdk>=33]: Use 'String[]::new' instead of 'new String[0]'.
 	}
 }
 // === end ===
@@ -467,7 +467,7 @@ class InputSpecificApiTrimLengthReversedFirstRejectedSecondAcceptedSliceViolatio
 // === case: trim_then_strip_length_equals_zero ===
 class InputSpecificApiStripLengthTrimThenStripLengthEqualsZeroSliceViolation {
 	boolean m(String s) {
-		return s.trim().strip().length() == 0; // violation [minSdk>=33]: Use '.isBlank()' instead of '.strip().length() == 0'.
+		return s.trim().strip().length() == 0; // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '.strip().length() == 0'.
 	}
 }
 // === end ===
@@ -486,7 +486,7 @@ class InputSpecificApiIndexOfCharNonAsciiUnicodeEscapeSliceViolation {
 // imports: java.util.Collections
 class InputSpecificApiCopyOfUnmodifiableAsListSliceViolation {
 	void unmodifiableAsList() {
-		final var list = Collections.unmodifiableList(Arrays.asList("a", "b")); // violation [minSdk>=31]: Use 'List.of(...)' instead of 'Collections.unmodifiableList(...)'.
+		final var list = Collections.unmodifiableList(Arrays.asList("a", "b")); // violation [javaRelease>=10][minSdk>=31]: Use 'List.of(...)' instead of 'Collections.unmodifiableList(...)'.
 	}
 }
 // === end ===
@@ -496,7 +496,7 @@ class InputSpecificApiCopyOfUnmodifiableAsListSliceViolation {
 // imports: java.util.Collections
 class InputSpecificApiCopyOfUnmodifiableAsListBlockCommentSliceViolation {
 	void unmodifiableAsListBlockComment() {
-		final var list = Collections.unmodifiableList(Arrays.asList("a" /* ) */, "b")); // violation [minSdk>=31]: Use 'List.of(...)' instead of 'Collections.unmodifiableList(...)'.
+		final var list = Collections.unmodifiableList(Arrays.asList("a" /* ) */, "b")); // violation [javaRelease>=10][minSdk>=31]: Use 'List.of(...)' instead of 'Collections.unmodifiableList(...)'.
 	}
 }
 // === end ===
@@ -506,7 +506,7 @@ class InputSpecificApiCopyOfUnmodifiableAsListBlockCommentSliceViolation {
 // imports: java.util.Collections
 class InputSpecificApiCopyOfUnmodifiableAsListNestedCallSliceViolation {
 	void unmodifiableAsListNestedCall() {
-		final var list = Collections.unmodifiableList(Arrays.asList(String.valueOf(1), String.valueOf(2))); // violation [minSdk>=31]: Use 'List.of(...)' instead of 'Collections.unmodifiableList(...)'.
+		final var list = Collections.unmodifiableList(Arrays.asList(String.valueOf(1), String.valueOf(2))); // violation [javaRelease>=10][minSdk>=31]: Use 'List.of(...)' instead of 'Collections.unmodifiableList(...)'.
 	}
 }
 // === end ===
@@ -516,7 +516,7 @@ class InputSpecificApiCopyOfUnmodifiableAsListNestedCallSliceViolation {
 // imports: java.util.Collections
 class InputSpecificApiCopyOfUnmodifiableAsListParenInCharSliceViolation {
 	void unmodifiableAsListParenInChar() {
-		final var list = Collections.unmodifiableList(Arrays.asList(')', '(')); // violation [minSdk>=31]: Use 'List.of(...)' instead of 'Collections.unmodifiableList(...)'.
+		final var list = Collections.unmodifiableList(Arrays.asList(')', '(')); // violation [javaRelease>=10][minSdk>=31]: Use 'List.of(...)' instead of 'Collections.unmodifiableList(...)'.
 	}
 }
 // === end ===
@@ -526,7 +526,7 @@ class InputSpecificApiCopyOfUnmodifiableAsListParenInCharSliceViolation {
 // imports: java.util.Collections
 class InputSpecificApiCopyOfUnmodifiableAsListParenInStringSliceViolation {
 	void unmodifiableAsListParenInString() {
-		final var list = Collections.unmodifiableList(Arrays.asList("(", ")")); // violation [minSdk>=31]: Use 'List.of(...)' instead of 'Collections.unmodifiableList(...)'.
+		final var list = Collections.unmodifiableList(Arrays.asList("(", ")")); // violation [javaRelease>=10][minSdk>=31]: Use 'List.of(...)' instead of 'Collections.unmodifiableList(...)'.
 	}
 }
 // === end ===
@@ -536,7 +536,7 @@ class InputSpecificApiCopyOfUnmodifiableAsListParenInStringSliceViolation {
 // imports: java.util.Collections
 class InputSpecificApiCopyOfUnmodifiableAsListPlainCharsSliceViolation {
 	void unmodifiableAsListPlainChars() {
-		final var list = Collections.unmodifiableList(Arrays.asList('a', 'b')); // violation [minSdk>=31]: Use 'List.of(...)' instead of 'Collections.unmodifiableList(...)'.
+		final var list = Collections.unmodifiableList(Arrays.asList('a', 'b')); // violation [javaRelease>=10][minSdk>=31]: Use 'List.of(...)' instead of 'Collections.unmodifiableList(...)'.
 	}
 }
 // === end ===
@@ -546,7 +546,7 @@ class InputSpecificApiCopyOfUnmodifiableAsListPlainCharsSliceViolation {
 // imports: java.util.List
 class InputSpecificApiCopyOfUnmodifiableListSliceViolation {
 	void unmodifiableList(List<String> list) {
-		final var result = Collections.unmodifiableList(List.copyOf(list)); // violation [minSdk>=31]: Use 'List.copyOf(...)' instead of 'Collections.unmodifiableList(...)'.
+		final var result = Collections.unmodifiableList(List.copyOf(list)); // violation [javaRelease>=10][minSdk>=31]: Use 'List.copyOf(...)' instead of 'Collections.unmodifiableList(...)'.
 	}
 }
 // === end ===
@@ -556,7 +556,7 @@ class InputSpecificApiCopyOfUnmodifiableListSliceViolation {
 // imports: java.util.Map
 class InputSpecificApiCopyOfUnmodifiableMapSliceViolation {
 	void unmodifiableMap(Map<String, String> map) {
-		final var result = Collections.unmodifiableMap(Map.copyOf(map)); // violation [minSdk>=31]: Use 'Map.copyOf(...)' instead of 'Collections.unmodifiableMap(...)'.
+		final var result = Collections.unmodifiableMap(Map.copyOf(map)); // violation [javaRelease>=10][minSdk>=31]: Use 'Map.copyOf(...)' instead of 'Collections.unmodifiableMap(...)'.
 	}
 }
 // === end ===
@@ -566,7 +566,7 @@ class InputSpecificApiCopyOfUnmodifiableMapSliceViolation {
 // imports: java.util.Set
 class InputSpecificApiCopyOfUnmodifiableSetSliceViolation {
 	void unmodifiableSet(Set<String> set) {
-		final var result = Collections.unmodifiableSet(Set.copyOf(set)); // violation [minSdk>=31]: Use 'Set.copyOf(...)' instead of 'Collections.unmodifiableSet(...)'.
+		final var result = Collections.unmodifiableSet(Set.copyOf(set)); // violation [javaRelease>=10][minSdk>=31]: Use 'Set.copyOf(...)' instead of 'Collections.unmodifiableSet(...)'.
 	}
 }
 // === end ===
@@ -626,8 +626,8 @@ class InputSpecificApiVarAliasOfAListParameterSliceViolation {
 		if (copy.size() == 0) // violation: Use '.isEmpty()' instead of '.size() == 0'.
 			return 0;
 
-		System.out.println(copy.remove(0)); // violation [minSdk>=35]: Use '.removeFirst()' instead of '.remove(0)'.
-		return copy.get(0).length(); // violation [minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
+		System.out.println(copy.remove(0)); // violation [javaRelease>=21][minSdk>=35]: Use '.removeFirst()' instead of '.remove(0)'.
+		return copy.get(0).length(); // violation [javaRelease>=21][minSdk>=35]: Use '.getFirst()' instead of '.get(0)'.
 	}
 }
 // === end ===
@@ -768,7 +768,7 @@ class InputSpecificApiIsEmptyZeroEqualsSizeSliceViolation {
 // === case: zero_equals_strip_length ===
 class InputSpecificApiStripIsBlankZeroEqualsStripLengthSliceViolation {
 	void zeroEqualsStripLength(String s) {
-		if (0 == s.strip().length()) // violation [minSdk>=33]: Use '.isBlank()' instead of '0 == .strip().length()'.
+		if (0 == s.strip().length()) // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '0 == .strip().length()'.
 			System.out.println("blank");
 	}
 }
@@ -777,7 +777,7 @@ class InputSpecificApiStripIsBlankZeroEqualsStripLengthSliceViolation {
 // === case: zero_equals_strip_length_string_literal_receiver ===
 class InputSpecificApiZeroEqualsStripLengthStringLiteralReceiverSliceViolation {
 	boolean m() {
-		return 0 == " x ".strip().length(); // violation [minSdk>=33]: Use '.isBlank()' instead of '0 == .strip().length()'.
+		return 0 == " x ".strip().length(); // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '0 == .strip().length()'.
 	}
 }
 // === end ===
@@ -794,7 +794,7 @@ class InputSpecificApiTrimIsBlankZeroEqualsTrimLengthSliceViolation {
 // === case: zero_greater_equal_strip_length ===
 class InputSpecificApiStripIsBlankZeroGreaterEqualStripLengthSliceViolation {
 	void zeroGreaterEqualStripLength(String s) {
-		if (0 >= s.strip().length()) // violation [minSdk>=33]: Use '.isBlank()' instead of '0 >= .strip().length()'.
+		if (0 >= s.strip().length()) // violation [javaRelease>=11][minSdk>=33]: Use '.isBlank()' instead of '0 >= .strip().length()'.
 			System.out.println("blank");
 	}
 }
@@ -870,7 +870,7 @@ class InputSpecificApiIsEmptyZeroLessThanSizeSliceViolation {
 // === case: zero_less_than_strip_length ===
 class InputSpecificApiStripIsBlankZeroLessThanStripLengthSliceViolation {
 	void zeroLessThanStripLength(String s) {
-		if (0 < s.strip().length()) // violation [minSdk>=33]: Use '!.isBlank()' instead of '0 < .strip().length()'.
+		if (0 < s.strip().length()) // violation [javaRelease>=11][minSdk>=33]: Use '!.isBlank()' instead of '0 < .strip().length()'.
 			System.out.println("not blank");
 	}
 }
@@ -907,7 +907,7 @@ class InputSpecificApiIsEmptyZeroNotEqualsSizeSliceViolation {
 // === case: zero_not_equals_strip_length ===
 class InputSpecificApiStripIsBlankZeroNotEqualsStripLengthSliceViolation {
 	void zeroNotEqualsStripLength(String s) {
-		if (0 != s.strip().length()) // violation [minSdk>=33]: Use '!.isBlank()' instead of '0 != .strip().length()'.
+		if (0 != s.strip().length()) // violation [javaRelease>=11][minSdk>=33]: Use '!.isBlank()' instead of '0 != .strip().length()'.
 			System.out.println("not blank");
 	}
 }

@@ -24,7 +24,8 @@ import javax.annotation.Nullable;
 /**
  * Checkstyle check that requires {@code var} instead of explicit types
  * in for-each loops, try-with-resources, and local variable declarations
- * (where the type is inferrable from the initializer).
+ * (where the type is inferrable from the initializer). Asks for {@code var} only from Java 10, which
+ * added it.
  */
 public class PreferVarCheck extends AbstractResolvingCheck {
 	enum PrimitiveVarAction {
@@ -33,6 +34,7 @@ public class PreferVarCheck extends AbstractResolvingCheck {
 		WARN
 	}
 
+	private static final int JAVA_VAR = 10;
 	private static final Set<String> BOXED_TYPES = Set.of(
 			"Boolean", "Byte", "Character", "Double", "Float", "Integer", "Long", "Short"
 	);
@@ -1621,7 +1623,7 @@ public class PreferVarCheck extends AbstractResolvingCheck {
 		switch (ast.getType()) {
 			case TokenTypes.FOR_EACH_CLAUSE -> {
 				final var varDef = ast.findFirstToken(TokenTypes.VARIABLE_DEF);
-				if (varDef == null || isVarType(varDef))
+				if (varDef == null || isVarType(varDef) || !javaReleaseAtLeast(JAVA_VAR))
 					return;
 
 				final var loopType = varDef.findFirstToken(TokenTypes.TYPE);
@@ -1644,11 +1646,8 @@ public class PreferVarCheck extends AbstractResolvingCheck {
 					return;
 
 				final var typeStart = typeStartToken(typeNode);
+				// a declared resource always has an initializer, which the grammar requires
 				final var assign = ast.findFirstToken(TokenTypes.ASSIGN);
-				if (assign == null) {
-					log(typeStart, MSG_TRY);
-					return;
-				}
 				if (isInitializerNull(assign) || referenceVarChangesType(typeNode, assign))
 					return;
 
@@ -1658,7 +1657,7 @@ public class PreferVarCheck extends AbstractResolvingCheck {
 						logWarning(typeStart, MSG_TYPE_ARGS, AstQuery.getMethodName(methodCall));
 					return;
 				}
-				if (methodCall != null && !callTargetResolvable(methodCall))
+				if (!javaReleaseAtLeast(JAVA_VAR) || methodCall != null && !callTargetResolvable(methodCall))
 					return;
 
 				if (bindsDeclaredType(typeNode, assign))
@@ -1696,7 +1695,7 @@ public class PreferVarCheck extends AbstractResolvingCheck {
 				}
 
 				if (isMultiVarDeclaration(ast)) {
-					if (!isVarType(ast) && isMultiVarFirst(ast))
+					if (!isVarType(ast) && isMultiVarFirst(ast) && javaReleaseAtLeast(JAVA_VAR))
 						logWarning(typeStartToken(type), MSG_LOCAL_WARNING);
 					return;
 				}
@@ -1738,10 +1737,8 @@ public class PreferVarCheck extends AbstractResolvingCheck {
 					return;
 				}
 
-				if (methodCall != null && !callTargetResolvable(methodCall))
-					return;
-
-				if (isGeneric)
+				if (!javaReleaseAtLeast(JAVA_VAR) || isGeneric
+						|| methodCall != null && !callTargetResolvable(methodCall))
 					return;
 
 				final var value = unwrapInitializerValue(assign);

@@ -4,8 +4,8 @@ package com.etk2000.checkstyle.inputs.preferstandardcharsets;
 // imports: java.io.ByteArrayOutputStream
 class InputStandardCharsetsLiteralCastAndTernaryReceiversSliceViolation {
 	void m(Object stream, boolean flag, String first, String second) throws Exception {
-		final var a = ((ByteArrayOutputStream) stream).toString("UTF-8"); // violation [minSdk>=33]: Use 'StandardCharsets.UTF_8' instead of "UTF-8".
-		final var b = (flag ? first : second).getBytes("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		final var a = ((ByteArrayOutputStream) stream).toString("UTF-8"); // violation [javaRelease>=10][minSdk>=33]: Use 'StandardCharsets.UTF_8' instead of "UTF-8".
+		final var b = (flag ? first : second).getBytes("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 	}
 }
 // === end ===
@@ -21,20 +21,20 @@ class InputStandardCharsetsLiteralCastAndTernaryReceiversSliceViolation {
 // imports: java.util.Scanner
 class InputStandardCharsetsLiteralCharsetOverloadWidensCheckedExceptionsSliceViolation {
 	Object fileFormatter(File file) throws FileNotFoundException, UnsupportedEncodingException {
-		return new Formatter(file, "UTF-8", Locale.ROOT); // violation (warning) [minSdk>=34]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		return new Formatter(file, "UTF-8", Locale.ROOT); // violation (warning) [javaRelease>=10][minSdk>=34]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 	}
 
 	Object filePrintStream(File file) throws FileNotFoundException, UnsupportedEncodingException {
-		return new PrintStream(file, "UTF-8"); // violation (warning) [minSdk>=33]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		return new PrintStream(file, "UTF-8"); // violation (warning) [javaRelease>=10][minSdk>=33]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 	}
 
 	Object filePrintWriter(File file) throws FileNotFoundException, UnsupportedEncodingException {
-		return new PrintWriter(file, "UTF-8"); // violation (warning) [minSdk>=33]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		return new PrintWriter(file, "UTF-8"); // violation (warning) [javaRelease>=10][minSdk>=33]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 	}
 
 	Object fileScanner(File file) {
 		try {
-			return new Scanner(file, "UTF-8"); // violation (warning) [minSdk>=34]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+			return new Scanner(file, "UTF-8"); // violation (warning) [javaRelease>=10][minSdk>=34]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 		}
 		catch (FileNotFoundException e) {
 			return null;
@@ -42,15 +42,15 @@ class InputStandardCharsetsLiteralCharsetOverloadWidensCheckedExceptionsSliceVio
 	}
 
 	Object nameFormatter() throws FileNotFoundException, UnsupportedEncodingException {
-		return new Formatter("out.txt", "UTF-8", Locale.ROOT); // violation (warning) [minSdk>=34]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		return new Formatter("out.txt", "UTF-8", Locale.ROOT); // violation (warning) [javaRelease>=10][minSdk>=34]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 	}
 
 	Object namePrintStream() throws FileNotFoundException, UnsupportedEncodingException {
-		return new PrintStream("out.txt", "UTF-8"); // violation (warning) [minSdk>=33]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		return new PrintStream("out.txt", "UTF-8"); // violation (warning) [javaRelease>=10][minSdk>=33]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 	}
 
 	Object namePrintWriter() throws FileNotFoundException, UnsupportedEncodingException {
-		return new PrintWriter("out.txt", "UTF-8"); // violation (warning) [minSdk>=33]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		return new PrintWriter("out.txt", "UTF-8"); // violation (warning) [javaRelease>=10][minSdk>=33]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 	}
 }
 // === end ===
@@ -61,8 +61,8 @@ class InputStandardCharsetsLiteralCharsetOverloadWidensCheckedExceptionsSliceVio
 // imports: java.io.File
 class InputStandardCharsetsLiteralClasspathClassNamedFormatterSkipsNameGateSliceViolation {
 	void m(File file) {
-		final var a = new Formatter(file, "UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
-		final var b = ClasspathGatedNames.encode("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		final var a = new Formatter(file, "UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		final var b = ClasspathGatedNames.encode("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 	}
 }
 // === end ===
@@ -133,7 +133,7 @@ class InputStandardCharsetsLiteralForNameInheritedFromSameFileSuperclassSliceVio
 
 	static class Derived extends Middle {
 		Object bareForName() {
-			return forName("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+			return forName("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 		}
 
 		Object memberType() {
@@ -141,7 +141,7 @@ class InputStandardCharsetsLiteralForNameInheritedFromSameFileSuperclassSliceVio
 		}
 
 		byte[] standardCharsetsMember(String s) throws Exception {
-			return s.getBytes("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+			return s.getBytes("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 		}
 	}
 }
@@ -152,9 +152,9 @@ class InputStandardCharsetsLiteralForNameInheritedFromSameFileSuperclassSliceVio
 // imports: java.nio.charset.StandardCharsets
 class InputStandardCharsetsLiteralForNameNearMissesSliceViolation {
 	void m(Charset fallback) {
-		final var a = Charset.forName("UTF-8", StandardCharsets.US_ASCII); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
-		final var b = fallback.forName("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
-		final var c = Charset.<String>forName("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		final var a = Charset.forName("UTF-8", StandardCharsets.US_ASCII); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		final var b = fallback.forName("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		final var c = Charset.<String>forName("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 	}
 }
 // === end ===
@@ -169,11 +169,11 @@ class InputStandardCharsetsLiteralForNameQualifiedByEnclosingClassSliceViolation
 	}
 
 	Object m() {
-		return InputStandardCharsetsLiteralForNameQualifiedByEnclosingClassSliceViolation.Charset.forName("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		return InputStandardCharsetsLiteralForNameQualifiedByEnclosingClassSliceViolation.Charset.forName("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 	}
 
 	Object n() {
-		return java.nio.charset.Charset.defaultCharset().forName("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		return java.nio.charset.Charset.defaultCharset().forName("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 	}
 }
 // === end ===
@@ -297,7 +297,7 @@ class InputStandardCharsetsLiteralForNameShadowedInAnonymousClassBodySliceViolat
 
 		@Override
 		public void run() {
-			System.out.println(forName("UTF-8")); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+			System.out.println(forName("UTF-8")); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 		}
 	};
 }
@@ -332,7 +332,7 @@ class InputStandardCharsetsLiteralForNameStaticImportShadowedByMethodSliceViolat
 	}
 
 	Charset m() {
-		return forName("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		return forName("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 	}
 }
 // === end ===
@@ -370,7 +370,7 @@ class InputStandardCharsetsLiteralFormatterShadowedByMemberClassKeepsNameGateSli
 	}
 
 	void m(File file) {
-		final var a = new Formatter(file, "UTF-8"); // violation (warning) [minSdk>=34]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		final var a = new Formatter(file, "UTF-8"); // violation (warning) [javaRelease>=10][minSdk>=34]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 	}
 }
 // === end ===
@@ -391,7 +391,7 @@ class InputStandardCharsetsLiteralNamesTakenByFieldsAndLocalsSliceViolation {
 		final Object StandardCharsets = "field";
 
 		byte[] m(String s) throws Exception {
-			return s.getBytes("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+			return s.getBytes("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 		}
 	}
 
@@ -402,12 +402,12 @@ class InputStandardCharsetsLiteralNamesTakenByFieldsAndLocalsSliceViolation {
 
 	byte[] standardCharsetsLocal(String s) throws Exception {
 		final Object StandardCharsets = "local";
-		return s.getBytes("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		return s.getBytes("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 	}
 
 	byte[] standardCharsetsVarLocal(String s, List<Object> values) throws Exception {
 		final var StandardCharsets = values.getLast();
-		return s.getBytes("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		return s.getBytes("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 	}
 }
 // === end ===
@@ -424,7 +424,7 @@ class InputStandardCharsetsLiteralPackageNameShadowedByAVariableSliceViolation {
 		Root java;
 
 		void m() {
-			final var a = java.net.URLEncoder.encode("x", "UTF-8"); // violation (warning) [minSdk>=33]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+			final var a = java.net.URLEncoder.encode("x", "UTF-8"); // violation (warning) [javaRelease>=10][minSdk>=33]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 		}
 	}
 
@@ -434,7 +434,7 @@ class InputStandardCharsetsLiteralPackageNameShadowedByAVariableSliceViolation {
 
 	static class ParameterHolder {
 		void m(Root java) {
-			final var a = java.net.URLEncoder.encode("x", "UTF-8"); // violation (warning) [minSdk>=33]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+			final var a = java.net.URLEncoder.encode("x", "UTF-8"); // violation (warning) [javaRelease>=10][minSdk>=33]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 		}
 	}
 
@@ -453,15 +453,15 @@ class InputStandardCharsetsLiteralPlainStringParametersSliceViolation {
 	}
 
 	void m(File file, String name) throws Exception {
-		final var a = Charset.isSupported("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
-		final var b = new IllegalArgumentException("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
-		consume("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
-		System.out.println("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
-		final var c = name.equals("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
-		final var d = new Formatter(file, "UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
-		final var e = name.startsWith("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
-		final var f = Charset.isSupported("latin1"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.ISO_8859_1' instead of the charset name "latin1" where a 'Charset' overload accepts it.
-		final var g = new <String>StringBuilder("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		final var a = Charset.isSupported("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		final var b = new IllegalArgumentException("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		consume("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		System.out.println("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		final var c = name.equals("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		final var d = new Formatter(file, "UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		final var e = name.startsWith("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		final var f = Charset.isSupported("latin1"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.ISO_8859_1' instead of the charset name "latin1" where a 'Charset' overload accepts it.
+		final var g = new <String>StringBuilder("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 	}
 }
 // === end ===
@@ -477,13 +477,13 @@ class InputStandardCharsetsLiteralPlainStringParametersSliceViolation {
 // imports: java.util.Scanner
 class InputStandardCharsetsLiteralResolvedClassWithoutCharsetOverloadSkipsNameGateSliceViolation {
 	void m(Object value, Properties properties) throws Exception {
-		final var a = new PrintStream("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
-		final var b = new PrintWriter("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
-		final var c = new Scanner("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
-		final var d = URLEncoder.encode("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
-		final var e = URLDecoder.decode("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
-		final var f = Objects.toString(value, "UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
-		properties.storeToXML(new ByteArrayOutputStream(), "UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		final var a = new PrintStream("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		final var b = new PrintWriter("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		final var c = new Scanner("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		final var d = URLEncoder.encode("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		final var e = URLDecoder.decode("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		final var f = Objects.toString(value, "UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		properties.storeToXML(new ByteArrayOutputStream(), "UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 	}
 }
 // === end ===
@@ -493,7 +493,7 @@ class InputStandardCharsetsLiteralResolvedClassWithoutCharsetOverloadSkipsNameGa
 class InputStandardCharsetsLiteralStandardCharsetsClasspathSupertypeSliceViolation {
 	static class Leaf extends Middle {
 		byte[] encode(String s) throws Exception {
-			return s.getBytes("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+			return s.getBytes("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 		}
 	}
 
@@ -502,19 +502,19 @@ class InputStandardCharsetsLiteralStandardCharsetsClasspathSupertypeSliceViolati
 	static class Sub extends ClasspathStandardCharsetsHolder {
 		class Inner {
 			byte[] encode(String s) throws Exception {
-				return s.getBytes("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+				return s.getBytes("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 			}
 		}
 
 		byte[] encode(String s) throws Exception {
-			return s.getBytes("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+			return s.getBytes("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 		}
 	}
 
 	Object anonymous() {
 		return new ClasspathStandardCharsetsHolder() {
 			byte[] encode(String s) throws Exception {
-				return s.getBytes("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+				return s.getBytes("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 			}
 		};
 	}
@@ -528,12 +528,12 @@ class InputStandardCharsetsLiteralStandardCharsetsEnumConstantSliceViolation {
 		WithBody {
 			@Override
 			byte[] encode(String s) throws Exception {
-				return s.getBytes("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+				return s.getBytes("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 			}
 		};
 
 		byte[] encode(String s) throws Exception {
-			return s.getBytes("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+			return s.getBytes("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 		}
 	}
 }
@@ -544,7 +544,7 @@ class InputStandardCharsetsLiteralStandardCharsetsMemberAnnotationSliceViolation
 	@interface StandardCharsets {}
 
 	byte[] m(String s) throws Exception {
-		return s.getBytes("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		return s.getBytes("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 	}
 }
 // === end ===
@@ -553,11 +553,11 @@ class InputStandardCharsetsLiteralStandardCharsetsMemberAnnotationSliceViolation
 // imports: java.nio.charset.Charset
 class InputStandardCharsetsLiteralStandardCharsetsNameTakenSliceViolation {
 	static final class StandardCharsets {
-		static final Charset UTF_8 = Charset.forName("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		static final Charset UTF_8 = Charset.forName("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 	}
 
 	byte[] m(String s) throws Exception {
-		return s.getBytes("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		return s.getBytes("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 	}
 }
 // === end ===
@@ -570,52 +570,52 @@ class InputStandardCharsetsLiteralStandardCharsetsPatternsSliceViolation {
 		if (o instanceof String StandardCharsets)
 			System.out.println(StandardCharsets);
 		else
-			return s.getBytes("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+			return s.getBytes("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 		return new byte[0];
 	}
 
 	byte[] conservativeOtherCase(Object o, String s) throws Exception {
 		return switch (o) {
 			case String StandardCharsets -> new byte[0];
-			default -> s.getBytes("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+			default -> s.getBytes("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 		};
 	}
 
 	byte[] flowScope(Object o, String s) throws Exception {
 		if (!(o instanceof String StandardCharsets))
 			return new byte[0];
-		return s.getBytes("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		return s.getBytes("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 	}
 
 	byte[] recordPatternInIf(Object o, String s) throws Exception {
 		if (o instanceof Box(Object StandardCharsets))
-			return s.getBytes("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+			return s.getBytes("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 		return new byte[0];
 	}
 
 	byte[] switchGuard(Object o, String s) throws Exception {
 		return switch (o) {
-			case String StandardCharsets when s.isEmpty() -> s.getBytes("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+			case String StandardCharsets when s.isEmpty() -> s.getBytes("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 			default -> new byte[0];
 		};
 	}
 
 	byte[] switchRecordPattern(Object o, String s) throws Exception {
 		return switch (o) {
-			case Box(Object StandardCharsets) -> s.getBytes("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+			case Box(Object StandardCharsets) -> s.getBytes("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 			default -> new byte[0];
 		};
 	}
 
 	byte[] switchTypePattern(Object o, String s) throws Exception {
 		return switch (o) {
-			case String StandardCharsets -> s.getBytes("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+			case String StandardCharsets -> s.getBytes("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 			default -> new byte[0];
 		};
 	}
 
 	byte[] ternary(Object o, String s) throws Exception {
-		return o instanceof String StandardCharsets ? s.getBytes("UTF-8") : new byte[0]; // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		return o instanceof String StandardCharsets ? s.getBytes("UTF-8") : new byte[0]; // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 	}
 }
 // === end ===
@@ -624,7 +624,7 @@ class InputStandardCharsetsLiteralStandardCharsetsPatternsSliceViolation {
 class InputStandardCharsetsLiteralStandardCharsetsQualifiedClasspathSupertypeSliceViolation {
 	static class Qualified extends com.etk2000.checkstyle.testhelpers.ClasspathStandardCharsetsHolder {
 		byte[] encode(String s) throws Exception {
-			return s.getBytes("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+			return s.getBytes("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 		}
 	}
 }
@@ -635,7 +635,7 @@ class InputStandardCharsetsLiteralStandardCharsetsQualifiedClasspathSupertypeSli
 class InputStandardCharsetsLiteralStandardCharsetsSupertypeThroughWildcardImportSliceViolation {
 	static class Sub extends ClasspathStandardCharsetsHolder {
 		byte[] encode(String s) throws Exception {
-			return s.getBytes("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+			return s.getBytes("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 		}
 	}
 }
@@ -645,12 +645,12 @@ class InputStandardCharsetsLiteralStandardCharsetsSupertypeThroughWildcardImport
 class InputStandardCharsetsLiteralStandardCharsetsTypeParameterSliceViolation {
 	static class Generic<StandardCharsets> {
 		byte[] m(String s) throws Exception {
-			return s.getBytes("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+			return s.getBytes("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 		}
 	}
 
 	<StandardCharsets> byte[] m(String s) throws Exception {
-		return s.getBytes("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		return s.getBytes("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 	}
 }
 // === end ===
@@ -658,7 +658,7 @@ class InputStandardCharsetsLiteralStandardCharsetsTypeParameterSliceViolation {
 // === case: literal_standard_charsets_variable_in_scope ===
 class InputStandardCharsetsLiteralStandardCharsetsVariableInScopeSliceViolation {
 	byte[] m(String s, Object StandardCharsets) throws Exception {
-		return s.getBytes("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		return s.getBytes("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 	}
 }
 // === end ===
@@ -672,10 +672,10 @@ class InputStandardCharsetsLiteralUnresolvableReceiversSliceViolation {
 	}
 
 	void m(UnknownType unknown) throws Exception {
-		final var a = encode("x", "UTF-8"); // violation (warning) [minSdk>=33]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
-		new MyProperties().storeToXML(new ByteArrayOutputStream(), null, "UTF-8"); // violation (warning) [minSdk>=35]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
-		final var b = new Thread("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
-		unknown.call("UTF-8"); // violation (warning) [minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		final var a = encode("x", "UTF-8"); // violation (warning) [javaRelease>=10][minSdk>=33]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		new MyProperties().storeToXML(new ByteArrayOutputStream(), null, "UTF-8"); // violation (warning) [javaRelease>=10][minSdk>=35]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		final var b = new Thread("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		unknown.call("UTF-8"); // violation (warning) [javaRelease>=7][minSdk>=19]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 	}
 }
 // === end ===
@@ -686,9 +686,9 @@ class InputStandardCharsetsLiteralUnresolvableReceiversSliceViolation {
 // imports: java.util.Scanner
 class InputStandardCharsetsLiteralUnresolvableReceiversNewerOverloadsSliceViolation {
 	void m(UnknownType unknown) throws Exception {
-		final var a = unknown.toString("UTF-8"); // violation (warning) [minSdk>=33]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
-		final var b = new Scanner(unknown, "UTF-8"); // violation (warning) [minSdk>=34]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
-		final var c = new Formatter(unknown, "UTF-8", Locale.ROOT); // violation (warning) [minSdk>=34]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		final var a = unknown.toString("UTF-8"); // violation (warning) [javaRelease>=10][minSdk>=33]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		final var b = new Scanner(unknown, "UTF-8"); // violation (warning) [javaRelease>=10][minSdk>=34]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		final var c = new Formatter(unknown, "UTF-8", Locale.ROOT); // violation (warning) [javaRelease>=10][minSdk>=34]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 	}
 }
 // === end ===
@@ -700,9 +700,9 @@ class InputStandardCharsetsLiteralUnresolvableReceiversNewerOverloadsSliceViolat
 // imports: java.io.File
 class InputStandardCharsetsLiteralUnresolvedConstructorKeepsNameGateSliceViolation {
 	void m(File file) {
-		final var a = new Formatter(file, "UTF-8"); // violation (warning) [minSdk>=34]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
-		final var b = new PrintStream("UTF-8"); // violation (warning) [minSdk>=33]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
-		final var c = new Scanner("UTF-8"); // violation (warning) [minSdk>=34]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		final var a = new Formatter(file, "UTF-8"); // violation (warning) [javaRelease>=10][minSdk>=34]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		final var b = new PrintStream("UTF-8"); // violation (warning) [javaRelease>=10][minSdk>=33]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
+		final var c = new Scanner("UTF-8"); // violation (warning) [javaRelease>=10][minSdk>=34]: Consider 'StandardCharsets.UTF_8' instead of the charset name "UTF-8" where a 'Charset' overload accepts it.
 	}
 }
 // === end ===
