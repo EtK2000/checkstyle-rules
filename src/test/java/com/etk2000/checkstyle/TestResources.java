@@ -64,15 +64,15 @@ public final class TestResources {
 	 * file at a destination fails the copy rather than being overwritten.
 	 */
 	@Nonnull
-	static List<Path> copyScenario(@Nonnull Path source, @Nonnull Path target) throws IOException {
+	public static List<Path> copyDirectory(@Nonnull Path source, @Nonnull Path target) throws IOException {
 		if (!Files.isDirectory(source))
-			throw new IllegalStateException("Scenario is not a directory: " + source);
+			throw new IllegalStateException("Source is not a directory: " + source);
 		final List<Path> files;
 		try (var paths = Files.walk(source)) {
 			files = paths.filter(Files::isRegularFile).map(source::relativize).sorted().toList();
 		}
 		if (files.isEmpty())
-			throw new IllegalStateException("Scenario directory holds no files: " + source);
+			throw new IllegalStateException("Source directory holds no files: " + source);
 		final var written = new ArrayList<Path>(files.size());
 		for (var relative : files) {
 			final var destination = target.resolve(relative.toString());
@@ -416,7 +416,7 @@ public final class TestResources {
 		final var url = TestResources.class.getResource(resource);
 		if (url == null)
 			throw new IllegalStateException("Scenario directory not found: " + resource);
-		return copyScenario(Path.of(url.toURI()), target);
+		return copyDirectory(Path.of(url.toURI()), target);
 	}
 
 	private TestResources() {

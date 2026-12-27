@@ -26,20 +26,20 @@ public class TestResourcesTest {
 	Path tempDir;
 
 	@Test
-	public void testCopyScenarioCopiesBytesVerbatim() throws Exception {
+	public void testCopyDirectoryCopiesBytesVerbatim() throws Exception {
 		final var source = Files.createDirectory(tempDir.resolve("source"));
 		final var bomCrlf = "﻿class A {\r\n}\r\n".getBytes(StandardCharsets.UTF_8);
 		final var noNewline = "class B {}".getBytes(StandardCharsets.UTF_8);
 		Files.write(source.resolve("A.java"), bomCrlf);
 		Files.write(source.resolve("B.java"), noNewline);
-		final var written = TestResources.copyScenario(source, tempDir.resolve("target"));
+		final var written = TestResources.copyDirectory(source, tempDir.resolve("target"));
 		assertEquals(List.of(tempDir.resolve("target/A.java"), tempDir.resolve("target/B.java")), written);
 		assertEquals(-1, Files.mismatch(source.resolve("A.java"), written.get(0)));
 		assertEquals(-1, Files.mismatch(source.resolve("B.java"), written.get(1)));
 	}
 
 	@Test
-	public void testCopyScenarioCopiesNestedAndNonJavaFilesInPathOrder() throws Exception {
+	public void testCopyDirectoryCopiesNestedAndNonJavaFilesInPathOrder() throws Exception {
 		final var source = Files.createDirectory(tempDir.resolve("source"));
 		Files.createDirectory(source.resolve("sub"));
 		Files.writeString(source.resolve("sub/C.java"), "class C {}");
@@ -48,36 +48,36 @@ public class TestResourcesTest {
 		final var target = tempDir.resolve("target");
 		assertEquals(
 				List.of(target.resolve("A.java"), target.resolve("B.txt"), target.resolve("sub/C.java")),
-				TestResources.copyScenario(source, target)
+				TestResources.copyDirectory(source, target)
 		);
 		assertEquals("class C {}", Files.readString(target.resolve("sub/C.java")));
 	}
 
 	@Test
-	public void testCopyScenarioEmptyDirectoryThrows() throws Exception {
+	public void testCopyDirectoryEmptyDirectoryThrows() throws Exception {
 		final var source = Files.createDirectory(tempDir.resolve("source"));
 		final var ex = assertThrows(
-				IllegalStateException.class, () -> TestResources.copyScenario(source, tempDir.resolve("target"))
+				IllegalStateException.class, () -> TestResources.copyDirectory(source, tempDir.resolve("target"))
 		);
 		assertTrue(ex.getMessage().contains("holds no files"), ex.getMessage());
 	}
 
 	@Test
-	public void testCopyScenarioFileSourceThrows() throws Exception {
+	public void testCopyDirectoryFileSourceThrows() throws Exception {
 		final var source = Files.writeString(tempDir.resolve("A.java"), "class A {}");
 		final var ex = assertThrows(
-				IllegalStateException.class, () -> TestResources.copyScenario(source, tempDir.resolve("target"))
+				IllegalStateException.class, () -> TestResources.copyDirectory(source, tempDir.resolve("target"))
 		);
 		assertTrue(ex.getMessage().contains("not a directory"), ex.getMessage());
 	}
 
 	@Test
-	public void testCopyScenarioRefusesToOverwriteAFile() throws Exception {
+	public void testCopyDirectoryRefusesToOverwriteAFile() throws Exception {
 		final var source = Files.createDirectory(tempDir.resolve("source"));
 		Files.writeString(source.resolve("A.java"), "class A {}");
 		final var target = Files.createDirectory(tempDir.resolve("target"));
 		Files.writeString(target.resolve("A.java"), "class Old {}");
-		assertThrows(FileAlreadyExistsException.class, () -> TestResources.copyScenario(source, target));
+		assertThrows(FileAlreadyExistsException.class, () -> TestResources.copyDirectory(source, target));
 		assertEquals("class Old {}", Files.readString(target.resolve("A.java")));
 	}
 

@@ -1,5 +1,6 @@
 package com.etk2000.checkstyle.gradle;
 
+import static com.etk2000.checkstyle.TestResources.copyDirectory;
 import static com.etk2000.checkstyle.gradle.ConsumerMinSdkTestKitTest.build;
 import static com.etk2000.checkstyle.gradle.ConsumerMinSdkTestKitTest.write;
 import static com.etk2000.checkstyle.gradle.PluginClassLoadersTestKitTest.outcome;
@@ -41,9 +42,10 @@ public class ModuleClassesReuseTestKitTest {
 			"src/main/java/demo/Holder.java", MODULE_HOLDER
 	);
 	static final String CHECK_MAIN = ":checkstyleMain";
+	private static final String COMPILED = "compiled";
 	static final String MAIN_CLASSES = "build/classes/java/main";
 	/**
-	 * A module whose main classes, compiled earlier and moved to {@code stash}, return to the classes
+	 * A module whose main classes, compiled earlier and held in {@code stash}, move to the classes
 	 * directory as {@code checkstyleMain} runs: after its inputs are read, before the plugin hands it
 	 * its classpath, as a compile running beside it in a parallel build writes them.
 	 */
@@ -65,7 +67,7 @@ public class ModuleClassesReuseTestKitTest {
 
 	@Nonnull
 	private static BuildResult cacheLoadCompiled, cacheLoadUncompiled, cacheStoreCompiled, cacheStoreUncompiled,
-			ccCompiledReuse, ccReuseAfterCompile, deleted, empty, emptyFromCache, emptyPackages, inPlaceCompiled,
+			ccReuseAfterCompile, deleted, empty, emptyFromCache, emptyPackages, inPlaceCompiled,
 			inPlaceCompiledAgain, inPlaceUncompiled, midRun, midRunAfter, midRunCacheLoad, nonClassFile,
 			sameBuildCompile, stale;
 	@Nonnull
@@ -76,6 +78,11 @@ public class ModuleClassesReuseTestKitTest {
 	@TempDir
 	static Path dir;
 
+	/** Leaves {@code project} as compiled, without the nested build a compile takes. */
+	private static void addClasses(@Nonnull Path project) throws Exception {
+		copyDirectory(dir.resolve(COMPILED), project.resolve(MAIN_CLASSES));
+	}
+
 	@BeforeAll
 	static void buildConsumers() throws Exception {
 		final var inPlace = consumer(dir, "in-place", "", MODULE_BUILD, SOURCES);
@@ -85,61 +92,50 @@ public class ModuleClassesReuseTestKitTest {
 		inPlaceCompiled = check(inPlace);
 		inPlaceCompiledReport = errors(inPlace, "main", PREFER_VAR);
 		inPlaceCompiledAgain = check(inPlace);
+		copyDirectory(inPlace.resolve(MAIN_CLASSES), dir.resolve(COMPILED));
 		deleteRecursively(inPlace.resolve("build/classes"));
 		deleted = check(inPlace);
 		deletedReport = errors(inPlace, "main", PREFER_VAR);
 
-		final var emptyDir = consumer(dir, "empty-dir", cache("empty-cache"), MODULE_BUILD, SOURCES);
+		// the compiled module runs first, on an empty cache, and the uncompiled one then stores what the rest load
+		final var sharedCache = cache("shared-cache");
+		final var storeCompiled = consumer(dir, "store-compiled", sharedCache, MODULE_BUILD, SOURCES);
+		addClasses(storeCompiled);
+		cacheStoreCompiled = check(storeCompiled, "--build-cache", "--info");
+		final var storeUncompiled = consumer(dir, "store-uncompiled", sharedCache, MODULE_BUILD, SOURCES);
+		cacheStoreUncompiled = check(storeUncompiled, "--build-cache");
+		cacheStoreUncompiledReport = errors(storeUncompiled, "main", PREFER_VAR);
+		final var loadUncompiled = consumer(dir, "load-uncompiled", sharedCache, MODULE_BUILD, SOURCES);
+		cacheLoadUncompiled = check(loadUncompiled, "--build-cache");
+		cacheLoadUncompiledReport = errors(loadUncompiled, "main", PREFER_VAR);
+		final var loadCompiled = consumer(dir, "load-compiled", sharedCache, MODULE_BUILD, SOURCES);
+		addClasses(loadCompiled);
+		cacheLoadCompiled = check(loadCompiled, "--build-cache");
+		cacheLoadCompiledReport = errors(loadCompiled, "main", PREFER_VAR);
+		final var emptyDir = consumer(dir, "empty-dir", sharedCache, MODULE_BUILD, SOURCES);
 		Files.createDirectories(emptyDir.resolve(MAIN_CLASSES));
-		check(emptyDir, "--build-cache");
-		empty = check(emptyDir, "--build-cache");
-		deleteRecursively(emptyDir.resolve("build/reports/checkstyle"));
 		emptyFromCache = check(emptyDir, "--build-cache");
 		emptyFromCacheReport = errors(emptyDir, "main", PREFER_VAR);
-
-		final var loadCache = cache("load-cache");
-		check(consumer(dir, "load-one", loadCache, MODULE_BUILD, SOURCES), "--build-cache");
-		final var loadTwo = consumer(dir, "load-two", loadCache, MODULE_BUILD, SOURCES);
-		cacheLoadUncompiled = check(loadTwo, "--build-cache");
-		cacheLoadUncompiledReport = errors(loadTwo, "main", PREFER_VAR);
-		final var loadThree = consumer(dir, "load-three", loadCache, MODULE_BUILD, SOURCES);
-		build(loadThree, "compileJava", "--no-watch-fs");
-		cacheLoadCompiled = check(loadThree, "--build-cache");
-		cacheLoadCompiledReport = errors(loadThree, "main", PREFER_VAR);
-
-		final var storeCache = cache("store-cache");
-		final var storeOne = consumer(dir, "store-one", storeCache, MODULE_BUILD, SOURCES);
-		build(storeOne, "compileJava", "--no-watch-fs");
-		cacheStoreCompiled = check(storeOne, "--build-cache", "--info");
-		final var storeTwo = consumer(dir, "store-two", storeCache, MODULE_BUILD, SOURCES);
-		cacheStoreUncompiled = check(storeTwo, "--build-cache");
-		cacheStoreUncompiledReport = errors(storeTwo, "main", PREFER_VAR);
+		empty = check(emptyDir);
+		Files.createDirectories(emptyDir.resolve(MAIN_CLASSES + "/demo"));
+		emptyPackages = check(emptyDir);
+		write(emptyDir, Map.of(MAIN_CLASSES + "/META-INF/demo.kotlin_module", "x"));
+		nonClassFile = check(emptyDir);
 
 		final var staleProject = consumer(dir, "stale", "", MODULE_BUILD, SOURCES);
-		build(staleProject, "compileJava", "--no-watch-fs");
+		addClasses(staleProject);
 		final var compiled = Files.getLastModifiedTime(staleProject.resolve(MAIN_CLASSES + "/demo/Counter.class"));
 		for (var source : SOURCES.keySet())
 			Files.setLastModifiedTime(staleProject.resolve(source), FileTime.fromMillis(compiled.toMillis() + 10_000));
-		check(staleProject);
-		stale = check(staleProject);
+		check(staleProject, "--configuration-cache");
+		stale = check(staleProject, "--configuration-cache");
 		staleReport = errors(staleProject, "main", PREFER_VAR);
-
-		final var noClasses = consumer(dir, "no-classes", "", MODULE_BUILD, SOURCES);
-		Files.createDirectories(noClasses.resolve(MAIN_CLASSES + "/demo"));
-		check(noClasses);
-		emptyPackages = check(noClasses);
-		write(noClasses, Map.of(MAIN_CLASSES + "/META-INF/demo.kotlin_module", "x"));
-		nonClassFile = check(noClasses);
 
 		final var ccStore = consumer(dir, "cc-store", "", MODULE_BUILD, SOURCES);
 		check(ccStore, "--configuration-cache");
-		build(ccStore, "compileJava", "--no-watch-fs");
+		addClasses(ccStore);
 		ccReuseAfterCompile = check(ccStore, "--configuration-cache");
 		ccReuseAfterCompileReport = errors(ccStore, "main", PREFER_VAR);
-		final var ccCompiled = consumer(dir, "cc-compiled", "", MODULE_BUILD, SOURCES);
-		build(ccCompiled, "compileJava", "--no-watch-fs");
-		check(ccCompiled, "--configuration-cache");
-		ccCompiledReuse = check(ccCompiled, "--configuration-cache");
 
 		final var sameBuild = consumer(
 				dir,
@@ -154,8 +150,7 @@ public class ModuleClassesReuseTestKitTest {
 
 		final var midRunCache = cache("mid-run-cache");
 		final var midRunProject = consumer(dir, "mid-run", midRunCache, MID_RUN_BUILD, SOURCES);
-		build(midRunProject, "compileJava", "--no-watch-fs");
-		Files.move(midRunProject.resolve(MAIN_CLASSES), midRunProject.resolve("stash"));
+		copyDirectory(dir.resolve(COMPILED), midRunProject.resolve("stash"));
 		midRun = check(midRunProject, "--build-cache");
 		midRunReport = errors(midRunProject, "main", PREFER_VAR);
 		midRunAfter = check(midRunProject, "--build-cache");
@@ -219,8 +214,8 @@ public class ModuleClassesReuseTestKitTest {
 
 	@Test
 	public void testCompiledModuleKeepsTheConfigurationCache() {
-		assertTrue(ccCompiledReuse.getOutput().contains("Reusing configuration cache."), ccCompiledReuse.getOutput());
-		assertEquals(TaskOutcome.SUCCESS, outcome(ccCompiledReuse, CHECK_MAIN), ccCompiledReuse.getOutput());
+		assertTrue(stale.getOutput().contains("Reusing configuration cache."), stale.getOutput());
+		assertEquals(TaskOutcome.SUCCESS, outcome(stale, CHECK_MAIN), stale.getOutput());
 	}
 
 	@Test
