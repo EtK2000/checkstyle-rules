@@ -1,5 +1,16 @@
 package com.etk2000.checkstyle.inputs.preferimport;
 
+// === case: bare_use_dotted_parameterised_method_ref_beside_variable ===
+// imports: java.util.*
+class InputPreferImportBareUseDottedParameterisedMethodRefBesideVariableSliceViolation {
+	com.foo.Map other;
+
+	Object key(Object Map) {
+		return Optional.of(System.getenv().entrySet().iterator().next()).map(Map.Entry<String, String>::getKey);
+	}
+}
+// === end ===
+
 // === case: bare_use_foreign_on_demand_warns ===
 // imports: foo.*
 class InputPreferImportBareUseForeignOnDemandWarnsSliceViolation {

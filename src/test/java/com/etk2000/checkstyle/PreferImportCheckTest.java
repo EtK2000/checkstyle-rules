@@ -525,6 +525,44 @@ public class PreferImportCheckTest {
 		);
 	}
 
+	/** The one report of {@code expression}, where {@code /} is a line break, sits at the character after its {@code ^}. */
+	@CsvSource(delimiterString = " => ", value = {
+			"(@Ann Holder^.Inner) value => Holder => Inner",
+			"(Holder^.Inner) value => Holder => Inner",
+			"(@Ann/Holder^.Inner) value => Holder => Inner",
+			"value instanceof @Ann Holder^.Inner => Holder => Inner",
+			"(@Ann Chain^.Mid<?>.Leaf) value => Chain => Mid",
+			"new @Ann Chain^.Mid<?>.Leaf[1] => Chain => Mid",
+			"^new @Ann Holder.Inner[1] => Holder => Inner",
+			"^new Holder.Inner[1] => Holder => Inner",
+			"^new @Ann/Holder.Inner[1] => Holder => Inner"
+	})
+	@ParameterizedTest
+	public void testAnnotatedQualifierAnchor(
+			@Nonnull String expression, @Nonnull String owner, @Nonnull String nested
+	) throws Exception {
+		final var marked = """
+				class T {
+				@interface Ann {}
+				static class Chain { class Mid<B> { class Leaf {} } }
+				static class Holder { class Inner {} }
+				Object m(Object value) {
+				return %s;
+				}
+				}
+				""".formatted(expression.replace('/', '\n'));
+		final var beforeAnchor = marked.substring(0, marked.indexOf('^'));
+		final var events = BaseCheckTest.runCheckInline(PreferImportCheck.class, marked.replace("^", ""));
+		assertEquals(
+				List.of(
+						beforeAnchor.lines().count() + " warning Consider importing the nested type '" + nested
+								+ "' instead of qualifying it through '" + owner + "'."
+				),
+				lines(events)
+		);
+		assertEquals(beforeAnchor.length() - beforeAnchor.lastIndexOf('\n'), events.getFirst().getColumn());
+	}
+
 	@Test
 	public void testAppRUseDoesNotLeakBetweenFiles(@Nonnull @TempDir Path dir) throws Exception {
 		write(dir.resolve("src/main/AndroidManifest.xml"), "<manifest/>\n");

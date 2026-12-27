@@ -19,7 +19,9 @@ import com.puppycrawl.tools.checkstyle.api.TokenTypes;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
@@ -40,7 +42,7 @@ import javax.annotation.Nonnull;
  * ({@link AstSpan#nameSpan}) is replaced: a line break inside it is folded away, its comments are
  * kept, and a type annotation on its last segment stays in front of the simple name, whatever its
  * {@code @Target}: in front of a declaration javac still applies it to the type (JLS 9.7.4). One on an
- * earlier segment is skipped.
+ * earlier segment is skipped, and so is one also written in front of the name.
  */
 final class PreferImportFixer implements CheckstyleFixer {
 	/**
@@ -106,6 +108,35 @@ final class PreferImportFixer implements CheckstyleFixer {
 	}
 
 	/**
+	 * Whether one of {@code annotations}, those on the last segment of {@code name}, is also written in
+	 * front of the declared type {@code name} heads, by simple name. javac applies that one to the
+	 * declaration alone while a package follows it, and to the type as well once the name is shortened
+	 * (JLS 9.7.4), which would then carry it twice.
+	 */
+	@CheckReturnValue
+	private static boolean repeatsAnnotationInFront(@Nonnull DetailAST name, @Nonnull DetailAST annotations) {
+		var head = name;
+		while (head.getParent().getType() == TokenTypes.DOT)
+			head = head.getParent();
+		final var type = head.getParent();
+		if (type.getType() != TokenTypes.TYPE)
+			return false;
+		final var declaration = type.getParent();
+		final var written = AstQuery.collectAnnotations(annotations).stream().map(AstText::annotationName).toList();
+		// a record component has ANNOTATIONS in place of MODIFIERS, and those after a method's type
+		// parameters are in the TYPE, as are an array dimension's, which follow the name
+		return Stream.of(
+						declaration.findFirstToken(TokenTypes.MODIFIERS),
+						declaration.findFirstToken(TokenTypes.ANNOTATIONS),
+						AstText.previousRealSibling(head)
+				)
+				.filter(Objects::nonNull)
+				.flatMap(inFront -> AstQuery.collectAnnotations(inFront).stream())
+				.map(AstText::annotationName)
+				.anyMatch(written::contains);
+	}
+
+	/**
 	 * Whether the dotted name {@code name} starts the type-body member or top-level declaration it is
 	 * written in ({@link AstQuery#enclosingStatement}), where a doc comment in front of it would
 	 * document that declaration. A statement in a block, a local declaration included, has no doc
@@ -148,6 +179,8 @@ final class PreferImportFixer implements CheckstyleFixer {
 		}
 
 		final var annotations = name.findFirstToken(TokenTypes.ANNOTATIONS);
+		if (annotations != null && repeatsAnnotationInFront(name, annotations))
+			return new SkipResult(SkipMessages.IMPORT_SKIP_REPEATED_ANNOTATION);
 		final var replaced = annotations == null
 				? span
 				: new TextSpan(span.start(), requireNonNull(AstSpan.spanStart(lines, annotations)));

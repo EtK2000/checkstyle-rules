@@ -373,11 +373,36 @@ public class PreferImportCheck extends AbstractAstCheck {
 	}
 
 	/**
+	 * Whether {@code qualifier}, what a method reference is taken on, can only name a type, never a
+	 * variable: in {@code X::new}, or with an annotation, type arguments or {@code []} written before
+	 * the {@code ::}. The type arguments of {@code x::<String>m} are the same sibling, but follow it.
+	 */
+	@CheckReturnValue
+	private static boolean isTypeOnlyQualifier(@Nonnull DetailAST qualifier) {
+		final var methodRef = qualifier.getParent();
+		final var annotated = qualifier != methodRef.getFirstChild();
+		if (annotated || isConstructorReference(qualifier) || carriesTypeArguments(qualifier))
+			return true;
+		final var next = qualifier.getNextSibling();
+		return next.getLineNo() < methodRef.getLineNo()
+				|| next.getLineNo() == methodRef.getLineNo() && next.getColumnNo() < methodRef.getColumnNo();
+	}
+
+	/** What {@code methodRef} is taken on, past the annotations a type there may have in front. */
+	@CheckReturnValue
+	@Nonnull
+	private static DetailAST methodRefQualifier(@Nonnull DetailAST methodRef) {
+		final var first = methodRef.getFirstChild();
+		return first.getType() == TokenTypes.ANNOTATIONS ? first.getNextSibling() : first;
+	}
+
+	/**
 	 * How the identifier {@code ident} reads when it is written bare, or null when it is no type use:
 	 * a declared name, a member selected through something else, a method name, a variable read, or
 	 * a package or import name. In a type position (a type, a type argument or bound, a clause, a
-	 * {@code new}, an annotation name, a class literal or a constructor reference) it is a TYPE; at the
-	 * head of an expression ({@code List.of()}, {@code List::of}) it is AMBIGUOUS.
+	 * {@code new}, an annotation name, a class literal or a method reference's
+	 * {@linkplain #isTypeOnlyQualifier type-only qualifier}) it is a TYPE; at the head of an expression
+	 * ({@code List.of()}, {@code List::of}) it is AMBIGUOUS.
 	 */
 	@CheckReturnValue
 	@Nullable
@@ -440,8 +465,8 @@ public class PreferImportCheck extends AbstractAstCheck {
 	 * The DOT whose dotted text is the name the check reports at the 0-based {@code line} and
 	 * code-point {@code column} of the file {@code root} heads, or null when it reports nothing
 	 * there. The anchor a violation is logged at is not always that name: a {@code new} keyword, an
-	 * annotation's {@code @}, a {@code TYPE} or an expression qualifier whose resolvable prefix is
-	 * shorter than the chain.
+	 * annotation's {@code @} or an expression qualifier whose resolvable prefix is shorter than the
+	 * chain.
 	 */
 	@CheckReturnValue
 	@Nullable
@@ -495,7 +520,8 @@ public class PreferImportCheck extends AbstractAstCheck {
 	/**
 	 * How the name {@code name}, a simple name or the outermost DOT of a dotted one, reads where it is
 	 * written: TYPE in a type position, null as a package name, AMBIGUOUS anywhere else, in an
-	 * expression, except that a simple name there is a variable or method name.
+	 * expression, except that a simple name there is a variable or method name, and so null, unless a
+	 * method reference is taken on it.
 	 */
 	@CheckReturnValue
 	@Nullable
@@ -507,9 +533,9 @@ public class PreferImportCheck extends AbstractAstCheck {
 			     TokenTypes.PERMITS_CLAUSE, TokenTypes.TYPE, TokenTypes.TYPE_ARGUMENT,
 			     TokenTypes.TYPE_LOWER_BOUNDS, TokenTypes.TYPE_UPPER_BOUNDS -> NameRole.TYPE;
 			case TokenTypes.METHOD_REF -> {
-				if (parent.getFirstChild() != name)
+				if (methodRefQualifier(parent) != name)
 					yield null;
-				yield isConstructorReference(name) ? NameRole.TYPE : NameRole.AMBIGUOUS;
+				yield isTypeOnlyQualifier(name) ? NameRole.TYPE : NameRole.AMBIGUOUS;
 			}
 			case TokenTypes.PACKAGE_DEF -> null;
 			default -> name.getType() == TokenTypes.DOT ? NameRole.AMBIGUOUS : null;
@@ -551,31 +577,19 @@ public class PreferImportCheck extends AbstractAstCheck {
 	private static List<Site> sitesOf(@Nonnull DetailAST ast) {
 		List<Site> sites = List.of();
 		switch (ast.getType()) {
-			case TokenTypes.ANNOTATION -> {
-				for (var child = ast.getFirstChild(); child != null; child = child.getNextSibling()) {
-					if (child.getType() == TokenTypes.DOT) {
-						sites = addSite(sites, typeSite(ast, child));
-						break;
-					}
-				}
+			case TokenTypes.ANNOTATION, TokenTypes.LITERAL_NEW -> {
+				final var dot = ast.findFirstToken(TokenTypes.DOT);
+				if (dot != null)
+					sites = addSite(sites, typeSite(ast, dot));
 			}
 			case TokenTypes.DOT -> {
 				if (!isHandledDotParent(ast.getParent().getType()))
 					sites = addSite(sites, expressionSite(ast));
 			}
+			// a TYPE holds several names in a multi-catch, whose alternatives are siblings with a BOR between
 			case TokenTypes.EXTENDS_CLAUSE, TokenTypes.IMPLEMENTS_CLAUSE,
-			     TokenTypes.LITERAL_THROWS -> {
+			     TokenTypes.LITERAL_THROWS, TokenTypes.TYPE -> {
 				for (var child = ast.getFirstChild(); child != null; child = child.getNextSibling()) {
-					if (child.getType() == TokenTypes.DOT)
-						sites = addSite(sites, typeSite(child, child));
-				}
-			}
-			case TokenTypes.LITERAL_NEW, TokenTypes.TYPE -> {
-				final var firstChild = ast.getFirstChild();
-				if (firstChild != null && firstChild.getType() == TokenTypes.DOT)
-					sites = addSite(sites, typeSite(ast, firstChild));
-				// the later alternatives of a multi-catch are siblings of its first, a BOR before each
-				for (var child = ast.findFirstToken(TokenTypes.BOR); child != null; child = child.getNextSibling()) {
 					if (child.getType() == TokenTypes.DOT)
 						sites = addSite(sites, typeSite(child, child));
 				}
@@ -586,7 +600,7 @@ public class PreferImportCheck extends AbstractAstCheck {
 					sites = addSite(sites, expressionSite(dot.getFirstChild()));
 			}
 			case TokenTypes.METHOD_REF -> {
-				final var qualifier = ast.getFirstChild();
+				final var qualifier = methodRefQualifier(ast);
 				sites = addSite(
 						sites,
 						carriesTypeArguments(qualifier) ? typeSite(qualifier, qualifier) : expressionSite(qualifier)

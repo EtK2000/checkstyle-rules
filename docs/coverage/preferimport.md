@@ -14,6 +14,15 @@ literals (`java.util.List.class`), and FQNs in annotation argument values
 (`@Cap(java.lang.Integer.MAX_VALUE)`). A bare simple-name receiver (`SimpleClass.method()`) is not
 flagged here; that is `PreferStaticImportCheck`'s domain.
 
+What is written in front of a type name does not matter: an annotation (`(@Ann Holder.Inner) value`,
+`value instanceof @Ann Holder.Inner`, `new @Ann Holder.Inner[1]`, `@Ann Holder.Row<String>::new`) or a
+constructor's type arguments (`new <String>java.util.ArrayList<Integer>()`) leaves it reported as it
+would be without them. A bare name counts as a use of the name the same way: with
+`import java.util.*;`, `@Ann Vector::new` keeps `com.foo.Vector` elsewhere in the file from being
+reported. Only a type fits there, as in `Vector::new`, `Iterator<String>::hasNext` or
+`UUID[]::hashCode`, so that holds even next to a variable of that name. `List::toString` next to a
+variable `List` reads the variable, and is no use of the type.
+
 Generic type arguments are flagged in every context they appear in (declared types, `new`
 expressions, method-call and method-reference type witnesses, and casts), including wildcard bounds
 (`? extends java.util.Map`), an off-classpath one included (`new ArrayList<com.foo.Unknown>()` ->
@@ -214,6 +223,7 @@ a site left qualified still compiles beside a shortened one.
 | A name no prefix of which loads as a class and whose first segment does not start with a lowercase letter, beside an on-demand import outside `java.*` (`import foo.*;` + `Map.Entry`, `_x.example.Widget`, `$x.example.Widget`) | Reported as the `prefer.import.warning` warning and not fixed: the on-demand import may bring in a type named like the first segment, making the name a member type reached through it. A lowercase first segment is taken as a package by naming convention (`import foo.*;` + `com.example.Widget` is the usual error, fixed with an import). Beside only `java.*` on-demand imports that lack it (`import java.io.*;` + `Map.Entry`) it is the usual error too |
 | A multi-catch alternative after the first with an annotation on its last segment (`catch (IllegalStateException \| java.util.@Ann NoSuchElementException e)`, `\| java.lang.@Ann IllegalStateException`, `\| com.foo.@Ann Outer.@Ann Failure`) | Reported as the `prefer.import.annotated.warning` warning and not fixed: Checkstyle does not see an annotation written right after a `\|`, so once the name is shortened to `\| @Ann NoSuchElementException`, `UnusedImportsCheck` would report the import of `Ann`. The first alternative is still fixed (`catch (java.io.@Ann UncheckedIOException \| ...)` -> `catch (@Ann UncheckedIOException \| ...)`) |
 | Type-use annotation on a segment before the last of the reported name (`com.foo.@Ann Outer.Inner` with `import com.foo.Outer.Inner;`, also when the last segment is annotated too) | `cannot shorten the name: a type annotation sits on an enclosing segment, which the short name would drop`, also when only the owner is imported (`com.foo.@Ann Outer.Inner` with only `import com.foo.Outer;`) |
+| An annotation on the reported name's last segment that is also written in front of it (`@Both` / `java.util.@Both List<String> field;`, `<T> @Both java.util.@Both List<T> make()`, `void m(@Both java.util.@Both List<String> names)`, `record R(@Both java.util.@Both List<String> names) {}`, `catch (@Both java.io.@Both UncheckedIOException e)`), compared by simple name | `cannot shorten the name: an annotation on its last segment is also written in front of it, and the two would end up on the same type`: in front of a package the first one applies to the declaration alone, but in front of the short name to the type as well (JLS 9.7.4), and javac rejects one annotation written twice there unless it is repeatable. One written on an array dimension (`java.util.@Both List<String> @Both []`) or around a type argument (`@Both` / `java.util.Map<String, java.util.@Both List<String>> field;`) is not in the way |
 | A tool directive comment inside a reported name written across lines, where folding the name would join it to another line (`java.util. // NOSONAR` / `List field;`, `java.util./* NOSONAR */` / `List field;`), a folding-region marker among them (`java.util. // region Tuning` / `List field;`), and a Checkstyle `CHECKSTYLE:OFF` / `CHECKSTYLE:ON` comment inside the name even on one line (`java.util./* CHECKSTYLE:OFF */List field; /* CHECKSTYLE:ON */`) | `cannot shorten the name: a tool directive comment inside the name cannot be moved without changing what it applies to`. `SuppressionCommentFilter` compares its tags with a violation by column as well as line, so moving one along its line changes what it covers. Any other directive on one line moves in front of the simple name like any comment (`java.util./* NOSONAR */List field;` -> `/* NOSONAR */ List field;`), and one ahead of an annotated last segment stays with the annotation (`com.foo./* NOSONAR */@Ann` / `Outer field;` -> `/* NOSONAR */ @Ann` / `Outer field;`), since the line break before the type stays |
 | A `//` comment inside a reported name written across lines, holding a unicode escape that reads as a line break (`java.util. // owner \u000A` / `List field;`) | `cannot fix: a Unicode escape in the file ends a comment or a literal early or keeps one open, so javac reads other code there than the fixers do, and no fixer runs on the file` |
 | Expression qualifier, with no variable of its simple name in scope, inside a type whose supertype cannot be read, or next to a static import of that name or a static on-demand import whose class cannot be read (the name does not resolve, the class is not on the checkstyle classpath, or its field types are missing) | Reported as the `prefer.import.warning` warning and not fixed: the unread class may declare a field of that name, which would take over the short name |
@@ -286,6 +296,12 @@ the bare `Ann` in `catch (IllegalStateException | @Ann ArithmeticException e)` d
 of the name. With `import com.other.*;` bringing it in, `@com.foo.Ann` elsewhere in the file is the
 usual error rather than the `prefer.import.warning` warning, and the `import com.foo.Ann;` the fixer
 adds takes over the one in the catch.
+
+Known limitation: a repeatable annotation written several times on one side of the qualifier with its
+container on the other (`@Boths({@Both, @Both})` / `java.util.@Both @Both List<String> field;`, or
+`<T> @Boths({@Both, @Both}) java.util.@Both @Both List<T> make()`) is still shortened, and javac
+rejects the result, since a type cannot carry a container beside several of its elements
+(JLS 9.7.5).
 
 Known limitation: a source file beside the checked one counts as a same-package type of its name,
 so the check and the fixer assume a file's directory holds only its package. The checked file

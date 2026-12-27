@@ -703,6 +703,31 @@ class InputPreferImportAddImportVariableExpressionHeadSliceViolation {
 }
 // === end ===
 
+// === case: add_import_variable_method_ref_head ===
+// imports: java.awt.*
+// imports: java.util.function.Supplier
+class InputPreferImportAddImportVariableMethodRefHeadSliceViolation {
+	java.util.List<String> names; // violation: Use an import instead of fully qualified name 'java.util.List'.
+
+	Supplier<String> dotted(GridBagConstraints List) {
+		return List.insets::toString;
+	}
+
+	Supplier<String> plain(Object List) {
+		return List::toString;
+	}
+
+	Supplier<String> split(Object List) {
+		return List::
+				toString;
+	}
+
+	Supplier<String> witness(Object List) {
+		return List::<String>toString;
+	}
+}
+// === end ===
+
 // === case: add_import_variable_named_like_type ===
 // imports: java.awt.*
 class InputPreferImportAddImportVariableNamedLikeTypeSliceViolation {

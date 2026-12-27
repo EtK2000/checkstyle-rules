@@ -118,6 +118,7 @@ final class SkipMessages {
 	static final String FIX_UNMERGEABLE_COMMENT = get("fix.unmergeable.comment");
 	static final String FIX_UNPARSEABLE = get("fix.unparseable");
 	static final String IMPORT_SKIP_QUALIFIER_ANNOTATION = get("prefer.import.skip.qualifier.annotation");
+	static final String IMPORT_SKIP_REPEATED_ANNOTATION = get("prefer.import.skip.repeated.annotation");
 	static final String IMPORT_SKIP_UNMOVABLE_COMMENT = get("prefer.import.skip.unmovable.comment");
 	static final String JIT_STRING_CONCAT_SKIP_ZERO_ITERATIONS = get("jit.string.concat.in.loop.skip.zero.iterations");
 	static final String LAMBDA_PARAM_SKIP_ALREADY_FIXED = get("lambda.param.skip.already.fixed");
