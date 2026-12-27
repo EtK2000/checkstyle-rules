@@ -54,7 +54,7 @@ _CACHE_FILE = os.path.join(_STATE_DIR, "audit-reminder-cache.json")
 # Bump this when the hook's logic changes in a way that could produce a
 # different decision from the same transcript (e.g. new patterns, new guards).
 # Bumping invalidates all cached entries.
-_CACHE_VERSION = 12
+_CACHE_VERSION = 13
 
 _STAMPS_FILE = os.path.join(_STATE_DIR, "audit-stamps.json")
 _PERMISSIONS_FILE = os.path.join(_STATE_DIR, "audit-permissions.json")
@@ -209,6 +209,8 @@ EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 # (`open(p, "w")`, then `f.write(...)`): it names no path here and is invisible to this
 # heuristic, which is one more reason file changes go through the Edit tool.
 _PATH = r"[\w./-]*src/(?:main|test)/(?:java|resources)/[\w./-]+"
+# What separates two arguments of one command: a newline only when a backslash continues the line.
+_ARG_GAP = r"(?:[^\S\n]|\\\n)+"
 
 # Write constructs whose own match captures the path(s) they write.
 BASH_WRITE_TARGET_RES = [
@@ -229,8 +231,12 @@ BASH_WRITE_TARGET_RES = [
 		r"(?:git\s+mv|\bmv)\s+['\"]?(" + _PATH + r")['\"]?"
 		r"(?:\s+['\"]?(" + _PATH + r")['\"]?)?"
 	),
-	# `cp a b`: only the destination, the last argument, changes
-	re.compile(r"\bcp\s+(?:\S+\s+)+?['\"]?(" + _PATH + r")['\"]?(?=\s*(?:$|[;&|\n]))"),
+	# `cp a b`: only the destination, the last argument, changes. `java -cp` is no copy, and
+	# the arguments end with the command, so a path in the next one is not a destination
+	re.compile(
+		r"(?<!-)\bcp" + _ARG_GAP + r"(?:[^\s;&|]+" + _ARG_GAP + r")+?"
+		r"['\"]?(" + _PATH + r")['\"]?(?=\s*(?:$|[;&|\n]))"
+	),
 ]
 
 # Write constructs whose targets are the standalone arguments that follow them,
