@@ -119,11 +119,13 @@ tasks.register('scalingTest', Test) {
 // the classes `-PtestGroup=<name>` runs, one group per CI job, balanced by time: a class belongs to the
 // first group matching it, so each runs in exactly one
 def testGroups = [
-		'testkit-classpath': ['*.ProjectClasspathTestKitTest', '*.UnreadableConsumersTestKitTest'],
+		'testkit-classpath': [
+				'*.JavaReleaseTestKitTest', '*.ProjectClasspathTestKitTest', '*.UnreadableConsumersTestKitTest'
+		],
 		'testkit-reuse': ['*.ConsumerMinSdkTestKitTest', '*.ModuleClassesReuseTestKitTest'],
 		'testkit-tasks': ['*TestKitTest'],
-		'tests-fixes': ['*.StandardCheckTests', 'com.etk2000.checkstyle.ast.*', 'com.etk2000.checkstyle.gradle.*'],
-		'tests-checks': ['*']
+		'tests-standard': ['*.StandardCheckTests', 'com.etk2000.checkstyle.ast.*'],
+		'tests-rest': ['*']
 ]
 
 test {

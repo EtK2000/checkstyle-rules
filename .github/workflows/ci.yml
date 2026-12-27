@@ -23,10 +23,10 @@ jobs:
             tasks: test -PtestGroup=testkit-reuse
           - name: testkit-tasks
             tasks: test -PtestGroup=testkit-tasks
-          - name: tests-checks
-            tasks: test -PtestGroup=tests-checks
-          - name: tests-fixes
-            tasks: test -PtestGroup=tests-fixes
+          - name: tests-rest
+            tasks: test -PtestGroup=tests-rest
+          - name: tests-standard
+            tasks: test -PtestGroup=tests-standard
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
 
