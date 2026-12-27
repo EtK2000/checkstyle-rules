@@ -40,6 +40,14 @@ jobs:
         with:
           cache-read-only: ${{ matrix.name != 'check' || github.ref_name != github.event.repository.default_branch }}
 
+      # The builds the TestKit tests start have a Gradle home of their own: without this they download every
+      # dependency again, and Maven Central turns the jobs away (429). A copy, as Gradle reads it without locks
+      - if: ${{ startsWith(matrix.name, 'testkit-') }}
+        run: |
+          mkdir -p ~/.gradle/caches/modules-2 "$RUNNER_TEMP/dependencies"
+          rsync -a --exclude='*.lock' --exclude=gc.properties ~/.gradle/caches/modules-2 "$RUNNER_TEMP/dependencies/"
+          echo "GRADLE_RO_DEP_CACHE=$RUNNER_TEMP/dependencies" >> "$GITHUB_ENV"
+
       - run: ./gradlew ${{ matrix.tasks }}
 
       # Only the XML results hold a failing test's assertion message and how long each class took
