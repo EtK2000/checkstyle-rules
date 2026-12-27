@@ -3,16 +3,16 @@ package com.etk2000.checkstyle.format;
 import static com.etk2000.checkstyle.ScalingAssertions.assertScalesLinearly;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.etk2000.checkstyle.Scaling;
 import com.etk2000.checkstyle.ScalingAssertions.SizedInput;
+import com.etk2000.checkstyle.work.WorkCounter;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.Isolated;
 
 import java.util.List;
 
 import javax.annotation.Nonnull;
 
-@Isolated
 public class JavaSpanReindenterScalingTest {
 	private static void assertClosingBraceReindentScalesLinearly(
 			@Nonnull SizedInput<List<String>> inputs
@@ -22,13 +22,14 @@ public class JavaSpanReindenterScalingTest {
 				32000,
 				inputs,
 				(size, lines) -> {
-					final var start = System.nanoTime();
+					final var start = WorkCounter.count();
 					assertEquals("}", JavaSpanReindenter.reindent(lines, 0).get(1));
-					return System.nanoTime() - start;
+					return WorkCounter.count() - start;
 				}
 		);
 	}
 
+	@Scaling
 	@Test
 	public void testBraceAfterLongCommentBeforeConstructorArgsScalesLinearly() throws Exception {
 		assertClosingBraceReindentScalesLinearly(size ->
@@ -36,6 +37,7 @@ public class JavaSpanReindenterScalingTest {
 		);
 	}
 
+	@Scaling
 	@Test
 	public void testBraceAfterManyGenericNewsScalesLinearly() throws Exception {
 		assertClosingBraceReindentScalesLinearly(size ->

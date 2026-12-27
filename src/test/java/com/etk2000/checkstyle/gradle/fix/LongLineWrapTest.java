@@ -269,6 +269,76 @@ public class LongLineWrapTest {
 						"case 1 -> check(" + x + ", " + "y".repeat(35) + ");",
 						0,
 						"case 1 -> check(\n\t\t" + x + ", " + "y".repeat(35) + "\n);"
+				),
+				Arguments.of(
+						"group in a switch in the guard",
+						"case String text when switch (n) { case 1 -> !(enabled && known); default -> last; } -> use("
+								+ "x".repeat(50) + ", second);",
+						0,
+						"case String text when switch (n) { case 1 -> !(enabled\n\t\t&& known); default -> last; } -> use("
+								+ "x".repeat(50) + ", second);"
+				),
+				Arguments.of(
+						"group in a guard and one in a switch inside it",
+						"case String text when !(switch (n) { case 1 -> !(a && b); default -> c; } && known) -> use("
+								+ "x".repeat(45) + ", second);",
+						0,
+						"case String text when !(switch (n) { case 1 -> !(a\n\t\t&& b); default -> c; } && known) -> use("
+								+ "x".repeat(45) + ", second);"
+				),
+				Arguments.of(
+						"guard group of a switch in the body",
+						"case 1 -> switch (n) { case String text when !(enabled && known) -> use(" + "x".repeat(50)
+								+ ", second); default -> last; };",
+						0,
+						"case 1 -> switch (n) { case String text when !(enabled && known) -> use(\n\t\t" + "x".repeat(50)
+								+ ", second\n); default -> last; };"
+				),
+				Arguments.of(
+						"plain guard of a switch in the body",
+						"case 1 -> switch (n) { case String text when enabled && known -> use(" + "x".repeat(50)
+								+ ", second); default -> last; };",
+						0,
+						"case 1 -> switch (n) { case String text when enabled && known -> use(\n\t\t" + "x".repeat(50)
+								+ ", second\n); default -> last; };"
+				),
+				Arguments.of(
+						"groups of two rules on one line",
+						"case Long n when !(a && b) -> !(c && d); case String s when !(enabled && known) -> !(first && "
+								+ x + ");",
+						0,
+						"case Long n when !(a && b) -> !(c && d); case String s when !(enabled && known) -> !(first\n\t\t&& "
+								+ x + ");"
+				),
+				Arguments.of(
+						"operator in a rule of a switch in the guard",
+						"case String text when switch (n) {\n\tcase 1 -> enabled && check(" + "x".repeat(70)
+								+ ", second);\n\tdefault -> last;\n} -> first;",
+						1,
+						"\tcase 1 -> enabled\n\t\t\t&& check(" + "x".repeat(70) + ", second);"
+				),
+				Arguments.of(
+						"operator before a switch in a guard's block lambda",
+						"case String text when matches(name -> {\n\treturn enabled && switch (k) { default -> check("
+								+ "x".repeat(45) + ", second); };\n}) -> first;",
+						1,
+						"\treturn enabled\n\t\t\t&& switch (k) { default -> check(" + "x".repeat(45) + ", second); };"
+				),
+				Arguments.of(
+						"operator before a switch in a guard's anonymous class",
+						"case String text when matches(new Filter() {\n\tfinal boolean strict = enabled && switch (k) { "
+								+ "default -> check(" + "x".repeat(35) + ", second); };\n}) -> first;",
+						1,
+						"\tfinal boolean strict = enabled\n\t\t\t&& switch (k) { default -> check(" + "x".repeat(35)
+								+ ", second); };"
+				),
+				Arguments.of(
+						"calls in a guard's expression lambda",
+						"case String text when enabled && names.stream().anyMatch(name -> check(" + "x".repeat(40)
+								+ ", name)) -> first;",
+						0,
+						"case String text when enabled\n\t\t&& names.stream().anyMatch(name -> check(" + "x".repeat(40)
+								+ ", name)) -> first;"
 				)
 		);
 	}
@@ -1498,6 +1568,67 @@ public class LongLineWrapTest {
 								"\t\t\tcase String text when (enabled && known): use(",
 								"\t\t\t\t\t" + x + ", second",
 								"\t\t\t);"
+						)
+				),
+				Arguments.of(
+						"call after a colon label with a plain guard",
+						inMethod(
+								"\t\tswitch (k) {",
+								"\t\t\tcase String text when enabled && known: use(" + x + ", second);",
+								"\t\t\tdefault:",
+								"\t\t}"
+						),
+						3,
+						3,
+						List.of(
+								"\t\t\tcase String text when enabled && known: use(",
+								"\t\t\t\t\t" + x + ", second",
+								"\t\t\t);"
+						)
+				),
+				Arguments.of(
+						"operator after a colon label with a guard",
+						inMethod(
+								"\t\tswitch (k) {",
+								"\t\t\tcase Long n when first && second: total = " + x + " + " + "y".repeat(40) + ";",
+								"\t\t\tdefault:",
+								"\t\t}"
+						),
+						3,
+						3,
+						List.of(
+								"\t\t\tcase Long n when first && second: total = " + x,
+								"\t\t\t\t\t+ " + "y".repeat(40) + ";"
+						)
+				),
+				Arguments.of(
+						"group after a colon label with a guard group",
+						inMethod(
+								"\t\tswitch (k) {",
+								"\t\t\tcase Long n when !(a && b): assert !(first && " + "x".repeat(70) + ");",
+								"\t\t\tdefault:",
+								"\t\t}"
+						),
+						3,
+						3,
+						List.of(
+								"\t\t\tcase Long n when !(a && b): assert !(first",
+								"\t\t\t\t\t&& " + "x".repeat(70) + ");"
+						)
+				),
+				Arguments.of(
+						"call around a switch with a guard",
+						inMethod(
+								"\t\ttransform(switch (obj) { case String text when enabled && known -> first; default -> last; }, "
+										+ "x".repeat(18) + ");"
+						),
+						2,
+						2,
+						List.of(
+								"\t\ttransform(",
+								"\t\t\t\tswitch (obj) { case String text when enabled && known -> first; default -> last; }, "
+										+ "x".repeat(18),
+								"\t\t);"
 						)
 				),
 				Arguments.of(

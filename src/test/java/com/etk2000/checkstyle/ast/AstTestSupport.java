@@ -4,6 +4,7 @@ import static java.util.Objects.requireNonNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
+import com.etk2000.checkstyle.ProvenTypes;
 import com.puppycrawl.tools.checkstyle.DetailAstImpl;
 import com.puppycrawl.tools.checkstyle.JavaParser;
 import com.puppycrawl.tools.checkstyle.JavaParser.Options;
@@ -14,6 +15,8 @@ import com.puppycrawl.tools.checkstyle.api.TokenTypes;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Function;
 
 import javax.annotation.Nonnull;
@@ -101,6 +104,13 @@ public final class AstTestSupport {
 		return null;
 	}
 
+	/** Whether this thread still holds a file's resolver, and so its tree ({@link ProvenTypes#clearForRoot}). */
+	public static boolean holdsResolver() throws Exception {
+		final var lastRoot = ProvenTypes.class.getDeclaredField("LAST_ROOT");
+		lastRoot.setAccessible(true);
+		return ((ThreadLocal<?>) lastRoot.get(null)).get() != null;
+	}
+
 	@Nonnull
 	static DetailAST parse(@Nonnull String inputPath) throws Exception {
 		final var url = AstTestSupport.class.getResource("/com/etk2000/checkstyle/inputs/" + inputPath);
@@ -144,6 +154,19 @@ public final class AstTestSupport {
 	@Nonnull
 	static DetailAST parseSourceWithComments(@Nonnull String source) throws Exception {
 		return parseSource(source, Options.WITH_COMMENTS);
+	}
+
+	/** What each {@code probe} call in {@code root} is passed, in source order. */
+	@Nonnull
+	static List<DetailAST> probeArguments(@Nonnull DetailAST root) {
+		final var calls = AstQuery.collectMatching(
+				root,
+				node -> node.getType() == TokenTypes.METHOD_CALL && "probe".equals(node.getFirstChild().getText())
+		);
+		final var arguments = new ArrayList<DetailAST>();
+		for (var call : calls)
+			arguments.add(call.findFirstToken(TokenTypes.ELIST).getFirstChild().getFirstChild());
+		return arguments;
 	}
 
 	/**

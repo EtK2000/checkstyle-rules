@@ -3,17 +3,17 @@ package com.etk2000.checkstyle.gradle.fix;
 import static com.etk2000.checkstyle.ScalingAssertions.assertScalesLinearly;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.etk2000.checkstyle.Scaling;
 import com.etk2000.checkstyle.gradle.fix.LongLineWrap.Round;
+import com.etk2000.checkstyle.work.WorkCounter;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Timeout;
-import org.junit.jupiter.api.Timeout.ThreadMode;
-import org.junit.jupiter.api.parallel.Isolated;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import java.util.function.IntFunction;
 
 import javax.annotation.Nonnull;
 
@@ -21,12 +21,34 @@ import javax.annotation.Nonnull;
  * The fields come in nested classes of {@link #GROUP}, since Checkstyle's own parse grows
  * quadratically in one long list of members.
  */
-@Isolated
 public class LongLineWrapScalingTest {
+	/** Where {@link #deep} starts: at {@link #DEPTH_SMALLEST} its statement still fits on one line. */
+	private static final int DEEP_SMALLEST = 64;
 	private static final int DEPTH_LARGEST = 512, DEPTH_SMALLEST = 32, GROUP = 32, LARGEST = 2048, SMALLEST = 128;
-	/** ScalingAssertions stops after a minute, but only between runs. */
-	private static final long SCALING_TIMEOUT_SECONDS = 120;
 	private static final String TERNARY_CALL = "f(a && g(b) ? c : d)";
+
+	private static void assertRuleBreaksInLinearWork(
+			@Nonnull IntFunction<String> rule, @Nonnull IntFunction<List<String>> expected
+	) throws Exception {
+		assertScalesLinearly(
+				DEPTH_SMALLEST,
+				DEPTH_LARGEST,
+				size -> {
+					final var lines = List.of(
+							"class T {",
+							"\tint m(Object o) {",
+							"\t\treturn switch (o) {",
+							"\t\t\t" + rule.apply(size),
+							"\t\t\tdefault -> last;",
+							"\t\t};",
+							"\t}",
+							"}"
+					);
+					return FixerAst.withAstUncached(lines, root -> Round.of(lines, root));
+				},
+				(size, round) -> workOfRewrap(round, 3, expected.apply(size))
+		);
+	}
 
 	/**
 	 * A chain of {@code size} calls with one short argument each, parsed once:
@@ -140,16 +162,22 @@ public class LongLineWrapScalingTest {
 		return lines;
 	}
 
-	/**
-	 * A condition of {@code size} parenthesized groups, each the last operand of the one around it,
-	 * parsed once: {@code if (!(value && (value && … (value && b)…)))}.
-	 */
+	@Nonnull
+	private static String nestedCalls(int size) {
+		return "f(".repeat(size) + "x" + ")".repeat(size);
+	}
+
+	@Nonnull
+	private static String nestedGroup(int size) {
+		return "(value && ".repeat(size) + "b" + ")".repeat(size);
+	}
+
 	@Nonnull
 	private static Round nestedGroups(int size) {
 		final var lines = List.of(
 				"class T {",
 				"\tvoid m() {",
-				"\t\tif (!" + "(value && ".repeat(size) + "b" + ")".repeat(size) + ")",
+				"\t\tif (!" + nestedGroup(size) + ")",
 				"\t\t\tuse();",
 				"\t}",
 				"}"
@@ -188,7 +216,7 @@ public class LongLineWrapScalingTest {
 	/**
 	 * A statement holding {@code size} calls whose sole argument is a ternary with a call in its
 	 * {@code &&} condition, {@link #GROUP} to a list, parsed once:
-	 * {@code use(h(f(a && g(b) ? c : d), …), …);}. Splitting one list takes time quadratic in its items.
+	 * {@code use(h(f(a && g(b) ? c : d), …), …);}. Splitting one list takes work quadratic in its items.
 	 */
 	@Nonnull
 	private static Round ternaryArguments(int size) {
@@ -226,111 +254,95 @@ public class LongLineWrapScalingTest {
 		return FixerAst.withAstUncached(lines, root -> Round.of(lines, root));
 	}
 
+	private static long workOfRewrap(@Nonnull Round round, int lineIndex, @Nonnull List<String> expected) {
+		final var start = WorkCounter.count();
+		final var rewrap = LongLineWrap.rewrap(round, lineIndex);
+		final var work = WorkCounter.count() - start;
+		assertEquals(expected, rewrap.replacement());
+		return work;
+	}
+
+	private static long workOfRewrapAll(@Nonnull List<String> input, int expectedRewraps, int expectedLines) {
+		final var lines = new ArrayList<>(input);
+		final var start = WorkCounter.count();
+		final var rewrapped = LongLineWrap.rewrapAll(lines, Set.of(), line -> false, "T.java");
+		final var work = WorkCounter.count() - start;
+		assertEquals(expectedRewraps, rewrapped);
+		assertEquals(expectedLines, lines.size());
+		return work;
+	}
+
+	@Scaling
 	@Test
-	@Timeout(threadMode = ThreadMode.SEPARATE_THREAD, value = SCALING_TIMEOUT_SECONDS)
-	public void testCommentMovesInLinearTime() throws Exception {
+	public void testCommentMovesInLinearWork() throws Exception {
 		assertScalesLinearly(
 				SMALLEST,
 				LARGEST,
 				LongLineWrapScalingTest::commented,
-				(size, input) -> {
-					final var lines = new ArrayList<>(input);
-					final var start = System.nanoTime();
-					final var rewrapped = LongLineWrap.rewrapAll(lines, Set.of(), line -> false, "T.java");
-					final var elapsed = System.nanoTime() - start;
-					assertEquals(size, rewrapped);
-					assertEquals(2 * size + 2 * size / GROUP + 2, lines.size());
-					return elapsed;
-				}
+				(size, input) -> workOfRewrapAll(input, size, 2 * size + 2 * size / GROUP + 2)
 		);
 	}
 
+	@Scaling
 	@Test
-	@Timeout(threadMode = ThreadMode.SEPARATE_THREAD, value = SCALING_TIMEOUT_SECONDS)
-	public void testConstantSumOfCallsBreaksInLinearTime() throws Exception {
+	public void testConstantSumOfCallsBreaksInLinearWork() throws Exception {
 		assertScalesLinearly(
 				DEPTH_SMALLEST,
 				DEPTH_LARGEST,
 				size -> constantSum(size, "f(a + b)"),
-				(size, round) -> {
-					final var start = System.nanoTime();
-					final var rewrap = LongLineWrap.rewrap(round, 2);
-					final var elapsed = System.nanoTime() - start;
-					assertEquals(constantSumBroken(size, "f(a + b)", 8, 9), rewrap.replacement());
-					return elapsed;
-				}
+				(size, round) -> workOfRewrap(round, 2, constantSumBroken(size, "f(a + b)", 8, 9))
 		);
 	}
 
+	@Scaling
 	@Test
-	@Timeout(threadMode = ThreadMode.SEPARATE_THREAD, value = SCALING_TIMEOUT_SECONDS)
-	public void testConstantSumOfProductsBreaksInLinearTime() throws Exception {
+	public void testConstantSumOfProductsBreaksInLinearWork() throws Exception {
 		assertScalesLinearly(
 				DEPTH_SMALLEST,
 				DEPTH_LARGEST,
 				size -> constantSum(size, "a * b"),
-				(size, round) -> {
-					final var start = System.nanoTime();
-					final var rewrap = LongLineWrap.rewrap(round, 2);
-					final var elapsed = System.nanoTime() - start;
-					assertEquals(constantSumBroken(size, "a * b", 11, 13), rewrap.replacement());
-					return elapsed;
-				}
+				(size, round) -> workOfRewrap(round, 2, constantSumBroken(size, "a * b", 11, 13))
 		);
 	}
 
+	@Scaling
 	@Test
-	@Timeout(threadMode = ThreadMode.SEPARATE_THREAD, value = SCALING_TIMEOUT_SECONDS)
-	public void testDeeplyNestedCallsSplitInLinearTime() throws Exception {
+	public void testDeeplyNestedCallsSplitInLinearWork() throws Exception {
 		assertScalesLinearly(
-				DEPTH_SMALLEST,
+				DEEP_SMALLEST,
 				DEPTH_LARGEST,
 				LongLineWrapScalingTest::deep,
-				(size, round) -> {
-					final var start = System.nanoTime();
-					final var rewrap = LongLineWrap.rewrap(round, 2);
-					final var elapsed = System.nanoTime() - start;
-					assertEquals(
-							List.of(
-									"\t\tx = f(f(",
-									"\t\t\t\t" + "f(".repeat(size - 2) + "\"'\"" + ")".repeat(size - 2),
-									"\t\t));"
-							),
-							rewrap.replacement()
-					);
-					return elapsed;
-				}
+				(size, round) -> workOfRewrap(
+						round,
+						2,
+						List.of(
+								"\t\tx = f(f(",
+								"\t\t\t\t" + "f(".repeat(size - 2) + "\"'\"" + ")".repeat(size - 2),
+								"\t\t));"
+						)
+				)
 		);
 	}
 
+	@Scaling
 	@Test
-	@Timeout(threadMode = ThreadMode.SEPARATE_THREAD, value = SCALING_TIMEOUT_SECONDS)
-	public void testEmptyElseIfChainCommentMovesInLinearTime() throws Exception {
+	public void testEmptyElseIfChainCommentMovesInLinearWork() throws Exception {
 		assertScalesLinearly(
 				DEPTH_SMALLEST,
 				DEPTH_LARGEST,
 				LongLineWrapScalingTest::emptyElseIfChain,
-				(size, round) -> {
-					final var start = System.nanoTime();
-					final var rewrap = LongLineWrap.rewrap(round, 2 * size + 2);
-					final var elapsed = System.nanoTime() - start;
-					assertEquals(List.of("\t\t// why", "\t\telse if (x) {"), rewrap.replacement());
-					return elapsed;
-				}
+				(size, round) -> workOfRewrap(round, 2 * size + 2, List.of("\t\t// why", "\t\telse if (x) {"))
 		);
 	}
 
+	@Scaling
 	@Test
-	@Timeout(threadMode = ThreadMode.SEPARATE_THREAD, value = SCALING_TIMEOUT_SECONDS)
-	public void testLogicalChainInAGroupBreaksInLinearTime() throws Exception {
+	public void testLogicalChainInAGroupBreaksInLinearWork() throws Exception {
 		assertScalesLinearly(
 				DEPTH_SMALLEST,
 				DEPTH_LARGEST,
 				LongLineWrapScalingTest::wideGroup,
 				(size, round) -> {
-					final var start = System.nanoTime();
-					final var rewrap = LongLineWrap.rewrap(round, 2);
-					final var elapsed = System.nanoTime() - start;
 					final var expected = new ArrayList<String>();
 					expected.add("\t\tif (!(value" + " && value".repeat(11));
 					for (var remaining = size - 12; remaining > 0; remaining -= 11) {
@@ -339,104 +351,109 @@ public class LongLineWrapScalingTest {
 										+ (remaining > 11 ? "" : "))")
 						);
 					}
-					assertEquals(expected, rewrap.replacement());
-					return elapsed;
+					return workOfRewrap(round, 2, expected);
 				}
 		);
 	}
 
+	@Scaling
 	@Test
-	@Timeout(threadMode = ThreadMode.SEPARATE_THREAD, value = SCALING_TIMEOUT_SECONDS)
-	public void testLongCallChainSplitsInLinearTime() throws Exception {
+	public void testLongCallChainSplitsInLinearWork() throws Exception {
 		assertScalesLinearly(
 				DEPTH_SMALLEST,
 				DEPTH_LARGEST,
 				LongLineWrapScalingTest::callChain,
-				(size, round) -> {
-					final var start = System.nanoTime();
-					final var rewrap = LongLineWrap.rewrap(round, 2);
-					final var elapsed = System.nanoTime() - start;
-					assertEquals(
-							List.of("\t\tf(a)" + ".f(a)".repeat(size - 2) + ".f(", "\t\t\t\ta", "\t\t);"),
-							rewrap.replacement()
-					);
-					return elapsed;
-				}
+				(size, round) -> workOfRewrap(
+						round, 2, List.of("\t\tf(a)" + ".f(a)".repeat(size - 2) + ".f(", "\t\t\t\ta", "\t\t);")
+				)
 		);
 	}
 
+	@Scaling
 	@Test
-	@Timeout(threadMode = ThreadMode.SEPARATE_THREAD, value = SCALING_TIMEOUT_SECONDS)
-	public void testNestedCallSplitsInLinearTime() throws Exception {
+	public void testNestedCallsAfterAGuardSplitInLinearWork() throws Exception {
+		assertRuleBreaksInLinearWork(
+				size -> "case Long n when first && second -> " + nestedCalls(size) + ";",
+				size -> List.of(
+						"\t\t\tcase Long n when first && second -> f(", "\t\t\t\t\t" + nestedCalls(size - 1), "\t\t\t);"
+				)
+		);
+	}
+
+	@Scaling
+	@Test
+	public void testNestedCallsInAGuardBreakInLinearWork() throws Exception {
+		assertRuleBreaksInLinearWork(
+				size -> "case Long n when first && " + nestedCalls(size) + " -> last;",
+				size -> List.of("\t\t\tcase Long n when first", "\t\t\t\t\t&& " + nestedCalls(size) + " -> last;")
+		);
+	}
+
+	@Scaling
+	@Test
+	public void testNestedCallSplitsInLinearWork() throws Exception {
 		assertScalesLinearly(
 				SMALLEST,
 				LARGEST,
 				LongLineWrapScalingTest::nested,
-				(size, input) -> {
-					final var lines = new ArrayList<>(input);
-					final var start = System.nanoTime();
-					final var rewrapped = LongLineWrap.rewrapAll(lines, Set.of(), line -> false, "T.java");
-					final var elapsed = System.nanoTime() - start;
-					assertEquals(size, rewrapped);
-					assertEquals(7 * size + 2 * size / GROUP + 2, lines.size());
-					return elapsed;
-				}
+				(size, input) -> workOfRewrapAll(input, size, 7 * size + 2 * size / GROUP + 2)
 		);
 	}
 
+	@Scaling
 	@Test
-	@Timeout(threadMode = ThreadMode.SEPARATE_THREAD, value = SCALING_TIMEOUT_SECONDS)
-	public void testNestedLogicalGroupsBreakInLinearTime() throws Exception {
+	public void testNestedGroupsAfterAGuardBreakInLinearWork() throws Exception {
+		assertRuleBreaksInLinearWork(
+				size -> "case Long n when !(a && b) -> !" + nestedGroup(size) + ";",
+				size -> List.of(
+						"\t\t\tcase Long n when !(a && b) -> !(value", "\t\t\t\t\t&& " + nestedGroup(size - 1) + ");"
+				)
+		);
+	}
+
+	@Scaling
+	@Test
+	public void testNestedGuardGroupsBreakInLinearWork() throws Exception {
+		assertRuleBreaksInLinearWork(
+				size -> "case Long n when !" + nestedGroup(size) + " -> first;",
+				size -> List.of(
+						"\t\t\tcase Long n when !(value", "\t\t\t\t\t&& " + nestedGroup(size - 1) + ") -> first;"
+				)
+		);
+	}
+
+	@Scaling
+	@Test
+	public void testNestedLogicalGroupsBreakInLinearWork() throws Exception {
 		assertScalesLinearly(
 				DEPTH_SMALLEST,
 				DEPTH_LARGEST,
 				LongLineWrapScalingTest::nestedGroups,
-				(size, round) -> {
-					final var start = System.nanoTime();
-					final var rewrap = LongLineWrap.rewrap(round, 2);
-					final var elapsed = System.nanoTime() - start;
-					assertEquals(
-							List.of(
-									"\t\tif (!(value",
-									"\t\t\t\t&& " + "(value && ".repeat(size - 1) + "b" + ")".repeat(size) + ")"
-							),
-							rewrap.replacement()
-					);
-					return elapsed;
-				}
+				(size, round) -> workOfRewrap(
+						round, 2, List.of("\t\tif (!(value", "\t\t\t\t&& " + nestedGroup(size - 1) + "))")
+				)
 		);
 	}
 
+	@Scaling
 	@Test
-	@Timeout(threadMode = ThreadMode.SEPARATE_THREAD, value = SCALING_TIMEOUT_SECONDS)
-	public void testOperatorBreaksInLinearTime() throws Exception {
+	public void testOperatorBreaksInLinearWork() throws Exception {
 		assertScalesLinearly(
 				SMALLEST,
 				LARGEST,
 				LongLineWrapScalingTest::sums,
-				(size, input) -> {
-					final var lines = new ArrayList<>(input);
-					final var start = System.nanoTime();
-					final var rewrapped = LongLineWrap.rewrapAll(lines, Set.of(), line -> false, "T.java");
-					final var elapsed = System.nanoTime() - start;
-					assertEquals(size, rewrapped);
-					assertEquals(3 * size + 2 * size / GROUP + 2, lines.size());
-					return elapsed;
-				}
+				(size, input) -> workOfRewrapAll(input, size, 3 * size + 2 * size / GROUP + 2)
 		);
 	}
 
+	@Scaling
 	@Test
-	@Timeout(threadMode = ThreadMode.SEPARATE_THREAD, value = SCALING_TIMEOUT_SECONDS)
-	public void testOperatorChainBreaksInLinearTime() throws Exception {
+	public void testOperatorChainBreaksInLinearWork() throws Exception {
 		assertScalesLinearly(
 				DEPTH_SMALLEST,
 				DEPTH_LARGEST,
 				LongLineWrapScalingTest::operatorChain,
 				(size, round) -> {
-					final var start = System.nanoTime();
-					final var rewrap = LongLineWrap.rewrap(round, 2);
-					final var elapsed = System.nanoTime() - start;
 					final var expected = new ArrayList<String>();
 					expected.add("\t\tx = value" + " + value".repeat(12));
 					for (var remaining = size - 13; remaining > 0; remaining -= 13) {
@@ -445,61 +462,72 @@ public class LongLineWrapScalingTest {
 										+ (remaining > 13 ? "" : ";")
 						);
 					}
-					assertEquals(expected, rewrap.replacement());
-					return elapsed;
+					return workOfRewrap(round, 2, expected);
 				}
 		);
 	}
 
+	@Scaling
 	@Test
-	@Timeout(threadMode = ThreadMode.SEPARATE_THREAD, value = SCALING_TIMEOUT_SECONDS)
-	public void testTernaryArgumentsSplitInLinearTime() throws Exception {
+	public void testOperatorChainInAGuardBreaksInLinearWork() throws Exception {
+		assertRuleBreaksInLinearWork(
+				size -> "case Long n when value" + " && value".repeat(size - 1) + " -> first;",
+				size -> {
+					final var expected = new ArrayList<String>();
+					expected.add("\t\t\tcase Long n when value" + " && value".repeat(9));
+					var remaining = size - 10;
+					while (remaining > 10) {
+						// eleven leave no room for the arrow and the body
+						final var operands = remaining == 11 ? 10 : 11;
+						expected.add("\t\t\t\t\t&& value" + " && value".repeat(operands - 1));
+						remaining -= operands;
+					}
+					expected.add("\t\t\t\t\t&& value" + " && value".repeat(remaining - 1) + " -> first;");
+					return expected;
+				}
+		);
+	}
+
+	@Scaling
+	@Test
+	public void testTernaryArgumentsSplitInLinearWork() throws Exception {
 		assertScalesLinearly(
 				SMALLEST,
 				LARGEST,
 				LongLineWrapScalingTest::ternaryArguments,
 				(size, round) -> {
-					final var start = System.nanoTime();
-					final var rewrap = LongLineWrap.rewrap(round, 2);
-					final var elapsed = System.nanoTime() - start;
 					final var group = String.join(", ", Collections.nCopies(GROUP, TERNARY_CALL));
 					final var expected = new ArrayList<String>();
 					expected.add("\t\tuse(");
 					for (var i = 1; i <= size / GROUP; ++i)
 						expected.add("\t\t\t\th(" + group + ")" + (i < size / GROUP ? "," : ""));
 					expected.add("\t\t);");
-					assertEquals(expected, rewrap.replacement());
-					return elapsed;
+					return workOfRewrap(round, 2, expected);
 				}
 		);
 	}
 
 	/**
-	 * Each call's exclusion check walks up to the statement, so the bound is quadratic: the time over
+	 * Each call's exclusion check walks up to the statement, so the bound is quadratic: the work over
 	 * the depth is held to growing linearly.
 	 */
+	@Scaling
 	@Test
-	@Timeout(threadMode = ThreadMode.SEPARATE_THREAD, value = SCALING_TIMEOUT_SECONDS)
-	public void testTernaryConditionChainWrapsInQuadraticTime() throws Exception {
+	public void testTernaryConditionChainWrapsInQuadraticWork() throws Exception {
 		assertScalesLinearly(
 				DEPTH_SMALLEST,
 				DEPTH_LARGEST,
 				LongLineWrapScalingTest::ternaryChain,
-				(size, round) -> {
-					final var start = System.nanoTime();
-					final var rewrap = LongLineWrap.rewrap(round, 2);
-					final var elapsed = System.nanoTime() - start;
-					assertEquals(
-							List.of(
-									"\t\tx = " + "f(".repeat(size) + "z",
-									"\t\t\t\t? a",
-									"\t\t\t\t: b",
-									"\t\t)" + " ? a : b)".repeat(size - 1) + ";"
-							),
-							rewrap.replacement()
-					);
-					return elapsed / size;
-				}
+				(size, round) -> workOfRewrap(
+						round,
+						2,
+						List.of(
+								"\t\tx = " + "f(".repeat(size) + "z",
+								"\t\t\t\t? a",
+								"\t\t\t\t: b",
+								"\t\t)" + " ? a : b)".repeat(size - 1) + ";"
+						)
+				) / size
 		);
 	}
 }

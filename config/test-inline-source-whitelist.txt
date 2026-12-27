@@ -131,3 +131,4 @@ RedundantNumericSuffixCheckTest      #a qualified type name (java.lang.Long) is 
 RegexRulesTest                       # regex patterns trip Java-fixture heuristics
 TestCodeAnnotationsCheckTest         # a `@MethodSource(value = ...)` pair, which RedundantAnnotationSyntax bars from fixtures, and qualified type and annotation names (`java.lang.@Nonnull String`, `@javax.annotation.Nonnull`, `@org.junit.jupiter.api.Test`), which PreferImport bars
 TypeGraphTest                        # a cyclic class hierarchy, which javac rejects, so no fixture may hold one; it pins that the same-file graph walk terminates
+VariableBindingScalingTest           # generates N reads of a name per size, so the input cannot be a fixed resource

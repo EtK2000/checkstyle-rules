@@ -1664,6 +1664,7 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 		}
 		finally {
 			FixContext.clearMaxLineLength();
+			ProvenTypes.clearForRoot();
 		}
 		if (failure instanceof Error error)
 			throw error;

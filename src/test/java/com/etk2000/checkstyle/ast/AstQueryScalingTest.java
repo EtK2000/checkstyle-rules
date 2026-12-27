@@ -4,18 +4,18 @@ import static com.etk2000.checkstyle.ScalingAssertions.assertScalesLinearly;
 import static com.etk2000.checkstyle.ast.AstTestSupport.parseSource;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
+import com.etk2000.checkstyle.Scaling;
+import com.etk2000.checkstyle.work.WorkCounter;
 import com.puppycrawl.tools.checkstyle.api.DetailAST;
 import com.puppycrawl.tools.checkstyle.api.TokenTypes;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.Isolated;
 
 import java.util.List;
 
 import javax.annotation.Nonnull;
 
-@Isolated
 public class AstQueryScalingTest {
 	private record Methods(@Nonnull DetailAST root, @Nonnull List<DetailAST> defs) {}
 
@@ -26,9 +26,9 @@ public class AstQueryScalingTest {
 
 	/**
 	 * A walk per lookup is quadratic. The registration is dropped at the start of every run so the
-	 * index's build is timed too, and the parse stays outside the measure since checkstyle's own is
-	 * superlinear in the members of one class.
+	 * index's build is counted too.
 	 */
+	@Scaling
 	@Test
 	public void testFindNodeAtOnARegisteredRootScalesLinearly() throws Exception {
 		assertScalesLinearly(
@@ -45,7 +45,7 @@ public class AstQueryScalingTest {
 				},
 				(size, methods) -> {
 					AstQuery.clearPositionIndex();
-					final var start = System.nanoTime();
+					final var start = WorkCounter.count();
 					AstQuery.indexPositions(methods.root());
 					for (var def : methods.defs()) {
 						assertSame(
@@ -58,7 +58,7 @@ public class AstQueryScalingTest {
 								)
 						);
 					}
-					return System.nanoTime() - start;
+					return WorkCounter.count() - start;
 				}
 		);
 	}

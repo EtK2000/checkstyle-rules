@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import com.etk2000.checkstyle.BaseCheckTest;
 import com.etk2000.checkstyle.PreferSpecificApiCheck;
+import com.etk2000.checkstyle.Scaling;
+import com.etk2000.checkstyle.work.WorkCounter;
 import com.puppycrawl.tools.checkstyle.api.AuditEvent;
 
 import java.util.ArrayList;
@@ -17,27 +19,21 @@ import java.util.Set;
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
 
-import org.junit.jupiter.api.Timeout;
-import org.junit.jupiter.api.Timeout.ThreadMode;
-import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * The fixer answers every assertion event of a file in time linear in the events: each answer
+ * The fixer answers every assertion event of a file in work linear in the events: each answer
  * reads the file's declared names once per file, never once per event. A bare call also asks
  * whether its import can be added; one qualified through {@code Assertions} only locates.
  */
-@Isolated
 public class PreferSpecificApiFixerScalingTest {
 	private static final int LARGEST = 1024, SMALLEST = 128;
-	/** ScalingAssertions stops after a minute, but only between runs. */
-	private static final long SCALING_TIMEOUT_SECONDS = 120;
 	private static final String ASSERT_TRUE_IMPORT = "static org.junit.jupiter.api.Assertions.assertTrue";
 	private static final String HEADER =
 			"import static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport org.junit.jupiter.api.Assertions;\n\nclass P {";
 
-	/** The file {@code body} makes, its lines with the check's events on them, worked out untimed. */
+	/** The file {@code body} makes, its lines with the check's events on them, worked out uncounted. */
 	@CheckReturnValue
 	@Nonnull
 	private static Entry<List<String>, List<AuditEvent>> eventsOf(@Nonnull List<String> body) throws Exception {
@@ -50,7 +46,7 @@ public class PreferSpecificApiFixerScalingTest {
 	private final CheckstyleFixer fixer = new PreferSpecificApiFixer();
 
 	@ParameterizedTest
-	@Timeout(threadMode = ThreadMode.SEPARATE_THREAD, value = SCALING_TIMEOUT_SECONDS)
+	@Scaling
 	@ValueSource(strings = {"", "Assertions."})
 	public void testFixerPathScalesLinearlyAcrossCallsInOneMethod(@Nonnull String receiver) throws Exception {
 		assertScalesLinearly(
@@ -64,12 +60,12 @@ public class PreferSpecificApiFixerScalingTest {
 					body.add("}");
 					return eventsOf(body);
 				},
-				(size, input) -> timeEveryEvent(size, input, receiver)
+				(size, input) -> workOfEveryEvent(size, input, receiver)
 		);
 	}
 
 	@ParameterizedTest
-	@Timeout(threadMode = ThreadMode.SEPARATE_THREAD, value = SCALING_TIMEOUT_SECONDS)
+	@Scaling
 	@ValueSource(strings = {"", "Assertions."})
 	public void testFixerPathScalesLinearlyAcrossMethods(@Nonnull String receiver) throws Exception {
 		assertScalesLinearly(
@@ -84,24 +80,27 @@ public class PreferSpecificApiFixerScalingTest {
 					}
 					return eventsOf(body);
 				},
-				(size, input) -> timeEveryEvent(size, input, receiver)
+				(size, input) -> workOfEveryEvent(size, input, receiver)
 		);
 	}
 
 	/**
-	 * Answers every event of {@code input}, timing the answers alone. The buffer version is set as
-	 * {@code applyFixes} sets it, without which every answer compares the whole buffer to the parsed one.
+	 * Answers every event of {@code input}, counting the answers alone. The parse is made anew
+	 * beforehand, which drops the memos of any earlier run with the tree they belong to. The buffer
+	 * version is set as {@code applyFixes} sets it, without which every answer compares the whole buffer
+	 * to the parsed one.
 	 */
-	private long timeEveryEvent(
+	private long workOfEveryEvent(
 			int size, @Nonnull Entry<List<String>, List<AuditEvent>> input, @Nonnull String receiver
 	) {
 		final var lines = input.getKey();
 		final var events = input.getValue();
 		assertEquals(size, events.size());
+		FixerAst.clearCache();
 		assertNotNull(FixerAst.parseOrNull(lines));
 		FixContext.setBufferVersion(0);
 		try {
-			final var start = System.nanoTime();
+			final var start = WorkCounter.count();
 			for (var event : events) {
 				final var lineIndex = event.getLine() - 1;
 				final var expected = receiver.isEmpty()
@@ -112,7 +111,7 @@ public class PreferSpecificApiFixerScalingTest {
 						fixer.fix(lines, lineIndex, CheckstyleFixAction.eventCharIndex(lines.get(lineIndex), event))
 				);
 			}
-			return System.nanoTime() - start;
+			return WorkCounter.count() - start;
 		}
 		finally {
 			FixContext.clearBufferVersion();

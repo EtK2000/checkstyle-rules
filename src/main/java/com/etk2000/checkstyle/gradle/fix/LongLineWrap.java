@@ -118,13 +118,15 @@ final class LongLineWrap {
 	/**
 	 * A file's {@code lines} as one round reads them: the text the round parsed, which its rewrites of
 	 * the live lines below a line leave unchanged, their columns, the nodes by line
-	 * ({@link #nodesByLine}), the comments ({@link SourceComments#scan}), the lexer state each line
-	 * begins in, and which calls are {@code getString} calls on a {@code Context}.
+	 * ({@link #nodesByLine}), those of them in a {@code case} guard ({@link #guardNodes}), the comments
+	 * ({@link SourceComments#scan}), the lexer state each line begins in, and which calls are
+	 * {@code getString} calls on a {@code Context}.
 	 */
 	record Round(
 			@Nonnull List<String> lines,
 			@Nonnull LineColumns columns,
 			@Nonnull List<List<DetailAST>> nodesByLine,
+			@Nonnull Set<DetailAST> guardNodes,
 			@Nonnull List<Comment> comments,
 			@Nonnull List<LexerState> states,
 			@Nonnull Predicate<DetailAST> contextSpecial
@@ -138,11 +140,13 @@ final class LongLineWrap {
 				states.add(state);
 				state = JavaLineScanner.stateAfter(line, state);
 			}
+			final var nodesByLine = LongLineWrap.nodesByLine(root, lines.size());
 			final var snapshot = List.copyOf(lines);
 			return new Round(
 					snapshot,
 					new LineColumns(snapshot),
-					LongLineWrap.nodesByLine(root, lines.size()),
+					nodesByLine,
+					LongLineWrap.guardNodes(nodesByLine),
 					SourceComments.scan(lines),
 					states,
 					MultilineCallFormattingCheck.contextSpecialCalls(root)
@@ -257,7 +261,7 @@ final class LongLineWrap {
 	private static Rewrap bodySplitFirst(@Nonnull Round round, int lineIndex, @Nullable Rewrap guardBreak) {
 		if (guardBreak == null)
 			return null;
-		final var split = listSplit(round, lineIndex, owner -> !isInGuard(owner));
+		final var split = listSplit(round, lineIndex, owner -> !round.guardNodes().contains(owner));
 		return split == null || overBudget(split.rewrap().replacement().getFirst()) ? guardBreak : split.rewrap();
 	}
 
@@ -760,6 +764,29 @@ final class LongLineWrap {
 		return first;
 	}
 
+	/** The nodes of {@code nodesByLine} written in a {@code case} guard, and not in a block or class body there. */
+	@CheckReturnValue
+	@Nonnull
+	private static Set<DetailAST> guardNodes(@Nonnull List<List<DetailAST>> nodesByLine) {
+		final var guardNodes = new HashSet<DetailAST>();
+		final var pending = new ArrayDeque<DetailAST>();
+		for (var nodes : nodesByLine) {
+			for (var node : nodes) {
+				if (node.getType() == TokenTypes.LITERAL_WHEN)
+					pending.push(node);
+			}
+		}
+		while (!pending.isEmpty()) {
+			for (var child = pending.pop().getFirstChild(); child != null; child = child.getNextSibling()) {
+				final var type = child.getType();
+				if (guardNodes.add(child) && type != TokenTypes.OBJBLOCK && type != TokenTypes.SLIST
+						&& type != TokenTypes.SWITCH_RULE)
+					pending.push(child);
+			}
+		}
+		return guardNodes;
+	}
+
 	/**
 	 * Whether the condition of the ternary {@code question} holds a {@code &&} or {@code ||} outside the
 	 * arguments of its calls.
@@ -858,7 +885,7 @@ final class LongLineWrap {
 		final var inGuard = new LinkedHashSet<DetailAST>();
 		for (var node : round.nodesByLine().get(lineNo)) {
 			if (isLogicalGroup(node) || isLogical(node.getType()) && isLogicalGroupOperand(node, lineNo, lead))
-				(isInGuard(node) ? inGuard : candidates).add(node);
+				(round.guardNodes().contains(node) ? inGuard : candidates).add(node);
 		}
 		final var broken = tryLogical(round, lineIndex, null, nestedIn(candidates));
 		return broken != null
@@ -943,19 +970,6 @@ final class LongLineWrap {
 				}
 				default -> {}
 			}
-		}
-		return false;
-	}
-
-	/** Whether {@code node} is written in a {@code case} guard, and not in a block or class body there. */
-	@CheckReturnValue
-	private static boolean isInGuard(@Nonnull DetailAST node) {
-		for (var parent = node.getParent(); parent != null; parent = parent.getParent()) {
-			final var type = parent.getType();
-			if (type == TokenTypes.LITERAL_WHEN)
-				return true;
-			if (type == TokenTypes.OBJBLOCK || type == TokenTypes.SLIST || type == TokenTypes.SWITCH_RULE)
-				return false;
 		}
 		return false;
 	}
@@ -1492,7 +1506,7 @@ final class LongLineWrap {
 		for (var node : round.nodesByLine().get(lineIndex + 1)) {
 			final var broken = binaryLevel(node.getType()) != 0 ? operatorBreakOf(round, lineIndex, node, lead) : null;
 			if (broken != null) {
-				if (!isInGuard(node))
+				if (!round.guardNodes().contains(node))
 					return broken;
 				if (guardBreak == null)
 					guardBreak = broken;

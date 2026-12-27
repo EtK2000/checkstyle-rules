@@ -98,57 +98,27 @@ public final class AstResolve {
 	/**
 	 * The binding of {@code varName} among {@code scope}'s direct children, or null when nothing
 	 * there binds it. A non-null {@code origin} restricts the answer to the declarators already in
-	 * scope there, which is what a frame handing out its names one statement at a time needs; a
-	 * frame binding its names across the whole of itself, as parameters and fields do, passes null.
-	 *
-	 * <p>Where {@code origin} sits inside {@code scope}, the walk runs back from the child holding
-	 * it, since nothing after that child is in scope and one scope never declares a name twice. A
-	 * chain of {@code var} copies then reads each link in time independent of the block's length.
+	 * scope there.
 	 */
 	@CheckReturnValue
 	@Nullable
 	private static Binding bindingAmong(
+			@Nonnull ScopeIndex index,
 			@Nullable DetailAST scope,
 			@Nonnull String varName,
 			@Nullable DetailAST origin
 	) {
-		if (scope == null)
-			return null;
-
-		var holder = origin;
-		while (holder != null && holder.getParent() != scope)
-			holder = holder.getParent();
-		for (var child = holder; child != null; child = child.getPreviousSibling()) {
-			if (bindsName(child, varName) && declaresBefore(child, origin))
-				return new Binding(variableTypeName(child, varName), child);
-		}
-		if (holder != null)
-			return null;
-
-		for (var child = scope.getFirstChild(); child != null; child = child.getNextSibling()) {
-			if (bindsName(child, varName) && (origin == null || declaresBefore(child, origin)))
-				return new Binding(variableTypeName(child, varName), child);
-		}
-		return null;
+		return scope == null ? null : bindingOf(index.variables(scope, varName), origin);
 	}
 
-	/**
-	 * Whether {@code node} is a declarator introducing {@code varName}, an enum constant included,
-	 * which is a field of its enum (JLS 8.9.1) and spells no type. The {@code TYPE} test separates a
-	 * declaring resource from a try-with-resources reference to an existing variable, which carries
-	 * the same identifier without binding it.
-	 */
 	@CheckReturnValue
-	private static boolean bindsName(@Nonnull DetailAST node, @Nonnull String varName) {
-		final var type = node.getType();
-		if (type != TokenTypes.ENUM_CONSTANT_DEF && type != TokenTypes.PARAMETER_DEF && type != TokenTypes.RESOURCE
-				&& type != TokenTypes.VARIABLE_DEF)
-			return false;
-		if (type != TokenTypes.ENUM_CONSTANT_DEF && node.findFirstToken(TokenTypes.TYPE) == null)
-			return false;
-
-		final var ident = node.findFirstToken(TokenTypes.IDENT);
-		return ident != null && varName.equals(ident.getText());
+	@Nullable
+	private static Binding bindingOf(@Nonnull List<DetailAST> declarators, @Nullable DetailAST origin) {
+		for (var declarator : declarators) {
+			if (origin == null || declaresBefore(declarator, origin))
+				return new Binding(variableTypeName(declarator), declarator);
+		}
+		return null;
 	}
 
 	/**
@@ -392,19 +362,11 @@ public final class AstResolve {
 	@CheckReturnValue
 	@Nullable
 	private static DetailAST declaredTypeBody(@Nonnull DetailAST scope, @Nonnull String name) {
+		final var index = ScopeIndex.of(scope);
 		for (DetailAST frame = scope, inner = null; frame != null; inner = frame, frame = frame.getParent()) {
-			final var upTo = frame.getType() == TokenTypes.SLIST ? inner : null;
-			for (var child = frame.getFirstChild(); child != null; child = child.getNextSibling()) {
-				final var type = child.getType();
-				final var isTypeDef = type == TokenTypes.CLASS_DEF || type == TokenTypes.ENUM_DEF
-						|| type == TokenTypes.INTERFACE_DEF || type == TokenTypes.RECORD_DEF
-						|| type == TokenTypes.ANNOTATION_DEF;
-				final var ident = isTypeDef ? child.findFirstToken(TokenTypes.IDENT) : null;
-				if (ident != null && name.equals(ident.getText()))
-					return child.findFirstToken(TokenTypes.OBJBLOCK);
-				if (child == upTo)
-					break;
-			}
+			final var body = index.typeBody(frame, name, frame.getType() == TokenTypes.SLIST ? inner : null);
+			if (body != null)
+				return body;
 		}
 
 		final var def = sameFileClassDef(scope, name);
@@ -423,29 +385,10 @@ public final class AstResolve {
 	@CheckReturnValue
 	private static boolean declaresBefore(@Nonnull DetailAST declarator, @Nonnull DetailAST origin) {
 		final var ident = declarator.findFirstToken(TokenTypes.IDENT);
-		if (ident == null)
-			return true;
-
 		final var line = AstQuery.firstLine(origin);
 		return ident.getLineNo() == line
 				? ident.getColumnNo() <= AstQuery.firstColumn(origin)
 				: ident.getLineNo() < line;
-	}
-
-	/**
-	 * The binding of {@code varName} a statement group of the switch before {@code caseGroup}
-	 * declares, the nearest first. A switch block is one scope for its locals, so a local of an
-	 * earlier group stays in scope in every later one, as javac reads it.
-	 */
-	@CheckReturnValue
-	@Nullable
-	private static Binding earlierCaseGroupBinding(@Nonnull DetailAST caseGroup, @Nonnull String varName) {
-		for (var earlier = caseGroup.getPreviousSibling(); earlier != null; earlier = earlier.getPreviousSibling()) {
-			final var binding = bindingAmong(earlier.findFirstToken(TokenTypes.SLIST), varName, null);
-			if (binding != null)
-				return binding;
-		}
-		return null;
 	}
 
 	/**
@@ -626,9 +569,11 @@ public final class AstResolve {
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static Binding fieldBindingIn(@Nonnull DetailAST objBlock, @Nonnull String fieldName) {
-		final var own = ownFieldBinding(objBlock, fieldName);
-		return own != null ? own : inheritedFieldBinding(objBlock, fieldName);
+	private static Binding fieldBindingIn(
+			@Nonnull ScopeIndex index, @Nonnull DetailAST objBlock, @Nonnull String fieldName
+	) {
+		final var own = ownFieldBinding(index, objBlock, fieldName);
+		return own != null ? own : inheritedFieldBinding(index, objBlock, fieldName);
 	}
 
 	/**
@@ -639,8 +584,32 @@ public final class AstResolve {
 	@CheckReturnValue
 	@Nullable
 	public static DetailAST fieldDeclaratorIn(@Nonnull DetailAST objBlock, @Nonnull String fieldName) {
-		final var binding = fieldBindingIn(objBlock, fieldName);
+		return fieldDeclaratorIn(ScopeIndex.of(objBlock), objBlock, fieldName);
+	}
+
+	/**
+	 * {@link #fieldDeclaratorIn(DetailAST, String)} for a caller holding the file's {@code index}, saving
+	 * the climb to the file's root.
+	 */
+	@CheckReturnValue
+	@Nullable
+	public static DetailAST fieldDeclaratorIn(
+			@Nonnull ScopeIndex index, @Nonnull DetailAST objBlock, @Nonnull String fieldName
+	) {
+		final var binding = fieldBindingIn(index, objBlock, fieldName);
 		return binding == null ? null : binding.declarator();
+	}
+
+	@CheckReturnValue
+	@Nullable
+	private static DetailAST findClassDefIn(
+			@Nonnull ScopeIndex index, @Nonnull DetailAST scope, @Nonnull String className
+	) {
+		for (var typeDef : index.types(scope, className)) {
+			if (typeDef.getType() != TokenTypes.ANNOTATION_DEF)
+				return typeDef;
+		}
+		return null;
 	}
 
 	@CheckReturnValue
@@ -657,40 +626,24 @@ public final class AstResolve {
 
 	@CheckReturnValue
 	@Nullable
-	private static DetailAST findInnerClassDef(@Nonnull DetailAST classDef, @Nonnull String className) {
+	private static DetailAST findInnerClassDef(
+			@Nonnull ScopeIndex index, @Nonnull DetailAST classDef, @Nonnull String className
+	) {
 		final var objBlock = classDef.findFirstToken(TokenTypes.OBJBLOCK);
-		if (objBlock == null)
-			return null;
-		for (var child = objBlock.getFirstChild(); child != null; child = child.getNextSibling()) {
-			final var t = child.getType();
-			if (t != TokenTypes.CLASS_DEF && t != TokenTypes.INTERFACE_DEF
-					&& t != TokenTypes.ENUM_DEF && t != TokenTypes.RECORD_DEF)
-				continue;
-			final var ident = child.findFirstToken(TokenTypes.IDENT);
-			if (ident != null && className.equals(ident.getText()))
-				return child;
-		}
-		return null;
+		return objBlock == null ? null : findClassDefIn(index, objBlock, className);
 	}
 
 	@CheckReturnValue
 	@Nullable
-	private static DetailAST findSameFileClassDef(@Nonnull DetailAST node, @Nonnull String className) {
+	private static DetailAST findSameFileClassDef(
+			@Nonnull ScopeIndex index, @Nonnull DetailAST node, @Nonnull String className
+	) {
 		for (var enclosing = findEnclosingClassDef(node); enclosing != null; enclosing = findEnclosingClassDef(enclosing)) {
-			final var found = findInnerClassDef(enclosing, className);
+			final var found = findInnerClassDef(index, enclosing, className);
 			if (found != null)
 				return found;
 		}
-		for (var child = AstQuery.fileRoot(node).getFirstChild(); child != null; child = child.getNextSibling()) {
-			final var t = child.getType();
-			if (t == TokenTypes.CLASS_DEF || t == TokenTypes.INTERFACE_DEF
-					|| t == TokenTypes.ENUM_DEF || t == TokenTypes.RECORD_DEF) {
-				final var ident = child.findFirstToken(TokenTypes.IDENT);
-				if (ident != null && className.equals(ident.getText()))
-					return child;
-			}
-		}
-		return null;
+		return findClassDefIn(index, AstQuery.fileRoot(node), className);
 	}
 
 	/**
@@ -1107,12 +1060,14 @@ public final class AstResolve {
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static Binding inheritedFieldBinding(@Nonnull DetailAST objBlock, @Nonnull String varName) {
+	private static Binding inheritedFieldBinding(
+			@Nonnull ScopeIndex index, @Nonnull DetailAST objBlock, @Nonnull String varName
+	) {
 		return firstInHierarchy(
 				inheritedBodies(objBlock),
 				AstResolve::inheritedBodies,
 				new HashSet<>(),
-				superBlock -> bindingAmong(superBlock, varName, null)
+				superBlock -> bindingAmong(index, superBlock, varName, null)
 		);
 	}
 
@@ -1128,7 +1083,10 @@ public final class AstResolve {
 		final Function<DetailAST, List<DetailAST>> supertypes =
 				body -> supertypeBodies(body, AstResolve::declaredTypeBody);
 		return firstInHierarchy(
-				supertypes.apply(objBlock), supertypes, new HashSet<>(), superBody -> memberTypeBody(superBody, name)
+				supertypes.apply(objBlock),
+				supertypes,
+				new HashSet<>(),
+				superBody -> ScopeIndex.of(superBody).typeBody(superBody, name, null)
 		);
 	}
 
@@ -1200,10 +1158,12 @@ public final class AstResolve {
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static Binding lambdaBinding(@Nonnull DetailAST lambda, @Nonnull String varName) {
+	private static Binding lambdaBinding(
+			@Nonnull ScopeIndex index, @Nonnull DetailAST lambda, @Nonnull String varName
+	) {
 		final var params = lambda.findFirstToken(TokenTypes.PARAMETERS);
 		if (params != null)
-			return bindingAmong(params, varName, null);
+			return bindingAmong(index, params, varName, null);
 
 		final var naked = lambda.getFirstChild();
 		return naked != null && naked.getType() == TokenTypes.IDENT && varName.equals(naked.getText())
@@ -1253,19 +1213,6 @@ public final class AstResolve {
 		});
 	}
 
-	@CheckReturnValue
-	@Nullable
-	private static DetailAST memberTypeBody(@Nonnull DetailAST objBlock, @Nonnull String name) {
-		for (var member = objBlock.getFirstChild(); member != null; member = member.getNextSibling()) {
-			final var ident = member.findFirstToken(TokenTypes.IDENT);
-			final var body =
-					ident != null && name.equals(ident.getText()) ? member.findFirstToken(TokenTypes.OBJBLOCK) : null;
-			if (body != null)
-				return body;
-		}
-		return null;
-	}
-
 	/**
 	 * The return type of {@code methodName} at {@code arity} on the type whose body is
 	 * {@code objBlock}, whether declared there, implicit as a record component's accessor, or
@@ -1273,12 +1220,15 @@ public final class AstResolve {
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static String methodReturnTypeIn(@Nonnull DetailAST objBlock, @Nonnull String methodName, int arity) {
+	private static String methodReturnTypeIn(
+			@Nonnull ScopeIndex index, @Nonnull DetailAST objBlock, @Nonnull String methodName, int arity
+	) {
 		final var own = declaredMethodReturnTypeIn(objBlock, methodName, arity);
 		if (own != null)
 			return own;
 
-		final var component = arity == 0 ? recordComponentBinding(objBlock.getParent(), methodName) : null;
+		final var component =
+				arity == 0 ? recordComponentBinding(index, objBlock.getParent(), methodName) : null;
 		return component != null ? component.typeName() : inheritedMethodReturnType(objBlock, methodName, arity);
 	}
 
@@ -1288,9 +1238,11 @@ public final class AstResolve {
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static Binding ownFieldBinding(@Nonnull DetailAST objBlock, @Nonnull String fieldName) {
-		final var own = bindingAmong(objBlock, fieldName, null);
-		return own != null ? own : recordComponentBinding(objBlock.getParent(), fieldName);
+	private static Binding ownFieldBinding(
+			@Nonnull ScopeIndex index, @Nonnull DetailAST objBlock, @Nonnull String fieldName
+	) {
+		final var own = bindingAmong(index, objBlock, fieldName, null);
+		return own != null ? own : recordComponentBinding(index, objBlock.getParent(), fieldName);
 	}
 
 	/**
@@ -1595,38 +1547,31 @@ public final class AstResolve {
 	/**
 	 * The binding a record's component declaration gives {@code componentName}, or null when
 	 * {@code recordDef} is not a record or declares no such component. The components hang off the
-	 * {@code RECORD_DEF} rather than off its body, so {@link #bindingAmong} never reaches them.
+	 * {@code RECORD_DEF} rather than off its body, so {@link #bindingAmong} on the body misses them.
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static Binding recordComponentBinding(@Nullable DetailAST recordDef, @Nonnull String componentName) {
+	private static Binding recordComponentBinding(
+			@Nonnull ScopeIndex index, @Nullable DetailAST recordDef, @Nonnull String componentName
+	) {
 		final var components = recordDef == null || recordDef.getType() != TokenTypes.RECORD_DEF
 				? null
 				: recordDef.findFirstToken(TokenTypes.RECORD_COMPONENTS);
-		if (components == null)
+		final var named = components == null ? List.<DetailAST>of() : index.variables(components, componentName);
+		if (named.isEmpty())
 			return null;
 
-		for (var child = components.getFirstChild(); child != null; child = child.getNextSibling()) {
-			if (child.getType() != TokenTypes.RECORD_COMPONENT_DEF)
-				continue;
+		// varargsTypeName appends one dimension to the element it reads, so it undercounts a
+		// component that declares its own, as `char[]... rows` does. Ask getTypeName first,
+		// which counts them all, and keep varargsTypeName for the scalar element it cannot name
+		final var component = named.getFirst();
+		final var declared = getTypeName(component.findFirstToken(TokenTypes.TYPE));
+		if (declared == null)
+			return new Binding(varargsTypeName(component), component);
 
-			final var ident = child.findFirstToken(TokenTypes.IDENT);
-			final var type = child.findFirstToken(TokenTypes.TYPE);
-			if (ident != null && componentName.equals(ident.getText()) && type != null) {
-				// varargsTypeName appends one dimension to the element it reads, so it undercounts a
-				// component that declares its own, as `char[]... rows` does. Ask getTypeName first,
-				// which counts them all, and keep varargsTypeName for the scalar element it cannot name
-				final var declared = getTypeName(type);
-				if (declared == null)
-					return new Binding(varargsTypeName(child), child);
-
-				return new Binding(
-						child.findFirstToken(TokenTypes.ELLIPSIS) == null ? declared : declared + "[]",
-						child
-				);
-			}
-		}
-		return null;
+		return new Binding(
+				component.findFirstToken(TokenTypes.ELLIPSIS) == null ? declared : declared + "[]", component
+		);
 	}
 
 	/**
@@ -1642,7 +1587,8 @@ public final class AstResolve {
 			@Nonnull String recordType,
 			@Nonnull String componentName
 	) {
-		final var binding = recordComponentBinding(sameFileClassDef(scope, recordType), componentName);
+		final var binding =
+				recordComponentBinding(ScopeIndex.of(scope), sameFileClassDef(scope, recordType), componentName);
 		return binding == null ? null : binding.typeName();
 	}
 
@@ -1681,8 +1627,9 @@ public final class AstResolve {
 	public static String resolveSameFileMethodReturnType(
 			@Nonnull DetailAST scope, @Nonnull String methodName, int arity
 	) {
+		final var index = ScopeIndex.of(scope);
 		for (var body = enclosingBody(scope); body != null; body = enclosingBody(body)) {
-			final var found = methodReturnTypeIn(body, methodName, arity);
+			final var found = methodReturnTypeIn(index, body, methodName, arity);
 			if (found != null)
 				return found;
 		}
@@ -1728,9 +1675,10 @@ public final class AstResolve {
 		if (segments.length == 0)
 			return null;
 
-		var classDef = findSameFileClassDef(scope, segments[0]);
+		final var index = ScopeIndex.of(scope);
+		var classDef = findSameFileClassDef(index, scope, segments[0]);
 		for (var i = 1; i < segments.length && classDef != null; ++i)
-			classDef = findInnerClassDef(classDef, segments[i]);
+			classDef = findInnerClassDef(index, classDef, segments[i]);
 		return classDef;
 	}
 
@@ -1746,7 +1694,7 @@ public final class AstResolve {
 			final var classDef = sameFileClassDef(scope, className);
 			body = classDef == null ? null : classDef.findFirstToken(TokenTypes.OBJBLOCK);
 		}
-		return body == null ? null : fieldBindingIn(body, fieldName);
+		return body == null ? null : fieldBindingIn(ScopeIndex.of(body), body, fieldName);
 	}
 
 	/**
@@ -2018,20 +1966,23 @@ public final class AstResolve {
 	@CheckReturnValue
 	@Nullable
 	private static Binding variableBinding(@Nonnull DetailAST from, @Nonnull String varName, boolean inherited) {
+		final var index = ScopeIndex.of(from);
 		var previous = from;
 		for (var scope = from.getParent(); scope != null; previous = scope, scope = scope.getParent()) {
 			final var binding = switch (scope.getType()) {
 				case TokenTypes.CTOR_DEF, TokenTypes.METHOD_DEF ->
-						bindingAmong(scope.findFirstToken(TokenTypes.PARAMETERS), varName, null);
+						bindingAmong(index, scope.findFirstToken(TokenTypes.PARAMETERS), varName, null);
 
-				case TokenTypes.LAMBDA -> lambdaBinding(scope, varName);
-				case TokenTypes.LITERAL_CATCH -> bindingAmong(scope, varName, null);
+				case TokenTypes.LAMBDA -> lambdaBinding(index, scope, varName);
+				case TokenTypes.LITERAL_CATCH -> bindingAmong(index, scope, varName, null);
 
 				case TokenTypes.LITERAL_FOR -> {
 					final var each = inForEachIterable(previous, from)
 							? null
-							: bindingAmong(scope.findFirstToken(TokenTypes.FOR_EACH_CLAUSE), varName, from);
-					yield each != null ? each : bindingAmong(scope.findFirstToken(TokenTypes.FOR_INIT), varName, from);
+							: bindingAmong(index, scope.findFirstToken(TokenTypes.FOR_EACH_CLAUSE), varName, from);
+					yield each != null
+							? each
+							: bindingAmong(index, scope.findFirstToken(TokenTypes.FOR_INIT), varName, from);
 				}
 				case TokenTypes.LITERAL_TRY -> {
 					// a resource is in scope only inside the try block and the specification, there
@@ -2039,15 +1990,18 @@ public final class AstResolve {
 					final var inResourceScope = previous.getType() == TokenTypes.SLIST
 							|| previous.getType() == TokenTypes.RESOURCE_SPECIFICATION;
 					final var spec = inResourceScope ? scope.findFirstToken(TokenTypes.RESOURCE_SPECIFICATION) : null;
-					yield spec == null ? null : bindingAmong(spec.findFirstToken(TokenTypes.RESOURCES), varName, from);
+					yield spec == null
+							? null
+							: bindingAmong(index, spec.findFirstToken(TokenTypes.RESOURCES), varName, from);
 				}
-				case TokenTypes.OBJBLOCK -> inherited ? fieldBindingIn(scope, varName) : ownFieldBinding(scope, varName);
-				case TokenTypes.SLIST -> {
-					final var own = bindingAmong(scope, varName, from);
-					yield own != null || scope.getParent().getType() != TokenTypes.CASE_GROUP
-							? own
-							: earlierCaseGroupBinding(scope.getParent(), varName);
-				}
+				case TokenTypes.OBJBLOCK -> inherited
+						? fieldBindingIn(index, scope, varName)
+						: ownFieldBinding(index, scope, varName);
+				// a switch block is one scope for its locals, so a local of an earlier group stays in
+				// scope in every later one, as javac reads it
+				case TokenTypes.SLIST -> scope.getParent().getType() == TokenTypes.CASE_GROUP
+						? bindingOf(index.caseGroupVariables(scope.getParent().getParent(), varName), from)
+						: bindingAmong(index, scope, varName, from);
 				default -> null;
 			};
 
@@ -2134,23 +2088,12 @@ public final class AstResolve {
 
 	@CheckReturnValue
 	@Nullable
-	private static String variableTypeName(@Nonnull DetailAST node, @Nonnull String varName) {
+	private static String variableTypeName(@Nonnull DetailAST node) {
 		// an enum constant's type is its enum (JLS 8.9.1), even when it has a body of its own
 		if (node.getType() == TokenTypes.ENUM_CONSTANT_DEF)
 			return node.getParent().getParent().findFirstToken(TokenTypes.IDENT).getText();
-		if (node.getType() != TokenTypes.VARIABLE_DEF && node.getType() != TokenTypes.PARAMETER_DEF
-				&& node.getType() != TokenTypes.RESOURCE)
-			return null;
 
-		final var ident = node.findFirstToken(TokenTypes.IDENT);
-		if (ident == null || !varName.equals(ident.getText()))
-			return null;
-
-		final var type = node.findFirstToken(TokenTypes.TYPE);
-		if (type == null)
-			return null;
-
-		final var typeName = getTypeName(type);
+		final var typeName = getTypeName(node.findFirstToken(TokenTypes.TYPE));
 		if (typeName != null)
 			return typeName;
 

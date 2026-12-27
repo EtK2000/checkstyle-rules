@@ -4,6 +4,8 @@ import static com.etk2000.checkstyle.ScalingAssertions.assertScalesLinearly;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+import com.etk2000.checkstyle.work.WorkCounter;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.parallel.Isolated;
@@ -24,7 +26,7 @@ import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
-/** Isolated because every Checker that starts a TestCodeAnnotationsCheck clears the cache two tests rely on, and one test measures time. */
+/** Isolated because every Checker that starts a TestCodeAnnotationsCheck clears the cache two tests rely on. */
 @Isolated
 public class SourceRootImportsTest {
 	private static final String ANDROIDX = "androidx.annotation";
@@ -107,6 +109,7 @@ public class SourceRootImportsTest {
 		);
 	}
 
+	@Scaling
 	@Test
 	public void testImportBlockScalesLinearlyInCommentedOutBraces(@Nonnull @TempDir Path dir) throws Exception {
 		assertScalesLinearly(
@@ -122,9 +125,9 @@ public class SourceRootImportsTest {
 				},
 				(size, root) -> {
 					SourceRootImports.clearCache();
-					final var start = System.nanoTime();
+					final var start = WorkCounter.count();
 					assertEquals(Map.of(ANDROIDX + ".NonNull", 1), SourceRootImports.ofRoot(root).imports());
-					return System.nanoTime() - start;
+					return WorkCounter.count() - start;
 				}
 		);
 	}

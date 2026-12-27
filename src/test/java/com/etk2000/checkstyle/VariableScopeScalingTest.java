@@ -4,28 +4,27 @@ import static com.etk2000.checkstyle.ScalingAssertions.assertScalesLinearly;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.etk2000.checkstyle.ast.AstQuery;
+import com.etk2000.checkstyle.work.WorkCounter;
 import com.puppycrawl.tools.checkstyle.JavaParser;
 import com.puppycrawl.tools.checkstyle.api.FileText;
 import com.puppycrawl.tools.checkstyle.api.TokenTypes;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.Isolated;
 
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Map;
 
-@Isolated
 public class VariableScopeScalingTest {
 	private static final int ANNOTATION_LINE = 2;
 
 	/**
 	 * Reading every child of each frame the lookup climbs through is quadratic in a wide annotation
-	 * array, which repeats the fixture's one class literal. The parse stays outside the measure, since
-	 * checkstyle's own is superlinear in a long sibling list, and the scope is built inside it, so its
-	 * caches start empty every run.
+	 * array, which repeats the fixture's one class literal. The scope is built inside the measure, so
+	 * its caches start empty every run.
 	 */
+	@Scaling
 	@Test
 	public void testLookupTypeInWideAnnotationArrayScalesLinearly() throws Exception {
 		final var fixture = TestResources.readResourceLines(
@@ -55,11 +54,11 @@ public class VariableScopeScalingTest {
 					);
 				},
 				(size, parsed) -> {
-					final var start = System.nanoTime();
+					final var start = WorkCounter.count();
 					final var scope = new VariableScope(parsed.getKey(), null, name -> null);
 					for (var literal : parsed.getValue())
 						assertEquals(TypeBinding.NONE, scope.lookupType(literal, "java.util.List", name -> false));
-					return System.nanoTime() - start;
+					return WorkCounter.count() - start;
 				}
 		);
 	}

@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.etk2000.checkstyle.JavaFiles;
 import com.etk2000.checkstyle.NoArrayTrailingCommaCheck;
 import com.etk2000.checkstyle.TestResources;
+import com.etk2000.checkstyle.ast.AstTestSupport;
 import com.etk2000.checkstyle.gradle.CheckstylePlugin;
 import com.etk2000.checkstyle.gradle.fix.CheckstyleFixAction.ApplyFixesResult;
 import com.puppycrawl.tools.checkstyle.DefaultConfiguration;
@@ -865,6 +866,35 @@ public class CheckstyleFixNoFixTest {
 				)
 		);
 		assertEquals(source, Files.readString(file.toPath()));
+	}
+
+	@Test
+	public void fixUntilSettledLeavesNoResolverBehind() throws Exception {
+		final var changing = save("A.java", pipelineSource(BRACED));
+		final var longCall = "name(ctx.getString(R.string." + "x".repeat(70) + ", first, second))";
+		final var source = String.join(
+				"\n",
+				"import android.content.Context;",
+				"",
+				"class T {",
+				"\tvoid names(Context ctx) {",
+				"\t\tfinal String[] names = {" + longCall + ",};",
+				"\t}",
+				"}"
+		);
+		final var wrapped = save("B.java", source);
+		final var commaFixer = new NoArrayTrailingCommaFixer();
+		final var run = runUntilSettled(
+				CheckstyleFixAction.createCheckerConfig(MIN_SDK),
+				List.of(changing, wrapped),
+				2,
+				(lines, lineIndex, column) -> lines.get(lineIndex).contains("getString")
+						? commaFixer.fix(lines, lineIndex, column)
+						: addElement(lines, lineIndex)
+		);
+		assertNull(run.thrown());
+		assertEquals(List.of("Rewrapped 1 long lines in 1 files"), run.rewraps());
+		assertFalse(AstTestSupport.holdsResolver());
 	}
 
 	@Test

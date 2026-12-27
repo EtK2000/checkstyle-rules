@@ -35,6 +35,7 @@ Two read-only tools cut what a task has to load. Reach for them before a full `R
   - [testing/matrix.md](testing/matrix.md) - dimensions a test matrix must enumerate
   - [testing/fixers.md](testing/fixers.md) - fixer coverage: three layers, integration, regex robustness
   - [testing/resources.md](testing/resources.md) - fixture and cross-check rules, multi-file scenarios
+  - [testing/scaling.md](testing/scaling.md) - tests that work grows linearly: writing one, what counts
   - [testing/audit.md](testing/audit.md) - the 6-step exhaustive audit and per-branch rules
 - [syntax-permutation-catalogue.md](syntax-permutation-catalogue.md) - Java variants sharing an AST
   skeleton that a check or fixer must distinguish

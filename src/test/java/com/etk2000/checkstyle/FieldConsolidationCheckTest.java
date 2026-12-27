@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.etk2000.checkstyle.FieldInitializers.Kind;
 import com.etk2000.checkstyle.ast.AstText;
 import com.etk2000.checkstyle.ast.DocComments;
+import com.etk2000.checkstyle.work.WorkCounter;
 import com.puppycrawl.tools.checkstyle.JavaParser;
 import com.puppycrawl.tools.checkstyle.api.AbstractCheck;
 import com.puppycrawl.tools.checkstyle.api.DetailAST;
@@ -17,7 +18,6 @@ import com.puppycrawl.tools.checkstyle.api.SeverityLevel;
 import com.puppycrawl.tools.checkstyle.api.TokenTypes;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -36,7 +36,6 @@ import java.util.stream.Stream;
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
 
-@Isolated
 public class FieldConsolidationCheckTest {
 	record Field(boolean isStatic, @Nonnull Kind kind) {}
 
@@ -339,7 +338,7 @@ public class FieldConsolidationCheckTest {
 		assertEquals(expected, FieldConsolidationCheck.oneLineInitializer(new LineColumns(lines), declarator));
 	}
 
-	/** Only the runs are timed: checkstyle's own parse of so long a class grows about four times per doubling. */
+	@Scaling
 	@Test
 	public void testRunHoldingARunnerScalesLinearly() throws Exception {
 		assertScalesLinearly(
@@ -361,14 +360,14 @@ public class FieldConsolidationCheckTest {
 					final var root = parsed.getValue();
 					final var docs = new DocComments(DocComments.tokenPositions(root), new TreeSet<>());
 					final var objBlock = root.findFirstToken(TokenTypes.CLASS_DEF).findFirstToken(TokenTypes.OBJBLOCK);
-					final var start = System.nanoTime();
+					final var start = WorkCounter.count();
 					assertEquals(
 							size,
 							FieldConsolidationCheck.runs(
 									objBlock, new LineColumns(parsed.getKey()), () -> docs, List::of
 							).getFirst().size()
 					);
-					return System.nanoTime() - start;
+					return WorkCounter.count() - start;
 				}
 		);
 	}

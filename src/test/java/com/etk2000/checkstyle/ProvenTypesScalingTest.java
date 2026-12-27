@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.etk2000.checkstyle.work.WorkCounter;
 import com.puppycrawl.tools.checkstyle.JavaParser;
 import com.puppycrawl.tools.checkstyle.JavaParser.Options;
 import com.puppycrawl.tools.checkstyle.api.AbstractCheck;
@@ -24,27 +25,24 @@ import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.Timeout.ThreadMode;
-import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 /**
- * A chain whose every link reads the one before it twice proves its type in time linear in its
+ * A chain whose every link reads the one before it twice proves its type in work linear in its
  * length only while {@link ProvenTypes#keyOf} reads each node once; read once per path, the last
  * link costs two to the power of the chain's length. The assertion rule's per-call reads stay
  * linear too, in a class with as many methods as it has calls.
  */
-@Isolated
 public class ProvenTypesScalingTest {
 	private static final int CALLS_LARGEST = 1024, CALLS_SMALLEST = 128, DEADLINE_LINKS = 48, LARGEST = 64,
-			NESTING_DEPTH = 24, SMALLEST = 8;
+			NESTED_LARGEST = 256, NESTED_SMALLEST = 32, NESTING_DEPTH = 24, SMALLEST = 8;
 	/** The line {@link #assertions} writes its first call on, and how many lines each method after it adds. */
 	private static final int FIRST_CALL_LINE = 10, LINES_PER_METHOD = 3;
-	/** {@link ScalingAssertions} stops after a minute, but only between runs, and one run of an exponential read never ends. */
-	private static final long SCALING_TIMEOUT_SECONDS = 120;
 	private static final String ASSERT_NULL_MESSAGE =
 			"Use 'assertNull' instead of 'assertEquals' with a 'null' literal.";
 	private static final String ASSERT_TRUE_MESSAGE =
@@ -149,9 +147,9 @@ public class ProvenTypesScalingTest {
 	 */
 	private static long reportsCalls(int methods, @Nonnull String call, @Nullable String message) throws Exception {
 		final var source = assertions(methods, call);
-		final var start = System.nanoTime();
+		final var start = WorkCounter.count();
 		final var events = BaseCheckTest.runCheckInline(PreferSpecificApiCheck.class, source);
-		final var nanos = System.nanoTime() - start;
+		final var work = WorkCounter.count() - start;
 		final var expected = new ArrayList<String>();
 		for (var i = 0; message != null && i < methods; ++i)
 			expected.add(FIRST_CALL_LINE + LINES_PER_METHOD * i + ":" + SeverityLevel.ERROR + ":" + message);
@@ -161,10 +159,10 @@ public class ProvenTypesScalingTest {
 						event.getLine() + ":" + event.getSeverityLevel() + ":" + event.getMessage()
 				).toList()
 		);
-		return nanos;
+		return work;
 	}
 
-	/** One run of {@code check} over a chain of {@code links} ending in {@code tail}, which it must report once, with that message and severity. */
+	/** One run of {@code check} over a {@link #chain} ending in {@code tail}, which it must report once. */
 	private static long reportsTail(
 			@Nonnull Class<? extends AbstractCheck> check,
 			int links,
@@ -174,16 +172,16 @@ public class ProvenTypesScalingTest {
 			@Nonnull SeverityLevel severity
 	) throws Exception {
 		final var source = chain(links, link, tail);
-		final var start = System.nanoTime();
+		final var start = WorkCounter.count();
 		final var events = BaseCheckTest.runCheckInline(check, source);
-		final var nanos = System.nanoTime() - start;
+		final var work = WorkCounter.count() - start;
 		assertEquals(
 				List.of(links + 5 + ":" + severity + ":" + message),
 				events.stream().map(event ->
 						event.getLine() + ":" + event.getSeverityLevel() + ":" + event.getMessage()
 				).toList()
 		);
-		return nanos;
+		return work;
 	}
 
 	@Nonnull
@@ -213,7 +211,7 @@ public class ProvenTypesScalingTest {
 
 	@MethodSource("shapes")
 	@ParameterizedTest
-	@Timeout(threadMode = ThreadMode.SEPARATE_THREAD, value = SCALING_TIMEOUT_SECONDS)
+	@Scaling
 	public void testAssertionRuleScalesLinearly(@Nonnull String link) throws Exception {
 		assertScalesLinearly(
 				SMALLEST,
@@ -232,7 +230,7 @@ public class ProvenTypesScalingTest {
 
 	@MethodSource("assertionReceivers")
 	@ParameterizedTest
-	@Timeout(threadMode = ThreadMode.SEPARATE_THREAD, value = SCALING_TIMEOUT_SECONDS)
+	@Scaling
 	public void testAssertionRuleScalesLinearlyAcrossLiteralFreeCalls(@Nonnull String receiver) throws Exception {
 		assertScalesLinearly(
 				CALLS_SMALLEST,
@@ -244,7 +242,7 @@ public class ProvenTypesScalingTest {
 
 	@MethodSource("assertionReceivers")
 	@ParameterizedTest
-	@Timeout(threadMode = ThreadMode.SEPARATE_THREAD, value = SCALING_TIMEOUT_SECONDS)
+	@Scaling
 	public void testAssertionRuleScalesLinearlyAcrossReportedCalls(@Nonnull String receiver) throws Exception {
 		assertScalesLinearly(
 				CALLS_SMALLEST,
@@ -268,6 +266,28 @@ public class ProvenTypesScalingTest {
 		);
 	}
 
+	@Scaling
+	@Test
+	public void testKeyOfAnOuterFieldFromTheInnermostOfNestedClassesScalesLinearly() throws Exception {
+		assertScalesLinearly(
+				NESTED_SMALLEST,
+				NESTED_LARGEST,
+				size -> parseSource(
+						"class P {\nString x;\n" + "class C {\n".repeat(size) + "String m() {\nreturn x;\n}\n"
+								+ "}\n".repeat(size + 1)
+				),
+				(size, root) -> {
+					final var returned = firstReturn(root).getFirst();
+					ProvenTypes.clearForRoot();
+					final var start = WorkCounter.count();
+					final var key = ProvenTypes.forRoot(root).keyOf(returned);
+					final var work = WorkCounter.count() - start;
+					assertEquals("java.lang.String", key);
+					return work;
+				}
+		);
+	}
+
 	@MethodSource("shapes")
 	@ParameterizedTest
 	@Timeout(threadMode = ThreadMode.SEPARATE_THREAD, value = 10)
@@ -278,7 +298,7 @@ public class ProvenTypesScalingTest {
 
 	@MethodSource("shapes")
 	@ParameterizedTest
-	@Timeout(threadMode = ThreadMode.SEPARATE_THREAD, value = SCALING_TIMEOUT_SECONDS)
+	@Scaling
 	public void testKeyOfScalesLinearly(@Nonnull String link) throws Exception {
 		assertScalesLinearly(
 				SMALLEST,
@@ -286,11 +306,12 @@ public class ProvenTypesScalingTest {
 				size -> parseSource(chain(size, link, "return %s;")),
 				(size, root) -> {
 					final var returned = firstReturn(root).getFirst();
-					final var start = System.nanoTime();
+					ProvenTypes.clearForRoot();
+					final var start = WorkCounter.count();
 					final var key = ProvenTypes.freshForRoot(root).keyOf(returned);
-					final var nanos = System.nanoTime() - start;
+					final var work = WorkCounter.count() - start;
 					assertEquals("boolean", key);
-					return nanos;
+					return work;
 				}
 		);
 	}
@@ -311,7 +332,7 @@ public class ProvenTypesScalingTest {
 
 	@MethodSource("shapes")
 	@ParameterizedTest
-	@Timeout(threadMode = ThreadMode.SEPARATE_THREAD, value = SCALING_TIMEOUT_SECONDS)
+	@Scaling
 	public void testPreferVarScalesLinearly(@Nonnull String link) throws Exception {
 		assertScalesLinearly(
 				SMALLEST,

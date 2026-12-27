@@ -6,6 +6,7 @@ import static com.etk2000.checkstyle.ReflectionUtil.UNKNOWN_TYPE_KEY;
 import com.etk2000.checkstyle.ast.AstQuery;
 import com.etk2000.checkstyle.ast.AstResolve;
 import com.etk2000.checkstyle.ast.AstText;
+import com.etk2000.checkstyle.ast.ScopeIndex;
 import com.puppycrawl.tools.checkstyle.api.DetailAST;
 import com.puppycrawl.tools.checkstyle.api.FullIdent;
 import com.puppycrawl.tools.checkstyle.api.TokenTypes;
@@ -385,29 +386,6 @@ public final class ProvenTypes {
 				return null;
 		}
 		return arms;
-	}
-
-	/**
-	 * The body of the type named {@code name} that {@code frame}, a block, a body or the file, itself
-	 * declares, or null. With {@code upTo}, a child of {@code frame}, only the declarations up to and
-	 * including it count: a local class is in scope from its own declaration on (JLS 6.3).
-	 */
-	@CheckReturnValue
-	@Nullable
-	private static DetailAST declaredMemberType(
-			@Nonnull DetailAST frame, @Nonnull String name, @Nullable DetailAST upTo
-	) {
-		for (var child = frame.getFirstChild(); child != null; child = child.getNextSibling()) {
-			final var type = child.getType();
-			final var isTypeDef = type == TokenTypes.ANNOTATION_DEF || type == TokenTypes.CLASS_DEF
-					|| type == TokenTypes.ENUM_DEF || type == TokenTypes.INTERFACE_DEF || type == TokenTypes.RECORD_DEF;
-			final var ident = isTypeDef ? child.findFirstToken(TokenTypes.IDENT) : null;
-			if (ident != null && name.equals(ident.getText()))
-				return child.findFirstToken(TokenTypes.OBJBLOCK);
-			if (child == upTo)
-				return null;
-		}
-		return null;
 	}
 
 	/**
@@ -927,6 +905,12 @@ public final class ProvenTypes {
 		return classDef == null ? null : classDef.findFirstToken(TokenTypes.OBJBLOCK);
 	}
 
+	@CheckReturnValue
+	@Nonnull
+	public static ScopeIndex scopeIndex(@Nonnull DetailAST root) {
+		return forRoot(root).scopeIndex;
+	}
+
 	/**
 	 * Whether something in scope at {@code site} takes the leading simple name of {@code typeName}
 	 * ahead of the imports and {@code java.lang} ({@link #shadowsImportedTypeName}), read through the
@@ -1068,6 +1052,7 @@ public final class ProvenTypes {
 	private final Map<String, Map<DetailAST, Optional<DetailAST>>> introducedPatternsByName = new HashMap<>();
 	private final Set<DetailAST> inProgress = new HashSet<>();
 	private final Set<DetailAST> readingInheritance = new HashSet<>();
+	private final ScopeIndex scopeIndex = new ScopeIndex();
 	private final Set<DetailAST> resolvingMembers = new HashSet<>();
 
 	@Nonnull
@@ -1246,7 +1231,7 @@ public final class ProvenTypes {
 	@Nonnull
 	private Step bareFieldStep(@Nonnull DetailAST ident, @Nonnull String name, @Nonnull DetailAST declarator) {
 		for (var body = enclosingBody(ident); body != null && !declaresField(body, declarator); body = enclosingBody(body)) {
-			if (AstResolve.fieldDeclaratorIn(body, name) == declarator)
+			if (AstResolve.fieldDeclaratorIn(scopeIndex, body, name) == declarator)
 				return Step.of(fieldKeyFrom(ownLevel(body), name, false));
 		}
 		return declaredStep(declarator);
@@ -1483,8 +1468,8 @@ public final class ProvenTypes {
 			boolean unreadPassesNothing
 	) {
 		for (var body = enclosingBody(at); body != null; body = enclosingBody(body)) {
-			if (declarator != null
-					&& (encloses(body, declarator) || AstResolve.fieldDeclaratorIn(body, name) == declarator))
+			if (declarator != null && (encloses(body, declarator)
+					|| AstResolve.fieldDeclaratorIn(scopeIndex, body, name) == declarator))
 				return false;
 
 			final var visited = new HashSet<DetailAST>();
@@ -1813,8 +1798,9 @@ public final class ProvenTypes {
 			if (!visited.add(level.body()))
 				continue;
 
-			final var declarator =
-					level.depth() > 0 || !superRead ? AstResolve.fieldDeclaratorIn(level.body(), fieldName) : null;
+			final var declarator = level.depth() > 0 || !superRead
+					? AstResolve.fieldDeclaratorIn(scopeIndex, level.body(), fieldName)
+					: null;
 			if (declarator != null && declaresField(level.body(), declarator)) {
 				final var declared = declaredKey(declarator);
 				return new FieldRead(
@@ -2009,10 +1995,11 @@ public final class ProvenTypes {
 	/**
 	 * The member type named {@code name} that the type whose body is {@code body} inherits (JLS
 	 * 8.5): one a same-file supertype declares, or one a classpath supertype declares or inherits,
-	 * each supertype read at its erased class ({@link Supertype}). Null when none does, and unknown when a supertype cannot be read or passes down two different
-	 * ones (which javac rejects), or the walk comes back to a body it is already resolving, which only
-	 * a cyclic hierarchy does. With {@code unreadPassesNothing}, a supertype that cannot be read is
-	 * taken to pass down no member type of the name.
+	 * each supertype read at its erased class ({@link Supertype}). Null when none does, and unknown
+	 * when a supertype cannot be read or passes down two different ones (which javac rejects), or the
+	 * walk comes back to a body it is already resolving, which only a cyclic hierarchy does. With
+	 * {@code unreadPassesNothing}, a supertype that cannot be read is taken to pass down no member
+	 * type of the name.
 	 */
 	@CheckReturnValue
 	@Nullable
@@ -2031,7 +2018,7 @@ public final class ProvenTypes {
 				if (!visited.add(level))
 					continue;
 
-				final var declared = level == body ? null : declaredMemberType(level, name, null);
+				final var declared = level == body ? null : scopeIndex.typeBody(level, name, null);
 				if (declared != null)
 					return position("#", declared);
 
@@ -2293,7 +2280,7 @@ public final class ProvenTypes {
 	private String memberTypeOf(
 			@Nonnull DetailAST body, @Nonnull String name, boolean declaredInFile, boolean unreadPassesNothing
 	) {
-		final var declared = declaredInFile ? declaredMemberType(body, name, null) : null;
+		final var declared = declaredInFile ? scopeIndex.typeBody(body, name, null) : null;
 		return declared == null ? inheritedMemberType(body, name, unreadPassesNothing) : position("#", declared);
 	}
 
@@ -2570,7 +2557,7 @@ public final class ProvenTypes {
 		}
 
 		if (accessor && arity == 0 && !statics) {
-			final var component = AstResolve.fieldDeclaratorIn(body, methodName);
+			final var component = AstResolve.fieldDeclaratorIn(scopeIndex, body, methodName);
 			final var key = component == null || component.getType() != TokenTypes.RECORD_COMPONENT_DEF
 					? null
 					: declaredKey(component);
@@ -2976,7 +2963,7 @@ public final class ProvenTypes {
 			final var found = switch (type) {
 				case TokenTypes.COMPILATION_UNIT, TokenTypes.SLIST -> {
 					final var declared = declaredInFile
-							? declaredMemberType(frame, name, type == TokenTypes.SLIST ? inner : null)
+							? scopeIndex.typeBody(frame, name, type == TokenTypes.SLIST ? inner : null)
 							: null;
 					yield declared == null ? null : position("#", declared);
 				}

@@ -155,6 +155,7 @@ names is part of that step, not optional.**
 | [testing/matrix.md](testing/matrix.md) | building or auditing a test matrix (steps 1-8) | Permutation matrix, Multi-item permutation coverage, Boundary pairing, Axis coverage, Context coverage, Expression form coverage, Annotation placement coverage, Numeric literal permutations, Comparison operator coverage, Single-arg vs multi-arg dispatch |
 | [testing/fixers.md](testing/fixers.md) | writing, changing, or auditing a fixer or its tests (step 10) | Three-layer fixer coverage, Integration coverage, Fixer regex robustness, Negation insertion in fixers |
 | [testing/resources.md](testing/resources.md) | adding or moving fixture cases, registering a check in `checkstyle.xml`, or testing checks that share token types | Cross-check testing, Cross-check impact of new checks, Test resource consolidation, Multi-file scenarios, File formatting in test resources |
+| [testing/scaling.md](testing/scaling.md) | writing or debugging a test that work grows linearly, or adding a cache or an index | When to write one, Writing one, What counts, When one fails |
 | [testing/audit.md](testing/audit.md) | before declaring check/fixer work done, and when auditing coverage (steps 11-14) | Exhaustive audit process (the 6-step audit), Branch coverage, Severity coverage, Guard regression, Clean file coverage, Direct AST unit tests, AST structure awareness |
 
 ### Before writing any code (BLOCKING - do not skip or defer)
@@ -259,8 +260,9 @@ of one class run in sequence, except the `@TestFactory` harnesses (`StandardChec
 `FullPipelineRegressionTest`), whose dynamic tests also run concurrently. A new test must not
 share mutable state across threads:
 
-- **Timing**: a class that measures its own code (`assertScalesLinearly`, `assertTimeoutPreemptively`
-  on real work) is `@Isolated`, so no other class competes for the CPU while it measures
+- **Timing**: a class that times real work (`assertTimeoutPreemptively`) is `@Isolated`, so no other
+  class competes for the CPU meanwhile. `assertScalesLinearly` counts work instead of timing it and
+  runs in a task of its own, so it needs neither ([scaling tests](testing/scaling.md))
 - **JVM-wide state**: a class that swaps `Locale`, `System.out`/`System.err`, or resets
   `ReflectionUtil.classForNameCallCount` or its cache is `@Isolated`
 - **Gradle `ProjectBuilder`**: hold `@ResourceLock(CheckstylePluginTest.PROJECT_BUILDER)`
@@ -271,12 +273,10 @@ share mutable state across threads:
 
 ### Scaling tests
 
-`ScalingAssertions.assertScalesLinearly` builds each size's input once, outside the timing, and
-repeats the timed run as often as the smallest size needs to take a measurable 20 ms, so every
-doubling is asserted (under 3x, a quadratic takes 4x). Keep sizes small: checkstyle's own parse grows
-quadratically in a long sibling list (`DetailAstImpl.addChild` walks to the last child), so a large
-input spends seconds in setup without making the ratio any more telling. Any cache the code under
-measure fills must be dropped at the start of each timed run, or later runs time the cache hit.
+Code that walks a tree or a list once per node, token or line gets a test that its work grows linearly
+with the input: `ScalingAssertions.assertScalesLinearly` in a method marked `@Scaling`. It counts
+steps instead of measuring time, so a run gives the same answer on any machine. Read
+[scaling tests](testing/scaling.md) before writing one.
 
 ## Running tests
 
@@ -284,6 +284,7 @@ Always use `./gradlew check`, never a subset like `test` or `checkstyleMain chec
 full `check` task includes `checkstyleTestResources` and `validatePlugins` which catch issues in
 test resource files and plugin metadata that other tasks miss.
 
-The test task writes only the XML results (`build/test-results/test`) by default. Pass
+Two tasks run the tests: `scalingTest` runs the ones marked `@Scaling`, one at a time, and `test` runs
+the rest. Both write only the XML results (`build/test-results/<task>`) by default. Pass
 `-PhtmlTestReport` to also get the HTML report: for 50k+ tests it is about 80 MB and adds about 10
 seconds to the run.

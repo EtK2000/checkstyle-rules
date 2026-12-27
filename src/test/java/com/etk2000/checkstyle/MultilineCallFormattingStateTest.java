@@ -3,9 +3,12 @@ package com.etk2000.checkstyle;
 import static java.util.Objects.requireNonNull;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.etk2000.checkstyle.ast.AstTestSupport;
 import com.puppycrawl.tools.checkstyle.api.SeverityLevel;
 
 import org.junit.jupiter.api.Test;
@@ -14,18 +17,20 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Set;
 
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
 
 /**
- * Multi-file runs proving {@link MultilineCallFormattingCheck#beginTree} resets the two pieces of
- * per-file state the check carries. Every other harness entry point runs one file per checker, so
- * these are the only tests that can observe a leak. Also the check's sweep over the
- * {@code ControlFlowBraces} fixtures whose headers, calls among them, span lines.
+ * Multi-file runs proving {@link MultilineCallFormattingCheck} carries no per-file state into the
+ * next file. Every other harness entry point runs one file per checker, so these are the only tests
+ * that can observe such a leak. Also the check's sweep over the {@code ControlFlowBraces} fixtures
+ * whose headers, calls among them, span lines.
  */
 public class MultilineCallFormattingStateTest {
 	private static final int LINES_LEAK_VIOLATION_LINE = 19;
+	private static final String CONTEXT_LEAK_A = "multilinecallformatting/InputMultilineCallContextLeakA.java";
 	private static final String LINES_LEAK_A = "multilinecallformatting/InputMultilineCallLinesLeakA.java";
 
 	@CheckReturnValue
@@ -41,7 +46,7 @@ public class MultilineCallFormattingStateTest {
 		// closing-paren violation
 		final var events = BaseCheckTest.runCheckOnFiles(
 				MultilineCallFormattingCheck.class,
-				"multilinecallformatting/InputMultilineCallContextLeakA.java",
+				CONTEXT_LEAK_A,
 				"multilinecallformatting/InputMultilineCallContextLeakB.java"
 		);
 
@@ -55,6 +60,40 @@ public class MultilineCallFormattingStateTest {
 				"controlflowbraces/cases.part-header.in.java",
 				"controlflowbraces/cases.part-header.out.java"
 		);
+	}
+
+	/** A file whose visit throws is never finished, so the next one to begin has to drop its state. */
+	@ParameterizedTest
+	@ValueSource(booleans = {false, true})
+	public void fileLeavesNoContextReceiversOrLinesBehind(boolean finished) throws Exception {
+		final var root = FieldInitializersTest.parse(
+				TestResources.readResourceLines("/com/etk2000/checkstyle/inputs/" + CONTEXT_LEAK_A)
+		);
+		final var cachedLines = MultilineCallFormattingCheck.class.getDeclaredField("cachedLines");
+		cachedLines.setAccessible(true);
+		final var declarators = ContextReceiverIndex.class.getDeclaredField("declarators");
+		declarators.setAccessible(true);
+
+		final var check = new MultilineCallFormattingCheck();
+		check.beginTree(root);
+		cachedLines.set(check, new String[]{"a line of that file"});
+		assertEquals(1, ((Set<?>) declarators.get(check.contextReceivers)).size());
+
+		if (finished)
+			check.finishTree(root);
+		else
+			check.beginTree(null);
+		assertNull(cachedLines.get(check));
+		assertEquals(Set.of(), declarators.get(check.contextReceivers));
+	}
+
+	@Test
+	public void finishedFileLeavesNoResolverBehind() throws Exception {
+		ProvenTypes.clearForRoot();
+		BaseCheckTest.runCheckOnFiles(
+				MultilineCallFormattingCheck.class, "multilinecallformatting/cases.part-misc1.in.java"
+		);
+		assertFalse(AstTestSupport.holdsResolver());
 	}
 
 	@Test

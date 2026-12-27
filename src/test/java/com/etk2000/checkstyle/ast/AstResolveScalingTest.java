@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import com.etk2000.checkstyle.ProvenTypes;
+import com.etk2000.checkstyle.Scaling;
+import com.etk2000.checkstyle.work.WorkCounter;
 import com.puppycrawl.tools.checkstyle.JavaParser;
 import com.puppycrawl.tools.checkstyle.JavaParser.Options;
 import com.puppycrawl.tools.checkstyle.api.DetailAST;
@@ -26,12 +28,10 @@ import javax.annotation.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.Timeout.ThreadMode;
-import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 
-@Isolated
 public class AstResolveScalingTest {
 	/** How {@link #parenthesizedChain} nests its operands. */
 	private enum ChainShape {
@@ -44,8 +44,6 @@ public class AstResolveScalingTest {
 			LOOP_SMALLEST = 256, SMALLEST = 512;
 	/** The parser recurses once per level of nesting, which a thread's default stack holds only to about 512 loops. */
 	private static final long PARSE_STACK_BYTES = 128L * 1024 * 1024;
-	/** ScalingAssertions stops after a minute, but only between runs. */
-	private static final long SCALING_TIMEOUT_SECONDS = 120;
 
 	@Nonnull
 	private static DetailAST argumentOf(@Nonnull DetailAST call) {
@@ -92,14 +90,13 @@ public class AstResolveScalingTest {
 		return calls;
 	}
 
-	/** How long {@code patternVariableInScope} takes to find no {@code s} in scope at {@code read}, from a cold per-root memo. */
-	private static long nanosToFindNoPattern(int size, @Nonnull DetailAST read) {
-		ProvenTypes.clearForRoot();
-		final var start = System.nanoTime();
-		final var pattern = AstResolve.patternVariableInScope(read, "s");
-		final var nanos = System.nanoTime() - start;
-		assertNull(pattern);
-		return nanos;
+	/** A class declaring {@code String outer()}, then {@code depth} classes nested in it, the innermost making a call. */
+	@Nonnull
+	private static DetailAST nestedClasses(int depth) throws Exception {
+		return parse(
+				"class P {\nString outer() {\nreturn null;\n}\n" + "class C {\n".repeat(depth)
+						+ "void m(Object o) {\nz(o);\n}\n" + "}\n".repeat(depth + 1)
+		);
 	}
 
 	/** A method whose pattern binds {@code s} for one call, then {@code depth} nested {@code while} loops, the innermost reading it. */
@@ -167,8 +164,38 @@ public class AstResolveScalingTest {
 		return parse(source.toString());
 	}
 
+	private static long workToFindNoPattern(int size, @Nonnull DetailAST read) {
+		ProvenTypes.clearForRoot();
+		final var start = WorkCounter.count();
+		final var pattern = AstResolve.patternVariableInScope(read, "s");
+		final var work = WorkCounter.count() - start;
+		assertNull(pattern);
+		return work;
+	}
+
+	@CsvSource({"outer, String", "missing, "})
+	@ParameterizedTest
+	@Scaling
+	public void testMethodReturnTypeFromTheInnermostOfNestedClassesScalesLinearly(
+			@Nonnull String method, @Nullable String expected
+	) throws Exception {
+		assertScalesLinearly(
+				CHAIN_SMALLEST,
+				CHAIN_LARGEST,
+				size -> lastRead(nestedClasses(size)),
+				(size, last) -> {
+					ProvenTypes.clearForRoot();
+					final var start = WorkCounter.count();
+					final var type = AstResolve.resolveSameFileMethodReturnType(last, method, 0);
+					final var work = WorkCounter.count() - start;
+					assertEquals(expected, type);
+					return work;
+				}
+		);
+	}
+
+	@Scaling
 	@Test
-	@Timeout(threadMode = ThreadMode.SEPARATE_THREAD, value = SCALING_TIMEOUT_SECONDS)
 	public void testPatternVariableInScopeAtEveryReadOfABlockScalesLinearly() throws Exception {
 		assertScalesLinearly(
 				SMALLEST,
@@ -178,33 +205,33 @@ public class AstResolveScalingTest {
 				).toList(),
 				(size, reads) -> {
 					ProvenTypes.clearForRoot();
-					final var start = System.nanoTime();
+					final var start = WorkCounter.count();
 					var inScope = 0;
 					for (var read : reads) {
 						if (AstResolve.patternVariableInScope(read, "s") != null)
 							++inScope;
 					}
-					final var nanos = System.nanoTime() - start;
+					final var work = WorkCounter.count() - start;
 					assertEquals(size, inScope);
-					return nanos;
+					return work;
 				}
 		);
 	}
 
+	@Scaling
 	@Test
-	@Timeout(threadMode = ThreadMode.SEPARATE_THREAD, value = SCALING_TIMEOUT_SECONDS)
 	public void testPatternVariableInScopeAtTheInnermostOfNestedLoopsScalesLinearly() throws Exception {
 		assertScalesLinearly(
 				LOOP_SMALLEST,
 				LOOP_LARGEST,
 				size -> lastRead(nestedLoops(size)),
-				AstResolveScalingTest::nanosToFindNoPattern
+				AstResolveScalingTest::workToFindNoPattern
 		);
 	}
 
 	@EnumSource(ChainShape.class)
 	@ParameterizedTest
-	@Timeout(threadMode = ThreadMode.SEPARATE_THREAD, value = SCALING_TIMEOUT_SECONDS)
+	@Scaling
 	public void testPatternVariableInScopePastAParenthesizedChainScalesLinearly(
 			@Nonnull ChainShape shape
 	) throws Exception {
@@ -212,12 +239,12 @@ public class AstResolveScalingTest {
 				CHAIN_SMALLEST,
 				CHAIN_LARGEST,
 				size -> lastRead(parenthesizedChain(shape, size)),
-				AstResolveScalingTest::nanosToFindNoPattern
+				AstResolveScalingTest::workToFindNoPattern
 		);
 	}
 
+	@Scaling
 	@Test
-	@Timeout(threadMode = ThreadMode.SEPARATE_THREAD, value = SCALING_TIMEOUT_SECONDS)
 	public void testPatternVariableIsBoundAtEveryCallScalesLinearly() throws Exception {
 		assertScalesLinearly(
 				SMALLEST,
@@ -225,15 +252,15 @@ public class AstResolveScalingTest {
 				size -> methodCalls(patternThenCalls(size)),
 				(size, calls) -> {
 					ProvenTypes.clearForRoot();
-					final var start = System.nanoTime();
+					final var start = WorkCounter.count();
 					var bound = 0;
 					for (var call : calls) {
 						if (AstResolve.patternVariableIsBound(call, "s"))
 							++bound;
 					}
-					final var nanos = System.nanoTime() - start;
+					final var work = WorkCounter.count() - start;
 					assertEquals(size + 1, bound);
-					return nanos;
+					return work;
 				}
 		);
 	}
@@ -249,6 +276,24 @@ public class AstResolveScalingTest {
 		assertEquals(expected, AstResolve.expressionTypeName(lastRead(ternaryChain(links)), null, Set.of()));
 	}
 
+	@Scaling
+	@Test
+	public void testUndeclaredTypeFromTheInnermostOfNestedClassesScalesLinearly() throws Exception {
+		assertScalesLinearly(
+				CHAIN_SMALLEST,
+				CHAIN_LARGEST,
+				size -> lastRead(nestedClasses(size)),
+				(size, last) -> {
+					ProvenTypes.clearForRoot();
+					final var start = WorkCounter.count();
+					final var body = AstResolve.sameFileTypeBody(last, "Thread");
+					final var work = WorkCounter.count() - start;
+					assertNull(body);
+					return work;
+				}
+		);
+	}
+
 	@Test
 	@Timeout(threadMode = ThreadMode.SEPARATE_THREAD, value = 10)
 	public void testVarAliasChainOnADeepChainFinishes() throws Exception {
@@ -256,8 +301,8 @@ public class AstResolveScalingTest {
 		assertEquals("java.util.List", AstResolve.resolveVariableType(last, last.getText()));
 	}
 
+	@Scaling
 	@Test
-	@Timeout(threadMode = ThreadMode.SEPARATE_THREAD, value = SCALING_TIMEOUT_SECONDS)
 	public void testVarAliasChainScalesLinearly() throws Exception {
 		assertScalesLinearly(
 				SMALLEST,
@@ -265,11 +310,11 @@ public class AstResolveScalingTest {
 				size -> lastRead(chain(size)),
 				(size, last) -> {
 					ProvenTypes.clearForRoot();
-					final var start = System.nanoTime();
+					final var start = WorkCounter.count();
 					final var type = AstResolve.resolveVariableType(last, last.getText());
-					final var nanos = System.nanoTime() - start;
+					final var work = WorkCounter.count() - start;
 					assertEquals("java.util.List", type);
-					return nanos;
+					return work;
 				}
 		);
 	}
@@ -283,8 +328,8 @@ public class AstResolveScalingTest {
 		);
 	}
 
+	@Scaling
 	@Test
-	@Timeout(threadMode = ThreadMode.SEPARATE_THREAD, value = SCALING_TIMEOUT_SECONDS)
 	public void testVariableTypeSiteScalesLinearly() throws Exception {
 		assertScalesLinearly(
 				SMALLEST,
@@ -292,11 +337,11 @@ public class AstResolveScalingTest {
 				size -> lastRead(chain(size)),
 				(size, last) -> {
 					ProvenTypes.clearForRoot();
-					final var start = System.nanoTime();
+					final var start = WorkCounter.count();
 					final var site = AstResolve.variableTypeSite(last, last.getText());
-					final var nanos = System.nanoTime() - start;
+					final var work = WorkCounter.count() - start;
 					assertEquals(TokenTypes.PARAMETER_DEF, requireNonNull(site).getType());
-					return nanos;
+					return work;
 				}
 		);
 	}

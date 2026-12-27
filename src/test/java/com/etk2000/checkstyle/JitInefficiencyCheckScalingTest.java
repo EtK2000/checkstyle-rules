@@ -2,6 +2,7 @@ package com.etk2000.checkstyle;
 
 import static com.etk2000.checkstyle.ScalingAssertions.assertScalesLinearly;
 
+import com.etk2000.checkstyle.work.WorkCounter;
 import com.puppycrawl.tools.checkstyle.JavaParser;
 import com.puppycrawl.tools.checkstyle.JavaParser.Options;
 import com.puppycrawl.tools.checkstyle.api.DetailAST;
@@ -19,21 +20,13 @@ import java.util.stream.Collectors;
 import javax.annotation.Nonnull;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Timeout;
-import org.junit.jupiter.api.Timeout.ThreadMode;
-import org.junit.jupiter.api.parallel.Isolated;
 
 /**
  * The check visits a file whose non-String operands each read the end of a {@code var} copy chain
- * in time linear in the operands. Each operand sits in a method of its own: a name read far below
- * its declaration in one block is found by walking back over the statements between them, which
- * this test does not measure.
+ * in work linear in the operands.
  */
-@Isolated
 public class JitInefficiencyCheckScalingTest {
 	private static final int CHAIN_LINKS = 8, LARGEST = 2048, SMALLEST = 256;
-	/** ScalingAssertions stops after a minute, but only between runs. */
-	private static final long SCALING_TIMEOUT_SECONDS = 120;
 
 	/**
 	 * {@code operands} methods whose {@code int} parameter is copied through {@link #CHAIN_LINKS}
@@ -76,8 +69,8 @@ public class JitInefficiencyCheckScalingTest {
 		return nodes;
 	}
 
+	@Scaling
 	@Test
-	@Timeout(threadMode = ThreadMode.SEPARATE_THREAD, value = SCALING_TIMEOUT_SECONDS)
 	public void testOperandsReadingACopyChainScaleLinearly() throws Exception {
 		assertScalesLinearly(
 				SMALLEST,
@@ -85,12 +78,12 @@ public class JitInefficiencyCheckScalingTest {
 				JitInefficiencyCheckScalingTest::operandsReadingAChain,
 				(size, input) -> {
 					final var check = new JitInefficiencyCheck();
-					final var start = System.nanoTime();
+					final var start = WorkCounter.count();
 					check.beginTree(input.getKey());
 					for (var node : input.getValue())
 						check.visitToken(node);
 					check.finishTree(input.getKey());
-					return System.nanoTime() - start;
+					return WorkCounter.count() - start;
 				}
 		);
 	}

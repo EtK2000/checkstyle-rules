@@ -6,10 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.etk2000.checkstyle.FieldInitializers.BodyOrder;
 import com.etk2000.checkstyle.FieldInitializers.Kind;
+import com.etk2000.checkstyle.work.WorkCounter;
 import com.puppycrawl.tools.checkstyle.api.TokenTypes;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.Isolated;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -19,8 +19,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-@Isolated
 public class FieldInitializersScalingTest {
+	@Scaling
 	@Test
 	public void testAnonymousClassBoundScalesLinearly() throws Exception {
 		assertScalesLinearly(
@@ -36,13 +36,14 @@ public class FieldInitializersScalingTest {
 					return FieldInitializersTest.fieldsOf(lines.toArray(String[]::new));
 				},
 				(size, fields) -> {
-					final var start = System.nanoTime();
+					final var start = WorkCounter.count();
 					assertEquals(size + 1, FieldSortingCheck.anonymousClassBound(fields).size());
-					return System.nanoTime() - start;
+					return WorkCounter.count() - start;
 				}
 		);
 	}
 
+	@Scaling
 	@Test
 	public void testDependenciesOfAWideTableScaleLinearly() throws Exception {
 		assertScalesLinearly(
@@ -57,15 +58,16 @@ public class FieldInitializersScalingTest {
 					);
 				},
 				(size, fields) -> {
-					final var start = System.nanoTime();
+					final var start = WorkCounter.count();
 					assertEquals(Map.of("TABLE", Set.of("a0")), FieldSortingCheck.fieldDependencies(fields));
-					return System.nanoTime() - start;
+					return WorkCounter.count() - start;
 				}
 		);
 	}
 
+	@Scaling
 	@Test
-	public void testEnumConstantsClassifyInLinearTime() throws Exception {
+	public void testEnumConstantsClassifyInLinearWork() throws Exception {
 		assertScalesLinearly(
 				250,
 				2000,
@@ -80,16 +82,17 @@ public class FieldInitializersScalingTest {
 					final var constants = FieldInitializersTest.membersOf(root).stream().filter(member ->
 							member.getType() == TokenTypes.ENUM_CONSTANT_DEF
 					).toList();
-					final var start = System.nanoTime();
+					final var start = WorkCounter.count();
 					assertEquals(Collections.nCopies(size, Kind.RUNS_CODE), FieldInitializers.kindsOf(constants));
 					assertEquals(Map.of(), FieldInitializers.constantReads(constants));
 					assertEquals(Map.of(), FieldInitializers.bareForwardReads(constants));
 					assertEquals(size + 1, FieldInitializers.bodyOrders(root).getFirst().names().size());
-					return System.nanoTime() - start;
+					return WorkCounter.count() - start;
 				}
 		);
 	}
 
+	@Scaling
 	@Test
 	public void testKeepsOrderScalesLinearly() throws Exception {
 		assertScalesLinearly(
@@ -116,10 +119,10 @@ public class FieldInitializersScalingTest {
 					);
 				},
 				(size, orders) -> {
-					final var start = System.nanoTime();
+					final var start = WorkCounter.count();
 					assertTrue(FieldInitializers.keepsOrder(orders.getFirst(), orders.get(1)));
 					assertTrue(FieldInitializers.keepsOrder(orders.getLast(), orders.getLast()));
-					return System.nanoTime() - start;
+					return WorkCounter.count() - start;
 				}
 		);
 	}

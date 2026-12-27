@@ -413,6 +413,14 @@ public class MultilineCallFormattingCheck extends AbstractLineLimitCheck {
 		return false;
 	}
 
+	/** Drops what would otherwise pin this file's tree and lines, the resolver behind {@link #contextReceivers} too. */
+	@Override
+	public void finishTree(@Nullable DetailAST rootAST) {
+		cachedLines = null;
+		contextReceivers.clear();
+		ProvenTypes.clearForRoot();
+	}
+
 	@Nonnull
 	@Override
 	public int[] getDefaultTokens() {

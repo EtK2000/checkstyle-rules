@@ -3,12 +3,13 @@ package com.etk2000.checkstyle;
 import static com.etk2000.checkstyle.ScalingAssertions.assertScalesLinearly;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.Isolated;
+import com.etk2000.checkstyle.work.WorkCounter;
 
-@Isolated
+import org.junit.jupiter.api.Test;
+
 public class JavaNumericLiteralsScalingTest {
 	/** The lexer bounds no literal's length, and {@link java.math.BigInteger} parses in quadratic time. */
+	@Scaling
 	@Test
 	public void integralValueOnALongLiteralScalesLinearly() throws Exception {
 		assertScalesLinearly(
@@ -16,9 +17,9 @@ public class JavaNumericLiteralsScalingTest {
 				4000,
 				"1"::repeat,
 				(size, digits) -> {
-					final var start = System.nanoTime();
+					final var start = WorkCounter.count();
 					assertNull(JavaNumericLiterals.integralValue(digits));
-					return System.nanoTime() - start;
+					return WorkCounter.count() - start;
 				}
 		);
 	}

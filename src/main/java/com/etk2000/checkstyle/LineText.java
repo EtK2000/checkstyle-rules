@@ -20,9 +20,10 @@ public final class LineText {
 	 */
 	@CheckReturnValue
 	public static int charIndexOfColumn(@Nonnull String line, int column) {
-		return column < 0 || column > line.codePointCount(0, line.length())
-				? -1
-				: line.offsetByCodePoints(0, column);
+		final var codePoints = line.codePointCount(0, line.length());
+		if (column < 0 || column > codePoints)
+			return -1;
+		return codePoints == line.length() ? column : line.offsetByCodePoints(0, column);
 	}
 
 	/**

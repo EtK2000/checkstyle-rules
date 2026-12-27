@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.etk2000.checkstyle.ast.AstQuery;
+import com.etk2000.checkstyle.work.WorkCounter;
 import com.puppycrawl.tools.checkstyle.JavaParser;
 import com.puppycrawl.tools.checkstyle.api.AuditEvent;
 import com.puppycrawl.tools.checkstyle.api.FileContents;
@@ -1066,10 +1067,11 @@ public class PreferImportCheckTest {
 
 	/**
 	 * The homonym census groups a file's reports by simple name in one pass, so a file of {@code size}
-	 * homonyms, each silencing the others, takes time linear in {@code size}. They share one simple
+	 * homonyms, each silencing the others, takes work linear in {@code size}. They share one simple
 	 * name, so the scope lookup answers each from the one memoized member type lookup, and only the
 	 * census grows.
 	 */
+	@Scaling
 	@Test
 	public void testMultiFqnCensusScalesLinearly() throws Exception {
 		final var tokens =
@@ -1088,14 +1090,15 @@ public class PreferImportCheckTest {
 				(size, input) -> {
 					final var check = new PreferImportCheck();
 					check.setFileContents(new FileContents(input.getKey()));
-					final var start = System.nanoTime();
+					ReflectionUtil.clearCache();
+					final var start = WorkCounter.count();
 					check.beginTree(input.getValue());
 					for (var node : AstQuery.collectMatching(input.getValue(), node -> tokens.contains(node.getType())))
 						check.visitToken(node);
 					check.finishTree(input.getValue());
-					final var elapsed = System.nanoTime() - start;
+					final var work = WorkCounter.count() - start;
 					assertEquals(Set.of(), check.getViolations());
-					return elapsed;
+					return work;
 				}
 		);
 	}

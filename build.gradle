@@ -30,6 +30,17 @@ abstract class PluginJarArgument implements CommandLineArgumentProvider {
 	}
 }
 
+/** Runs the tests under the agent that counts the work of the production classes. */
+abstract class WorkAgentArgument implements CommandLineArgumentProvider {
+	@Classpath
+	abstract ConfigurableFileCollection getJar()
+
+	@Override
+	Iterable<String> asArguments() {
+		['-javaagent:' + jar.singleFile.absolutePath, '-DworkAgentJar=' + jar.singleFile.absolutePath]
+	}
+}
+
 java {
 	toolchain {
 		languageVersion = JavaLanguageVersion.of(21)
@@ -71,6 +82,7 @@ dependencies {
 	testImplementation "com.puppycrawl.tools:checkstyle:${checkstyleVersion}"
 	testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
 	testImplementation 'org.junit.platform:junit-platform-launcher'
+	testImplementation 'org.ow2.asm:asm:9.8'
 }
 
 // checkstyle brings slf4j-simple, a second SLF4J provider next to the one in Gradle's API jar, which
@@ -79,10 +91,34 @@ configurations.testRuntimeClasspath {
 	exclude group: 'org.slf4j', module: 'slf4j-simple'
 }
 
+// only the manifest: the JVM finds the agent class on the test classpath
+tasks.register('workAgentJar', Jar) {
+	archiveClassifier = 'work-agent'
+	manifest {
+		attributes 'Premain-Class': 'com.etk2000.checkstyle.work.WorkInstrumenter'
+	}
+}
+
+// the tests marked @Scaling, one at a time since the work count is one for the whole JVM
+tasks.register('scalingTest', Test) {
+	description = 'Checks that the work of the code under measure grows linearly with its input.'
+	group = LifecycleBasePlugin.VERIFICATION_GROUP
+	testClassesDirs = sourceSets.test.output.classesDirs
+	classpath = sourceSets.test.runtimeClasspath
+	useJUnitPlatform {
+		includeTags 'scaling'
+	}
+	maxHeapSize = '2g'
+	reports.html.required = project.hasProperty('htmlTestReport')
+	jvmArgumentProviders.add(objects.newInstance(WorkAgentArgument).tap { jar.from(tasks.named('workAgentJar')) })
+}
+
 test {
-	useJUnitPlatform()
-	// classes run concurrently, the methods of one class in sequence; a class timing its code or
-	// swapping a JVM-wide setting (Locale, System.out/err) is @Isolated
+	useJUnitPlatform {
+		excludeTags 'scaling'
+	}
+	// classes run concurrently, the methods of one class in sequence; a class swapping a JVM-wide
+	// setting (Locale, System.out/err) is @Isolated
 	systemProperty 'junit.jupiter.execution.parallel.enabled', 'true'
 	systemProperty 'junit.jupiter.execution.parallel.mode.classes.default', 'concurrent'
 	systemProperty 'junit.jupiter.execution.parallel.mode.default', 'same_thread'
@@ -125,6 +161,7 @@ tasks.register('checkstyleImportControl', Checkstyle) {
 tasks.named('check') {
 	dependsOn 'checkstyleTestResources'
 	dependsOn 'checkstyleImportControl'
+	dependsOn 'scalingTest'
 }
 
 // When a Checkstyle task fails because a *check* threw an exception (rather than

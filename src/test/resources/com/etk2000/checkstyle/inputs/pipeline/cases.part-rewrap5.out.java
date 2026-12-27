@@ -134,6 +134,20 @@ class T {
 }
 // === end ===
 
+// === case: rewrap_class_annotation_values ===
+@Allowed(
+		!(3000000000L > first
+				&& bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb)
+)
+@Maxima(
+		3000000000L
+				+ bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+)
+class T {
+	long value;
+}
+// === end ===
+
 // === case: rewrap_comparison_tail_call_split ===
 class T {
 	long m(int k) {
@@ -230,6 +244,44 @@ class T {
 				: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 		); i < k; ++i)
 			use(i);
+	}
+}
+// === end ===
+
+// === case: rewrap_guard_anonymous_class_fields ===
+class T {
+	void m(Object obj) {
+		switch (obj) {
+			case Long value when matches(new Filter() {
+				final boolean loose = !(enabled
+						&& check(3000000000L, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb));
+			}) -> use(value);
+			case String text when matches(new Filter() {
+				final boolean strict = enabled
+						&& check(3000000000L, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb);
+			}) -> use(text);
+			default -> use(obj);
+		}
+	}
+}
+// === end ===
+
+// === case: rewrap_guard_block_lambda_lines ===
+class T {
+	void m(Object obj) {
+		switch (obj) {
+			case Long value when names.stream().anyMatch(name -> {
+				log(name);
+				return !(enabled
+						&& check(3000000000L, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb));
+			}) -> use(value);
+			case String text when names.stream().anyMatch(name -> {
+				log(name);
+				return enabled
+						&& check(3000000000L, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb);
+			}) -> use(text);
+			default -> use(obj);
+		}
 	}
 }
 // === end ===

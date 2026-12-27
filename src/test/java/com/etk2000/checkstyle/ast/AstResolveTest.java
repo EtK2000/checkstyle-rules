@@ -3,6 +3,7 @@ package com.etk2000.checkstyle.ast;
 import static com.etk2000.checkstyle.ast.AstTestSupport.findFirst;
 import static com.etk2000.checkstyle.ast.AstTestSupport.findMethod;
 import static com.etk2000.checkstyle.ast.AstTestSupport.parseSource;
+import static com.etk2000.checkstyle.ast.AstTestSupport.probeArguments;
 import static com.etk2000.checkstyle.ast.AstTestSupport.root;
 import static java.util.Objects.requireNonNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -12,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.etk2000.checkstyle.ProvenTypes;
+import com.puppycrawl.tools.checkstyle.DetailAstImpl;
 import com.puppycrawl.tools.checkstyle.api.DetailAST;
 import com.puppycrawl.tools.checkstyle.api.TokenTypes;
 import com.puppycrawl.tools.checkstyle.utils.TokenUtil;
@@ -24,13 +26,41 @@ import org.junit.jupiter.params.provider.MethodSource;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.function.BiFunction;
 import java.util.stream.Stream;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 public class AstResolveTest {
+	@Nonnull
+	private static String allLookups(@Nonnull DetailAST from, @Nonnull String name) {
+		return typeAndDeclarator(from, name) + ' ' + AstResolve.variableIsBound(from, name) + ' '
+				+ AstResolve.variableIsDeclaredInScope(from, name) + ' '
+				+ nameAndLine(AstResolve.variableTypeSite(from, name)) + ' '
+				+ AstResolve.variableTypeArgumentName(from, name, 0);
+	}
+
+	/**
+	 * What {@code lookup} answers for the name each {@code probe} call in {@code root} is passed, in source
+	 * order, the calls asked last to first with {@code reversed}.
+	 */
+	@Nonnull
+	private static List<String> atEachProbe(
+			@Nonnull DetailAST root, boolean reversed, @Nonnull BiFunction<DetailAST, String, String> lookup
+	) {
+		final var arguments = probeArguments(root);
+		final var answers = new String[arguments.size()];
+		for (var asked = 0; asked < arguments.size(); ++asked) {
+			final var index = reversed ? arguments.size() - 1 - asked : asked;
+			final var read = arguments.get(index);
+			answers[index] = lookup.apply(read, requireNonNull(findFirst(read, TokenTypes.IDENT)).getText());
+		}
+		return List.of(answers);
+	}
+
 	/** A call of {@code methodName} in {@code source}, qualified or not, searched for from the end of the file. */
 	@Nonnull
 	private static DetailAST callOf(@Nonnull String source, @Nonnull String methodName) throws Exception {
@@ -1158,6 +1188,26 @@ public class AstResolveTest {
 						"char[] chars = null; class Inner { void h() { probe(T.this.chars); } }",
 						"char[]"
 				),
+				Arguments.of(
+						"a record's static field is no accessor of a bare call",
+						"static char[] pick() { return null; } record R(int a) { static String pick; void g() { probe(pick()); } }",
+						"char[]"
+				),
+				Arguments.of(
+						"a record's static field is no accessor through a typed receiver",
+						"record R(int a) { static String pick; char[] pick() { return null; } } void m(R r) { probe(r.pick()); }",
+						null
+				),
+				Arguments.of(
+						"field of a local class named by its type is not resolved",
+						"void m() { class Box { static String items; } probe(Box.items); }",
+						null
+				),
+				Arguments.of(
+						"field of an inherited member type named by its type is not resolved",
+						"static class Base { static class Deep { static char[] items; } } static class Sub extends Base { void m() { probe(Deep.items); } }",
+						null
+				),
 				Arguments.of("literal", "void m() { probe(1); }", null)
 		);
 	}
@@ -1175,6 +1225,15 @@ public class AstResolveTest {
 				return found;
 		}
 		return null;
+	}
+
+	@Nonnull
+	private static String nameAndLine(@Nullable DetailAST declarator) {
+		if (declarator == null)
+			return "none";
+
+		final var name = declarator.findFirstToken(TokenTypes.IDENT);
+		return name.getText() + '@' + name.getLineNo();
 	}
 
 	private static Stream<Arguments> obscuringReceiverProvider() {
@@ -1411,6 +1470,317 @@ public class AstResolveTest {
 	private static DetailAST probeArgument(@Nonnull DetailAST root) {
 		final var arguments = requireNonNull(requireNonNull(findProbeCall(root)).findFirstToken(TokenTypes.ELIST));
 		return requireNonNull(arguments.getFirstChild());
+	}
+
+	@Nonnull
+	private static DetailAST probingClass(@Nonnull String classBody) throws Exception {
+		return parseSource("class T { static Object probe(Object o) { return o; } static void z() {}\n" + classBody + "\n}");
+	}
+
+	@Nonnull
+	private static Arguments readOrder(
+			@Nonnull String description, @Nonnull String classBody, @Nonnull String... expected
+	) {
+		return Arguments.of(description, classBody, List.of(expected));
+	}
+
+	/** Each body starts on line 2. */
+	private static Stream<Arguments> readOrderProvider() {
+		return Stream.of(
+				readOrder(
+						"before and after the local, by line",
+						"char[] items;\nvoid m() { probe(items);\nString items = null;\nprobe(items); }",
+						"char[] items@2",
+						"String items@4"
+				),
+				readOrder(
+						"before and after the local, by column",
+						"char[] items;\nvoid m() { probe(items); String items = null; probe(items); }",
+						"char[] items@2",
+						"String items@3"
+				),
+				readOrder(
+						"sibling blocks and between them",
+						"char[] items;\nvoid m() { {\nString items = null; probe(items); }\nprobe(items);\n{ int[] items = null; probe(items); } }",
+						"String items@4",
+						"char[] items@2",
+						"int[] items@6"
+				),
+				readOrder(
+						"methods, one parameter hiding the field",
+						"long[] items;\nvoid a(String items) { probe(items); }\nvoid b(char[] items) { probe(items); }\n"
+								+ "void c() { int[] items = null; probe(items); }\nvoid d() { probe(items); }",
+						"String items@3",
+						"char[] items@4",
+						"int[] items@5",
+						"long[] items@2"
+				),
+				readOrder(
+						"nested classes and the outer one",
+						"static class A { String items; void m() { probe(items); } }\n"
+								+ "static class B { char[] items; void m() { probe(items); } }\nint[] items; void m() { probe(items); }",
+						"String items@2",
+						"char[] items@3",
+						"int[] items@4"
+				),
+				readOrder(
+						"field above and below",
+						"void a() { probe(items); }\nchar[] items;\nvoid b() { probe(items); }",
+						"char[] items@3",
+						"char[] items@3"
+				),
+				readOrder(
+						"anonymous bodies under a parameter",
+						"void m(char[] items) { new Object() { void g() {\nString items = null; probe(items); } };\nprobe(items);\n"
+								+ "new Object() { int[] items; void g() { probe(items); } }; }",
+						"String items@3",
+						"char[] items@2",
+						"int[] items@5"
+				),
+				readOrder(
+						"local classes, one with a field of its own",
+						"void m() { String items = null;\nclass L { void h() { probe(items); } }\n"
+								+ "class K { char[] items; void h() { probe(items); } }\nprobe(items); }",
+						"String items@2",
+						"char[] items@4",
+						"String items@2"
+				),
+				readOrder(
+						"nested blocks and a lambda around the local",
+						"char[] items;\nvoid m() { { probe(items); }\nString items = null;\n{ { probe(items); } Runnable r = () -> probe(items); } }",
+						"char[] items@2",
+						"String items@4",
+						"String items@4"
+				),
+				readOrder(
+						"naked, typed and var lambda parameters, then a local",
+						"char[] items;\nvoid m(java.util.List<String> l) {\nl.forEach(items -> probe(items));\n"
+								+ "l.forEach((String items) -> probe(items));\nl.forEach((var items) -> probe(items));\n"
+								+ "Object items = null; probe(items); }",
+						"null none",
+						"String items@5",
+						"null items@6",
+						"Object items@7"
+				),
+				readOrder(
+						"implicit lambda parameters",
+						"String items;\nvoid m(java.util.Map<String, String> l) { l.forEach((items, v) -> probe(items)); }",
+						"null items@3"
+				),
+				readOrder(
+						"sibling loops",
+						"char[] items;\nvoid m(String[] xs, int[][] ys) { for (String items : xs) probe(items);\n"
+								+ "for (int[] items : ys) probe(items);\nfor (Object items = null; items == null; ) probe(items);\nprobe(items); }",
+						"String items@3",
+						"int[] items@4",
+						"Object items@5",
+						"char[] items@2"
+				),
+				readOrder(
+						"try local, catches, finally",
+						"char[] items;\nvoid m() { try { String items = null; probe(items); }\n"
+								+ "catch (IllegalStateException items) { probe(items); }\ncatch (RuntimeException items) { probe(items); }\n"
+								+ "finally { probe(items); }\nprobe(items); }",
+						"String items@3",
+						"IllegalStateException items@4",
+						"RuntimeException items@5",
+						"char[] items@2",
+						"char[] items@2"
+				),
+				readOrder(
+						"resources, catch, finally",
+						"char[] items;\nvoid m() throws Exception { try (java.io.InputStream items = null) { probe(items); }\n"
+								+ "catch (java.io.IOException e) { probe(items); }\nfinally { probe(items); }\n"
+								+ "try (java.io.Reader items = null) { probe(items); } }",
+						"java.io.InputStream items@3",
+						"char[] items@2",
+						"char[] items@2",
+						"java.io.Reader items@6"
+				),
+				readOrder(
+						"resource naming an existing local",
+						"void m() throws Exception { java.io.Reader items = null;\ntry (items) { probe(items); }\n"
+								+ "try (items; java.io.Reader b = null) { probe(items); probe(b); } }",
+						"java.io.Reader items@2",
+						"java.io.Reader items@2",
+						"java.io.Reader b@4"
+				),
+				readOrder(
+						"case groups before, in and after the declaring one",
+						"char[] items;\nvoid m(int k) { switch (k) {\ncase 1: probe(items); break;\n"
+								+ "case 2: String items = null; probe(items); break;\ncase 3: items = null; probe(items); break;\n"
+								+ "default: items = null; probe(items); }\nprobe(items); }",
+						"char[] items@2",
+						"String items@5",
+						"String items@5",
+						"String items@5",
+						"char[] items@2"
+				),
+				readOrder(
+						"case groups before an empty last one",
+						"char[] items;\nvoid m(int k) { switch (k) {\ncase 1: probe(items); break;\n"
+								+ "case 2: String items = null; probe(items); break;\ndefault: } }",
+						"char[] items@2",
+						"String items@5"
+				),
+				readOrder(
+						"local of a switch nested in an earlier group",
+						"char[] items;\nvoid m(int k) { switch (k) {\n"
+								+ "case 1: switch (k) { case 5: String items = null; probe(items); } break;\ncase 2: probe(items); } }",
+						"String items@4",
+						"char[] items@2"
+				),
+				readOrder(
+						"switch rules",
+						"char[] items;\nvoid m(int k) { switch (k) {\ncase 1 -> { String items = null; probe(items); }\n"
+								+ "case 2 -> { int[] items = null; probe(items); }\ndefault -> probe(items); } }",
+						"String items@4",
+						"int[] items@5",
+						"char[] items@2"
+				),
+				readOrder(
+						"multi-declarators with C-style arrays",
+						"Object first, items[];\nvoid m() { probe(items); probe(first);\n"
+								+ "String first[] = null, items = null; probe(items); probe(first); }",
+						"Object[] items@2",
+						"Object first@2",
+						"String items@4",
+						"String[] first@4"
+				),
+				readOrder(
+						"declarator reading itself",
+						"char[] items;\nvoid m() { Object first = probe(items),\nitems = probe(items = null); probe(items); }",
+						"char[] items@2",
+						"Object items@4",
+						"Object items@4"
+				),
+				readOrder(
+						"two names interleaved",
+						"char[] a;\nlong[] b;\nvoid m() { probe(a); probe(b);\nString a = null; probe(a); probe(b);\n"
+								+ "int[] b = null; probe(a); probe(b); }",
+						"char[] a@2",
+						"long[] b@3",
+						"String a@5",
+						"long[] b@3",
+						"String a@5",
+						"int[] b@6"
+				),
+				readOrder(
+						"static and instance initializers",
+						"static char[] items;\nstatic { probe(items); String items = null; probe(items); }\n"
+								+ "{ int[] items = null; probe(items); }\n{ probe(items); }",
+						"char[] items@2",
+						"String items@3",
+						"int[] items@4",
+						"char[] items@2"
+				),
+				readOrder(
+						"record component, constructors and methods",
+						"record R(char[] items) {\nR { probe(items); }\nR(String items) { this(items.toCharArray()); probe(items); }\n"
+								+ "void g() { probe(items); }\nvoid h() { int[] items = null; probe(items); } }",
+						"char[] items@2",
+						"String items@4",
+						"char[] items@2",
+						"int[] items@6"
+				),
+				readOrder(
+						"enum constants, a constant's body, a local hiding one",
+						"enum E { A { void f() { probe(A); probe(items); } },\nB;\nchar[] items;\n"
+								+ "void f() { probe(B); String A = null; probe(A); } }",
+						"E A@2",
+						"char[] items@4",
+						"E B@3",
+						"String A@5"
+				),
+				readOrder(
+						"fields of two supertypes, one declared again",
+						"static class B1 { String items; }\nstatic class B2 { char[] items; }\n"
+								+ "static class S1 extends B1 { void m() { probe(items); } }\n"
+								+ "static class S2 extends B2 { void m() { probe(items); } }\n"
+								+ "static class S3 extends B1 { int[] items; void m() { probe(items); } }",
+						"String items@2",
+						"char[] items@3",
+						"int[] items@6"
+				),
+				readOrder(
+						"supertype named like a later local class, inside that class, and after it",
+						"static class Base { char[] items; }\nvoid m() { new Base() { void g() { probe(items); } };\n"
+								+ "class Base { String items; void h() { new Base() { void g() { probe(items); } }; } }\n"
+								+ "new Base() { void g() { probe(items); } }; }",
+						"char[] items@2",
+						"String items@4",
+						"String items@4"
+				),
+				readOrder(
+						"supertype named like a local class, before and after it on one line",
+						"static class Base { char[] items; }\nvoid m() { new Base() { void g() { probe(items); } }; "
+								+ "class Base { String items; } new Base() { void g() { probe(items); } }; }",
+						"char[] items@2",
+						"String items@3"
+				),
+				readOrder(
+						"local classes of a closed block and of an earlier case group",
+						"static class Base { char[] items; }\nvoid m(int k) { { class Base { String items; } }\n"
+								+ "new Base() { void g() { probe(items); } };\n"
+								+ "switch (k) { case 1: class Base { int[] items; } break;\n"
+								+ "case 2: new Base() { void g() { probe(items); } }; } }",
+						"char[] items@2",
+						"char[] items@2"
+				),
+				readOrder(
+						"supertypes of one name at two levels, plain and qualified",
+						"static class Base { String items; }\n"
+								+ "static class A { static class Base { char[] items; } static class Mid extends Base {}\n"
+								+ "static class S extends Base { void m() { probe(items); } } }\n"
+								+ "static class S extends Base { void m() { probe(items); } }\n"
+								+ "static class Q extends A.Mid { void m() { probe(items); } }\n"
+								+ "static class D extends A.Base { void m() { probe(items); } }",
+						"char[] items@3",
+						"String items@2",
+						"char[] items@3",
+						"char[] items@3"
+				),
+				readOrder(
+						"supertype declared below its use, named like one further out",
+						"static class Base { String items; }\nstatic class A {\n"
+								+ "static class S extends Base { void m() { probe(items); } }\n"
+								+ "static class Base { char[] items; } }",
+						"char[] items@5"
+				),
+				readOrder(
+						"member types of one name inherited by two enclosing classes",
+						"static class A { static class Deep { String items; } }\n"
+								+ "static class B { static class Deep { char[] items; } }\nstatic class Mid extends B {}\n"
+								+ "static class Out extends A { static class In extends Mid {\n"
+								+ "static class U extends Deep { void m() { probe(items); } } }\n"
+								+ "static class V extends Deep { void m() { probe(items); } } }",
+						"char[] items@3",
+						"String items@2"
+				),
+				readOrder(
+						"field hidden by the nearer supertype, and one two links up",
+						"static class Top { String items; char[] other; }\nstatic class Mid extends Top { int items; }\n"
+								+ "static class Sub extends Mid { void m() { probe(items); probe(other); } }",
+						"null items@3",
+						"char[] other@2"
+				),
+				readOrder(
+						"annotation type hiding an outer type, and declaring types of its own",
+						"interface Base { String items = null; }\nstatic class Holder { @interface Base { char[] items = {}; }\n"
+								+ "abstract static class Sub implements Base { void m() { probe(items); } } }\n"
+								+ "@interface Ann { class Deep { int[] items; }\n"
+								+ "class Use extends Deep { void m() { probe(items); } } }",
+						"char[] items@3",
+						"int[] items@5"
+				),
+				// the pattern gives the type, and is no declarator
+				readOrder(
+						"pattern, field and later local",
+						"long[] items;\nvoid m(Object o) { if (o instanceof String items) probe(items);\nchar[] items = null; probe(items); }",
+						"String items@2",
+						"char[] items@4"
+				)
+		);
 	}
 
 	@Nullable
@@ -1781,6 +2151,9 @@ public class AstResolveTest {
 				),
 				Arguments.of("parameter binding the whole body", "void m(char[] items) { probe(items); }", "char[]"),
 				Arguments.of(
+						"parameter after a receiver parameter", "void m(T this, char[] items) { probe(items); }", "char[]"
+				),
+				Arguments.of(
 						"catch parameter binding the whole block",
 						"void m() { try { z(); } catch (RuntimeException items) { probe(items); } }",
 						"RuntimeException"
@@ -2069,12 +2442,15 @@ public class AstResolveTest {
 		);
 	}
 
+	@Nonnull
+	private static String typeAndDeclarator(@Nonnull DetailAST from, @Nonnull String name) {
+		return AstResolve.resolveVariableType(from, name) + ' '
+				+ nameAndLine(AstResolve.variableDeclarator(from, name));
+	}
+
 	@Nullable
 	private static String typeAtProbe(@Nonnull String classBody, @Nonnull String varName) throws Exception {
-		final var root = parseSource(
-				"class T { static Object probe(Object o) { return o; } static void z() {} " + classBody + " }"
-		);
-		return AstResolve.resolveVariableType(probeArgument(root), varName);
+		return AstResolve.resolveVariableType(probeArgument(probingClass(classBody)), varName);
 	}
 
 	@Nullable
@@ -2271,6 +2647,23 @@ public class AstResolveTest {
 				typeOfProbeArgument("static class Bag {} void m(Bag b) { probe(b); }"),
 				"the name still resolves; refusing it is the caller's job"
 		);
+	}
+
+	@Test
+	public void testFieldOfANamedTypeReadsTheNearestDeclaration() throws Exception {
+		final var body = "static class Box { static char[] items; }\n"
+				+ "static class A { static class Box { static String items; } void m() { probe(Box.items); } }\n"
+				+ "void m() { probe(Box.items); }";
+		for (var reversed : List.of(false, true)) {
+			assertEquals(
+					List.of("String", "char[]"),
+					atEachProbe(
+							probingClass(body),
+							reversed,
+							(from, name) -> String.valueOf(AstResolve.expressionTypeName(from, null, Set.of()))
+					)
+			);
+		}
 	}
 
 	@Test
@@ -2488,6 +2881,32 @@ public class AstResolveTest {
 		final var ast = parseSource("class T { void f() { Xyz custom = null; custom.method().other(); } }");
 		final var methodCall = findFirst(ast, TokenTypes.METHOD_CALL);
 		assertNull(AstResolve.getReceiverTypeName(methodCall, null, Set.of()));
+	}
+
+	@Test
+	public void testInheritedFieldOfASupertypeThatIsNotResolved() throws Exception {
+		final var bodies = List.of(
+				"static class Base { static class Deep { char[] items; } }\n"
+						+ "Object g() { return new Base() { class Use extends Deep { void m() { probe(items); } } }; }",
+				"interface Face { class Mid { static class Deep { char[] items; } } }\n"
+						+ "static class Holder implements Face { static class Sub extends Mid {\n"
+						+ "static class Use extends Deep { void m() { probe(items); } } } }",
+				"static class Base { static class Deep { char[] items; } }\nstatic class Sub extends Base {}\n"
+						+ "static class Use extends Sub.Deep { void m() { probe(items); } }"
+		);
+		for (var body : bodies) {
+			assertEquals(
+					"null none false false none null", allLookups(probeArguments(probingClass(body)).getFirst(), "items")
+			);
+		}
+	}
+
+	@Test
+	public void testNakedLambdaParameterHidesAFieldInEveryLookup() throws Exception {
+		final var root = probingClass(
+				"Class<String> items;\nvoid m(java.util.List<String> l) { l.forEach(items -> probe(items)); }"
+		);
+		assertEquals("null none true true none null", allLookups(probeArguments(root).getFirst(), "items"));
 	}
 
 	/**
@@ -3271,6 +3690,82 @@ public class AstResolveTest {
 	}
 
 	@Test
+	public void testVarCopiesReadTheNameWhereTheyAreWritten() throws Exception {
+		final var body = "char[] items;\nvoid m() { var a = items;\nString items = null;\nvar b = items; probe(a); probe(b); }";
+		final BiFunction<DetailAST, String, String> typeAndSite = (from, name) ->
+				AstResolve.resolveVariableType(from, name) + ' ' + nameAndLine(AstResolve.variableTypeSite(from, name));
+		for (var reversed : List.of(false, true)) {
+			assertEquals(
+					List.of("char[] items@2", "String items@4"), atEachProbe(probingClass(body), reversed, typeAndSite)
+			);
+		}
+	}
+
+	@MethodSource("readOrderProvider")
+	@ParameterizedTest(name = "{0}")
+	public void testVariableBindingIsIndependentOfReadOrder(
+			@Nonnull String description, @Nonnull String classBody, @Nonnull List<String> expected
+	) throws Exception {
+		for (var reversed : List.of(false, true)) {
+			final var root = probingClass(classBody);
+			assertEquals(expected, atEachProbe(root, reversed, AstResolveTest::typeAndDeclarator));
+			for (var read : probeArguments(root))
+				assertTrue(AstResolve.variableIsBound(read, requireNonNull(findFirst(read, TokenTypes.IDENT)).getText()));
+		}
+	}
+
+	@Test
+	public void testVariableBindingIsPerFile() throws Exception {
+		final var local = probeArguments(probingClass("void m() { String items = null; probe(items); }")).getFirst();
+		final var parameter = probeArguments(probingClass("void m(char[] items) { probe(items); }")).getFirst();
+		final var unbound = probeArguments(probingClass("void m() { probe(items); }")).getFirst();
+		assertEquals("String items@2", typeAndDeclarator(local, "items"));
+		assertEquals("char[] items@2", typeAndDeclarator(parameter, "items"));
+		assertEquals("null none", typeAndDeclarator(unbound, "items"));
+		assertFalse(AstResolve.variableIsBound(unbound, "items"));
+		assertEquals("String items@2", typeAndDeclarator(local, "items"));
+	}
+
+	@Test
+	public void testVariableDeclaratorComesFromTheAskedTree() throws Exception {
+		final var body = "void m() { String items = null; probe(items); }";
+		final var first = probingClass(body);
+		final var second = probingClass(body);
+		for (var root : List.of(first, second, first)) {
+			assertSame(
+					findFirst(root, TokenTypes.VARIABLE_DEF),
+					AstResolve.variableDeclarator(probeArguments(root).getFirst(), "items")
+			);
+		}
+	}
+
+	@Test
+	public void testVariableDeclaratorFromEachOriginNode() throws Exception {
+		final var withLocal = probingClass("char[] items;\nvoid m() { String items = null; }");
+		final var local =
+				requireNonNull(findFirst(requireNonNull(findMethod(withLocal, "m")), TokenTypes.VARIABLE_DEF));
+		final var fromLocal = new ArrayList<String>();
+		for (var part = local.getFirstChild(); part != null; part = part.getNextSibling()) {
+			fromLocal.add(
+					TokenUtil.getTokenName(part.getType()) + ' ' + nameAndLine(AstResolve.variableDeclarator(part, "items"))
+			);
+		}
+		assertEquals(List.of("MODIFIERS items@2", "TYPE items@2", "IDENT items@3", "ASSIGN items@3"), fromLocal);
+		assertEquals("items@2", nameAndLine(AstResolve.variableDeclarator(local, "items")));
+		assertEquals("items@3", nameAndLine(AstResolve.variableDeclarator(local.getNextSibling(), "items")));
+		assertEquals("items@2", nameAndLine(AstResolve.variableDeclarator(local.getParent(), "items")));
+		assertEquals("items@3", nameAndLine(AstResolve.variableDeclarator(local.getParent().getLastChild(), "items")));
+
+		final var method = requireNonNull(findMethod(probingClass("char[] items;\nvoid m(String items) { }"), "m"));
+		assertEquals("items@2", nameAndLine(AstResolve.variableDeclarator(method, "items")));
+		for (var part : List.of(TokenTypes.PARAMETERS, TokenTypes.SLIST)) {
+			assertEquals(
+					"items@3", nameAndLine(AstResolve.variableDeclarator(method.findFirstToken(part), "items"))
+			);
+		}
+	}
+
+	@Test
 	public void testVariableIsBound() throws Exception {
 		final var pattern =
 				parseSource("class T { void m(Object o) { if (o instanceof String[] arr) { arr.toString(); } } }");
@@ -3322,6 +3817,47 @@ public class AstResolveTest {
 	}
 
 	@Test
+	public void testVariableIsDeclaredInScopeOfAnInheritedField() throws Exception {
+		final var expectedByBody = Map.of(
+				"static class Base { char[] items; }\nstatic class Sub extends Base { void m() { probe(items); } }",
+				"char[] items@2 true false items@2 null",
+				"String items;\nstatic class Base { char[] items; }\nclass Sub extends Base { void m() { probe(items); } }",
+				"char[] items@3 true true items@3 null",
+				"static class Base { char[] items; }\nvoid m() { String items = null;\nnew Base() { void g() { probe(items); } }; }",
+				"char[] items@2 true true items@2 null",
+				"enum E { A { void f() { probe(items); } };\nchar[] items; void f() {} }",
+				"char[] items@3 true true items@3 null"
+		);
+		for (var entry : expectedByBody.entrySet()) {
+			final var expected = entry.getValue();
+			final var declared = expected.contains("true true");
+			final var read = probeArguments(probingClass(entry.getKey())).getFirst();
+			assertEquals(declared, AstResolve.variableIsDeclaredInScope(read, "items"));
+			assertEquals(expected, allLookups(read, "items"));
+			assertEquals(declared, AstResolve.variableIsDeclaredInScope(read, "items"));
+		}
+	}
+
+	@Test
+	public void testVariableLookupsAtADetachedNode() throws Exception {
+		final var reads = probeArguments(
+				probingClass("char[] items;\nvoid m() { probe(items); String items = null; probe(items); }")
+		);
+		final var detached = new DetailAstImpl();
+		detached.initialize(TokenTypes.IDENT, "items");
+		assertEquals("char[] items@2", typeAndDeclarator(reads.getFirst(), "items"));
+		assertEquals("null none false false none null", allLookups(detached, "items"));
+		assertEquals("String items@3", typeAndDeclarator(reads.getLast(), "items"));
+	}
+
+	@Test
+	public void testVariableLookupsAtTheRoot() throws Exception {
+		final var root = probingClass("String items;");
+		assertEquals("null none false false none null", allLookups(root, "items"));
+		assertEquals("null none false false none null", allLookups(root.getFirstChild(), "items"));
+	}
+
+	@Test
 	public void testVariableTypeArgumentName() throws Exception {
 		final var root = requireNonNull(parseSource(
 				"import java.util.List; import java.util.Map;\n"
@@ -3333,6 +3869,20 @@ public class AstResolveTest {
 		assertEquals("List", AstResolve.variableTypeArgumentName(call, "src", 1));
 		assertNull(AstResolve.variableTypeArgumentName(call, "src", 2));
 		assertNull(AstResolve.variableTypeArgumentName(call, "nosuch", 0));
+	}
+
+	@Test
+	public void testVariableTypeArgumentNameInSiblingBlocks() throws Exception {
+		final var body =
+				"void m() { { Class<String> items = null; probe(items); }\n{ Class<Integer> items = null; probe(items); } }";
+		for (var reversed : List.of(false, true)) {
+			assertEquals(
+					List.of("String", "Integer"),
+					atEachProbe(
+							probingClass(body), reversed, (from, name) -> AstResolve.variableTypeArgumentName(from, name, 0)
+					)
+			);
+		}
 	}
 
 	@Test

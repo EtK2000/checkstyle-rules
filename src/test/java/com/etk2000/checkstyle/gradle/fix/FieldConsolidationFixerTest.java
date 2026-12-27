@@ -11,15 +11,16 @@ import com.etk2000.checkstyle.BaseCheckTest;
 import com.etk2000.checkstyle.FieldConsolidationCheck;
 import com.etk2000.checkstyle.FieldConsolidationCheckTest;
 import com.etk2000.checkstyle.LineColumns;
+import com.etk2000.checkstyle.Scaling;
 import com.etk2000.checkstyle.SourceComments;
 import com.etk2000.checkstyle.ast.AstText;
 import com.etk2000.checkstyle.ast.DocComments;
 import com.etk2000.checkstyle.gradle.fix.FixerAst.AstFunction;
+import com.etk2000.checkstyle.work.WorkCounter;
 import com.puppycrawl.tools.checkstyle.api.DetailAST;
 import com.puppycrawl.tools.checkstyle.api.TokenTypes;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -39,7 +40,6 @@ import java.util.stream.IntStream;
 
 import javax.annotation.Nonnull;
 
-@Isolated
 public class FieldConsolidationFixerTest {
 	private static final int LONG_RUN = 2000, MAX_WIDTH = 120;
 	private static final String DECLARATION_START = "private int ";
@@ -83,10 +83,9 @@ public class FieldConsolidationFixerTest {
 
 	/**
 	 * Asserts the event on the last field of the run {@code body} writes for each size is one rewrite
-	 * {@code check} accepts, answered in time linear in the run's length. Only the fixer's own pass is
-	 * timed: a call made beforehand leaves the parse of the buffer, and the verifier's analyses of it
-	 * before and after the rewrite, memoized, since checkstyle's own parse of so long a run grows
-	 * about four times per doubling.
+	 * {@code check} accepts, answered in work linear in the run's length. Only the fixer's own pass is
+	 * counted: a call made beforehand leaves the parse of the buffer, and the verifier's analyses of it
+	 * before and after the rewrite, memoized.
 	 */
 	private void assertOneRewriteScalesLinearly(
 			@Nonnull IntFunction<String[]> body, @Nonnull ObjIntConsumer<FixResult> check
@@ -104,11 +103,11 @@ public class FieldConsolidationFixerTest {
 					final var lines = rewrite.getKey();
 					FieldConsolidationFixer.clearCache();
 					assertNotNull(FixerAst.parseOrNull(lines));
-					final var start = System.nanoTime();
+					final var start = WorkCounter.count();
 					final var result = fixer.fix(lines, size, 13);
-					final var took = System.nanoTime() - start;
+					final var work = WorkCounter.count() - start;
 					assertEquals(rewrite.getValue(), result);
-					return took;
+					return work;
 				}
 		);
 	}
@@ -325,8 +324,9 @@ public class FieldConsolidationFixerTest {
 	}
 
 	@ParameterizedTest
+	@Scaling
 	@ValueSource(strings = {"", " = 1"})
-	public void testInterleavedUnverifiedRunsAnswerEveryEventInLinearTime(
+	public void testInterleavedUnverifiedRunsAnswerEveryEventInLinearWork(
 			@Nonnull String initializer
 	) throws Exception {
 		assertScalesLinearly(
@@ -343,10 +343,11 @@ public class FieldConsolidationFixerTest {
 					}
 					return inClass(body.toArray(String[]::new));
 				},
-				(size, lines) -> timeEveryEvent(lines, 3, line -> line % 2 == 1 ? 5 : 8)
+				(size, lines) -> workOfEveryEvent(lines, 3, line -> line % 2 == 1 ? 5 : 8)
 		);
 	}
 
+	@Scaling
 	@Test
 	public void testLongCommentedRunIsOneRewrite() throws Exception {
 		assertOneRewriteScalesLinearly(
@@ -389,6 +390,7 @@ public class FieldConsolidationFixerTest {
 		);
 	}
 
+	@Scaling
 	@Test
 	public void testLongDependentRunIsOneRewrite() throws Exception {
 		assertOneRewriteScalesLinearly(
@@ -410,8 +412,9 @@ public class FieldConsolidationFixerTest {
 		);
 	}
 
+	@Scaling
 	@Test
-	public void testLongRefusedRunAnswersEveryEventInLinearTime() throws Exception {
+	public void testLongRefusedRunAnswersEveryEventInLinearWork() throws Exception {
 		assertScalesLinearly(
 				LONG_RUN / 8,
 				LONG_RUN,
@@ -424,14 +427,16 @@ public class FieldConsolidationFixerTest {
 				(size, lines) -> {
 					FieldConsolidationFixer.clearCache();
 					FieldRewriteVerifier.clearCache();
-					final var start = System.nanoTime();
+					FixerAst.clearCache();
+					final var start = WorkCounter.count();
 					for (var line = 2; line <= size; ++line)
 						assertEquals(new SkipResult(WIDENED_REASON), fixer.fix(lines, line, 17));
-					return System.nanoTime() - start;
+					return WorkCounter.count() - start;
 				}
 		);
 	}
 
+	@Scaling
 	@Test
 	public void testLongRunIsOneRewrite() throws Exception {
 		assertOneRewriteScalesLinearly(
@@ -454,8 +459,9 @@ public class FieldConsolidationFixerTest {
 		);
 	}
 
+	@Scaling
 	@Test
-	public void testLongUnverifiedRunAnswersEveryEventInLinearTime() throws Exception {
+	public void testLongUnverifiedRunAnswersEveryEventInLinearWork() throws Exception {
 		assertScalesLinearly(
 				500,
 				4000,
@@ -466,18 +472,19 @@ public class FieldConsolidationFixerTest {
 						body[i] = "int a" + i + ";";
 					return inClass(body);
 				},
-				(size, lines) -> timeEveryEvent(lines, 2, line -> 5)
+				(size, lines) -> workOfEveryEvent(lines, 2, line -> 5)
 		);
 	}
 
 	/**
 	 * Every declaration on one line, which UTF-16 text makes slow to index by column: a char past
 	 * Latin-1 has the line held as UTF-16, and a supplementary one also sets its columns apart from
-	 * its chars. Only the runs are timed, since the parse of so long a line is slow on its own.
+	 * its chars.
 	 */
 	@ParameterizedTest
+	@Scaling
 	@ValueSource(ints = {0x100, 0x1D465})
-	public void testManyDeclarationsOnOneUtf16LineFindRunsInLinearTime(int codePoint) throws Exception {
+	public void testManyDeclarationsOnOneUtf16LineFindRunsInLinearWork(int codePoint) throws Exception {
 		assertScalesLinearly(
 				250,
 				2000,
@@ -492,17 +499,17 @@ public class FieldConsolidationFixerTest {
 				(size, input) -> {
 					final var lines = input.getKey();
 					// withAst turns a throw into a null, so the measurement comes out to be asserted on
-					final AstFunction<Entry<List<List<List<DetailAST>>>, Long>> timedRuns = root -> {
+					final AstFunction<Entry<List<List<List<DetailAST>>>, Long>> countedRuns = root -> {
 						final var objBlock = root.getFirstChild().findFirstToken(TokenTypes.OBJBLOCK);
 						final var docs = new DocComments(input.getValue(), new TreeSet<>());
 						final var comments = SourceComments.scan(lines);
-						final var start = System.nanoTime();
+						final var start = WorkCounter.count();
 						final var runs = FieldConsolidationCheck.runs(
 								objBlock, new LineColumns(lines), () -> docs, () -> comments
 						);
-						return Map.entry(runs, System.nanoTime() - start);
+						return Map.entry(runs, WorkCounter.count() - start);
 					};
-					final var measured = requireNonNull(FixerAst.withAst(lines, timedRuns));
+					final var measured = requireNonNull(FixerAst.withAst(lines, countedRuns));
 					assertEquals(List.of(), measured.getKey());
 					return measured.getValue();
 				}
@@ -550,10 +557,8 @@ public class FieldConsolidationFixerTest {
 		assertEquals(new FixResult(5, 6, List.of("\tlong delta, gamma;")), fixer.fix(lines, 6, 6));
 	}
 
-	/**
-	 * Only the fix pass is timed, over a parse made beforehand: checkstyle's own parse of so long a
-	 * class grows about four times per doubling.
-	 */
+	/** Only the fix pass is counted, over a parse made beforehand. */
+	@Scaling
 	@Test
 	public void testRunsRefusedByLineCountsScaleLinearly() throws Exception {
 		assertScalesLinearly(
@@ -580,20 +585,20 @@ public class FieldConsolidationFixerTest {
 					final var lines = checked.getKey();
 					final var events = checked.getValue();
 					assertNotNull(FixerAst.parseOrNull(lines));
-					final var start = System.nanoTime();
+					final var start = WorkCounter.count();
 					final var result = CheckstyleFixAction.applyFixes(
 							lines,
 							new ArrayList<>(events),
 							Map.of(FieldConsolidationCheck.class.getName(), fixer),
 							Map.of()
 					);
-					final var took = System.nanoTime() - start;
+					final var work = WorkCounter.count() - start;
 					assertEquals(0, result.fixCount());
 					assertEquals(
 							Collections.nCopies(size, SkipMessages.FIX_LINE_COUNT_SUPPRESSION),
 							result.skippedReasons().get("FieldConsolidationCheck")
 					);
-					return took;
+					return work;
 				}
 		);
 	}
@@ -749,20 +754,20 @@ public class FieldConsolidationFixerTest {
 
 	/**
 	 * Answers the event on every line from {@code firstLine} to the class body's last, each refused
-	 * as unverified, timing the answers alone: the parse is made beforehand and the memos of any
-	 * earlier answer are dropped, so each call times one cold pass. The buffer version is set as
+	 * as unverified, counting the answers alone: the parse is made beforehand and the memos of any
+	 * earlier answer are dropped, so each call counts one cold pass. The buffer version is set as
 	 * {@code applyFixes} sets it, without which every answer compares the whole buffer to the parsed one.
 	 */
-	private long timeEveryEvent(@Nonnull List<String> lines, int firstLine, @Nonnull IntUnaryOperator column) {
+	private long workOfEveryEvent(@Nonnull List<String> lines, int firstLine, @Nonnull IntUnaryOperator column) {
 		FieldConsolidationFixer.clearCache();
 		FieldRewriteVerifier.clearCache();
 		assertNotNull(FixerAst.parseOrNull(lines));
 		FixContext.setBufferVersion(0);
 		try {
-			final var start = System.nanoTime();
+			final var start = WorkCounter.count();
 			for (var line = firstLine; line < lines.size() - 1; ++line)
 				assertEquals(new SkipResult(UNVERIFIED_REASON), fixer.fix(lines, line, column.applyAsInt(line)));
-			return System.nanoTime() - start;
+			return WorkCounter.count() - start;
 		}
 		finally {
 			FixContext.clearBufferVersion();
