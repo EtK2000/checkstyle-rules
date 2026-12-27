@@ -313,6 +313,20 @@ public class PreferImportFixerTest {
 		assertTrue(result.importsToAdd().isEmpty());
 	}
 
+	@CsvSource({
+			"0, UncheckedIOException | java.util.ConcurrentModificationException, java.io.UncheckedIOException",
+			"1, java.io.UncheckedIOException | ConcurrentModificationException, java.util.ConcurrentModificationException"
+	})
+	@ParameterizedTest
+	public void testMultiCatchAlternativeAddsOnlyItsImport(
+			int eventIndex, @Nonnull String alternatives, @Nonnull String addedImport
+	) throws Exception {
+		final var lines = new ArrayList<>(FixerTestUtil.strippedSlice(TOPIC, "add_import_multi_catch"));
+		assertFixResult(
+				fixSliceEvent(lines, eventIndex), "\t\tcatch (" + alternatives + " e) {", 5, 5, Set.of(addedImport)
+		);
+	}
+
 	@Test
 	public void testNestedNameAddsNestedImport() throws Exception {
 		final var lines = new ArrayList<>(FixerTestUtil.strippedSlice(TOPIC, "add_import_nested_plain"));

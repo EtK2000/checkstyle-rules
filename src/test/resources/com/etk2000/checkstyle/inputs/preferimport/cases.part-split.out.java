@@ -228,6 +228,18 @@ class InputPreferImportAnnotatedLastSegmentReturnTypeStripsSliceViolation {
 }
 // === end ===
 
+// === case: annotated_last_segment_second_implements_strips ===
+// imports: java.lang.annotation.ElementType
+// imports: java.lang.annotation.Target
+// imports: java.util.RandomAccess
+class InputPreferImportAnnotatedLastSegmentSecondImplementsStripsSliceViolation {
+	@Target(ElementType.TYPE_USE)
+	@interface Ann {}
+
+	static class Rows implements Cloneable, @Ann RandomAccess {}
+}
+// === end ===
+
 // === case: annotated_last_segment_split_from_name_strips ===
 // imports: java.lang.annotation.ElementType
 // imports: java.lang.annotation.Target

@@ -2097,6 +2097,30 @@ public class CheckstyleFixNoFixTest {
 		);
 	}
 
+	/** The full-pipeline slices drop unused imports, so they cannot show UnusedImports reporting the import of {@code Ann}. */
+	@Test
+	public void testPreferImportAnnotatedLaterAlternativeNotFixed() throws Exception {
+		assertSourceUnchangedWithSkips(
+				String.join(
+						"\n",
+						"import com.foo.Ann;",
+						"",
+						"class T {",
+						"\tvoid read(Runnable task) {",
+						"\t\ttry {",
+						"\t\t\ttask.run();",
+						"\t\t}",
+						"\t\tcatch (IllegalStateException | java.util.@Ann NoSuchElementException e) {",
+						"\t\t\tthrow new IllegalStateException(e);",
+						"\t\t}",
+						"\t}",
+						"}"
+				),
+				"T.java",
+				Map.of("PreferImportCheck", List.of(SkipMessages.FIX_SEVERITY))
+		);
+	}
+
 	@Test
 	public void testPreferImportQualifierAnnotationSkipped() throws Exception {
 		assertSliceUnchangedWithSkips(

@@ -1871,6 +1871,32 @@ public class CheckstyleFixIntegrationTest {
 	}
 
 	@Test
+	public void testPreferImportMultiCatchShortensEveryAlternative() throws Exception {
+		assertFullFix(
+				"add_import_multi_catch",
+				FixerTestUtil.strippedSlice("preferimport", "add_import_multi_catch"),
+				List.of(
+						"import java.io.UncheckedIOException;",
+						"import java.util.ConcurrentModificationException;",
+						"",
+						"class InputPreferImportAddImportMultiCatchSliceViolation {",
+						"\tvoid read(Runnable task) {",
+						"\t\ttry {",
+						"\t\t\ttask.run();",
+						"\t\t}",
+						"\t\tcatch (UncheckedIOException | ConcurrentModificationException e) {",
+						"\t\t\tthrow new IllegalStateException(e);",
+						"\t\t}",
+						"\t}",
+						"}"
+				),
+				2,
+				true,
+				MIN_SDK
+		);
+	}
+
+	@Test
 	public void testPreferImportParameterisedOwnerUnimportedAddsImport() throws Exception {
 		assertFullFix(
 				"parameterised_owner_classpath_fqn_adds_import",
@@ -1952,6 +1978,66 @@ public class CheckstyleFixIntegrationTest {
 	@Test
 	public void testPreferImportTwoSplitNamesOnePass() throws Exception {
 		assertSliceFix("preferimport", "line_break_two_names_bottom_in_place_first_strips", 2, false, MIN_SDK);
+	}
+
+	@Test
+	public void testPreferImportWrappedMultiCatchTabIndented() throws Exception {
+		assertSettles(
+				"prefer_import_wrapped_multi_catch",
+				List.of(
+						"class T {",
+						"\tvoid perLine(Runnable task) {",
+						"\t\ttry {",
+						"\t\t\ttask.run();",
+						"\t\t}",
+						"\t\tcatch (java.io.UncheckedIOException",
+						"\t\t\t\t| java.time.DateTimeException",
+						"\t\t\t\t| java.util.NoSuchElementException e) {",
+						"\t\t\tthrow new IllegalStateException(e);",
+						"\t\t}",
+						"\t}",
+						"",
+						"\tvoid split(Runnable task) {",
+						"\t\ttry {",
+						"\t\t\ttask.run();",
+						"\t\t}",
+						"\t\tcatch (java.io.",
+						"\t\t\t\tUncheckedIOException | java.util.",
+						"\t\t\t\tNoSuchElementException e) {",
+						"\t\t\tthrow new IllegalStateException(e);",
+						"\t\t}",
+						"\t}",
+						"}"
+				),
+				List.of(
+						"import java.io.UncheckedIOException;",
+						"import java.time.DateTimeException;",
+						"import java.util.NoSuchElementException;",
+						"",
+						"class T {",
+						"\tvoid perLine(Runnable task) {",
+						"\t\ttry {",
+						"\t\t\ttask.run();",
+						"\t\t}",
+						"\t\tcatch (UncheckedIOException",
+						"\t\t\t\t| DateTimeException",
+						"\t\t\t\t| NoSuchElementException e) {",
+						"\t\t\tthrow new IllegalStateException(e);",
+						"\t\t}",
+						"\t}",
+						"",
+						"\tvoid split(Runnable task) {",
+						"\t\ttry {",
+						"\t\t\ttask.run();",
+						"\t\t}",
+						"\t\tcatch (UncheckedIOException | NoSuchElementException e) {",
+						"\t\t\tthrow new IllegalStateException(e);",
+						"\t\t}",
+						"\t}",
+						"}"
+				),
+				2
+		);
 	}
 
 	@Test

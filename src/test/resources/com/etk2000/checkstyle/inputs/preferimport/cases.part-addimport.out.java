@@ -76,6 +76,27 @@ class InputPreferImportAddImportBesideUnreadableStaticOnDemandSliceViolation {
 }
 // === end ===
 
+// === case: add_import_bitwise_or_operands ===
+// imports: java.util.Calendar
+class InputPreferImportAddImportBitwiseOrOperandsSliceViolation {
+	int mask(int flags) {
+		return Integer.MAX_VALUE | flags | Calendar.YEAR;
+	}
+}
+// === end ===
+
+// === case: add_import_bitwise_or_variable_head ===
+// imports: com.foo.Font
+// imports: java.awt.*
+class InputPreferImportAddImportBitwiseOrVariableHeadSliceViolation {
+	Font site;
+
+	int mask(Dimension Font) {
+		return Font.width | 1;
+	}
+}
+// === end ===
+
 // === case: add_import_block_comment_non_use ===
 // imports: java.awt.*
 // imports: java.util.List
@@ -429,12 +450,13 @@ class InputPreferImportAddImportMethodTypeWitnessSliceViolation {
 
 // === case: add_import_multi_catch ===
 // imports: java.io.UncheckedIOException
+// imports: java.util.ConcurrentModificationException
 class InputPreferImportAddImportMultiCatchSliceViolation {
 	void read(Runnable task) {
 		try {
 			task.run();
 		}
-		catch (UncheckedIOException | java.util.ConcurrentModificationException e) {
+		catch (UncheckedIOException | ConcurrentModificationException e) {
 			throw new IllegalStateException(e);
 		}
 	}

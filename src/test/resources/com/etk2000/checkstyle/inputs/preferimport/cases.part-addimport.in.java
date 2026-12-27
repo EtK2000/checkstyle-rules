@@ -67,6 +67,25 @@ class InputPreferImportAddImportBesideUnreadableStaticOnDemandSliceViolation {
 }
 // === end ===
 
+// === case: add_import_bitwise_or_operands ===
+class InputPreferImportAddImportBitwiseOrOperandsSliceViolation {
+	int mask(int flags) {
+		return java.lang.Integer.MAX_VALUE | flags | java.util.Calendar.YEAR; // violation: Use an import instead of fully qualified name 'java.lang.Integer'. // violation: Use an import instead of fully qualified name 'java.util.Calendar'.
+	}
+}
+// === end ===
+
+// === case: add_import_bitwise_or_variable_head ===
+// imports: java.awt.*
+class InputPreferImportAddImportBitwiseOrVariableHeadSliceViolation {
+	com.foo.Font site; // violation: Use an import instead of fully qualified name 'com.foo.Font'.
+
+	int mask(Dimension Font) {
+		return Font.width | 1;
+	}
+}
+// === end ===
+
 // === case: add_import_block_comment_non_use ===
 // imports: java.awt.*
 class InputPreferImportAddImportBlockCommentNonUseSliceViolation {
@@ -391,7 +410,7 @@ class InputPreferImportAddImportMultiCatchSliceViolation {
 		try {
 			task.run();
 		}
-		catch (java.io.UncheckedIOException | java.util.ConcurrentModificationException e) { // violation: Use an import instead of fully qualified name 'java.io.UncheckedIOException'.
+		catch (java.io.UncheckedIOException | java.util.ConcurrentModificationException e) { // violation: Use an import instead of fully qualified name 'java.io.UncheckedIOException'. // violation: Use an import instead of fully qualified name 'java.util.ConcurrentModificationException'.
 			throw new IllegalStateException(e);
 		}
 	}

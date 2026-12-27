@@ -146,6 +146,7 @@ public class PreferImportCheck extends AbstractAstCheck {
 	/** The default {@code ignoredAnnotations}, comma separated as the config spells it: jia's import annotations. */
 	public static final String DEFAULT_IGNORED_ANNOTATIONS = "com.etk2000.jia.Import,com.etk2000.jia.Imports";
 	private static final String MSG_KEY = "prefer.import";
+	private static final String MSG_KEY_ANNOTATED_WARNING = "prefer.import.annotated.warning";
 	private static final String MSG_KEY_NESTED = "prefer.import.nested";
 	private static final String MSG_KEY_NONCANONICAL_WARNING = "prefer.import.noncanonical.warning";
 	private static final String MSG_KEY_R_WARNING = "prefer.import.r.warning";
@@ -499,9 +500,7 @@ public class PreferImportCheck extends AbstractAstCheck {
 	@CheckReturnValue
 	@Nullable
 	private static NameRole roleAt(@Nonnull DetailAST name) {
-		var parent = name.getParent();
-		while (parent.getType() == TokenTypes.BOR)
-			parent = parent.getParent();
+		final var parent = name.getParent();
 		return switch (parent.getType()) {
 			case TokenTypes.ANNOTATION, TokenTypes.ARRAY_DECLARATOR, TokenTypes.EXTENDS_CLAUSE,
 			     TokenTypes.IMPLEMENTS_CLAUSE, TokenTypes.LITERAL_NEW, TokenTypes.LITERAL_THROWS,
@@ -515,6 +514,19 @@ public class PreferImportCheck extends AbstractAstCheck {
 			case TokenTypes.PACKAGE_DEF -> null;
 			default -> name.getType() == TokenTypes.DOT ? NameRole.AMBIGUOUS : null;
 		};
+	}
+
+	/**
+	 * Whether the name logged at {@code anchor} is a later alternative of a multi-catch with an
+	 * annotation on its last segment ({@code | java.io.@Ann IOException}). Shortened, the annotation
+	 * would directly follow the {@code |}, where Checkstyle's tree has no node for it, so
+	 * {@code UnusedImports} would report its import and {@link #shortNameTaken} would miss the use.
+	 */
+	@CheckReturnValue
+	private static boolean shorteningHidesAnnotation(@Nonnull DetailAST anchor) {
+		final var previous = anchor.getPreviousSibling();
+		return previous != null && previous.getType() == TokenTypes.BOR
+				&& anchor.findFirstToken(TokenTypes.ANNOTATIONS) != null;
 	}
 
 	/**
@@ -562,6 +574,11 @@ public class PreferImportCheck extends AbstractAstCheck {
 				final var firstChild = ast.getFirstChild();
 				if (firstChild != null && firstChild.getType() == TokenTypes.DOT)
 					sites = addSite(sites, typeSite(ast, firstChild));
+				// the later alternatives of a multi-catch are siblings of its first, a BOR before each
+				for (var child = ast.findFirstToken(TokenTypes.BOR); child != null; child = child.getNextSibling()) {
+					if (child.getType() == TokenTypes.DOT)
+						sites = addSite(sites, typeSite(child, child));
+				}
 			}
 			case TokenTypes.METHOD_CALL -> {
 				final var dot = ast.getFirstChild();
@@ -829,7 +846,8 @@ public class PreferImportCheck extends AbstractAstCheck {
 	 * ({@link #shortNameTaken}): nothing is reported where it provably would, and a warning where it
 	 * may. That import must spell the canonical name, so a member type written through a type that
 	 * inherits it ({@link ReflectionUtil#inheritedMemberCanonicalName}) is a warning too, as is one
-	 * written through a class whose member types cannot be read, which may be either.
+	 * written through a class whose member types cannot be read, which may be either, and one whose
+	 * annotation the tree would lose ({@link #shorteningHidesAnnotation}).
 	 */
 	private void logReported(@Nonnull DetailAST anchor, @Nonnull String qualifiedName, @Nonnull TypeBinding binding) {
 		if (SourceRootImports.R.equals(AstText.simpleName(qualifiedName))) {
@@ -851,8 +869,10 @@ public class PreferImportCheck extends AbstractAstCheck {
 			report(anchor, binding, MSG_KEY_WARNING, qualifiedName);
 		else if (canonical != null)
 			report(anchor, binding, MSG_KEY_NONCANONICAL_WARNING, qualifiedName);
-		else if (taken == ScopeLookup.ABSENT)
-			report(anchor, binding, MSG_KEY, qualifiedName);
+		else if (taken == ScopeLookup.ABSENT) {
+			final var msgKey = shorteningHidesAnnotation(anchor) ? MSG_KEY_ANNOTATED_WARNING : MSG_KEY;
+			report(anchor, binding, msgKey, qualifiedName);
+		}
 	}
 
 	/**

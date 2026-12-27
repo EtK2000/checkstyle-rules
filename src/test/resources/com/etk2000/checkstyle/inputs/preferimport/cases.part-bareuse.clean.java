@@ -255,3 +255,28 @@ class InputPreferImportBareUseThreeSitesClean {
 		return second;
 	}
 }
+
+class InputPreferImportBareUseBitwiseOrClean {
+	int style = Font.BOLD | Font.ITALIC;
+	com.foo.Font site;
+}
+
+class InputPreferImportBareUseSameMultiCatchClean {
+	void bareFirst(Callable<?> task) throws Exception {
+		try {
+			task.call();
+		}
+		catch (UTFDataFormatException | com.foo.UTFDataFormatException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
+	void bareLast(Callable<?> task) throws Exception {
+		try {
+			task.call();
+		}
+		catch (com.foo.UTFDataFormatException | UTFDataFormatException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+}

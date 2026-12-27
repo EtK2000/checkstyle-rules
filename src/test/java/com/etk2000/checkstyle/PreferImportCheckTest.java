@@ -165,7 +165,7 @@ public class PreferImportCheckTest {
 		return lines;
 	}
 
-	/** The event {@code R_SOURCE} or {@code LIBRARY_R_SOURCE} reports for {@code qualified} on {@code line}: the error, or the Android {@code R} warning. */
+	/** The event for {@code qualified} on {@code line}: the error, or the Android {@code R} warning. */
 	@CheckReturnValue
 	@Nonnull
 	private static String rEvent(int line, @Nonnull String qualified, boolean warning) {
@@ -322,6 +322,29 @@ public class PreferImportCheckTest {
 						"4 warning Consider an import instead of fully qualified name 'com.etk2000.checkstyle.testhelpers.res.R'; no file in this project imports it, the usual Android way to keep it apart from the app's R."
 				),
 				rLines(foo)
+		);
+	}
+
+	@CsvSource({
+			"IllegalStateException | com.lib.R, true",
+			"com.lib.R | IllegalStateException, true",
+			"IllegalStateException | com.lib.R, false",
+			"com.lib.R | IllegalStateException, false"
+	})
+	@ParameterizedTest
+	public void testAndroidRInMultiCatch(
+			@Nonnull String alternatives, boolean manifest, @Nonnull @TempDir Path dir
+	) throws Exception {
+		if (manifest)
+			write(dir.resolve("src/main/AndroidManifest.xml"), "<manifest/>\n");
+		final var foo = write(
+				dir.resolve("src/main/java/com/example/Foo.java"),
+				"package com.example;\n\nclass Foo {\n\tvoid m() {\n\t\ttry {\n\t\t\trun();\n\t\t}\n\t\tcatch ("
+						+ alternatives + " e) {\n\t\t\tlog(e);\n\t\t}\n\t}\n}\n"
+		);
+		assertEquals(
+				List.of(rEvent(8, "com.lib.R", manifest)),
+				lines(BaseCheckTest.runCheckOnDiskFile(PreferImportCheck.class, foo))
 		);
 	}
 
@@ -1042,6 +1065,29 @@ public class PreferImportCheckTest {
 		assertEquals(SeverityLevel.ERROR, violations.getFirst().getSeverityLevel());
 		assertEquals(
 				"Use an import instead of fully qualified name '" + name + "'.", violations.getFirst().getMessage()
+		);
+	}
+
+	/** NoFinalParameters bars a {@code final} parameter from the fixtures. */
+	@Test
+	public void testMultiCatchFinalParameterReportsEveryAlternative() throws Exception {
+		assertEquals(
+				List.of(
+						"6 error Use an import instead of fully qualified name 'java.io.UncheckedIOException'.",
+						"6 error Use an import instead of fully qualified name 'java.util.NoSuchElementException'."
+				),
+				lines(BaseCheckTest.runCheckInline(PreferImportCheck.class, """
+						class T {
+							void m() {
+								try {
+									run();
+								}
+								catch (final java.io.UncheckedIOException | java.util.NoSuchElementException e) {
+									log(e);
+								}
+							}
+						}
+						"""))
 		);
 	}
 

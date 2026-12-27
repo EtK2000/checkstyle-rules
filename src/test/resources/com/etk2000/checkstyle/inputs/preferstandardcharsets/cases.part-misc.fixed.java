@@ -145,7 +145,7 @@ class InputStandardCharsetsSpecificCaughtByAnEncodingCatchSliceViolation {
 		try {
 			return new String(data, "UTF-8");
 		}
-		catch (IllegalStateException | java.io.UnsupportedEncodingException e) {
+		catch (IllegalStateException | UnsupportedEncodingException e) {
 			return null;
 		}
 	}
