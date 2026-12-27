@@ -87,17 +87,7 @@ public record ProjectClasspathFile(
 	public ProjectClasspathFile(
 			@Nonnull List<File> bootClasspath, @Nonnull List<File> projectClasspath, @Nonnull List<File> sourceRoots
 	) {
-		this(bootClasspath, projectClasspath, sourceRoots, List.of());
-	}
-
-	/** A classpath without classes of the module's own, every entry read as it stands. */
-	public ProjectClasspathFile(
-			@Nonnull List<File> bootClasspath,
-			@Nonnull List<File> projectClasspath,
-			@Nonnull List<File> sourceRoots,
-			@Nonnull List<File> moduleSourceRoots
-	) {
-		this(bootClasspath, List.of(), projectClasspath, sourceRoots, moduleSourceRoots);
+		this(bootClasspath, List.of(), projectClasspath, sourceRoots, List.of());
 	}
 
 	@CheckReturnValue

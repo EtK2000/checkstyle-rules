@@ -10,10 +10,12 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import javax.annotation.CheckReturnValue;
@@ -57,7 +59,7 @@ public class ConstructorAssignmentOrderCheck extends AbstractAstCheck {
 			int startLine,
 			int endLine,
 			boolean pinned
-	) {}
+	) implements RegionStatement {}
 
 	/**
 	 * The classified body: its {@code this.field} assignments and local-var declarations (both in
@@ -85,14 +87,105 @@ public class ConstructorAssignmentOrderCheck extends AbstractAstCheck {
 			int endLine,
 			@Nonnull Set<String> usedVars,
 			@Nonnull Set<String> fieldRefs
-	) {}
+	) implements RegionStatement {}
+
+	/**
+	 * A violation found in a body, held until the whole body is checked, since only a body with a
+	 * violation pays for working out whether they are all warnings.
+	 */
+	private record PendingReport(@Nonnull DetailAST ast, @Nonnull String msgKey, @Nonnull Object... args) {}
 
 	/** The 0-based line span the fixer rewrites and the local variables declared inside it. */
 	public record Region(int start, int end, @Nonnull List<LocalVar> vars) {}
 
+	/** A statement the fixer moves within a {@link Region}, with its 0-based source line span. */
+	public sealed interface RegionStatement permits Assignment, LocalVar {
+		@CheckReturnValue
+		@Nonnull
+		DetailAST ast();
+
+		@CheckReturnValue
+		int endLine();
+
+		@CheckReturnValue
+		int startLine();
+	}
+
+	/**
+	 * The receivers a statement's value touches ({@link #touchedReceivers}), each named by the root
+	 * of its receiver chain: those it only reads a field or array element of, and those it calls,
+	 * passes as an argument or otherwise hands to code that could change them.
+	 */
+	private record Touched(@Nonnull Set<String> reads, @Nonnull Set<String> calls) {
+		/**
+		 * Whether this and {@code other} could interfere through a receiver both touch: one calls
+		 * what the other reads or calls. Two reads of one receiver never do, since neither changes it.
+		 */
+		@CheckReturnValue
+		boolean interferesWith(@Nonnull Touched other) {
+			return !Collections.disjoint(calls, other.calls)
+					|| !Collections.disjoint(calls, other.reads)
+					|| !Collections.disjoint(reads, other.calls);
+		}
+
+		@CheckReturnValue
+		boolean touchesThis() {
+			return calls.contains(THIS_RECEIVER) || reads.contains(THIS_RECEIVER);
+		}
+	}
+
 	public static final int GROUP_MULTI = 1;
 	public static final int GROUP_SIMPLE = 0;
 	public static final int GROUP_VAR = 2;
+	/**
+	 * The statics of {@link #STATELESS_CLASSES} that read hidden state, each mapped to the simple name
+	 * of the class holding it: {@code System} for the system properties, and the class itself for
+	 * its shared random.
+	 */
+	private static final Map<String, Map<String, String>> STATEFUL_STATICS = Map.of(
+			"java.lang.Boolean", Map.of("getBoolean", "System"),
+			"java.lang.Integer", Map.of("getInteger", "System"),
+			"java.lang.Long", Map.of("getLong", "System"),
+			"java.lang.Math", Map.of("random", "Math"),
+			"java.lang.StrictMath", Map.of("random", "StrictMath")
+	);
+	/**
+	 * JDK classes whose statics, but for {@link #STATEFUL_STATICS}, keep no state between calls, so two
+	 * calls into one of them do not interfere through it.
+	 */
+	private static final Set<String> STATELESS_CLASSES = Set.of(
+			"java.lang.Boolean",
+			"java.lang.Byte",
+			"java.lang.Character",
+			"java.lang.Double",
+			"java.lang.Float",
+			"java.lang.Integer",
+			"java.lang.Long",
+			"java.lang.Math",
+			"java.lang.Short",
+			"java.lang.StrictMath",
+			"java.lang.String",
+			"java.util.Arrays",
+			"java.util.Comparator",
+			"java.util.List",
+			"java.util.Map",
+			"java.util.Objects",
+			"java.util.Optional",
+			"java.util.Set"
+	);
+	/**
+	 * The nodes holding the type names, annotations and {@code throws} clauses written inside a
+	 * value, none of which evaluates anything.
+	 */
+	private static final Set<Integer> UNEVALUATED_TOKENS = Set.of(
+			TokenTypes.ANNOTATION,
+			TokenTypes.EXTENDS_CLAUSE,
+			TokenTypes.IMPLEMENTS_CLAUSE,
+			TokenTypes.LITERAL_THROWS,
+			TokenTypes.TYPE,
+			TokenTypes.TYPE_ARGUMENTS,
+			TokenTypes.TYPE_PARAMETERS
+	);
 	private static final String MSG_DEPENDENCY = "constructor.assign.dependency";
 	private static final String MSG_MULTI_BEFORE_SIMPLE = "constructor.assign.multi.before.simple";
 	private static final String MSG_NON_VAR_BEFORE_VAR = "constructor.assign.non.var.before.var";
@@ -100,10 +193,179 @@ public class ConstructorAssignmentOrderCheck extends AbstractAstCheck {
 	private static final String MSG_VAR_GROUP_ORDER = "constructor.assign.var.group.order";
 	private static final String THIS_RECEIVER = "this";
 
-	private static void addRoot(@Nonnull Set<String> receivers, @Nonnull DetailAST expression) {
-		final var root = receiverRoot(expression);
-		if (root != null)
-			receivers.add(root);
+	/**
+	 * Adds to {@code receivers} the roots of the bare call {@code call} of {@code methodName}: the
+	 * simple names of the classes its static imports may bring the method in from
+	 * ({@link ProvenTypes#bareCallImportOwners}) or of the class holding the state a stateful one
+	 * reads ({@link #staticRoot}), none when each is a stateless JDK static
+	 * ({@link #isStatelessStatic}), and {@code this} when an enclosing class may declare the method
+	 * or no static import brings it in.
+	 */
+	private static void addBareCallRoots(
+			@Nonnull Set<String> receivers,
+			@Nonnull DetailAST call,
+			@Nonnull String methodName
+	) {
+		final var owners = ProvenTypes.forFileOf(call).bareCallImportOwners(call, methodName);
+		if (owners == null || owners.isEmpty()) {
+			receivers.add(THIS_RECEIVER);
+			return;
+		}
+		if (owners.stream().allMatch(owner -> isStatelessStatic(owner, methodName)))
+			return;
+		for (var owner : owners)
+			receivers.add(staticRoot(owner, methodName, owner.substring(owner.lastIndexOf('.') + 1)));
+	}
+
+	/**
+	 * Walks the receiver chain from {@code start} down to its root and adds it to {@code receivers},
+	 * pushing on {@code chains} each arm of a conditional or switch expression the walk reaches, as
+	 * {@link #addRoots} describes for the {@code expression} and {@code read} it was handed.
+	 */
+	private static void addChainRoots(
+			@Nonnull Set<String> receivers,
+			@Nonnull Deque<DetailAST> chains,
+			@Nonnull DetailAST start,
+			@Nonnull DetailAST expression,
+			boolean read
+	) {
+		var inQualifiedName = false;
+		var node = start;
+		for (;;) {
+			switch (node.getType()) {
+				// a value no receiver holds: an operator's result is a primitive, a string or a boolean,
+				// and the caller scans its operands on their own
+				case TokenTypes.BAND, TokenTypes.BNOT, TokenTypes.BOR, TokenTypes.BSR, TokenTypes.BXOR,
+				     TokenTypes.CHAR_LITERAL, TokenTypes.DIV, TokenTypes.EQUAL, TokenTypes.GE, TokenTypes.GT,
+				     TokenTypes.LAMBDA, TokenTypes.LAND, TokenTypes.LE, TokenTypes.LITERAL_FALSE,
+				     TokenTypes.LITERAL_INSTANCEOF, TokenTypes.LITERAL_NEW, TokenTypes.LITERAL_NULL,
+				     TokenTypes.LITERAL_THROW, TokenTypes.LITERAL_TRUE, TokenTypes.LNOT, TokenTypes.LOR,
+				     TokenTypes.LT, TokenTypes.MINUS, TokenTypes.MOD, TokenTypes.NOT_EQUAL, TokenTypes.NUM_DOUBLE,
+				     TokenTypes.NUM_FLOAT, TokenTypes.NUM_INT, TokenTypes.NUM_LONG, TokenTypes.PLUS, TokenTypes.SL,
+				     TokenTypes.SR, TokenTypes.STAR, TokenTypes.STRING_LITERAL, TokenTypes.TEXT_BLOCK_LITERAL_BEGIN,
+				     TokenTypes.UNARY_MINUS, TokenTypes.UNARY_PLUS -> {
+					return;
+				}
+				case TokenTypes.DOT -> {
+					if (AstQuery.isThisReference(node, true)) {
+						receivers.add(THIS_RECEIVER);
+						return;
+					}
+					if (node.getLastChild().getType() == TokenTypes.LITERAL_CLASS)
+						return;
+					final var qualifier = AstQuery.unwrapParensAndExpr(node.getFirstChild());
+					if (read && AstQuery.isThisReference(qualifier, true)) {
+						if (node != expression)
+							receivers.add(node.getLastChild().getText());
+						return;
+					}
+					if (addTypeRoot(receivers, qualifier, node))
+						return;
+					// the head of a qualified name no prefix of which names a type here, `com.example.Util`
+					// or `Outer.Inner`, may name a class this file cannot resolve, and then its leftmost
+					// name need not match the root a static import of that class gives
+					if (inQualifiedName
+							&& qualifier.getType() == TokenTypes.IDENT
+							&& !AstResolve.variableIsBound(node, qualifier.getText())) {
+						receivers.add(THIS_RECEIVER);
+						return;
+					}
+					inQualifiedName = qualifier.getType() == TokenTypes.DOT;
+					node = qualifier;
+				}
+				case TokenTypes.IDENT -> {
+					receivers.add(node.getText());
+					return;
+				}
+				case TokenTypes.INDEX_OP -> node = AstQuery.unwrapParensAndExpr(node.getFirstChild());
+				case TokenTypes.LITERAL_SUPER, TokenTypes.LITERAL_THIS -> {
+					receivers.add(THIS_RECEIVER);
+					return;
+				}
+				case TokenTypes.LITERAL_SWITCH -> {
+					final var arms = ProvenTypes.conditionalArms(node, true);
+					if (arms == null)
+						receivers.add(THIS_RECEIVER);
+					else
+						arms.forEach(chains::push);
+					return;
+				}
+				case TokenTypes.METHOD_CALL -> {
+					node = node.getFirstChild();
+					if (node.getType() == TokenTypes.IDENT) {
+						addBareCallRoots(receivers, node.getParent(), node.getText());
+						return;
+					}
+				}
+				case TokenTypes.METHOD_REF -> {
+					final var target = AstQuery.unwrapParensAndExpr(node.getFirstChild());
+					if (addTypeRoot(receivers, target, node))
+						return;
+					node = target;
+				}
+				case TokenTypes.QUESTION -> {
+					final var colon = node.findFirstToken(TokenTypes.COLON);
+					chains.push(AstQuery.unwrapParensAndExprFromEnd(colon.getPreviousSibling()));
+					chains.push(AstQuery.unwrapParensAndExprFromEnd(node.getLastChild()));
+					return;
+				}
+				case TokenTypes.TYPECAST -> node = AstQuery.unwrapParensAndExprFromEnd(node.getLastChild());
+				default -> {
+					receivers.add(THIS_RECEIVER);
+					return;
+				}
+			}
+		}
+	}
+
+	/**
+	 * Adds to {@code receivers} the root of each receiver chain {@code expression} starts at: a call,
+	 * an argument, or with {@code read} a field or array read. A chain roots at its leftmost name
+	 * ({@code a.b().c()} is {@code a}) or at the simple name of the class it reaches a static member
+	 * through ({@code Other.count}, {@code java.lang.System.nanoTime()} and a statically imported
+	 * {@code nanoTime()} are all {@code System}), and at {@code this} for a call on {@code this} or
+	 * {@code super}, an implicit-{@code this} call, and {@code this} itself. A cast or parentheses
+	 * pass to their operand, and a conditional or switch expression to each arm. A read through
+	 * {@code this} or {@code super} roots at the first field it reads ({@code this.counter.value} is
+	 * {@code counter}), and one that reads only that field ({@code this.alpha}) adds nothing, since
+	 * {@link #collectFieldReferences} orders it. A chain that starts at a literal, a {@code new}
+	 * expression, a lambda, an operator, a class literal or a stateless JDK static
+	 * ({@link #isStatelessStatic}) adds nothing, and one that starts anywhere else, a switch whose
+	 * arms cannot be read included, adds {@code this}, which interferes with every other statement.
+	 * So does a member reached through a qualified name no prefix of which names a type and whose
+	 * first name binds no variable ({@code com.example.Util.count}), since it may name a class this
+	 * file cannot resolve, whose static import roots at its simple name instead.
+	 */
+	private static void addRoots(@Nonnull Set<String> receivers, @Nonnull DetailAST expression, boolean read) {
+		final var chains = new ArrayDeque<DetailAST>();
+		chains.push(expression);
+		while (!chains.isEmpty())
+			addChainRoots(receivers, chains, chains.pop(), expression, read);
+	}
+
+	/**
+	 * Adds to {@code receivers} the root of {@code access}, a member access or method reference
+	 * written on {@code qualifier}, when {@code qualifier} names a type: nothing for a stateless JDK
+	 * static ({@link #isStatelessStatic}), and otherwise the class holding the state a stateful one
+	 * reads, or else the type's simple name as written ({@link #staticRoot}). Returns whether
+	 * {@code qualifier} names a type.
+	 */
+	private static boolean addTypeRoot(
+			@Nonnull Set<String> receivers,
+			@Nonnull DetailAST qualifier,
+			@Nonnull DetailAST access
+	) {
+		if (!AstQuery.isPureDotChainOrIdent(qualifier))
+			return false;
+		final var type = ProvenTypes.forFileOf(access).typeNamedBy(qualifier, access);
+		if (type == null)
+			return false;
+		final var member = access.getLastChild().getText();
+		if (!isStatelessStatic(type, member)) {
+			final var written = qualifier.getType() == TokenTypes.IDENT ? qualifier : qualifier.getLastChild();
+			receivers.add(staticRoot(type, member, written.getText()));
+		}
+		return true;
 	}
 
 	/**
@@ -273,11 +535,11 @@ public class ConstructorAssignmentOrderCheck extends AbstractAstCheck {
 
 	/**
 	 * Collects into {@code read} the {@code fields} that {@code root} reads, through a
-	 * {@code this.field} access ({@link #isOwnThis}, always a field, whatever shadows it) or a bare
-	 * name that binds the field ({@link #readsField}). Member accesses on another receiver
-	 * ({@code other.field}, an outer class's {@code Outer.this.field}),
-	 * method-call and method-reference names ({@code field()}, {@code this::field}), {@code case}
-	 * constants and declared names are no field reads.
+	 * {@code this.field} or {@code super.field} access ({@link #readsOwnField}, always a field,
+	 * whatever shadows it) or a bare name that binds the field ({@link #readsField}). Member accesses
+	 * on another receiver ({@code other.field}, an outer class's {@code Outer.this.field} or
+	 * {@code Outer.super.field}), method-call and method-reference names ({@code field()},
+	 * {@code this::field}), {@code case} constants and declared names are no field reads.
 	 */
 	private static void collectFieldReferences(
 			@Nonnull DetailAST root,
@@ -294,8 +556,8 @@ public class ConstructorAssignmentOrderCheck extends AbstractAstCheck {
 					continue;
 				final var memberName = ast.getLastChild().getType() == TokenTypes.IDENT ? ast.getLastChild() : null;
 				if (memberName != null
-						&& isOwnThis(receiver, root)
-						&& fields.contains(memberName.getText()))
+						&& fields.contains(memberName.getText())
+						&& readsOwnField(receiver, memberName.getText(), root))
 					read.add(memberName.getText());
 				// a parenthesized receiver, `(flag ? a : b).x`, puts its parens beside it, so every
 				// child but the member name is part of the receiver, and `this.new Inner(beta)` has
@@ -326,9 +588,9 @@ public class ConstructorAssignmentOrderCheck extends AbstractAstCheck {
 		stack.push(root);
 		while (!stack.isEmpty()) {
 			final var ast = stack.pop();
-			// skip this.field patterns entirely (the IDENT child is a field name, not a local var)
+			// skip this.field and super.field patterns entirely (the IDENT child is a field name, not a local var)
 			if (ast.getType() == TokenTypes.DOT
-					&& AstQuery.isThisReference(ast.getFirstChild(), false)
+					&& AstQuery.isThisReference(ast.getFirstChild(), true)
 					&& ast.getLastChild().getType() == TokenTypes.IDENT)
 				continue;
 
@@ -350,7 +612,7 @@ public class ConstructorAssignmentOrderCheck extends AbstractAstCheck {
 	 */
 	@CheckReturnValue
 	private static boolean createsInnerInstance(@Nonnull DetailAST creation) {
-		final var name = AstText.typeName(creation.getFirstChild());
+		final var name = AstText.findNewClassName(creation);
 		if (creation.findFirstToken(TokenTypes.OBJBLOCK) != null)
 			return !"Object".equals(name) && !"java.lang.Object".equals(name);
 		if (name == null)
@@ -362,20 +624,48 @@ public class ConstructorAssignmentOrderCheck extends AbstractAstCheck {
 			final var body = AstResolve.sameFileTypeBody(creation, name);
 			type = body == null ? null : body.getParent();
 		}
-		if (type == null
-				|| type.getType() != TokenTypes.CLASS_DEF
-				|| AstQuery.hasModifier(type, TokenTypes.LITERAL_STATIC))
-			return false;
-		final var scope = type.getParent();
-		if (scope == null)
-			return false;
-		if (scope.getType() == TokenTypes.SLIST)
-			return true;
-		final var owner = scope.getParent();
-		return scope.getType() == TokenTypes.OBJBLOCK
-				&& owner != null
-				&& owner.getType() != TokenTypes.ANNOTATION_DEF
-				&& owner.getType() != TokenTypes.INTERFACE_DEF;
+		// a top-level class has no enclosing body for isStaticMember to look at
+		return type != null
+				&& type.getParent().getType() != TokenTypes.COMPILATION_UNIT
+				&& !VariableScope.isStaticMember(type);
+	}
+
+	/** Whether the type whose body holds {@code site} declares a field named {@code fieldName} itself. */
+	@CheckReturnValue
+	private static boolean declaresField(@Nonnull DetailAST site, @Nonnull String fieldName) {
+		var body = site.getParent();
+		while (body.getType() != TokenTypes.OBJBLOCK)
+			body = body.getParent();
+		final var declarator = AstResolve.fieldDeclaratorIn(body, fieldName);
+		return declarator != null && declarator.getParent() == body;
+	}
+
+	/**
+	 * The statements of a region rebuilt in the {@code ordered} order: each assignment preceded by
+	 * the region vars at its {@linkplain #emissionSlots emission slot}, then the vars no assignment
+	 * needs. Vars are emitted in declaration order, a valid topological order (a var reads only
+	 * earlier-declared vars), so a var always follows the vars it depends on.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	public static List<RegionStatement> emissionOrder(
+			@Nonnull List<Assignment> ordered,
+			@Nonnull List<LocalVar> regionVars
+	) {
+		final var slots = emissionSlots(ordered, regionVars);
+		final var emitted = new ArrayList<RegionStatement>();
+		for (var a = 0; a < ordered.size(); ++a) {
+			for (var i = 0; i < regionVars.size(); ++i) {
+				if (slots[i] == a)
+					emitted.add(regionVars.get(i));
+			}
+			emitted.add(ordered.get(a));
+		}
+		for (var i = 0; i < regionVars.size(); ++i) {
+			if (slots[i] == Integer.MAX_VALUE)
+				emitted.add(regionVars.get(i));
+		}
+		return emitted;
 	}
 
 	/**
@@ -513,28 +803,21 @@ public class ConstructorAssignmentOrderCheck extends AbstractAstCheck {
 				|| parent.getType() == TokenTypes.PATTERN_VARIABLE_DEF;
 	}
 
-	/** Whether {@code node} is {@code ancestor} or lies beneath it. */
-	@CheckReturnValue
-	private static boolean isInside(@Nonnull DetailAST node, @Nonnull DetailAST ancestor) {
-		for (var current = node; current != null; current = current.getParent()) {
-			if (current == ancestor)
-				return true;
-		}
-		return false;
-	}
-
 	/**
-	 * Whether {@code receiver} is {@code this}, or a qualified {@code Owner.this} naming the type whose
-	 * body holds {@code site}. An outer class's {@code Outer.this} is another object.
+	 * Whether the field or array access {@code access}, outside any {@link #UNEVALUATED_TOKENS}
+	 * node, is a whole read: not a link of a longer access or the name of a call, not the type a
+	 * {@code new} or a method reference names ({@code new Holder.First()}, {@code Holder.Inner::new}),
+	 * and not a qualified {@code Outer.this}.
 	 */
 	@CheckReturnValue
-	private static boolean isOwnThis(@Nonnull DetailAST receiver, @Nonnull DetailAST site) {
-		if (receiver.getType() == TokenTypes.LITERAL_THIS)
-			return true;
-		if (receiver.getType() != TokenTypes.DOT || receiver.getLastChild().getType() != TokenTypes.LITERAL_THIS)
-			return false;
-		final var qualifier = receiver.getFirstChild();
-		return qualifier.getType() == TokenTypes.IDENT && qualifier.getText().equals(enclosingTypeName(site));
+	private static boolean isMemberRead(@Nonnull DetailAST access) {
+		final var parent = access.getParent();
+		return switch (parent.getType()) {
+			case TokenTypes.DOT, TokenTypes.INDEX_OP, TokenTypes.LITERAL_NEW, TokenTypes.METHOD_CALL -> false;
+			default -> !AstQuery.isThisReference(access, true)
+					&& (parent.getType() != TokenTypes.METHOD_REF
+					|| ProvenTypes.forFileOf(access).typeNamedBy(access, parent) == null);
+		};
 	}
 
 	/**
@@ -548,6 +831,15 @@ public class ConstructorAssignmentOrderCheck extends AbstractAstCheck {
 				return true;
 		}
 		return false;
+	}
+
+	/**
+	 * Whether {@code member}, a static member of the class {@code fqcn}, keeps no state between calls
+	 * a later call could see: a member of {@link #STATELESS_CLASSES} but its {@link #STATEFUL_STATICS}.
+	 */
+	@CheckReturnValue
+	private static boolean isStatelessStatic(@Nonnull String fqcn, @Nonnull String member) {
+		return STATELESS_CLASSES.contains(fqcn) && !STATEFUL_STATICS.getOrDefault(fqcn, Map.of()).containsKey(member);
 	}
 
 	/**
@@ -638,7 +930,30 @@ public class ConstructorAssignmentOrderCheck extends AbstractAstCheck {
 		final var declarator = AstResolve.variableDeclarator(ident, name);
 		if (declarator == null)
 			return ProvenTypes.nakedParameterLambda(ident, name) == null;
-		return declarator.getParent().getType() == TokenTypes.OBJBLOCK && !isInside(declarator, value);
+		return declarator.getParent().getType() == TokenTypes.OBJBLOCK && !AstQuery.isWithin(declarator, value);
+	}
+
+	/**
+	 * Whether {@code receiver.fieldName}, written in {@code site}, reads a field of the object whose
+	 * body holds {@code site}: through {@code this}, or {@code Owner.this} naming that type, or through
+	 * {@code super} or {@code Owner.super} when the type does not declare the field itself, which would
+	 * hide the one {@code super} reads (JLS 8.3). An outer class's {@code Outer.this} or
+	 * {@code Outer.super} is another object.
+	 */
+	@CheckReturnValue
+	private static boolean readsOwnField(
+			@Nonnull DetailAST receiver,
+			@Nonnull String fieldName,
+			@Nonnull DetailAST site
+	) {
+		if (!AstQuery.isThisReference(receiver, true))
+			return false;
+		if (receiver.getType() == TokenTypes.DOT) {
+			final var qualifier = receiver.getFirstChild();
+			if (qualifier.getType() != TokenTypes.IDENT || !qualifier.getText().equals(enclosingTypeName(site)))
+				return false;
+		}
+		return AstQuery.isThisReference(receiver, false) || !declaresField(site, fieldName);
 	}
 
 	/** Whether {@code from} reads the field of a pinned assignment, directly or transitively. */
@@ -673,44 +988,6 @@ public class ConstructorAssignmentOrderCheck extends AbstractAstCheck {
 			}
 		}
 		return false;
-	}
-
-	/**
-	 * The root of the receiver chain {@code expression} (a call or an argument) starts at:
-	 * {@code this} for an implicit-{@code this} or {@code super} call and for {@code this} or
-	 * {@code Outer.this} itself, the leftmost name otherwise, or {@code null} when the chain starts at
-	 * something else (a literal, a {@code new} expression).
-	 */
-	@CheckReturnValue
-	@Nullable
-	private static String receiverRoot(@Nonnull DetailAST expression) {
-		var node = expression;
-		for (;;) {
-			switch (node.getType()) {
-				case TokenTypes.DOT -> {
-					if (AstQuery.isThisReference(node, true))
-						return THIS_RECEIVER;
-					node = node.getFirstChild();
-					while (node.getType() == TokenTypes.LPAREN)
-						node = node.getNextSibling();
-				}
-				case TokenTypes.IDENT -> {
-					return node.getText();
-				}
-				case TokenTypes.INDEX_OP -> node = node.getFirstChild();
-				case TokenTypes.LITERAL_SUPER, TokenTypes.LITERAL_THIS -> {
-					return THIS_RECEIVER;
-				}
-				case TokenTypes.METHOD_CALL -> {
-					node = node.getFirstChild();
-					if (node.getType() == TokenTypes.IDENT)
-						return THIS_RECEIVER;
-				}
-				default -> {
-					return null;
-				}
-			}
-		}
 	}
 
 	/**
@@ -756,47 +1033,46 @@ public class ConstructorAssignmentOrderCheck extends AbstractAstCheck {
 	}
 
 	/**
+	 * The root of {@code member}, a static member of the class {@code fqcn} that the code names as
+	 * {@code written}: the class holding the state a {@link #STATEFUL_STATICS} member reads, so
+	 * {@code Integer.getInteger} shares {@code System.setProperty}'s root, or else {@code written}.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static String staticRoot(@Nonnull String fqcn, @Nonnull String member, @Nonnull String written) {
+		return STATEFUL_STATICS.getOrDefault(fqcn, Map.of()).getOrDefault(member, written);
+	}
+
+	/**
 	 * Whether the fixer's rebuild of {@code region} in the {@code ordered} order swaps two statements
 	 * (assignments, or the local declarations it moves to their first reader) whose values could
-	 * interfere: both touch the same receiver ({@link #touchedReceivers}), either one touches
-	 * {@code this} (which could read the field the other assigns), or either one increments,
-	 * decrements or assigns.
+	 * interfere: one calls a receiver the other reads or calls ({@link Touched#interferesWith}),
+	 * either one touches {@code this} (which could read the field the other assigns), or either one
+	 * increments, decrements or assigns.
 	 */
 	@CheckReturnValue
 	public static boolean swapsInterferingStatements(@Nonnull List<Assignment> ordered, @Nonnull Region region) {
-		final var regionVars = region.vars();
-		final var slots = emissionSlots(ordered, regionVars);
-		final var rebuilt = new ArrayList<DetailAST>();
-		for (var a = 0; a < ordered.size(); ++a) {
-			for (var i = 0; i < regionVars.size(); ++i) {
-				if (slots[i] == a)
-					rebuilt.add(regionVars.get(i).ast());
-			}
-			rebuilt.add(ordered.get(a).ast());
-		}
-		for (var i = 0; i < regionVars.size(); ++i) {
-			if (slots[i] == Integer.MAX_VALUE)
-				rebuilt.add(regionVars.get(i).ast());
-		}
-
+		final var rebuilt = emissionOrder(ordered, region.vars()).stream()
+				.map(RegionStatement::ast)
+				.toList();
 		final var position = new IdentityHashMap<DetailAST, Integer>();
 		for (var i = 0; i < rebuilt.size(); ++i)
 			position.put(rebuilt.get(i), i);
 		final var source = new ArrayList<>(rebuilt);
 		source.sort(Comparator.comparingInt(DetailAST::getLineNo).thenComparingInt(DetailAST::getColumnNo));
-		final var receivers = new ArrayList<Set<String>>(source.size());
+		final var receivers = new ArrayList<Touched>(source.size());
 		final var risky = new boolean[source.size()];
 		for (var i = 0; i < source.size(); ++i) {
 			final var value = statementValue(source.get(i));
-			final var touched = value == null ? Set.<String>of() : touchedReceivers(value);
+			final var touched = value == null ? new Touched(Set.of(), Set.of()) : touchedReceivers(value);
 			receivers.add(touched);
-			risky[i] = touched.contains(THIS_RECEIVER) || value != null && !AstQuery.isSideEffectFree(value, true);
+			risky[i] = touched.touchesThis() || value != null && !AstQuery.isSideEffectFree(value, true);
 		}
 		for (var i = 0; i < source.size(); ++i) {
 			for (var j = i + 1; j < source.size(); ++j) {
 				if (position.get(source.get(j)) > position.get(source.get(i)))
 					continue;
-				if (risky[i] || risky[j] || !Collections.disjoint(receivers.get(i), receivers.get(j)))
+				if (risky[i] || risky[j] || receivers.get(i).interferesWith(receivers.get(j)))
 					return true;
 			}
 		}
@@ -805,46 +1081,58 @@ public class ConstructorAssignmentOrderCheck extends AbstractAstCheck {
 
 	/**
 	 * The receivers {@code value} touches, each named by the root of its receiver chain
-	 * ({@link #receiverRoot}: {@code a.b().c()} is {@code a}, a static call's is its class): the
-	 * receiver of each method call and of each qualified {@code outer.new Inner()}, and the root of
-	 * every call and constructor argument, so {@code List.copyOf(items)} touches {@code items}. It
-	 * touches {@code this} through an implicit-{@code this} or {@code super} call, an argument of
-	 * {@code this} or {@code Outer.this}, a {@code this::m} or {@code super::m} method reference passed
-	 * to a call ({@link #isPassedToCall}), and an instantiation of an inner class
-	 * ({@link #createsInnerInstance}).
+	 * ({@link #addRoots}: {@code a.b().c()} is {@code a}, a static call's is its class). It reads the
+	 * root of every field or array read ({@link #isMemberRead}), so {@code c.value} and
+	 * {@code counts[0]} read {@code c} and {@code counts}. It calls the receiver of each method call
+	 * and of each qualified {@code outer.new Inner()}, and the root of every call and constructor
+	 * argument, so {@code List.copyOf(items)} calls {@code items}. It calls {@code this} through an
+	 * implicit-{@code this} or {@code super} call, an argument of {@code this} or {@code Outer.this},
+	 * a {@code this::m} or {@code super::m} method reference passed to a call
+	 * ({@link #isPassedToCall}), and an instantiation of an inner class
+	 * ({@link #createsInnerInstance}). The type names, annotations and {@code throws} clauses
+	 * written inside {@code value} evaluate nothing, so they touch nothing.
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static Set<String> touchedReceivers(@Nonnull DetailAST value) {
-		final var receivers = new HashSet<String>();
-		final var touching = AstQuery.collectMatching(
-				value,
-				node -> node.getType() == TokenTypes.LITERAL_NEW
-						|| node.getType() == TokenTypes.METHOD_CALL
-						|| node.getType() == TokenTypes.METHOD_REF
-		);
-		for (var node : touching) {
+	private static Touched touchedReceivers(@Nonnull DetailAST value) {
+		final var calls = new HashSet<String>();
+		final var reads = new HashSet<String>();
+		final var pending = new ArrayDeque<DetailAST>();
+		pending.push(value);
+		while (!pending.isEmpty()) {
+			final var node = pending.pop();
+			if (UNEVALUATED_TOKENS.contains(node.getType()))
+				continue;
+			for (var child = node.getFirstChild(); child != null; child = child.getNextSibling())
+				pending.push(child);
 			switch (node.getType()) {
+				case TokenTypes.DOT, TokenTypes.INDEX_OP -> {
+					if (isMemberRead(node))
+						addRoots(reads, node, true);
+				}
 				case TokenTypes.LITERAL_NEW -> {
 					if (createsInnerInstance(node))
-						receivers.add(THIS_RECEIVER);
+						calls.add(THIS_RECEIVER);
 					final var parent = node.getParent();
 					if (parent.getType() == TokenTypes.DOT && parent.getLastChild() == node)
-						addRoot(receivers, parent.getFirstChild());
+						addRoots(calls, parent.getFirstChild(), false);
 				}
-				case TokenTypes.METHOD_CALL -> addRoot(receivers, node);
-				default -> {
+				case TokenTypes.METHOD_CALL -> addRoots(calls, node, false);
+				case TokenTypes.METHOD_REF -> {
 					if (AstQuery.isThisReference(node.getFirstChild(), true) && isPassedToCall(node, value))
-						receivers.add(THIS_RECEIVER);
+						calls.add(THIS_RECEIVER);
+				}
+				default -> {
+					continue;
 				}
 			}
 			for (var argument : AstQuery.argumentsIn(node)) {
 				final var unwrapped = AstQuery.unwrapParensAndExpr(argument);
 				if (unwrapped != null)
-					addRoot(receivers, unwrapped);
+					addRoots(calls, unwrapped, false);
 			}
 		}
-		return receivers;
+		return new Touched(reads, calls);
 	}
 
 	@CheckReturnValue
@@ -857,25 +1145,26 @@ public class ConstructorAssignmentOrderCheck extends AbstractAstCheck {
 		return null;
 	}
 
+	@Nullable
+	private List<String> cachedLines;
+
+	@Override
+	public void beginTree(@Nullable DetailAST rootAST) {
+		cachedLines = null;
+	}
+
 	private void checkAssignmentOrder(@Nonnull DetailAST body) {
 		final var classification = classify(body);
 		final var assignments = classification.assignments();
 		if (assignments.size() < 2)
 			return;
 
-		// the fixer reorders the whole body, so when that order swaps an interfering pair, it
-		// refuses every violation here, and each one is only a warning
-		final var ordered = orderByDependency(assignments);
-		final var warning = ordered != null && swapsInterferingStatements(
-				ordered,
-				region(classification, List.of(getLines()), body.getLineNo() - 1)
-		);
-
 		// a reader of a pinned field follows it to the end too, so like the pinned ones it has no
 		// place among the rest
 		final var unpinned = assignments.stream()
 				.filter(a -> !a.pinned() && !readsPinnedField(assignments, a))
 				.toList();
+		final var reports = new ArrayList<PendingReport>();
 		for (var i = 1; i < unpinned.size(); ++i) {
 			final var prev = unpinned.get(i - 1);
 			final var curr = unpinned.get(i);
@@ -884,9 +1173,9 @@ public class ConstructorAssignmentOrderCheck extends AbstractAstCheck {
 				// group order cannot be satisfied; don't report an unfixable violation
 				if (!curr.fieldRefs().contains(prev.fieldName())) {
 					if (prev.group() == GROUP_VAR)
-						report(warning, curr.ast(), MSG_NON_VAR_BEFORE_VAR, curr.fieldName());
+						reports.add(new PendingReport(curr.ast(), MSG_NON_VAR_BEFORE_VAR, curr.fieldName()));
 					else
-						report(warning, curr.ast(), MSG_MULTI_BEFORE_SIMPLE, curr.fieldName());
+						reports.add(new PendingReport(curr.ast(), MSG_MULTI_BEFORE_SIMPLE, curr.fieldName()));
 				}
 				continue;
 			}
@@ -895,7 +1184,7 @@ public class ConstructorAssignmentOrderCheck extends AbstractAstCheck {
 
 			if (prev.group() == GROUP_VAR) {
 				if (prev.subGroup() > curr.subGroup()) {
-					report(warning, curr.ast(), MSG_VAR_GROUP_ORDER, curr.fieldName(), prev.fieldName());
+					reports.add(new PendingReport(curr.ast(), MSG_VAR_GROUP_ORDER, curr.fieldName(), prev.fieldName()));
 					continue;
 				}
 				if (prev.subGroup() < curr.subGroup())
@@ -908,13 +1197,36 @@ public class ConstructorAssignmentOrderCheck extends AbstractAstCheck {
 			if (prev.fieldRefs().contains(curr.fieldName())) {
 				// a cycle has no order to report, however long it is
 				if (!readsTransitively(assignments, curr, prev.fieldName()))
-					report(warning, prev.ast(), MSG_DEPENDENCY, prev.fieldName(), curr.fieldName());
+					reports.add(new PendingReport(prev.ast(), MSG_DEPENDENCY, prev.fieldName(), curr.fieldName()));
 				continue;
 			}
 
 			if (curr.fieldName().compareToIgnoreCase(prev.fieldName()) < 0)
-				report(warning, curr.ast(), MSG_ORDER, curr.fieldName(), prev.fieldName());
+				reports.add(new PendingReport(curr.ast(), MSG_ORDER, curr.fieldName(), prev.fieldName()));
 		}
+
+		if (reports.isEmpty())
+			return;
+
+		// the fixer reorders the whole body, so when that order swaps an interfering pair, it
+		// refuses every violation here, and each one is only a warning
+		final var ordered = orderByDependency(assignments);
+		final var warning = ordered != null && swapsInterferingStatements(
+				ordered,
+				region(classification, sourceLines(), body.getLineNo() - 1)
+		);
+		for (var report : reports) {
+			if (warning)
+				logWarning(report.ast(), report.msgKey(), report.args());
+			else
+				log(report.ast(), report.msgKey(), report.args());
+		}
+	}
+
+	@Override
+	public void finishTree(@Nullable DetailAST rootAST) {
+		// the resolver the receiver roots read pins the finished file's tree until the next file
+		ProvenTypes.clearForRoot();
 	}
 
 	@Nonnull
@@ -927,11 +1239,13 @@ public class ConstructorAssignmentOrderCheck extends AbstractAstCheck {
 		};
 	}
 
-	private void report(boolean warning, @Nonnull DetailAST ast, @Nonnull String msgKey, @Nonnull Object... args) {
-		if (warning)
-			logWarning(ast, msgKey, args);
-		else
-			log(ast, msgKey, args);
+	/** The file's lines, memoized because {@code getLines()} copies the whole file on every call. */
+	@CheckReturnValue
+	@Nonnull
+	private List<String> sourceLines() {
+		if (cachedLines == null)
+			cachedLines = List.of(getLines());
+		return cachedLines;
 	}
 
 	@Override

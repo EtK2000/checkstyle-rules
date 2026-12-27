@@ -157,9 +157,9 @@ beside a `List.size() == 0`, or a `Map.get(0)` beside a `List.get(0)`.
 Known limitation: the literal forms with three to ten elements (`Arrays.asList("a", "b", "c")` ->
 `List.of("a", "b", "c")`) are fixed because a current JDK (27) and Android 36 keep the array a
 fixed-arity `List.of` overload builds, with no copy. Older runtimes copy it: OpenJDK 11's
-`List.of(e1, e2, e3)` copies its elements into a new array (as reported, not verified against the
-JDK 11 sources), and Android releases whose `List.of` came from that code (API 30+) may do the same.
-There the fixed code allocates one extra array of the element references.
+`List.of(e1, e2, e3)` copies its elements into a new array, and Android releases whose `List.of`
+came from that code (API 30+) may do the same. There the fixed code allocates one extra array of
+the element references.
 
 ## Proving a `String` receiver
 

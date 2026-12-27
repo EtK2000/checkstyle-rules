@@ -6,6 +6,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.jar.JarEntry;
@@ -84,6 +85,24 @@ public final class TestJars {
 	@Nonnull
 	public static Path source(@Nonnull String name) {
 		return SOURCES.resolve(name);
+	}
+
+	/**
+	 * A new source root under {@code dir} holding the source file {@code name} at {@code path}, last
+	 * changed {@code afterCompile} millis after {@code compiled} was written.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	static File sourceRoot(
+			@Nonnull Path dir, @Nonnull String name, @Nonnull String path, @Nonnull Path compiled, long afterCompile
+	) throws IOException {
+		final var root = Files.createTempDirectory(dir, "sources");
+		final var source = root.resolve(path);
+		Files.createDirectories(source.getParent());
+		Files.copy(source(name), source);
+		final var compiledAt = Files.getLastModifiedTime(compiled).toMillis();
+		Files.setLastModifiedTime(source, FileTime.fromMillis(compiledAt + afterCompile));
+		return root.toFile();
 	}
 
 	private TestJars() {

@@ -912,3 +912,33 @@ class InputConstructorAssignParenthesizedReceiverDependencyClean {
 		this.alpha = (flag ? zeta : "y").trim();
 	}
 }
+
+class InputConstructorAssignSuperReadOfEarlierWriteClean {
+	static class Base {
+		int zeta;
+	}
+
+	static class Sub extends Base {
+		int beta;
+
+		Sub(int x) {
+			this.zeta = x;
+			this.beta = super.zeta + 1;
+		}
+	}
+}
+
+class InputConstructorAssignQualifiedSuperReadOfEarlierWriteClean {
+	static class Base {
+		int zeta;
+	}
+
+	static class Sub extends Base {
+		int beta;
+
+		Sub(int x) {
+			this.zeta = x;
+			this.beta = Sub.super.zeta + 1;
+		}
+	}
+}

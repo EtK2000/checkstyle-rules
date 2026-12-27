@@ -13,8 +13,9 @@ import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
-/** The Java source files under a directory. */
+/** The Java source files under a directory, and the suffixes of source and class files. */
 public final class JavaFiles {
+	public static final String CLASS_SUFFIX = ".class";
 	public static final String JAVA_SUFFIX = ".java";
 
 	/**

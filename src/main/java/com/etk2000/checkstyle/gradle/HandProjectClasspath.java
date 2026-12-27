@@ -28,7 +28,9 @@ import javax.annotation.Nonnull;
  * is kept, and the file's absolute path stays out of the inputs the build cache keys on, since those
  * are read before any action runs; the classpath without {@code moduleClasses} is an input of its
  * own ({@link CheckstylePlugin}), while the module's own classes, which no compile task builds
- * first, are read as they stand. {@code extensionProperties} reads
+ * first, are read as they stand, and only when {@code moduleClassesPresent}, the value the task's
+ * inputs and reuse rules read, holds: classes a compile writes once those are read stay unread, so a
+ * result reused while the module has none never read any. {@code extensionProperties} reads
  * whichever map the extension holds when the task runs, since the plugin replaces the map once the
  * module is evaluated and a script may replace it again, the {@code minSdk} the plugin resolved
  * filled in when that map holds none, and {@code javaRelease}, the release of the source set the
@@ -40,6 +42,7 @@ record HandProjectClasspath(
 		@Nonnull Provider<Map<String, Object>> extensionProperties,
 		@Nonnull Provider<String> javaRelease,
 		@Nonnull FileCollection moduleClasses,
+		@Nonnull Provider<Boolean> moduleClassesPresent,
 		@Nonnull FileCollection projectClasspath,
 		@Nonnull FileCollection sourceRoots,
 		@Nonnull FileCollection moduleSourceRoots,
@@ -66,7 +69,7 @@ record HandProjectClasspath(
 		try {
 			new ProjectClasspathFile(
 					List.copyOf(bootClasspath.getFiles()),
-					List.copyOf(moduleClasses.getFiles()),
+					moduleClassesPresent.get() ? List.copyOf(moduleClasses.getFiles()) : List.of(),
 					List.copyOf(projectClasspath.getFiles()),
 					List.copyOf(sourceRoots.getFiles()),
 					List.copyOf(moduleSourceRoots.getFiles())

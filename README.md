@@ -42,23 +42,35 @@ over the extension's.
 The module's own classes come first, so they win over a class of the same name in a dependency, as
 with javac. Neither the checkstyle tasks nor the fix tasks make the module's compile tasks run: they
 read the classes the last compile left, so a build may make `compileJava` (or an Android module's
-`preBuild`) depend on `checkstyleMain` or `checkstyleFix` without a cycle. Other modules' classes
-are still built first. On a clean build there are no classes yet, so types declared in other files
-of the module go unresolved and the checks reading them stay quiet. Compile first
-(`./gradlew classes`) for full resolution.
+`preBuild`) depend on `checkstyleMain` or `checkstyleFix` without a cycle. A checkstyle task asked
+for in the same build as the compile tasks writing the classes it reads
+(`./gradlew checkstyleMain compileJava`, `./gradlew build`) runs after them where Gradle can order
+it so, which it does not promise in a parallel build. Other modules' classes are still built first.
+On a clean build there are no classes yet, so types declared in other files of the module go
+unresolved and the checks reading them stay quiet. Compile first (`./gradlew classes`) for full
+resolution.
 
 A class of the module's own is read only when the source file of its top-level class (the `.java`
 of that package and name in the module's source directories, the main ones included for the tests)
-exists and has not changed since the class was written. Otherwise it is read as missing, rather than
-as what the source may no longer say: a class compiled before its source last changed, or from a
+exists and last changed before the class was written. Otherwise it is read as missing, rather than
+as what the source may no longer say: a class compiled before its source last changed, or in the
+same instant (a file system storing times to the second cannot tell which came first), or from a
 source the module's source directories do not hold (Kotlin, an Android variant's own directory such
 as `src/debug/java`, generated sources, a second top-level class in another class's file, a file
 since deleted or renamed). A class in a jar or in another module's classes is always read.
 
+The module's own classes are not an input of the checkstyle tasks, since the compile tasks write
+them. So a checkstyle task's result is reused, as up to date or from the build cache, only while the
+module's classes directories hold no `.class` file (empty package directories and a Kotlin
+`.kotlin_module` file do not count). Once they hold one, the task runs every time and its result is
+never stored in the build cache, and a result read with classes since deleted is not reused either.
+Whether they hold one is read once, as the task starts: a task that started without classes reads
+none, even when a compile running beside it writes some, so its reused result never read any.
+
 Known limitation: a checkout that restores an older file (`git stash pop`, switching back to a
-branch) gives it a new modification time, so its classes read as missing until the next compile.
-The module's own classes are not an input of the checkstyle task either, so a result taken as up to
-date or from the build cache may come from a run before the last compile. Both are false negatives.
+branch) gives it a new modification time, so its classes read as missing until the next compile. A
+top-level class whose name holds a `$` (`Odd$Name` in `Odd$Name.java`) is looked up as a nested
+class of `Odd`, whose source is `Odd.java`, so it always reads as missing. Both are false negatives.
 
 An Android module reads `debugCompileClasspath` and `debugUnitTestCompileClasspath` as classes
 jars, after the classes the variant's Java and Kotlin compile tasks write. Its test sources also see
@@ -182,7 +194,7 @@ without any limit says so, once per build.
 | ArrayTypeStyleCheck | Flag C-style array declarations (`int x[]`) and suggest Java-style (`int[] x`). Applies to fields, local variables, method/constructor parameters, and method return types. A multi-variable declaration is fixed only when every name carries the same number of brackets (`int a[], b[];` becomes `int[] a, b;`). [Auto-fixable](docs/coverage/arraytypestyle.md) |
 | BraceOwnLineCheck | An opening brace must be on the same line as its header, for control statements (`if`, `else`, `for`, `while`, `do`, `try`, `catch`, `finally`, `switch` statements and expressions, arrow-rule blocks, `synchronized`, labeled blocks) and declarations (methods, constructors, compact constructors, classes, interfaces, enums, annotation types, static initializers, lambdas, anonymous classes). A record's own brace is left to RecordFormattingCheck. A single-statement body whose braces ControlFlowBracesCheck removes is left to it, unless its fixer refuses or keeps the braces. [Auto-fixable](docs/coverage/braceownline.md) |
 | ClassStructureOrderCheck | Class members must follow section ordering (inner types, static fields, static methods, instance fields, constructors, instance methods) |
-| ConstructorAssignmentOrderCheck | Constructor field assignments in three groups: (1) simple one-liners without local variables, (2) multi-line without local variables, (3) assignments using local variables (sub-grouped by variable declaration order). Alphabetical within each group, with field-to-field dependency exceptions. A local declared above any other statement is a fixed input, so an assignment reading it is not variable-dependent. An assignment whose field the statement right after the assignments reads (`this.alpha = ...;` / `alpha.init();`) is pinned last and left out of the ordering, and the other assignments are still ordered around it. Local declarations right after the assignments count too, both their initializers and the statement after them, and a read of two fields pins both, in their input order. A dependency cycle of any length is not reported, since no order satisfies it. When sorting the body would swap two statements (assignments, or locals moved beside their first user) that could interfere, its ordering violations are warnings instead of errors. Two statements interfere when they share a receiver or argument (`this.name = in.next(); this.age = in.nextInt();`, `this.beta = List.copyOf(items); this.alpha = items.add("x");`), when either uses `++`, `--` or an assignment, or when either reaches `this`: a call on `this`, `this` passed as an argument, an inner or anonymous subclass instance, or `this::m` passed to a call. [Auto-fixable](docs/coverage/constructorassignmentorder.md) |
+| ConstructorAssignmentOrderCheck | Constructor field assignments in three groups: (1) simple one-liners without local variables, (2) multi-line without local variables, (3) assignments using local variables (sub-grouped by variable declaration order). Alphabetical within each group, with field-to-field dependency exceptions. A local declared above any other statement is a fixed input, so an assignment reading it is not variable-dependent. An assignment whose field the statement right after the assignments reads (`this.alpha = ...;` / `alpha.init();`) is pinned last and left out of the ordering, and the other assignments are still ordered around it. Local declarations right after the assignments count too, both their initializers and the statement after them, and a read of two fields pins both, in their input order. A dependency cycle of any length is not reported, since no order satisfies it. When sorting the body would swap two statements (assignments, or locals moved beside their first user) that could interfere, its ordering violations are warnings instead of errors. Two statements interfere when they share a receiver or argument (`this.name = in.next(); this.age = in.nextInt();`, `this.beta = List.copyOf(items); this.alpha = items.add("x");`) or one reads a field or array element of the other's receiver (`c.increment()` / `c.value`, `counts[0]`, `items.length`, `Other.count`, `this.counter.value`), when either uses `++`, `--` or an assignment, or when either reaches `this`: a call on `this`, `this` passed as an argument, an inner or anonymous subclass instance, or `this::m` passed to a call. Two reads of one receiver never interfere (`other.y` / `other.x`), and a type name inside a value (`new ArrayList<Holder.Inner>()`, `Holder.Inner::new`, an anonymous class's annotations) reads nothing. A receiver is read through casts, parentheses, conditional and switch arms and method references (`((Deque<String>) items).pop()`, `(flag ? first : second).remove(0)`, `map(items::add)`), and a statically imported call (`nanoTime()`) or a fully qualified one roots at its class like `System.nanoTime()`, while a qualified name the file cannot resolve (`com.example.Util.count`) counts as reaching `this`. Calls into stateless JDK classes (`Objects`, `Math`, `StrictMath`, `String`, the wrapper classes, `Arrays`, `Optional`, `Comparator`, and the `List`/`Set`/`Map` factories) share nothing, so `this.beta = requireNonNull(beta); this.alpha = requireNonNull(alpha);` is fixed, but `Math.random()` and the system-property getters still interfere, the getters with `System` calls too (`System.setProperty("k", "1")` / `Integer.getInteger("k")`). A `super.alpha` read of an inherited field is a field dependency like `this.alpha`. [Auto-fixable](docs/coverage/constructorassignmentorder.md) |
 | ControlFlowBracesCheck | No one-liners, no unnecessary braces on single-line bodies, braces required on multi-line bodies. An `else` whose body is an `if` on the next line must be written `else if`. A body that is a variable or local-type declaration keeps its braces (a declaration is a block statement, so it cannot stand as a braceless body). Do-while: simple bodies (increment, assignment with simple RHS, single non-chained method call) on the `do` line with `while` on the next line; non-simple bodies (chained calls, `new`, or an assignment whose RHS is a chained call/`new`/binary expression) on their own line. Either form requires the closing `while` on its own line. [Auto-fixable](docs/coverage/controlflowbraces.md) |
 | EmptyBodyCheck | No empty if/else bodies (error), no empty while/for/do-while bodies (warning), no empty static/instance initializer blocks (error), no stray `;` statements (error). A clause body written as a bare `;` is accepted when a comment sits on the semicolon's own line (`if (x > 0)` newline `; // handled by the caller`): the `;` is load-bearing there and the comment marks the no-op deliberate. An empty braced body gets no such escape, and neither does a stray `;`. [Auto-fixable](docs/coverage/emptybody.md) |
 | EmptySwitchCheck | No empty switch statements |

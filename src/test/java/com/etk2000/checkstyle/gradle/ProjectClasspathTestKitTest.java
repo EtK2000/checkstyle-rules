@@ -1,5 +1,9 @@
 package com.etk2000.checkstyle.gradle;
 
+import static com.etk2000.checkstyle.gradle.ConsumerMinSdkTestKitTest.REMOVER;
+import static com.etk2000.checkstyle.gradle.ConsumerMinSdkTestKitTest.REMOVER_PATH;
+import static com.etk2000.checkstyle.gradle.ConsumerMinSdkTestKitTest.build;
+import static com.etk2000.checkstyle.gradle.ConsumerMinSdkTestKitTest.write;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -9,15 +13,15 @@ import com.etk2000.checkstyle.TestJars;
 
 import org.gradle.testkit.runner.BuildResult;
 import org.gradle.testkit.runner.BuildTask;
-import org.gradle.testkit.runner.GradleRunner;
 import org.gradle.testkit.runner.TaskOutcome;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -33,7 +37,13 @@ import javax.annotation.Nonnull;
  * the consumer's jars hold it, Checkstyle's or Gradle's do, or only a JDK package Android lacks.
  */
 public class ProjectClasspathTestKitTest {
-	private static final String ANDROID_BUILD = """
+	/**
+	 * How long before a consumer's build the sources it is written with last changed, so a file system
+	 * storing times to the second never gives a source and the class compiled from it one time.
+	 */
+	private static final long SOURCE_AGE_SECONDS = 10;
+	/** The lib jar, the Android-only jar and the Android boot classpath's two jars, filled in by {@code formatted}. */
+	static final String ANDROID_BUILD = """
 			import org.gradle.api.artifacts.transform.*
 
 			plugins {
@@ -79,8 +89,8 @@ public class ProjectClasspathTestKitTest {
 				ignoreFailures = true
 			}
 			""";
-	/** AGP's shape: the variant's Java compile task depends on {@code preBuild}, which a build may make depend on a checkstyle task. */
-	private static final String ANDROID_PRE_BUILD = """
+	/** The variant's Java compile task, writing its classes where AGP's does. */
+	static final String ANDROID_JAVA_COMPILE = """
 
 			abstract class FakeJavaCompile extends DefaultTask {
 				@OutputDirectory
@@ -91,15 +101,20 @@ public class ProjectClasspathTestKitTest {
 				}
 			}
 
-			tasks.register('preBuild') {
-				dependsOn 'checkstyleMain'
-			}
 			tasks.register('compileDebugJavaWithJavac', FakeJavaCompile) {
-				dependsOn 'preBuild'
 				destinationDirectory = layout.buildDirectory.dir('intermediates/javac/debug/classes')
 			}
 			""";
-	private static final String ANDROID_SOURCE = """
+	/** AGP's shape: the variant's Java compile task depends on {@code preBuild}, which a build may make depend on a checkstyle task. */
+	private static final String ANDROID_PRE_BUILD = ANDROID_JAVA_COMPILE + """
+			tasks.register('preBuild') {
+				dependsOn 'checkstyleMain'
+			}
+			tasks.named('compileDebugJavaWithJavac') {
+				dependsOn 'preBuild'
+			}
+			""";
+	static final String ANDROID_SOURCE = """
 			package demo;
 
 			import android.view.FakeList;
@@ -155,7 +170,7 @@ public class ProjectClasspathTestKitTest {
 			"\tid 'java'\n\tid 'com.etk2000.checkstyle'\n",
 			"\tid 'com.etk2000.checkstyle'\n\tid 'java'\n"
 	);
-	private static final String JAVA_PLUGIN_MAIN_BAG = """
+	static final String JAVA_PLUGIN_MAIN_BAG = """
 			package demo;
 
 			import java.util.ArrayList;
@@ -163,19 +178,7 @@ public class ProjectClasspathTestKitTest {
 			public class MainBag extends ArrayList<String> {
 			}
 			""";
-	/** {@code .remove(0)} on a {@code List}, which the check reports from API 35 only. */
-	private static final String JAVA_PLUGIN_REMOVER = """
-			package demo;
-
-			import java.util.List;
-
-			class Remover {
-				static void drop(List<String> list) {
-					list.remove(0);
-				}
-			}
-			""";
-	private static final String JAVA_PLUGIN_TEST_SOURCE = """
+	static final String JAVA_PLUGIN_TEST_SOURCE = """
 			package demo;
 
 			class HolderTest {
@@ -194,7 +197,7 @@ public class ProjectClasspathTestKitTest {
 			}
 			""";
 	/** A {@code java} module whose checks read only its own classes, which no dependency carries. */
-	private static final String MODULE_BUILD = """
+	static final String MODULE_BUILD = """
 			plugins {
 				id 'java'
 				id 'com.etk2000.checkstyle'
@@ -208,7 +211,7 @@ public class ProjectClasspathTestKitTest {
 				ignoreFailures = true
 			}
 			""";
-	private static final String MODULE_COUNTER = """
+	static final String MODULE_COUNTER = """
 			package demo;
 
 			public class Counter {
@@ -217,7 +220,7 @@ public class ProjectClasspathTestKitTest {
 				}
 			}
 			""";
-	private static final String MODULE_HOLDER = """
+	static final String MODULE_HOLDER = """
 			package demo;
 
 			class Holder {
@@ -230,7 +233,7 @@ public class ProjectClasspathTestKitTest {
 
 	@Nonnull
 	private static BuildResult androidCycle, byNameReuse, byNameRun, cacheReuse, checkstyleCycle, javaPluginAfterReuse, lateMapFix, lateMapReuse, moduleCheck, moduleCycle,
-			moduleFix, moduleUncompiled, multiModuleCacheReuse, relocated, sdkInstalled, sdkInstalledReuse, sdkMissing, sdkMissingAgain;
+			moduleFix, moduleUncompiled, multiModuleCacheReuse, relocated, relocatedAgain, sdkInstalled, sdkInstalledReuse, sdkMissing, sdkMissingAgain;
 	@Nonnull
 	private static List<String> androidReport, cacheReuseReport, javaPluginAfterMainReport, javaPluginAfterTestReport, javaPluginMainReport,
 			javaPluginTestRemoveReport, javaPluginTestReport, javaReport, lateMapReport, moduleReport, moduleUncompiledReport,
@@ -240,21 +243,6 @@ public class ProjectClasspathTestKitTest {
 	static Path dir;
 	@Nonnull
 	private static String androidFixed, javaFixed, moduleFixed;
-
-	@CheckReturnValue
-	@Nonnull
-	private static BuildResult build(@Nonnull Path project, @Nonnull String... arguments) {
-		final var pluginClasspath = List.of(
-				new File(System.getProperty("pluginJar")),
-				new File(Nonnull.class.getProtectionDomain().getCodeSource().getLocation().getPath())
-		);
-		return GradleRunner.create()
-				.withProjectDir(project.toFile())
-				.withPluginClasspath(pluginClasspath)
-				.withArguments(arguments)
-				.forwardOutput()
-				.build();
-	}
 
 	@BeforeAll
 	static void buildConsumers() throws Exception {
@@ -300,9 +288,9 @@ public class ProjectClasspathTestKitTest {
 				JAVA_PLUGIN_BUILD,
 				Map.of(
 						"src/main/java/demo/MainBag.java", JAVA_PLUGIN_MAIN_BAG,
-						"src/main/java/demo/Remover.java", JAVA_PLUGIN_REMOVER,
+						REMOVER_PATH, REMOVER,
 						"src/test/java/demo/HolderTest.java", JAVA_PLUGIN_TEST_SOURCE,
-						"src/test/java/demo/test/Remover.java", JAVA_PLUGIN_REMOVER.replace("package demo;", "package demo.test;")
+						"src/test/java/demo/test/Remover.java", REMOVER.replace("package demo;", "package demo.test;")
 				)
 		);
 		build(javaPlugin, "classes");
@@ -317,9 +305,9 @@ public class ProjectClasspathTestKitTest {
 				JAVA_PLUGIN_AFTER_BUILD,
 				Map.of(
 						"src/main/java/demo/MainBag.java", JAVA_PLUGIN_MAIN_BAG,
-						"src/main/java/demo/Remover.java", JAVA_PLUGIN_REMOVER,
+						REMOVER_PATH, REMOVER,
 						"src/test/java/demo/HolderTest.java", JAVA_PLUGIN_TEST_SOURCE,
-						"src/test/java/demo/test/Remover.java", JAVA_PLUGIN_REMOVER.replace("package demo;", "package demo.test;")
+						"src/test/java/demo/test/Remover.java", REMOVER.replace("package demo;", "package demo.test;")
 				)
 		);
 		build(javaPluginAfter, "classes");
@@ -416,11 +404,9 @@ public class ProjectClasspathTestKitTest {
 				"checkstyleMain",
 				"--build-cache"
 		);
-		relocated = build(
-				consumer("checkout-two", cache, JAVA_BUILD.formatted(lib.getPath()), sources),
-				"checkstyleMain",
-				"--build-cache"
-		);
+		final var checkoutTwo = consumer("checkout-two", cache, JAVA_BUILD.formatted(lib.getPath()), sources);
+		relocated = build(checkoutTwo, "checkstyleMain", "--build-cache");
+		relocatedAgain = build(checkoutTwo, "checkstyleMain", "--build-cache");
 	}
 
 	@CheckReturnValue
@@ -431,7 +417,7 @@ public class ProjectClasspathTestKitTest {
 		return consumer(name, "", buildScript, Map.of("src/main/java/demo/Holder.java", source));
 	}
 
-	/** A consumer named {@code name}, its settings script also holding {@code settings}, with each source at its relative path. */
+	/** {@link #consumer(Path, String, String, String, Map)} under this class's directory. */
 	@CheckReturnValue
 	@Nonnull
 	private static Path consumer(
@@ -440,21 +426,37 @@ public class ProjectClasspathTestKitTest {
 			@Nonnull String buildScript,
 			@Nonnull Map<String, String> sources
 	) throws Exception {
-		final var project = Files.createDirectories(dir.resolve(name));
+		return consumer(dir, name, settings, buildScript, sources);
+	}
+
+	/**
+	 * A consumer named {@code name} under {@code parent}, its settings script also holding
+	 * {@code settings}, with each source at its relative path, last changed
+	 * {@link #SOURCE_AGE_SECONDS} ago.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	static Path consumer(
+			@Nonnull Path parent,
+			@Nonnull String name,
+			@Nonnull String settings,
+			@Nonnull String buildScript,
+			@Nonnull Map<String, String> sources
+	) throws Exception {
+		final var project = Files.createDirectories(parent.resolve(name));
 		Files.writeString(project.resolve("settings.gradle"), settings + "rootProject.name = '" + name + "'\n");
 		Files.writeString(project.resolve("build.gradle"), buildScript);
-		for (var source : sources.entrySet()) {
-			final var file = project.resolve(source.getKey());
-			Files.createDirectories(file.getParent());
-			Files.writeString(file, source.getValue());
-		}
+		write(project, sources);
+		final var written = FileTime.from(Instant.now().minusSeconds(SOURCE_AGE_SECONDS));
+		for (var source : sources.keySet())
+			Files.setLastModifiedTime(project.resolve(source), written);
 		return project;
 	}
 
 	/** Each error of {@code check} (its simple name) in the {@code report} report, as {@code line: message}. */
 	@CheckReturnValue
 	@Nonnull
-	private static List<String> errors(
+	static List<String> errors(
 			@Nonnull Path project, @Nonnull String report, @Nonnull String check
 	) throws Exception {
 		final var errors = new ArrayList<String>();
@@ -622,6 +624,14 @@ public class ProjectClasspathTestKitTest {
 	@Test
 	public void testRelocatedCheckoutHitsTheBuildCache() {
 		assertEquals(TaskOutcome.FROM_CACHE, relocated.task(":checkstyleMain").getOutcome(), relocated.getOutput());
+	}
+
+	/** A module without the {@code java} plugin has no classes of its own to read, so nothing keeps its result from being reused. */
+	@Test
+	public void testRelocatedCheckoutIsUpToDateOnRerun() {
+		assertEquals(
+				TaskOutcome.UP_TO_DATE, relocatedAgain.task(":checkstyleMain").getOutcome(), relocatedAgain.getOutput()
+		);
 	}
 
 	/** Once the SDK is installed, the check runs again, stores the configuration cache and reuses it, resolving Android types. */

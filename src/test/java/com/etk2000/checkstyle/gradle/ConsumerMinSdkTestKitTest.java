@@ -102,13 +102,9 @@ public class ConsumerMinSdkTestKitTest {
 	@CheckReturnValue
 	@Nonnull
 	static BuildResult build(@Nonnull Path project, @Nonnull String... arguments) {
-		final var pluginClasspath = List.of(
-				new File(System.getProperty("pluginJar")),
-				new File(Nonnull.class.getProtectionDomain().getCodeSource().getLocation().getPath())
-		);
 		return GradleRunner.create()
 				.withProjectDir(project.toFile())
-				.withPluginClasspath(pluginClasspath)
+				.withPluginClasspath(pluginClasspath())
 				.withArguments(arguments)
 				.forwardOutput()
 				.build();
@@ -211,6 +207,16 @@ public class ConsumerMinSdkTestKitTest {
 	@CheckReturnValue
 	static int occurrences(@Nonnull String output) {
 		return output.split(Pattern.quote(CheckstylePlugin.CONSUMER_MIN_SDK_UNREADABLE), -1).length - 1;
+	}
+
+	/** The plugin jar and the annotations its classes carry, as a TestKit build injects them. */
+	@CheckReturnValue
+	@Nonnull
+	static List<File> pluginClasspath() {
+		return List.of(
+				new File(System.getProperty("pluginJar")),
+				new File(Nonnull.class.getProtectionDomain().getCodeSource().getLocation().getPath())
+		);
 	}
 
 	/** Whether {@code module}'s main report suggests {@code removeFirst()}, which needs API 35. */

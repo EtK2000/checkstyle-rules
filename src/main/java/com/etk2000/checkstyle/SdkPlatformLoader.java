@@ -37,7 +37,7 @@ final class SdkPlatformLoader extends ClassLoader {
 			try (var jar = new JarFile(entry)) {
 				jar.stream()
 						.map(ZipEntry::getName)
-						.filter(name -> name.endsWith(".class") && name.lastIndexOf('/') > 0)
+						.filter(name -> name.endsWith(JavaFiles.CLASS_SUFFIX) && name.lastIndexOf('/') > 0)
 						.forEach(name -> packages.add(name.substring(0, name.lastIndexOf('/')).replace('/', '.')));
 			}
 			catch (IOException e) {

@@ -13,6 +13,7 @@ import org.gradle.api.artifacts.Configuration;
 import org.gradle.api.configuration.BuildFeatures;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.file.RegularFileProperty;
+import org.gradle.api.invocation.Gradle;
 import org.gradle.api.logging.Logging;
 import org.gradle.api.plugins.AppliedPlugin;
 import org.gradle.api.plugins.JavaBasePlugin;
@@ -152,6 +153,8 @@ public class CheckstylePlugin implements Plugin<Project> {
 	private static final String FIX_HINT = "checkstyleFixHint";
 	public static final String JAVA_RELEASE = "javaRelease";
 	public static final String MIN_SDK = "minSdk";
+	private static final String MODULE_CLASSES_PRESENT = "moduleClassesPresent";
+	private static final String MODULE_CLASSES_READ = "Reads the module's own classes as the last compile left them";
 	/** The config property the bundled {@code checkstyle.xml} reads its {@link HandProjectClasspath} file from. */
 	static final String PROJECT_CLASSPATH_FILE_PROPERTY = "projectClasspathFile";
 	/** The minSdk or Java release of a module nothing limits: every gate open. */
@@ -391,16 +394,19 @@ public class CheckstylePlugin implements Plugin<Project> {
 	}
 
 	/**
-	 * Gives the fix task {@code task} the classpath of {@code sourceSet}: its own classes as the last
-	 * compile left them, which build nothing, so a build making a compile task depend on a fix task
-	 * has no cycle, then what it compiles against.
+	 * Gives the fix task {@code task} the classpath of a source set: its own classes as the last
+	 * compile left them ({@code moduleClasses}), which build nothing, so a build making a compile task
+	 * depend on a fix task has no cycle, then what it compiles against ({@code projectClasspath}).
 	 */
 	private static void fixClasspath(
-			@Nonnull Project project, @Nonnull CheckstyleFixTask task, @Nonnull String sourceSet
+			@Nonnull CheckstyleFixTask task,
+			@Nonnull FileCollection moduleClasses,
+			@Nonnull FileCollection moduleSourceRoots,
+			@Nonnull FileCollection projectClasspath
 	) {
-		task.getModuleClasses().from(ProjectClasspaths.unbuiltClassesOf(project, sourceSet));
-		task.getModuleSourceRoots().from(ProjectClasspaths.moduleSourceRoots(project, sourceSet));
-		task.getProjectClasspath().from(ProjectClasspaths.dependenciesOf(project, sourceSet));
+		task.getModuleClasses().from(moduleClasses);
+		task.getModuleSourceRoots().from(moduleSourceRoots);
+		task.getProjectClasspath().from(projectClasspath);
 	}
 
 	/**
@@ -439,27 +445,16 @@ public class CheckstylePlugin implements Plugin<Project> {
 	@CheckReturnValue
 	@Nullable
 	private static String lowestConsumerMinSdk(@Nonnull Project project) {
-		final var graph = project.getGradle().getSharedServices().registerIfAbsent(
-				ConsumerGraph.class.getName(),
-				ConsumerGraph.class
-		).get().of(project);
+		final var graph = sharedService(project.getGradle(), ConsumerGraph.class).get().of(project);
 		return graph == null ? null : graph.lowest(project);
 	}
 
-	/**
-	 * What {@code read} answers, null when this Gradle lacks an API it calls, such as
-	 * {@code ProjectDependency.getPath}, which is Gradle 8.11.
-	 */
+	/** {@code build} memoized per source set name, so every task reading a source set shares its files. */
 	@CheckReturnValue
-	@Nullable
-	@VisibleForTesting
-	static <T> T orUnreadable(@Nonnull Supplier<T> read) {
-		try {
-			return read.get();
-		}
-		catch (NoClassDefFoundError | NoSuchMethodError e) {
-			return null;
-		}
+	@Nonnull
+	private static Function<String, FileCollection> perSourceSet(@Nonnull Function<String, FileCollection> build) {
+		final var built = new HashMap<String, FileCollection>();
+		return sourceSet -> built.computeIfAbsent(sourceSet, build);
 	}
 
 	@VisibleForTesting
@@ -513,9 +508,11 @@ public class CheckstylePlugin implements Plugin<Project> {
 				);
 			}
 		});
-		final var classpaths = new HashMap<String, FileCollection>();
-		final Function<String, FileCollection> classpathOf = sourceSet ->
-				classpaths.computeIfAbsent(sourceSet, name -> ProjectClasspaths.dependenciesOf(project, name));
+		final var builtClassesOf = perSourceSet(sourceSet -> ProjectClasspaths.classesOf(project, sourceSet));
+		final var classesOf = perSourceSet(sourceSet -> ProjectClasspaths.unbuiltClassesOf(project, sourceSet));
+		final var classpathOf = perSourceSet(sourceSet -> ProjectClasspaths.dependenciesOf(project, sourceSet));
+		final var moduleSourceRootsOf =
+				perSourceSet(sourceSet -> ProjectClasspaths.moduleSourceRoots(project, sourceSet));
 		final var sourceSetOfTask = new HashMap<String, String>();
 		final Action<AppliedPlugin> mapSourceSetTasks = java -> project.getExtensions().getByType(
 				SourceSetContainer.class
@@ -533,24 +530,31 @@ public class CheckstylePlugin implements Plugin<Project> {
 		final Function<String, Provider<String>> releaseOf =
 				sourceSet -> project.getProviders().provider(() -> JavaReleases.of(project, sourceSet));
 		final var explicitRelease = configProperty(properties, JAVA_RELEASE).map(JavaReleases::normalize);
-		final var warning = project.getGradle().getSharedServices().registerIfAbsent(
-				UnreadableConsumersWarning.class.getName(),
-				UnreadableConsumersWarning.class
-		);
+		final var warning = sharedService(project.getGradle(), UnreadableConsumersWarning.class);
 		project.getTasks().withType(Checkstyle.class).configureEach(task -> {
 			final var sourceSet = sourceSetOfTask.getOrDefault(task.getName(), SourceSet.MAIN_SOURCE_SET_NAME);
 			final var projectClasspath = classpathOf.apply(sourceSet);
 			final var release = releaseOf.apply(sourceSet);
+			final var moduleClasses = classesOf.apply(sourceSet);
+			// read once per build, so the input, the reuse rules below and the classes handed to the run all agree
+			final var moduleClassesPresent = project.getProviders().of(
+					ModuleClassesPresent.class,
+					spec -> spec.getParameters().getDirectories().from(moduleClasses)
+			);
 			task.dependsOn(extractTaskName);
+			// a compile in the same build writes the classes while the task runs otherwise, even without --parallel, as
+			// checkstyle's worker frees the project; only an ordering, as a compile task may depend on this one
+			task.shouldRunAfter(builtClassesOf.apply(sourceSet));
 			task.usesService(warning);
 			task.doFirst(new HandProjectClasspath(
 					bootClasspath,
 					properties,
 					release,
-					ProjectClasspaths.unbuiltClassesOf(project, sourceSet),
+					moduleClasses,
+					moduleClassesPresent,
 					projectClasspath,
 					ProjectClasspaths.sourceRoots(project, sourceSet),
-					ProjectClasspaths.moduleSourceRoots(project, sourceSet),
+					moduleSourceRootsOf.apply(sourceSet),
 					warning,
 					warnWithoutMinSdk
 			));
@@ -560,6 +564,10 @@ public class CheckstylePlugin implements Plugin<Project> {
 			// the task's own config properties, already an input, lack it once a script drops it from the extension's
 			task.getInputs().property(MIN_SDK, configProperty(properties, MIN_SDK)).optional(true);
 			task.getInputs().property(JAVA_RELEASE, explicitRelease.orElse(release));
+			// the classes are no input, since a compile task writes them, so a result is reused only while there are none
+			task.getInputs().property(MODULE_CLASSES_PRESENT, moduleClassesPresent);
+			task.getOutputs().doNotCacheIf(MODULE_CLASSES_READ, t -> moduleClassesPresent.get());
+			task.getOutputs().upToDateWhen(t -> !moduleClassesPresent.get());
 			if (CHECKSTYLE_MAIN.equals(task.getName()) || CHECKSTYLE_TEST.equals(task.getName()))
 				task.finalizedBy(FIX_HINT);
 		});
@@ -592,7 +600,12 @@ public class CheckstylePlugin implements Plugin<Project> {
 				task -> {
 					task.setDescription("Auto-fix simple checkstyle violations in main sources.");
 					task.setGroup("verification");
-					fixClasspath(project, task, SourceSet.MAIN_SOURCE_SET_NAME);
+					fixClasspath(
+							task,
+							classesOf.apply(SourceSet.MAIN_SOURCE_SET_NAME),
+							moduleSourceRootsOf.apply(SourceSet.MAIN_SOURCE_SET_NAME),
+							classpathOf.apply(SourceSet.MAIN_SOURCE_SET_NAME)
+					);
 					task.getSource().set(project.file("src/main/java"));
 				}
 		);
@@ -616,7 +629,12 @@ public class CheckstylePlugin implements Plugin<Project> {
 					task.setGroup("verification");
 					task.getJavaRelease().set(taskRelease.apply(CHECKSTYLE_TEST, SourceSet.TEST_SOURCE_SET_NAME));
 					task.getMinSdk().set(taskMinSdk.apply(CHECKSTYLE_TEST));
-					fixClasspath(project, task, SourceSet.TEST_SOURCE_SET_NAME);
+					fixClasspath(
+							task,
+							classesOf.apply(SourceSet.TEST_SOURCE_SET_NAME),
+							moduleSourceRootsOf.apply(SourceSet.TEST_SOURCE_SET_NAME),
+							classpathOf.apply(SourceSet.TEST_SOURCE_SET_NAME)
+					);
 					task.onlyIf(t -> testDir.exists());
 					task.getSource().set(testDir);
 				}
@@ -641,16 +659,14 @@ public class CheckstylePlugin implements Plugin<Project> {
 							lower(project, taskMinSdk.apply(CHECKSTYLE_MAIN), taskMinSdk.apply(CHECKSTYLE_TEST))
 					);
 					// each source set's files resolve against what it compiles against, as its checkstyle task does
-					fixClasspath(project, task, SourceSet.MAIN_SOURCE_SET_NAME);
-					task.getTestModuleClasses().from(
-							ProjectClasspaths.unbuiltClassesOf(project, SourceSet.TEST_SOURCE_SET_NAME)
+					fixClasspath(
+							task,
+							classesOf.apply(SourceSet.MAIN_SOURCE_SET_NAME),
+							moduleSourceRootsOf.apply(SourceSet.TEST_SOURCE_SET_NAME),
+							classpathOf.apply(SourceSet.MAIN_SOURCE_SET_NAME)
 					);
-					task.getTestProjectClasspath().from(
-							ProjectClasspaths.dependenciesOf(project, SourceSet.TEST_SOURCE_SET_NAME)
-					);
-					task.getModuleSourceRoots().setFrom(
-							ProjectClasspaths.moduleSourceRoots(project, SourceSet.TEST_SOURCE_SET_NAME)
-					);
+					task.getTestModuleClasses().from(classesOf.apply(SourceSet.TEST_SOURCE_SET_NAME));
+					task.getTestProjectClasspath().from(classpathOf.apply(SourceSet.TEST_SOURCE_SET_NAME));
 					task.getSource().set(project.file("src/main/java"));
 					final var testSrcDir = project.file("src/test/java");
 					if (testSrcDir.isDirectory())
@@ -773,6 +789,26 @@ public class CheckstylePlugin implements Plugin<Project> {
 		if (mainFixable <= 0 && testFixable > 0)
 			return "checkstyleFixTest";
 		return "checkstyleFixAll";
+	}
+
+	/**
+	 * The {@code type} service every module of {@code gradle}'s build applying this copy of the plugin
+	 * shares: the one named after the class, or, once another class loader's copy of the plugin, or
+	 * any other plugin, holds that name with a service of another class, the first name numbered after
+	 * it free or holding this class's, so a service of another class is never cast.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	@VisibleForTesting
+	static <T extends BuildService<None>> Provider<T> sharedService(@Nonnull Gradle gradle, @Nonnull Class<T> type) {
+		for (var i = 0; ; ++i) {
+			final var service = gradle.getSharedServices().registerIfAbsent(
+					i == 0 ? type.getName() : type.getName() + '#' + i,
+					type
+			);
+			if (type.isInstance(service.get()))
+				return service;
+		}
 	}
 
 	@Override

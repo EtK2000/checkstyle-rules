@@ -96,6 +96,16 @@ final class ProjectClasspaths {
 	}
 
 	/**
+	 * The directories {@link #unbuiltClassesOf} reads, carrying the tasks that write them, for a task
+	 * reading them to be ordered after those tasks without making them run.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	static FileCollection classesOf(@Nonnull Project project, @Nonnull String sourceSet) {
+		return project.files((Callable<Object>) () -> resolve(project, sourceSet, Part.OWN));
+	}
+
+	/**
 	 * What the sources of {@code sourceSet} compile against besides the module's own classes and
 	 * other outputs, resolved when the files are asked for, and built by the tasks building the
 	 * compile classpath configuration's files, never the module's own compile tasks. A file a script
@@ -249,7 +259,7 @@ final class ProjectClasspaths {
 	@CheckReturnValue
 	@Nonnull
 	static FileCollection unbuiltClassesOf(@Nonnull Project project, @Nonnull String sourceSet) {
-		return project.files((Callable<Object>) () -> project.files(resolve(project, sourceSet, Part.OWN)).getFiles());
+		return project.files((Callable<Object>) () -> classesOf(project, sourceSet).getFiles());
 	}
 
 	private ProjectClasspaths() {

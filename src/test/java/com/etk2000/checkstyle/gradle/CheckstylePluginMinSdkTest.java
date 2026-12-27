@@ -431,16 +431,16 @@ public class CheckstylePluginMinSdkTest {
 	@ParameterizedTest
 	@ValueSource(booleans = {false, true})
 	public void testOrUnreadableAnswersAsAsked(boolean unreadable) {
-		assertEquals(unreadable, CheckstylePlugin.orUnreadable(() -> unreadable));
+		assertEquals(unreadable, ConsumerMinSdk.orUnreadable(() -> unreadable));
 	}
 
 	/** A Gradle before 8.5 has no {@code BuildFeatures}, so a lookup of it throws. */
 	@Test
 	public void testOrUnreadableOnAGradleWithoutAnApi() {
-		assertNull(CheckstylePlugin.orUnreadable(() -> {
+		assertNull(ConsumerMinSdk.orUnreadable(() -> {
 			throw new NoClassDefFoundError("org/gradle/api/configuration/BuildFeatures");
 		}));
-		assertNull(CheckstylePlugin.orUnreadable(() -> {
+		assertNull(ConsumerMinSdk.orUnreadable(() -> {
 			throw new NoSuchMethodError("getIsolatedProjects");
 		}));
 	}

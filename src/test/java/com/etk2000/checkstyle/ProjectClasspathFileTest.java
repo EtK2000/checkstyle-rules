@@ -65,6 +65,7 @@ public class ProjectClasspathFileTest {
 	public void testModuleSourceRootsFollowTheSourceRoots() throws Exception {
 		final var classpath = new ProjectClasspathFile(
 				List.of(),
+				List.of(),
 				List.of(new File("/p/classes")),
 				List.of(new File("/p/src/test/java")),
 				List.of(new File("/p/src/test/java"), new File("/p/src/main/java"))

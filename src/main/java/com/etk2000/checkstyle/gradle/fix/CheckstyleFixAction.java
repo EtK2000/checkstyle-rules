@@ -1132,10 +1132,7 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 		return "Run ./gradlew " + taskName + " to auto-fix " + fixable + " of " + total + " violations.";
 	}
 
-	/**
-	 * Whether a config hands {@code check} the version property {@code property}: it takes it, by a
-	 * setter of its own or inherited, and is not one of the {@link #UNGATED_INHERITORS}.
-	 */
+	/** Whether a config hands {@code check} the version property {@code property}. */
 	@CheckReturnValue
 	static boolean gatedOn(@Nonnull Class<?> check, @Nonnull String property) {
 		final var setter = "set" + Character.toUpperCase(property.charAt(0)) + property.substring(1);

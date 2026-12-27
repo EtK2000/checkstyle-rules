@@ -652,6 +652,16 @@ public final class AstQuery {
 		return keyword == TokenTypes.LITERAL_THIS || superCounts && keyword == TokenTypes.LITERAL_SUPER;
 	}
 
+	/** Whether {@code node} is {@code ancestor} or lies beneath it. */
+	@CheckReturnValue
+	public static boolean isWithin(@Nonnull DetailAST node, @Nonnull DetailAST ancestor) {
+		for (var current = node; current != null; current = current.getParent()) {
+			if (current == ancestor)
+				return true;
+		}
+		return false;
+	}
+
 	/**
 	 * Returns true if the AST node is a numeric literal whose value is zero.
 	 */

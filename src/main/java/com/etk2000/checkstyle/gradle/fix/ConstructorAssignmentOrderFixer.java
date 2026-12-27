@@ -54,41 +54,27 @@ class ConstructorAssignmentOrderFixer implements CheckstyleFixer {
 			@Nonnull List<Assignment> ordered,
 			@Nonnull List<LocalVar> regionVars
 	) {
-		// declaration order is a valid topological order (a var reads only earlier-declared vars),
-		// so emitting each var at its slot, scanned in declaration order, always places a var after
-		// the vars it depends on
-		final var slot = ConstructorAssignmentOrderCheck.emissionSlots(ordered, regionVars);
+		// the vars emitted ahead of an assignment wait for it, since its group decides whether a
+		// blank line goes above them
+		final var pending = new ArrayList<String>();
 		final var replacement = new ArrayList<String>();
-		final var placed = new boolean[regionVars.size()];
 		var prevGroup = -1;
 		var prevSubGroup = -1;
-		for (var a = 0; a < ordered.size(); ++a) {
-			final var entry = ordered.get(a);
+		for (var statement : ConstructorAssignmentOrderCheck.emissionOrder(ordered, regionVars)) {
+			pending.addAll(lines.subList(statement.startLine(), statement.endLine() + 1));
+			if (!(statement instanceof Assignment entry))
+				continue;
 			if (!replacement.isEmpty()
 					&& (entry.group() != prevGroup
 					|| (entry.group() == ConstructorAssignmentOrderCheck.GROUP_VAR
 							&& entry.subGroup() != prevSubGroup)))
 				replacement.add("");
-
-			for (var i = 0; i < regionVars.size(); ++i) {
-				if (slot[i] == a) {
-					placed[i] = true;
-					final var lv = regionVars.get(i);
-					replacement.addAll(lines.subList(lv.startLine(), lv.endLine() + 1));
-				}
-			}
-
-			replacement.addAll(lines.subList(entry.startLine(), entry.endLine() + 1));
+			replacement.addAll(pending);
+			pending.clear();
 			prevGroup = entry.group();
 			prevSubGroup = entry.subGroup();
 		}
-
-		for (var i = 0; i < regionVars.size(); ++i) {
-			if (!placed[i]) {
-				final var lv = regionVars.get(i);
-				replacement.addAll(lines.subList(lv.startLine(), lv.endLine() + 1));
-			}
-		}
+		replacement.addAll(pending);
 		return replacement;
 	}
 

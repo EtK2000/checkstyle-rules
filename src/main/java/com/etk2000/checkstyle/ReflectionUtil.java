@@ -1306,7 +1306,8 @@ public final class ReflectionUtil {
 	@CheckReturnValue
 	private static boolean hasConstantValue(@Nonnull Class<?> owner, @Nonnull String fieldName) {
 		final var binaryName = owner.getName();
-		try (var stream = owner.getResourceAsStream(binaryName.substring(binaryName.lastIndexOf('.') + 1) + ".class")) {
+		final var classFile = binaryName.substring(binaryName.lastIndexOf('.') + 1) + JavaFiles.CLASS_SUFFIX;
+		try (var stream = owner.getResourceAsStream(classFile)) {
 			if (stream == null)
 				return false;
 

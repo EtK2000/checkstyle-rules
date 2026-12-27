@@ -172,6 +172,79 @@ class InputConstructorAssignPlainAssignmentFixesEarlierLocalsSliceViolation {
 }
 // === end ===
 
+// === case: this_chained_field_read_moves ===
+class InputConstructorAssignThisChainedFieldReadSliceViolation {
+	static class Counter {
+		int value;
+
+		int increment() {
+			return ++value;
+		}
+	}
+
+	final Counter counter = new Counter();
+	int alpha, beta;
+
+	InputConstructorAssignThisChainedFieldReadSliceViolation() {
+		this.beta = 1;
+		this.alpha = this.counter.value; // violation: Assignment 'this.alpha' must appear before 'this.beta' (alphabetical order).
+	}
+}
+// === end ===
+
+// === case: this_chained_field_read_shared_receiver_warns ===
+class InputConstructorAssignThisChainedFieldReadSharedReceiverSliceViolation {
+	static class Counter {
+		int value;
+
+		int increment() {
+			return ++value;
+		}
+	}
+
+	final Counter counter = new Counter();
+	int alpha, beta;
+
+	InputConstructorAssignThisChainedFieldReadSharedReceiverSliceViolation() {
+		this.beta = counter.increment();
+		this.alpha = this.counter.value; // violation (warning): Assignment 'this.alpha' must appear before 'this.beta' (alphabetical order).
+	}
+}
+// === end ===
+
+// === case: this_field_read_beside_receiver_call_moves ===
+class InputConstructorAssignThisFieldReadBesideReceiverCallSliceViolation {
+	static class Counter {
+		int value;
+
+		int increment() {
+			return ++value;
+		}
+	}
+
+	final Counter counter = new Counter();
+	int beta;
+	Counter alpha;
+
+	InputConstructorAssignThisFieldReadBesideReceiverCallSliceViolation() {
+		this.beta = counter.increment();
+		this.alpha = this.counter; // violation: Assignment 'this.alpha' must appear before 'this.beta' (alphabetical order).
+	}
+}
+// === end ===
+
+// === case: this_field_read_moves ===
+class InputConstructorAssignThisFieldReadSliceViolation {
+	final int gamma = 3;
+	int alpha, beta;
+
+	InputConstructorAssignThisFieldReadSliceViolation() {
+		this.beta = 1;
+		this.alpha = this.gamma; // violation: Assignment 'this.alpha' must appear before 'this.beta' (alphabetical order).
+	}
+}
+// === end ===
+
 // === case: var_alphabetical ===
 class InputConstructorAssignVarAlphabetical {
 	int alpha, beta;

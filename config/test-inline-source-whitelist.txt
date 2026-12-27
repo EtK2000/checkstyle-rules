@@ -32,8 +32,11 @@ CheckstylePluginMinSdkTest           # gradle end-to-end project files
 CheckstylePluginTest                 # gradle end-to-end project files
 ConsumerMinSdkTestKitTest            # gradle end-to-end project files
 JavaReleaseTestKitTest               # gradle end-to-end project files
+ModuleClassesReuseTestKitTest        # gradle end-to-end project files
+PluginClassLoadersTestKitTest        # gradle end-to-end project files, and the POMs of a local Maven repository
 ProjectClasspathTestKitTest          # gradle end-to-end project files
 UnreadableConsumersTestKitTest       # gradle end-to-end project files
+ConstructorAssignmentOrderCheckTest  # fully qualified static calls (`java.util.Objects.requireNonNull(x)`), which PreferImport bars from every lint-clean fixture
 ConstructorAssignmentOrderFixerTest  # direct fixer calls on bodies the check never reports (already ordered, fewer than two assignments), which no violation slice can carry
 DeleteLineFixerTest                  # an import sharing the package line, a wrapped import, and an import beside a block comment that opens or closes on another line, which no `// imports:` directive can spell, and an import ending a type-less file below a blank line, whose slice would need a comment-only `.fixed` (the pipeline drops the newline left behind), which TestResourcesParseTest rejects
 DoubleBlankLineFixerTest             # whitespace-only blank lines (a tab, then spaces), which NoTrailingWhitespace and NoSpaceIndent reject in a slice

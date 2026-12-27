@@ -159,13 +159,24 @@ public class ProjectClasspathsTest {
 		).getOutput().getClassesDirs().getFiles());
 	}
 
-	/** The classpath file {@code task} hands Checkstyle once its actions before the check have run, as it reads back. */
+	/**
+	 * The classpath file {@code task} hands Checkstyle once its actions before the check have run, as it
+	 * reads back, with a class in every {@code java} source set's classes directories, so the module's
+	 * own classes are handed.
+	 */
 	@CheckReturnValue
 	@Nonnull
 	private static ProjectClasspathFile classpathFileOf(@Nonnull Checkstyle task) throws Exception {
-		return ProjectClasspathFile.read(
-				Path.of((String) runtimeProperties(task).get(CheckstylePlugin.PROJECT_CLASSPATH_FILE_PROPERTY))
-		);
+		final var sourceSets = task.getProject().getExtensions().findByType(SourceSetContainer.class);
+		if (sourceSets != null) {
+			for (var sourceSet : sourceSets) {
+				for (var directory : sourceSet.getOutput().getClassesDirs()) {
+					Files.createDirectories(directory.toPath());
+					Files.writeString(directory.toPath().resolve("Stub.class"), "");
+				}
+			}
+		}
+		return unbuiltClasspathFileOf(task);
 	}
 
 	/** What a checkstyle or fix task of {@code sourceSet} resolves types from: the module's own classes, then its dependencies. */
@@ -243,6 +254,15 @@ public class ProjectClasspathsTest {
 	@Nonnull
 	private static Stream<Object> sameMaxLineLengths() {
 		return Stream.of(100, "100");
+	}
+
+	/** The classpath file {@code task} hands Checkstyle once its actions before the check have run, as it reads back. */
+	@CheckReturnValue
+	@Nonnull
+	private static ProjectClasspathFile unbuiltClasspathFileOf(@Nonnull Checkstyle task) throws Exception {
+		return ProjectClasspathFile.read(
+				Path.of((String) runtimeProperties(task).get(CheckstylePlugin.PROJECT_CLASSPATH_FILE_PROPERTY))
+		);
 	}
 
 	@Nonnull
@@ -553,6 +573,7 @@ public class ProjectClasspathsTest {
 		assertEquals(
 				new ProjectClasspathFile(
 						List.of(),
+						List.of(),
 						List.of(dir.resolve("lib.jar").toFile(), dir.resolve("other.jar").toFile()),
 						List.of(project.file("src/main/java")),
 						List.of(project.file("src/main/java"))
@@ -715,13 +736,11 @@ public class ProjectClasspathsTest {
 				project.provider(() -> Map.of("maxLineLength", "120")),
 				project.provider(() -> "17"),
 				project.files(),
+				project.provider(() -> false),
 				project.files(),
 				project.files(),
 				project.files(),
-				project.getGradle().getSharedServices().registerIfAbsent(
-						UnreadableConsumersWarning.class.getName(),
-						UnreadableConsumersWarning.class
-				),
+				CheckstylePlugin.sharedService(project.getGradle(), UnreadableConsumersWarning.class),
 				project.provider(() -> false)
 		).execute(task);
 		assertEquals(
@@ -819,6 +838,15 @@ public class ProjectClasspathsTest {
 		assertEquals(classesOf(project, SourceSet.MAIN_SOURCE_SET_NAME), List.copyOf(fix.getModuleClasses().getFiles()));
 		assertEquals(List.of(lib), List.copyOf(fix.getProjectClasspath().getFiles()));
 		assertFalse(dependencyNames(fix).contains("compileJava"), dependencyNames(fix).toString());
+	}
+
+	/** Classes directories holding no class are not handed, as the task's inputs read the module as holding none. */
+	@Test
+	public void testJavaMainClasspathHoldsNoClassesWhileNoneExist() throws Exception {
+		final var project = javaPluginProject(p -> {
+		});
+		final var task = project.getTasks().named("checkstyleMain", Checkstyle.class).get();
+		assertEquals(List.of(), unbuiltClasspathFileOf(task).moduleClasses());
 	}
 
 	/** Another module's classes are built before the checkstyle task reads them, as only the module's own are not. */

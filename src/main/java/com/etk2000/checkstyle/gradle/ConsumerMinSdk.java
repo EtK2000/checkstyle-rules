@@ -4,6 +4,7 @@ import org.gradle.api.Project;
 import org.gradle.api.artifacts.Configuration;
 import org.gradle.api.artifacts.ProjectDependency;
 import org.gradle.api.attributes.Category;
+import org.jetbrains.annotations.VisibleForTesting;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -11,6 +12,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
@@ -77,13 +79,29 @@ record ConsumerMinSdk(
 	}
 
 	/**
+	 * What {@code read} answers, null when this Gradle lacks an API it calls, such as
+	 * {@code ProjectDependency.getPath}, which is Gradle 8.11.
+	 */
+	@CheckReturnValue
+	@Nullable
+	@VisibleForTesting
+	static <T> T orUnreadable(@Nonnull Supplier<T> read) {
+		try {
+			return read.get();
+		}
+		catch (NoClassDefFoundError | NoSuchMethodError e) {
+			return null;
+		}
+	}
+
+	/**
 	 * The declared main dependencies of every module under {@code root}, read once, null when this
 	 * Gradle lacks an API the read calls ({@code ProjectDependency.getPath} is Gradle 8.11).
 	 */
 	@CheckReturnValue
 	@Nullable
 	static ConsumerMinSdk read(@Nonnull Project root) {
-		return CheckstylePlugin.orUnreadable(() -> {
+		return orUnreadable(() -> {
 			final var consumers = new HashMap<Project, List<Project>>();
 			final var levels = new HashMap<Project, Integer>();
 			var substituted = false;
@@ -91,9 +109,11 @@ record ConsumerMinSdk(
 				final var level = level(project);
 				if (level != null)
 					levels.put(project, level);
-				for (var configuration : project.getConfigurations()) {
-					if (!isMainConfiguration(configuration.getName()))
+				final var configurations = project.getConfigurations();
+				for (var name : configurations.getNames()) {
+					if (!isMainConfiguration(name))
 						continue;
+					final var configuration = configurations.getByName(name);
 					substituted |= mayAddProjectDependency(configuration);
 					for (var dependency : configuration.getDependencies().withType(ProjectDependency.class)) {
 						final var category = dependency.getAttributes().getAttribute(Category.CATEGORY_ATTRIBUTE);

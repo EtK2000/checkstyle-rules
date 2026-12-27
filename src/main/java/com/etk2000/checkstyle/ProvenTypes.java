@@ -1170,6 +1170,31 @@ public final class ProvenTypes {
 	}
 
 	/**
+	 * The classes a bare call of {@code methodName} at {@code call} may bind to through the static
+	 * imports: those of the single static imports of the name, or failing any, every static on-demand
+	 * import's, since a single one shadows them all (JLS 6.4.1). Null when an enclosing class may
+	 * declare a method of the name ({@link #enclosingClassMayDeclare}), which takes the call ahead of
+	 * every import (JLS 15.12.1).
+	 */
+	@CheckReturnValue
+	@Nullable
+	List<String> bareCallImportOwners(@Nonnull DetailAST call, @Nonnull String methodName) {
+		if (enclosingClassMayDeclare(call, methodName))
+			return null;
+
+		final var singles = new ArrayList<String>();
+		final var onDemand = new ArrayList<String>();
+		for (var imported : PreferExactAssertionCheck.staticImportFqns(call)) {
+			final var member = PreferExactAssertionCheck.staticImportMember(imported);
+			if (member == null)
+				onDemand.add(PreferExactAssertionCheck.staticImportClassFqn(imported));
+			else if (member.equals(methodName))
+				singles.add(PreferExactAssertionCheck.staticImportClassFqn(imported));
+		}
+		return singles.isEmpty() ? onDemand : singles;
+	}
+
+	/**
 	 * The methods a bare call may bind to: those of the innermost enclosing class with a method of
 	 * that name (JLS 15.12.1), or failing any, the ones the static imports bring in. A single static
 	 * import that brings in a static method of the name hides every on-demand one of it, as javac

@@ -291,16 +291,7 @@ public class RedundantCastCheck extends AbstractAstCheck {
 			return false;
 		final var rparen = ifNode.findFirstToken(TokenTypes.RPAREN);
 		final var thenStatement = rparen == null ? null : rparen.getNextSibling();
-		return thenStatement != null && isOrDescendant(use, thenStatement);
-	}
-
-	@CheckReturnValue
-	private static boolean isOrDescendant(@Nonnull DetailAST node, @Nonnull DetailAST ancestor) {
-		for (var p = node; p != null; p = p.getParent()) {
-			if (p == ancestor)
-				return true;
-		}
-		return false;
+		return thenStatement != null && AstQuery.isWithin(use, thenStatement);
 	}
 
 	@CheckReturnValue
@@ -371,7 +362,7 @@ public class RedundantCastCheck extends AbstractAstCheck {
 		if (falseBranch == null)
 			return false;
 
-		final var inTrueBranch = isOrDescendant(typecast, trueBranch);
+		final var inTrueBranch = AstQuery.isWithin(typecast, trueBranch);
 		final var other = inTrueBranch ? falseBranch : trueBranch;
 		// as with a binary operator, a cast in each branch proves only the false branch's redundant
 		if (inTrueBranch && other.getType() == TokenTypes.TYPECAST)
@@ -525,7 +516,7 @@ public class RedundantCastCheck extends AbstractAstCheck {
 			case TokenTypes.PARAMETER_DEF -> {
 				// a method's, a constructor's or a lambda's parameters sit under PARAMETERS, a catch's directly
 				final var owner = parent.getType() == TokenTypes.PARAMETERS ? parent.getParent() : parent;
-				yield owner != null && isOrDescendant(use, owner);
+				yield owner != null && AstQuery.isWithin(use, owner);
 			}
 			case TokenTypes.PATTERN_VARIABLE_DEF -> isInThenBranchOf(parent, use);
 			case TokenTypes.RECORD_COMPONENT_DEF -> true;
@@ -534,14 +525,14 @@ public class RedundantCastCheck extends AbstractAstCheck {
 				while (tryNode != null && tryNode.getType() != TokenTypes.LITERAL_TRY)
 					tryNode = tryNode.getParent();
 				final var tryBlock = tryNode == null ? null : tryNode.findFirstToken(TokenTypes.SLIST);
-				yield tryBlock != null && isOrDescendant(use, tryBlock);
+				yield tryBlock != null && AstQuery.isWithin(use, tryBlock);
 			}
 			case TokenTypes.VARIABLE_DEF -> switch (parent.getType()) {
-				case TokenTypes.FOR_EACH_CLAUSE -> isOrDescendant(use, parent.getParent())
-						&& !isOrDescendant(use, parent);
-				case TokenTypes.FOR_INIT -> isOrDescendant(use, parent.getParent()) && follows(use, declaration);
-				case TokenTypes.OBJBLOCK -> isOrDescendant(use, parent);
-				case TokenTypes.SLIST -> isOrDescendant(use, parent) && follows(use, declaration);
+				case TokenTypes.FOR_EACH_CLAUSE -> AstQuery.isWithin(use, parent.getParent())
+						&& !AstQuery.isWithin(use, parent);
+				case TokenTypes.FOR_INIT -> AstQuery.isWithin(use, parent.getParent()) && follows(use, declaration);
+				case TokenTypes.OBJBLOCK -> AstQuery.isWithin(use, parent);
+				case TokenTypes.SLIST -> AstQuery.isWithin(use, parent) && follows(use, declaration);
 				default -> false;
 			};
 			default -> false;

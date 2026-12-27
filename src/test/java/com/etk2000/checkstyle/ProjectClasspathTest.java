@@ -37,6 +37,8 @@ import javax.annotation.Nullable;
 /** Installs {@link ProjectTypes}, which every class calling into {@link ReflectionUtil} reads, so it runs alone. */
 @Isolated
 public class ProjectClasspathTest {
+	/** When {@code modulestale}'s {@code Counter} class was written: a whole second, which every file system stores exactly. */
+	private static final FileTime STALE_COMPILED = FileTime.fromMillis(1_700_000_000_000L);
 	private static final Path MODULE_HOLDER = TestJars.source("module/mod/InputModuleHolder.java");
 
 	@Nonnull
@@ -54,6 +56,9 @@ public class ProjectClasspathTest {
 		homonymClasses = TestJars.jar(dir, "modulehomonyms").toPath().resolveSibling("modulehomonyms-classes");
 		moduleClasses = TestJars.jar(dir, "module").toPath().resolveSibling("module-classes");
 		staleClasses = TestJars.jar(dir, "modulestale").toPath().resolveSibling("modulestale-classes");
+		final var counter = staleClasses.resolve("mod/Counter.class");
+		Files.setLastModifiedTime(counter, STALE_COMPILED);
+		assertEquals(STALE_COMPILED, Files.getLastModifiedTime(counter), "the tie case needs an exact class time");
 		androidBoot = TestJars.listing(dir, "android", "java/lang/Object.class", "java/util/List.class");
 	}
 
@@ -65,12 +70,13 @@ public class ProjectClasspathTest {
 	@CheckReturnValue
 	@Nonnull
 	private static File counterSourceRoot(long afterCompile) throws Exception {
-		final var root = Files.createTempDirectory(dir, "sources");
-		final var source = Files.createDirectories(root.resolve("mod")).resolve("Counter.java");
-		Files.copy(TestJars.source("module/mod/Counter.java"), source);
-		final var compiled = Files.getLastModifiedTime(staleClasses.resolve("mod/Counter.class")).toMillis();
-		Files.setLastModifiedTime(source, FileTime.fromMillis(compiled + afterCompile));
-		return root.toFile();
+		return TestJars.sourceRoot(
+				dir,
+				"module/mod/Counter.java",
+				"mod/Counter.java",
+				staleClasses.resolve("mod/Counter.class"),
+				afterCompile
+		);
 	}
 
 	@CheckReturnValue
@@ -200,6 +206,15 @@ public class ProjectClasspathTest {
 		assertFalse(ReflectionUtil.isResolvableClass("java.awt.Point"));
 	}
 
+	/** A source last changed in the instant its class was written may have changed after, so the class reads as missing. */
+	@Test
+	public void testCheckerIgnoresOwnClassAsOldAsItsSource() throws Exception {
+		final var classpath = new ProjectClasspathFile(
+				List.of(), List.of(staleClasses.toFile()), List.of(), List.of(), List.of(counterSourceRoot(0))
+		);
+		assertEquals(List.of(), describe(runChecker(write(classpath), PreferVarCheck.class, MODULE_HOLDER)));
+	}
+
 	/**
 	 * A module class compiled before its source last changed ({@code -x compileJava}, or a fix task,
 	 * which never compiles) reads as missing, so the calls on it prove nothing and stay silent.
@@ -210,6 +225,20 @@ public class ProjectClasspathTest {
 				List.of(), List.of(staleClasses.toFile()), List.of(), List.of(), List.of(counterSourceRoot(10_000L))
 		);
 		assertEquals(List.of(), describe(runChecker(write(classpath), PreferVarCheck.class, MODULE_HOLDER)));
+	}
+
+	@Test
+	public void testCheckerReadsOwnClassJustNewerThanItsSource() throws Exception {
+		final var classpath = new ProjectClasspathFile(
+				List.of(), List.of(staleClasses.toFile()), List.of(), List.of(), List.of(counterSourceRoot(-1L))
+		);
+		assertEquals(
+				List.of(
+						"5 error Local variable must use 'var' instead of an explicit type.",
+						"6 error Local variable must use 'var' instead of an explicit type."
+				),
+				describe(runChecker(write(classpath), PreferVarCheck.class, MODULE_HOLDER))
+		);
 	}
 
 	@Test

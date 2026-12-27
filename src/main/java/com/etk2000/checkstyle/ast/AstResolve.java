@@ -189,7 +189,7 @@ public final class AstResolve {
 				return false;
 
 			final var target = breakTarget(exit);
-			return isWithin(target, labeled) && !isWithin(target, statement);
+			return AstQuery.isWithin(target, labeled) && !AstQuery.isWithin(target, statement);
 		});
 	}
 
@@ -1194,15 +1194,6 @@ public final class AstResolve {
 		return false;
 	}
 
-	@CheckReturnValue
-	private static boolean isWithin(@Nonnull DetailAST node, @Nonnull DetailAST ancestor) {
-		for (var current = node; current != null; current = current.getParent()) {
-			if (current == ancestor)
-				return true;
-		}
-		return false;
-	}
-
 	/**
 	 * The binding of {@code varName} among a lambda's parameters. A single implicitly typed
 	 * parameter is a bare {@code IDENT} child with no {@code PARAMETERS} node at all.
@@ -1258,7 +1249,7 @@ public final class AstResolve {
 			if (exit.findFirstToken(TokenTypes.IDENT) == null)
 				return !breaksNestedTarget(exit, body);
 
-			return !isWithin(breakTarget(exit), body);
+			return !AstQuery.isWithin(breakTarget(exit), body);
 		});
 	}
 
@@ -1433,7 +1424,7 @@ public final class AstResolve {
 			if (scope.getType() == TokenTypes.OBJBLOCK)
 				classBody = scope;
 			else if (classBody != null && governingPattern(scope, previous, varName, introduced) != null)
-				return binding == null || binding.declarator() == null || !isWithin(binding.declarator(), classBody);
+				return binding == null || binding.declarator() == null || !AstQuery.isWithin(binding.declarator(), classBody);
 		}
 		return false;
 	}

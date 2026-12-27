@@ -123,34 +123,33 @@ if (available(API_STANDARD_CHARSETS))
 
 A check suggesting syntax rather than an API (`var`, records) extends `AbstractJavaReleaseCheck`
 and gates on `javaReleaseAtLeast(int)` alone. A check that already extends another base
-(`LambdaParameterTypeCheck` extends `AbstractLineLimitCheck`) keeps its own `javaRelease` field,
-and its setter passes the value through `AbstractJavaReleaseCheck.positiveJavaRelease`.
+(`LambdaParameterTypeCheck` extends `AbstractLineLimitCheck`) declares its own `setJavaRelease`,
+which passes the value to `AbstractAstCheck.configureJavaRelease`.
 
 Configure each property the check reads in **both** XML files:
 
 `src/main/resources/com/etk2000/checkstyle/checkstyle.xml`:
 ```xml
 <module name="com.etk2000.checkstyle.MyNewCheck">
-    <property name="javaRelease" value="${javaRelease}" />
-    <property name="minSdk" value="${minSdk}" />
+    <property name="javaRelease" value="${javaRelease}" default="2147483647" />
+    <property name="minSdk" value="${minSdk}" default="2147483647" />
 </module>
 ```
 
 `config/checkstyle/checkstyle-test-resources.xml` (same entry, same location alphabetically):
 ```xml
 <module name="com.etk2000.checkstyle.MyNewCheck">
-    <property name="javaRelease" value="${javaRelease}" />
-    <property name="minSdk" value="${minSdk}" />
+    <property name="javaRelease" value="${javaRelease}" default="2147483647" />
+    <property name="minSdk" value="${minSdk}" default="2147483647" />
 </module>
 ```
 
 Forgetting the test-resources config means the check runs on test resource files with both at
 `Integer.MAX_VALUE` (all gates open), which may not match the intended behavior.
 `CheckstyleFixUtilTest` holds both files to every check with the property's setter, fixable or not,
-except a resolving check that inherits a setter it gates nothing on, which its
-`UNGATED_INHERITORS` lists. A fixable check also goes in
-`CheckstyleFixAction.JAVA_RELEASE_GATED_CHECKS` / `MIN_SDK_GATED_CHECKS`, which the same test holds
-to the shipped config.
+except a resolving check that inherits a setter it gates nothing on, which
+`CheckstyleFixAction.UNGATED_INHERITORS` lists. The fix pipeline hands a fixable check the same
+properties by that rule, which the same test holds to the shipped config.
 
 ## 2. Message key
 
