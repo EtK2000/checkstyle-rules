@@ -120,6 +120,8 @@ test {
 	useJUnitPlatform {
 		excludeTags 'scaling'
 	}
+	if (project.hasProperty('excludeTestKit'))
+		filter.excludeTestsMatching '*TestKitTest'
 	// classes run concurrently, the methods of one class in sequence; a class swapping a JVM-wide
 	// setting (Locale, System.out/err) is @Isolated
 	systemProperty 'junit.jupiter.execution.parallel.enabled', 'true'

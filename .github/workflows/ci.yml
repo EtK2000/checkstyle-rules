@@ -7,8 +7,18 @@ on:
     branches: [master]
 
 jobs:
+  # The TestKit tests start Gradle builds of their own, which starve the other tests on a runner's few cores
   check:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: check
+            tasks: check -PexcludeTestKit
+          - name: testkit
+            tasks: test --tests '*TestKitTest'
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
 
@@ -19,12 +29,12 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
 
-      - run: ./gradlew check
+      - run: ./gradlew ${{ matrix.tasks }}
 
-      # Gradle's console names a failing test but not its assertion message, which only the XML results hold
-      - if: failure()
+      # Only the XML results hold a failing test's assertion message and how long each class took
+      - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: test-results
-          path: build/test-results/
+          name: test-results-${{ matrix.name }}
+          path: build/test-results/**/*.xml
           retention-days: 14

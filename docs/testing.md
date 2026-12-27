@@ -288,3 +288,7 @@ Two tasks run the tests: `scalingTest` runs the ones marked `@Scaling`, one at a
 the rest. Both write only the XML results (`build/test-results/<task>`) by default. Pass
 `-PhtmlTestReport` to also get the HTML report: for 50k+ tests it is about 80 MB and adds about 10
 seconds to the run.
+
+CI splits the run into two jobs: `check` passes `-PexcludeTestKit`, which leaves out the classes named
+`*TestKitTest`, and `testkit` runs only those. End the name of a class that starts Gradle builds
+through `GradleRunner` in `TestKitTest`, or it runs in the `check` job and slows it down.
