@@ -116,12 +116,27 @@ tasks.register('scalingTest', Test) {
 	jvmArgumentProviders.add(objects.newInstance(WorkAgentArgument).tap { jar.from(tasks.named('workAgentJar')) })
 }
 
+// the classes `-PtestGroup=<name>` runs, one group per CI job, balanced by time: a class belongs to the
+// first group matching it, so each runs in exactly one
+def testGroups = [
+		'testkit-classpath': ['*.ProjectClasspathTestKitTest', '*.UnreadableConsumersTestKitTest'],
+		'testkit-reuse': ['*.ConsumerMinSdkTestKitTest', '*.ModuleClassesReuseTestKitTest'],
+		'testkit-tasks': ['*TestKitTest'],
+		'tests-fixes': ['*.StandardCheckTests', 'com.etk2000.checkstyle.ast.*', 'com.etk2000.checkstyle.gradle.*'],
+		'tests-checks': ['*']
+]
+
 test {
 	useJUnitPlatform {
 		excludeTags 'scaling'
 	}
-	if (project.hasProperty('excludeTestKit'))
-		filter.excludeTestsMatching '*TestKitTest'
+	if (project.hasProperty('testGroup')) {
+		def testGroup = project.property('testGroup')
+		if (!testGroups.containsKey(testGroup))
+			throw new GradleException("Unknown testGroup '$testGroup', expected one of ${testGroups.keySet()}")
+		filter.setIncludePatterns(*testGroups[testGroup])
+		filter.setExcludePatterns(*testGroups.keySet().takeWhile { it != testGroup }.collectMany { testGroups[it] })
+	}
 	// classes run concurrently, the methods of one class in sequence; a class swapping a JVM-wide
 	// setting (Locale, System.out/err) is @Isolated
 	systemProperty 'junit.jupiter.execution.parallel.enabled', 'true'
@@ -140,6 +155,19 @@ test {
 	// the TestKit builds apply the plugin from its jar, which carries checkstyle.xml and the messages
 	// into the checkstyle worker as a consumer's build gets them
 	jvmArgumentProviders.add(objects.newInstance(PluginJarArgument).tap { jar.from(tasks.named('jar')) })
+}
+
+// not a test, since one would go unrun along with the group it is in
+tasks.register('checkCiTestGroups') {
+	description = 'Checks that CI runs each test group once.'
+	group = LifecycleBasePlugin.VERIFICATION_GROUP
+	def workflow = file('.github/workflows/ci.yml')
+	def expected = testGroups.keySet().sort()
+	doLast {
+		def run = workflow.text.findAll(/-PtestGroup=([\w-]+)/) { match, name -> name }.sort()
+		if (run != expected)
+			throw new GradleException("ci.yml runs the test groups $run, expected $expected")
+	}
 }
 
 tasks.withType(Checkstyle).configureEach {
@@ -164,6 +192,7 @@ tasks.register('checkstyleImportControl', Checkstyle) {
 }
 
 tasks.named('check') {
+	dependsOn 'checkCiTestGroups'
 	dependsOn 'checkstyleTestResources'
 	dependsOn 'checkstyleImportControl'
 	dependsOn 'scalingTest'

@@ -16,9 +16,17 @@ jobs:
       matrix:
         include:
           - name: check
-            tasks: check -PexcludeTestKit
-          - name: testkit
-            tasks: test --tests '*TestKitTest'
+            tasks: check -x test
+          - name: testkit-classpath
+            tasks: test -PtestGroup=testkit-classpath
+          - name: testkit-reuse
+            tasks: test -PtestGroup=testkit-reuse
+          - name: testkit-tasks
+            tasks: test -PtestGroup=testkit-tasks
+          - name: tests-checks
+            tasks: test -PtestGroup=tests-checks
+          - name: tests-fixes
+            tasks: test -PtestGroup=tests-fixes
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
 
@@ -27,7 +35,10 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      # `check` resolves every dependency the other jobs need, so it alone spends the time to save the cache
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          cache-read-only: ${{ matrix.name != 'check' || github.ref_name != github.event.repository.default_branch }}
 
       - run: ./gradlew ${{ matrix.tasks }}
 

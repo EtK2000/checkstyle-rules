@@ -33,6 +33,7 @@ CheckstylePluginTest                 # gradle end-to-end project files
 ConsumerMinSdkTestKitTest            # gradle end-to-end project files
 JavaReleaseTestKitTest               # gradle end-to-end project files
 ModuleClassesReuseTestKitTest        # gradle end-to-end project files
+ModuleClassesTasksTestKitTest        # gradle end-to-end project files
 PluginClassLoadersTestKitTest        # gradle end-to-end project files, and the POMs of a local Maven repository
 ProjectClasspathTestKitTest          # gradle end-to-end project files
 UnreadableConsumersTestKitTest       # gradle end-to-end project files

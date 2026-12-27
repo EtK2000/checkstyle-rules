@@ -289,6 +289,7 @@ the rest. Both write only the XML results (`build/test-results/<task>`) by defau
 `-PhtmlTestReport` to also get the HTML report: for 50k+ tests it is about 80 MB and adds about 10
 seconds to the run.
 
-CI splits the run into two jobs: `check` passes `-PexcludeTestKit`, which leaves out the classes named
-`*TestKitTest`, and `testkit` runs only those. End the name of a class that starts Gradle builds
-through `GradleRunner` in `TestKitTest`, or it runs in the `check` job and slows it down.
+CI splits the run into parallel jobs: `check` runs everything but `test`, and each other job runs one
+of the `testGroups` in `build.gradle` (`./gradlew test -PtestGroup=<name>`). A new class needs no entry
+there, but end the name of one that starts Gradle builds through `GradleRunner` in `TestKitTest`, or it
+slows down a job of ordinary tests. `checkCiTestGroups` fails when CI does not run every group.
