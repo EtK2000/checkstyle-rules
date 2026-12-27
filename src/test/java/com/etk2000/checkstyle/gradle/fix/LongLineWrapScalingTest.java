@@ -2,6 +2,7 @@ package com.etk2000.checkstyle.gradle.fix;
 
 import static com.etk2000.checkstyle.ScalingAssertions.assertScalesLinearly;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import com.etk2000.checkstyle.Scaling;
 import com.etk2000.checkstyle.gradle.fix.LongLineWrap.Round;
@@ -33,19 +34,16 @@ public class LongLineWrapScalingTest {
 		assertScalesLinearly(
 				DEPTH_SMALLEST,
 				DEPTH_LARGEST,
-				size -> {
-					final var lines = List.of(
-							"class T {",
-							"\tint m(Object o) {",
-							"\t\treturn switch (o) {",
-							"\t\t\t" + rule.apply(size),
-							"\t\t\tdefault -> last;",
-							"\t\t};",
-							"\t}",
-							"}"
-					);
-					return FixerAst.withAstUncached(lines, root -> Round.of(lines, root));
-				},
+				size -> roundOf(List.of(
+						"class T {",
+						"\tint m(Object o) {",
+						"\t\treturn switch (o) {",
+						"\t\t\t" + rule.apply(size),
+						"\t\t\tdefault -> last;",
+						"\t\t};",
+						"\t}",
+						"}"
+				)),
 				(size, round) -> workOfRewrap(round, 3, expected.apply(size))
 		);
 	}
@@ -56,8 +54,7 @@ public class LongLineWrapScalingTest {
 	 */
 	@Nonnull
 	private static Round callChain(int size) {
-		final var lines = List.of("class T {", "\tvoid m() {", "\t\tf(a)" + ".f(a)".repeat(size - 1) + ";", "\t}", "}");
-		return FixerAst.withAstUncached(lines, root -> Round.of(lines, root));
+		return roundOf(List.of("class T {", "\tvoid m() {", "\t\tf(a)" + ".f(a)".repeat(size - 1) + ";", "\t}", "}"));
 	}
 
 	@Nonnull
@@ -81,14 +78,13 @@ public class LongLineWrapScalingTest {
 	 */
 	@Nonnull
 	private static Round constantSum(int size, @Nonnull String term) {
-		final var lines = List.of(
+		return roundOf(List.of(
 				"class T {",
 				"\tclass G {",
 				"\t\tstatic final long X = " + (term + " + ").repeat(size - 1) + term + ";",
 				"\t}",
 				"}"
-		);
-		return FixerAst.withAstUncached(lines, root -> Round.of(lines, root));
+		));
 	}
 
 	/**
@@ -115,14 +111,13 @@ public class LongLineWrapScalingTest {
 	 */
 	@Nonnull
 	private static Round deep(int size) {
-		final var lines = List.of(
+		return roundOf(List.of(
 				"class T {",
 				"\tvoid m() {",
 				"\t\tx = " + "f(".repeat(size) + "\"'\"" + ")".repeat(size) + ";",
 				"\t}",
 				"}"
-		);
-		return FixerAst.withAstUncached(lines, root -> Round.of(lines, root));
+		));
 	}
 
 	/**
@@ -137,7 +132,7 @@ public class LongLineWrapScalingTest {
 			lines.add("\t\t}");
 		}
 		lines.addAll(List.of("\t\telse", "\t\t\tuse(1);", "\t}", "}"));
-		return FixerAst.withAstUncached(lines, root -> Round.of(lines, root));
+		return roundOf(lines);
 	}
 
 	/**
@@ -174,15 +169,14 @@ public class LongLineWrapScalingTest {
 
 	@Nonnull
 	private static Round nestedGroups(int size) {
-		final var lines = List.of(
+		return roundOf(List.of(
 				"class T {",
 				"\tvoid m() {",
 				"\t\tif (!" + nestedGroup(size) + ")",
 				"\t\t\tuse();",
 				"\t}",
 				"}"
-		);
-		return FixerAst.withAstUncached(lines, root -> Round.of(lines, root));
+		));
 	}
 
 	/**
@@ -191,9 +185,16 @@ public class LongLineWrapScalingTest {
 	 */
 	@Nonnull
 	private static Round operatorChain(int size) {
-		final var lines =
-				List.of("class T {", "\tvoid m() {", "\t\tx = value" + " + value".repeat(size - 1) + ";", "\t}", "}");
-		return FixerAst.withAstUncached(lines, root -> Round.of(lines, root));
+		return roundOf(List.of(
+				"class T {", "\tvoid m() {", "\t\tx = value" + " + value".repeat(size - 1) + ";", "\t}", "}"
+		));
+	}
+
+	@Nonnull
+	private static Round roundOf(@Nonnull List<String> lines) {
+		final var round = FixerAst.withAstUncached(lines, root -> Round.of(lines, root));
+		assertNotNull(round, "input did not parse: invalid Java, or nested too deep for the thread's stack");
+		return round;
 	}
 
 	@Nonnull
@@ -222,8 +223,7 @@ public class LongLineWrapScalingTest {
 	private static Round ternaryArguments(int size) {
 		final var group = "h(" + String.join(", ", Collections.nCopies(GROUP, TERNARY_CALL)) + ")";
 		final var groups = String.join(", ", Collections.nCopies(size / GROUP, group));
-		final var lines = List.of("class T {", "\tvoid m() {", "\t\tuse(" + groups + ");", "\t}", "}");
-		return FixerAst.withAstUncached(lines, root -> Round.of(lines, root));
+		return roundOf(List.of("class T {", "\tvoid m() {", "\t\tuse(" + groups + ");", "\t}", "}"));
 	}
 
 	/**
@@ -233,8 +233,7 @@ public class LongLineWrapScalingTest {
 	@Nonnull
 	private static Round ternaryChain(int size) {
 		final var calls = "f(".repeat(size) + "z ? a : b)" + " ? a : b)".repeat(size - 1);
-		final var lines = List.of("class T {", "\tvoid m() {", "\t\tx = " + calls + ";", "\t}", "}");
-		return FixerAst.withAstUncached(lines, root -> Round.of(lines, root));
+		return roundOf(List.of("class T {", "\tvoid m() {", "\t\tx = " + calls + ";", "\t}", "}"));
 	}
 
 	/**
@@ -243,15 +242,14 @@ public class LongLineWrapScalingTest {
 	 */
 	@Nonnull
 	private static Round wideGroup(int size) {
-		final var lines = List.of(
+		return roundOf(List.of(
 				"class T {",
 				"\tvoid m() {",
 				"\t\tif (!(value" + " && value".repeat(size - 1) + "))",
 				"\t\t\tuse();",
 				"\t}",
 				"}"
-		);
-		return FixerAst.withAstUncached(lines, root -> Round.of(lines, root));
+		));
 	}
 
 	private static long workOfRewrap(@Nonnull Round round, int lineIndex, @Nonnull List<String> expected) {

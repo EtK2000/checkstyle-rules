@@ -109,6 +109,9 @@ tasks.register('scalingTest', Test) {
 		includeTags 'scaling'
 	}
 	maxHeapSize = '2g'
+	// Checkstyle's parser recurses once per nesting level: the deepest inputs overflow the 1 MB that
+	// threads get by default on x64 Linux
+	jvmArgs '-Xss4m'
 	reports.html.required = project.hasProperty('htmlTestReport')
 	jvmArgumentProviders.add(objects.newInstance(WorkAgentArgument).tap { jar.from(tasks.named('workAgentJar')) })
 }
