@@ -1,5 +1,7 @@
 package com.etk2000.checkstyle;
 
+import static java.util.Objects.requireNonNull;
+
 import com.etk2000.checkstyle.ast.AstQuery;
 import com.etk2000.checkstyle.ast.AstResolve;
 import com.etk2000.checkstyle.ast.AstText;
@@ -69,29 +71,12 @@ public class PreferBulkOperationCheck extends AbstractResolvingCheck {
 			@Nonnull String first,
 			@Nonnull String second,
 			@Nullable DetailAST sourceExpr,
-			@Nullable DetailAST targetExpr,
-			boolean sourceMayBeCopied
+			@Nullable DetailAST targetExpr
 	) {
-		KindArgs(
-				@Nonnull BulkKind kind,
-				@Nonnull String first,
-				@Nonnull String second,
-				@Nullable DetailAST sourceExpr,
-				@Nullable DetailAST targetExpr
-		) {
-			this(kind, first, second, sourceExpr, targetExpr, false);
-		}
-
 		@CheckReturnValue
 		@Nonnull
 		KindArgs withKind(@Nonnull BulkKind replacement) {
-			return new KindArgs(replacement, first, second, sourceExpr, targetExpr, sourceMayBeCopied);
-		}
-
-		@CheckReturnValue
-		@Nonnull
-		KindArgs withSourceMayBeCopied(boolean mayBeCopied) {
-			return new KindArgs(kind, first, second, sourceExpr, targetExpr, mayBeCopied);
+			return new KindArgs(replacement, first, second, sourceExpr, targetExpr);
 		}
 	}
 
@@ -139,14 +124,19 @@ public class PreferBulkOperationCheck extends AbstractResolvingCheck {
 	private static final String SYSTEM_FQCN = "java.lang.System";
 
 	/**
-	 * Whether the {@code addAll} of a target declared as {@code targetFqcn} may copy its argument into
-	 * an array before adding, as {@code ArrayList}'s and {@code CopyOnWriteArraySet}'s do: any type
-	 * but one of the {@link #NON_COPYING_ADD_ALL_TARGETS}. A subclass of one of those may override
+	 * Whether {@code gated}, which passed {@link #applyTypeGate}, is an {@link BulkKind#ADD_ALL} whose
+	 * target's {@code addAll} may copy its argument into an array before adding, as
+	 * {@code ArrayList}'s and {@code CopyOnWriteArraySet}'s do: a target declared as any type but one
+	 * of the {@link #NON_COPYING_ADD_ALL_TARGETS}. A subclass of one of those may override
 	 * {@code addAll}, and an interface may hold any implementation at runtime.
 	 */
 	@CheckReturnValue
-	private static boolean addAllMayCopy(@Nonnull String targetFqcn) {
-		return !NON_COPYING_ADD_ALL_TARGETS.contains(targetFqcn);
+	private static boolean addAllMayCopy(
+			@Nonnull KindArgs gated, @Nonnull ResolutionScope scope, @Nullable String filePath
+	) {
+		return gated.kind() == BulkKind.ADD_ALL && !NON_COPYING_ADD_ALL_TARGETS.contains(
+				requireNonNull(resolvedTypeOf(requireNonNull(gated.targetExpr()), scope, filePath))
+		);
 	}
 
 	/**
@@ -196,9 +186,7 @@ public class PreferBulkOperationCheck extends AbstractResolvingCheck {
 		}
 
 		final var sourceFqcn = resolvedTypeOf(kindArgs.sourceExpr(), scope, filePath);
-		return sourceFqcn != null && ReflectionUtil.acceptsValueOfType(elementsFqcn, sourceFqcn)
-				? kindArgs.withSourceMayBeCopied(!isMap && addAllMayCopy(targetFqcn))
-				: null;
+		return sourceFqcn != null && ReflectionUtil.acceptsValueOfType(elementsFqcn, sourceFqcn) ? kindArgs : null;
 	}
 
 	/**
@@ -709,7 +697,7 @@ public class PreferBulkOperationCheck extends AbstractResolvingCheck {
 				end.line(),
 				end.index(),
 				ast.getType() == TokenTypes.LITERAL_FOR,
-				gated.sourceMayBeCopied()
+				addAllMayCopy(gated, scope, filePath)
 		);
 	}
 

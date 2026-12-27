@@ -206,7 +206,6 @@ public class CheckstylePluginJavaReleaseTest {
 		assertEquals("17", JavaReleases.of(project, SourceSet.MAIN_SOURCE_SET_NAME));
 	}
 
-	/** A toolchain that cannot be resolved still names its language version. */
 	@Test
 	public void testFromToolchainWhenTheCompilerCannotBeResolved() throws Exception {
 		final var project = javaProject(p -> {
@@ -236,7 +235,6 @@ public class CheckstylePluginJavaReleaseTest {
 		assertEquals(CheckstylePlugin.UNLIMITED, JavaReleases.of(project, "integration"));
 	}
 
-	/** Neither release nor source level set, the task compiles at the JDK running the build. */
 	@Test
 	public void testNothingConfiguredIsTheRunningJdk() throws Exception {
 		final var project = javaProject(p -> {

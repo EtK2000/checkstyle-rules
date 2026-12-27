@@ -43,6 +43,25 @@ public class ProjectClasspathFileTest {
 	}
 
 	@Test
+	public void testModuleClassesFollowTheBootClasspath() throws Exception {
+		final var classpath = new ProjectClasspathFile(
+				List.of(new File("/sdk/android.jar")),
+				List.of(new File("/p/build/classes/java/test"), new File("/p/build/classes/java/main")),
+				List.of(new File("/a.jar")),
+				List.of(new File("/p/src/test/java")),
+				List.of(new File("/p/src/test/java"), new File("/p/src/main/java"))
+		);
+		final var file = dir.resolve("out/classpath.txt");
+		classpath.write(file);
+		assertEquals(
+				"boot\t/sdk/android.jar\nclasses\t/p/build/classes/java/test\nclasses\t/p/build/classes/java/main\n"
+						+ "project\t/a.jar\nsource\t/p/src/test/java\nmodule\t/p/src/test/java\nmodule\t/p/src/main/java\n",
+				Files.readString(file)
+		);
+		assertEquals(classpath, ProjectClasspathFile.read(file));
+	}
+
+	@Test
 	public void testModuleSourceRootsFollowTheSourceRoots() throws Exception {
 		final var classpath = new ProjectClasspathFile(
 				List.of(),

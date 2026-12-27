@@ -97,28 +97,17 @@ public final class ReflectionUtil {
 	}
 
 	/**
-	 * Whether every parameter but the one at {@code skippedIndex} accepts its argument's type, an
-	 * unknown type ({@code null}) accepted by any. {@code "null"} needs a reference parameter, while a
-	 * primitive one takes any other argument, which unboxing or widening may bring to it
-	 * (JLS 15.12.2.2-3). A reference parameter takes an argument of a class assignable to it.
+	 * Whether every parameter of the keys {@code parameterKeys} but the one at {@code skippedIndex}
+	 * may take its argument ({@link #argumentMayApply}), an argument whose type is not proven
+	 * ({@code null}) taking any.
 	 */
 	@CheckReturnValue
-	private static boolean acceptsArguments(
-			@Nonnull Class<?>[] params, int skippedIndex, @Nonnull List<String> argumentTypes
+	static boolean acceptsArguments(
+			@Nonnull List<String> parameterKeys, int skippedIndex, @Nonnull List<String> argumentKeys
 	) {
-		for (var i = 0; i < params.length; ++i) {
-			final var argumentType = argumentTypes.get(i);
-			if (i == skippedIndex || argumentType == null)
-				continue;
-			if (params[i].isPrimitive()) {
-				if ("null".equals(argumentType))
-					return false;
-				continue;
-			}
-			if ("null".equals(argumentType))
-				continue;
-			final var argumentClass = loadClass(argumentType);
-			if (argumentClass != null && !params[i].isAssignableFrom(argumentClass))
+		for (var i = 0; i < parameterKeys.size(); ++i) {
+			final var argumentKey = argumentKeys.get(i);
+			if (i != skippedIndex && argumentKey != null && !argumentMayApply(parameterKeys.get(i), argumentKey))
 				return false;
 		}
 		return true;
@@ -145,26 +134,29 @@ public final class ReflectionUtil {
 	}
 
 	/**
-	 * Whether code in {@code fromPackage} ({@code ""} for the default package) may call
-	 * {@code method} through its class or a subclass, as javac decides it (JLS 6.6.1, 6.6.2): a
-	 * public one, a protected one from a subclass ({@code inherited}) or the declaring class's
-	 * package, and a package-private one from that package. Null {@code fromPackage}, a caller whose
-	 * package is unknown, sees the public ones, the protected ones from a subclass, and, looking for
-	 * {@code statics}, every non-private one. A private method is never called from another class.
+	 * Whether {@code caller} may call {@code method} through its class or a subclass, as javac
+	 * decides it (JLS 6.6.1, 6.6.2): a public one, a protected one from a subclass
+	 * ({@code inherited}) or the declaring class's package, and a package-private one from that
+	 * package when each class from the receiver's up to the declaring one sits there too
+	 * ({@code inPackage}), since a class of another package between them inherits it no further
+	 * (JLS 8.4.8). {@link Caller#UNKNOWN} sees the public ones, the protected ones from a subclass,
+	 * and, looking for {@code statics}, every non-private one. A private method is never called from
+	 * another class.
 	 */
 	@CheckReturnValue
 	private static boolean accessible(
-			@Nonnull Method method, boolean statics, boolean inherited, @Nullable String fromPackage
+			@Nonnull Method method, boolean statics, boolean inherited, boolean inPackage, @Nonnull Caller caller
 	) {
 		final var modifiers = method.getModifiers();
 		if (Modifier.isPublic(modifiers))
 			return true;
 		if (Modifier.isPrivate(modifiers))
 			return false;
-		if (fromPackage == null)
+		if (!caller.known())
 			return statics || inherited && Modifier.isProtected(modifiers);
-		return inherited && Modifier.isProtected(modifiers)
-				|| method.getDeclaringClass().getPackageName().equals(fromPackage);
+		if (Modifier.isProtected(modifiers))
+			return inherited || caller.inPackageOf(method.getDeclaringClass());
+		return inPackage;
 	}
 
 	/**
@@ -251,13 +243,18 @@ public final class ReflectionUtil {
 	/**
 	 * Whether an argument of the type {@code argumentKey} may be passed to a parameter whose erasure
 	 * is {@code parameterKey} in a loose invocation context (JLS 5.3): a widening, a boxing or an
-	 * unboxing conversion, each followed by a widening one. Yes whenever either type does not load,
-	 * as a type this file declares or a type variable does not, so no constructor that may apply is
-	 * left out.
+	 * unboxing conversion, each followed by a widening one. {@code "null"}, a null literal, needs a
+	 * reference parameter. Yes whenever either type does not load, as a type this file declares or a
+	 * type variable does not, so no overload that may apply is left out.
 	 */
 	@CheckReturnValue
 	static boolean argumentMayApply(@Nonnull String parameterKey, @Nonnull String argumentKey) {
 		try {
+			if ("null".equals(argumentKey)) {
+				final var parameter = keyErasure(parameterKey);
+				return parameter == null || !parameter.isPrimitive();
+			}
+
 			final var parameter = keyErasure(parameterKey);
 			final var argument = keyErasure(argumentKey);
 			if (parameter == null || argument == null)
@@ -310,7 +307,7 @@ public final class ReflectionUtil {
 	}
 
 	/**
-	 * The methods a call through {@code clazz} from code in {@code fromPackage} may bind to
+	 * The methods a call through {@code clazz} from {@code caller} may bind to
 	 * ({@link #accessible}). With {@code statics}, its static methods and those it inherits from a
 	 * superclass. Otherwise its public methods, then the other ones of it and its superclasses that
 	 * the caller, a subclass when {@code inherited}, may call, nearest first. A superinterface's
@@ -321,16 +318,18 @@ public final class ReflectionUtil {
 	@CheckReturnValue
 	@Nonnull
 	private static List<Method> callableMethods(
-			@Nonnull Class<?> clazz, boolean statics, boolean inherited, @Nullable String fromPackage
+			@Nonnull Class<?> clazz, boolean statics, boolean inherited, @Nonnull Caller caller
 	) {
 		final var methods = new ArrayList<Method>();
 		if (!statics)
 			methods.addAll(List.of(methodsOf(clazz)));
+		var inPackage = true;
 		for (var owner = clazz; owner != null; owner = owner.getSuperclass()) {
+			inPackage &= caller.inPackageOf(owner);
 			for (var method : declaredMethodsOf(owner)) {
 				final var modifiers = method.getModifiers();
 				final var wanted = (statics ? Modifier.isStatic(modifiers) : !Modifier.isPublic(modifiers))
-						&& accessible(method, statics, inherited, fromPackage);
+						&& accessible(method, statics, inherited, inPackage, caller);
 				if (wanted)
 					methods.add(method);
 			}
@@ -417,7 +416,10 @@ public final class ReflectionUtil {
 			if (params.length != argumentTypes.size() || params[charsetIndex] != String.class)
 				continue;
 			final var overload = charsetOverload(methods, method, charsetIndex);
-			if (overload == null || !acceptsArguments(params, charsetIndex, argumentTypes))
+			if (overload == null)
+				continue;
+			final var parameterKeys = Arrays.stream(params).map(Class::getTypeName).toList();
+			if (!acceptsArguments(parameterKeys, charsetIndex, argumentTypes))
 				continue;
 			for (var thrown : overload.getExceptionTypes()) {
 				if (isChecked(thrown)
@@ -433,6 +435,7 @@ public final class ReflectionUtil {
 	@TestOnly
 	static void clearCache() {
 		ProjectTypes.current().cache.clear();
+		ProjectTypes.current().constructorShapes.clear();
 	}
 
 	/**
@@ -490,11 +493,17 @@ public final class ReflectionUtil {
 	 * null when the class does not load or a constructor's types cannot be read. An inner class's
 	 * constructor takes the enclosing instance as a leading parameter its generic signature may
 	 * leave out, so only the erasures its generic parameter types pair up with, the trailing ones,
-	 * stand for the arguments of a call.
+	 * stand for the arguments of a call. Cached with the {@link ProjectTypes} in use, except an
+	 * overflow, which is no answer ({@link #cachedLoad}).
 	 */
 	@CheckReturnValue
 	@Nullable
 	static List<ConstructorShape> constructorShapes(@Nonnull String fqcn) {
+		final var cache = ProjectTypes.current().constructorShapes;
+		final var cached = cache.get(fqcn);
+		if (cached != null)
+			return cached.orElse(null);
+
 		final var clazz = loadClass(fqcn);
 		if (clazz == null)
 			return null;
@@ -517,10 +526,16 @@ public final class ReflectionUtil {
 					parameters.add(erasures[i].getTypeName());
 				shapes.add(new ConstructorShape(parameters, mentions, constructor.isVarArgs()));
 			}
-			return shapes;
+			final var read = List.copyOf(shapes);
+			cache.putIfAbsent(fqcn, Optional.of(read));
+			return read;
+		}
+		catch (StackOverflowError e) {
+			return null;
 		}
 		catch (IllegalArgumentException | IndexOutOfBoundsException | LinkageError
-				| MalformedParameterizedTypeException | StackOverflowError | TypeNotPresentException e) {
+				| MalformedParameterizedTypeException | TypeNotPresentException e) {
+			cache.putIfAbsent(fqcn, Optional.empty());
 			return null;
 		}
 	}
@@ -657,7 +672,7 @@ public final class ReflectionUtil {
 		if (clazz == null)
 			return null;
 
-		final var packageName = fromPackage == null ? "" : fromPackage;
+		final var caller = Caller.in(fromPackage);
 		try {
 			for (var field : clazz.getFields()) {
 				if (field.getName().equals(fieldName))
@@ -667,7 +682,7 @@ public final class ReflectionUtil {
 				for (var field : owner.getDeclaredFields()) {
 					final var modifiers = field.getModifiers();
 					if (field.getName().equals(fieldName) && !Modifier.isPrivate(modifiers)
-							&& (Modifier.isProtected(modifiers) || owner.getPackageName().equals(packageName)))
+							&& (Modifier.isProtected(modifiers) || caller.inPackageOf(owner)))
 						return true;
 				}
 			}
@@ -721,7 +736,9 @@ public final class ReflectionUtil {
 	static Boolean declaresMethodNamed(@Nonnull String fqcn, @Nonnull String methodName) {
 		final var clazz = loadClass(fqcn);
 		// an interface has no superclass, so reading it as inherited would only drop its own statics
-		return clazz == null ? null : hasMethodNamed(fqcn, clazz, methodName, !clazz.isInterface(), Set.of(), null);
+		return clazz == null
+				? null
+				: hasMethodNamed(fqcn, clazz, methodName, !clazz.isInterface(), Set.of(), Caller.UNKNOWN);
 	}
 
 	/**
@@ -882,7 +899,7 @@ public final class ReflectionUtil {
 			return null;
 
 		try {
-			final var field = inheritedField(clazz, fieldName, fromPackage);
+			final var field = inheritedField(clazz, fieldName, Caller.in(fromPackage));
 			return field == null ? null : exactFieldKey(clazz, field, typeArguments);
 		}
 		catch (IllegalArgumentException | LinkageError | MalformedParameterizedTypeException | OversizedKeyException | SecurityException
@@ -967,7 +984,7 @@ public final class ReflectionUtil {
 
 			final var raw = typeArguments == null && !statics && readsRaw(clazz);
 			final var methods = new ArrayList<ExactMethod>();
-			final var callable = callableMethods(clazz, statics, inherited, fromPackage == null ? "" : fromPackage);
+			final var callable = callableMethods(clazz, statics, inherited, Caller.in(fromPackage));
 			for (var method : nearestOverloads(callable, methodName, argCount)) {
 				if (method.isVarArgs() != readsAsVarargs(method) || !signatureAcceptsArgCount(method, argCount))
 					return null;
@@ -1101,7 +1118,7 @@ public final class ReflectionUtil {
 			return null;
 
 		try {
-			final var field = inheritedField(clazz, fieldName, fromPackage);
+			final var field = inheritedField(clazz, fieldName, Caller.in(fromPackage));
 			return field == null ? null : field.getType().getName();
 		}
 		catch (LinkageError | SecurityException e) {
@@ -1397,8 +1414,8 @@ public final class ReflectionUtil {
 	}
 
 	/**
-	 * Whether {@link #callableMethods} of {@code clazz}, loaded from {@code fqcn}, for a caller in
-	 * {@code fromPackage}, holds a method named {@code methodName} that a class outside
+	 * Whether {@link #callableMethods} of {@code clazz}, loaded from {@code fqcn}, for
+	 * {@code caller}, holds a method named {@code methodName} that a class outside
 	 * {@code ignoredDeclarers} declares. Null when its members cannot be read.
 	 */
 	@CheckReturnValue
@@ -1409,13 +1426,13 @@ public final class ReflectionUtil {
 			@Nonnull String methodName,
 			boolean inherited,
 			@Nonnull Set<String> ignoredDeclarers,
-			@Nullable String fromPackage
+			@Nonnull Caller caller
 	) {
 		try {
 			if (hasUnreadableMembers(fqcn) || declaredMethodsUnreadable(clazz))
 				return null;
 
-			for (var method : callableMethods(clazz, false, inherited, fromPackage)) {
+			for (var method : callableMethods(clazz, false, inherited, caller)) {
 				if (method.getName().equals(methodName)
 						&& !ignoredDeclarers.contains(method.getDeclaringClass().getName()))
 					return true;
@@ -1449,22 +1466,19 @@ public final class ReflectionUtil {
 	}
 
 	/**
-	 * The field named {@code fieldName} that a subclass of {@code clazz} in {@code fromPackage} (null
-	 * for the default package) inherits (JLS 8.3): the nearest declaration up its superclasses, which
-	 * hides every farther one, when it is public or protected, or package-private with each class from
-	 * {@code clazz} up to its declarer in {@code fromPackage}; failing any such declaration, a public
-	 * field of an interface. Null when the nearest declaration is private or package-private elsewhere,
-	 * which no subclass there inherits, or when no type has the field.
+	 * The field named {@code fieldName} that a subclass of {@code clazz} written by {@code caller}
+	 * inherits (JLS 8.3): the nearest declaration up its superclasses, which hides every farther one,
+	 * when it is public or protected, or package-private with each class from {@code clazz} up to its
+	 * declarer in the caller's package; failing any such declaration, a public field of an interface.
+	 * Null when the nearest declaration is private or package-private elsewhere, which no subclass
+	 * there inherits, or when no type has the field.
 	 */
 	@CheckReturnValue
 	@Nullable
-	private static Field inheritedField(
-			@Nonnull Class<?> clazz, @Nonnull String fieldName, @Nullable String fromPackage
-	) {
-		final var packageName = fromPackage == null ? "" : fromPackage;
+	private static Field inheritedField(@Nonnull Class<?> clazz, @Nonnull String fieldName, @Nonnull Caller caller) {
 		var inPackage = true;
 		for (var owner = clazz; owner != null; owner = owner.getSuperclass()) {
-			inPackage &= owner.getPackageName().equals(packageName);
+			inPackage &= caller.inPackageOf(owner);
 			for (var field : owner.getDeclaredFields()) {
 				if (!field.getName().equals(fieldName))
 					continue;
@@ -1540,7 +1554,7 @@ public final class ReflectionUtil {
 		if (clazz == null)
 			return UNKNOWN_TYPE_KEY;
 
-		final var packageName = fromPackage == null ? "" : fromPackage;
+		final var caller = Caller.in(fromPackage);
 		final var found = new HashSet<String>();
 		try {
 			final var pending = new ArrayDeque<Class<?>>();
@@ -1559,7 +1573,7 @@ public final class ReflectionUtil {
 					final var modifiers = member.getModifiers();
 					if (Modifier.isPrivate(modifiers) || staticOnly && !Modifier.isStatic(modifiers))
 						continue;
-					if (Modifier.isPublic(modifiers) || owner.getPackageName().equals(packageName)
+					if (Modifier.isPublic(modifiers) || caller.inPackageOf(owner)
 							|| !staticOnly && Modifier.isProtected(modifiers))
 						found.add(member.getName());
 				}
@@ -1597,7 +1611,7 @@ public final class ReflectionUtil {
 		final var clazz = loadClass(fqcn);
 		return clazz == null
 				? null
-				: hasMethodNamed(fqcn, clazz, methodName, true, ignoredDeclarers, fromPackage == null ? "" : fromPackage);
+				: hasMethodNamed(fqcn, clazz, methodName, true, ignoredDeclarers, Caller.in(fromPackage));
 	}
 
 	/** Whether {@code fqcn} loads ({@link #loadClass}) as an annotation type. */
@@ -1650,7 +1664,7 @@ public final class ReflectionUtil {
 			return false;
 
 		try {
-			final var field = inheritedField(clazz, fieldName, fromPackage);
+			final var field = inheritedField(clazz, fieldName, Caller.in(fromPackage));
 			return field != null && isConstantField(field);
 		}
 		catch (LinkageError | SecurityException e) {
@@ -1683,7 +1697,7 @@ public final class ReflectionUtil {
 			return false;
 
 		try {
-			final var field = inheritedField(clazz, fieldName, fromPackage);
+			final var field = inheritedField(clazz, fieldName, Caller.in(fromPackage));
 			if (field == null)
 				return false;
 			return Modifier.isStatic(field.getModifiers())
@@ -2665,7 +2679,7 @@ public final class ReflectionUtil {
 		if (clazz == null)
 			return null;
 
-		final var packageName = fromPackage == null ? "" : fromPackage;
+		final var caller = Caller.in(fromPackage);
 		try {
 			for (var field : clazz.getFields()) {
 				if (field.getName().equals(fieldName) && (!staticImport || Modifier.isStatic(field.getModifiers())))
@@ -2677,7 +2691,7 @@ public final class ReflectionUtil {
 					if (!field.getName().equals(fieldName) || Modifier.isPrivate(modifiers)
 							|| staticImport && !Modifier.isStatic(modifiers))
 						continue;
-					if (owner.getPackageName().equals(packageName) || !staticImport && Modifier.isProtected(modifiers))
+					if (caller.inPackageOf(owner) || !staticImport && Modifier.isProtected(modifiers))
 						return true;
 				}
 			}
@@ -2704,11 +2718,8 @@ public final class ReflectionUtil {
 		if (clazz == null || hasUnreadableMembers(fqcn) || declaredMethodsUnreadable(clazz))
 			return null;
 
-		final var packageName = fromPackage == null ? "" : fromPackage;
-		for (var method : callableMethods(clazz, true, false, null)) {
-			if (method.getName().equals(methodName)
-					&& (Modifier.isPublic(method.getModifiers())
-							|| method.getDeclaringClass().getPackageName().equals(packageName)))
+		for (var method : callableMethods(clazz, true, false, Caller.in(fromPackage))) {
+			if (method.getName().equals(methodName))
 				return true;
 		}
 		return false;

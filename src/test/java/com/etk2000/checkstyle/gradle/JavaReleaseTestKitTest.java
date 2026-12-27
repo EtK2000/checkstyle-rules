@@ -86,7 +86,6 @@ public class JavaReleaseTestKitTest {
 		assertFalse(ipReport);
 	}
 
-	/** A release set on the compile task by a lazy rule is read once the task is realized. */
 	@Test
 	public void testJavaReleaseFromALazyRuleUnderTheConfigurationCache() {
 		assertFalse(lateReleaseReport);

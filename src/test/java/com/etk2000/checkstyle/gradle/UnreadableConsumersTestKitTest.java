@@ -123,7 +123,6 @@ public class UnreadableConsumersTestKitTest {
 		assertFalse(androidReport);
 	}
 
-	/** Once every module is configured, configure-on-demand hides nothing. */
 	@Test
 	public void testConfigureOnDemandConfiguringEveryModuleReadsTheConsumers() {
 		assertEquals(0, occurrences(codAll.getOutput()), codAll.getOutput());

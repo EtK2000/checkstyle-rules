@@ -12,6 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.etk2000.checkstyle.FieldSortingCheck;
+import com.etk2000.checkstyle.gradle.CheckstylePlugin;
 import com.puppycrawl.tools.checkstyle.DefaultConfiguration;
 import com.puppycrawl.tools.checkstyle.api.CheckstyleException;
 import com.puppycrawl.tools.checkstyle.checks.UpperEllCheck;
@@ -76,7 +77,7 @@ public class CheckstyleFixSuppressionsTest {
 		if (suppressionsXml != null)
 			Files.writeString(configDirectory.resolve("suppressions.xml"), suppressionsXml);
 		return CheckstyleFixAction.createCheckerConfig(
-				String.valueOf(Integer.MAX_VALUE), maxLineLength, configDirectory.toFile()
+				CheckstylePlugin.UNLIMITED, CheckstylePlugin.UNLIMITED, maxLineLength, configDirectory.toFile()
 		);
 	}
 
@@ -185,7 +186,8 @@ public class CheckstyleFixSuppressionsTest {
 			);
 		};
 		final var file = Files.writeString(tempDir.resolve(SUPPRESSED_JAVA), pipelineSource(UPPER_ELL)).toFile();
-		final var config = CheckstyleFixAction.createCheckerConfig(String.valueOf(Integer.MAX_VALUE), 100, null);
+		final var config =
+				CheckstyleFixAction.createCheckerConfig(CheckstylePlugin.UNLIMITED, CheckstylePlugin.UNLIMITED, 100, null);
 		final var fixers = Map.of(UpperEllCheck.class.getName(), records);
 		if (breaks) {
 			assertThrows(

@@ -23,10 +23,7 @@ import javax.annotation.Nonnull;
 public class PreferBulkOperationFixerTest {
 	private static final String TOPIC = "preferbulkoperation";
 
-	/**
-	 * A fixed loop's imports, or the skip itself: the loops into a {@code List} target are
-	 * warnings, which the fixer refuses.
-	 */
+	/** A fixed loop's imports, or the skip itself. */
 	@CheckReturnValue
 	@Nonnull
 	private static Object outcome(@Nonnull FixAttempt attempt) {

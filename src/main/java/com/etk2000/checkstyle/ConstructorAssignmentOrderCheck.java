@@ -1,13 +1,18 @@
 package com.etk2000.checkstyle;
 
 import com.etk2000.checkstyle.ast.AstQuery;
+import com.etk2000.checkstyle.ast.AstResolve;
+import com.etk2000.checkstyle.ast.AstText;
 import com.puppycrawl.tools.checkstyle.api.DetailAST;
 import com.puppycrawl.tools.checkstyle.api.TokenTypes;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
 
@@ -82,6 +87,9 @@ public class ConstructorAssignmentOrderCheck extends AbstractAstCheck {
 			@Nonnull Set<String> fieldRefs
 	) {}
 
+	/** The 0-based line span the fixer rewrites and the local variables declared inside it. */
+	public record Region(int start, int end, @Nonnull List<LocalVar> vars) {}
+
 	public static final int GROUP_MULTI = 1;
 	public static final int GROUP_SIMPLE = 0;
 	public static final int GROUP_VAR = 2;
@@ -90,6 +98,13 @@ public class ConstructorAssignmentOrderCheck extends AbstractAstCheck {
 	private static final String MSG_NON_VAR_BEFORE_VAR = "constructor.assign.non.var.before.var";
 	private static final String MSG_ORDER = "constructor.assign.order";
 	private static final String MSG_VAR_GROUP_ORDER = "constructor.assign.var.group.order";
+	private static final String THIS_RECEIVER = "this";
+
+	private static void addRoot(@Nonnull Set<String> receivers, @Nonnull DetailAST expression) {
+		final var root = receiverRoot(expression);
+		if (root != null)
+			receivers.add(root);
+	}
 
 	/**
 	 * Locates the constructor/instance-initializer body {@code SLIST} that owns the assignment the
@@ -114,19 +129,6 @@ public class ConstructorAssignmentOrderCheck extends AbstractAstCheck {
 		};
 	}
 
-	@CheckReturnValue
-	@Nonnull
-	private static List<DetailAST> childrenOfType(@Nullable DetailAST parent, int type) {
-		final var children = new ArrayList<DetailAST>();
-		if (parent == null)
-			return children;
-		for (var child = parent.getFirstChild(); child != null; child = child.getNextSibling()) {
-			if (child.getType() == type)
-				children.add(child);
-		}
-		return children;
-	}
-
 	/**
 	 * Classifies a constructor/initializer {@code SLIST} body into its {@code this.field}
 	 * assignments and local-var declarations, computing each assignment's group, sub-group,
@@ -136,21 +138,14 @@ public class ConstructorAssignmentOrderCheck extends AbstractAstCheck {
 	@CheckReturnValue
 	@Nonnull
 	public static BodyClassification classify(@Nonnull DetailAST body) {
-		final var parent = body.getParent();
-		final var shadowedNames = parent == null ? new HashSet<String>() : AstQuery.collectParameterNames(parent);
-
-		final var localVarNames = new HashSet<String>();
 		final var localVarOrder = new HashMap<String, Integer>();
 		final var localVars = new ArrayList<LocalVar>();
 		final var movableVarNames = new HashSet<String>();
 		final var pinned = new HashSet<Integer>();
 		final var statementLines = new HashSet<Integer>();
 		final var trailingLocalPins = new HashSet<Integer>();
-		var afterAssignment = false;
 		var runStart = 0;
-		var varDeclCount = 0;
 		final var scanned = new ArrayList<Assignment>();
-		final var scopeAtAssignment = new ArrayList<Set<String>>();
 
 		for (var child = body.getFirstChild(); child != null; child = child.getNextSibling()) {
 			if (child.getType() == TokenTypes.VARIABLE_DEF) {
@@ -160,29 +155,20 @@ public class ConstructorAssignmentOrderCheck extends AbstractAstCheck {
 					final var init = child.findFirstToken(TokenTypes.ASSIGN);
 					if (init != null) {
 						collectLocalVarReferences(init, movableVarNames, varUsedVars);
-						if (afterAssignment) {
-							pinFieldsReadBy(
-									init.getFirstChild(),
-									scanned,
-									runStart,
-									namesInScope(shadowedNames, localVarNames),
-									trailingLocalPins
-							);
-						}
+						if (scanned.size() > runStart)
+							pinFieldsReadBy(init.getFirstChild(), scanned, runStart, trailingLocalPins);
 					}
+					localVarOrder.put(ident.getText(), localVars.size());
 					localVars.add(new LocalVar(
 							child,
 							ident.getText(),
-							varDeclCount,
+							localVars.size(),
 							child.getLineNo() - 1,
 							AstQuery.lastLine(child) - 1,
 							Set.copyOf(varUsedVars),
 							Set.of()
 					));
-					localVarNames.add(ident.getText());
-					localVarOrder.put(ident.getText(), varDeclCount);
 					movableVarNames.add(ident.getText());
-					++varDeclCount;
 				}
 				continue;
 			}
@@ -222,8 +208,6 @@ public class ConstructorAssignmentOrderCheck extends AbstractAstCheck {
 							AstQuery.lastLine(child) - 1,
 							false
 					));
-					scopeAtAssignment.add(namesInScope(shadowedNames, localVarNames));
-					afterAssignment = true;
 					trailingLocalPins.clear();
 					continue;
 				}
@@ -237,10 +221,9 @@ public class ConstructorAssignmentOrderCheck extends AbstractAstCheck {
 			if (child.getType() == TokenTypes.COMMA)
 				continue;
 
-			if (afterAssignment)
-				pinFieldsReadBy(child, scanned, runStart, namesInScope(shadowedNames, localVarNames), pinned);
+			if (scanned.size() > runStart)
+				pinFieldsReadBy(child, scanned, runStart, pinned);
 			pinned.addAll(trailingLocalPins);
-			afterAssignment = false;
 			movableVarNames.clear();
 			runStart = scanned.size();
 		}
@@ -250,9 +233,6 @@ public class ConstructorAssignmentOrderCheck extends AbstractAstCheck {
 		for (var info : scanned)
 			assignedFields.add(info.fieldName());
 
-		// a local is in scope only from its own declaration on, so a name an initializer reads is
-		// shadowed by the parameters and the locals declared above it, never by one declared later
-		final var varShadowedNames = new HashSet<>(shadowedNames);
 		final var vars = new ArrayList<LocalVar>(localVars.size());
 		for (var lv : localVars) {
 			final var init = lv.ast().findFirstToken(TokenTypes.ASSIGN);
@@ -263,9 +243,8 @@ public class ConstructorAssignmentOrderCheck extends AbstractAstCheck {
 					lv.startLine(),
 					lv.endLine(),
 					lv.usedVars(),
-					fieldReferences(init == null ? null : init.getFirstChild(), varShadowedNames, assignedFields)
+					fieldReferences(init == null ? null : init.getFirstChild(), assignedFields)
 			));
-			varShadowedNames.add(lv.name());
 		}
 
 		final var assignments = new ArrayList<Assignment>(scanned.size());
@@ -274,7 +253,6 @@ public class ConstructorAssignmentOrderCheck extends AbstractAstCheck {
 			final var assign = info.ast().getFirstChild();
 			final var fieldRefs = fieldReferences(
 					assign != null && assign.getChildCount() > 1 ? assign.getLastChild() : null,
-					scopeAtAssignment.get(i),
 					assignedFields
 			);
 			assignments.add(new Assignment(
@@ -294,56 +272,48 @@ public class ConstructorAssignmentOrderCheck extends AbstractAstCheck {
 	}
 
 	/**
-	 * Collects field references from an RHS expression into two sets: {@code qualified}
-	 * for {@code this.field} accesses (always a field regardless of shadowing) and
-	 * {@code bare} for lone identifiers (a field only when not shadowed by a local or
-	 * parameter of the same name). Member accesses on another receiver ({@code other.field}),
+	 * Collects into {@code read} the {@code fields} that {@code root} reads, through a
+	 * {@code this.field} access ({@link #isOwnThis}, always a field, whatever shadows it) or a bare
+	 * name that binds the field ({@link #readsField}). Member accesses on another receiver
+	 * ({@code other.field}, an outer class's {@code Outer.this.field}),
 	 * method-call and method-reference names ({@code field()}, {@code this::field}), {@code case}
-	 * constants, the names {@code root} declares, and those names wherever they are in scope (a
-	 * lambda, method or catch parameter, a nested block's or a for loop's local, a try resource, an
-	 * anonymous class's field, a pattern binding) are not treated as bare field references.
+	 * constants and declared names are no field reads.
 	 */
 	private static void collectFieldReferences(
 			@Nonnull DetailAST root,
-			@Nonnull Set<String> qualified,
-			@Nonnull Set<String> bare
+			@Nonnull Set<String> fields,
+			@Nonnull Set<String> read
 	) {
 		final var stack = new ArrayDeque<DetailAST>();
-		final var hiddenNames = new ArrayDeque<Set<String>>();
 		stack.push(root);
-		hiddenNames.push(patternBindingsOutsideCaseLabels(root));
 		while (!stack.isEmpty()) {
 			final var ast = stack.pop();
-			final var hidden = hiddenNames.pop();
 			if (ast.getType() == TokenTypes.DOT) {
 				final var receiver = ast.getFirstChild();
 				if (receiver == null)
 					continue;
 				final var memberName = ast.getLastChild().getType() == TokenTypes.IDENT ? ast.getLastChild() : null;
-				if (memberName != null && isThisReference(receiver))
-					qualified.add(memberName.getText());
+				if (memberName != null
+						&& isOwnThis(receiver, root)
+						&& fields.contains(memberName.getText()))
+					read.add(memberName.getText());
 				// a parenthesized receiver, `(flag ? a : b).x`, puts its parens beside it, so every
 				// child but the member name is part of the receiver, and `this.new Inner(beta)` has
 				// no member name at all
-				for (var child = receiver; child != memberName; child = child.getNextSibling()) {
+				for (var child = receiver; child != memberName; child = child.getNextSibling())
 					stack.push(child);
-					hiddenNames.push(hidden);
-				}
 				continue;
 			}
 			if (ast.getType() == TokenTypes.IDENT) {
-				if (!hidden.contains(ast.getText()) && !isCallNameOrCaseConstant(ast) && !isDeclaredName(ast))
-					bare.add(ast.getText());
+				if (fields.contains(ast.getText())
+						&& !isCallNameOrCaseConstant(ast)
+						&& !isDeclaredName(ast)
+						&& readsField(ast, root))
+					read.add(ast.getText());
 				continue;
 			}
-			var scope = hidden;
-			for (var child = ast.getFirstChild(); child != null; child = child.getNextSibling()) {
-				// a block's local is in scope from its own declaration to the end of the block
-				if (ast.getType() == TokenTypes.SLIST && child.getType() == TokenTypes.VARIABLE_DEF)
-					scope = withDeclaredNames(scope, List.of(child));
+			for (var child = ast.getFirstChild(); child != null; child = child.getNextSibling())
 				stack.push(child);
-				hiddenNames.push(hiddenInside(ast, child, scope));
-			}
 		}
 	}
 
@@ -358,7 +328,7 @@ public class ConstructorAssignmentOrderCheck extends AbstractAstCheck {
 			final var ast = stack.pop();
 			// skip this.field patterns entirely (the IDENT child is a field name, not a local var)
 			if (ast.getType() == TokenTypes.DOT
-					&& isThisReference(ast.getFirstChild())
+					&& AstQuery.isThisReference(ast.getFirstChild(), false)
 					&& ast.getLastChild().getType() == TokenTypes.IDENT)
 				continue;
 
@@ -368,6 +338,117 @@ public class ConstructorAssignmentOrderCheck extends AbstractAstCheck {
 			for (var child = ast.getFirstChild(); child != null; child = child.getNextSibling())
 				stack.push(child);
 		}
+	}
+
+	/**
+	 * Whether the {@code new} expression {@code creation} instantiates an inner class whose
+	 * construction runs code that could read {@code this}: an anonymous class of any supertype but
+	 * {@code Object} (whose constructor could call an overridden method; an {@code Object} one runs
+	 * only its own body, which the caller scans like the rest of the value), or a same-file local
+	 * class or non-static member class of anything but an interface or annotation (whose member
+	 * classes are implicitly static). A type this file does not declare counts as no inner class.
+	 */
+	@CheckReturnValue
+	private static boolean createsInnerInstance(@Nonnull DetailAST creation) {
+		final var name = AstText.typeName(creation.getFirstChild());
+		if (creation.findFirstToken(TokenTypes.OBJBLOCK) != null)
+			return !"Object".equals(name) && !"java.lang.Object".equals(name);
+		if (name == null)
+			return false;
+		final DetailAST type;
+		if (name.contains("."))
+			type = AstResolve.sameFileClassDef(creation, name);
+		else {
+			final var body = AstResolve.sameFileTypeBody(creation, name);
+			type = body == null ? null : body.getParent();
+		}
+		if (type == null
+				|| type.getType() != TokenTypes.CLASS_DEF
+				|| AstQuery.hasModifier(type, TokenTypes.LITERAL_STATIC))
+			return false;
+		final var scope = type.getParent();
+		if (scope == null)
+			return false;
+		if (scope.getType() == TokenTypes.SLIST)
+			return true;
+		final var owner = scope.getParent();
+		return scope.getType() == TokenTypes.OBJBLOCK
+				&& owner != null
+				&& owner.getType() != TokenTypes.ANNOTATION_DEF
+				&& owner.getType() != TokenTypes.INTERFACE_DEF;
+	}
+
+	/**
+	 * Computes each region var's emission slot: the index in {@code ordered} of the earliest
+	 * assignment that needs it, either directly or through another var that needs it, or
+	 * {@link Integer#MAX_VALUE} when no assignment needs it (emitted at the tail). A var dependency
+	 * always points at an earlier declaration, so propagating a dependent's slot down to the var it
+	 * reads (processing later declarations first) reaches a fixed point in one backward pass.
+	 */
+	@CheckReturnValue
+	@Nonnull
+	public static int[] emissionSlots(@Nonnull List<Assignment> ordered, @Nonnull List<LocalVar> regionVars) {
+		final var slot = new int[regionVars.size()];
+		for (var i = 0; i < regionVars.size(); ++i) {
+			slot[i] = Integer.MAX_VALUE;
+			for (var a = 0; a < ordered.size(); ++a) {
+				if (ordered.get(a).usedVars().contains(regionVars.get(i).name())) {
+					slot[i] = a;
+					break;
+				}
+			}
+		}
+		for (var i = regionVars.size() - 1; i >= 0; --i) {
+			for (var j = i + 1; j < regionVars.size(); ++j) {
+				if (regionVars.get(j).usedVars().contains(regionVars.get(i).name()))
+					slot[i] = Math.min(slot[i], slot[j]);
+			}
+		}
+		return slot;
+	}
+
+	/** The name of the type whose body holds {@code node}, or {@code null} inside an anonymous class. */
+	@CheckReturnValue
+	@Nullable
+	private static String enclosingTypeName(@Nonnull DetailAST node) {
+		for (var current = node.getParent(); current != null; current = current.getParent()) {
+			final var type = current.getType();
+			if (type == TokenTypes.CLASS_DEF
+					|| type == TokenTypes.ENUM_DEF
+					|| type == TokenTypes.INTERFACE_DEF
+					|| type == TokenTypes.RECORD_DEF)
+				return current.findFirstToken(TokenTypes.IDENT).getText();
+			if (type == TokenTypes.LITERAL_NEW && current.findFirstToken(TokenTypes.OBJBLOCK) != null)
+				return null;
+		}
+		return null;
+	}
+
+	/**
+	 * Extends {@code regionStart} upward over the contiguous run of local-variable declarations
+	 * immediately above the first assignment (blank lines between them are skipped). A leading var
+	 * group must travel with the assignment that uses it, so it belongs to the reordered region.
+	 */
+	@CheckReturnValue
+	private static int extendOverLeadingVars(
+			@Nonnull List<String> lines,
+			@Nonnull List<LocalVar> localVars,
+			int regionStart,
+			int bodyStartLine
+	) {
+		var start = regionStart;
+		for (;;) {
+			var i = start - 1;
+			while (i > bodyStartLine && lines.get(i).isBlank())
+				--i;
+			if (i <= bodyStartLine)
+				break;
+			final var lv = varEndingAt(localVars, i);
+			if (lv == null || lv.startLine() <= bodyStartLine)
+				break;
+			start = lv.startLine();
+		}
+		return start;
 	}
 
 	@CheckReturnValue
@@ -393,91 +474,16 @@ public class ConstructorAssignmentOrderCheck extends AbstractAstCheck {
 	}
 
 	/**
-	 * Returns the assigned fields referenced by {@code value} (an assignment's RHS or a local's
-	 * initializer), combining {@code this.field} accesses with bare identifiers that are not
-	 * shadowed by a local variable or parameter, then restricting to fields assigned in this body.
+	 * Returns the {@code assignedFields} that {@code value} (an assignment's RHS, a local's
+	 * initializer or a statement) reads ({@link #collectFieldReferences}).
 	 */
 	@CheckReturnValue
 	@Nonnull
-	private static Set<String> fieldReferences(
-			@Nullable DetailAST value,
-			@Nonnull Set<String> shadowedNames,
-			@Nonnull Set<String> assignedFields
-	) {
-		final var qualified = new HashSet<String>();
-		final var bare = new HashSet<String>();
+	private static Set<String> fieldReferences(@Nullable DetailAST value, @Nonnull Set<String> assignedFields) {
+		final var read = new HashSet<String>();
 		if (value != null)
-			collectFieldReferences(value, qualified, bare);
-		bare.removeAll(shadowedNames);
-		qualified.addAll(bare);
-		qualified.retainAll(assignedFields);
-		return qualified;
-	}
-
-	/**
-	 * {@code hidden} plus the names {@code ast} binds for its {@code child}: a lambda's or local
-	 * class method's parameters, a catch parameter, a for loop's locals (a for-each variable only in the loop body),
-	 * try resources (not in the catch or finally blocks), an anonymous or local class's fields, or
-	 * the pattern variables the {@code case} labels of a switch rule or case group bind for it.
-	 */
-	@CheckReturnValue
-	@Nonnull
-	private static Set<String> hiddenInside(
-			@Nonnull DetailAST ast,
-			@Nonnull DetailAST child,
-			@Nonnull Set<String> hidden
-	) {
-		return switch (ast.getType()) {
-			case TokenTypes.CASE_GROUP, TokenTypes.SWITCH_RULE -> {
-				final var names = new HashSet<>(hidden);
-				for (var label = ast.getFirstChild(); label != null; label = label.getNextSibling()) {
-					if (label.getType() != TokenTypes.LITERAL_CASE)
-						continue;
-					for (var binding : AstQuery.collectMatching(label, node -> node.getType() == TokenTypes.PATTERN_VARIABLE_DEF)) {
-						final var ident = binding.findFirstToken(TokenTypes.IDENT);
-						if (ident != null)
-							names.add(ident.getText());
-					}
-				}
-				yield names;
-			}
-			case TokenTypes.LAMBDA, TokenTypes.METHOD_DEF -> {
-				final var names = new HashSet<>(hidden);
-				names.addAll(AstQuery.collectParameterNames(ast));
-				final var single = ast.getFirstChild();
-				if (ast.getType() == TokenTypes.LAMBDA && single != null && single.getType() == TokenTypes.IDENT)
-					names.add(single.getText());
-				yield names;
-			}
-			case TokenTypes.LITERAL_CATCH -> withDeclaredNames(hidden, childrenOfType(ast, TokenTypes.PARAMETER_DEF));
-			case TokenTypes.LITERAL_FOR -> {
-				final var forEach = ast.findFirstToken(TokenTypes.FOR_EACH_CLAUSE);
-				if (forEach != null) {
-					yield child == forEach
-							? hidden
-							: withDeclaredNames(hidden, childrenOfType(forEach, TokenTypes.VARIABLE_DEF));
-				}
-				final var init = ast.findFirstToken(TokenTypes.FOR_INIT);
-				yield init == null ? hidden : withDeclaredNames(hidden, childrenOfType(init, TokenTypes.VARIABLE_DEF));
-			}
-			case TokenTypes.LITERAL_TRY -> {
-				final var resources = ast.findFirstToken(TokenTypes.RESOURCE_SPECIFICATION);
-				if (resources == null
-						|| child.getType() == TokenTypes.LITERAL_CATCH
-						|| child.getType() == TokenTypes.LITERAL_FINALLY)
-					yield hidden;
-				final var declared = new ArrayList<DetailAST>();
-				final var list = resources.findFirstToken(TokenTypes.RESOURCES);
-				for (var resource : childrenOfType(list, TokenTypes.RESOURCE)) {
-					// `try (existing)` reads `existing` rather than declaring it
-					if (resource.findFirstToken(TokenTypes.TYPE) != null)
-						declared.add(resource);
-				}
-				yield withDeclaredNames(hidden, declared);
-			}
-			case TokenTypes.OBJBLOCK -> withDeclaredNames(hidden, childrenOfType(ast, TokenTypes.VARIABLE_DEF));
-			default -> hidden;
-		};
+			collectFieldReferences(value, assignedFields, read);
+		return read;
 	}
 
 	/**
@@ -498,51 +504,104 @@ public class ConstructorAssignmentOrderCheck extends AbstractAstCheck {
 		return parent.getType() == TokenTypes.EXPR && label != null && label.getType() == TokenTypes.LITERAL_CASE;
 	}
 
-	/**
-	 * Whether {@code ident} is the name a method or variable declaration introduces. The other
-	 * declared names (parameters, resources, pattern bindings) are already hidden in their own scope.
-	 */
+	/** Whether {@code ident} is the name a method, variable or pattern variable declaration introduces. */
 	@CheckReturnValue
 	private static boolean isDeclaredName(@Nonnull DetailAST ident) {
 		final var parent = ident.getParent();
-		return parent != null
-				&& (parent.getType() == TokenTypes.METHOD_DEF || parent.getType() == TokenTypes.VARIABLE_DEF);
+		return AstQuery.isDeclaratorName(ident)
+				|| parent.getType() == TokenTypes.METHOD_DEF
+				|| parent.getType() == TokenTypes.PATTERN_VARIABLE_DEF;
 	}
 
-	/** Whether {@code ast} is {@code this} or a qualified {@code Outer.this}. */
+	/** Whether {@code node} is {@code ancestor} or lies beneath it. */
 	@CheckReturnValue
-	private static boolean isThisReference(@Nullable DetailAST ast) {
-		return ast != null && (ast.getType() == TokenTypes.LITERAL_THIS
-				|| ast.getType() == TokenTypes.DOT && ast.getLastChild().getType() == TokenTypes.LITERAL_THIS);
-	}
-
-	/** The parameters plus the locals declared so far, which shadow a bare field name. */
-	@CheckReturnValue
-	@Nonnull
-	private static Set<String> namesInScope(@Nonnull Set<String> parameterNames, @Nonnull Set<String> localVarNames) {
-		final var names = new HashSet<>(parameterNames);
-		names.addAll(localVarNames);
-		return names;
+	private static boolean isInside(@Nonnull DetailAST node, @Nonnull DetailAST ancestor) {
+		for (var current = node; current != null; current = current.getParent()) {
+			if (current == ancestor)
+				return true;
+		}
+		return false;
 	}
 
 	/**
-	 * The names the pattern variables in {@code root} bind, other than those of a {@code case} label,
-	 * which bind only for their own switch rule or case group. A binding's scope depends on flow, so
-	 * it is taken as the whole of {@code root}.
+	 * Whether {@code receiver} is {@code this}, or a qualified {@code Owner.this} naming the type whose
+	 * body holds {@code site}. An outer class's {@code Outer.this} is another object.
 	 */
 	@CheckReturnValue
-	@Nonnull
-	private static Set<String> patternBindingsOutsideCaseLabels(@Nonnull DetailAST root) {
-		final var names = new HashSet<String>();
-		for (var binding : AstQuery.collectMatching(root, node -> node.getType() == TokenTypes.PATTERN_VARIABLE_DEF)) {
-			var inCaseLabel = false;
-			for (var node = binding.getParent(); node != null && node != root && !inCaseLabel; node = node.getParent())
-				inCaseLabel = node.getType() == TokenTypes.LITERAL_CASE;
-			final var ident = binding.findFirstToken(TokenTypes.IDENT);
-			if (!inCaseLabel && ident != null)
-				names.add(ident.getText());
+	private static boolean isOwnThis(@Nonnull DetailAST receiver, @Nonnull DetailAST site) {
+		if (receiver.getType() == TokenTypes.LITERAL_THIS)
+			return true;
+		if (receiver.getType() != TokenTypes.DOT || receiver.getLastChild().getType() != TokenTypes.LITERAL_THIS)
+			return false;
+		final var qualifier = receiver.getFirstChild();
+		return qualifier.getType() == TokenTypes.IDENT && qualifier.getText().equals(enclosingTypeName(site));
+	}
+
+	/**
+	 * Whether {@code node} sits in the argument list of a call or {@code new} expression inside
+	 * {@code value}, where the callee could invoke it.
+	 */
+	@CheckReturnValue
+	private static boolean isPassedToCall(@Nonnull DetailAST node, @Nonnull DetailAST value) {
+		for (var current = node.getParent(); current != null && current != value; current = current.getParent()) {
+			if (current.getType() == TokenTypes.ELIST)
+				return true;
 		}
-		return names;
+		return false;
+	}
+
+	/**
+	 * Orders the assignments by group, sub-group, and field name, with the pinned ones last in their
+	 * input order, then refines that order with a stable topological sort so a field is assigned
+	 * before any assignment that reads it (Kahn's, always taking the assignment earliest in the
+	 * initial order among those with no unplaced dependency). Returns {@code null} when a
+	 * field-dependency cycle leaves some assignment permanently blocked, since no order satisfies
+	 * every dependency.
+	 */
+	@CheckReturnValue
+	@Nullable
+	public static List<Assignment> orderByDependency(@Nonnull List<Assignment> assignments) {
+		final var sorted = new ArrayList<Assignment>(assignments.size());
+		final var pinned = new ArrayList<Assignment>();
+		for (var a : assignments)
+			(a.pinned() ? pinned : sorted).add(a);
+		sorted.sort(Comparator
+				.comparingInt(Assignment::group)
+				.thenComparingInt(Assignment::subGroup)
+				.thenComparing(Assignment::fieldName, String.CASE_INSENSITIVE_ORDER));
+		sorted.addAll(pinned);
+
+		final var n = sorted.size();
+		final var indegree = new int[n];
+		final var dependents = new ArrayList<List<Integer>>(n);
+		for (var i = 0; i < n; ++i)
+			dependents.add(new ArrayList<>());
+		for (var a = 0; a < n; ++a) {
+			for (var b = 0; b < n; ++b) {
+				if (a != b && sorted.get(a).fieldRefs().contains(sorted.get(b).fieldName())) {
+					++indegree[a];
+					dependents.get(b).add(a);
+				}
+			}
+		}
+		final var ordered = new ArrayList<Assignment>(n);
+		final var emitted = new boolean[n];
+		for (var step = 0; step < n; ++step) {
+			var pick = -1;
+			for (var i = 0; i < n; ++i) {
+				if (!emitted[i] && indegree[i] == 0) {
+					pick = i;
+					break;
+				}
+			}
+			if (pick < 0)
+				return null;
+			ordered.add(sorted.get(pick));
+			emitted[pick] = true;
+			for (var d : dependents.get(pick))
+				--indegree[d];
+		}
+		return ordered;
 	}
 
 	/**
@@ -553,17 +612,43 @@ public class ConstructorAssignmentOrderCheck extends AbstractAstCheck {
 			@Nullable DetailAST reader,
 			@Nonnull List<Assignment> scanned,
 			int runStart,
-			@Nonnull Set<String> shadowingNames,
 			@Nonnull Set<Integer> pinned
 	) {
 		final var runFields = new HashSet<String>();
 		for (var i = runStart; i < scanned.size(); ++i)
 			runFields.add(scanned.get(i).fieldName());
-		final var read = fieldReferences(reader, shadowingNames, runFields);
+		final var read = fieldReferences(reader, runFields);
 		for (var i = runStart; i < scanned.size(); ++i) {
 			if (read.contains(scanned.get(i).fieldName()))
 				pinned.add(i);
 		}
+	}
+
+	/**
+	 * Whether the bare name {@code ident} in {@code value} binds a field of the enclosing type rather
+	 * than a pattern variable, a local, a parameter (an implicitly typed lambda's included) or a
+	 * resource, or the field of a class declared inside {@code value}. A name nothing in the file
+	 * binds may be a field inherited from outside it, so it counts as a field.
+	 */
+	@CheckReturnValue
+	private static boolean readsField(@Nonnull DetailAST ident, @Nonnull DetailAST value) {
+		final var name = ident.getText();
+		if (AstResolve.patternVariableInScope(ident, name) != null)
+			return false;
+		final var declarator = AstResolve.variableDeclarator(ident, name);
+		if (declarator == null)
+			return ProvenTypes.nakedParameterLambda(ident, name) == null;
+		return declarator.getParent().getType() == TokenTypes.OBJBLOCK && !isInside(declarator, value);
+	}
+
+	/** Whether {@code from} reads the field of a pinned assignment, directly or transitively. */
+	@CheckReturnValue
+	private static boolean readsPinnedField(@Nonnull List<Assignment> assignments, @Nonnull Assignment from) {
+		for (var assignment : assignments) {
+			if (assignment.pinned() && readsTransitively(assignments, from, assignment.fieldName()))
+				return true;
+		}
+		return false;
 	}
 
 	/**
@@ -590,38 +675,218 @@ public class ConstructorAssignmentOrderCheck extends AbstractAstCheck {
 		return false;
 	}
 
-	/** {@code hidden} plus the names {@code declarations} introduce. */
+	/**
+	 * The root of the receiver chain {@code expression} (a call or an argument) starts at:
+	 * {@code this} for an implicit-{@code this} or {@code super} call and for {@code this} or
+	 * {@code Outer.this} itself, the leftmost name otherwise, or {@code null} when the chain starts at
+	 * something else (a literal, a {@code new} expression).
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static String receiverRoot(@Nonnull DetailAST expression) {
+		var node = expression;
+		for (;;) {
+			switch (node.getType()) {
+				case TokenTypes.DOT -> {
+					if (AstQuery.isThisReference(node, true))
+						return THIS_RECEIVER;
+					node = node.getFirstChild();
+					while (node.getType() == TokenTypes.LPAREN)
+						node = node.getNextSibling();
+				}
+				case TokenTypes.IDENT -> {
+					return node.getText();
+				}
+				case TokenTypes.INDEX_OP -> node = node.getFirstChild();
+				case TokenTypes.LITERAL_SUPER, TokenTypes.LITERAL_THIS -> {
+					return THIS_RECEIVER;
+				}
+				case TokenTypes.METHOD_CALL -> {
+					node = node.getFirstChild();
+					if (node.getType() == TokenTypes.IDENT)
+						return THIS_RECEIVER;
+				}
+				default -> {
+					return null;
+				}
+			}
+		}
+	}
+
+	/**
+	 * The {@link Region} the fixer rewrites for {@code classification}, whose assignments must not be
+	 * empty: the lines from the first to the last assignment, extended upward over the local
+	 * declarations directly above the first one that start below the body's opening brace line
+	 * ({@code bodyStartLine}, 0-based).
+	 */
 	@CheckReturnValue
 	@Nonnull
-	private static Set<String> withDeclaredNames(@Nonnull Set<String> hidden, @Nonnull List<DetailAST> declarations) {
-		if (declarations.isEmpty())
-			return hidden;
-		final var names = new HashSet<>(hidden);
-		for (var declaration : declarations) {
-			final var ident = declaration.findFirstToken(TokenTypes.IDENT);
-			if (ident != null)
-				names.add(ident.getText());
+	public static Region region(
+			@Nonnull BodyClassification classification,
+			@Nonnull List<String> lines,
+			int bodyStartLine
+	) {
+		final var assignments = classification.assignments();
+		var regionEnd = assignments.getFirst().endLine();
+		var regionStart = assignments.getFirst().startLine();
+		for (var a : assignments) {
+			regionEnd = Math.max(regionEnd, a.endLine());
+			regionStart = Math.min(regionStart, a.startLine());
 		}
-		return names;
+		regionStart = extendOverLeadingVars(lines, classification.localVars(), regionStart, bodyStartLine);
+		final var vars = new ArrayList<LocalVar>();
+		for (var lv : classification.localVars()) {
+			if (lv.startLine() >= regionStart && lv.endLine() <= regionEnd)
+				vars.add(lv);
+		}
+		return new Region(regionStart, regionEnd, vars);
+	}
+
+	/**
+	 * The value a region statement evaluates: an assignment's right-hand side, a local's
+	 * initializer, or {@code null} for a local declared without one.
+	 */
+	@CheckReturnValue
+	@Nullable
+	private static DetailAST statementValue(@Nonnull DetailAST statement) {
+		if (statement.getType() == TokenTypes.EXPR)
+			return statement.getFirstChild().getLastChild();
+		final var init = statement.findFirstToken(TokenTypes.ASSIGN);
+		return init == null ? null : init.getFirstChild();
+	}
+
+	/**
+	 * Whether the fixer's rebuild of {@code region} in the {@code ordered} order swaps two statements
+	 * (assignments, or the local declarations it moves to their first reader) whose values could
+	 * interfere: both touch the same receiver ({@link #touchedReceivers}), either one touches
+	 * {@code this} (which could read the field the other assigns), or either one increments,
+	 * decrements or assigns.
+	 */
+	@CheckReturnValue
+	public static boolean swapsInterferingStatements(@Nonnull List<Assignment> ordered, @Nonnull Region region) {
+		final var regionVars = region.vars();
+		final var slots = emissionSlots(ordered, regionVars);
+		final var rebuilt = new ArrayList<DetailAST>();
+		for (var a = 0; a < ordered.size(); ++a) {
+			for (var i = 0; i < regionVars.size(); ++i) {
+				if (slots[i] == a)
+					rebuilt.add(regionVars.get(i).ast());
+			}
+			rebuilt.add(ordered.get(a).ast());
+		}
+		for (var i = 0; i < regionVars.size(); ++i) {
+			if (slots[i] == Integer.MAX_VALUE)
+				rebuilt.add(regionVars.get(i).ast());
+		}
+
+		final var position = new IdentityHashMap<DetailAST, Integer>();
+		for (var i = 0; i < rebuilt.size(); ++i)
+			position.put(rebuilt.get(i), i);
+		final var source = new ArrayList<>(rebuilt);
+		source.sort(Comparator.comparingInt(DetailAST::getLineNo).thenComparingInt(DetailAST::getColumnNo));
+		final var receivers = new ArrayList<Set<String>>(source.size());
+		final var risky = new boolean[source.size()];
+		for (var i = 0; i < source.size(); ++i) {
+			final var value = statementValue(source.get(i));
+			final var touched = value == null ? Set.<String>of() : touchedReceivers(value);
+			receivers.add(touched);
+			risky[i] = touched.contains(THIS_RECEIVER) || value != null && !AstQuery.isSideEffectFree(value, true);
+		}
+		for (var i = 0; i < source.size(); ++i) {
+			for (var j = i + 1; j < source.size(); ++j) {
+				if (position.get(source.get(j)) > position.get(source.get(i)))
+					continue;
+				if (risky[i] || risky[j] || !Collections.disjoint(receivers.get(i), receivers.get(j)))
+					return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * The receivers {@code value} touches, each named by the root of its receiver chain
+	 * ({@link #receiverRoot}: {@code a.b().c()} is {@code a}, a static call's is its class): the
+	 * receiver of each method call and of each qualified {@code outer.new Inner()}, and the root of
+	 * every call and constructor argument, so {@code List.copyOf(items)} touches {@code items}. It
+	 * touches {@code this} through an implicit-{@code this} or {@code super} call, an argument of
+	 * {@code this} or {@code Outer.this}, a {@code this::m} or {@code super::m} method reference passed
+	 * to a call ({@link #isPassedToCall}), and an instantiation of an inner class
+	 * ({@link #createsInnerInstance}).
+	 */
+	@CheckReturnValue
+	@Nonnull
+	private static Set<String> touchedReceivers(@Nonnull DetailAST value) {
+		final var receivers = new HashSet<String>();
+		final var touching = AstQuery.collectMatching(
+				value,
+				node -> node.getType() == TokenTypes.LITERAL_NEW
+						|| node.getType() == TokenTypes.METHOD_CALL
+						|| node.getType() == TokenTypes.METHOD_REF
+		);
+		for (var node : touching) {
+			switch (node.getType()) {
+				case TokenTypes.LITERAL_NEW -> {
+					if (createsInnerInstance(node))
+						receivers.add(THIS_RECEIVER);
+					final var parent = node.getParent();
+					if (parent.getType() == TokenTypes.DOT && parent.getLastChild() == node)
+						addRoot(receivers, parent.getFirstChild());
+				}
+				case TokenTypes.METHOD_CALL -> addRoot(receivers, node);
+				default -> {
+					if (AstQuery.isThisReference(node.getFirstChild(), true) && isPassedToCall(node, value))
+						receivers.add(THIS_RECEIVER);
+				}
+			}
+			for (var argument : AstQuery.argumentsIn(node)) {
+				final var unwrapped = AstQuery.unwrapParensAndExpr(argument);
+				if (unwrapped != null)
+					addRoot(receivers, unwrapped);
+			}
+		}
+		return receivers;
+	}
+
+	@CheckReturnValue
+	@Nullable
+	private static LocalVar varEndingAt(@Nonnull List<LocalVar> localVars, int line) {
+		for (var lv : localVars) {
+			if (lv.endLine() == line)
+				return lv;
+		}
+		return null;
 	}
 
 	private void checkAssignmentOrder(@Nonnull DetailAST body) {
-		final var assignments = classify(body).assignments();
+		final var classification = classify(body);
+		final var assignments = classification.assignments();
+		if (assignments.size() < 2)
+			return;
 
-		for (var i = 1; i < assignments.size(); ++i) {
-			final var prev = assignments.get(i - 1);
-			final var curr = assignments.get(i);
-			if (prev.pinned() || curr.pinned())
-				continue;
+		// the fixer reorders the whole body, so when that order swaps an interfering pair, it
+		// refuses every violation here, and each one is only a warning
+		final var ordered = orderByDependency(assignments);
+		final var warning = ordered != null && swapsInterferingStatements(
+				ordered,
+				region(classification, List.of(getLines()), body.getLineNo() - 1)
+		);
 
+		// a reader of a pinned field follows it to the end too, so like the pinned ones it has no
+		// place among the rest
+		final var unpinned = assignments.stream()
+				.filter(a -> !a.pinned() && !readsPinnedField(assignments, a))
+				.toList();
+		for (var i = 1; i < unpinned.size(); ++i) {
+			final var prev = unpinned.get(i - 1);
+			final var curr = unpinned.get(i);
 			if (prev.group() > curr.group()) {
 				// a data dependency (curr reads a field prev assigns) forces curr after prev, so the
 				// group order cannot be satisfied; don't report an unfixable violation
 				if (!curr.fieldRefs().contains(prev.fieldName())) {
 					if (prev.group() == GROUP_VAR)
-						log(curr.ast(), MSG_NON_VAR_BEFORE_VAR, curr.fieldName());
+						report(warning, curr.ast(), MSG_NON_VAR_BEFORE_VAR, curr.fieldName());
 					else
-						log(curr.ast(), MSG_MULTI_BEFORE_SIMPLE, curr.fieldName());
+						report(warning, curr.ast(), MSG_MULTI_BEFORE_SIMPLE, curr.fieldName());
 				}
 				continue;
 			}
@@ -630,7 +895,7 @@ public class ConstructorAssignmentOrderCheck extends AbstractAstCheck {
 
 			if (prev.group() == GROUP_VAR) {
 				if (prev.subGroup() > curr.subGroup()) {
-					log(curr.ast(), MSG_VAR_GROUP_ORDER, curr.fieldName(), prev.fieldName());
+					report(warning, curr.ast(), MSG_VAR_GROUP_ORDER, curr.fieldName(), prev.fieldName());
 					continue;
 				}
 				if (prev.subGroup() < curr.subGroup())
@@ -643,12 +908,12 @@ public class ConstructorAssignmentOrderCheck extends AbstractAstCheck {
 			if (prev.fieldRefs().contains(curr.fieldName())) {
 				// a cycle has no order to report, however long it is
 				if (!readsTransitively(assignments, curr, prev.fieldName()))
-					log(prev.ast(), MSG_DEPENDENCY, prev.fieldName(), curr.fieldName());
+					report(warning, prev.ast(), MSG_DEPENDENCY, prev.fieldName(), curr.fieldName());
 				continue;
 			}
 
 			if (curr.fieldName().compareToIgnoreCase(prev.fieldName()) < 0)
-				log(curr.ast(), MSG_ORDER, curr.fieldName(), prev.fieldName());
+				report(warning, curr.ast(), MSG_ORDER, curr.fieldName(), prev.fieldName());
 		}
 	}
 
@@ -660,6 +925,13 @@ public class ConstructorAssignmentOrderCheck extends AbstractAstCheck {
 				TokenTypes.CTOR_DEF,
 				TokenTypes.INSTANCE_INIT
 		};
+	}
+
+	private void report(boolean warning, @Nonnull DetailAST ast, @Nonnull String msgKey, @Nonnull Object... args) {
+		if (warning)
+			logWarning(ast, msgKey, args);
+		else
+			log(ast, msgKey, args);
 	}
 
 	@Override

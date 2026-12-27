@@ -33,6 +33,7 @@ import com.etk2000.checkstyle.PreferDirectBooleanReturnCheck;
 import com.etk2000.checkstyle.PreferDoWhileCheck;
 import com.etk2000.checkstyle.PreferExactAssertionCheck;
 import com.etk2000.checkstyle.PreferImportCheck;
+import com.etk2000.checkstyle.PreferLambdaCheck;
 import com.etk2000.checkstyle.PreferLiteralSuffixCheck;
 import com.etk2000.checkstyle.PreferMathMethodCheck;
 import com.etk2000.checkstyle.PreferPrefixIncrementCheck;
@@ -53,6 +54,7 @@ import com.etk2000.checkstyle.RedundantEqualityBranchCheck;
 import com.etk2000.checkstyle.RedundantNumericSuffixCheck;
 import com.etk2000.checkstyle.SourceComments;
 import com.etk2000.checkstyle.TestCodeAnnotationsCheck;
+import com.etk2000.checkstyle.gradle.CheckstylePlugin;
 import com.etk2000.checkstyle.gradle.FixableCheckNames;
 import com.puppycrawl.tools.checkstyle.Checker;
 import com.puppycrawl.tools.checkstyle.DefaultConfiguration;
@@ -107,6 +109,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.function.IntPredicate;
+import java.util.stream.Stream;
 
 import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
@@ -159,23 +162,29 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 	// file that never settles without cutting a slow one short
 	static final int MAX_FIX_PASSES = 6;
 	private static final List<String> LAST_IMPORT_GROUPS = List.of("java", "javax");
-	/** The fixable checks the bundled config hands {@code javaRelease}. */
-	static final Set<String> JAVA_RELEASE_GATED_CHECKS = Set.of(
-			JitInefficiencyCheck.class.getName(),
-			LambdaParameterTypeCheck.class.getName(),
-			PreferMathMethodCheck.class.getName(),
-			PreferSpecificApiCheck.class.getName(),
-			PreferStandardCharsetsCheck.class.getName(),
-			PreferStaticImportCheck.class.getName(),
-			PreferVarCheck.class.getName()
-	);
-	/** The fixable checks the bundled config hands {@code minSdk}. */
-	static final Set<String> MIN_SDK_GATED_CHECKS = Set.of(
-			JitInefficiencyCheck.class.getName(),
-			PreferMathMethodCheck.class.getName(),
-			PreferSpecificApiCheck.class.getName(),
-			PreferStandardCharsetsCheck.class.getName(),
-			PreferStaticImportCheck.class.getName()
+	/**
+	 * Checks that inherit a version property's setter from a resolving base but gate nothing on it,
+	 * so no config hands it to them ({@link #gatedOn}).
+	 */
+	static final Map<String, Set<String>> UNGATED_INHERITORS = Map.of(
+			CheckstylePlugin.JAVA_RELEASE,
+			Set.of(
+					PreferBulkOperationCheck.class.getName(),
+					PreferCollectionInterfaceCheck.class.getName(),
+					PreferLiteralSuffixCheck.class.getName(),
+					RedundantArrayCreationCheck.class.getName(),
+					RedundantNumericSuffixCheck.class.getName()
+			),
+			CheckstylePlugin.MIN_SDK,
+			Set.of(
+					PreferBulkOperationCheck.class.getName(),
+					PreferCollectionInterfaceCheck.class.getName(),
+					PreferLambdaCheck.class.getName(),
+					PreferLiteralSuffixCheck.class.getName(),
+					PreferVarCheck.class.getName(),
+					RedundantArrayCreationCheck.class.getName(),
+					RedundantNumericSuffixCheck.class.getName()
+			)
 	);
 	private static final String ALLOWED_METHODS =
 			"findViewById,findViewWithTag,getArgument,getSystemService,requireViewById";
@@ -523,6 +532,18 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 		return next >= masked.size() || !masked.get(next);
 	}
 
+	/** The class of {@code checkName}, a key of {@link #FIXERS}. */
+	@CheckReturnValue
+	@Nonnull
+	private static Class<?> checkClass(@Nonnull String checkName) {
+		try {
+			return Class.forName(checkName);
+		}
+		catch (ClassNotFoundException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
 	/**
 	 * The filters {@code checkerConfig} hangs on the Checker itself (a {@code SuppressionFilter}),
 	 * configured as the Checker configures them.
@@ -617,16 +638,7 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 	@Nonnull
 	@VisibleForTesting
 	static DefaultConfiguration createCheckerConfig(@Nonnull String minSdk) {
-		return createCheckerConfig(minSdk, LineLength.DEFAULT_MAX_LINE_LENGTH, null);
-	}
-
-	@CheckReturnValue
-	@Nonnull
-	@VisibleForTesting
-	static DefaultConfiguration createCheckerConfig(
-			@Nonnull String minSdk, int maxLineLength, @Nullable File configDirectory
-	) {
-		return createCheckerConfig(minSdk, String.valueOf(Integer.MAX_VALUE), maxLineLength, configDirectory);
+		return createCheckerConfig(minSdk, CheckstylePlugin.UNLIMITED, LineLength.DEFAULT_MAX_LINE_LENGTH, null);
 	}
 
 	/**
@@ -644,15 +656,16 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 		final var treeWalkerConfig = new DefaultConfiguration(TreeWalker.class.getName());
 		treeWalkerConfig.addProperty("tabWidth", String.valueOf(LineLength.TAB_WIDTH));
 		for (var checkName : FIXERS.keySet()) {
+			final var check = checkClass(checkName);
 			final var checkConfig = new DefaultConfiguration(checkName);
 			if (checkName.equals(FinalLocalVariableCheck.class.getName()))
 				checkConfig.addProperty("validateEnhancedForLoopVariable", "false");
-			if (hasLineLimit(checkName))
+			if (AbstractLineLimitCheck.class.isAssignableFrom(check))
 				checkConfig.addProperty(LineLength.MAX_LINE_LENGTH_PROPERTY, String.valueOf(maxLineLength));
-			if (JAVA_RELEASE_GATED_CHECKS.contains(checkName))
-				checkConfig.addProperty("javaRelease", javaRelease);
-			if (MIN_SDK_GATED_CHECKS.contains(checkName))
-				checkConfig.addProperty("minSdk", minSdk);
+			if (gatedOn(check, CheckstylePlugin.JAVA_RELEASE))
+				checkConfig.addProperty(CheckstylePlugin.JAVA_RELEASE, javaRelease);
+			if (gatedOn(check, CheckstylePlugin.MIN_SDK))
+				checkConfig.addProperty(CheckstylePlugin.MIN_SDK, minSdk);
 			if (checkName.equals(PreferImportCheck.class.getName()))
 				checkConfig.addProperty("ignoredAnnotations", PreferImportCheck.DEFAULT_IGNORED_ANNOTATIONS);
 			if (checkName.equals(PreferVarCheck.class.getName()))
@@ -1119,15 +1132,15 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 		return "Run ./gradlew " + taskName + " to auto-fix " + fixable + " of " + total + " violations.";
 	}
 
-	/** Whether {@code checkName}, a key of {@link #FIXERS}, takes the line limit ({@link AbstractLineLimitCheck}). */
+	/**
+	 * Whether a config hands {@code check} the version property {@code property}: it takes it, by a
+	 * setter of its own or inherited, and is not one of the {@link #UNGATED_INHERITORS}.
+	 */
 	@CheckReturnValue
-	private static boolean hasLineLimit(@Nonnull String checkName) {
-		try {
-			return AbstractLineLimitCheck.class.isAssignableFrom(Class.forName(checkName));
-		}
-		catch (ClassNotFoundException e) {
-			throw new IllegalStateException(e);
-		}
+	static boolean gatedOn(@Nonnull Class<?> check, @Nonnull String property) {
+		final var setter = "set" + Character.toUpperCase(property.charAt(0)) + property.substring(1);
+		return !UNGATED_INHERITORS.get(property).contains(check.getName())
+				&& Stream.of(check.getMethods()).anyMatch(method -> method.getName().equals(setter));
 	}
 
 	/**
@@ -1977,11 +1990,10 @@ public abstract class CheckstyleFixAction implements WorkAction<CheckstyleFixAct
 			boolean dryRun
 	) throws CheckstyleException, IOException {
 		final var params = getParameters();
-		final var entries = new ArrayList<>(moduleClasses.getFiles());
-		entries.addAll(projectClasspath.getFiles());
 		final var classpath = new ProjectClasspathFile(
 				List.copyOf(params.getBootClasspath().getFiles()),
-				entries,
+				List.copyOf(moduleClasses.getFiles()),
+				List.copyOf(projectClasspath.getFiles()),
 				List.of(root),
 				List.copyOf(params.getModuleSourceRoots().getFiles())
 		);

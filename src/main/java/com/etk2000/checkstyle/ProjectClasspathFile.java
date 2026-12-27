@@ -12,22 +12,26 @@ import javax.annotation.CheckReturnValue;
 import javax.annotation.Nonnull;
 
 /**
- * The classpath the Gradle plugin hands a checkstyle run ({@link ProjectClasspath}), with the
- * source roots of the sources it checks and those of every source the module's own classes on it
- * were compiled from ({@code moduleSourceRoots}, the main sources' as well for a test run), which
- * tell a class compiled before its source last changed ({@link FreshClassLoader}): one entry per
- * line, {@value #BOOT}, {@value #PROJECT}, {@value #SOURCE} or {@value #MODULE_SOURCE}, a tab, then
- * its path. A file is what crosses into the Checkstyle worker, as a config property can only carry
- * a string known while the build is configured, before any classpath resolves.
+ * The classpath the Gradle plugin hands a checkstyle run ({@link ProjectClasspath}): the module's
+ * own classes directories ({@code moduleClasses}, nearest first, the main ones as well for a test
+ * run), then what it compiles against ({@code projectClasspath}), with the source roots of the
+ * sources it checks and those of every source the module's own classes were compiled from
+ * ({@code moduleSourceRoots}), which tell an own class to trust ({@link FreshClassLoader}): one
+ * entry per line, {@value #BOOT}, {@value #MODULE_CLASSES}, {@value #PROJECT}, {@value #SOURCE} or
+ * {@value #MODULE_SOURCE}, a tab, then its path. A file is what crosses into the Checkstyle worker,
+ * as a config property can only carry a string known while the build is configured, before any
+ * classpath resolves.
  */
 public record ProjectClasspathFile(
 		@Nonnull List<File> bootClasspath,
+		@Nonnull List<File> moduleClasses,
 		@Nonnull List<File> projectClasspath,
 		@Nonnull List<File> sourceRoots,
 		@Nonnull List<File> moduleSourceRoots
 ) {
 	private static final char SEPARATOR = '\t';
 	static final String BOOT = "boot";
+	static final String MODULE_CLASSES = "classes";
 	static final String MODULE_SOURCE = "module";
 	static final String PROJECT = "project";
 	static final String SOURCE = "source";
@@ -42,6 +46,7 @@ public record ProjectClasspathFile(
 	@Nonnull
 	public static ProjectClasspathFile read(@Nonnull Path file) throws IOException {
 		final var boot = new ArrayList<File>();
+		final var classes = new ArrayList<File>();
 		final var modules = new ArrayList<File>();
 		final var project = new ArrayList<File>();
 		final var sources = new ArrayList<File>();
@@ -53,6 +58,7 @@ public record ProjectClasspathFile(
 			final var entry = new File(line.substring(separator + 1));
 			switch (line.substring(0, separator)) {
 				case BOOT -> boot.add(entry);
+				case MODULE_CLASSES -> classes.add(entry);
 				case MODULE_SOURCE -> modules.add(entry);
 				case PROJECT -> project.add(entry);
 				case SOURCE -> sources.add(entry);
@@ -60,12 +66,13 @@ public record ProjectClasspathFile(
 				}
 			}
 		}
-		return new ProjectClasspathFile(boot, project, sources, modules);
+		return new ProjectClasspathFile(boot, classes, project, sources, modules);
 	}
 
 	/** Copies every list, so a classpath can key the loaders {@link ProjectTypes} shares. */
 	public ProjectClasspathFile {
 		bootClasspath = List.copyOf(bootClasspath);
+		moduleClasses = List.copyOf(moduleClasses);
 		moduleSourceRoots = List.copyOf(moduleSourceRoots);
 		projectClasspath = List.copyOf(projectClasspath);
 		sourceRoots = List.copyOf(sourceRoots);
@@ -83,11 +90,22 @@ public record ProjectClasspathFile(
 		this(bootClasspath, projectClasspath, sourceRoots, List.of());
 	}
 
+	/** A classpath without classes of the module's own, every entry read as it stands. */
+	public ProjectClasspathFile(
+			@Nonnull List<File> bootClasspath,
+			@Nonnull List<File> projectClasspath,
+			@Nonnull List<File> sourceRoots,
+			@Nonnull List<File> moduleSourceRoots
+	) {
+		this(bootClasspath, List.of(), projectClasspath, sourceRoots, moduleSourceRoots);
+	}
+
 	@CheckReturnValue
 	@Nonnull
 	public String format() {
 		final var text = new StringBuilder();
 		append(text, BOOT, bootClasspath);
+		append(text, MODULE_CLASSES, moduleClasses);
 		append(text, PROJECT, projectClasspath);
 		append(text, SOURCE, sourceRoots);
 		append(text, MODULE_SOURCE, moduleSourceRoots);

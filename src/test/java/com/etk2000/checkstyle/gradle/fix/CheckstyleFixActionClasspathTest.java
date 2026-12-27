@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.etk2000.checkstyle.ReflectionUtil;
 import com.etk2000.checkstyle.TestJars;
+import com.etk2000.checkstyle.gradle.CheckstylePlugin;
 import com.etk2000.checkstyle.gradle.fix.CheckstyleFixAction.Params;
 
 import org.gradle.api.Project;
@@ -152,7 +153,8 @@ public class CheckstyleFixActionClasspathTest {
 	/**
 	 * The test sources resolve against the test classes, here a {@code Counter} whose {@code small()}
 	 * returns {@code int}, ahead of the main ones, whose {@code small()} returns {@code short}, and
-	 * never against the main sources' classpath, which lacks them.
+	 * never against the main sources' classpath, which lacks them. Both sets of classes were compiled
+	 * after the sources the module source roots hold, so they are read.
 	 */
 	@Test
 	public void testActionResolvesTestSourcesAgainstTheTestClasses() throws Exception {
@@ -162,6 +164,9 @@ public class CheckstyleFixActionClasspathTest {
 		final var file = Files.copy(holder, test.resolve(holder.getFileName()));
 		final var project = ProjectBuilder.builder().withProjectDir(dir.resolve("split").toFile()).build();
 		final var action = action(project, main.toFile(), moduleClasses);
+		action.getParameters().getModuleSourceRoots().from(
+				TestJars.source("modulestale").toAbsolutePath(), TestJars.source("module").toAbsolutePath()
+		);
 		action.getParameters().getTestModuleClasses().from(staleClasses, moduleClasses);
 		action.getParameters().getTestSource().set(test.getParent().toFile());
 		action.execute();
@@ -197,7 +202,7 @@ public class CheckstyleFixActionClasspathTest {
 				Files.createDirectories(dir.resolve("reference")).resolve("T.java"), pipelineSource(AT_BUDGET)
 		).toFile();
 		CheckstyleFixAction.fixUntilSettled(
-				CheckstyleFixAction.createCheckerConfig(String.valueOf(Integer.MAX_VALUE), 100, null),
+				CheckstyleFixAction.createCheckerConfig(CheckstylePlugin.UNLIMITED, CheckstylePlugin.UNLIMITED, 100, null),
 				List.of(reference),
 				CheckstyleFixAction.MAX_FIX_PASSES,
 				CheckstyleFixAction.FIXERS,

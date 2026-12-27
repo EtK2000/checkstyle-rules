@@ -41,6 +41,19 @@ class InputConstructorAssignPinnedAfterMovedLocalConvergesSliceViolation {
 }
 // === end ===
 
+// === case: pinned_between_unpinned_reports_order ===
+class InputConstructorAssignPinnedBetweenUnpinnedSliceViolation {
+	StringBuilder alpha, beta, gamma;
+
+	InputConstructorAssignPinnedBetweenUnpinnedSliceViolation() {
+		this.gamma = new StringBuilder();
+		this.alpha = new StringBuilder();
+		this.beta = new StringBuilder(); // violation: Assignment 'this.beta' must appear before 'this.gamma' (alphabetical order).
+		alpha.append(1);
+	}
+}
+// === end ===
+
 // === case: pinned_blank_line_before ===
 class InputConstructorAssignPinnedBlankLineBeforeSliceViolation {
 	StringBuilder alpha, beta, gamma;
@@ -77,7 +90,7 @@ class InputConstructorAssignPinnedNotLastMovesLastSliceViolation {
 		this.gamma = new StringBuilder();
 		this.delta = new StringBuilder(); // violation: Assignment 'this.delta' must appear before 'this.gamma' (alphabetical order).
 		this.alpha = new StringBuilder();
-		this.beta = new StringBuilder();
+		this.beta = new StringBuilder(); // violation: Assignment 'this.beta' must appear before 'this.delta' (alphabetical order).
 		alpha.append(1);
 	}
 }

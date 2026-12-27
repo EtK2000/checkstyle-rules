@@ -79,8 +79,12 @@ public class PreferStaticImportCheck extends AbstractMinSdkCheck {
 
 	private static final int DEFAULT_MIN_OCCURRENCES = 2;
 	private static final ApiLevel API_COLLECTORS = new ApiLevel(24, 8);
+	private static final ApiLevel API_COLLECTORS_FILTERING = new ApiLevel(33, 9);
+	private static final ApiLevel API_COLLECTORS_TEEING = new ApiLevel(35, 12);
+	private static final ApiLevel API_COLLECTORS_UNMODIFIABLE = new ApiLevel(33, 10);
 	private static final ApiLevel API_OBJECTS = new ApiLevel(19, 7);
 	private static final ApiLevel API_OBJECTS_ELSE = new ApiLevel(30, 9);
+	private static final ApiLevel API_OBJECTS_PREDICATES = new ApiLevel(24, 8);
 	private static final ApiLevel API_PREDICATE_NOT = new ApiLevel(33, 11);
 	private static final Map<String, Map<String, ApiLevel>> CANDIDATES_BY_FQCN = buildCandidates();
 	private static final Map<String, Set<String>> CANDIDATE_OWNERS_BY_METHOD = buildOwnersByMethod(CANDIDATES_BY_FQCN);
@@ -99,8 +103,8 @@ public class PreferStaticImportCheck extends AbstractMinSdkCheck {
 		map.put("java.util.function.Predicate", Map.of("not", API_PREDICATE_NOT));
 
 		final var objects = new HashMap<String, ApiLevel>();
-		objects.put("isNull", API_OBJECTS);
-		objects.put("nonNull", API_OBJECTS);
+		objects.put("isNull", API_OBJECTS_PREDICATES);
+		objects.put("nonNull", API_OBJECTS_PREDICATES);
 		objects.put("requireNonNull", API_OBJECTS);
 		objects.put("requireNonNullElse", API_OBJECTS_ELSE);
 		objects.put("requireNonNullElseGet", API_OBJECTS_ELSE);
@@ -117,6 +121,11 @@ public class PreferStaticImportCheck extends AbstractMinSdkCheck {
 				continue;
 			collectors.putIfAbsent(name, API_COLLECTORS);
 		}
+		collectors.put("filtering", API_COLLECTORS_FILTERING);
+		collectors.put("flatMapping", API_COLLECTORS_FILTERING);
+		collectors.put("teeing", API_COLLECTORS_TEEING);
+		collectors.put("toUnmodifiableMap", API_COLLECTORS_UNMODIFIABLE);
+		collectors.put("toUnmodifiableSet", API_COLLECTORS_UNMODIFIABLE);
 		map.put("java.util.stream.Collectors", Map.copyOf(collectors));
 
 		return Map.copyOf(map);

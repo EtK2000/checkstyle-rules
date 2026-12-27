@@ -49,7 +49,7 @@ class InputConstructorAssignInnerCreationReadsLocalSliceViolation {
 	InputConstructorAssignInnerCreationReadsLocalSliceViolation(int x) {
 		final var seed = x + 1;
 		this.alpha = this.new Inner(seed);
-		this.beta = x; // violation: Assignment 'this.beta' must appear before variable-dependent assignments.
+		this.beta = x; // violation (warning): Assignment 'this.beta' must appear before variable-dependent assignments.
 	}
 }
 // === end ===
@@ -130,11 +130,27 @@ class InputConstructorAssignParenReceiverLocalReadsFieldSliceViolation {
 class InputConstructorAssignPinnedVarDepFixerSliceViolation {
 	StringBuilder alpha, beta, delta, gamma;
 
-	InputConstructorAssignPinnedVarDepFixerSliceViolation(String x) {
+	InputConstructorAssignPinnedVarDepFixerSliceViolation(String x, String y) {
+		final var first = x.trim();
+		final var second = y.strip();
+		this.delta = new StringBuilder();
+		this.beta = new StringBuilder(); // violation: Assignment 'this.beta' must appear before 'this.delta' (alphabetical order).
+		this.gamma = new StringBuilder(second);
+		this.alpha = new StringBuilder(first);
+		alpha.append(1);
+	}
+}
+// === end ===
+
+// === case: pinned_var_dep_locals_swap_warns ===
+class InputConstructorAssignPinnedVarDepLocalsSwapSliceViolation {
+	StringBuilder alpha, beta, delta, gamma;
+
+	InputConstructorAssignPinnedVarDepLocalsSwapSliceViolation(String x) {
 		final var first = x.trim();
 		final var second = x.strip();
 		this.delta = new StringBuilder();
-		this.beta = new StringBuilder(); // violation: Assignment 'this.beta' must appear before 'this.delta' (alphabetical order).
+		this.beta = new StringBuilder(); // violation (warning): Assignment 'this.beta' must appear before 'this.delta' (alphabetical order).
 		this.gamma = new StringBuilder(second);
 		this.alpha = new StringBuilder(first);
 		alpha.append(1);

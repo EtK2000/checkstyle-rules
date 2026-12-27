@@ -47,10 +47,9 @@ class InputConstructorAssignInnerCreationReadsLocalSliceViolation {
 	Inner alpha;
 
 	InputConstructorAssignInnerCreationReadsLocalSliceViolation(int x) {
-		this.beta = x;
-
 		final var seed = x + 1;
 		this.alpha = this.new Inner(seed);
+		this.beta = x;
 	}
 }
 // === end ===
@@ -133,14 +132,30 @@ class InputConstructorAssignParenReceiverLocalReadsFieldSliceViolation {
 class InputConstructorAssignPinnedVarDepFixerSliceViolation {
 	StringBuilder alpha, beta, delta, gamma;
 
-	InputConstructorAssignPinnedVarDepFixerSliceViolation(String x) {
+	InputConstructorAssignPinnedVarDepFixerSliceViolation(String x, String y) {
 		this.beta = new StringBuilder();
 		this.delta = new StringBuilder();
 
-		final var second = x.strip();
+		final var second = y.strip();
 		this.gamma = new StringBuilder(second);
 
 		final var first = x.trim();
+		this.alpha = new StringBuilder(first);
+		alpha.append(1);
+	}
+}
+// === end ===
+
+// === case: pinned_var_dep_locals_swap_warns ===
+class InputConstructorAssignPinnedVarDepLocalsSwapSliceViolation {
+	StringBuilder alpha, beta, delta, gamma;
+
+	InputConstructorAssignPinnedVarDepLocalsSwapSliceViolation(String x) {
+		final var first = x.trim();
+		final var second = x.strip();
+		this.delta = new StringBuilder();
+		this.beta = new StringBuilder();
+		this.gamma = new StringBuilder(second);
 		this.alpha = new StringBuilder(first);
 		alpha.append(1);
 	}

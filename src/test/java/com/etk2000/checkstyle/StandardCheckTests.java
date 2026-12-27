@@ -269,6 +269,13 @@ public class StandardCheckTests {
 			new Entry(
 					PreferStaticImportCheck.class,
 					false,
+					Map.of("javaRelease", "12", "minSdk", "2147483647"),
+					JAVA_GATED_STATIC_IMPORT_KEYS
+			),
+			new Entry(PreferStaticImportCheck.class, false, Map.of("javaRelease", "12", "minSdk", "32"), List.of("collectors")),
+			new Entry(
+					PreferStaticImportCheck.class,
+					false,
 					Map.of("javaRelease", "6", "minSdk", "2147483647"),
 					JAVA_GATED_STATIC_IMPORT_KEYS
 			),
@@ -284,6 +291,7 @@ public class StandardCheckTests {
 					Map.of("javaRelease", "8", "minSdk", "2147483647"),
 					JAVA_GATED_STATIC_IMPORT_KEYS
 			),
+			new Entry(PreferStaticImportCheck.class, false, Map.of("javaRelease", "8", "minSdk", "23"), List.of("objects")),
 			new Entry(
 					PreferStaticImportCheck.class,
 					false,
@@ -292,8 +300,7 @@ public class StandardCheckTests {
 			),
 			new Entry(PreferStaticImportCheck.class, true, Map.of("minOccurrences", "1")),
 			new Entry(PreferStaticImportCheck.class, true, Map.of("minSdk", "18"), List.of("objects")),
-			// exactly at MIN_SDK_OBJECTS: the fixed output matches the minSdk-29 row byte for byte,
-			// so this row pins the constant through the gated markers without a duplicate fixture
+			// exactly at API_OBJECTS
 			new Entry(PreferStaticImportCheck.class, false, Map.of("minSdk", "19"), List.of("objects")),
 			new Entry(
 					PreferStaticImportCheck.class,
@@ -314,13 +321,16 @@ public class StandardCheckTests {
 					)
 			),
 			new Entry(PreferStaticImportCheck.class, true, Map.of("minSdk", "23"), List.of("collectors")),
-			// exactly at MIN_SDK_COLLECTORS
-			new Entry(PreferStaticImportCheck.class, false, Map.of("minSdk", "24"), List.of("collectors")),
+			// exactly at API_COLLECTORS and API_OBJECTS_PREDICATES
+			new Entry(PreferStaticImportCheck.class, false, Map.of("minSdk", "24"), List.of("collectors", "objects")),
 			new Entry(PreferStaticImportCheck.class, true, Map.of("minSdk", "29"), List.of("objects")),
 			new Entry(PreferStaticImportCheck.class, true, Map.of("minSdk", "30"), List.of("objects")),
 			new Entry(PreferStaticImportCheck.class, true, Map.of("minSdk", "32"), List.of("predicate")),
-			// exactly at MIN_SDK_PREDICATE_NOT
-			new Entry(PreferStaticImportCheck.class, false, Map.of("minSdk", "33"), List.of("predicate")),
+			// exactly at API_COLLECTORS_FILTERING, API_COLLECTORS_UNMODIFIABLE and API_PREDICATE_NOT
+			new Entry(PreferStaticImportCheck.class, false, Map.of("minSdk", "33"), List.of("collectors", "predicate")),
+			new Entry(PreferStaticImportCheck.class, false, Map.of("minSdk", "34"), List.of("collectors")),
+			// exactly at API_COLLECTORS_TEEING
+			new Entry(PreferStaticImportCheck.class, false, Map.of("minSdk", "35"), List.of("collectors")),
 			new Entry(PreferStaticImportConstantCheck.class, true),
 			new Entry(PreferVarCheck.class, true, List.of("staticimportbindings")),
 			new Entry(PreferVarCheck.class, false, Map.of("allowedMethods", "genericMethod")),

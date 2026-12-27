@@ -316,16 +316,8 @@ public class PreferVarCheck extends AbstractResolvingCheck {
 		if (hasConstructorTypeArguments(literalNew))
 			return false;
 
-		final var elist = literalNew.findFirstToken(TokenTypes.ELIST);
-		final var argumentKeys = new ArrayList<String>();
-		for (var child = elist == null ? null : elist.getFirstChild(); child != null; child = child.getNextSibling()) {
-			if (child.getType() == TokenTypes.COMMA)
-				continue;
-
-			final var argument = AstQuery.unwrapParensAndExpr(child);
-			argumentKeys.add(argument == null ? null : types.keyOf(argument));
-		}
-		if (argumentKeys.isEmpty())
+		final var arguments = AstQuery.argumentsIn(literalNew);
+		if (arguments.isEmpty())
 			return true;
 		if (literalNew.findFirstToken(TokenTypes.OBJBLOCK) != null)
 			return false;
@@ -340,7 +332,14 @@ public class PreferVarCheck extends AbstractResolvingCheck {
 				: sameFileConstructorShapes(body, types);
 		if (shapes == null || shapes.stream().anyMatch(ConstructorShape::varargs))
 			return false;
+		if (shapes.stream().noneMatch(ConstructorShape::mentionsTypeVariable))
+			return true;
 
+		final var argumentKeys = new ArrayList<String>();
+		for (var argument : arguments) {
+			final var unwrapped = AstQuery.unwrapParensAndExpr(argument);
+			argumentKeys.add(unwrapped == null ? null : types.keyOf(unwrapped));
+		}
 		final var selecting = argumentKeys.contains(null)
 				? Collections.<String>nCopies(argumentKeys.size(), null)
 				: argumentKeys;
@@ -518,24 +517,6 @@ public class PreferVarCheck extends AbstractResolvingCheck {
 			return false;
 
 		return firstChild.getType() == TokenTypes.DOT && firstChild.findFirstToken(TokenTypes.TYPE_ARGUMENTS) != null;
-	}
-
-	@CheckReturnValue
-	@Nullable
-	private static String inferredLiteralType(@Nullable DetailAST value) {
-		if (value == null)
-			return null;
-		return switch (value.getType()) {
-			case TokenTypes.CHAR_LITERAL -> "char";
-			case TokenTypes.LITERAL_FALSE, TokenTypes.LITERAL_TRUE -> "boolean";
-			// the token type does not decide float vs double: an unsuffixed `5.0` is a
-			// double in Java whatever checkstyle tags it, so the suffix is the authority
-			case TokenTypes.NUM_DOUBLE, TokenTypes.NUM_FLOAT ->
-					value.getText().endsWith("f") || value.getText().endsWith("F") ? "float" : "double";
-			case TokenTypes.NUM_INT -> "int";
-			case TokenTypes.NUM_LONG -> "long";
-			default -> null;
-		};
 	}
 
 	@CheckReturnValue
@@ -748,6 +729,17 @@ public class PreferVarCheck extends AbstractResolvingCheck {
 				break;
 		}
 		return true;
+	}
+
+	@CheckReturnValue
+	private static boolean isPrimitiveLiteral(@Nullable DetailAST value) {
+		if (value == null)
+			return false;
+		return switch (value.getType()) {
+			case TokenTypes.CHAR_LITERAL, TokenTypes.LITERAL_FALSE, TokenTypes.LITERAL_TRUE, TokenTypes.NUM_DOUBLE,
+			     TokenTypes.NUM_FLOAT, TokenTypes.NUM_INT, TokenTypes.NUM_LONG -> true;
+			default -> false;
+		};
 	}
 
 	/** Whether {@code type} declares a reference type, a primitive array included. */
@@ -968,27 +960,15 @@ public class PreferVarCheck extends AbstractResolvingCheck {
 		if (declaredType.equals(castType))
 			return PrimitiveVarAction.ERROR;
 
-		final var value = unwrapInitializerValue(assign);
-		if (value != null && ProvenTypes.BOOLEAN.equals(declaredType) && ProvenTypes.BOOLEAN.equals(types.keyOf(value)))
-			return PrimitiveVarAction.ERROR;
-		final var literalType = inferredLiteralType(value);
-		// a sign promotes a char to int (JLS 5.6.1), so `+'a'` is an int constant the declaration narrows
-		final var inferredType = "char".equals(literalType)
-				&& value != AstQuery.unwrapParensAndExpr(assign.getFirstChild()) ? "int" : literalType;
-
-		if (inferredType == null) {
-			// a sign promotes its operand (JLS 5.6.1), so `-SHORT_CONSTANT` is an int narrowed to the declared short
-			final var initializer = AstQuery.unwrapParensAndExpr(assign.getFirstChild());
-			final var proven = initializer != null && declaredType.equals(types.keyOf(initializer));
-			return proven || declaredType.equals(knownParseReturnType(assign))
-					? PrimitiveVarAction.ERROR
-					: PrimitiveVarAction.WARN;
-		}
-
-		if (inferredType.equals(declaredType))
+		final var literal = isPrimitiveLiteral(unwrapInitializerValue(assign));
+		if (!literal && declaredType.equals(knownParseReturnType(assign)))
 			return PrimitiveVarAction.ERROR;
 
-		return PrimitiveVarAction.SKIP;
+		// keyed with its sign, which promotes its operand (JLS 5.6.1): `+'a'` and `-SHORT_CONSTANT` are ints
+		final var initializer = AstQuery.unwrapParensAndExpr(assign.getFirstChild());
+		if (initializer != null && declaredType.equals(types.keyOf(initializer)))
+			return PrimitiveVarAction.ERROR;
+		return literal ? PrimitiveVarAction.SKIP : PrimitiveVarAction.WARN;
 	}
 
 	/**
@@ -1654,10 +1634,13 @@ public class PreferVarCheck extends AbstractResolvingCheck {
 				final var typeStart = typeStartToken(typeNode);
 				// a declared resource always has an initializer, which the grammar requires
 				final var assign = ast.findFirstToken(TokenTypes.ASSIGN);
+				final var methodCall = getInitializerMethodCall(assign);
+				// below Java 10 only the type argument warning remains, which needs type arguments on the call
+				if (!javaReleaseAtLeast(JAVA_VAR) && (methodCall == null || !hasTypeArguments(methodCall)))
+					return;
 				if (isInitializerNull(assign) || referenceVarChangesType(typeNode, assign))
 					return;
 
-				final var methodCall = getInitializerMethodCall(assign);
 				if (methodCall != null && isTargetTypedCall(methodCall)) {
 					if (hasTypeArguments(methodCall))
 						logWarning(typeStart, MSG_TYPE_ARGS, AstQuery.getMethodName(methodCall));
@@ -1724,11 +1707,16 @@ public class PreferVarCheck extends AbstractResolvingCheck {
 				if (isInitializerSimpleAnonymousClass(assign))
 					return;
 
+				final var methodCall = getInitializerMethodCall(assign);
+				// below Java 10 only the type argument warnings remain, which need type arguments on the call
+				if (!javaReleaseAtLeast(JAVA_VAR) && !isVarType(ast)
+						&& (methodCall == null || !hasTypeArguments(methodCall)))
+					return;
+
 				final var primAction = primitiveVarAction(ast, assign);
 				if (primAction == PrimitiveVarAction.SKIP)
 					return;
 
-				final var methodCall = getInitializerMethodCall(assign);
 				final var methodName = methodCall == null ? null : AstQuery.getMethodName(methodCall);
 				final var isGeneric = methodCall != null && isTargetTypedCall(methodCall);
 

@@ -11,6 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.etk2000.checkstyle.TestResources;
+import com.etk2000.checkstyle.gradle.CheckstylePlugin;
 import com.etk2000.checkstyle.gradle.fix.CheckstyleFixAction.ApplyFixesResult;
 import com.puppycrawl.tools.checkstyle.api.AuditEvent;
 
@@ -672,7 +673,7 @@ public class CheckstyleFixIntegrationTest {
 	) throws Exception {
 		final var file = tempDir.resolve(caseName + ".java").toFile();
 		Files.writeString(file.toPath(), String.join("\n", FixerTestUtil.strippedSlice(topic, caseName)));
-		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK, limit, null);
+		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK, CheckstylePlugin.UNLIMITED, limit, null);
 		assertEquals(
 				expectedPasses,
 				CheckstyleFixAction.fixUntilSettled(
@@ -730,7 +731,7 @@ public class CheckstyleFixIntegrationTest {
 		}
 		final var file = tempDir.resolve(caseName + ".java").toFile();
 		Files.writeString(file.toPath(), String.join("\n", slice.inputLines()));
-		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK, limit, null);
+		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK, CheckstylePlugin.UNLIMITED, limit, null);
 		assertEquals(
 				expectedPasses,
 				CheckstyleFixAction.fixUntilSettled(
@@ -1134,7 +1135,7 @@ public class CheckstyleFixIntegrationTest {
 		}
 		final var file = tempDir.resolve(caseName + ".java").toFile();
 		Files.writeString(file.toPath(), String.join("\n", slice.inputLines()));
-		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK, limit, null);
+		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK, CheckstylePlugin.UNLIMITED, limit, null);
 		assertEquals(
 				expectedPasses,
 				CheckstyleFixAction.fixUntilSettled(
@@ -1162,7 +1163,7 @@ public class CheckstyleFixIntegrationTest {
 		);
 		final var file = tempDir.resolve("Untouched.java").toFile();
 		Files.writeString(file.toPath(), source);
-		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK, 100, null);
+		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK, CheckstylePlugin.UNLIMITED, 100, null);
 		assertEquals(
 				3,
 				CheckstyleFixAction.fixUntilSettled(
@@ -1244,7 +1245,7 @@ public class CheckstyleFixIntegrationTest {
 		}
 		final var file = tempDir.resolve(caseName + ".java").toFile();
 		Files.writeString(file.toPath(), String.join("\n", slice.inputLines()));
-		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK, limit, null);
+		final var config = CheckstyleFixAction.createCheckerConfig(MIN_SDK, CheckstylePlugin.UNLIMITED, limit, null);
 		assertEquals(
 				expectedPasses,
 				CheckstyleFixAction.fixUntilSettled(

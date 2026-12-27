@@ -34,6 +34,9 @@ record ConsumerMinSdk(
 	/** The dependency declarations that put a module's code on another module's main runtime. */
 	private static final List<String> MAIN_CONFIGURATIONS =
 			List.of("api", "compileOnly", "implementation", "runtimeOnly");
+	/** How a variant's form of one of {@link #MAIN_CONFIGURATIONS} ends ({@code debugImplementation}). */
+	private static final List<String> MAIN_SUFFIXES =
+			MAIN_CONFIGURATIONS.stream().map(ProjectClasspaths::capitalize).toList();
 	/** Prefixes of the configurations that only feed tests, which never ship to a device. */
 	private static final List<String> TEST_PREFIXES = List.of("androidTest", "test");
 
@@ -50,12 +53,7 @@ record ConsumerMinSdk(
 					|| Character.isUpperCase(configuration.charAt(prefix.length()))))
 				return false;
 		}
-		for (var main : MAIN_CONFIGURATIONS) {
-			if (configuration.equals(main)
-					|| configuration.endsWith(Character.toUpperCase(main.charAt(0)) + main.substring(1)))
-				return true;
-		}
-		return false;
+		return MAIN_CONFIGURATIONS.contains(configuration) || MAIN_SUFFIXES.stream().anyMatch(configuration::endsWith);
 	}
 
 	/** {@code project}'s own minSdk as a number, null when it has none or one too large to be a level. */
@@ -85,7 +83,7 @@ record ConsumerMinSdk(
 	@CheckReturnValue
 	@Nullable
 	static ConsumerMinSdk read(@Nonnull Project root) {
-		try {
+		return CheckstylePlugin.orUnreadable(() -> {
 			final var consumers = new HashMap<Project, List<Project>>();
 			final var levels = new HashMap<Project, Integer>();
 			var substituted = false;
@@ -108,10 +106,7 @@ record ConsumerMinSdk(
 				}
 			}
 			return new ConsumerMinSdk(consumers, levels, substituted);
-		}
-		catch (NoClassDefFoundError | NoSuchMethodError e) {
-			return null;
-		}
+		});
 	}
 
 	/**
@@ -126,9 +121,8 @@ record ConsumerMinSdk(
 		if (substituted && levels.keySet().stream().anyMatch(project -> project != target))
 			return null;
 
-		var lowest = CheckstylePlugin.resolveMinSdk(target);
-		final var ownLevel = levels.get(target);
-		var lowestLevel = ownLevel == null ? Integer.MAX_VALUE : ownLevel;
+		var lowest = levels.getOrDefault(target, Integer.MAX_VALUE);
+		var lowered = false;
 		final var queue = new ArrayDeque<Project>();
 		final var seen = new HashSet<Project>();
 		queue.add(target);
@@ -139,12 +133,13 @@ record ConsumerMinSdk(
 					continue;
 				queue.add(consumer);
 				final var level = levels.get(consumer);
-				if (level != null && level < lowestLevel) {
-					lowestLevel = level;
-					lowest = String.valueOf(level);
+				if (level != null && level < lowest) {
+					lowest = level;
+					lowered = true;
 				}
 			}
 		}
-		return lowest;
+		// the own value as the module declared it, which a level read back as a number may not spell
+		return lowered ? String.valueOf(lowest) : CheckstylePlugin.resolveMinSdk(target);
 	}
 }

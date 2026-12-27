@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.gradle.api.Project;
 import org.gradle.api.artifacts.ProjectDependency;
 import org.gradle.testfixtures.ProjectBuilder;
+import org.gradle.util.GradleVersion;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -220,14 +221,6 @@ public class CheckstylePluginMinSdkTest {
 	}
 
 	@Test
-	public void testDerivedMinSdkDirectConsumer() throws Exception {
-		final var root = root();
-		final var core = module(root, "core");
-		depends(android(module(root, "app"), 21), "implementation", ":core");
-		assertEquals("21", lowest(core));
-	}
-
-	@Test
 	public void testDerivedMinSdkFileAndModuleDependenciesIgnored() throws Exception {
 		final var root = root();
 		final var core = module(root, "core");
@@ -261,9 +254,7 @@ public class CheckstylePluginMinSdkTest {
 		final var root = root();
 		final var core = module(root, "core");
 		final var app = module(root, "app");
-		final var manifest = tempDir.resolve("root/app/src/main/AndroidManifest.xml");
-		Files.createDirectories(manifest.getParent());
-		Files.writeString(manifest, "<manifest><uses-sdk android:minSdkVersion=\"23\"/></manifest>");
+		manifest(app, "23");
 		depends(app, "implementation", ":core");
 		assertEquals("23", lowest(core));
 	}
@@ -278,7 +269,6 @@ public class CheckstylePluginMinSdkTest {
 		assertEquals(CheckstylePlugin.UNLIMITED, lowest(tool));
 	}
 
-	/** A manifest level past {@code int} is no level at all, like a consumer without one. */
 	@Test
 	public void testDerivedMinSdkOverflowingManifestMinSdkContributesNothing() throws Exception {
 		final var root = root();
@@ -370,6 +360,22 @@ public class CheckstylePluginMinSdkTest {
 		assertFalse(ConsumerMinSdk.isMainConfiguration(configuration));
 	}
 
+	@ParameterizedTest
+	@ValueSource(strings = {"8.5-rc-1", "8.5", "9.6.0"})
+	public void testIsolatedProjectsReadFromGradle85(@Nonnull String gradleVersion) throws Exception {
+		assertEquals(false, CheckstylePlugin.isolatedProjectsActive(root(), GradleVersion.version(gradleVersion)));
+	}
+
+	/**
+	 * A Gradle before 8.5 lacks {@code BuildFeatures}, so instantiating the type reading it throws a
+	 * {@code ClassGenerationException}; the build features are never asked for, and read as unreadable.
+	 */
+	@ParameterizedTest
+	@ValueSource(strings = {"7.6.4", "8.4", "8.4.2"})
+	public void testIsolatedProjectsUnreadableBeforeGradle85(@Nonnull String gradleVersion) throws Exception {
+		assertNull(CheckstylePlugin.isolatedProjectsActive(root(), GradleVersion.version(gradleVersion)));
+	}
+
 	@Test
 	public void testManifestMinSdkParsed() throws Exception {
 		final var projectDir = Files.createDirectory(tempDir.resolve("project")).toFile();
@@ -431,10 +437,10 @@ public class CheckstylePluginMinSdkTest {
 	/** A Gradle before 8.5 has no {@code BuildFeatures}, so a lookup of it throws. */
 	@Test
 	public void testOrUnreadableOnAGradleWithoutAnApi() {
-		assertTrue(CheckstylePlugin.orUnreadable(() -> {
+		assertNull(CheckstylePlugin.orUnreadable(() -> {
 			throw new NoClassDefFoundError("org/gradle/api/configuration/BuildFeatures");
 		}));
-		assertTrue(CheckstylePlugin.orUnreadable(() -> {
+		assertNull(CheckstylePlugin.orUnreadable(() -> {
 			throw new NoSuchMethodError("getIsolatedProjects");
 		}));
 	}

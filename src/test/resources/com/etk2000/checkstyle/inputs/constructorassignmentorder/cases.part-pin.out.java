@@ -42,6 +42,19 @@ class InputConstructorAssignPinnedAfterMovedLocalConvergesSliceViolation {
 }
 // === end ===
 
+// === case: pinned_between_unpinned_reports_order ===
+class InputConstructorAssignPinnedBetweenUnpinnedSliceViolation {
+	StringBuilder alpha, beta, gamma;
+
+	InputConstructorAssignPinnedBetweenUnpinnedSliceViolation() {
+		this.beta = new StringBuilder();
+		this.gamma = new StringBuilder();
+		this.alpha = new StringBuilder();
+		alpha.append(1);
+	}
+}
+// === end ===
+
 // === case: pinned_blank_line_before ===
 class InputConstructorAssignPinnedBlankLineBeforeSliceViolation {
 	StringBuilder alpha, beta, gamma;

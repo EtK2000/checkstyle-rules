@@ -374,10 +374,12 @@ public final class ProvenTypes {
 				sawRule = true;
 				final var arrow = rule.findFirstToken(TokenTypes.LAMBDA);
 				final var body = arrow == null ? null : arrow.getNextSibling();
-				if (body == null || body.getType() == TokenTypes.SLIST && (!yields || !pushYields(body, pending)))
+				if (body == null)
 					return null;
 				if (body.getType() != TokenTypes.SLIST)
 					pending.push(body);
+				else if (!yields || !pushYields(body, pending))
+					return null;
 			}
 			if (!sawRule)
 				return null;

@@ -61,7 +61,6 @@ public class ConsumerMinSdkTestKitTest {
 				ignoreFailures = true
 			}
 			""";
-	/** A manifest at minSdk {@code %d}. */
 	private static final String MANIFEST = "<manifest><uses-sdk android:minSdkVersion=\"%d\"/></manifest>";
 	/** A module whose only minSdk is its manifest's, depending on {@code :core} in its main code. */
 	private static final String MANIFEST_APP_BUILD = """

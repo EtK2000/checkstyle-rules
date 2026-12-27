@@ -33,6 +33,20 @@ abstract class AbstractAstCheck extends AbstractCheck {
 		}
 	}
 
+	private int javaRelease = Integer.MAX_VALUE;
+
+	/**
+	 * Stores {@code javaRelease}, the source level the checked project compiles at. Rejects a
+	 * non-positive one rather than reading it as a correctly configured old one, which would silently
+	 * disable every gated rule.
+	 */
+	protected final void configureJavaRelease(int javaRelease) {
+		if (javaRelease < 1)
+			throw new IllegalArgumentException("javaRelease must be a positive Java release, got " + javaRelease);
+
+		this.javaRelease = javaRelease;
+	}
+
 	@Nonnull
 	@Override
 	public int[] getAcceptableTokens() {
@@ -43,6 +57,15 @@ abstract class AbstractAstCheck extends AbstractCheck {
 	@Override
 	public int[] getRequiredTokens() {
 		return getDefaultTokens();
+	}
+
+	/**
+	 * Whether the configured Java release ({@link #configureJavaRelease}) is new enough to offer what
+	 * release {@code required} added, true for a check never given one.
+	 */
+	@CheckReturnValue
+	protected final boolean javaReleaseAtLeast(int required) {
+		return javaRelease >= required;
 	}
 
 	/**

@@ -905,6 +905,28 @@ public class CheckstylePluginTest {
 		}
 	}
 
+	/** Run outside the plugin, which always sets both, the shipped config leaves every gate open. */
+	@Test
+	public void shippedConfigLoadsWithoutJavaReleaseOrMinSdk() throws Exception {
+		final var properties = new Properties();
+		properties.setProperty("config_loc", Files.createDirectory(tempDir.resolve("no-levels")).toString());
+		final var config = ConfigurationLoader.loadConfiguration(
+				new InputSource(
+						CheckstylePlugin.class.getResource("/com/etk2000/checkstyle/checkstyle.xml").toExternalForm()
+				),
+				new PropertiesExpander(properties),
+				ConfigurationLoader.IgnoredModulesOptions.EXECUTE
+		);
+		final var checker = new Checker();
+		try {
+			checker.setModuleClassLoader(getClass().getClassLoader());
+			checker.configure(config);
+		}
+		finally {
+			checker.destroy();
+		}
+	}
+
 	@Test
 	public void shippedLineLengthCountsASupplementaryCharacterAsOneColumn() throws Exception {
 		final var filler = Character.toString(0x10400);

@@ -177,12 +177,6 @@ final class EarlierFieldWrites {
 		};
 	}
 
-	@CheckReturnValue
-	private static boolean isThisOrSuper(@Nonnull DetailAST node) {
-		final var keyword = node.getType() == TokenTypes.DOT ? node.getLastChild().getType() : node.getType();
-		return keyword == TokenTypes.LITERAL_THIS || keyword == TokenTypes.LITERAL_SUPER;
-	}
-
 	/** The last identifier of a type or member name ({@code Base}, {@code Outer.Base<T>}), or null when there is none. */
 	@CheckReturnValue
 	@Nullable
@@ -299,7 +293,7 @@ final class EarlierFieldWrites {
 		final var method = ident == null ? null : nameOf(ident);
 		if (method == null || !follow(method) || !resolvesInFile(receiver, site, method)) {
 			callsExternal = true;
-			thisEscapes |= receiver == null || isThisOrSuper(receiver);
+			thisEscapes |= receiver == null || AstQuery.isThisReference(receiver, true);
 		}
 	}
 
@@ -805,7 +799,7 @@ final class EarlierFieldWrites {
 		return switch (receiver.getType()) {
 			case TokenTypes.LITERAL_SUPER -> type == null ? null : declaredTypes(superclassName(type));
 			case TokenTypes.LITERAL_THIS -> type == null ? null : List.of(type);
-			default -> namedTypes(isThisOrSuper(receiver) ? receiver.getFirstChild() : receiver);
+			default -> namedTypes(AstQuery.isThisReference(receiver, true) ? receiver.getFirstChild() : receiver);
 		};
 	}
 

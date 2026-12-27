@@ -82,11 +82,11 @@
 		<module name="com.etk2000.checkstyle.InfiniteEmptyLoopCheck" />
 		<module name="com.etk2000.checkstyle.InstanceofBeforeCastCheck" />
 		<module name="com.etk2000.checkstyle.JitInefficiencyCheck">
-			<property name="javaRelease" value="${javaRelease}" />
-			<property name="minSdk" value="${minSdk}" />
+			<property name="javaRelease" value="${javaRelease}" default="2147483647" />
+			<property name="minSdk" value="${minSdk}" default="2147483647" />
 		</module>
 		<module name="com.etk2000.checkstyle.LambdaParameterTypeCheck">
-			<property name="javaRelease" value="${javaRelease}" />
+			<property name="javaRelease" value="${javaRelease}" default="2147483647" />
 		</module>
 		<module name="com.etk2000.checkstyle.MethodAlphabeticalOrderCheck" />
 		<module name="com.etk2000.checkstyle.MultilineCallFormattingCheck" />
@@ -102,37 +102,37 @@
 		<module name="com.etk2000.checkstyle.PreferDoWhileCheck" />
 		<module name="com.etk2000.checkstyle.PreferImportCheck" />
 		<module name="com.etk2000.checkstyle.PreferLambdaCheck">
-			<property name="javaRelease" value="${javaRelease}" />
+			<property name="javaRelease" value="${javaRelease}" default="2147483647" />
 		</module>
 		<module name="com.etk2000.checkstyle.PreferLiteralSuffixCheck" />
 		<module name="com.etk2000.checkstyle.PreferMathMethodCheck">
-			<property name="javaRelease" value="${javaRelease}" />
-			<property name="minSdk" value="${minSdk}" />
+			<property name="javaRelease" value="${javaRelease}" default="2147483647" />
+			<property name="minSdk" value="${minSdk}" default="2147483647" />
 		</module>
 		<module name="com.etk2000.checkstyle.PreferPatternMatchingInstanceofCheck">
-			<property name="javaRelease" value="${javaRelease}" />
+			<property name="javaRelease" value="${javaRelease}" default="2147483647" />
 		</module>
 		<module name="com.etk2000.checkstyle.PreferBulkOperationCheck" />
 		<module name="com.etk2000.checkstyle.PreferExactAssertionCheck" />
 		<module name="com.etk2000.checkstyle.PreferPrefixIncrementCheck" />
 		<module name="com.etk2000.checkstyle.PreferRecordCheck">
-			<property name="javaRelease" value="${javaRelease}" />
+			<property name="javaRelease" value="${javaRelease}" default="2147483647" />
 		</module>
 		<module name="com.etk2000.checkstyle.PreferSpecificApiCheck">
-			<property name="javaRelease" value="${javaRelease}" />
-			<property name="minSdk" value="${minSdk}" />
+			<property name="javaRelease" value="${javaRelease}" default="2147483647" />
+			<property name="minSdk" value="${minSdk}" default="2147483647" />
 		</module>
 		<module name="com.etk2000.checkstyle.PreferStandardCharsetsCheck">
-			<property name="javaRelease" value="${javaRelease}" />
-			<property name="minSdk" value="${minSdk}" />
+			<property name="javaRelease" value="${javaRelease}" default="2147483647" />
+			<property name="minSdk" value="${minSdk}" default="2147483647" />
 		</module>
 		<module name="com.etk2000.checkstyle.PreferStaticImportCheck">
-			<property name="javaRelease" value="${javaRelease}" />
-			<property name="minSdk" value="${minSdk}" />
+			<property name="javaRelease" value="${javaRelease}" default="2147483647" />
+			<property name="minSdk" value="${minSdk}" default="2147483647" />
 		</module>
 		<module name="com.etk2000.checkstyle.PreferStaticImportConstantCheck" />
 		<module name="com.etk2000.checkstyle.PreferVarCheck">
-			<property name="javaRelease" value="${javaRelease}" />
+			<property name="javaRelease" value="${javaRelease}" default="2147483647" />
 		</module>
 		<module name="com.etk2000.checkstyle.RecordFormattingCheck" />
 		<module name="com.etk2000.checkstyle.RedundantCastCheck" />

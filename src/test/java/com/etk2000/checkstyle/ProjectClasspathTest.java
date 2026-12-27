@@ -52,7 +52,7 @@ public class ProjectClasspathTest {
 	static void buildJars() throws Exception {
 		libJar = TestJars.jar(dir, "bag");
 		homonymClasses = TestJars.jar(dir, "modulehomonyms").toPath().resolveSibling("modulehomonyms-classes");
-		moduleClasses =TestJars.jar(dir, "module").toPath().resolveSibling("module-classes");
+		moduleClasses = TestJars.jar(dir, "module").toPath().resolveSibling("module-classes");
 		staleClasses = TestJars.jar(dir, "modulestale").toPath().resolveSibling("modulestale-classes");
 		androidBoot = TestJars.listing(dir, "android", "java/lang/Object.class", "java/util/List.class");
 	}
@@ -207,16 +207,15 @@ public class ProjectClasspathTest {
 	@Test
 	public void testCheckerIgnoresOwnClassOlderThanItsSource() throws Exception {
 		final var classpath = new ProjectClasspathFile(
-				List.of(), List.of(staleClasses.toFile()), List.of(), List.of(counterSourceRoot(10_000L))
+				List.of(), List.of(staleClasses.toFile()), List.of(), List.of(), List.of(counterSourceRoot(10_000L))
 		);
 		assertEquals(List.of(), describe(runChecker(write(classpath), PreferVarCheck.class, MODULE_HOLDER)));
 	}
 
-	/** A module class written after its source last changed is read as it stands, here {@code int small()}. */
 	@Test
 	public void testCheckerReadsOwnClassNewerThanItsSource() throws Exception {
 		final var classpath = new ProjectClasspathFile(
-				List.of(), List.of(staleClasses.toFile()), List.of(), List.of(counterSourceRoot(-10_000L))
+				List.of(), List.of(staleClasses.toFile()), List.of(), List.of(), List.of(counterSourceRoot(-10_000L))
 		);
 		assertEquals(
 				List.of(

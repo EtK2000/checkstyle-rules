@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.etk2000.checkstyle.JavaFiles;
 import com.etk2000.checkstyle.NoArrayTrailingCommaCheck;
 import com.etk2000.checkstyle.TestResources;
+import com.etk2000.checkstyle.gradle.CheckstylePlugin;
 import com.etk2000.checkstyle.gradle.fix.CheckstyleFixAction.ApplyFixesResult;
 import com.puppycrawl.tools.checkstyle.DefaultConfiguration;
 import com.puppycrawl.tools.checkstyle.api.AuditEvent;
@@ -650,8 +651,9 @@ public class CheckstyleFixNoFixTest {
 		final var changing = save("A.java", pipelineSource(BRACED));
 		final var settled = save("B.java", pipelineSource(ONE_OVER));
 		save("suppressions.xml", suppressions("<suppress checks=\"LineLength\" files=\"B\\.java\" />"));
-		final var config =
-				CheckstyleFixAction.createCheckerConfig(MIN_SDK, LineLength.DEFAULT_MAX_LINE_LENGTH, tempDir.toFile());
+		final var config = CheckstyleFixAction.createCheckerConfig(
+				MIN_SDK, CheckstylePlugin.UNLIMITED, LineLength.DEFAULT_MAX_LINE_LENGTH, tempDir.toFile()
+		);
 		final var run = runUntilSettled(
 				config, List.of(changing, settled), 2, (lines, lineIndex, column) -> addElement(lines, lineIndex)
 		);
@@ -719,8 +721,9 @@ public class CheckstyleFixNoFixTest {
 		final var settled = save("B.java", pipelineSource(ONE_OVER));
 		final var suppressions = save("suppressions.xml", VALID_SUPPRESSIONS);
 		final var calls = new AtomicInteger();
-		final var config =
-				CheckstyleFixAction.createCheckerConfig(MIN_SDK, LineLength.DEFAULT_MAX_LINE_LENGTH, tempDir.toFile());
+		final var config = CheckstyleFixAction.createCheckerConfig(
+				MIN_SDK, CheckstylePlugin.UNLIMITED, LineLength.DEFAULT_MAX_LINE_LENGTH, tempDir.toFile()
+		);
 		final CheckstyleFixer breaksTheSuppressions = (lines, lineIndex, column) -> {
 			if (calls.incrementAndGet() == 2)
 				overwrite(suppressions, "<suppressions><suppress");
@@ -755,7 +758,7 @@ public class CheckstyleFixNoFixTest {
 		final var changing = save("A.java", pipelineSource(BRACED));
 		final var settled = save("B.java", pipelineSource(ONE_OVER));
 		final var run = runUntilSettled(
-				CheckstyleFixAction.createCheckerConfig(MIN_SDK, limit, null),
+				CheckstyleFixAction.createCheckerConfig(MIN_SDK, CheckstylePlugin.UNLIMITED, limit, null),
 				List.of(changing, settled),
 				2,
 				(lines, lineIndex, column) -> addElement(lines, lineIndex)
@@ -1181,8 +1184,9 @@ public class CheckstyleFixNoFixTest {
 		final var file = save("A.java", bracedAndOneOver());
 		final var suppressions = save("suppressions.xml", VALID_SUPPRESSIONS);
 		final var calls = new AtomicInteger();
-		final var config =
-				CheckstyleFixAction.createCheckerConfig(MIN_SDK, LineLength.DEFAULT_MAX_LINE_LENGTH, tempDir.toFile());
+		final var config = CheckstyleFixAction.createCheckerConfig(
+				MIN_SDK, CheckstylePlugin.UNLIMITED, LineLength.DEFAULT_MAX_LINE_LENGTH, tempDir.toFile()
+		);
 		final CheckstyleFixer breaksTheSuppressions = (lines, lineIndex, column) -> {
 			if (calls.incrementAndGet() == 1)
 				return addElement(lines, lineIndex);
@@ -1511,8 +1515,9 @@ public class CheckstyleFixNoFixTest {
 		final var settled = save("B.java", pipelineSource(ONE_OVER));
 		final var suppressions = save("suppressions.xml", VALID_SUPPRESSIONS);
 		final var calls = new AtomicInteger();
-		final var config =
-				CheckstyleFixAction.createCheckerConfig(MIN_SDK, LineLength.DEFAULT_MAX_LINE_LENGTH, tempDir.toFile());
+		final var config = CheckstyleFixAction.createCheckerConfig(
+				MIN_SDK, CheckstylePlugin.UNLIMITED, LineLength.DEFAULT_MAX_LINE_LENGTH, tempDir.toFile()
+		);
 		final CheckstyleFixer breaksBoth = (lines, lineIndex, column) -> {
 			if (calls.incrementAndGet() < 3)
 				return addElement(lines, lineIndex);

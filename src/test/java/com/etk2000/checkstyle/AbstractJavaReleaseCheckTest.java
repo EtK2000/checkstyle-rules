@@ -43,7 +43,7 @@ public class AbstractJavaReleaseCheckTest {
 		assertEquals("javaRelease must be a positive Java release, got " + javaRelease, thrown.getMessage());
 	}
 
-	/** LambdaParameterTypeCheck keeps its own release, its base being the line-limit one. */
+	/** LambdaParameterTypeCheck declares its own setter, its base being the line-limit one. */
 	@ParameterizedTest
 	@ValueSource(ints = {0, -1, Integer.MIN_VALUE})
 	public void nonPositiveJavaReleaseIsRejectedByLambdaParameterType(int javaRelease) {

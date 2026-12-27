@@ -21,12 +21,14 @@ import javax.annotation.Nonnull;
 
 /**
  * Hands a checkstyle task its {@link ProjectClasspathFile}, as the run starts: writes
- * {@code bootClasspath}, {@code projectClasspath}, {@code sourceRoots} and {@code moduleSourceRoots}
- * to a file in the task's temporary directory, and passes its path in the config properties, the
- * extension's as they stand then with the task's own over them. Set this late, a property the
- * consumer gives the task or adds to the extension after the plugin is applied is kept, and the
- * file's absolute path stays out of the inputs the build cache keys on, since those are read before any action runs; the classpath
- * itself is an input of its own ({@link CheckstylePlugin}). {@code extensionProperties} reads
+ * {@code bootClasspath}, {@code moduleClasses}, {@code projectClasspath}, {@code sourceRoots} and
+ * {@code moduleSourceRoots} to a file in the task's temporary directory, and passes its path in the
+ * config properties, the extension's as they stand then with the task's own over them. Set this
+ * late, a property the consumer gives the task or adds to the extension after the plugin is applied
+ * is kept, and the file's absolute path stays out of the inputs the build cache keys on, since those
+ * are read before any action runs; the classpath without {@code moduleClasses} is an input of its
+ * own ({@link CheckstylePlugin}), while the module's own classes, which no compile task builds
+ * first, are read as they stand. {@code extensionProperties} reads
  * whichever map the extension holds when the task runs, since the plugin replaces the map once the
  * module is evaluated and a script may replace it again, the {@code minSdk} the plugin resolved
  * filled in when that map holds none, and {@code javaRelease}, the release of the source set the
@@ -37,6 +39,7 @@ record HandProjectClasspath(
 		@Nonnull FileCollection bootClasspath,
 		@Nonnull Provider<Map<String, Object>> extensionProperties,
 		@Nonnull Provider<String> javaRelease,
+		@Nonnull FileCollection moduleClasses,
 		@Nonnull FileCollection projectClasspath,
 		@Nonnull FileCollection sourceRoots,
 		@Nonnull FileCollection moduleSourceRoots,
@@ -63,6 +66,7 @@ record HandProjectClasspath(
 		try {
 			new ProjectClasspathFile(
 					List.copyOf(bootClasspath.getFiles()),
+					List.copyOf(moduleClasses.getFiles()),
 					List.copyOf(projectClasspath.getFiles()),
 					List.copyOf(sourceRoots.getFiles()),
 					List.copyOf(moduleSourceRoots.getFiles())
@@ -86,7 +90,8 @@ record HandProjectClasspath(
 		);
 		properties.put(CheckstylePlugin.PROJECT_CLASSPATH_FILE_PROPERTY, file.getAbsolutePath());
 		checkstyle.setConfigProperties(properties);
-		if (warnWithoutMinSdk.get() && CheckstylePlugin.withoutMinSdk(properties.get(CheckstylePlugin.MIN_SDK)))
-			warning.get().warnOnce();
+		UnreadableConsumersWarning.warnIfUnlimited(
+				warning, warnWithoutMinSdk, properties.get(CheckstylePlugin.MIN_SDK)
+		);
 	}
 }

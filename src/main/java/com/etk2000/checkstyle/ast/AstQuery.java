@@ -588,6 +588,16 @@ public final class AstQuery {
 	 */
 	@CheckReturnValue
 	public static boolean isSideEffectFree(@Nonnull DetailAST ast) {
+		return isSideEffectFree(ast, false);
+	}
+
+	/**
+	 * {@link #isSideEffectFree(DetailAST)}, or with {@code allowCalls} whether evaluating {@code ast}
+	 * cannot write a variable: only an assignment other than a local declaration's initializer, or an
+	 * increment/decrement, counts then, never a method call or constructor invocation.
+	 */
+	@CheckReturnValue
+	public static boolean isSideEffectFree(@Nonnull DetailAST ast, boolean allowCalls) {
 		final var stack = new ArrayDeque<DetailAST>();
 		stack.push(ast);
 		while (!stack.isEmpty()) {
@@ -599,14 +609,16 @@ public final class AstQuery {
 						return false;
 				}
 				case TokenTypes.LITERAL_NEW -> {
-					if (node.findFirstToken(TokenTypes.ARRAY_DECLARATOR) == null)
+					if (!allowCalls && node.findFirstToken(TokenTypes.ARRAY_DECLARATOR) == null)
 						return false;
 				}
 				case TokenTypes.METHOD_CALL -> {
-					return false;
+					if (!allowCalls)
+						return false;
 				}
 				default -> {
-					if (isAssignmentOperator(type))
+					if (isAssignmentOperator(type)
+							&& !(allowCalls && node.getParent().getType() == TokenTypes.VARIABLE_DEF))
 						return false;
 				}
 			}
@@ -626,6 +638,18 @@ public final class AstQuery {
 		final var next = declarator.getNextSibling();
 		return (previous == null || previous.getType() != TokenTypes.COMMA)
 				&& (next == null || next.getType() != TokenTypes.COMMA);
+	}
+
+	/**
+	 * Whether {@code node} is {@code this} or a qualified {@code Outer.this}, and with
+	 * {@code superCounts} also {@code super} or {@code Outer.super}.
+	 */
+	@CheckReturnValue
+	public static boolean isThisReference(@Nullable DetailAST node, boolean superCounts) {
+		if (node == null)
+			return false;
+		final var keyword = node.getType() == TokenTypes.DOT ? node.getLastChild().getType() : node.getType();
+		return keyword == TokenTypes.LITERAL_THIS || superCounts && keyword == TokenTypes.LITERAL_SUPER;
 	}
 
 	/**

@@ -168,6 +168,15 @@ public class ProjectClasspathsTest {
 		);
 	}
 
+	/** What a checkstyle or fix task of {@code sourceSet} resolves types from: the module's own classes, then its dependencies. */
+	@CheckReturnValue
+	@Nonnull
+	private static FileCollection classpathOf(@Nonnull Project project, @Nonnull String sourceSet) {
+		return project.files(
+				ProjectClasspaths.unbuiltClassesOf(project, sourceSet), ProjectClasspaths.dependenciesOf(project, sourceSet)
+		);
+	}
+
 	@CheckReturnValue
 	@Nonnull
 	private static Set<String> dependencyNames(@Nonnull Task task) {
@@ -399,8 +408,8 @@ public class ProjectClasspathsTest {
 		project.getDependencies().add("debugCompileClasspath", project.files(main));
 		project.getDependencies().add("debugUnitTestCompileClasspath", project.files(unitTest));
 		project.getDependencies().add("releaseCompileClasspath", project.files(jar("release-dep")));
-		assertEquals(Set.of(main), ProjectClasspaths.of(project, SourceSet.MAIN_SOURCE_SET_NAME).getFiles());
-		assertEquals(Set.of(unitTest), ProjectClasspaths.of(project, SourceSet.TEST_SOURCE_SET_NAME).getFiles());
+		assertEquals(Set.of(main), classpathOf(project, SourceSet.MAIN_SOURCE_SET_NAME).getFiles());
+		assertEquals(Set.of(unitTest), classpathOf(project, SourceSet.TEST_SOURCE_SET_NAME).getFiles());
 	}
 
 	@Test
@@ -427,7 +436,7 @@ public class ProjectClasspathsTest {
 		app.getDependencies().add(
 				"debugUnitTestCompileClasspath", app.getDependencies().project(Map.of("path", ":lib"))
 		);
-		assertEquals(Set.of(libClasses), ProjectClasspaths.of(app, SourceSet.TEST_SOURCE_SET_NAME).getFiles());
+		assertEquals(Set.of(libClasses), classpathOf(app, SourceSet.TEST_SOURCE_SET_NAME).getFiles());
 	}
 
 	@ParameterizedTest
@@ -443,15 +452,12 @@ public class ProjectClasspathsTest {
 			classes.put(name + "Java", compileTask(project, "compile" + name + "JavaWithJavac", JavaCompile.class));
 			classes.put(name + "Kotlin", compileTask(project, "compile" + name + "Kotlin", FakeKotlinCompile.class));
 		}
-		final var main = ProjectClasspaths.of(project, SourceSet.MAIN_SOURCE_SET_NAME);
+		final var main = classpathOf(project, SourceSet.MAIN_SOURCE_SET_NAME);
 		assertEquals(
 				List.of(classes.get(variant + "Java"), classes.get(variant + "Kotlin"), dependency),
 				List.copyOf(main.getFiles())
 		);
-		assertEquals(
-				Set.of("compile" + variant + "JavaWithJavac", "compile" + variant + "Kotlin"),
-				buildDependencyNames(main)
-		);
+		assertEquals(Set.of(), buildDependencyNames(main));
 		final var unbuilt = ProjectClasspaths.unbuiltClassesOf(project, SourceSet.MAIN_SOURCE_SET_NAME);
 		assertEquals(List.of(classes.get(variant + "Java"), classes.get(variant + "Kotlin")), List.copyOf(unbuilt.getFiles()));
 		assertEquals(Set.of(), buildDependencyNames(unbuilt));
@@ -470,7 +476,7 @@ public class ProjectClasspathsTest {
 		project.getTasks().register("compileDebugKotlin", DefaultTask.class);
 		assertEquals(
 				List.of(javaClasses, dependency),
-				List.copyOf(ProjectClasspaths.of(project, SourceSet.MAIN_SOURCE_SET_NAME).getFiles())
+				List.copyOf(classpathOf(project, SourceSet.MAIN_SOURCE_SET_NAME).getFiles())
 		);
 	}
 
@@ -480,7 +486,7 @@ public class ProjectClasspathsTest {
 		project.getExtensions().getExtraProperties().set(ProjectClasspaths.VARIANT_PROPERTY, "staging");
 		androidProject(project, new FakeAndroidComponents(null));
 		project.getDependencies().add("debugCompileClasspath", project.files(jar("main-dep")));
-		assertEquals(Set.of(), ProjectClasspaths.of(project, SourceSet.MAIN_SOURCE_SET_NAME).getFiles());
+		assertEquals(Set.of(), classpathOf(project, SourceSet.MAIN_SOURCE_SET_NAME).getFiles());
 	}
 
 	@Test
@@ -492,7 +498,7 @@ public class ProjectClasspathsTest {
 		);
 		compileTask(project, "compileDebugJavaWithJavac", JavaCompile.class);
 		final var releaseClasses = compileTask(project, "compileReleaseJavaWithJavac", JavaCompile.class);
-		assertEquals(Set.of(releaseClasses), ProjectClasspaths.of(project, SourceSet.TEST_SOURCE_SET_NAME).getFiles());
+		assertEquals(Set.of(releaseClasses), classpathOf(project, SourceSet.TEST_SOURCE_SET_NAME).getFiles());
 	}
 
 	@Test
@@ -504,23 +510,15 @@ public class ProjectClasspathsTest {
 		final var kotlinClasses = compileTask(project, "compileDebugKotlin", FakeKotlinCompile.class);
 		final var unitTestJavaClasses = compileTask(project, "compileDebugUnitTestJavaWithJavac", JavaCompile.class);
 		final var unitTestKotlinClasses = compileTask(project, "compileDebugUnitTestKotlin", FakeKotlinCompile.class);
-		final var test = ProjectClasspaths.of(project, SourceSet.TEST_SOURCE_SET_NAME);
+		final var test = classpathOf(project, SourceSet.TEST_SOURCE_SET_NAME);
 		assertEquals(
 				List.of(unitTestJavaClasses, unitTestKotlinClasses, javaClasses, kotlinClasses, unitTest),
 				List.copyOf(test.getFiles())
 		);
-		assertEquals(
-				Set.of(
-						"compileDebugJavaWithJavac",
-						"compileDebugKotlin",
-						"compileDebugUnitTestJavaWithJavac",
-						"compileDebugUnitTestKotlin"
-				),
-				buildDependencyNames(test)
-		);
+		assertEquals(Set.of(), buildDependencyNames(test));
 		assertEquals(
 				List.of(javaClasses, kotlinClasses),
-				List.copyOf(ProjectClasspaths.of(project, SourceSet.MAIN_SOURCE_SET_NAME).getFiles())
+				List.copyOf(classpathOf(project, SourceSet.MAIN_SOURCE_SET_NAME).getFiles())
 		);
 	}
 
@@ -532,7 +530,7 @@ public class ProjectClasspathsTest {
 		final var release = jar("release-dep");
 		project.getDependencies().add("debugCompileClasspath", project.files(jar("main-dep")));
 		project.getDependencies().add("releaseCompileClasspath", project.files(release));
-		assertEquals(Set.of(release), ProjectClasspaths.of(project, SourceSet.MAIN_SOURCE_SET_NAME).getFiles());
+		assertEquals(Set.of(release), classpathOf(project, SourceSet.MAIN_SOURCE_SET_NAME).getFiles());
 	}
 
 	@Test
@@ -719,6 +717,7 @@ public class ProjectClasspathsTest {
 				project.files(),
 				project.files(),
 				project.files(),
+				project.files(),
 				project.getGradle().getSharedServices().registerIfAbsent(
 						UnreadableConsumersWarning.class.getName(),
 						UnreadableConsumersWarning.class
@@ -771,6 +770,24 @@ public class ProjectClasspathsTest {
 		assertEquals("maxLineLength must be a positive integer, got 0", thrown.getMessage());
 	}
 
+	/** A file the script adds to a source set's compile classpath, which no configuration holds, is read by both kinds of task. */
+	@Test
+	public void testJavaCompileClasspathAdditionReachesCheckAndFixTasks() throws Exception {
+		final var extra = jar("extra");
+		final var project = javaPluginProject(p -> {
+			final var main =
+					p.getExtensions().getByType(SourceSetContainer.class).getByName(SourceSet.MAIN_SOURCE_SET_NAME);
+			main.setCompileClasspath(main.getCompileClasspath().plus(p.files(extra)));
+		});
+		assertEquals(
+				List.of(extra),
+				classpathFileOf(project.getTasks().named("checkstyleMain", Checkstyle.class).get()).projectClasspath()
+		);
+		final var fix = project.getTasks().named("checkstyleFix", CheckstyleFixTask.class).get();
+		assertEquals(List.of(extra), List.copyOf(fix.getProjectClasspath().getFiles()));
+		assertEquals(Set.of(), dependencyNames(fix));
+	}
+
 	@Test
 	public void testJavaCustomTaskFallsBackToMain() throws Exception {
 		final var project = javaPluginProject(p -> p.getTasks().register("checkstyleExtra", Checkstyle.class));
@@ -791,17 +808,41 @@ public class ProjectClasspathsTest {
 					p.getTasks().register("checkstyleExtra", Checkstyle.class);
 				}
 		);
-		final var expected = new ArrayList<>(classesOf(project, SourceSet.MAIN_SOURCE_SET_NAME));
-		expected.add(lib);
 		for (var name : List.of("checkstyleExtra", "checkstyleMain")) {
 			final var task = project.getTasks().named(name, Checkstyle.class).get();
-			assertEquals(expected, classpathFileOf(task).projectClasspath(), name);
-			assertTrue(dependencyNames(task).contains("compileJava"), name);
+			final var classpath = classpathFileOf(task);
+			assertEquals(classesOf(project, SourceSet.MAIN_SOURCE_SET_NAME), classpath.moduleClasses(), name);
+			assertEquals(List.of(lib), classpath.projectClasspath(), name);
+			assertEquals(Set.of("extractCheckstyleConfig"), dependencyNames(task), name);
 		}
 		final var fix = project.getTasks().named("checkstyleFix", CheckstyleFixTask.class).get();
 		assertEquals(classesOf(project, SourceSet.MAIN_SOURCE_SET_NAME), List.copyOf(fix.getModuleClasses().getFiles()));
 		assertEquals(List.of(lib), List.copyOf(fix.getProjectClasspath().getFiles()));
 		assertFalse(dependencyNames(fix).contains("compileJava"), dependencyNames(fix).toString());
+	}
+
+	/** Another module's classes are built before the checkstyle task reads them, as only the module's own are not. */
+	@Test
+	public void testJavaModuleDependencyKeepsItsBuildDependency() throws Exception {
+		final var root = project("multi");
+		final var lib = ProjectBuilder.builder().withName("lib").withParent(root).withProjectDir(
+				Files.createDirectories(dir.resolve("multi/lib")).toFile()
+		).build();
+		lib.getPluginManager().apply("java-library");
+		final var app = ProjectBuilder.builder().withName("app").withParent(root).withProjectDir(
+				Files.createDirectories(dir.resolve("multi/app")).toFile()
+		).build();
+		app.getPluginManager().apply("java");
+		new CheckstylePlugin().apply(app);
+		app.getDependencies().add("implementation", app.getDependencies().project(Map.of("path", ":lib")));
+		((ProjectInternal) app).evaluate();
+		final var checkstyleMain = app.getTasks().named("checkstyleMain", Checkstyle.class).get();
+		assertEquals(
+				Set.of(":app:extractCheckstyleConfig", ":lib:compileJava"),
+				checkstyleMain.getTaskDependencies().getDependencies(checkstyleMain).stream().map(Task::getPath).collect(
+						toSet()
+				)
+		);
 	}
 
 	/**
@@ -829,6 +870,8 @@ public class ProjectClasspathsTest {
 				sourceSets.getByName(SourceSet.TEST_SOURCE_SET_NAME).getJava().getSourceDirectories().getFiles(),
 				Set.copyOf(classpathFileOf(checkstyleTest).sourceRoots())
 		);
+		assertEquals(Set.of("extractCheckstyleConfig"), dependencyNames(checkstyleMain));
+		assertEquals(Set.of("extractCheckstyleConfig"), dependencyNames(checkstyleTest));
 		assertEquals(Set.of(checkstyleMain, checkstyleTest), checkstyleDependenciesOfCheck(project));
 	}
 
@@ -922,14 +965,10 @@ public class ProjectClasspathsTest {
 			p.getExtensions().getByType(SourceSetContainer.class).create("integration");
 			p.getDependencies().add("integrationImplementation", p.files(integrationJar));
 		});
-		final var expected = new ArrayList<>(classesOf(project, "integration"));
-		expected.add(integrationJar);
-		assertEquals(
-				expected,
-				classpathFileOf(
-						project.getTasks().named("checkstyleIntegration", Checkstyle.class).get()
-				).projectClasspath()
-		);
+		final var classpath =
+				classpathFileOf(project.getTasks().named("checkstyleIntegration", Checkstyle.class).get());
+		assertEquals(classesOf(project, "integration"), classpath.moduleClasses());
+		assertEquals(List.of(integrationJar), classpath.projectClasspath());
 	}
 
 	@Test
@@ -939,14 +978,9 @@ public class ProjectClasspathsTest {
 		final var main =
 				project.getExtensions().getByType(SourceSetContainer.class).getByName(SourceSet.MAIN_SOURCE_SET_NAME);
 		final var task = project.getTasks().named("checkstyleTest", Checkstyle.class).get();
-		final var classpath = classpathFileOf(task).projectClasspath();
+		final var classpath = classpathFileOf(task).moduleClasses();
 		assertTrue(classpath.containsAll(main.getOutput().getClassesDirs().getFiles()), classpath.toString());
-		assertTrue(
-				task.getTaskDependencies().getDependencies(task).stream().anyMatch(dependency ->
-						"compileJava".equals(dependency.getName())
-				),
-				task.getTaskDependencies().getDependencies(task).toString()
-		);
+		assertEquals(Set.of("extractCheckstyleConfig"), dependencyNames(task));
 		final var fixTest = project.getTasks().named("checkstyleFixTest", CheckstyleFixTask.class).get();
 		assertTrue(fixTest.getModuleClasses().getFiles().containsAll(main.getOutput().getClassesDirs().getFiles()));
 	}
@@ -955,16 +989,14 @@ public class ProjectClasspathsTest {
 	public void testJavaTestClasspathHoldsTestOutput() throws Exception {
 		final var project = javaPluginProject(p -> {
 		});
-		final var main = project.getExtensions().getByType(SourceSetContainer.class).getByName(
-				SourceSet.MAIN_SOURCE_SET_NAME
-		).getOutput().getFiles();
-		final var expected = new ArrayList<>(classesOf(project, SourceSet.TEST_SOURCE_SET_NAME));
-		expected.addAll(main);
-		final var checkstyleTest = project.getTasks().named("checkstyleTest", Checkstyle.class).get();
-		assertEquals(expected, classpathFileOf(checkstyleTest).projectClasspath());
-		assertTrue(dependencyNames(checkstyleTest).contains("compileTestJava"));
 		final var testClasses = new ArrayList<>(classesOf(project, SourceSet.TEST_SOURCE_SET_NAME));
 		testClasses.addAll(classesOf(project, SourceSet.MAIN_SOURCE_SET_NAME));
+		final var checkstyleTest = project.getTasks().named("checkstyleTest", Checkstyle.class).get();
+		final var classpath = classpathFileOf(checkstyleTest);
+		assertEquals(testClasses, classpath.moduleClasses());
+		// the main resources, built by processResources, stay out with the main classes
+		assertEquals(List.of(), classpath.projectClasspath());
+		assertEquals(Set.of("extractCheckstyleConfig"), dependencyNames(checkstyleTest));
 		final var fixTest = project.getTasks().named("checkstyleFixTest", CheckstyleFixTask.class).get();
 		assertEquals(testClasses, List.copyOf(fixTest.getModuleClasses().getFiles()));
 		assertEquals(Set.of(), fixTest.getProjectClasspath().getFiles());

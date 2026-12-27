@@ -338,7 +338,6 @@ class InputConstructorAssignDuplicateFieldAssignmentSliceViolation {
 // === end ===
 
 // === case: generic_param_shadow ===
-// skip-reason: cannot reorder assignments: swapping two assignments that call methods on the same object, or that increment, decrement or assign, could change their results
 // imports: java.util.Map
 class InputConstructorAssignGenericParamShadow {
 	int tracks, value;
@@ -513,7 +512,6 @@ class InputConstructorAssignMaskedVarInString {
 // === end ===
 
 // === case: method_name_not_dependency ===
-// skip-reason: cannot reorder assignments: swapping two assignments that call methods on the same object, or that increment, decrement or assign, could change their results
 class InputConstructorAssignMethodNameNotDependency {
 	static int value() {
 		return 7;
@@ -585,7 +583,6 @@ class InputConstructorAssignMultiBeforeSimple {
 // === end ===
 
 // === case: multiline_local_var_decl_untracked ===
-// skip-reason: cannot reorder assignments: relocating an unused local would move its initializer's side effects
 class InputConstructorAssignMultilineLocalVarDeclUntrackedSliceViolation {
 	int alpha, beta;
 
@@ -664,7 +661,6 @@ class InputConstructorAssignPrimitiveLocalVarSliceViolation {
 // === end ===
 
 // === case: qualified_chain_dependency ===
-// skip-reason: cannot reorder assignments: an assignment reads a field written after it, and moving that write up would change the value read
 class InputConstructorAssignQualifiedChainDependency {
 	int alpha;
 	String value;
@@ -672,6 +668,35 @@ class InputConstructorAssignQualifiedChainDependency {
 	InputConstructorAssignQualifiedChainDependency(String value) {
 		this.alpha = this.value.length();
 		this.value = value;
+	}
+}
+// === end ===
+
+// === case: qualified_outer_this_not_dependency ===
+class InputConstructorAssignQualifiedOuterThisSliceViolation {
+	class Inner {
+		int alpha, zeta;
+
+		Inner() {
+			this.alpha = InputConstructorAssignQualifiedOuterThisSliceViolation.this.zeta;
+			this.zeta = 1;
+		}
+	}
+
+	int zeta;
+}
+// === end ===
+
+// === case: qualified_own_this_dependency ===
+class InputConstructorAssignQualifiedOwnThisSliceViolation {
+	class Inner {
+		int alpha, beta, zeta;
+
+		Inner() {
+			this.alpha = 2;
+			this.zeta = 1;
+			this.beta = Inner.this.zeta;
+		}
 	}
 }
 // === end ===
@@ -929,6 +954,19 @@ class InputConstructorAssignThreeVarSubgroupsSliceViolation {
 
 		final var third = x + 3;
 		this.gamma = third;
+	}
+}
+// === end ===
+
+// === case: unused_local_new_initializer_returns_skip ===
+// skip-reason: cannot reorder assignments: relocating an unused local would move its initializer's side effects
+class InputConstructorAssignUnusedLocalNewInitializerSliceViolation {
+	int alpha, beta;
+
+	InputConstructorAssignUnusedLocalNewInitializerSliceViolation(int a) {
+		this.beta = a;
+		final var spare = new StringBuilder();
+		this.alpha = a;
 	}
 }
 // === end ===

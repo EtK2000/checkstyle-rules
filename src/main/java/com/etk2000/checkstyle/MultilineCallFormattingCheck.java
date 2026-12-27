@@ -81,8 +81,7 @@ import javax.annotation.Nullable;
 public class MultilineCallFormattingCheck extends AbstractLineLimitCheck {
 	/**
 	 * A layout violation on {@code node}. {@code realign} marks a closing violation whose {@code )} line starts
-	 * with a {@link #startsWithStackedCloser stacked closer} at the wrong indent, which the fixer re-indents
-	 * instead of splitting.
+	 * with a {@link #stackedCloser stacked closer} at the wrong indent.
 	 */
 	record LayoutViolation(@Nonnull DetailAST node, @Nonnull String messageKey, boolean realign) {
 		LayoutViolation(@Nonnull DetailAST node, @Nonnull String messageKey) {
@@ -222,31 +221,6 @@ public class MultilineCallFormattingCheck extends AbstractLineLimitCheck {
 		return last;
 	}
 
-	/**
-	 * Whether {@code closeLineText}, the text of line {@code closeLine}, starts with the closing paren of a
-	 * call or constructor inside {@code arg} whose opening paren is on {@code openLine} (a stacked closer,
-	 * as in {@code ).fadeIn());} closing a {@code new Dialog(} written on the opening paren line).
-	 */
-	@CheckReturnValue
-	private static boolean startsWithStackedCloser(
-			@Nonnull DetailAST arg, int openLine, int closeLine, @Nonnull String closeLineText
-	) {
-		final var closerColumn = LineText.extractIndent(closeLineText).length();
-		final var stack = new ArrayDeque<DetailAST>();
-		stack.push(arg);
-		while (!stack.isEmpty()) {
-			final var node = stack.pop();
-			if (node.getType() == TokenTypes.LITERAL_NEW || node.getType() == TokenTypes.METHOD_CALL) {
-				final var rparen = ArgLayoutClassifier.closeParen(node);
-				if (rparen != null && rparen.getLineNo() == closeLine && rparen.getColumnNo() == closerColumn)
-					return ArgLayoutClassifier.openParen(node).getLineNo() == openLine;
-			}
-			for (var child = node.getFirstChild(); child != null; child = child.getNextSibling())
-				stack.push(child);
-		}
-		return false;
-	}
-
 	final ContextReceiverIndex contextReceivers = new ContextReceiverIndex();
 	@Nullable
 	private String[] cachedLines, primedLines;
@@ -378,8 +352,8 @@ public class MultilineCallFormattingCheck extends AbstractLineLimitCheck {
 				}
 				else if (AstQuery.lastLine(lastArg) != closeLine)
 					out.add(new LayoutViolation(rparen, MSG_LAMBDA_NOT_ON_CLOSING));
-				else if (isDirectPlainConstructor(lastArg) && stackedCloser(lastArg, openLine, closeLine)
-						&& !indentsMatch(openLine, closeLine))
+				else if (isDirectPlainConstructor(lastArg) && !indentsMatch(openLine, closeLine)
+						&& stackedCloser(lastArg, openLine, closeLine))
 					out.add(new LayoutViolation(rparen, MSG_CLOSING, true));
 			}
 			return out;
@@ -517,9 +491,33 @@ public class MultilineCallFormattingCheck extends AbstractLineLimitCheck {
 		return cachedLines;
 	}
 
+	/**
+	 * Whether line {@code closeLine} starts with the closing paren of a call or constructor inside {@code arg}
+	 * whose opening paren is on {@code openLine} (a stacked closer, as in {@code ).fadeIn());} closing a
+	 * {@code new Dialog(} written on the opening paren line).
+	 *
+	 * <p>A child is followed only while no later sibling starts before {@code closeLine}: siblings are in
+	 * source order, so such a child ends before that line and cannot hold its first token.
+	 */
 	@CheckReturnValue
-	private boolean stackedCloser(@Nonnull DetailAST lastArg, int openLine, int closeLine) {
-		return startsWithStackedCloser(lastArg, openLine, closeLine, sourceLines()[closeLine - 1]);
+	private boolean stackedCloser(@Nonnull DetailAST arg, int openLine, int closeLine) {
+		final var closerColumn = LineText.extractIndent(sourceLines()[closeLine - 1]).length();
+		final var stack = new ArrayDeque<DetailAST>();
+		stack.push(arg);
+		while (!stack.isEmpty()) {
+			final var node = stack.pop();
+			if (node.getType() == TokenTypes.LITERAL_NEW || node.getType() == TokenTypes.METHOD_CALL) {
+				final var rparen = ArgLayoutClassifier.closeParen(node);
+				if (rparen != null && rparen.getLineNo() == closeLine && rparen.getColumnNo() == closerColumn)
+					return ArgLayoutClassifier.openParen(node).getLineNo() == openLine;
+			}
+			for (var child = node.getFirstChild(); child != null; child = child.getNextSibling()) {
+				final var next = child.getNextSibling();
+				if (next == null || next.getLineNo() >= closeLine)
+					stack.push(child);
+			}
+		}
+		return false;
 	}
 
 	@Override

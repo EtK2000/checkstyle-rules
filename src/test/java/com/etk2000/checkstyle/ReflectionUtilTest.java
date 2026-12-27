@@ -5553,6 +5553,38 @@ public class ReflectionUtilTest {
 		);
 	}
 
+	/** A package-private method stays a member only while each class down from its declarer sits in its package (JLS 8.4.8). */
+	@CsvSource({
+			"ClasspathChainBase, false, false, true",
+			"ClasspathChainBase, true, false, true",
+			"ClasspathChainDirectSub, false, false, true",
+			"ClasspathChainDirectSub, false, true, true",
+			"ClasspathChainDirectSub, true, false, true",
+			"chain.ClasspathChainMiddle, false, false, false",
+			"chain.ClasspathChainMiddle, true, false, false",
+			"ClasspathChainSub, false, false, false",
+			"ClasspathChainSub, false, true, false",
+			"ClasspathChainSub, true, false, false"
+	})
+	@ParameterizedTest
+	public void testExactMethodsPackagePrivatePastAnotherPackage(
+			@Nonnull String simpleName, boolean statics, boolean inherited, boolean expected
+	) {
+		final var packageName = "com.etk2000.checkstyle.testhelpers";
+		assertEquals(
+				expected ? List.of(new ExactMethod(List.of("java.lang.String"), "int", false)) : List.of(),
+				ReflectionUtil.exactMethods(
+						packageName + '.' + simpleName,
+						statics ? "measureStatic" : "measure",
+						1,
+						null,
+						statics,
+						inherited,
+						packageName
+				)
+		);
+	}
+
 	/** Null type arguments read an inner class of a generic class as raw (JLS 4.8), an empty list through a parameterised enclosing instance. */
 	@Test
 	public void testExactMethodsReadARawInnerClassAsItsErasure() {

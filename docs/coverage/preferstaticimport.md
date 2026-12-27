@@ -11,9 +11,13 @@ Candidate classes and their minimum API levels:
 
 | Class | Methods | minSdk | javaRelease |
 | --- | --- | --- | --- |
-| `java.util.Objects` | `isNull`, `nonNull`, `requireNonNull` | 19 | 7 |
+| `java.util.Objects` | `requireNonNull` | 19 | 7 |
+| `java.util.Objects` | `isNull`, `nonNull` | 24 | 8 |
 | `java.util.Objects` | `requireNonNullElse`, `requireNonNullElseGet` | 30 | 9 |
-| `java.util.stream.Collectors` | every public static method except `toList` and `toUnmodifiableList` | 24 | 8 |
+| `java.util.stream.Collectors` | every public static method except `toList`, `toUnmodifiableList` and the ones below | 24 | 8 |
+| `java.util.stream.Collectors` | `filtering`, `flatMapping` | 33 | 9 |
+| `java.util.stream.Collectors` | `toUnmodifiableMap`, `toUnmodifiableSet` | 33 | 10 |
+| `java.util.stream.Collectors` | `teeing` | 35 | 12 |
 | `java.util.function.Predicate` | `not` | 33 | 11 |
 
 `Collectors.toList` and `Collectors.toUnmodifiableList` are excluded here because

@@ -4,8 +4,8 @@ package com.etk2000.checkstyle.inputs.preferstaticimport;
 // imports: java.util.Objects
 class InputPreferStaticImportObjectsIsNullTwoUsesSliceViolation {
 	void isNullChecks(Object a, Object b) {
-		final var nullA = Objects.isNull(a); // violation [javaRelease>=7][minSdk>=19]: Replace 'Objects.isNull' with a static import of 'isNull'.
-		final var nullB = Objects.isNull(b); // violation [javaRelease>=7][minSdk>=19]: Replace 'Objects.isNull' with a static import of 'isNull'.
+		final var nullA = Objects.isNull(a); // violation [javaRelease>=8][minSdk>=24]: Replace 'Objects.isNull' with a static import of 'isNull'.
+		final var nullB = Objects.isNull(b); // violation [javaRelease>=8][minSdk>=24]: Replace 'Objects.isNull' with a static import of 'isNull'.
 		System.out.println(nullA || nullB);
 	}
 }
@@ -19,8 +19,8 @@ class InputPreferStaticImportObjectsIsNullTwoUsesBesideAnEnumConstantNamedObject
 	}
 
 	void isNullChecks(Object a, Object b) {
-		final var nullA = Objects.isNull(a); // violation [javaRelease>=7][minSdk>=19]: Replace 'Objects.isNull' with a static import of 'isNull'.
-		final var nullB = Objects.isNull(b); // violation [javaRelease>=7][minSdk>=19]: Replace 'Objects.isNull' with a static import of 'isNull'.
+		final var nullA = Objects.isNull(a); // violation [javaRelease>=8][minSdk>=24]: Replace 'Objects.isNull' with a static import of 'isNull'.
+		final var nullB = Objects.isNull(b); // violation [javaRelease>=8][minSdk>=24]: Replace 'Objects.isNull' with a static import of 'isNull'.
 		System.out.println(nullA || nullB);
 	}
 }
@@ -35,8 +35,8 @@ class InputPreferStaticImportObjectsIsNullTwoUsesClasspathParameterizedInnerSupe
 	}
 
 	void isNullChecks(Object a, Object b) {
-		final var nullA = Objects.isNull(a); // violation [javaRelease>=7][minSdk>=19]: Replace 'Objects.isNull' with a static import of 'isNull'.
-		final var nullB = Objects.isNull(b); // violation [javaRelease>=7][minSdk>=19]: Replace 'Objects.isNull' with a static import of 'isNull'.
+		final var nullA = Objects.isNull(a); // violation [javaRelease>=8][minSdk>=24]: Replace 'Objects.isNull' with a static import of 'isNull'.
+		final var nullB = Objects.isNull(b); // violation [javaRelease>=8][minSdk>=24]: Replace 'Objects.isNull' with a static import of 'isNull'.
 		System.out.println(nullA || nullB);
 	}
 }
@@ -47,8 +47,8 @@ class InputPreferStaticImportObjectsIsNullTwoUsesClasspathParameterizedInnerSupe
 // imports: java.util.Objects
 class InputPreferStaticImportObjectsIsNullTwoUsesInAClassImplementingAClasspathInterfaceWithAStaticIsNullSliceViolation implements ClasspathIsNullInterfaceStatic {
 	void isNullChecks(Object a, Object b) {
-		final var nullA = Objects.isNull(a); // violation [javaRelease>=7][minSdk>=19]: Replace 'Objects.isNull' with a static import of 'isNull'.
-		final var nullB = Objects.isNull(b); // violation [javaRelease>=7][minSdk>=19]: Replace 'Objects.isNull' with a static import of 'isNull'.
+		final var nullA = Objects.isNull(a); // violation [javaRelease>=8][minSdk>=24]: Replace 'Objects.isNull' with a static import of 'isNull'.
+		final var nullB = Objects.isNull(b); // violation [javaRelease>=8][minSdk>=24]: Replace 'Objects.isNull' with a static import of 'isNull'.
 		System.out.println(nullA || nullB);
 	}
 }
@@ -59,8 +59,8 @@ class InputPreferStaticImportObjectsIsNullTwoUsesInAClassImplementingAClasspathI
 // imports: java.util.Objects
 class InputPreferStaticImportObjectsIsNullTwoUsesInAClassWithAReadableSupertypeWithoutTheMemberSliceViolation extends ClasspathPlainField {
 	void isNullChecks(Object a, Object b) {
-		final var nullA = Objects.isNull(a); // violation [javaRelease>=7][minSdk>=19]: Replace 'Objects.isNull' with a static import of 'isNull'.
-		final var nullB = Objects.isNull(b); // violation [javaRelease>=7][minSdk>=19]: Replace 'Objects.isNull' with a static import of 'isNull'.
+		final var nullA = Objects.isNull(a); // violation [javaRelease>=8][minSdk>=24]: Replace 'Objects.isNull' with a static import of 'isNull'.
+		final var nullB = Objects.isNull(b); // violation [javaRelease>=8][minSdk>=24]: Replace 'Objects.isNull' with a static import of 'isNull'.
 		System.out.println(nullA || nullB);
 	}
 }
@@ -71,8 +71,8 @@ class InputPreferStaticImportObjectsIsNullTwoUsesInAClassWithAReadableSupertypeW
 // imports: java.util.Objects
 class InputPreferStaticImportObjectsIsNullTwoUsesLocalObjectsClassDeclaredAfterTheCallsSliceViolation {
 	void isNullChecks(Object a, Object b) {
-		final var nullA = Objects.isNull(a); // violation [javaRelease>=7][minSdk>=19]: Replace 'Objects.isNull' with a static import of 'isNull'.
-		final var nullB = Objects.isNull(b); // violation [javaRelease>=7][minSdk>=19]: Replace 'Objects.isNull' with a static import of 'isNull'.
+		final var nullA = Objects.isNull(a); // violation [javaRelease>=8][minSdk>=24]: Replace 'Objects.isNull' with a static import of 'isNull'.
+		final var nullB = Objects.isNull(b); // violation [javaRelease>=8][minSdk>=24]: Replace 'Objects.isNull' with a static import of 'isNull'.
 		System.out.println(nullA || nullB);
 
 		class Objects extends ClasspathStaticIsNull {
@@ -95,8 +95,8 @@ class InputPreferStaticImportObjectsIsNullTwoUsesLocalObjectsClassInAnotherMetho
 	}
 
 	void isNullChecks(Object a, Object b) {
-		final var nullA = Objects.isNull(a); // violation [javaRelease>=7][minSdk>=19]: Replace 'Objects.isNull' with a static import of 'isNull'.
-		final var nullB = Objects.isNull(b); // violation [javaRelease>=7][minSdk>=19]: Replace 'Objects.isNull' with a static import of 'isNull'.
+		final var nullA = Objects.isNull(a); // violation [javaRelease>=8][minSdk>=24]: Replace 'Objects.isNull' with a static import of 'isNull'.
+		final var nullB = Objects.isNull(b); // violation [javaRelease>=8][minSdk>=24]: Replace 'Objects.isNull' with a static import of 'isNull'.
 		System.out.println(nullA || nullB);
 	}
 }
@@ -202,8 +202,8 @@ class InputPreferStaticImportObjectsIsNullTwoUsesNotReportedNestedObjectsClassSl
 class InputPreferStaticImportObjectsIsNullTwoUsesObjectsDeclaredInASiblingClassSliceViolation {
 	static class Holder {
 		void isNullChecks(Object a, Object b) {
-			final var nullA = Objects.isNull(a); // violation [javaRelease>=7][minSdk>=19]: Replace 'Objects.isNull' with a static import of 'isNull'.
-			final var nullB = Objects.isNull(b); // violation [javaRelease>=7][minSdk>=19]: Replace 'Objects.isNull' with a static import of 'isNull'.
+			final var nullA = Objects.isNull(a); // violation [javaRelease>=8][minSdk>=24]: Replace 'Objects.isNull' with a static import of 'isNull'.
+			final var nullB = Objects.isNull(b); // violation [javaRelease>=8][minSdk>=24]: Replace 'Objects.isNull' with a static import of 'isNull'.
 			System.out.println(nullA || nullB);
 		}
 	}
@@ -231,8 +231,8 @@ class InputPreferStaticImportObjectsIsNullTwoUsesParameterizedInnerSupertypeBesi
 		}
 
 		void isNullChecks(Object a, Object b) {
-			final var nullA = Objects.isNull(a); // violation [javaRelease>=7][minSdk>=19]: Replace 'Objects.isNull' with a static import of 'isNull'.
-			final var nullB = Objects.isNull(b); // violation [javaRelease>=7][minSdk>=19]: Replace 'Objects.isNull' with a static import of 'isNull'.
+			final var nullA = Objects.isNull(a); // violation [javaRelease>=8][minSdk>=24]: Replace 'Objects.isNull' with a static import of 'isNull'.
+			final var nullB = Objects.isNull(b); // violation [javaRelease>=8][minSdk>=24]: Replace 'Objects.isNull' with a static import of 'isNull'.
 			System.out.println(nullA || nullB);
 		}
 	}
@@ -243,8 +243,8 @@ class InputPreferStaticImportObjectsIsNullTwoUsesParameterizedInnerSupertypeBesi
 // imports: java.util.Objects
 class InputPreferStaticImportObjectsNonNullTwoUsesSliceViolation {
 	void nonNullChecks(Object a, Object b) {
-		final var someA = Objects.nonNull(a); // violation [javaRelease>=7][minSdk>=19]: Replace 'Objects.nonNull' with a static import of 'nonNull'.
-		final var someB = Objects.nonNull(b); // violation [javaRelease>=7][minSdk>=19]: Replace 'Objects.nonNull' with a static import of 'nonNull'.
+		final var someA = Objects.nonNull(a); // violation [javaRelease>=8][minSdk>=24]: Replace 'Objects.nonNull' with a static import of 'nonNull'.
+		final var someB = Objects.nonNull(b); // violation [javaRelease>=8][minSdk>=24]: Replace 'Objects.nonNull' with a static import of 'nonNull'.
 		System.out.println(someA && someB);
 	}
 }
@@ -288,8 +288,8 @@ class InputPreferStaticImportObjectsRequireNonNullTwoUsesSliceViolation {
 // imports: java.util.Objects
 class InputPreferStaticImportObjectsSupplementaryBeforeReceiverSliceViolation {
 	void astralChecks(Object a, Object b) {
-		final var markA = "𝐀" + Objects.isNull(a); // violation [javaRelease>=7][minSdk>=19]: Replace 'Objects.isNull' with a static import of 'isNull'.
-		final var markB = "𝐀" + Objects.isNull(b); // violation [javaRelease>=7][minSdk>=19]: Replace 'Objects.isNull' with a static import of 'isNull'.
+		final var markA = "𝐀" + Objects.isNull(a); // violation [javaRelease>=8][minSdk>=24]: Replace 'Objects.isNull' with a static import of 'isNull'.
+		final var markB = "𝐀" + Objects.isNull(b); // violation [javaRelease>=8][minSdk>=24]: Replace 'Objects.isNull' with a static import of 'isNull'.
 		System.out.println(markA + markB);
 	}
 }

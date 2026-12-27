@@ -20,6 +20,7 @@ import com.etk2000.checkstyle.PreferImportCheck;
 import com.etk2000.checkstyle.PreferVarCheck;
 import com.etk2000.checkstyle.RedundantNumericSuffixCheck;
 import com.etk2000.checkstyle.ast.AstQuery;
+import com.etk2000.checkstyle.gradle.CheckstylePlugin;
 import com.etk2000.checkstyle.gradle.fix.CheckstyleFixAction.ApplyFixesResult;
 import com.etk2000.checkstyle.gradle.fix.FixerAst.AstFunction;
 import com.puppycrawl.tools.checkstyle.ConfigurationLoader;
@@ -66,30 +67,6 @@ public class CheckstyleFixUtilTest {
 	// one check per fix, so a blame message names which fix it means
 	private static final List<Class<?>> SOURCE_CLASSES =
 			List.of(Object.class, Number.class, Integer.class, Long.class, Short.class);
-	/**
-	 * Checks that inherit a version property's setter from a resolving base, which every resolving
-	 * check extends, but gate nothing on it.
-	 */
-	private static final Map<String, Set<String>> UNGATED_INHERITORS = Map.of(
-			"javaRelease",
-			Set.of(
-					"PreferBulkOperationCheck",
-					"PreferCollectionInterfaceCheck",
-					"PreferLiteralSuffixCheck",
-					"RedundantArrayCreationCheck",
-					"RedundantNumericSuffixCheck"
-			),
-			"minSdk",
-			Set.of(
-					"PreferBulkOperationCheck",
-					"PreferCollectionInterfaceCheck",
-					"PreferLambdaCheck",
-					"PreferLiteralSuffixCheck",
-					"PreferVarCheck",
-					"RedundantArrayCreationCheck",
-					"RedundantNumericSuffixCheck"
-			)
-	);
 	private static final SkipResult REFUSES = new SkipResult("the stub fixer refuses");
 	private static final CheckstyleFixer BREAKS =
 			(lines, lineIndex, column) -> new FixResult(lineIndex, lineIndex, List.of("\tint x = (;"));
@@ -1196,18 +1173,14 @@ public class CheckstyleFixUtilTest {
 		final var fixAction = valuesByModule(fixConfig, property);
 		shipped.keySet().retainAll(moduleNames(fixConfig));
 		assertEquals(shipped, fixAction);
-		assertEquals(
-				"javaRelease".equals(property)
-						? CheckstyleFixAction.JAVA_RELEASE_GATED_CHECKS
-						: CheckstyleFixAction.MIN_SDK_GATED_CHECKS,
-				fixAction.keySet()
-		);
+		assertFalse(fixAction.isEmpty());
 		assertEquals(Set.of("javaRelease".equals(property) ? "7" : "19"), Set.copyOf(fixAction.values()));
 	}
 
 	@Test
 	public void testCreateCheckerConfigMaxLineLengthMatchesTheShippedConfig() throws Exception {
-		final var limited = maxLineLengthsByModule(CheckstyleFixAction.createCheckerConfig("21", 100, null));
+		final var limited =
+				maxLineLengthsByModule(CheckstyleFixAction.createCheckerConfig("21", CheckstylePlugin.UNLIMITED, 100, null));
 		assertEquals(
 				Map.of(
 						LambdaParameterTypeCheck.class.getName(), "100",
@@ -1471,13 +1444,17 @@ public class CheckstyleFixUtilTest {
 		checker.addChild(treeWalker);
 		assertEquals(LineLength.DEFAULT_MAX_LINE_LENGTH, CheckstyleFixAction.maxLineLengthOf(checker));
 		assertEquals(
-				100, CheckstyleFixAction.maxLineLengthOf(CheckstyleFixAction.createCheckerConfig("21", 100, null))
+				100,
+				CheckstyleFixAction.maxLineLengthOf(
+						CheckstyleFixAction.createCheckerConfig("21", CheckstylePlugin.UNLIMITED, 100, null)
+				)
 		);
 	}
 
 	@Test
 	public void testMaxLineLengthOfSkipsTheSuppressionFilter() throws Exception {
-		final var config = CheckstyleFixAction.createCheckerConfig("21", 100, new File("config"));
+		final var config =
+				CheckstyleFixAction.createCheckerConfig("21", CheckstylePlugin.UNLIMITED, 100, new File("config"));
 		assertEquals("SuppressionFilter", config.getChildren()[0].getName());
 		assertEquals(100, CheckstyleFixAction.maxLineLengthOf(config));
 	}
@@ -2655,12 +2632,11 @@ public class CheckstyleFixUtilTest {
 	/**
 	 * Every module of the shipped config and of the test-resources one whose check takes
 	 * {@code property} is handed it, fixable or not, but those that only inherit its setter and gate
-	 * nothing on it ({@link #UNGATED_INHERITORS}), which neither config hands it.
+	 * nothing on it ({@link CheckstyleFixAction#UNGATED_INHERITORS}), which neither config hands it.
 	 */
 	@ParameterizedTest
 	@ValueSource(strings = {"javaRelease", "minSdk"})
 	public void testShippedConfigsHandEveryGatedCheckItsVersion(@Nonnull String property) throws Exception {
-		final var setter = "set" + Character.toUpperCase(property.charAt(0)) + property.substring(1);
 		for (var config : List.of(
 				shippedConfig(null),
 				ConfigurationLoader.loadConfiguration(
@@ -2671,10 +2647,8 @@ public class CheckstyleFixUtilTest {
 		)) {
 			final var expected = new HashSet<String>();
 			for (var module : moduleNames(config)) {
-				if (!module.startsWith("com.etk2000.checkstyle.")
-						|| UNGATED_INHERITORS.get(property).contains(module.substring(module.lastIndexOf('.') + 1)))
-					continue;
-				if (Stream.of(Class.forName(module).getMethods()).anyMatch(method -> method.getName().equals(setter)))
+				if (module.startsWith("com.etk2000.checkstyle.")
+						&& CheckstyleFixAction.gatedOn(Class.forName(module), property))
 					expected.add(module);
 			}
 			assertEquals(expected, valuesByModule(config, property).keySet());

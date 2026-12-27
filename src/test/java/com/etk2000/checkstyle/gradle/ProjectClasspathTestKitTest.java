@@ -79,6 +79,26 @@ public class ProjectClasspathTestKitTest {
 				ignoreFailures = true
 			}
 			""";
+	/** AGP's shape: the variant's Java compile task depends on {@code preBuild}, which a build may make depend on a checkstyle task. */
+	private static final String ANDROID_PRE_BUILD = """
+
+			abstract class FakeJavaCompile extends DefaultTask {
+				@OutputDirectory
+				abstract DirectoryProperty getDestinationDirectory()
+
+				@TaskAction
+				void compile() {
+				}
+			}
+
+			tasks.register('preBuild') {
+				dependsOn 'checkstyleMain'
+			}
+			tasks.register('compileDebugJavaWithJavac', FakeJavaCompile) {
+				dependsOn 'preBuild'
+				destinationDirectory = layout.buildDirectory.dir('intermediates/javac/debug/classes')
+			}
+			""";
 	private static final String ANDROID_SOURCE = """
 			package demo;
 
@@ -209,7 +229,7 @@ public class ProjectClasspathTestKitTest {
 			""";
 
 	@Nonnull
-	private static BuildResult byNameReuse, byNameRun, cacheReuse, javaPluginAfterReuse, lateMapFix, lateMapReuse, moduleCheck, moduleCycle,
+	private static BuildResult androidCycle, byNameReuse, byNameRun, cacheReuse, checkstyleCycle, javaPluginAfterReuse, lateMapFix, lateMapReuse, moduleCheck, moduleCycle,
 			moduleFix, moduleUncompiled, multiModuleCacheReuse, relocated, sdkInstalled, sdkInstalledReuse, sdkMissing, sdkMissingAgain;
 	@Nonnull
 	private static List<String> androidReport, cacheReuseReport, javaPluginAfterMainReport, javaPluginAfterTestReport, javaPluginMainReport,
@@ -263,15 +283,16 @@ public class ProjectClasspathTestKitTest {
 		lateMapReport = report(lateMap);
 		lateMapFix = build(lateMap, "checkstyleFix");
 
-		final var android = consumer(
-				"android",
-				ANDROID_BUILD.formatted(lib.getPath(), androidJar.getPath(), androidJava.getPath()),
-				ANDROID_SOURCE
-		);
+		final var androidBuild = ANDROID_BUILD.formatted(lib.getPath(), androidJar.getPath(), androidJava.getPath());
+		final var android = consumer("android", androidBuild, ANDROID_SOURCE);
 		build(android, "checkstyleMain");
 		androidReport = report(android);
 		build(android, "checkstyleFix");
 		androidFixed = Files.readString(android.resolve("src/main/java/demo/Holder.java"));
+		androidCycle = build(
+				consumer("android-cycle", androidBuild + ANDROID_PRE_BUILD, ANDROID_SOURCE),
+				"compileDebugJavaWithJavac"
+		);
 
 		final var javaPlugin = consumer(
 				"java-plugin",
@@ -284,6 +305,7 @@ public class ProjectClasspathTestKitTest {
 						"src/test/java/demo/test/Remover.java", JAVA_PLUGIN_REMOVER.replace("package demo;", "package demo.test;")
 				)
 		);
+		build(javaPlugin, "classes");
 		build(javaPlugin, "checkstyleMain", "checkstyleTest");
 		javaPluginMainReport = errors(javaPlugin, "main", "PreferSpecificApiCheck");
 		javaPluginTestRemoveReport = errors(javaPlugin, "test", "PreferSpecificApiCheck");
@@ -300,6 +322,7 @@ public class ProjectClasspathTestKitTest {
 						"src/test/java/demo/test/Remover.java", JAVA_PLUGIN_REMOVER.replace("package demo;", "package demo.test;")
 				)
 		);
+		build(javaPluginAfter, "classes");
 		build(javaPluginAfter, "checkstyleMain", "checkstyleTest", "--configuration-cache");
 		javaPluginAfterMainReport = errors(javaPluginAfter, "main", "PreferSpecificApiCheck");
 		javaPluginAfterTestReport = errors(javaPluginAfter, "test", "PreferCollectionInterfaceCheck");
@@ -311,6 +334,7 @@ public class ProjectClasspathTestKitTest {
 				"src/main/java/demo/Holder.java", MODULE_HOLDER
 		);
 		final var module = consumer("module", "", MODULE_BUILD, moduleSources);
+		build(module, "compileJava");
 		moduleCheck = build(module, "checkstyleMain");
 		moduleReport = errors(module, "main", "PreferVarCheck");
 		moduleFix = build(module, "checkstyleFix");
@@ -323,6 +347,15 @@ public class ProjectClasspathTestKitTest {
 						"module-cycle",
 						"",
 						MODULE_BUILD + "\ntasks.named('compileJava') {\n\tdependsOn 'checkstyleFix'\n}\n",
+						moduleSources
+				),
+				"compileJava"
+		);
+		checkstyleCycle = build(
+				consumer(
+						"checkstyle-cycle",
+						"",
+						MODULE_BUILD + "\ntasks.named('compileJava') {\n\tdependsOn 'checkstyleMain'\n}\n",
 						moduleSources
 				),
 				"compileJava"
@@ -449,6 +482,17 @@ public class ProjectClasspathTestKitTest {
 		assertTrue(androidFixed.contains("Holder(List bag, List fake, AttributeList attributes) {}"), androidFixed);
 	}
 
+	/** The checkstyle task builds none of the module's own classes, so a variant's compile task can depend on it through {@code preBuild}. */
+	@Test
+	public void testAndroidLikeCheckstyleRunsBeforeTheCompileTaskDependingOnIt() {
+		final var ran = List.of(":checkstyleMain", ":preBuild", ":compileDebugJavaWithJavac");
+		assertEquals(
+				ran,
+				androidCycle.getTasks().stream().map(BuildTask::getPath).filter(ran::contains).toList(),
+				androidCycle.getOutput()
+		);
+	}
+
 	/** A module without the {@code java} plugin names the plugin's own tasks in {@code dependsOn}, which never consults a task rule. */
 	@Test
 	public void testByNameReferencesFindThePluginsOwnTasks() {
@@ -474,6 +518,18 @@ public class ProjectClasspathTestKitTest {
 	public void testCheckAndFixAgreeOnProjectJarType() {
 		assertEquals(List.of("8: Use 'List' instead of 'Bag'."), javaReport);
 		assertTrue(javaFixed.contains("Holder(List bag, "), javaFixed);
+	}
+
+	/** A checkstyle task builds nothing of the module's own, so a build making the compile task depend on it has no cycle. */
+	@Test
+	public void testCheckstyleRunsBeforeTheCompileTaskDependingOnIt() {
+		final var ran = List.of(":checkstyleMain", ":compileJava");
+		assertEquals(
+				ran,
+				checkstyleCycle.getTasks().stream().map(BuildTask::getPath).filter(ran::contains).toList(),
+				checkstyleCycle.getOutput()
+		);
+		assertEquals(TaskOutcome.SUCCESS, checkstyleCycle.task(":compileJava").getOutcome(), checkstyleCycle.getOutput());
 	}
 
 	@Test
@@ -510,10 +566,10 @@ public class ProjectClasspathTestKitTest {
 		assertEquals(TaskOutcome.SUCCESS, moduleCycle.task(":compileJava").getOutcome(), moduleCycle.getOutput());
 	}
 
+	/** The classes an earlier build compiled, after the sources last changed, are read, though neither task compiles them. */
 	@Test
 	public void testJavaMainSourcesResolveMainClasses() {
-		assertEquals(TaskOutcome.SUCCESS, moduleCheck.task(":compileJava").getOutcome(), moduleCheck.getOutput());
-		assertNull(moduleCheck.task(":compileTestJava"), moduleCheck.getOutput());
+		assertNull(moduleCheck.task(":compileJava"), moduleCheck.getOutput());
 		assertEquals(List.of("5: Local variable must use 'var' instead of an explicit type."), moduleReport);
 		assertNull(moduleFix.task(":compileJava"), moduleFix.getOutput());
 		assertTrue(moduleFixed.contains("\t\tfinal var count = counter.count();\n"), moduleFixed);

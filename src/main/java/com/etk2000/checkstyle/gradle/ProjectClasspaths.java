@@ -20,25 +20,24 @@ import javax.annotation.Nullable;
 
 /**
  * The classpaths a module's source sets compile against, which the checks resolve types from, the
- * module's own classes first, so they win over a class of the same name in a jar, as with javac. A
- * Java module's source set's own classes and compile classpath, which for its tests holds the main
- * classes; without the {@code java} plugin, its {@code compileClasspath} or
- * {@code <name>CompileClasspath} configuration. An Android module's {@code <variant>CompileClasspath}
- * and {@code <variant>UnitTestCompileClasspath}, read as their classes jars without the module's own
- * (AGP's copy of those, made for unit tests, is not rebuilt with them), after the classes the
- * variant's Java and Kotlin compile tasks write, its unit tests' own and then the variant's for the
- * tests, plus AGP's boot classpath ({@link #bootClasspath}). Each set of own classes is built by the
- * task compiling it, which a task reading {@link #of} so depends on, and is a directory that may be
- * missing or stale when that task is left out of the build ({@code -x compileJava}), or always for a
- * fix task, which reads {@link #unbuiltClassesOf} and {@link #dependenciesOf} so it can run before
- * the compile tasks. The variant is {@value #DEFAULT_VARIANT} unless the {@value #VARIANT_PROPERTY}
- * project property names another. Nothing here needs AGP on the plugin's classpath: its extensions and
- * tasks are read reflectively and its configurations by name.
+ * module's own classes ({@link #unbuiltClassesOf}) first, so they win over a class of the same name
+ * in a jar, as with javac, then the rest ({@link #dependenciesOf}). A Java module's source set's own
+ * classes and compile classpath, which for its tests holds the main classes; without the
+ * {@code java} plugin, its {@code compileClasspath} or {@code <name>CompileClasspath} configuration.
+ * An Android module's {@code <variant>CompileClasspath} and {@code <variant>UnitTestCompileClasspath},
+ * read as their classes jars without the module's own (AGP's copy of those, made for unit tests, is
+ * not rebuilt with them), after the classes the variant's Java and Kotlin compile tasks write, its
+ * unit tests' own and then the variant's for the tests, plus AGP's boot classpath
+ * ({@link #bootClasspath}). The own classes are read as the last compile left them, building
+ * nothing, so a build making a compile task depend on a checkstyle or fix task has no cycle: a
+ * directory that is missing on a clean build and may be stale. The variant is
+ * {@value #DEFAULT_VARIANT} unless the {@value #VARIANT_PROPERTY} project property names another.
+ * Nothing here needs AGP on the plugin's classpath: its extensions and tasks are read reflectively
+ * and its configurations by name.
  */
 final class ProjectClasspaths {
-	/** Which part of a source set's classpath {@link #resolve} gives: all, its dependencies, or its own classes. */
+	/** Which part of a source set's classpath {@link #resolve} gives: its dependencies, or its own classes. */
 	private enum Part {
-		ALL,
 		DEPENDENCIES,
 		OWN
 	}
@@ -92,13 +91,16 @@ final class ProjectClasspaths {
 	/** {@code name} with its first letter upper-cased, as Gradle builds a task name around a source set's or variant's. */
 	@CheckReturnValue
 	@Nonnull
-	private static String capitalize(@Nonnull String name) {
+	static String capitalize(@Nonnull String name) {
 		return name.isEmpty() ? name : Character.toUpperCase(name.charAt(0)) + name.substring(1);
 	}
 
 	/**
-	 * {@link #of} without the module's own classes, which {@link #unbuiltClassesOf} gives: what a fix
-	 * task reads, so it never makes the compile tasks run first.
+	 * What the sources of {@code sourceSet} compile against besides the module's own classes and
+	 * other outputs, resolved when the files are asked for, and built by the tasks building the
+	 * compile classpath configuration's files, never the module's own compile tasks. A file a script
+	 * adds to a {@code java} source set's compile classpath is read as it stands. Empty for a name an
+	 * Android module has no source set of.
 	 */
 	@CheckReturnValue
 	@Nonnull
@@ -128,7 +130,7 @@ final class ProjectClasspaths {
 	}
 
 	/**
-	 * The directories the sources of the module's own classes on {@link #of} sit in: those of
+	 * The directories the sources of the module's own classes ({@link #unbuiltClassesOf}) sit in: those of
 	 * {@code sourceSet} ({@link #sourceRoots}), then the main ones for any other source set.
 	 */
 	@CheckReturnValue
@@ -137,16 +139,6 @@ final class ProjectClasspaths {
 		return SourceSet.MAIN_SOURCE_SET_NAME.equals(sourceSet)
 				? sourceRoots(project, sourceSet)
 				: project.files(sourceRoots(project, sourceSet), sourceRoots(project, SourceSet.MAIN_SOURCE_SET_NAME));
-	}
-
-	/**
-	 * What the sources of {@code sourceSet} compile against, resolved when the files are asked for,
-	 * and built by the tasks building them. Empty for a name an Android module has no source set of.
-	 */
-	@CheckReturnValue
-	@Nonnull
-	static FileCollection of(@Nonnull Project project, @Nonnull String sourceSet) {
-		return project.files((Callable<Object>) () -> resolve(project, sourceSet, Part.ALL));
 	}
 
 	/**
@@ -168,7 +160,7 @@ final class ProjectClasspaths {
 	}
 
 	/**
-	 * The {@code part} of {@link #of} for {@code sourceSet}, as file collections and providers
+	 * The {@code part} of what {@code sourceSet} compiles against, as file collections and providers
 	 * carrying the tasks that build them.
 	 */
 	@CheckReturnValue
@@ -178,16 +170,21 @@ final class ProjectClasspaths {
 		final var sourceSets = project.getExtensions().findByType(SourceSetContainer.class);
 		final var javaSourceSet = sourceSets == null ? null : sourceSets.findByName(sourceSet);
 		if (javaSourceSet != null) {
-			final var classes = javaSourceSet.getOutput().getClassesDirs();
+			final var compileClasspath = javaSourceSet.getCompileClasspath();
 			final var mainSourceSet = main ? null : sourceSets.findByName(SourceSet.MAIN_SOURCE_SET_NAME);
-			return switch (part) {
-				case ALL -> List.of(classes, javaSourceSet.getCompileClasspath());
-				case DEPENDENCIES ->
-						project.getConfigurations().getByName(javaSourceSet.getCompileClasspathConfigurationName());
-				case OWN -> mainSourceSet == null
+			if (part == Part.OWN) {
+				final var classes = javaSourceSet.getOutput().getClassesDirs();
+				return mainSourceSet == null
 						? classes
-						: List.of(classes, mainSourceSet.getOutput().getClassesDirs());
-			};
+						: List.of(classes, mainSourceSet.getOutput().getClassesDirs().filter(compileClasspath::contains));
+			}
+			final var outputs = mainSourceSet == null
+					? javaSourceSet.getOutput()
+					: project.files(javaSourceSet.getOutput(), mainSourceSet.getOutput());
+			// read as plain files, so the module's own outputs build nothing, while the configuration still builds other modules'
+			return project.files((Callable<Object>) () -> compileClasspath.minus(outputs).getFiles()).builtBy(
+					project.getConfigurations().getByName(javaSourceSet.getCompileClasspathConfigurationName())
+			);
 		}
 
 		final var test = SourceSet.TEST_SOURCE_SET_NAME.equals(sourceSet);
@@ -209,12 +206,12 @@ final class ProjectClasspaths {
 		if (!android)
 			return configuration == null || part == Part.OWN ? List.of() : configuration;
 		final var classpath = new ArrayList<>();
-		if (part != Part.DEPENDENCIES) {
+		if (part == Part.OWN) {
 			classpath.addAll(ownClasses(project, owner));
 			if (test)
 				classpath.addAll(ownClasses(project, variant));
 		}
-		if (configuration != null && part != Part.OWN) {
+		else if (configuration != null) {
 			final var buildTreePath = project.getBuildTreePath();
 			classpath.add(configuration.getIncoming().artifactView(view -> {
 				view.attributes(attributes -> attributes.attribute(ARTIFACT_TYPE, CLASSES_JAR));
@@ -244,10 +241,10 @@ final class ProjectClasspaths {
 	}
 
 	/**
-	 * The directories the module's own classes on {@link #of} sit in, nearest first, as plain files
-	 * that build nothing: classes the last compile left, or none on a clean build. A {@code java}
-	 * source set other than {@code main} sees the main classes after its own, as the {@code java}
-	 * plugin compiles it.
+	 * The directories the module's own classes sit in, nearest first, as plain files that build
+	 * nothing: classes the last compile left, or none on a clean build. A {@code java} source set
+	 * other than {@code main} sees the main classes after its own when its compile classpath holds
+	 * them, as the {@code java} plugin's test source set's does.
 	 */
 	@CheckReturnValue
 	@Nonnull

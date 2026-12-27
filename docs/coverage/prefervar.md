@@ -41,8 +41,11 @@ The candidates of a call are the methods javac lets the call see (JLS 6.6): a pa
 overload counts only from the declaring class's package and a protected one from there or a
 subclass, so `long v = meter.read("ms")`, with a public `long read(Object)` beside a
 package-private `int read(String)`, is a warning in that package and converted elsewhere, where
-only the public one is visible. A module class compiled before its source last changed is read as
-missing ("Type resolution" in the README), so calls on it prove nothing. A `final` local converted
+only the public one is visible. A module class compiled before its source last changed, or whose
+`.java` source the module's source directories do not hold (Kotlin, an Android variant's own
+directory), is read as missing ("Type resolution" in the README), so calls on it prove nothing. A
+checkout restoring an older file (`git stash pop`) makes its classes read as missing until the next
+compile, a false negative. A `final` local converted
 keeps `final`, so it stays a constant variable (JLS 4.12.4): `final short limit = Lim.S` becomes
 `final var limit = Lim.S`, which a `case limit ->` and `byte b = limit` still accept. A literal
 initializer keeps the literal rules ("Not flagged by check" below). A `boolean` is proven the same

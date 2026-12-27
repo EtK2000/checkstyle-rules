@@ -707,9 +707,9 @@ class InputConstructorAssignPinnedNotLastClean {
 	StringBuilder alpha, beta, gamma;
 
 	InputConstructorAssignPinnedNotLastClean() {
-		this.gamma = new StringBuilder();
-		this.alpha = new StringBuilder();
 		this.beta = new StringBuilder();
+		this.alpha = new StringBuilder();
+		this.gamma = new StringBuilder();
 		alpha.append(1);
 	}
 }

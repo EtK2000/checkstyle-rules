@@ -113,11 +113,15 @@ public final class ProjectTypes {
 	@CheckReturnValue
 	@Nonnull
 	private static ProjectTypes open(@Nonnull ProjectClasspathFile classpath) {
-		final var urls = Stream.concat(
-				classpath.bootClasspath().stream(), classpath.projectClasspath().stream()
-		).map(ProjectTypes::toUrl).toArray(URL[]::new);
+		final var urls = Stream.of(classpath.bootClasspath(), classpath.moduleClasses(), classpath.projectClasspath())
+				.flatMap(List::stream)
+				.map(ProjectTypes::toUrl)
+				.toArray(URL[]::new);
 		final var parent = parentFor(classpath.bootClasspath());
-		return new ProjectTypes(classpath, new FreshClassLoader(urls, parent, classpath.moduleSourceRoots()));
+		return new ProjectTypes(
+				classpath,
+				new FreshClassLoader(urls, parent, classpath.moduleClasses(), classpath.moduleSourceRoots())
+		);
 	}
 
 	/**
@@ -170,6 +174,8 @@ public final class ProjectTypes {
 	final Map<Path, AndroidModule> androidModules = new ConcurrentHashMap<>();
 	/** What each name loads as, empty when it does not. */
 	final Map<String, Optional<Class<?>>> cache = new ConcurrentHashMap<>();
+	/** The {@link ReflectionUtil#constructorShapes} of each loaded class, empty when they cannot be read. */
+	final Map<String, Optional<List<ConstructorShape>>> constructorShapes = new ConcurrentHashMap<>();
 	/** What the files of each source root import ({@link SourceRootImports#of}), read once while this is entered. */
 	final Map<Path, SourceRootImports> sourceRootImports = new ConcurrentHashMap<>();
 

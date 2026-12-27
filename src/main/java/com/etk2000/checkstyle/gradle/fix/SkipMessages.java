@@ -39,7 +39,6 @@ final class SkipMessages {
 	static final String CONSTRUCTOR_ASSIGN_SKIP_DUPLICATE_FIELD = get("constructor.assign.skip.duplicate.field");
 	static final String CONSTRUCTOR_ASSIGN_SKIP_READ_BEFORE_WRITE = get("constructor.assign.skip.read.before.write");
 	static final String CONSTRUCTOR_ASSIGN_SKIP_SHARED_LINE = get("constructor.assign.skip.shared.line");
-	static final String CONSTRUCTOR_ASSIGN_SKIP_SIDE_EFFECT = get("constructor.assign.skip.side.effect");
 	static final String CONSTRUCTOR_ASSIGN_SKIP_STATEMENT = get("constructor.assign.skip.statement");
 	static final String CONSTRUCTOR_ASSIGN_SKIP_TOO_FEW = get("constructor.assign.skip.too.few");
 	static final String CONSTRUCTOR_ASSIGN_SKIP_VAR_READS_FIELD = get("constructor.assign.skip.var.reads.field");

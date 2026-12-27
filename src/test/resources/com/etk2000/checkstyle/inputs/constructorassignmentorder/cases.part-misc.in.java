@@ -339,14 +339,13 @@ class InputConstructorAssignDuplicateFieldAssignmentSliceViolation {
 // === end ===
 
 // === case: generic_param_shadow ===
-// skip-reason: cannot reorder assignments: swapping two assignments that call methods on the same object, or that increment, decrement or assign, could change their results
 // imports: java.util.Map
 class InputConstructorAssignGenericParamShadow {
 	int tracks, value;
 
 	InputConstructorAssignGenericParamShadow(Map<String, Integer> value) {
 		this.value = value.size();
-		this.tracks = value.size() + 1; // violation: Assignment 'this.tracks' must appear before 'this.value' (alphabetical order).
+		this.tracks = value.size() + 1; // violation (warning): Assignment 'this.tracks' must appear before 'this.value' (alphabetical order).
 	}
 }
 // === end ===
@@ -512,7 +511,6 @@ class InputConstructorAssignMaskedVarInString {
 // === end ===
 
 // === case: method_name_not_dependency ===
-// skip-reason: cannot reorder assignments: swapping two assignments that call methods on the same object, or that increment, decrement or assign, could change their results
 class InputConstructorAssignMethodNameNotDependency {
 	static int value() {
 		return 7;
@@ -522,7 +520,7 @@ class InputConstructorAssignMethodNameNotDependency {
 
 	InputConstructorAssignMethodNameNotDependency() {
 		this.value = value();
-		this.beta = value(); // violation: Assignment 'this.beta' must appear before 'this.value' (alphabetical order).
+		this.beta = value(); // violation (warning): Assignment 'this.beta' must appear before 'this.value' (alphabetical order).
 	}
 }
 // === end ===
@@ -583,7 +581,6 @@ class InputConstructorAssignMultiBeforeSimple {
 // === end ===
 
 // === case: multiline_local_var_decl_untracked ===
-// skip-reason: cannot reorder assignments: relocating an unused local would move its initializer's side effects
 class InputConstructorAssignMultilineLocalVarDeclUntrackedSliceViolation {
 	int alpha, beta;
 
@@ -591,7 +588,7 @@ class InputConstructorAssignMultilineLocalVarDeclUntrackedSliceViolation {
 		this.beta = a;
 		final var x =
 				compute(a);
-		this.alpha = a; // violation: Assignment 'this.alpha' must appear before 'this.beta' (alphabetical order).
+		this.alpha = a; // violation (warning): Assignment 'this.alpha' must appear before 'this.beta' (alphabetical order).
 	}
 
 	int compute(int value) {
@@ -660,14 +657,42 @@ class InputConstructorAssignPrimitiveLocalVarSliceViolation {
 // === end ===
 
 // === case: qualified_chain_dependency ===
-// skip-reason: cannot reorder assignments: an assignment reads a field written after it, and moving that write up would change the value read
 class InputConstructorAssignQualifiedChainDependency {
 	int alpha;
 	String value;
 
 	InputConstructorAssignQualifiedChainDependency(String value) {
-		this.alpha = this.value.length(); // violation: Assignment 'this.alpha' must appear after 'this.value' (dependency order).
+		this.alpha = this.value.length(); // violation (warning): Assignment 'this.alpha' must appear after 'this.value' (dependency order).
 		this.value = value;
+	}
+}
+// === end ===
+
+// === case: qualified_outer_this_not_dependency ===
+class InputConstructorAssignQualifiedOuterThisSliceViolation {
+	class Inner {
+		int alpha, zeta;
+
+		Inner() {
+			this.zeta = 1;
+			this.alpha = InputConstructorAssignQualifiedOuterThisSliceViolation.this.zeta; // violation: Assignment 'this.alpha' must appear before 'this.zeta' (alphabetical order).
+		}
+	}
+
+	int zeta;
+}
+// === end ===
+
+// === case: qualified_own_this_dependency ===
+class InputConstructorAssignQualifiedOwnThisSliceViolation {
+	class Inner {
+		int alpha, beta, zeta;
+
+		Inner() {
+			this.zeta = 1;
+			this.beta = Inner.this.zeta;
+			this.alpha = 2; // violation: Assignment 'this.alpha' must appear before 'this.beta' (alphabetical order).
+		}
 	}
 }
 // === end ===
@@ -916,6 +941,19 @@ class InputConstructorAssignThreeVarSubgroupsSliceViolation {
 		this.alpha = first;
 		this.gamma = third;
 		this.beta = second; // violation: Assignment 'this.beta' must appear before 'this.gamma' (variable declaration order).
+	}
+}
+// === end ===
+
+// === case: unused_local_new_initializer_returns_skip ===
+// skip-reason: cannot reorder assignments: relocating an unused local would move its initializer's side effects
+class InputConstructorAssignUnusedLocalNewInitializerSliceViolation {
+	int alpha, beta;
+
+	InputConstructorAssignUnusedLocalNewInitializerSliceViolation(int a) {
+		this.beta = a;
+		final var spare = new StringBuilder();
+		this.alpha = a; // violation: Assignment 'this.alpha' must appear before 'this.beta' (alphabetical order).
 	}
 }
 // === end ===

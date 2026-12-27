@@ -623,13 +623,8 @@ public class PreferStandardCharsetsCheck extends AbstractResolvingCheck {
 			final var key = entry.getKey();
 			final var owner = key.substring(key.lastIndexOf('.', key.indexOf('#')) + 1, key.indexOf('#'));
 			final var member = key.substring(key.indexOf('#') + 1);
-			if (member.equals(callName) && (simpleClassName == null || owner.equals(simpleClassName))) {
-				final var overload = entry.getValue();
-				level = new ApiLevel(
-						Math.max(level.minSdk(), overload.minSdk()),
-						Math.max(level.javaRelease(), overload.javaRelease())
-				);
-			}
+			if (member.equals(callName) && (simpleClassName == null || owner.equals(simpleClassName)))
+				level = level.max(entry.getValue());
 		}
 		return available(level);
 	}
